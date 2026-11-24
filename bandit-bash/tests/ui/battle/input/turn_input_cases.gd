@@ -6,7 +6,7 @@
 # File:     turn_input_cases.gd
 # Author:
 # Created:  November 4, 2026
-# Modified: November 19, 2026
+# Modified: November 24, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -434,11 +434,15 @@ func _test_second_move() -> void:
 			Modifier.SourceKind.UNIT_TRAIT,
 			"effect:test_skirmisher"
 	))
+	# The nearest tile it can move to, so movement is left for the second move; at MOV 3 the
+	# M1 map's first unit has no free adjacent tile.
 	var step: Vector2i = CombatFact.NO_TILE
+	var nearest: int = -1
 	for tile: Vector2i in TurnInputModel.move_tiles(h.session, unit_id):
-		if state.grid.distance(tile, state.tile_of(unit_id)) == 1:
+		var distance: int = state.grid.distance(tile, state.tile_of(unit_id))
+		if distance > 0 and (nearest < 0 or distance < nearest):
 			step = tile
-			break
+			nearest = distance
 	_key_to(h, state.tile_of(unit_id))
 	_press(&"ui_accept")
 	_key_to(h, step)

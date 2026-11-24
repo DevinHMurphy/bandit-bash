@@ -6,7 +6,7 @@
 # File:     roster_enemy_cases.gd
 # Author:
 # Created:  November 13, 2026
-# Modified: November 20, 2026
+# Modified: November 24, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -39,13 +39,13 @@ const CombatWorld = preload("res://tests/combat/combat_world.gd")
 # enemy-roster.md's Classes table. Columns: HP, MGT, SPD, DEF, RES, MOV, CON, Stance, then growths
 # HP, MGT, SPD, DEF, RES.
 const ROSTER: Dictionary[String, Array] = {
-	"cutthroat": [21, 5, 5, 3, 2, 5, 8, 1, 90, 40, 45, 22, 20],
-	"duelist": [16, 4, 9, 3, 1, 5, 5, 2, 75, 30, 50, 15, 20],
-	"shieldbearer": [25, 1, 2, 1, 1, 4, 14, 3, 70, 25, 28, 45, 10],
-	"hexer": [17, 8, 3, 3, 4, 5, 12, 1, 75, 65, 22, 18, 30],
-	"warcaller": [22, 6, 3, 2, 4, 5, 12, 2, 65, 45, 29, 18, 22],
-	"raider": [21, 6, 4, 5, 1, 7, 12, 2, 85, 40, 27, 25, 10],
-	"hound": [20, 4, 6, 1, 0, 7, 10, 1, 70, 30, 45, 5, 8],
+	"cutthroat": [21, 5, 5, 3, 2, 4, 8, 1, 90, 40, 45, 22, 20],
+	"duelist": [16, 4, 9, 3, 1, 4, 5, 2, 75, 30, 50, 15, 20],
+	"shieldbearer": [25, 1, 2, 1, 1, 2, 14, 3, 70, 25, 28, 45, 10],
+	"hexer": [17, 8, 3, 3, 4, 3, 12, 1, 75, 65, 22, 18, 30],
+	"warcaller": [22, 6, 3, 2, 4, 3, 12, 2, 65, 45, 29, 18, 22],
+	"raider": [21, 6, 4, 5, 1, 4, 12, 2, 85, 40, 27, 25, 10],
+	"hound": [20, 4, 6, 1, 0, 4, 10, 1, 70, 30, 45, 5, 8],
 }
 
 # The stat value keys in ROSTER's order.

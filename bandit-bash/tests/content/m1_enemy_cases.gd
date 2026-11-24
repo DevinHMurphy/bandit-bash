@@ -6,7 +6,7 @@
 # File:     m1_enemy_cases.gd
 # Author:
 # Created:  November 3, 2026
-# Modified: November 20, 2026
+# Modified: November 24, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -47,9 +47,9 @@ const NODE: int = 1
 # enemy-roster.md's Classes table. Columns: HP, MGT, SPD, DEF, RES, MOV, CON, Stance, then growths
 # HP, MGT, SPD, DEF, RES.
 const ROSTER: Dictionary[String, Array] = {
-	"brute": [23, 7, 4, 2, 2, 5, 12, 2, 115, 60, 35, 20, 15],
-	"crossbowman": [19, 6, 5, 4, 1, 5, 10, 1, 75, 40, 35, 22, 18],
-	"hedge_healer": [12, 8, 5, 1, 7, 5, 5, 1, 50, 40, 30, 8, 35],
+	"brute": [23, 7, 4, 2, 2, 3, 12, 2, 115, 60, 35, 20, 15],
+	"crossbowman": [19, 6, 5, 4, 1, 3, 10, 1, 75, 40, 35, 22, 18],
+	"hedge_healer": [12, 8, 5, 1, 7, 3, 5, 1, 50, 40, 30, 8, 35],
 }
 
 # The stat value keys in ROSTER's order.

@@ -30,16 +30,16 @@ Magic for casters.
 
 | Class | Role | `Godot_FE` basis | Weapon (profile) | Movement | Tags | Stance | Base HP/MGT/SPD/DEF/RES/MOV/CON | Growths % HP/MGT/SPD/DEF/RES |
 |-------|------|------------------|------------------|----------|------|--------|---------------------------------|------------------------------|
-| Cutthroat | Striker | `cutthroat` | Simple Dagger (Nimble) | Mobile | — | 1 | 21/5/5/3/2/5/8 | 90/40/45/22/20 |
-| Brute | Heavy hitter | `vandal` | Simple Axe (Power) | Default | — | 2 | 23/7/4/2/2/5/12 | 115/60/35/20/15 |
-| Duelist | Counter-fighter | `corsair` | Simple Sword (Nimble) | Mobile | — | 2 | 16/4/9/3/1/5/5 | 75/30/50/15/20 |
-| Crossbowman | Ranged | `crossbowman` | Simple Bow (None) | Default | — | 1 | 19/6/5/4/1/5/10 | 75/40/35/22/18 |
-| Shieldbearer | Tank | `ward` | Shieldmace (None) + Iron Shield | Heavy | Armored | 3 | 25/1/2/1/1/4/14 | 70/25/28/45/10 |
-| Hedge Healer | Healer | `healer` | Minor Heal staff (None) | Default | — | 1 | 12/8/5/1/7/5/5 | 50/40/30/8/35 |
-| Hexer | Debuffer | `shaman` | Dark (Shade) (Power, Magic) | Default | — | 1 | 17/8/3/3/4/5/12 | 75/65/22/18/30 |
-| Warcaller | Buffer | `sanctioner` | Simple Lance (Balance) | Default | — | 2 | 22/6/3/2/4/5/12 | 65/45/29/18/22 |
-| Raider | Trampler | `axe_cavalier` | Javelin (Balance) | Mounted | Mounted | 2 | 21/6/4/5/1/7/12 | 85/40/27/25/10 |
-| Hound | Pack beast | `flesh_prowler` | Fangs (Nimble) | Mobile | — | 1 | 20/4/6/1/0/7/10 | 70/30/45/5/8 |
+| Cutthroat | Striker | `cutthroat` | Simple Dagger (Nimble) | Mobile | — | 1 | 21/5/5/3/2/4/8 | 90/40/45/22/20 |
+| Brute | Heavy hitter | `vandal` | Simple Axe (Power) | Default | — | 2 | 23/7/4/2/2/3/12 | 115/60/35/20/15 |
+| Duelist | Counter-fighter | `corsair` | Simple Sword (Nimble) | Mobile | — | 2 | 16/4/9/3/1/4/5 | 75/30/50/15/20 |
+| Crossbowman | Ranged | `crossbowman` | Simple Bow (None) | Default | — | 1 | 19/6/5/4/1/3/10 | 75/40/35/22/18 |
+| Shieldbearer | Tank | `ward` | Shieldmace (None) + Iron Shield | Heavy | Armored | 3 | 25/1/2/1/1/2/14 | 70/25/28/45/10 |
+| Hedge Healer | Healer | `healer` | Minor Heal staff (None) | Default | — | 1 | 12/8/5/1/7/3/5 | 50/40/30/8/35 |
+| Hexer | Debuffer | `shaman` | Dark (Shade) (Power, Magic) | Default | — | 1 | 17/8/3/3/4/3/12 | 75/65/22/18/30 |
+| Warcaller | Buffer | `sanctioner` | Simple Lance (Balance) | Default | — | 2 | 22/6/3/2/4/3/12 | 65/45/29/18/22 |
+| Raider | Trampler | `axe_cavalier` | Javelin (Balance) | Mounted | Mounted | 2 | 21/6/4/5/1/4/12 | 85/40/27/25/10 |
+| Hound | Pack beast | `flesh_prowler` | Fangs (Nimble) | Mobile | — | 1 | 20/4/6/1/0/4/10 | 70/30/45/5/8 |
 
 Profiles across the triangle: Nimble 3, Balance 2, Power 2, None 3 (the healer, whose staff never
 attacks; the Crossbowman, whose Simple Bow is None like every player bow; and the Shieldbearer,
