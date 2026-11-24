@@ -25,24 +25,25 @@ starting point and have not been rebalanced for the new combat rules.
 Old stats from `Godot_FE/resources/definitions/unit_types/units/<key>/`, mapped to the new stat
 list ([game-vision.md](game-vision.md#units)). Might (MGT) is the old Strength, except for Mage,
 Shaman and Suncaster, where it is the old Magic, their attack stat. Old Skill, Luck and the other
-units' Magic are dropped.
+units' Magic are dropped. Movement (MOV) is not `Godot_FE`'s: it comes from the movement type
+([Movement and tags](#movement-and-tags)).
 
 | Role | Unit (`Godot_FE` key) | Weapons | Movement | Tags | Base HP/MGT/SPD/DEF/RES/MOV/CON | Growths % HP/MGT/SPD/DEF/RES |
 |------|-----------------------|---------|----------|------|---------------------------------|------------------------------|
-| Sword | Sellsword (`sellsword`) | Sword | Default | — | 22/5/7/4/1/5/11 | 110/42/34/18/20 |
-| Axe | Fighter (`fighter`) | Axe | Default | — | 22/6/4/3/2/5/12 | 85/55/35/32/15 |
-| Lance | Lancer (`lancer`) | Lance | Default | — | 19/3/6/3/2/5/8 | 85/42/55/15/17 |
-| Bow | Archer (`archer`) | Bow | Default | — | 21/5/8/0/0/5/6 | 55/38/58/8/17 |
-| Fist | Brawler (`brawler`) | Gauntlets | Default | — | 25/6/4/1/3/5/7 | 65/50/22/22/15 |
-| Dagger | Thief (`thief`) | Dagger | Mobile | — | 14/3/9/2/1/6/6 | 65/30/65/25/20 |
-| Support | Battle Medic (`field_medic`) | Dagger, staff | Mobile | — | 16/4/5/1/1/6/7 | 65/35/35/18/18 |
-| Mounted | Hakkapel (`hakkapel`) | Lance, sword | Mounted | Mounted | 36/4/5/4/0/7/10 | 70/30/40/20/12 |
-| Flier | Freewing (`freewing`) | Sword | Flier | Flier, Mounted | 17/3/7/2/2/7/5 | 60/40/48/9/27 |
-| Armored | Lance Armor (`lance_armor`) | Lance | Heavy | Armored | 23/7/2/7/1/4/14 | 75/47/15/48/20 |
-| Shover | Ward (`ward`) | Lance | Heavy | — | 25/2/2/7/1/5/14 | 70/25/28/45/10 |
-| Anima | Mage (`mage`) | Anima | Default | — | 16/3/7/1/3/5/5 | 55/45/45/8/30 |
-| Dark | Shaman (`shaman`) | Dark | Default | — | 17/8/3/3/4/5/12 | 75/65/22/18/30 |
-| Holy | Suncaster (`suncaster`) | Holy | Default | — | 18/1/7/1/4/5/6 | 55/37/55/10/35 |
+| Sword | Sellsword (`sellsword`) | Sword | Default | — | 22/5/7/4/1/3/11 | 110/42/34/18/20 |
+| Axe | Fighter (`fighter`) | Axe | Default | — | 22/6/4/3/2/3/12 | 85/55/35/32/15 |
+| Lance | Lancer (`lancer`) | Lance | Default | — | 19/3/6/3/2/3/8 | 85/42/55/15/17 |
+| Bow | Archer (`archer`) | Bow | Default | — | 21/5/8/0/0/3/6 | 55/38/58/8/17 |
+| Fist | Brawler (`brawler`) | Gauntlets | Default | — | 25/6/4/1/3/3/7 | 65/50/22/22/15 |
+| Dagger | Thief (`thief`) | Dagger | Mobile | — | 14/3/9/2/1/4/6 | 65/30/65/25/20 |
+| Support | Battle Medic (`field_medic`) | Dagger, staff | Mobile | — | 16/4/5/1/1/4/7 | 65/35/35/18/18 |
+| Mounted | Hakkapel (`hakkapel`) | Lance, sword | Mounted | Mounted | 36/4/5/4/0/4/10 | 70/30/40/20/12 |
+| Flier | Freewing (`freewing`) | Sword | Flier | Flier, Mounted | 17/3/7/2/2/4/5 | 60/40/48/9/27 |
+| Armored | Lance Armor (`lance_armor`) | Lance | Heavy | Armored | 23/7/2/7/1/2/14 | 75/47/15/48/20 |
+| Shover | Ward (`ward`) | Lance | Heavy | — | 25/2/2/7/1/2/14 | 70/25/28/45/10 |
+| Anima | Mage (`mage`) | Anima | Default | — | 16/3/7/1/3/3/5 | 55/45/45/8/30 |
+| Dark | Shaman (`shaman`) | Dark | Default | — | 17/8/3/3/4/3/12 | 75/65/22/18/30 |
+| Holy | Suncaster (`suncaster`) | Holy | Default | — | 18/1/7/1/4/3/6 | 55/37/55/10/35 |
 
 Movement types and tags are defined under [Movement and tags](#movement-and-tags).
 
@@ -65,7 +66,7 @@ and can't be replaced by a recruit.
 
 | Commander (`Godot_FE` key) | Weapons | Movement | Tags | Stance | Base HP/MGT/SPD/DEF/RES/MOV/CON | Growths % HP/MGT/SPD/DEF/RES |
 |----------------------------|---------|----------|------|--------|---------------------------------|------------------------------|
-| Drengr (`drengr`) | Axe, sword | Default | — | 3 | 40/5/6/3/2/5/13 | 85/55/40/35/15 |
+| Drengr (`drengr`) | Axe, sword | Default | — | 3 | 40/5/6/3/2/3/13 | 85/55/40/35/15 |
 
 - **Trait: Vanguard.** Phase Start: gain Block equal to 2 × this unit's current level, always
   (user, November 19, 2026; it was 3 Block while no ally stood closer to an enemy). It scales with
@@ -131,6 +132,19 @@ In short: **Mobile** units (thieves, medics) climb mountains and peaks and ford 
 units are fast on open ground but slowed by rough terrain and stopped by mountains and rivers;
 **Heavy** units are slowed most in rough terrain; **Fliers** cross everything except doors.
 
+**Movement (MOV) by movement type** (user, November 24, 2026; RF-054), for player units, the
+commander and enemies alike:
+
+| Movement type | MOV |
+|---------------|-----|
+| Heavy | 2 |
+| Default | 3 |
+| Mobile, Mounted, Flier | 4 |
+
+Mobile and Mounted units share 4, so only terrain costs tell them apart. A unit whose upgrade
+changes its movement type takes the new type's MOV (Lancer+). Items, heirlooms and runes that
+grant Movement add to it; prefixes never change it.
+
 Bugs fixed from `Godot_FE`, not ported:
 
 - **Wooded Knoll** blocked Default units while letting Heavy units in at cost 4. Default now costs
@@ -193,7 +207,7 @@ An upgraded unit is shown with a "+" ("Archer+"), like a Slay the Spire card. Ru
 |-------|--------|-----------|------------|
 | Sellsword+ | Professional+: Before Combat, while this unit has triangle Advantage: gain 5 Block | +1 MGT | Gains Axe and Sidearm (`Godot_FE`'s Man-at-Arms promotion was sword + axe), so it can pick its triangle matchup each turn |
 | Fighter+ | Momentum+: Missed: this unit's next attack this combat gains +25 Hit, and this unit gains +1 damage for the rest of the combat (stacks) | +2 MGT, +2 HP | — |
-| Lancer+ | Phalanx+: Unit Turn Start: gain 2 Block per adjacent ally | +1 DEF | Becomes Mounted: gains the Mounted tag and movement type, Movement 5 → 7 (Hakkapel's), to reach allies and hold the line |
+| Lancer+ | Phalanx+: Unit Turn Start: gain 2 Block per adjacent ally | +1 DEF | Becomes Mounted: gains the Mounted tag and movement type, Movement 3 → 4 (Hakkapel's), to reach allies and hold the line |
 | Archer+ | Volley+: Hit dealt while at maximum range: +4 damage | +2 MGT, +1 SPD | — |
 | Brawler+ | Breaker+: First Hit dealt this combat: the target loses 2 extra Stance | +4 HP, +1 MGT | — |
 | Thief+ | Opportunist+: Always: +25 crit chance | +1 SPD | Gains Sword and Sidearm (`Godot_FE`'s Cutthroat promoted to Bladehand, sword + dagger), for foes that aren't Exposed |

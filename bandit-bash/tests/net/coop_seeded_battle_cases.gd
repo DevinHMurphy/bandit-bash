@@ -6,13 +6,13 @@
 # File:     coop_seeded_battle_cases.gd
 # Author:
 # Created:  November 23, 2026
-# Modified: November 23, 2026
+# Modified: November 24, 2026
 # ==============================================================================
 
 extends "res://tests/net/net_case_base.gd"
 ## Seeded co-op battles in the harness for tests/net/run_all.gd: a 2-seat run's floor-1 Standard
 ## battle on each seed, the client seat acting through its [ClientMirror], played to its end by a
-## driver that keeps the co-op rules. On BUG-046's seeds one map is won while the other's last
+## driver that keeps the co-op rules. On the freeze seeds one map is won while the other's last
 ## player unit falls, so that map freezes and waits for help: the winner sends every unit it has
 ## left there, and every seat acts on every map it has units on. Both maps then end won. On
 ## BUG-050's seed both maps freeze with no unit to send, so the run is lost and the host's end
@@ -38,11 +38,13 @@ const HOST: int = NetHarness.HOST
 const HOST_SEAT: int = CampaignData.HOST_SEAT
 const CLIENT: int = 1
 
-# The seeds BUG-046 was seen on, with the two-instance ENet case's driver, which never sent.
-const SEEDS: Array[String] = ["9456-F0E2-B5D2-6", "B072-5FA4-D5CB-1"]
-# The seed BUG-050 was seen on, with the same case's driver, which never took a lost run for an
-# end: both maps freeze after the same moves here as there, each one fact sooner (s0#358, s1#306)
-# since this case turns the opening swap off.
+# Seeds on which one map freezes and the winner sends: s1 freezes on the first, s0 on the second.
+# They replace the seeds BUG-046 was seen on (9456-F0E2-B5D2-6, B072-5FA4-D5CB-1), which stopped
+# freezing a map once Movement came from the movement type (RF-054): both maps are now won.
+const SEEDS: Array[String] = ["9E37-79B9-7F4A-7", "A708-A824-F612-2"]
+# The seed BUG-050 was seen on, with the two-instance ENet case's driver, which never took a lost
+# run for an end: both maps freeze after the same moves here as there, each one fact sooner
+# (s0#358, s1#306) since this case turns the opening swap off.
 const LOST_SEEDS: Array[String] = ["4EC9-C868-1610-B"]
 
 # Every relay's name under its branch: the same on each, so RPC paths match.
@@ -53,8 +55,8 @@ const FIRST_STEAM_ID: int = 76561198000000501
 
 const SAVE_NUMBER: int = 1
 
-# Rounds of play (each seat's next command) before the case calls the battle stalled; both seeds
-# end in about 40.
+# Rounds of play (each seat's next command) before the case calls the battle stalled; every seed
+# ends in about 25.
 const ROUND_LIMIT: int = 400
 
 var _driver: M1BattleCases = M1BattleCases.new(_ignore)

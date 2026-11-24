@@ -6,7 +6,7 @@
 # File:     m1_content_cases.gd
 # Author:
 # Created:  October 30, 2026
-# Modified: November 20, 2026
+# Modified: November 24, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -42,10 +42,10 @@ const SEED: int = 0xC7_0003
 # unit-roster.md's MVP roster and Commander tables. Columns: HP, MGT, SPD, DEF, RES, MOV, CON,
 # Stance, then growths HP, MGT, SPD, DEF, RES.
 const ROSTER: Dictionary[String, Array] = {
-	"drengr": [40, 5, 6, 3, 2, 5, 13, 3, 85, 55, 40, 35, 15],
-	"archer": [21, 5, 8, 0, 0, 5, 6, 1, 55, 38, 58, 8, 17],
-	"battle_medic": [16, 4, 5, 1, 1, 6, 7, 1, 65, 35, 35, 18, 18],
-	"hakkapel": [36, 4, 5, 4, 0, 7, 10, 2, 70, 30, 40, 20, 12],
+	"drengr": [40, 5, 6, 3, 2, 3, 13, 3, 85, 55, 40, 35, 15],
+	"archer": [21, 5, 8, 0, 0, 3, 6, 1, 55, 38, 58, 8, 17],
+	"battle_medic": [16, 4, 5, 1, 1, 4, 7, 1, 65, 35, 35, 18, 18],
+	"hakkapel": [36, 4, 5, 4, 0, 4, 10, 2, 70, 30, 40, 20, 12],
 }
 
 # unit-roster.md's Upgrades table: stat gains as HP, MGT, SPD, DEF, RES.

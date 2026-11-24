@@ -6,7 +6,7 @@
 # File:     roster_ai_cases.gd
 # Author:
 # Created:  November 13, 2026
-# Modified: November 19, 2026
+# Modified: November 24, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -19,7 +19,8 @@ extends RefCounted
 ## Boards are plain. Level 1 hits: the Duelist's Simple Sword 5 + 4, the Shieldbearer's Simple
 ## Lance 7 + 2, the Warcaller's 7 + 6, the Cutthroat's Simple Dagger 2 + 5 (Backstab +2), the
 ## Raider's Javelin 5 + 6, the Hexer's Shade 7 + 8 magic, less DEF or RES; player units have
-## 20 HP, DEF 2, RES 1.
+## 20 HP, DEF 2, RES 1. Enemies move by their movement type: the Shieldbearer 2, the Hexer and
+## Warcaller 3, the Raider and Hound 4 (unit-roster.md, Movement and tags).
 
 # The suite that runs this file; tests/case_files.gd finds it by this line.
 const SUITE: String = "enemies/roster"
@@ -110,18 +111,18 @@ func _test_guard_stays_put() -> void:
 	), _describe(hold))
 
 
-# The Shieldbearer with nothing to attack walks beside its Crossbowman, on the nearer of its two
-# reachable posts, (3, 0) and (4, 1).
+# The Shieldbearer with nothing to attack walks beside its Crossbowman, to (2, 0), the one post its
+# 2 movement reaches, though it could reach a foe to strike.
 func _test_shieldbearer_beside_ally() -> void:
 	var world: AiWorld = _world(_plain(8, 8))
 	world.add_enemy("e1", "shieldbearer", Vector2i(0, 0))
-	world.add_enemy("e2", "crossbowman", Vector2i(4, 0))
+	world.add_enemy("e2", "crossbowman", Vector2i(3, 0))
 	world.add_player("p1", Vector2i(7, 7))
 	world.add_player("p2", Vector2i(0, 2))
 	var plan: EnemyPlan = world.decide("e1")
 	_check.call("shieldbearer: walks beside its back-line ally", (
 			plan.kind == EnemyPlan.Kind.REGROUP
-			and plan.tile == Vector2i(3, 0)
+			and plan.tile == Vector2i(2, 0)
 			and plan.progress == 0
 	), _describe(plan))
 	_check.call("shieldbearer: and leaves the foe it could reach elsewhere", (
@@ -132,17 +133,18 @@ func _test_shieldbearer_beside_ally() -> void:
 	), str(world.problems))
 
 
-# Beside its ally, the Shieldbearer attacks a foe in reach of its post.
+# Beside its ally, the Shieldbearer attacks a foe in reach of its post: from (2, 0), not from
+# (1, 1), which reaches the foe as cheaply but leaves the ally.
 func _test_shieldbearer_attacks_from_its_post() -> void:
 	var world: AiWorld = _world(_plain(8, 8))
 	world.add_enemy("e1", "shieldbearer", Vector2i(0, 0))
-	world.add_enemy("e2", "crossbowman", Vector2i(4, 0))
-	world.add_player("p3", Vector2i(3, 1))
+	world.add_enemy("e2", "crossbowman", Vector2i(3, 0))
+	world.add_player("p3", Vector2i(2, 1))
 	var plan: EnemyPlan = world.decide("e1")
 	_check.call("shieldbearer: attacks from its post beside the ally", (
 			plan.kind == EnemyPlan.Kind.ATTACK
 			and plan.target_id == "p3"
-			and plan.tile == Vector2i(3, 0)
+			and plan.tile == Vector2i(2, 0)
 	), _describe(plan))
 
 
@@ -163,17 +165,18 @@ func _test_shieldbearer_kill_first() -> void:
 	), _describe(plan))
 
 
-# Of a Hedge Healer 4 tiles away and a Crossbowman 5 away, it guards the Healer.
+# Of a Hedge Healer 2 tiles away and a Crossbowman 3 away, each with a post in reach, it guards
+# the Healer.
 func _test_shieldbearer_nearest_ally() -> void:
 	var world: AiWorld = _world(_plain(8, 8))
 	world.add_enemy("e1", "shieldbearer", Vector2i(0, 0))
-	world.add_enemy("e2", "crossbowman", Vector2i(5, 0))
-	world.add_enemy("e3", "hedge_healer", Vector2i(0, 4))
+	world.add_enemy("e2", "crossbowman", Vector2i(3, 0))
+	world.add_enemy("e3", "hedge_healer", Vector2i(0, 2))
 	world.add_player("p1", Vector2i(7, 7))
 	var plan: EnemyPlan = world.decide("e1")
 	_check.call("shieldbearer: guards the nearest back-line ally, a Support one too", (
 			plan.kind == EnemyPlan.Kind.REGROUP
-			and world.state().grid.distance(plan.tile, Vector2i(0, 4)) == 1
+			and world.state().grid.distance(plan.tile, Vector2i(0, 2)) == 1
 	), _describe(plan))
 
 
@@ -194,7 +197,7 @@ func _test_shieldbearer_without_ally() -> void:
 # Cutthroat beside that target or not.
 func _test_hexer_most_cursed() -> void:
 	var world: AiWorld = _world(_plain(8, 8))
-	world.add_enemy("e1", "hexer", Vector2i(0, 1))
+	world.add_enemy("e1", "hexer", Vector2i(1, 1))
 	world.add_enemy("e2", "cutthroat", Vector2i(2, 4))
 	world.add_player("p_alone", Vector2i(2, 0))
 	world.add_player("p_a", Vector2i(3, 4))
@@ -215,7 +218,7 @@ func _test_raider_back_line() -> void:
 	var world: AiWorld = _world(_plain(8, 8))
 	world.add_enemy("e1", "raider", Vector2i(0, 0))
 	world.add_player("p_sword", Vector2i(2, 0))
-	world.add_player("p_bow", Vector2i(5, 3), "bow")
+	world.add_player("p_bow", Vector2i(4, 2), "bow")
 	var plan: EnemyPlan = world.decide("e1")
 	_check.call("raider: goes for the back-line foe", (
 			plan.kind == EnemyPlan.Kind.ATTACK
@@ -321,7 +324,7 @@ func _test_hound_follows_its_pack() -> void:
 # would take (5, 0); the Hound takes (7, 2), beside the other Hound.
 func _test_hound_beside_allies() -> void:
 	var world: AiWorld = _world(_plain(16, 3))
-	world.add_enemy("e1", "hound", Vector2i(0, 2))
+	world.add_enemy("e1", "hound", Vector2i(3, 2))
 	world.add_enemy("e2", "hound", Vector2i(8, 2))
 	world.add_player("p1", Vector2i(15, 0))
 	var plan: EnemyPlan = world.decide("e1")
@@ -338,7 +341,7 @@ func _test_hound_beside_allies() -> void:
 # tiles: (3, 1) or (4, 1), the nearer to them both.
 func _test_warcaller_rallies() -> void:
 	var world: AiWorld = _world(_plain(8, 8))
-	world.add_enemy("e1", "warcaller", Vector2i(0, 0))
+	world.add_enemy("e1", "warcaller", Vector2i(2, 0))
 	world.add_enemy("e2", "brute", Vector2i(4, 0))
 	world.add_enemy("e3", "hound", Vector2i(4, 2))
 	world.add_player("p1", Vector2i(7, 7))
@@ -355,10 +358,10 @@ func _test_warcaller_rallies() -> void:
 # reach of a rally tile is attacked from there.
 func _test_warcaller_attacks_only_from_a_rally_tile() -> void:
 	var world: AiWorld = _world(_plain(8, 8))
-	world.add_enemy("e1", "warcaller", Vector2i(0, 0))
+	world.add_enemy("e1", "warcaller", Vector2i(2, 0))
 	world.add_enemy("e2", "brute", Vector2i(4, 0))
 	world.add_enemy("e3", "hound", Vector2i(4, 2))
-	world.add_player("p1", Vector2i(0, 3))
+	world.add_player("p1", Vector2i(0, 2))
 	var plan: EnemyPlan = world.decide("e1")
 	_check.call("warcaller: leaves a foe it reaches only away from its allies", (
 			plan.kind == EnemyPlan.Kind.REGROUP and plan.tile == Vector2i(4, 1)
@@ -370,7 +373,7 @@ func _test_warcaller_attacks_only_from_a_rally_tile() -> void:
 	), _describe(kill))
 
 	var near: AiWorld = _world(_plain(8, 8))
-	near.add_enemy("e1", "warcaller", Vector2i(0, 0))
+	near.add_enemy("e1", "warcaller", Vector2i(1, 0))
 	near.add_enemy("e2", "brute", Vector2i(4, 0))
 	near.add_enemy("e3", "hound", Vector2i(4, 2))
 	near.add_player("p2", Vector2i(2, 1))
@@ -408,7 +411,7 @@ func _test_kills_first() -> void:
 		var world: AiWorld = _world(_plain(8, 8))
 		world.add_enemy("e1", class_id, Vector2i(0, 0))
 		world.add_player("p_rule", Vector2i(2, 0))
-		world.add_player("p_weak", Vector2i(0, 4))
+		world.add_player("p_weak", Vector2i(0, 3))
 		world.wound("p_weak", 1)
 		var plan: EnemyPlan = world.decide("e1")
 		var killed: bool = (

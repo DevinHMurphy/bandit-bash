@@ -6,7 +6,7 @@
 # File:     forecast_cases.gd
 # Author:
 # Created:  November 4, 2026
-# Modified: November 22, 2026
+# Modified: November 24, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -693,7 +693,10 @@ func _test_move_preview() -> void:
 	queue.wait()
 	h.controller.run_preview_frame()
 	var computed: int = queue.computed
+	# The burst never hovers the unit's own tile: its preview ran above, so a last hover there
+	# would start none.
 	var tiles: Array[Vector2i] = TurnInputModel.move_tiles(h.session, unit_id)
+	tiles.erase(h.session.state.tile_of(unit_id))
 	tiles.reverse()
 	var last: Vector2i = CombatFact.NO_TILE
 	for i: int in BURST:
