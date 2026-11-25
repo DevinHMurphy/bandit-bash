@@ -6,7 +6,7 @@
 # File:     movement_cases.gd
 # Author:
 # Created:  November 24, 2026
-# Modified: November 24, 2026
+# Modified: November 25, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -33,8 +33,8 @@ const MOVEMENT_BY_TYPE: Dictionary[CombatGrid.MovementType, int] = {
 	CombatGrid.MovementType.FLIER: 4,
 }
 
-# The Heavy units RF-054 names, by content id: the Lance Armor, the Ward and the Shieldbearer.
-const NAMED_HEAVY: PackedStringArray = ["lance_armor", "ward", "shieldbearer"]
+# The Heavy units RF-054 names, by content id: the Lance Armor, the Ward and the Stonelet.
+const NAMED_HEAVY: PackedStringArray = ["lance_armor", "ward", "stonelet"]
 const HEAVY_MOVEMENT: int = 2
 
 # The tag RF-054 sets at the Heavy value.
