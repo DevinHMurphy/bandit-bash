@@ -6,7 +6,7 @@
 # File:     event_log_cases.gd
 # Author:
 # Created:  November 18, 2026
-# Modified: November 24, 2026
+# Modified: November 25, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -44,7 +44,7 @@ const BATTLE_THEME: Theme = preload("res://ui/theme/battle_theme.tres")
 
 # A seed whose driven M1 battle lasts past the darkness's arrival, which the darkness cases need;
 # no case compares golden numbers. Retuned units can end it sooner: pick another seed then.
-const SEED: int = 0x0C0FFF9
+const SEED: int = 0x0C0FFFA
 
 # Phases the battle case plays at most: past the darkness's arrival (end of turn 4) on M1.
 const MAX_PHASES: int = 7

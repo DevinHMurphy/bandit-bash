@@ -6,10 +6,6 @@
 script = ExtResource("1_lmytv")
 id = "castle_gate"
 display_name = "Castle Gate"
-cost_default = 2
-cost_heavy = 2
-cost_mobile = 3
-cost_mounted = 3
 avoid = 30
 defense = 3
 heal_flat = 4
