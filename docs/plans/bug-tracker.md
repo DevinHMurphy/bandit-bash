@@ -94,8 +94,10 @@ Not a bug.
 | [BUG-059](#bug-059-an-attacker-is-caught-in-its-own-area) | An attacker next to its target is caught in its own target-centered area: a Raider at range 1 takes its own 3 Trample splash, a Hexer or Hex Matron at range 1 loses 1 Stance to its own Curse | P01 / P05 (effects, content) | S2 | Fixed (BF16, November 25, 2026) | November 24, 2026, BF16 report (P01 question 89) | — |
 | [BUG-060](#bug-060-charge-no-longer-triggers-at-mov-4) | On `map_gameplay_rework`, the Hakkapel's Charge ("while this unit moved 4+ tiles this turn: +2 damage") no longer triggers now that Mounted units have MOV 4 (RF-054); other movement-dependent effects may be hit too | P03 / P01 (content, effects) | S2 | Fixed (BF17, November 29, 2026, on `map_gameplay_rework`) | November 29, 2026, the user's playtest | — |
 | [BUG-061](#bug-061-tiles-moved-carry-into-the-other-sides-phase) | A unit's tiles moved this turn lasted until its own side's next Phase Start, so Charge and Trample fired on counters in the other side's phase and Steady Aim was lost on counters after a move | P01 / P03 (effects, content) | S2 | Fixed on `map_gameplay_rework` (BF17, November 29, 2026); **open on dev** until the rework merges or the fix is ported | November 29, 2026, BF17 report (P01 question 91) | — (rework merge) |
-| [BUG-062](#bug-062-key-heirloom-picker-tags-may-cover-choices) | The victory screen's key heirloom picker (`KeyHeirloomPicker`) shows cards in a row like the starting offer, so its keyword tags very likely cover the other choices (BUG-054's cause) | P15 (UI) | S3 | New | November 29, 2026, UL13 report (P07 question 49) | Lane A follow-up |
-| [BUG-063](#bug-063-the-enemy-hover-tooltip-goes-under-the-hud) | The enemy hover tooltip is kept inside the window, not the board's area, so near the board's left or right edge the HUD's columns cover it (capture 204); the captures' issue scan doesn't detect a tooltip over a sibling | P15 (UI) | S3 | New | November 29, 2026, UL13 report (P07 question 49) | Lane A follow-up |
+| [BUG-062](#bug-062-key-heirloom-picker-tags-may-cover-choices) | The victory screen's key heirloom picker (`KeyHeirloomPicker`) shows cards in a row like the starting offer, so its keyword tags very likely cover the other choices (BUG-054's cause) | P15 (UI) | S3 | Can't reproduce (BF18, November 29, 2026: one card with Back below; the column beside it covers nothing) | November 29, 2026, UL13 report (P07 question 49) | — |
+| [BUG-063](#bug-063-the-enemy-hover-tooltip-goes-under-the-hud) | The enemy hover tooltip is kept inside the window, not the board's area, so near the board's left or right edge the HUD's columns cover it (capture 204); the captures' issue scan doesn't detect a tooltip over a sibling | P15 (UI) | S3 | Fixed (BF18, November 29, 2026) | November 29, 2026, UL13 report (P07 question 49) | — |
+| [BUG-064](#bug-064-co-op-seeded-battles-stall-in-the-enemy-phase) | On `map_gameplay_rework`, some co-op seeded battles stop with a map unfinished in the enemy phase: both maps (seeds C, D, 12, 16, 1A, 9E37-79B9-7F4A-7), or s0 right after seat 1 sends (seeds 6, 8, B, 5D, 77, F). Not known whether the engine or the test driver stalls | P11 (co-op) | S2 | New: needs investigation | November 29, 2026, CT16 reports | — |
+| [BUG-065](#bug-065-key-heirloom-picker-column-opens-in-the-wrong-place) | When the key heirloom picker opens, it focuses the card before its layout settles, so the card's keyword column shows at the window's top right instead of level with the card (BF18 capture 216); it covers no choice | P15 (UI) | S3 | New | November 29, 2026, BF18 report (P07 question 51) | Lane A follow-up |
 
 ### BUG-001 No Block at the start of combat
 
@@ -876,6 +878,10 @@ Not a bug.
 - **Found** by UL13 (November 29, 2026; P07 question 49): `KeyHeirloomPicker` on the victory screen
   lays heirloom cards in a row like the starting offer. Not yet reproduced. **Fix:** the same one
   line as BUG-054 (`EffectText.tooltip_placement` under, else over), with a case and captures.
+- **Not reproduced** in BF18 (November 29, 2026): the picker shows one card with Back below it, so
+  the column beside the card covers no choice; opening it under the card would cover Back. Picker
+  unchanged; `key_heirloom_tags_cases.gd` covers every key-drawable heirloom with keywords at three
+  sizes by key, pad and mouse. Found on the way: BUG-065.
 
 ### BUG-063 The enemy hover tooltip goes under the HUD
 
@@ -883,3 +889,27 @@ Not a bug.
   window, not `BattleView.map_area`, so near the board's edges the HUD columns cover it (capture
   204). The old rule tooltip had the same problem. **Fix:** clamp it to the map area. The captures'
   layout scan doesn't catch a tooltip drawn over a sibling; a check for that would have.
+- **Fixed** in BF18 (November 29, 2026): `IntentRuleTooltip` keeps the tip inside its `BattleView`'s
+  `map_area`, flipping below on the top row and sliding sideways at the edges; checked at the four
+  edges and corners at three sizes (`map_area_tooltip_cases.gd`, fails before the fix).
+
+### BUG-064 Co-op seeded battles stall in the enemy phase
+
+- **Found** by CT16's seed probes on `map_gameplay_rework` (November 25–29, 2026), with the
+  driver of `tests/net/coop_seeded_battle_cases.gd`: on some seeds a map stops unfinished in the
+  enemy phase, turns 10–15. Both maps on C, D, 12, 16, 1A and (after EN22) 9E37-79B9-7F4A-7; only
+  s0, right after seat 1 sends, on 6, 8, B, 5D, 77 and F. The first group already stalled on the
+  rework branch without CT16. Not checked on dev.
+- **Unknown:** whether it is the battle engine (an enemy phase that never ends), the co-op freeze
+  and send, or the test driver (BUG-050 was the driver). About 1 seed in 10 freezes a map at all.
+- **Next:** reproduce one seed of each group on the rework branch and on dev, and say which layer
+  stops. A network-lane investigation (Lane E is free).
+
+### BUG-065 Key heirloom picker column opens in the wrong place
+
+- **Found** by BF18's captures (November 29, 2026; P07 question 51): `KeyHeirloomPicker.open()`
+  focuses the card before the modal lays out, so the keyword column is placed against the card's
+  old position and shows at the window's top right (capture 216). Hovering a keyword places it
+  correctly (capture 217). It covers only the dimmed background.
+- **Fix:** focus the card one frame later in `open()` (`key_heirloom_picker.gd`), with a case that
+  goes through `open()`.
