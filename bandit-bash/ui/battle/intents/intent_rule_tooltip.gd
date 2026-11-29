@@ -6,16 +6,16 @@
 # File:     intent_rule_tooltip.gd
 # Author:
 # Created:  November 5, 2026
-# Modified: November 23, 2026
+# Modified: November 29, 2026
 # ==============================================================================
 
 class_name IntentRuleTooltip
 extends Node2D
-## The hovered enemy's target rule beside its intent icon (combat UI plan, question 10), such as
-## "Nearest foe it can hit", or the darkness's "Nearest foe" once it has arrived
-## ([member EnemyIntent.target_rule_text]).
+## What the hovered enemy will do this turn, beside its intent icon, such as "Attack Archer" or
+## "Loot the chest" ([method IntentViewModel.action_lines]). Its target rule shows in its unit
+## detail instead.
 ##
-## A [GameTooltip] authored in the scene: [member heading_text] as its name, the rule as its body,
+## A [GameTooltip] authored in the scene: [member heading_text] as its name, the text as its body,
 ## at most 320 units wide at the HUD's scale whatever the camera's zoom; its origin is the enemy's
 ## tile centre, and it sits centred above it. It stays inside the viewport's visible rect: where
 ## the top would leave it (an enemy in the top row) it sits below instead, [member lift] under the
@@ -23,16 +23,17 @@ extends Node2D
 ##
 ## @tutorial(Combat UI plan): docs/plans/2026-11-04-combat-ui.md
 
-## The tooltip's name line, over the rule.[br]
-## [b]Empty:[/b] only the rule shows.
-@export var heading_text: String = "Target rule"
+# ASSUMPTION: the heading's wording; the playtest notes word only the lines under it.
+## The tooltip's name line, over what the enemy will do.[br]
+## [b]Empty:[/b] only that text shows.
+@export var heading_text: String = "This turn"
 
 ## How far above the enemy's tile centre the tooltip's bottom edge sits, clear of its token; below
 ## it instead, the top edge sits as far under the centre.[br]
 ## [b]Units:[/b] pixels on the board.
 @export_range(0.0, 128.0, 1.0) var lift: float = 32.0
 
-## The enemy whose rule shows; empty while hidden.
+## The enemy whose text shows; empty while hidden.
 var enemy_id: String = ""
 
 var _text: String = ""
@@ -54,7 +55,7 @@ func _process(_delta: float) -> void:
 		_place_tip()
 
 
-## Shows [param text], the rule of [param shown_id], at [param board_position], the enemy's tile
+## Shows [param text], what [param shown_id] will do, at [param board_position], the enemy's tile
 ## centre in the board's space.
 func show_rule(shown_id: String, text: String, board_position: Vector2) -> void:
 	enemy_id = shown_id

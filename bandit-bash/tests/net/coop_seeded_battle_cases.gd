@@ -40,8 +40,8 @@ const CLIENT: int = 1
 
 # Seeds on which one map freezes and the winner sends: s1 freezes on the first, s0 on the second.
 # They replace the seeds BUG-046 was seen on (9456-F0E2-B5D2-6, B072-5FA4-D5CB-1). Retuned
-# movement or terrain can win both maps instead: pick another seed with the same seat frozen then.
-const SEEDS: Array[String] = ["9E37-79B9-7F4A-7", "0000-0000-0003-7"]
+# content can win or lose both maps instead: pick another seed with the same seat frozen then.
+const SEEDS: Array[String] = ["0000-0000-0000-4", "0000-0000-0005-7"]
 # The seed BUG-050 was seen on, with the two-instance ENet case's driver, which never took a lost
 # run for an end: both maps freeze after the same moves here as there, each one fact sooner
 # (s0#358, s1#306) since this case turns the opening swap off.

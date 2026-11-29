@@ -6,7 +6,7 @@
 # File:     forecast_cases.gd
 # Author:
 # Created:  November 4, 2026
-# Modified: November 24, 2026
+# Modified: November 29, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -519,10 +519,16 @@ func _test_panel_confirms() -> void:
 	))
 
 	steps.clear()
-	var attack: Array = _find(h.session, ATTACK)
+	# The first player phase that offers an attack; with bows at 2, turn 1 may not.
+	var attack: Array = []
+	for _phase: int in MAX_PHASES:
+		attack = _find(h.session, ATTACK)
+		if not attack.is_empty() or h.session.is_finished:
+			break
+		_wait_phase(h)
 	var panel: ForecastPanel = null
 	if attack.is_empty():
-		steps.append("no attack on turn 1")
+		steps.append("no attack in %d player phases" % [MAX_PHASES])
 	else:
 		panel = _open_forecast(h, attack, steps)
 	if panel == null:
@@ -989,8 +995,9 @@ func _test_threaded_beside_a_command() -> void:
 
 # FR-GRID-6: a target a ranged unit can hit from several tiles is forecast from each tile's own
 # command; when the distance differs (the Archer's Volley at maximum range), so does the forecast.
+# The Simple Bow reaches only 2, so the army owns Bowyer's String to give it 2-3.
 func _test_ranged_origins() -> void:
-	var h: TurnInputCases.Harness = _harness()
+	var h: TurnInputCases.Harness = _harness(PackedStringArray(["bowyers_string"]))
 	if h == null:
 		return
 	var archer: String = _unit_of_type(h.session, "Archer")
@@ -1053,11 +1060,11 @@ func _test_ranged_origins() -> void:
 
 
 # turn_input_cases.gd's harness, with the forecast panel scene, the move preview marks and the
-# intent display set, past the opening swap window's Start.
-func _harness() -> TurnInputCases.Harness:
+# intent display set, past the opening swap window's Start; seat 0's army also owns heirlooms.
+func _harness(heirlooms: PackedStringArray = PackedStringArray()) -> TurnInputCases.Harness:
 	var h: TurnInputCases.Harness = TurnInputCases.Harness.new()
 	h.run = CampaignSession.new(CampaignData.Mode.SOLO, SEED, PackedInt32Array([0]))
-	h.battle = BattleViewCases.begin_m1(_catalog, _map, h.run)
+	h.battle = BattleViewCases.begin_m1(_catalog, _map, h.run, heirlooms)
 	if h.battle == null:
 		_check.call("forecast: the M1 battle begins", false, "begin_battle gave no battle")
 		h.run.close()

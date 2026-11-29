@@ -6,14 +6,14 @@
 # File:     intent_view_model.gd
 # Author:
 # Created:  November 5, 2026
-# Modified: November 15, 2026
+# Modified: November 29, 2026
 # ==============================================================================
 
 class_name IntentViewModel
 extends RefCounted
-## What the intent display draws for one [Intents]: each acting enemy's icon, target rule and line,
-## in the order the enemy phase is expected to play (combat UI plan, question 10;
-## game-vision.md, Enemy intentions).
+## What the intent display draws for one [Intents]: each acting enemy's icon, what it will do this
+## turn ([method action_lines]) and line, in the order the enemy phase is expected to play
+## (game-vision.md, Enemy intentions).
 ##
 ## Plain data built from the session's board, so tests read it without rendering. For a move
 ## preview ([method Intents.preview]) the moved player unit stands on
@@ -21,6 +21,27 @@ extends RefCounted
 ## [IntentDisplay] draws it.
 ##
 ## @tutorial(Combat UI plan): docs/plans/2026-11-04-combat-ui.md
+
+# The hover text's sentences, one per line, each filled with a display name ([BattleText]); an
+# object's name is lowercased after "the". The wording is the user's playtest examples'.
+# ASSUMPTION: every line but "Attack %s", "Heal %s" and "Loot the %s" (the user's own examples);
+# the advance line adds its target's name to the user's "Move into attack range".
+const ATTACK_LINE: String = "Attack %s"
+const ATTACK_OBJECT_LINE: String = "Attack the %s"
+const BLOW_UP_LINE: String = "Blow up the %s"
+const HEAL_LINE: String = "Heal %s"
+const HEAL_SELF_LINE: String = "Heal itself"
+const STAFF_LINE: String = "Use its staff on %s"
+const ADVANCE_LINE: String = "Move into attack range of %s"
+const LOOT_LINE: String = "Loot the %s"
+const SEARCH_LINE: String = "Search the %s"
+const PULL_LINE: String = "Pull the %s"
+const DOUSE_LINE: String = "Douse the %s"
+const USE_LINE: String = "Use the %s"
+const REGROUP_LINE: String = "Regroup with its allies"
+const WAIT_LINE: String = "Wait"
+const SIGNATURE_LINE: String = "Also use %s"
+const DEFEAT_LINE: String = "Could defeat %s"
 
 ## Whether these are a move preview's re-planned intents, not the session's current ones.
 var is_preview: bool = false
@@ -68,6 +89,7 @@ static func build(
 		entry.kind = intent.kind
 		entry.order = intent.order
 		entry.rule_text = intent.target_rule_text
+		entry.action_text = "\n".join(action_lines(session, intent))
 		entry.enemy_tile = state.tile_of(intent.unit_id)
 		entry.target_id = intent.target_id
 		entry.is_changed = changed.has(intent.unit_id)
@@ -82,6 +104,93 @@ static func build(
 	return model
 
 
+## What [param intent] does this turn, in short plain lines naming its targets as
+## [param session] shows them, never by id: its action ("Attack Archer", "Loot the chest"), then
+## its signature move, then each player unit its forecast could defeat. Read from the plan's kind
+## and its target (unit or map object), never the enemy's class, so a new class or a redesigned
+## signature move needs no wording of its own.
+static func action_lines(session: CombatSession, intent: EnemyIntent) -> PackedStringArray:
+	var lines: PackedStringArray = [_action_line(session, intent)]
+	if intent.kind == EnemyIntent.Kind.SIGNATURE and not intent.signature_name.is_empty():
+		lines.append(SIGNATURE_LINE % [intent.signature_name])
+	if not intent.defeats.is_empty():
+		lines.append(DEFEAT_LINE % [_names(session, intent.defeats)])
+	return lines
+
+
+# The action's own line, from what the plan does: the intent's kind stands in for a plan-less
+# intent, a guard reading as a regroup when it walks. A map object is looked up first: a keg or
+# debris is a unit on the board too, but reads as the object it is.
+static func _action_line(session: CombatSession, intent: EnemyIntent) -> String:
+	var target_id: String = intent.target_id
+	var used: MapState.ObjectState = session.state.map.object(target_id)
+	var target: String = BattleText.name_of(session, target_id)
+	match _plan_kind(intent):
+		EnemyPlan.Kind.ATTACK:
+			if used == null:
+				return ATTACK_LINE % [target]
+			var line: String = (
+					BLOW_UP_LINE if used.kind == MapLayout.ObjectKind.POWDER_KEG
+					else ATTACK_OBJECT_LINE
+			)
+			return line % [target.to_lower()]
+		EnemyPlan.Kind.STAFF:
+			if target_id == intent.unit_id:
+				return HEAL_SELF_LINE
+			return (HEAL_LINE if intent.kind == EnemyIntent.Kind.HEAL else STAFF_LINE) % [target]
+		EnemyPlan.Kind.ADVANCE:
+			return ADVANCE_LINE % [target]
+		EnemyPlan.Kind.LOOT, EnemyPlan.Kind.USE_OBJECT:
+			return _object_line(used, target)
+		EnemyPlan.Kind.REGROUP:
+			return REGROUP_LINE
+	return WAIT_LINE
+
+
+# Its plan's kind; for an intent with no plan, the kind its icon stands for.
+static func _plan_kind(intent: EnemyIntent) -> EnemyPlan.Kind:
+	if intent.plan != null:
+		return intent.plan.kind
+	match intent.kind:
+		EnemyIntent.Kind.ATTACK:
+			return EnemyPlan.Kind.ATTACK
+		EnemyIntent.Kind.HEAL:
+			return EnemyPlan.Kind.STAFF
+		EnemyIntent.Kind.ADVANCE:
+			return EnemyPlan.Kind.ADVANCE
+		EnemyIntent.Kind.USE_OBJECT:
+			return EnemyPlan.Kind.USE_OBJECT
+	return EnemyPlan.Kind.REGROUP if intent.path.size() > 1 else EnemyPlan.Kind.WAIT
+
+
+# An object use by what the object is: a chest looted, another container searched, a lever pulled,
+# a Brazier doused. target is its display name.
+static func _object_line(used: MapState.ObjectState, target: String) -> String:
+	if used == null:
+		return USE_LINE % [target.to_lower()]
+	match used.kind:
+		MapLayout.ObjectKind.CHEST:
+			return LOOT_LINE % [target.to_lower()]
+		MapLayout.ObjectKind.HOUSE, MapLayout.ObjectKind.FOOD_SHELF, \
+				MapLayout.ObjectKind.BOOK_SHELF, MapLayout.ObjectKind.WEAPON_RACK:
+			return SEARCH_LINE % [target.to_lower()]
+		MapLayout.ObjectKind.LEVER:
+			return PULL_LINE % [target.to_lower()]
+		MapLayout.ObjectKind.BRAZIER:
+			return DOUSE_LINE % [target.to_lower()]
+	return USE_LINE % [target.to_lower()]
+
+
+# Display names in reading order: "Archer", "Archer and Mage", "Archer, Mage and Fighter".
+static func _names(session: CombatSession, ids: PackedStringArray) -> String:
+	var names: PackedStringArray = []
+	for id: String in ids:
+		names.append(BattleText.name_of(session, id))
+	if names.size() < 2:
+		return "".join(names)
+	return "%s and %s" % [", ".join(names.slice(0, names.size() - 1)), names[names.size() - 1]]
+
+
 ## One enemy's intent as the board draws it.
 class Entry:
 	extends RefCounted
@@ -94,6 +203,9 @@ class Entry:
 	var order: int = 0
 	## Its target rule as the player reads it; empty for an enemy with no class.
 	var rule_text: String = ""
+	## What it will do this turn, one line each ([method IntentViewModel.action_lines]); never
+	## empty for a built entry.
+	var action_text: String = ""
 	## The tile it stands on now.
 	var enemy_tile: Vector2i = CombatFact.NO_TILE
 	## The unit it attacks, heals or advances on, or the map object it uses or blows; empty for a

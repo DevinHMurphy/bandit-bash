@@ -60,7 +60,7 @@ playtesting.
 | Bounty Ledger | Economy | Every combat won pays +8 gold |
 | Scrapper's Tongs | Economy | +20% scrap value: scrapping pays 40% of an item's buy price with one pair; copies stack |
 
-## Uncommon (10)
+## Uncommon (11)
 
 | Heirloom | Kind | Effect |
 |----------|------|--------|
@@ -74,6 +74,7 @@ playtesting.
 | Burglar's Roll | Economy | Once per combat, Your Unit can open a chest or door without a Key or Lockpick (still its action) |
 | Veteran's Medal | Economy | Your Units earn +20% shared XP from combat |
 | Brothers in Arms | Behavior | *Unique, co-op.* Phase Start: Any Ally Unit adjacent to a unit of another player gains 2 Block |
+| Bowyer's String | Profile | Your Units' bows reach at least 3 (a bow at 2 reaches 2–3; the Long Bow stays 2–3, the Short Bow becomes 1–3, the Dragonslayer Bow stays 3–5) |
 
 ## Rare (7)
 
@@ -116,6 +117,10 @@ from this pool of 7 by the run seed. They add variety without forcing a build.
 - **Proactive by default.** Most behavior heirlooms pay off for attacking, initiating, defeating
   enemies, breaking Stance or moving, never for standing still (see the
   [design pillars](game-vision.md#design-pillars)).
+- **Bow reach** ([weapons.md](weapons.md#bow-reach)): bows reach 2, and Bowyer's String is one way
+  back to 3. It is a floor on a bow's longest range, so it never shortens one and doesn't stack
+  with the Long Bow. Uncommon: range is premium (+1 Range is 2 points in items.md), but it reaches
+  only bow users.
 - **Tags get answers.** Hammerhead and Horsebane Charm give the Armored and Mounted tags a use
   until effective weapons exist.
 - **Damage over Might.** Stacking bonuses (Champion's Belt) add flat damage, not Might, so the

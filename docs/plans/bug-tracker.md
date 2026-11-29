@@ -86,13 +86,16 @@ Not a bug.
 | [BUG-051](#bug-051-netlog-calls-get_unique_id-on-a-closed-peer) | When an ENet client loses its host, `NetLog.info` in `steam_network.gd`'s disconnect handler calls `multiplayer.get_unique_id()` on a peer that is set but closed; the engine prints "ERROR: The multiplayer instance isn't currently active" | P10 | S4 | Fixed (BF15, November 24, 2026) | November 23, 2026, BF13 report | — |
 | [BUG-052](#bug-052-co-op-starting-heirloom-route-loop-locks-the-host-out) | Co-op starting heirloom: once one player picks, the host's screen reloads every frame and that player is locked out; the client sends a route notice in a loop | P08 / P11 | S1 | Fixed (BF14's loop fix, then P18 RC1, November 24, 2026: one routing authority, the team waits on the offer) | November 23, 2026, the user's live network test | — (live recheck at NT8b) |
 | [BUG-053](#bug-053-cleave-splashes-the-unit-it-struck) | Cleave's 2 splash damage also hits the unit the attack struck, so that unit takes the hit plus 2 (Brute, Brigand Captain, Powder Baron) | P01 / P05 (effects, content) | S2 | Fixed (BF16, November 25, 2026) | November 24, 2026, the user's playtest | — |
-| [BUG-054](#bug-054-starting-heirloom-tags-cover-the-other-choices) | On the starting heirloom screen, a card's keyword tags cover the other choices | P07 / P08 (UI) | S3 | Open | November 24, 2026, the user's playtest | UL13 (Lane A) |
+| [BUG-054](#bug-054-starting-heirloom-tags-cover-the-other-choices) | On the starting heirloom screen, a card's keyword tags cover the other choices | P07 / P08 (UI) | S3 | Fixed (UL13, November 29, 2026) | November 24, 2026, the user's playtest | — |
 | [BUG-055](#bug-055-editor-resaves-change-the-build-fingerprint) | An editor resave of a map or data file (an added `uid`, a scene given a random `uid`) or a different line-ending checkout changes the build fingerprint, so two machines running the same commit are refused as a build mismatch | P10 | S2 | Fixed (BF15, November 24, 2026) | November 23–24, 2026, the user's two-machine test | — |
 | [BUG-056](#bug-056-the-boss-s-end-in-co-op-strands-clients) | In co-op the Boss's End run checks only that the Boss is beaten, routes only the host, and leaves clients on a dead victory overlay | P08 / P11 | S1 | Open | November 24, 2026, P18 inventory | P18 RC4 |
 | [BUG-057](#bug-057-a-refused-leave-gives-up-unclaimed-rewards) | On the co-op results overlay, a Leave the rules refuse still sends that seat's skip commands first, giving up its unclaimed rewards | P08 / P11 | S2 | Open | November 24, 2026, P18 inventory | P18 RC4 |
 | [BUG-058](#bug-058-a-co-op-start-can-read-as-a-rejoin) | Over ENet a normal co-op start can read as a rejoin: the run's data can reach a client before the route to Loading, so the client opens its offer alone | P11 | S2 | Fixed (P18 RC1, November 24, 2026) | November 24, 2026, BF14 report (P11 question 193) | — |
 | [BUG-059](#bug-059-an-attacker-is-caught-in-its-own-area) | An attacker next to its target is caught in its own target-centered area: a Raider at range 1 takes its own 3 Trample splash, a Hexer or Hex Matron at range 1 loses 1 Stance to its own Curse | P01 / P05 (effects, content) | S2 | Fixed (BF16, November 25, 2026) | November 24, 2026, BF16 report (P01 question 89) | — |
-| [BUG-060](#bug-060-charge-no-longer-triggers-at-mov-4) | On `map_gameplay_rework`, the Hakkapel's Charge ("while this unit moved 4+ tiles this turn: +2 damage") no longer triggers now that Mounted units have MOV 4 (RF-054); other movement-dependent effects may be hit too | P03 / P01 (content, effects) | S2 | Assigned | November 29, 2026, the user's playtest | BF17 (rework branch) |
+| [BUG-060](#bug-060-charge-no-longer-triggers-at-mov-4) | On `map_gameplay_rework`, the Hakkapel's Charge ("while this unit moved 4+ tiles this turn: +2 damage") no longer triggers now that Mounted units have MOV 4 (RF-054); other movement-dependent effects may be hit too | P03 / P01 (content, effects) | S2 | Fixed (BF17, November 29, 2026, on `map_gameplay_rework`) | November 29, 2026, the user's playtest | — |
+| [BUG-061](#bug-061-tiles-moved-carry-into-the-other-sides-phase) | A unit's tiles moved this turn lasted until its own side's next Phase Start, so Charge and Trample fired on counters in the other side's phase and Steady Aim was lost on counters after a move | P01 / P03 (effects, content) | S2 | Fixed on `map_gameplay_rework` (BF17, November 29, 2026); **open on dev** until the rework merges or the fix is ported | November 29, 2026, BF17 report (P01 question 91) | — (rework merge) |
+| [BUG-062](#bug-062-key-heirloom-picker-tags-may-cover-choices) | The victory screen's key heirloom picker (`KeyHeirloomPicker`) shows cards in a row like the starting offer, so its keyword tags very likely cover the other choices (BUG-054's cause) | P15 (UI) | S3 | New | November 29, 2026, UL13 report (P07 question 49) | Lane A follow-up |
+| [BUG-063](#bug-063-the-enemy-hover-tooltip-goes-under-the-hud) | The enemy hover tooltip is kept inside the window, not the board's area, so near the board's left or right edge the HUD's columns cover it (capture 204); the captures' issue scan doesn't detect a tooltip over a sibling | P15 (UI) | S3 | New | November 29, 2026, UL13 report (P07 question 49) | Lane A follow-up |
 
 ### BUG-001 No Block at the start of combat
 
@@ -772,6 +775,10 @@ Not a bug.
   (`ui/campaign/starting_offer_view.gd`, `heirloom_offer_card.gd`), a card's keyword tags draw
   over the other selections. The captures pass with 0 layout issues, so the layout check misses
   an overlap between siblings or a tooltip-like tag box.
+- **Fixed** in UL13 (November 29, 2026): each card's keyword column opens under the card, else over
+  it (`EffectText.tooltip_placement`), never over another choice; checked at 1280×720, 1920×1080
+  and 1280×800 by key, pad and mouse (`starting_tags_cases.gd`). The key heirloom picker likely
+  needs the same (BUG-062).
 
 ### BUG-055 Editor resaves change the build fingerprint
 
@@ -850,3 +857,29 @@ Not a bug.
   are a value change for the user.
 - **Decided** (user, November 29, 2026): Charge is reworked rather than re-thresholded: +1 damage
   per tile moved this turn, Charge+ +2 per tile (RF-062), built in BF17.
+- **Fixed** in BF17 (November 29, 2026, on `map_gameplay_rework`): not a counting bug. Charge
+  counted correctly but needed all of Mounted MOV 4 on cost-1 tiles. Reworked per RF-062 with a new
+  `TilesMoved` value block (P01 question 90). Found on the way: BUG-061.
+
+### BUG-061 Tiles moved carry into the other side's phase
+
+- **Found** by BF17 (November 29, 2026): `CombatUnitState`'s tiles moved lasted until the unit's
+  own side's next Phase Start, so a Hakkapel that charged kept Charge on its enemy-phase counters,
+  a Raider that moved 3+ Trampled on its player-phase counters, and a Crossbowman that had walked
+  lost Steady Aim on its counters.
+- **Fixed** on `map_gameplay_rework` in BF17: `CombatState.tiles_moved()` returns 0 outside the
+  unit's own side's phase (P01 question 91); the saved field is unchanged. **dev still has it**:
+  the fix reaches dev with the rework's merge, or is ported if the rework is cut.
+
+### BUG-062 Key heirloom picker tags may cover choices
+
+- **Found** by UL13 (November 29, 2026; P07 question 49): `KeyHeirloomPicker` on the victory screen
+  lays heirloom cards in a row like the starting offer. Not yet reproduced. **Fix:** the same one
+  line as BUG-054 (`EffectText.tooltip_placement` under, else over), with a case and captures.
+
+### BUG-063 The enemy hover tooltip goes under the HUD
+
+- **Found** by UL13 (November 29, 2026; P07 question 49): the hover tooltip is clamped to the
+  window, not `BattleView.map_area`, so near the board's edges the HUD columns cover it (capture
+  204). The old rule tooltip had the same problem. **Fix:** clamp it to the map area. The captures'
+  layout scan doesn't catch a tooltip drawn over a sibling; a check for that would have.
