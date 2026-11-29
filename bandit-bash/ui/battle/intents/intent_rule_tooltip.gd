@@ -17,9 +17,11 @@ extends Node2D
 ##
 ## A [GameTooltip] authored in the scene: [member heading_text] as its name, the text as its body,
 ## at most 320 units wide at the HUD's scale whatever the camera's zoom; its origin is the enemy's
-## tile centre, and it sits centred above it. It stays inside the viewport's visible rect: where
-## the top would leave it (an enemy in the top row) it sits below instead, [member lift] under the
-## centre, and it slides sideways at the left and right edges. [IntentDisplay] shows and hides it.
+## tile centre, and it sits centred above it. It stays inside the board's
+## [member BattleView.map_area] (its [BattleView] ancestor's), so the HUD's columns never cover it,
+## or the viewport's visible rect without one: where the top would leave it (an enemy in the top
+## row) it sits below instead, [member lift] under the centre, and it slides sideways at the left
+## and right edges. [IntentDisplay] shows and hides it.
 ##
 ## @tutorial(Combat UI plan): docs/plans/2026-11-04-combat-ui.md
 
@@ -38,9 +40,10 @@ var enemy_id: String = ""
 
 var _text: String = ""
 
-# The canvas transform the tip was last placed for: the camera moving while it shows (a pan, a
-# zoom on a resize) places it again.
+# The canvas transform and bounds the tip was last placed for: the camera moving while it shows
+# (a pan, a zoom on a resize) or the map area resizing places it again.
 var _placed_for: Transform2D = Transform2D()
+var _placed_in: Rect2 = Rect2()
 
 @onready var _tip: GameTooltip = %Tip
 
@@ -51,7 +54,9 @@ func _ready() -> void:
 
 
 func _process(_delta: float) -> void:
-	if is_inside_tree() and get_viewport().get_canvas_transform() != _placed_for:
+	if not is_inside_tree():
+		return
+	if get_viewport().get_canvas_transform() != _placed_for or _bounds() != _placed_in:
 		_place_tip()
 
 
@@ -85,9 +90,10 @@ func get_tip() -> GameTooltip:
 
 
 # The tooltip sits centred above its anchor, however wide or tall the text makes it, or below it
-# where the top would leave the visible rect, then is clamped inside that rect. It lives on the
-# board, so it undoes the camera's zoom to draw at the HUD's size, its 320-unit cap included;
-# the rect is judged in the viewport's canvas space, where the tip is as large as its own size.
+# where the top would leave its bounds ([method _bounds]), then is clamped inside them. It lives
+# on the board, so it undoes the camera's zoom to draw at the HUD's size, its 320-unit cap
+# included; the bounds are judged in the viewport's canvas space, where the tip is as large as its
+# own size.
 func _place_tip() -> void:
 	if not is_inside_tree():
 		_tip.scale = Vector2.ONE
@@ -99,18 +105,37 @@ func _place_tip() -> void:
 	zoom = Vector2(maxf(zoom.x, 0.01), maxf(zoom.y, 0.01))
 	_tip.scale = Vector2(1.0 / zoom.x, 1.0 / zoom.y)
 	var tip_size: Vector2 = _tip.size
-	var visible_rect: Rect2 = get_viewport().get_visible_rect()
+	var bounds: Rect2 = _bounds()
+	_placed_in = bounds
 	var anchor: Vector2 = get_global_transform_with_canvas().origin
 	var top_left: Vector2 = Vector2(
 			anchor.x - tip_size.x * 0.5, anchor.y - lift * zoom.y - tip_size.y
 	)
-	if top_left.y < visible_rect.position.y:
+	if top_left.y < bounds.position.y:
 		top_left.y = anchor.y + lift * zoom.y
-	# A tip larger than the rect keeps its top-left corner inside.
-	var far_corner: Vector2 = visible_rect.end - tip_size
-	top_left.x = maxf(minf(top_left.x, far_corner.x), visible_rect.position.x)
-	top_left.y = maxf(minf(top_left.y, far_corner.y), visible_rect.position.y)
+	# A tip larger than the bounds keeps its top-left corner inside.
+	var far_corner: Vector2 = bounds.end - tip_size
+	top_left.x = maxf(minf(top_left.x, far_corner.x), bounds.position.x)
+	top_left.y = maxf(minf(top_left.y, far_corner.y), bounds.position.y)
 	_tip.position = (top_left - anchor) / zoom
+
+
+# Where the tip may sit, in the viewport's canvas space: the nearest [BattleView] ancestor's map
+# area, the HUD's free space, as it is drawn and cut to the visible rect; else, with no board, no
+# map area or one with no size yet, the whole visible rect.
+func _bounds() -> Rect2:
+	var visible_rect: Rect2 = get_viewport().get_visible_rect()
+	var node: Node = get_parent()
+	while node != null and not (node is BattleView):
+		node = node.get_parent()
+	if node == null:
+		return visible_rect
+	var area: Control = (node as BattleView).map_area
+	if not is_instance_valid(area) or not area.is_inside_tree():
+		return visible_rect
+	var drawn: Transform2D = area.get_global_transform_with_canvas()
+	var rect: Rect2 = Rect2(drawn.origin, area.size * drawn.get_scale()).intersection(visible_rect)
+	return rect if rect.has_area() else visible_rect
 
 
 # A wrapped tooltip refits a frame later; it is placed again for its new size.
