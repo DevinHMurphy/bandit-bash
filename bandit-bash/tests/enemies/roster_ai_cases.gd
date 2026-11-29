@@ -6,7 +6,7 @@
 # File:     roster_ai_cases.gd
 # Author:
 # Created:  November 13, 2026
-# Modified: November 25, 2026
+# Modified: November 29, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -237,6 +237,8 @@ func _test_raider_trample_kill() -> void:
 	world.add_player("p_b", Vector2i(6, 0), "sword", {CombatValue.Key.DEF: 20.0})
 	world.add_player("p_c", Vector2i(0, 2), "bow")
 	world.wound("p_b", 3)
+	# Its walk counts only in its own side's phase, which the board doesn't start by itself.
+	world.state().phase_side = CombatFact.CombatSide.ENEMY
 	var plan: EnemyPlan = world.decide("e1")
 	var falls: bool = false
 	if plan.forecast != null:

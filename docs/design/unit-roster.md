@@ -176,7 +176,7 @@ Stance runs 1 (fragile or evasive), 2 (standard), 3 (bulky).
 | Brawler | 2 | Breaker | First Hit dealt this combat: the target loses 1 extra Stance | Doubles down on breaking Stance |
 | Thief | 1 | Opportunist | Always: +15 crit chance | Punishes Exposed foes |
 | Battle Medic | 1 | Triage | Used a staff on an ally: that ally gains 1 Stance, even above its maximum, until that ally's side's next Phase Start | Support that guards against crits |
-| Hakkapel | 2 | Charge | While this unit moved 4+ tiles this turn: +2 damage | Mounted aggression |
+| Hakkapel | 2 | Charge | Always: +1 damage per tile this unit moved this turn (up to +4 at Mounted MOV 4) | Mounted aggression |
 | Freewing | 1 | Skirmisher | After Combat: may use its remaining movement | Flier hit-and-run |
 | Lance Armor | 3 | Bulwark | Always: +1 Parry | Built-in bulk (the shield-role pattern) |
 | Ward | 3 | Shield Bash | Always: Shove distance +1 | Moves the battlefield: longer shoves into bumps, spikes, oil and kegs |
@@ -213,7 +213,7 @@ An upgraded unit is shown with a "+" ("Archer+"), like a Slay the Spire card. Ru
 | Brawler+ | Breaker+: First Hit dealt this combat: the target loses 2 extra Stance | +4 HP, +1 MGT | — |
 | Thief+ | Opportunist+: Always: +25 crit chance | +1 SPD | Gains Sword and Sidearm (`Godot_FE`'s Cutthroat promoted to Bladehand, sword + dagger), for foes that aren't Exposed |
 | Battle Medic+ | Triage+: Used a staff on an ally: that ally gains 2 Stance, even above its maximum, until that ally's side's next Phase Start | +1 MGT, +1 DEF, +1 RES | — |
-| Hakkapel+ | Charge+: While this unit moved 4+ tiles this turn: +4 damage | +2 MGT, +1 DEF | — |
+| Hakkapel+ | Charge+: Always: +2 damage per tile this unit moved this turn | +2 MGT, +1 DEF | — |
 | Freewing+ | Skirmisher+: After Combat: may use its remaining movement, and gains 2 Block if it moves | +2 SPD, +1 RES | — |
 | Lance Armor+ | Bulwark+: Always: +1 Parry, +1 Stance | +4 HP, +1 DEF | — |
 | Ward+ | Shield Bash+: Always: Shove distance +1; Shoved a unit: this unit gains 2 Block | +4 HP, +1 DEF | — |
