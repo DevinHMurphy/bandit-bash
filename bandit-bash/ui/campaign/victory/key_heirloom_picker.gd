@@ -6,7 +6,7 @@
 # File:     key_heirloom_picker.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: November 22, 2026
+# Modified: November 29, 2026
 # ==============================================================================
 
 class_name KeyHeirloomPicker
@@ -38,8 +38,11 @@ var _link: CampaignLink = null
 # The heirloom the card shows, which the take names, so a teammate's first claim of a unique one
 # refuses it by name instead of taking the replacement unseen. Empty: none shown.
 var _shown_heirloom_id: String = ""
+# The card's effect texts, whose keyword column follows the card as the modal lays out.
+var _card_texts: Array[EffectText] = []
 
 @onready var _backdrop: ColorRect = %Backdrop
+@onready var _panel: PanelContainer = $Center/Panel
 @onready var _card: HeirloomOfferCard = %HeirloomCard
 @onready var _status_label: Label = %Status
 @onready var _back_button: Button = %BackButton
@@ -47,6 +50,14 @@ var _shown_heirloom_id: String = ""
 
 func _ready() -> void:
 	_backdrop.color = UiTokens.with_alpha(UiTokens.BG, backdrop_alpha)
+	for node: Node in _card.find_children("*", "RichTextLabel", true, false):
+		var text: EffectText = node as EffectText
+		if text != null:
+			_card_texts.append(text)
+	# open() focuses the card, opening its column, before the modal lays out; the card then moves
+	# as its panel is centred and its text wraps, so the column is placed again on each move.
+	_panel.item_rect_changed.connect(_on_card_layout_changed)
+	_card.item_rect_changed.connect(_on_card_layout_changed)
 	_card.pressed.connect(_on_card_pressed)
 	_back_button.pressed.connect(_on_back_button_pressed)
 	_card.focus_neighbor_bottom = _card.get_path_to(_back_button)
@@ -107,6 +118,13 @@ func get_back_button() -> Button:
 ## The status line, for tests.
 func get_status_text() -> String:
 	return _status_label.text
+
+
+# The panel moved within the window, or the card within the panel: the shown column, if any, is
+# placed beside the card where it now is.
+func _on_card_layout_changed() -> void:
+	for text: EffectText in _card_texts:
+		text.place_tooltips()
 
 
 func _on_card_pressed() -> void:
