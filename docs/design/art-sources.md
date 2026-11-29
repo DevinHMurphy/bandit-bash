@@ -17,6 +17,10 @@ tile sheet one 32 px cell at a time.
 - **Godot_FE's art** is the project's own earlier build.
 - **`blood_hound.png`** is the user's own art (November 19, 2026).
 - **`stone_golem_large.png`** (the Stone Golem) is the user's own art (November 25, 2026).
+- **The goblin sprites** (`goblin_brute.png`, `goblin_bow.png`, `goblin_cleric.png`,
+  `goblin_cutthroat.png`, `goblin_caster.png`, `goblin_rider.png`, `goblin_warcaller.png`) are the
+  user's own art (November 29, 2026, RF-058), the start of restyling the enemies in the game's own
+  style. Placeholder like all art until an artist is contracted.
 - **`hound.png`** is from the user's `assests/32rogues` pack (Seth Boyles, 2024; the wolf,
   `animals.txt` 6.g). Its licence allows commercial use but forbids redistributing the pack and
   any use "in conjunction with generative artificial intelligence projects". Copied on the user's
@@ -34,14 +38,16 @@ tile sheet one 32 px cell at a time.
 |-----|------|--------|-------|
 | archer, battle_medic (`field_medic.png`), drengr, hakkapel | as before (M1) | `units/` | Exact |
 | brawler, fighter, freewing, lance_armor, lancer, mage, sellsword, shaman, suncaster, thief, ward | same name | `units/<name>.png` | Exact |
-| brute (`vandal.png`), crossbowman, hedge_healer (`healer.png`) | as before (M1) | `units/` | Exact |
-| duelist | `duelist.png` | `units/duelist.png` | Exact |
-| cutthroat | `bladehand.png` | `units/bladehand.png` | *Assumption*: paired knives, as its dagger; corsair rejected (sword-armed, too close to the Duelist) |
-| hexer | `sea_witch.png` | `units/sea_witch.png` | *Assumption*; bone_mancer rejected (reads like the player Shaman) |
+| brute | `goblin_brute.png` | the user's own art (November 29, 2026) | The user's pick (RF-058); replaced Godot_FE's `vandal.png` |
+| crossbowman | `goblin_bow.png` | the user's own art (November 29, 2026) | The user's pick (RF-058); replaced Godot_FE's `crossbowman.png` |
+| hedge_healer | `goblin_cleric.png` | the user's own art (November 29, 2026) | The user's pick (RF-058); replaced Godot_FE's `healer.png` |
+| duelist | `duelist.png` | `units/duelist.png` | Exact; no goblin sprite (RF-060) |
+| cutthroat | `goblin_cutthroat.png` | the user's own art (November 29, 2026) | The user's pick (RF-058): dagger and looter; replaced Godot_FE's `bladehand.png` |
+| hexer | `goblin_caster.png` | the user's own art (November 29, 2026) | The user's pick (RF-058); replaced Godot_FE's `sea_witch.png` |
 | hound | `hound.png` | `assests/hound.png` | The user's pick (32rogues wolf) |
-| raider | `axe_cavalier.png` | `units/axe_cavalier.png` | *Assumption*: mounted, as the class; marauder rejected (on foot) |
+| raider | `goblin_rider.png` | the user's own art (November 29, 2026) | The user's pick (RF-058): a goblin on a boar, so the class still reads as mounted; replaced Godot_FE's `axe_cavalier.png` |
 | stonelet | `minor_golem.png` | `assests/32rogues` (the minor golem) | The user's pick (November 25, 2026); `bulwark.png`, the Shieldbearer's, is no longer mapped |
-| warcaller | `banner_bearer.png` | `units/banner_bearer.png` | *Assumption*; sanctioner rejected |
+| warcaller | `goblin_warcaller.png` | the user's own art (November 29, 2026) | The user's pick (RF-058; the class is redesigned in RF-061); replaced Godot_FE's `banner_bearer.png` |
 | bloodhound | `blood_hound.png` | the user's own art (November 19, 2026) | The user's pick; replaced Godot_FE's `flesh_prowler.png` |
 | brigand_captain | `destroyer.png` | `units/Destroyer.png` | *Assumption*; a tinted vandal and `tier4/captain.png` rejected |
 | hex_matron | `herbalist.png` | `units/tier1/herbalist.png` | *Assumption*: crooked staff, earthy greens, so it reads apart from the pale, purple player Shaman and the Hexer (user, at review: bone_mancer read too close to the Shaman); dark_imp (purple again), bishop and Cleric (priests), goblin_caster (not human) and a tinted sea_witch rejected |
