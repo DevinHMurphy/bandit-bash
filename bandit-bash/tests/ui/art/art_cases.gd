@@ -6,16 +6,17 @@
 # File:     art_cases.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: November 25, 2026
+# Modified: November 29, 2026
 # ==============================================================================
 
 extends RefCounted
 ## The board art's cases for the ui/art suite (P15 UL2): every unit type, enemy class, mini-boss,
-## the boss and each breakable resolves to a sprite; every item to an icon, with names unique so
-## the battle finds an item's icon by its label; every terrain to a tile of art (two listed
-## placeholders keep their flat colour); every map object state to its art (the house to its
-## placeholder); the intents and the Block ban to icons; a thrown keg's fuse on its token, as it
-## lands and as it burns; and the victory's item pick row showing an offer's icon.
+## the boss and each breakable resolves to a sprite, the goblin classes to the user's goblin
+## sprites and the other enemies to the sprites they keep; every item to an icon, with names
+## unique so the battle finds an item's icon by its label; every terrain to a tile of art (two
+## listed placeholders keep their flat colour); every map object state to its art (the house to
+## its placeholder); the intents and the Block ban to icons; a thrown keg's fuse on its token, as
+## it lands and as it burns; and the victory's item pick row showing an offer's icon.
 ##
 ## [b]The battle:[/b] the Old Mill with the M1 pack, begun as the board cases begin M1
 ## ([method BattleViewCases.begin_m1]); a keg is thrown onto the first tile it can land on.
@@ -33,6 +34,29 @@ const MARK_SCENE: PackedScene = preload("res://ui/battle/board/map_object_mark.t
 const INTENT_SCENE: PackedScene = preload("res://ui/battle/intents/intent_icon.tscn")
 const BAN_SCENE: PackedScene = preload("res://ui/battle/unit/block_ban_mark.tscn")
 const ROW_SCENE: PackedScene = preload("res://ui/campaign/victory/reward_row.tscn")
+
+# The enemy classes drawn with the user's goblin sprites (RF-058): class id to the file it shows.
+const GOBLIN_SPRITES: Dictionary[String, String] = {
+	"brute": "goblin_brute.png",
+	"crossbowman": "goblin_bow.png",
+	"cutthroat": "goblin_cutthroat.png",
+	"hedge_healer": "goblin_cleric.png",
+	"hexer": "goblin_caster.png",
+	"raider": "goblin_rider.png",
+	"warcaller": "goblin_warcaller.png",
+}
+
+# The enemy classes that keep their sprites until they are reworked (RF-058, RF-060).
+const KEPT_SPRITES: Dictionary[String, String] = {
+	"duelist": "duelist.png",
+	"bloodhound": "blood_hound.png",
+	"brigand_captain": "destroyer.png",
+	"hex_matron": "herbalist.png",
+	"stone_golem": "stone_golem_large.png",
+	"powder_baron": "gunner.png",
+}
+
+const SPRITE_FOLDER: String = "res://assets/sprites/units/"
 
 # The terrains with no fitting Godot_FE tile, which keep their flat greybox colour (RF-008).
 const PLACEHOLDER_TERRAIN: PackedStringArray = ["spiked_wall", "spilled_oil"]
@@ -99,6 +123,14 @@ func _test_unit_sprites() -> void:
 	_check.call("sprites: the four mini-bosses and the Powder Baron are enemy classes", (
 			shared.is_empty()
 	), ", ".join(shared))
+	var goblins: PackedStringArray = _wrong_sprites(table, GOBLIN_SPRITES, ids)
+	_check.call("sprites: the seven goblin classes draw the user's goblin sprites", (
+			goblins.is_empty()
+	), ", ".join(goblins))
+	var kept: PackedStringArray = _wrong_sprites(table, KEPT_SPRITES, ids)
+	_check.call("sprites: the Duelist, the mini-bosses and the Powder Baron keep their sprites", (
+			kept.is_empty()
+	), ", ".join(kept))
 
 
 func _test_item_icons() -> void:
@@ -295,6 +327,22 @@ func _test_reward_row() -> void:
 	_check.call("rewards: the item pick row shows its offer's icon", (
 			offer != null and offer.icon != null and shown == offer.icon
 	), "%s" % [shown])
+
+
+# Each class in expected (class id to file name) that is missing from the catalog's ids or whose
+# sprite in table is not that file in SPRITE_FOLDER, with what it draws instead.
+func _wrong_sprites(
+		table: UnitSpriteTable, expected: Dictionary[String, String], ids: PackedStringArray
+) -> PackedStringArray:
+	var wrong: PackedStringArray = []
+	for id: String in expected:
+		var texture: Texture2D = table.sprite_for(id)
+		var path: String = "" if texture == null else texture.resource_path
+		if not ids.has(id) or path != SPRITE_FOLDER + expected[id]:
+			wrong.append("%s draws \"%s\"%s" % [
+				id, path, "" if ids.has(id) else " (not in the catalog)",
+			])
+	return wrong
 
 
 # The fuse a token's badge shows; empty when hidden or there is no token.

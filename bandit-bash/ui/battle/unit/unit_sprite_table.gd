@@ -6,7 +6,7 @@
 # File:     unit_sprite_table.gd
 # Author:
 # Created:  November 5, 2026
-# Modified: November 25, 2026
+# Modified: November 29, 2026
 # ==============================================================================
 
 class_name UnitSpriteTable
@@ -23,12 +23,15 @@ extends Resource
 
 # The table's picks where Godot_FE had no exact match (ui-lift.md decision 10; art-sources.md lists
 # every file's source):
-# ASSUMPTION: cutthroat - bladehand (paired knives, as its dagger); corsair rejected (sword-armed).
-# ASSUMPTION: hexer - sea_witch; bone_mancer rejected (reads like the player Shaman).
+# brute - the user's goblin_brute.png, the user's pick.
+# crossbowman - the user's goblin_bow.png, the user's pick.
+# hedge_healer - the user's goblin_cleric.png, the user's pick.
+# cutthroat - the user's goblin_cutthroat.png, the user's pick.
+# hexer - the user's goblin_caster.png, the user's pick.
 # hound - the user's hound.png (32rogues' wolf), the user's pick.
-# ASSUMPTION: raider - axe_cavalier (mounted, as the class); marauder rejected (on foot).
+# raider - the user's goblin_rider.png (a goblin on a boar, still mounted), the user's pick.
 # stonelet - the user's minor_golem.png (32rogues), the user's pick.
-# ASSUMPTION: warcaller - banner_bearer; sanctioner rejected.
+# warcaller - the user's goblin_warcaller.png, the user's pick.
 # bloodhound - the user's own blood_hound.png, the user's pick.
 # ASSUMPTION: brigand_captain - Destroyer; a tinted vandal and tier4/captain rejected.
 # ASSUMPTION: hex_matron - tier1/herbalist (crooked staff, earthy greens), apart from the pale,
