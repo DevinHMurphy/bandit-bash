@@ -6,15 +6,15 @@
 # File:     intent_display.gd
 # Author:
 # Created:  November 5, 2026
-# Modified: November 5, 2026
+# Modified: November 29, 2026
 # ==============================================================================
 
 class_name IntentDisplay
 extends Node2D
 ## The enemies' intents on the board (combat UI plan, question 10; game-vision.md, Enemy
 ## intentions): an [IntentIcon] over each acting enemy, a numbered [IntentLine] from each to its
-## target in the expected enemy-phase order, and the hovered enemy's target rule in the
-## [IntentRuleTooltip].
+## target in the expected enemy-phase order, and what the hovered enemy will do this turn in the
+## [IntentRuleTooltip] ([member IntentViewModel.Entry.action_text]).
 ##
 ## A child of the board ([BattleView]), so positions are the board's. [BattleController] calls
 ## [method show_intents] with an [IntentViewModel] (the session's intents, or a move preview's,
@@ -97,8 +97,8 @@ func show_intents(model: IntentViewModel, to_position: Callable) -> void:
 	_apply_hover()
 
 
-## Shows [param enemy_id]'s rule and, by [member line_mode], narrows the lines to its own; empty,
-## or an enemy with no intent shown, hovers none.
+## Shows what [param enemy_id] will do and, by [member line_mode], narrows the lines to its own;
+## empty, or an enemy with no intent shown, hovers none.
 func set_hovered(enemy_id: String) -> void:
 	_hovered_id = enemy_id
 	_apply_hover()
@@ -143,7 +143,7 @@ func shown_icons() -> PackedStringArray:
 	return shown
 
 
-## The rule tooltip's text; empty while it is hidden.
+## The hover tooltip's text, what the hovered enemy will do; empty while it is hidden.
 func get_rule_text() -> String:
 	return _tooltip.get_text()
 
@@ -153,8 +153,8 @@ func _apply_hover() -> void:
 		_tooltip.hide_rule()
 		return
 	var hovered: IntentViewModel.Entry = _model.entry_of(_hovered_id)
-	if hovered != null and not hovered.rule_text.is_empty():
-		_tooltip.show_rule(hovered.enemy_id, hovered.rule_text, _positions[hovered.enemy_id])
+	if hovered != null and not hovered.action_text.is_empty():
+		_tooltip.show_rule(hovered.enemy_id, hovered.action_text, _positions[hovered.enemy_id])
 	else:
 		_tooltip.hide_rule()
 	var lined: int = _model.lines().size()

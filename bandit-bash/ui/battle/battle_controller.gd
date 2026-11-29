@@ -6,7 +6,7 @@
 # File:     battle_controller.gd
 # Author:
 # Created:  November 4, 2026
-# Modified: November 23, 2026
+# Modified: November 29, 2026
 # ==============================================================================
 
 class_name BattleController
@@ -67,9 +67,10 @@ extends HintSource
 #                                                deliberate reuse of one key by stage. From ACTION
 #                                                it snaps the walked token back. B is Godot_FE's
 #                                                back and Menu its pause; both act as Escape does)
-#   (Right Mouse Button)                      (IDLE, MOVE on a unit, no HUD control under the
-#                                                mouse: opens its detail (DETAIL), the selection
-#                                                kept. Elsewhere: step back one stage, as
+#   (Right Mouse Button)                      (SWAP, SWAP_PICKED, IDLE, MOVE on a unit, no HUD
+#                                                control under the mouse: opens its detail
+#                                                (DETAIL), the selection kept. Elsewhere: step
+#                                                back one stage, as
 #                                                ui_cancel; nothing in IDLE, SWAP and WALK)
 #   "end_turn"              -> T; Y           (IDLE, MOVE: End Turn, asking first while units can
 #                              [Triangle]        act. SWAP, SWAP_PICKED: Start -- deliberate reuse,
@@ -122,8 +123,9 @@ extends HintSource
 #   ui_up / ui_down                              between runes, wrapping; down to a rune's Discard,
 #                                                up back. The bar's own focus links; never read
 #                                                here)
-#   "unit_detail"           -> Ctrl; LS [L3]  (IDLE, MOVE: opens the detail of the unit under the
-#                                                cursor, else of the selected one (DETAIL); with
+#   "unit_detail"           -> Ctrl; LS [L3]  (SWAP, SWAP_PICKED, IDLE, MOVE: opens the detail of
+#                                                the unit under the cursor, else of the selected
+#                                                or picked one (DETAIL); with
 #                                                neither, harmless. DETAIL: closes it, as Back
 #                                                does. Godot_FE's "details" key; its Square went
 #                                                to cycle_weapon. A right click on a unit and the
@@ -188,10 +190,13 @@ extends HintSource
 #              deployment tile, picks it (SWAP_PICKED). end_turn or the window's Start sends
 #              StartCommand. Cancel is left to the pause menu. No intents
 #              exist yet; the danger zone shows unless toggled off, and goes off at Start.
+#              unit_detail or a right click on a unit opens its detail (DETAIL), as in IDLE.
 # SWAP_PICKED: a unit picked to swap; its partners' tiles, or a visitor's free deployment tiles
 #              (TurnInputModel.opening_moves), show on the move overlay. Accept on one sends the
 #              swap or the move (UnitTurnCommand OPENING_SWAP) with no confirm; accept
-#              elsewhere is inert. Cancel -> SWAP.
+#              elsewhere is inert. unit_detail opens the detail of the unit under the cursor,
+#              else the picked one, a right click on a unit that unit's (DETAIL), the pick and
+#              its partners' tiles kept. Cancel -> SWAP.
 # IDLE:        the seat's player phase, nothing selected. Cursor free. Accept on a unit that can
 #              act selects it (MOVE); on an enemy toggles its range on the enemy range overlays,
 #              red for what it could attack and purple for what it could support (Godot_FE
@@ -265,10 +270,11 @@ extends HintSource
 #              shown, back to its first weapon; RUNE for the unit menu's unit rune.
 # END_CONFIRM: End Turn's question while units can still act: Confirm sends EndTurnCommand.
 #              Cancel or Back -> the stage it was asked from (IDLE or MOVE).
-# DETAIL:      a unit's detail panel (UnitDetailPanel) over IDLE or MOVE, for the unit under the
-#              cursor, else the selected one, either side. The board is inert: no cursor, no
-#              clicks; MOVE's overlays and path stay drawn, its hover preview is dropped and asked
-#              again on return. Up and down step focus from its Close through its rows with
+# DETAIL:      a unit's detail panel (UnitDetailPanel) over SWAP, SWAP_PICKED, IDLE or MOVE, for
+#              the unit under the cursor, else the selected one, either side. The board is inert:
+#              no cursor, no clicks, the swap window hidden; MOVE's overlays and path and
+#              SWAP_PICKED's partners stay drawn, MOVE's hover preview is dropped and asked again
+#              on return. Up and down step focus from its Close through its rows with
 #              text, each showing its keywords, and scroll it past either end; accept closes it
 #              from any of them; Q / E, the shoulder buttons and its Previous and Next show its
 #              side's other units. Cancel,
@@ -349,7 +355,7 @@ enum Stage {
 	END_CONFIRM = 8,
 	## The token walking to the picked tile before the action menu opens.
 	WALK = 9,
-	## A unit's detail panel, opened from IDLE or MOVE.
+	## A unit's detail panel, opened from SWAP, SWAP_PICKED, IDLE or MOVE.
 	DETAIL = 10,
 	## The rune menu, opened by the action menu's Rune.
 	RUNE = 11,
@@ -379,7 +385,8 @@ const ENEMY: CombatFact.CombatSide = CombatFact.CombatSide.ENEMY
 # get_live_actions() leaves out what a row lists but can do nothing now (question 31 (a)): Q / E
 # with one target and C with one weapon in TARGET, PAIR_TARGET, CONFIRM and FORECAST, end_turn
 # where no Start or End Turn would be accepted (a co-op map with none of the seat's units), the
-# danger zone in the final playback, unit_detail in IDLE and MOVE with no unit to show, RUNE's up
+# danger zone in the final playback, unit_detail in SWAP, SWAP_PICKED, IDLE and MOVE with no unit
+# to show, RUNE's up
 # and down with one rune, FORECAST's up and down with no Breakdown or Next weapon (a staff, a
 # shove, a rune), DETAIL's up and down while its body fits and its Q / E while its side has one
 # unit, open_runes in IDLE and MOVE while the
@@ -397,14 +404,14 @@ const ENEMY: CombatFact.CombatSide = CombatFact.CombatSide.ENEMY
 ## order the [ControlHintBar] shows them; see [method get_live_actions].
 const LIVE_ACTIONS: Dictionary[StringName, Array] = {
 	&"SWAP": [
-		&"ui_up", &"ui_down", &"ui_left", &"ui_right", &"ui_accept", &"end_turn",
+		&"ui_up", &"ui_down", &"ui_left", &"ui_right", &"ui_accept", &"unit_detail", &"end_turn",
 		&"event_log_scroll_up", &"event_log_scroll_down", &"toggle_danger_zone", &"fast_forward",
 		&"ui_cancel", &"toggle_save_debug",
 	],
 	&"SWAP_PICKED": [
-		&"ui_up", &"ui_down", &"ui_left", &"ui_right", &"ui_accept", &"ui_cancel", &"end_turn",
-		&"event_log_scroll_up", &"event_log_scroll_down", &"toggle_danger_zone", &"fast_forward",
-		&"toggle_save_debug",
+		&"ui_up", &"ui_down", &"ui_left", &"ui_right", &"ui_accept", &"ui_cancel", &"unit_detail",
+		&"end_turn", &"event_log_scroll_up", &"event_log_scroll_down", &"toggle_danger_zone",
+		&"fast_forward", &"toggle_save_debug",
 	],
 	&"IDLE": [
 		&"ui_up", &"ui_down", &"ui_left", &"ui_right", &"ui_accept", &"target_prev",
@@ -531,6 +538,11 @@ const _RETURN_CUE: StringName = &"unit_return"
 # A seat holding fast-forward on no map, and a notice kind the relay doesn't have.
 const _NO_MAP: int = -1
 const _NO_KIND: int = -1
+
+# The stages a unit's detail opens from (DETAIL): the opening swap window's and the player phase's
+# free-cursor stages.
+# ASSUMPTION: in the swap stages any unit on the board shows, enemies too, as in IDLE.
+const _DETAIL_FROM: Array[Stage] = [Stage.SWAP, Stage.SWAP_PICKED, Stage.IDLE, Stage.MOVE]
 
 @export_group("Panels")
 
@@ -1108,20 +1120,21 @@ func move_cursor(tile: Vector2i) -> bool:
 	return true
 
 
-## The unit unit_detail would show now: the one under the cursor, else the selected one; empty
-## for none, or outside IDLE and MOVE.
+## The unit unit_detail would show now: the one under the cursor, else the selected one (in
+## SWAP_PICKED, the one picked); empty for none, or outside SWAP, SWAP_PICKED, IDLE and MOVE.
 func detail_unit() -> String:
-	if _session == null or (_stage != Stage.IDLE and _stage != Stage.MOVE):
+	if _session == null or _stage not in _DETAIL_FROM:
 		return ""
 	var occupant: String = _unit_at(_cursor)
 	return occupant if not occupant.is_empty() else _unit_id
 
 
 ## unit_detail, or the unit panel's Details button: opens [param unit_id]'s [UnitDetailPanel]
-## (DETAIL) over IDLE or MOVE; with none given, [method detail_unit]'s. Returns false, opening
-## nothing, outside IDLE and MOVE, while input isn't taken, or for a unit not on the map.
+## (DETAIL) over SWAP, SWAP_PICKED, IDLE or MOVE; with none given, [method detail_unit]'s.
+## Returns false, opening nothing, in any other stage, while input isn't taken, or for a unit not
+## on the map.
 func request_unit_detail(unit_id: String = "") -> bool:
-	if not is_accepting_input() or (_stage != Stage.IDLE and _stage != Stage.MOVE):
+	if not is_accepting_input() or _stage not in _DETAIL_FROM:
 		return false
 	var shown: String = unit_id if not unit_id.is_empty() else detail_unit()
 	var detail: UnitDetailViewModel = _detail_view(shown)
@@ -1862,13 +1875,14 @@ func _detail_view(unit_id: String) -> UnitDetailViewModel:
 	return UnitDetailViewModel.build(_session, unit_id, record, not are_intents_hidden())
 
 
-# A right click on a unit in IDLE or MOVE opens its detail, keeping the selection, and returns
-# true; anywhere else (a HUD control under the mouse, an empty tile, another stage) it stays Back.
+# A right click on a unit in SWAP, SWAP_PICKED, IDLE or MOVE opens its detail, keeping the
+# selection, and returns true; anywhere else (a HUD control under the mouse, an empty tile,
+# another stage) it stays Back.
 func _opens_detail_by_click(event: InputEvent) -> bool:
 	var button: InputEventMouseButton = event as InputEventMouseButton
 	if button == null or not button.pressed or button.button_index != MOUSE_BUTTON_RIGHT:
 		return false
-	if not is_accepting_input() or (_stage != Stage.IDLE and _stage != Stage.MOVE):
+	if not is_accepting_input() or _stage not in _DETAIL_FROM:
 		return false
 	if get_viewport().gui_get_hovered_control() != null:
 		return false
@@ -2532,8 +2546,13 @@ func _redraw() -> void:
 	move.clear()
 	attack.clear()
 	support.clear()
+	# A detail opened over a picked swap unit keeps its partners' tiles drawn, with no path.
+	var is_over_swap_pick: bool = (
+			_stage == Stage.DETAIL and not _history.is_empty()
+			and _history.back() == Stage.SWAP_PICKED
+	)
 	match _stage:
-		Stage.SWAP_PICKED:
+		Stage.SWAP_PICKED, Stage.DETAIL when _stage == Stage.SWAP_PICKED or is_over_swap_pick:
 			var partners: Array[Vector2i] = []
 			partners.assign(_targets_by_tile.keys())
 			move.show_tiles(partners)
@@ -2557,7 +2576,10 @@ func _redraw() -> void:
 				move.show_tiles(_move_tiles)
 				attack.show_tiles(_attack_tiles)
 				support.show_tiles(_support_tiles)
-	if _stage in [Stage.MOVE, Stage.END_CONFIRM, Stage.DETAIL] and not _unit_id.is_empty():
+	if (
+			_stage in [Stage.MOVE, Stage.END_CONFIRM, Stage.DETAIL] and not _unit_id.is_empty()
+			and not is_over_swap_pick
+	):
 		_path = TurnInputModel.path_to(_session, _unit_id, _cursor)
 	_draw_path()
 	_draw_target_marks()
@@ -2683,7 +2705,11 @@ func _refresh_widgets() -> void:
 		heirloom_bar.set_navigable(_stage == Stage.HEIRLOOM_BAR)
 	var is_swapping: bool = TurnInputModel.is_swapping(_session, _seat)
 	if swap_window != null:
-		swap_window.visible = is_swapping and not _session.is_finished
+		# A unit's detail over the swap hides the window: its Start can't act from DETAIL.
+		# ASSUMPTION: hidden rather than shown inert; no design doc places it under a panel.
+		swap_window.visible = (
+				is_swapping and not _session.is_finished and _stage != Stage.DETAIL
+		)
 		# ASSUMPTION: the visitor's hints' wording; no design doc words them.
 		if _stage == Stage.SWAP_PICKED and not _session.seats.has(_seat):
 			swap_window.show_hint("Pick a free tile to move to.")

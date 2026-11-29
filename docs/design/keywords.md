@@ -61,7 +61,9 @@ word itself names the term, and its tooltip explains it.
 - **`KeywordTooltip`** (`ui/common/text/keyword_tooltip.tscn`): the name in the keyword's
   colour (Alegreya), the explanation below; a style guide tooltip, at most 320 units wide.
   Several stack in a column beside the card, kept inside the screen: right of the card, else
-  left of it.
+  left of it. A card in a row of choices (the starting heirloom offer's rows) opens its column
+  under itself, else over itself, so it covers no other choice (`EffectText.tooltip_placement`,
+  BUG-054).
 - **Keyboard and controller.** Key or pad focus on the card holding the text (its nearest
   focusable ancestor) shows one tooltip per distinct keyword of every `EffectText` on that card,
   in one column on the card's first text; focus leaving hides them. While it shows, hovering a
