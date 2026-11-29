@@ -6,7 +6,7 @@
 # File:     intents.gd
 # Author:
 # Created:  November 3, 2026
-# Modified: November 25, 2026
+# Modified: November 29, 2026
 # ==============================================================================
 
 class_name Intents
@@ -582,7 +582,9 @@ static func _reach_in(block: Object) -> int:
 				return -1
 			WhilePositionCondition.Kind.WITHIN:
 				found = maxi(found, position.tiles)
-			WhilePositionCondition.Kind.ADJACENT_TO:
+			WhilePositionCondition.Kind.ADJACENT_TO, \
+					WhilePositionCondition.Kind.OPPONENT_ADJACENT_TO:
+				# Flank reads beside its opponent, whose tile anchors a forecast's key.
 				found = maxi(found, 1)
 	# Every stored resource, so a selector nested in an operation or a value source counts.
 	for property: Dictionary in block.get_property_list():

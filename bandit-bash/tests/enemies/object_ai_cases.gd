@@ -6,7 +6,7 @@
 # File:     object_ai_cases.gd
 # Author:
 # Created:  November 15, 2026
-# Modified: November 19, 2026
+# Modified: November 29, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -382,14 +382,14 @@ func _lever_world(objective: CombatMapDefinition.Objective) -> AiWorld:
 	return world
 
 
-# 14 by 3 Plain: a lit Brazier at (6, 1); the Brute e1 at (0, 1) and a Duelist g1 at (1, 0),
-# each able to reach (5, 1) beside it; the player's p1 at foe_tile. Every tile either enemy could
-# strike (8, 1) or (13, 1) from is beyond its 5 movement.
+# 14 by 3 Plain: a lit Brazier at (6, 1); the Brute e1 at (0, 1), able to reach (5, 1) beside it,
+# and an Armored Goblin g1 (a Guard) at (1, 0); the player's p1 at foe_tile. Every tile either
+# enemy could strike (8, 1) or (13, 1) from is beyond its movement.
 func _brazier_world(foe_tile: Vector2i) -> AiWorld:
 	var world: AiWorld = _object_world(_plain(14, 3), [[Vector2i(6, 1), BRAZIER]])
 	world.state().map.object(_object_at(world, Vector2i(6, 1))).is_lit = true
 	world.add_enemy("e1", "brute", Vector2i(0, 1))
-	world.add_enemy("g1", "duelist", Vector2i(1, 0))
+	world.add_enemy("g1", "armored_goblin", Vector2i(1, 0))
 	world.add_player("p1", foe_tile)
 	return world
 

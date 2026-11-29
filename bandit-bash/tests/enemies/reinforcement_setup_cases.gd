@@ -6,7 +6,7 @@
 # File:     reinforcement_setup_cases.gd
 # Author:
 # Created:  November 15, 2026
-# Modified: November 25, 2026
+# Modified: November 29, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -202,13 +202,13 @@ func _test_extra_enemies_value() -> void:
 	))
 
 
-# Standard classes are the classes some drawn pack fields, in id order: the Duelist (hard and key
-# packs) among them. A pack in no pool adds none.
+# Standard classes are the classes some drawn pack fields, in id order: the Armored Goblin (hard
+# and key packs) and the Sapper (from step 2) among them. A pack in no pool adds none.
 func _test_standard_classes() -> void:
 	var classes: PackedStringArray = EnemySetup.standard_classes(EffectCatalog.index())
 	var expected: PackedStringArray = [
-		"brute", "crossbowman", "cutthroat", "duelist", "hedge_healer", "hexer", "hound", "raider",
-		"stonelet", "warcaller",
+		"armored_goblin", "brute", "crossbowman", "cutthroat", "goblin_axe", "goblin_lance",
+		"goblin_sword", "hedge_healer", "hexer", "hound", "raider", "sapper", "stonelet", "warcaller",
 	]
 	_check.call("standard classes: every class a drawn catalog pack fields, in id order", (
 			classes == expected

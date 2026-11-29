@@ -6,7 +6,7 @@
 # File:     content_ids.gd
 # Author:
 # Created:  October 29, 2026
-# Modified: November 25, 2026
+# Modified: November 29, 2026
 # ==============================================================================
 
 @tool
@@ -128,6 +128,11 @@ const TAG_MOUNTED: String = "mounted"
 ## Unit tag: flies (the Freewing). The Simple Bow is effective against it.
 const TAG_FLIER: String = "flier"
 
+## Tag a weapon names to be effective against breakable map objects (debris, powder kegs), as the
+## Sapper's Wrench is. No unit type or enemy class carries it: a breakable counts by its object
+## kind ([DamagePipeline]).
+const TAG_BREAKABLE: String = "breakable"
+
 ## Unit role: the shove specialist (the Ward). Auto-deployment puts it in front.
 const ROLE_SHOVER: String = "shover"
 
@@ -156,7 +161,7 @@ const TARGET_MOST_WOUNDED_ALLY: String = "most_wounded_ally"
 const TARGET_EXPOSED_THEN_LOWEST_HP: String = "exposed_then_lowest_hp"
 
 ## Enemy target rule: holds its ground, attacking the foe it reaches with the least movement (the
-## Duelist).
+## Armored Goblin).
 const TARGET_HOLDS_GROUND: String = "holds_ground"
 
 ## Enemy target rule: stays next to its pack's back-line ally, attacking from there (the
@@ -166,7 +171,8 @@ const TARGET_BACK_LINE_ALLY: String = "back_line_ally"
 ## Enemy target rule: the foe whose Curse catches the most player units (the Hexer).
 const TARGET_MOST_CURSED: String = "most_cursed"
 
-## Enemy target rule: stays within 2 tiles of the most allies (the Warcaller).
+## Enemy target rule: fights beside the most allies, so its songs reach them, and advances with
+## its pack (the Warcaller).
 const TARGET_MOST_ALLIES_NEAR: String = "most_allies_near"
 
 ## Enemy target rule: back-line foes, whoever stands next to them (the Raider).
@@ -193,8 +199,9 @@ const WEAPON_TYPES: PackedStringArray = [
 	WEAPON_MONSTER,
 ]
 
-## Unit tags: what a unit is (unit-roster.md, Movement and tags). Terror is for enemies only.
-const TAGS: PackedStringArray = [TAG_ARMORED, TAG_MOUNTED, TAG_FLIER, "terror"]
+## Unit tags: what a unit is (unit-roster.md, Movement and tags). Terror is for enemies only;
+## [constant TAG_BREAKABLE] only for weapons' effectiveness. Saved as strings: append only.
+const TAGS: PackedStringArray = [TAG_ARMORED, TAG_MOUNTED, TAG_FLIER, "terror", TAG_BREAKABLE]
 
 ## Unit roles: what a unit type is for (unit-roster.md, the MVP roster's Role column).
 ## Auto-deployment looks for [code]shover[/code].

@@ -6,7 +6,7 @@
 # File:     enemy_ai.gd
 # Author:
 # Created:  October 30, 2026
-# Modified: November 25, 2026
+# Modified: November 29, 2026
 # ==============================================================================
 
 class_name EnemyAI
@@ -49,11 +49,6 @@ const AVOID_DIVISOR: float = 50.0
 ## guards an ally holding one, and a Raider goes for foes that carry nothing else or staves.[br]
 ## [b]Units:[/b] tiles, the weapon's longest range.
 const RANGED_REACH: int = 2
-
-## How near an ally counts for the Warcaller's rule, "stays within 2 tiles of the most allies"
-## (enemy-roster.md, the Warcaller), by grid distance.[br]
-## [b]Units:[/b] tiles.
-const RALLY_TILES: int = 2
 
 ## How far from its target a Hex Storm reaches, for the Hex Matron's rule (enemy-roster.md, Hex
 ## Storm: "every unit within 2 tiles of its target"), by grid distance. The Hex Matron's data
@@ -125,9 +120,9 @@ static func next_plan(
 
 ## [param unit_id]'s best plan on [param engine]'s map, changing nothing, its class from
 ## [param catalog]; a Wait with no option or class. Aggressive, Skirmisher: the best attack in
-## reach, else advance (a Hound toward its pack's nearest foe). Hold: a kill, else from its tile,
-## else as Aggressive. Guard: any attack in reach, else stay (a Stonelet beside its ally).
-## Support: heal, else regroup (a Warcaller near most allies). Post holders keep theirs after the
+## reach, else advance (a Hound or a Warcaller toward its pack's nearest foe). Hold: a kill, else
+## from its tile, else as Aggressive. Guard: any attack in reach, else stay (a Stonelet beside its
+## ally). Support: heal, else regroup. Post holders keep theirs after the
 ## darkness; attackers blow kegs to kill, looters loot, idle advancers seal or douse. Reads
 ## [method flooded_tiles] and [method objective_tiles]; [param forecasts] reuses attack forecasts
 ## ([Forecasts]), [param footprint] records what it read ([Footprint]); null for none.
@@ -173,11 +168,7 @@ static func decide(
 			options = _prefer_dry(board, _guards(board))
 		EnemyClassDefinition.Behavior.SUPPORT:
 			options = _prefer_dry(board, _heals(board))
-			if options.is_empty() and board.rule == ContentIds.TARGET_MOST_ALLIES_NEAR:
-				# The Warcaller rallies; its War Horn needs no plan, since the trait fires on its
-				# own at its side's Phase Start.
-				options = _prefer_dry(board, _rallies(board))
-			elif options.is_empty():
+			if options.is_empty():
 				options = _prefer_dry(board, _regroups(board))
 	# A Guard never advances: with nobody in reach it stays where it stands.
 	var advances: bool = (
@@ -529,21 +520,6 @@ static func _regroups(board: Board) -> Array[EnemyPlan]:
 	return options
 
 
-# The Warcaller with nobody to heal: every kill in reach, the attacks from an end tile with the
-# most allies within RALLY_TILES, and every regroup; the target rule then rates each end tile by
-# those allies, before Support's safety and summed distance.
-static func _rallies(board: Board) -> Array[EnemyPlan]:
-	var most: int = 0
-	for tile: Vector2i in board.reach:
-		most = maxi(most, _allies_near(board, tile))
-	var options: Array[EnemyPlan] = []
-	for plan: EnemyPlan in _attacks(board):
-		if plan.is_kill or _allies_near(board, plan.tile) == most:
-			options.append(plan)
-	options.append_array(_regroups(board))
-	return options
-
-
 # Guard: every attack it can reach this turn, moving if it must; with none it stays (it never
 # advances). A Stonelet with a back-line ally left takes its place beside it first (_beside).
 static func _guards(board: Board) -> Array[EnemyPlan]:
@@ -695,13 +671,14 @@ static func _cursed_foes(board: Board, target_id: String) -> int:
 	return caught
 
 
-# Other enemies within RALLY_TILES of tile, by grid distance, where they stand now.
-static func _allies_near(board: Board, tile: Vector2i) -> int:
-	var near: int = 0
+# Other enemies on the four tiles beside tile, where they stand now: the allies the Warcaller's
+# songs reach from there (enemy-roster.md, the Warcaller).
+static func _allies_beside(board: Board, tile: Vector2i) -> int:
+	var beside: int = 0
 	for ally_tile: Vector2i in _ally_tiles(board):
-		if board.state.grid.distance(tile, ally_tile) <= RALLY_TILES:
-			near += 1
-	return near
+		if board.state.grid.distance(tile, ally_tile) == 1:
+			beside += 1
+	return beside
 
 
 # The tiles of every other enemy on the map.
@@ -725,7 +702,8 @@ static func _nearest_distance(state: CombatState, unit_id: String, tiles: Array[
 
 # With no attack: the nearest foe by path cost to a tile the enemy could attack it from
 # (Godot_FE's move search), then every end tile still able to walk there, rated by the cost left.
-# A Hound goes for the foe nearest its pack instead, and rates each tile by the allies beside it.
+# A Hound or a Warcaller goes for the foe nearest its pack instead, and rates each tile by the
+# allies beside it.
 static func _advances(board: Board) -> Array[EnemyPlan]:
 	var options: Array[EnemyPlan] = []
 	var state: CombatState = board.state
@@ -733,7 +711,11 @@ static func _advances(board: Board) -> Array[EnemyPlan]:
 	var walked: Dictionary[Vector2i, int] = Pathing.flood(
 			state, board.origin, -1, board.movement_type, board.side
 	)
-	var with_pack: bool = board.rule == ContentIds.TARGET_PACK_LOWEST_HP
+	# ASSUMPTION: the Warcaller advances with its pack as the Hound does, so its songs land.
+	var with_pack: bool = (
+			board.rule == ContentIds.TARGET_PACK_LOWEST_HP
+			or board.rule == ContentIds.TARGET_MOST_ALLIES_NEAR
+	)
 	var pack_tiles: Array[Vector2i] = []
 	if with_pack:
 		pack_tiles = _ally_tiles(board)
@@ -853,12 +835,15 @@ static func _prefer_dry(board: Board, options: Array[EnemyPlan]) -> Array[EnemyP
 	return kept
 
 
-# Step (b) on every option of one enemy: lower is better. The Warcaller's rule rates every end
-# tile, target or not; the others rate each option's subject (_rule_subject).
+# Step (b) on every option of one enemy: lower is better. The Warcaller's rule rates each attack
+# by the allies beside its end tile, whom its song reaches, and leaves moves to their progress;
+# the others rate each option's subject (_rule_subject).
 static func _rate_target_rule(board: Board, options: Array[EnemyPlan]) -> void:
 	if board.rule == ContentIds.TARGET_MOST_ALLIES_NEAR:
+		# ASSUMPTION: the front line counts allies beside the tile where they stand now.
 		for plan: EnemyPlan in options:
-			plan.target_rule_key = -_allies_near(board, plan.tile)
+			if plan.kind == EnemyPlan.Kind.ATTACK:
+				plan.target_rule_key = -_allies_beside(board, plan.tile)
 		return
 	var subjects: Dictionary[EnemyPlan, String] = {}
 	var nearest: Dictionary[String, int] = {}
@@ -880,7 +865,7 @@ static func _rate_target_rule(board: Board, options: Array[EnemyPlan]) -> void:
 		var subject: String = subjects[plan]
 		var hp: int = board.state.get_hp(subject)
 		match board.rule:
-			# Holding its ground, the Duelist and the Stonelet take the foe they reach with
+			# Holding its ground, the Armored Goblin and the Stonelet take the foe they reach with
 			# the least movement, as the nearest foe.
 			ContentIds.TARGET_NEAREST_FOE, ContentIds.TARGET_HOLDS_GROUND, \
 					ContentIds.TARGET_BACK_LINE_ALLY:

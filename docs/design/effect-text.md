@@ -65,6 +65,7 @@ where this text and those docs disagree, the docs say what the item should do.
 | Sabre | `sabre` | *(no text)* | |
 | Sanctuary | `sanctuary` | *(no text)* | |
 | Sanguis | `sanguis` | *(no text)* | |
+| Sapper's Wrench | `sappers_wrench` | *(no text)* | |
 | Shelter | `shelter` | *(no text)* | |
 | Shieldmace | `shieldmace` | *(no text)* | |
 | Short Bow | `short_bow` | *(no text)* | |
@@ -86,6 +87,7 @@ where this text and those docs disagree, the docs say what the item should do.
 | Tomahawk | `tomahawk` | *(no text)* | |
 | Torrent | `torrent` | *(no text)* | |
 | Twin Fang | `twin_fang` | *(no text)* | |
+| War Lute | `war_lute` | *(no text)* | |
 | Whisperknife | `whisperknife` | *(no text)* | |
 | Wind | `wind` | *(no text)* | |
 | Woodsman's Axe | `woodsmans_axe` | *(no text)* | |
@@ -293,6 +295,19 @@ where this text and those docs disagree, the docs say what the item should do.
 | Recall | `recall` | Two of your units swap positions. | |
 | Shatter | `shatter` | Remove 2 Stance from an enemy. | |
 | Spark | `spark` | A powder keg anywhere on the map explodes. | |
+
+## Enemy trait
+
+The goblin classes' traits (enemy-roster.md, Traits), added after the dump for the wording pass.
+The user's wording is in the roster; War Song has written text, since the generator says "its next
+attack" for a group.
+
+| Name | Id | Text now | New wording |
+|------|----|----------|-------------|
+| Flank (the three Goblins) | `flank` | While the opponent is adjacent to another ally of this unit, +2 Attack. | |
+| Shield Up (Armored Goblin) | `shield_up` | Before each exchange, while it is the defender, gain 3 Block. | |
+| War Song (Warcaller) | `war_song` | Whenever this unit lands a hit, on odd turns, give adjacent allies +3 Attack on their next attack. | |
+| Blade Ward (Warcaller) | `blade_ward` | Whenever this unit lands a hit, on even turns, give adjacent allies 4 Block. | |
 
 ## Weapon prefix
 

@@ -6,7 +6,7 @@
 # File:     fake_state.gd
 # Author:
 # Created:  October 26, 2026
-# Modified: November 19, 2026
+# Modified: November 29, 2026
 # ==============================================================================
 
 extends SandboxState
@@ -28,6 +28,9 @@ var weapon_profiles: Dictionary[String, WeaponTriangle.Profile] = {}
 
 ## Each seat's commander, by seat.
 var commanders: Dictionary[int, String] = {}
+
+## The battle's turn, for conditions that read it; 0 before the first.
+var turn: int = 0
 
 var _units: Dictionary[String, FakeUnit] = {}
 var _order: PackedStringArray = []
@@ -67,6 +70,7 @@ func copy_for_sandbox() -> SandboxState:
 	copy.weapon_types = weapon_types.duplicate()
 	copy.weapon_profiles = weapon_profiles.duplicate()
 	copy.commanders = commanders.duplicate()
+	copy.turn = turn
 	for id: String in _order:
 		var original: FakeUnit = _units[id]
 		var unit_copy: FakeUnit = copy.add(id, original.side, original.seat, original.tile)
@@ -126,6 +130,10 @@ func level_of(id: String) -> int:
 
 func tiles_moved(id: String) -> int:
 	return _units[id].moved if _units.has(id) else 0
+
+
+func turn_number() -> int:
+	return turn
 
 
 func darkness_layer(id: String) -> int:

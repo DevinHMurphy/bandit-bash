@@ -38,11 +38,11 @@ const HOST: int = NetHarness.HOST
 const HOST_SEAT: int = CampaignData.HOST_SEAT
 const CLIENT: int = 1
 
-# Seeds on which one map freezes and the winner sends. The first is one BUG-046 was seen on, with
-# the two-instance ENet case's driver, which never sent; the second replaces its other seed
-# (B072-5FA4-D5CB-1), on which both maps now fall. Retuned content can change either: pick another
-# seed that still freezes one map then.
-const SEEDS: Array[String] = ["9456-F0E2-B5D2-6", "0000-0000-001C-7"]
+# Seeds on which one map freezes and the winner sends, as BUG-046's did with the two-instance ENet
+# case's driver, which never sent. They are the first two small seeds that still do so with the
+# goblin packs drawn; BUG-046's own seeds no longer freeze a map. Retuned content can change
+# either: pick another seed that still freezes one map then.
+const SEEDS: Array[String] = ["0000-0000-0000-2", "0000-0000-0000-7"]
 # The seed BUG-050 was seen on, with the same case's driver, which never took a lost run for an
 # end: both maps freeze after the same moves here as there, each one fact sooner (s0#358, s1#306)
 # since this case turns the opening swap off.

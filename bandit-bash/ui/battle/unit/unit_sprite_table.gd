@@ -32,6 +32,10 @@ extends Resource
 # raider - the user's goblin_rider.png (a goblin on a boar, still mounted), the user's pick.
 # stonelet - the user's minor_golem.png (32rogues), the user's pick.
 # warcaller - the user's goblin_warcaller.png, the user's pick.
+# goblin_axe, goblin_sword, goblin_lance - the user's goblin_axe.png, goblin_sword.png and
+# goblin_lance.png, one per loadout, the user's pick.
+# armored_goblin - the user's goblin_shield.png, the user's pick.
+# sapper - the user's goblin_sapper.png, the user's pick.
 # bloodhound - the user's own blood_hound.png, the user's pick.
 # ASSUMPTION: brigand_captain - Destroyer; a tinted vandal and tier4/captain rejected.
 # ASSUMPTION: hex_matron - tier1/herbalist (crooked staff, earthy greens), apart from the pale,

@@ -106,6 +106,22 @@ The Monster weapons and the creatures that carry them are in
 [enemy-roster.md](enemy-roster.md#enemy-only-weapons); the rule for every creature is its
 [Non-humanoid enemies](enemy-roster.md#non-humanoid-enemies) section.
 
+## Enemy-only weapons
+
+Decided November 29, 2026 (user, the goblin design pass): two humanoid weapons only enemies carry,
+of ordinary types, so the triangle and every weapon rule apply to them. Both are **Basic**: never
+loot, stock or sold, and no player unit type or starting army names them.
+
+| Weapon | Type | Dmg | AtkX | Profile | Range | Hit | Crit | CritX | Weight | Effective vs | Carried by |
+|--------|------|-----|------|---------|-------|-----|------|-------|--------|--------------|------------|
+| War Lute | Sword | 5 | 1 | Nimble | 1 | 80 | 0 | 3 | 8 | — | The Warcaller (RF-061): the Simple Sword's numbers; the user's art is a guitar |
+| Sapper's Wrench | Axe | 7 | 1 | Power | 1 | 80 | 0 | 3 | 10 | Breakable objects | The Sapper (RF-043) |
+
+**Effective against breakable objects:** the Wrench names the `breakable` tag, which no unit
+carries: it counts against any map object of a breakable kind (wooden and stone debris, powder
+kegs), by its kind, so its weapon damage counts three times there, as a bow's does against a
+Flier. Against a unit it is a plain axe.
+
 ## Staves
 
 Using a staff is the unit's action. Block and heal staves target an ally; attack staves target an

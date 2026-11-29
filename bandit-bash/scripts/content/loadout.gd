@@ -6,7 +6,7 @@
 # File:     loadout.gd
 # Author:
 # Created:  October 29, 2026
-# Modified: November 19, 2026
+# Modified: November 29, 2026
 # ==============================================================================
 
 class_name Loadout
@@ -25,7 +25,7 @@ extends RefCounted
 ## A staff's [member StaffDefinition.uses] and a consumable's [member ConsumableDefinition.uses]
 ## become a use effect that combat counts ([method ItemUseResolver.use_effects]): per map, or a
 ## consumable's total uses kept on its instance. An [EnemyClassDefinition] loads like a unit type,
-## its level as a "Level L" source, its signature move labelled by its own name. An enemy's
+## its level as a "Level L" source, its signature move and named effects by their own names. Its
 ## weapons and staves never run out (enemies and AI plan, question 13): it gets no staff uses, and
 ## each charged use effect on them registers as a copy without charges; its traits and consumables
 ## keep their limits.[br]
@@ -119,7 +119,7 @@ static func load_unit(
 			trait_home,
 			Modifier.SourceKind.UNIT_TRAIT,
 			false,
-			_signature_label(unit_type)
+			_effect_labels(unit_type)
 	)
 	_add_effects(loaded, ids, unit_type.innate_effects, owner, unit_type.display_name, trait_home)
 	for source: UnitInstance.StatSource in unit.stat_sources(catalog):
@@ -511,13 +511,17 @@ static func _add_operation(key: int, amount: float) -> ModifyValue:
 	return change
 
 
-# An enemy class's signature move by its own name ([member EnemyClassDefinition.signature_name]),
-# so intents and breakdowns name Command, not the trait beside it; empty for any other type.
-static func _signature_label(unit_type: UnitTypeDefinition) -> Dictionary[EffectDefinition, String]:
+# An enemy class's trait effects that carry names of their own: each in its effect_names by id
+# (the Warcaller's War Song), then its signature move by its signature_name, so intents and
+# breakdowns name Command or War Song, not the trait beside it; empty for any other type.
+static func _effect_labels(unit_type: UnitTypeDefinition) -> Dictionary[EffectDefinition, String]:
 	var named: Dictionary[EffectDefinition, String] = {}
 	var enemy_class: EnemyClassDefinition = unit_type as EnemyClassDefinition
 	if enemy_class == null:
 		return named
+	for effect: EffectDefinition in enemy_class.effects:
+		if effect != null and enemy_class.effect_names.has(effect.id):
+			named[effect] = enemy_class.effect_names[effect.id]
 	if enemy_class.signature_move != null and not enemy_class.signature_name.is_empty():
 		named[enemy_class.signature_move] = enemy_class.signature_name
 	return named
