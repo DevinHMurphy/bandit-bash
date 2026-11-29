@@ -6,7 +6,7 @@
 # File:     m1_content_cases.gd
 # Author:
 # Created:  October 30, 2026
-# Modified: November 24, 2026
+# Modified: November 29, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -115,8 +115,8 @@ const TEXT: Dictionary[String, Array] = {
 		"Whenever this unit uses a staff on an ally, give the other unit 2 Stance, even above its"
 		+ " maximum.",
 	],
-	"hakkapel": ["While this unit moved 4+ tiles this turn, +2 Attack."],
-	"hakkapel+": ["While this unit moved 4+ tiles this turn, +4 Attack."],
+	"hakkapel": ["+1 Attack × the tiles this unit moved this turn."],
+	"hakkapel+": ["+2 Attack × the tiles this unit moved this turn."],
 	"iron_heart": [
 		"Every 7th time one of your units attacks each combat, that attack gains lifesteal.",
 	],

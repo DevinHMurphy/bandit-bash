@@ -200,10 +200,16 @@ Before Combat to After Combat.
 |------|-------|---------|
 | Adjacent | Units on the four orthogonally neighboring tiles | "Gain 1 Block per adjacent ally", "adjacent allies gain 1 Block" |
 | At maximum range | The opponent is at the far end of this unit's weapon range | "Hit dealt while at maximum range: +2 damage" |
-| Moved N+ tiles this turn | This unit moved at least N tiles during its current Unit Turn | "While this unit moved 4+ tiles this turn: +2 damage" |
+| Moved N+ tiles this turn | This unit moved at least N tiles during its current Unit Turn | "While it moved 3+ tiles this turn, Hit dealt: …" (the Raider's Trample) |
 | Hasn't moved this turn | This unit has moved 0 tiles this turn | "While it hasn't moved this turn: +10 Hit" |
+| Tiles moved this turn | An amount: the tiles this unit moved during its current Unit Turn | "+1 Attack × the tiles this unit moved this turn" (the Hakkapel's Charge) |
 | Within N tiles | Units N or fewer tiles away on the grid (tiles up plus tiles across), ignoring walls and terrain; adjacent is within 1 | "Allies within 2 tiles gain +2 damage", "units within 2 tiles take 3 damage" |
 | No ally closer to an enemy | No ally of this unit has a smaller tile distance (tiles up plus tiles across, ignoring terrain) to its nearest enemy than this unit has to its own; a tie still counts | "Phase Start, while no ally is closer to an enemy than this unit: gain 3 Block" |
+
+**Tiles moved** are the steps of this unit's own walks this turn, before and after acting; being
+shoved, Recalled or swapped moves no tiles of its own. A unit's turn is its side's phase, so in
+the other side's phase it has moved 0 tiles: a counter there gets no Charge or Trample, and
+"hasn't moved" holds. The forecast and the AI walk the planned path first, so they count it too.
 
 **Shove distance.** How many tiles this unit's shoves push (1 by default). Effects change it like any
 other value: "+1 Shove distance." A longer shove still moves tile by tile and stops early
