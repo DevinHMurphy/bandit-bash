@@ -6,7 +6,7 @@
 # File:     reward_cases.gd
 # Author:
 # Created:  November 14, 2026
-# Modified: November 19, 2026
+# Modified: November 29, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -591,7 +591,7 @@ func _test_pick_golden() -> void:
 				])
 	_check("pick: 240 seeded picks are pinned", (
 			"\n".join(lines).sha256_text()
-			== "79098ea9af968222eb805543c2f011a9b9f4314f8042fb01578a5f248e6c3a33"
+			== "def9d07d28de8b004874d0e29540cb8764e3e7e6a17979b0353db0a87ac9f12c"
 	), lines[0])
 
 

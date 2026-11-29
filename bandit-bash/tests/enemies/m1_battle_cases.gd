@@ -6,7 +6,7 @@
 # File:     m1_battle_cases.gd
 # Author:
 # Created:  November 4, 2026
-# Modified: November 19, 2026
+# Modified: November 29, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -37,10 +37,9 @@ const PackCatalog = preload("res://tests/enemies/pack_catalog.gd")
 const M1_DEFINITION: String = "res://maps/standard/m1_greybox.tres"
 
 # The last turn the past-par driver holds back, found by trying: with the seed below, holding
-# through turn 3 runs the battle to turn 7, past both the arrival (end of turn 4) and the second
-# wave (end of turn 6); holding through 4 or more loses the commander in turn 5, through 2 wins
-# in turn 6.
-const HOLD_UNTIL: int = 3
+# through turn 4 runs the battle to turn 8, past both the arrival (end of turn 4) and the second
+# wave (end of turn 6); holding through 2 or 3 wins in turn 6, before the second wave.
+const HOLD_UNTIL: int = 4
 
 # The M1 map's turn par, as m1_greybox.tres sets it.
 const M1_TURN_PAR: int = 5

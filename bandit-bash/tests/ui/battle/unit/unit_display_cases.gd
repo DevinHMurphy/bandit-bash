@@ -6,7 +6,7 @@
 # File:     unit_display_cases.gd
 # Author:
 # Created:  November 5, 2026
-# Modified: November 19, 2026
+# Modified: November 29, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -48,7 +48,7 @@ const M1_TYPES: Array[String] = [
 
 # A fixed seed whose driven M1 battle has a hit into Block, which the values case needs; no case
 # compares golden numbers. Retuned units can change that, so pick another seed if one goes missing.
-const SEED: int = 0x5EED
+const SEED: int = 0x5EF0
 
 # Player phases the battle may take: past what the M1 battle needs, so only a stall reaches it.
 const MAX_PHASES: int = 40

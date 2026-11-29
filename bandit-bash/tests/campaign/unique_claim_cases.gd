@@ -6,7 +6,7 @@
 # File:     unique_claim_cases.gd
 # Author:
 # Created:  November 22, 2026
-# Modified: November 22, 2026
+# Modified: November 29, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -39,10 +39,10 @@ const TOKEN_BLOCK: int = 0
 const ROLL_SEEDS: int = 600
 
 # The replacements RUN_SEED draws: what a change to a stream, a draw or the Uncommon pool moves.
-const GOLDEN_TREASURE: String = "burglars_roll"
-const GOLDEN_KEY: String = "tactical_map"
-const GOLDEN_STARTING: String = "breakers_maul"
-const GOLDEN_EVENT: String = "war_ledger"
+const GOLDEN_TREASURE: String = "war_ledger"
+const GOLDEN_KEY: String = "veterans_medal"
+const GOLDEN_STARTING: String = "veterans_medal"
+const GOLDEN_EVENT: String = "burglars_roll"
 
 var _report: Callable
 var _catalog: EffectCatalog.Index = null

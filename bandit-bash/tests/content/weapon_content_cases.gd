@@ -6,12 +6,12 @@
 # File:     weapon_content_cases.gd
 # Author:
 # Created:  November 15, 2026
-# Modified: November 25, 2026
+# Modified: November 29, 2026
 # ==============================================================================
 
 extends RefCounted
 ## The weapon and staff cases for tests/content/run_all.gd, over the real [code]res://data/[/code]:
-## all 70 MVP weapons and staves against weapons.md, each type folder holding exactly the listed
+## all 71 MVP weapons and staves against weapons.md, each type folder holding exactly the listed
 ## ones, effect text snapshots, hand-computed forecasts (one per weapon type, effectiveness,
 ## both lifesteals, Everbloom), the Short Quiver's range read the same way by attacks, counters,
 ## the danger zone, a stowed bow and the detail panel's stowed line, Sanctuary's and Everwall's
@@ -47,7 +47,7 @@ const MAGIC: CombatFact.DamageType = CombatFact.DamageType.MAGIC
 const WEAPONS_DIR: String = "res://data/items/weapons/"
 
 # How many MVP weapons and staves weapons.md lists.
-const MVP_COUNT: int = 70
+const MVP_COUNT: int = 71
 
 # Any fixed seed: the forecasts draw nothing from it.
 const SEED: int = 0xC7_0004
@@ -61,7 +61,7 @@ const WEAPONS: Dictionary[String, Array] = {
 	"simple_sword": ["sword", NIMBLE, 5, PHYSICAL, 1, 1, 1, 80, 0, 3.0, 8, BASIC, ""],
 	"simple_axe": ["axe", POWER, 10, PHYSICAL, 1, 1, 1, 65, 0, 3.0, 15, BASIC, ""],
 	"simple_lance": ["lance", BALANCE, 7, PHYSICAL, 1, 1, 1, 80, 0, 3.0, 12, BASIC, ""],
-	"simple_bow": ["bow", NONE, 6, PHYSICAL, 1, 2, 3, 100, 0, 3.0, 5, BASIC, "flier"],
+	"simple_bow": ["bow", NONE, 6, PHYSICAL, 1, 2, 2, 100, 0, 3.0, 5, BASIC, "flier"],
 	"simple_gauntlets": ["gauntlets", NONE, 2, PHYSICAL, 2, 1, 1, 100, 0, 2.0, 1, BASIC, ""],
 	"simple_dagger": ["dagger", NIMBLE, 2, PHYSICAL, 1, 1, 2, 100, 0, 5.0, 3, BASIC, ""],
 	"simple_anima": ["anima", BALANCE, 5, MAGIC, 1, 1, 2, 80, 0, 3.0, 1, BASIC, ""],
@@ -73,7 +73,7 @@ const WEAPONS: Dictionary[String, Array] = {
 	"ash_spear": ["lance", NIMBLE, 4, PHYSICAL, 1, 1, 1, 85, 0, 3.0, 8, COMMON, ""],
 	# weapons.md's Pilum, renamed and entered by EN6.
 	"javelin": ["lance", BALANCE, 5, PHYSICAL, 1, 1, 2, 80, 0, 3.0, 9, COMMON, ""],
-	"hunters_bow": ["bow", NONE, 9, PHYSICAL, 1, 2, 3, 100, 0, 3.0, 5, COMMON, "flier"],
+	"hunters_bow": ["bow", NONE, 9, PHYSICAL, 1, 2, 2, 100, 0, 3.0, 5, COMMON, "flier"],
 	"butchers_knife": ["dagger", POWER, 6, PHYSICAL, 1, 1, 1, 100, 0, 5.0, 9, COMMON, ""],
 	"brass_knuckles": ["gauntlets", NONE, 1, PHYSICAL, 3, 1, 1, 120, 15, 3.0, 6, COMMON, ""],
 	"earthsplitter": ["anima", BALANCE, 13, MAGIC, 1, 1, 2, 90, 0, 3.0, 12, COMMON, ""],
@@ -85,8 +85,10 @@ const WEAPONS: Dictionary[String, Array] = {
 	"hand_axe": ["axe", POWER, 9, PHYSICAL, 1, 1, 2, 65, 0, 3.0, 17, UNCOMMON, ""],
 	"boar_spear": ["lance", BALANCE, 11, PHYSICAL, 1, 1, 1, 80, 0, 3.0, 17, UNCOMMON, ""],
 	"heavy_lance": ["lance", POWER, 11, PHYSICAL, 1, 1, 1, 80, 0, 3.0, 18, UNCOMMON, "armored"],
-	"recurve_bow": ["bow", NONE, 12, PHYSICAL, 1, 2, 3, 100, 0, 3.0, 10, UNCOMMON, "flier"],
+	"recurve_bow": ["bow", NONE, 12, PHYSICAL, 1, 2, 2, 100, 0, 3.0, 10, UNCOMMON, "flier"],
 	"short_bow": ["bow", NONE, 5, PHYSICAL, 1, 1, 2, 100, 15, 3.5, 3, UNCOMMON, "flier"],
+	# Godot_FE's Long Bow by the port rule, but Hit 85, the user's value, under the Simple Bow's 100.
+	"long_bow": ["bow", NONE, 5, PHYSICAL, 1, 2, 3, 85, 0, 3.0, 9, UNCOMMON, "flier"],
 	"rondel": ["dagger", BALANCE, 5, PHYSICAL, 1, 1, 2, 100, 0, 5.0, 5, UNCOMMON, ""],
 	"armorbreaker": ["dagger", POWER, 4, PHYSICAL, 1, 1, 2, 100, 0, 5.0, 8, UNCOMMON, "armored"],
 	"cestus": ["gauntlets", NONE, 4, PHYSICAL, 2, 1, 1, 100, 0, 3.0, 4, UNCOMMON, ""],
@@ -101,7 +103,7 @@ const WEAPONS: Dictionary[String, Array] = {
 	"tomahawk": ["axe", POWER, 15, PHYSICAL, 1, 1, 2, 65, 5, 3.0, 19, RARE, ""],
 	"wyvern_pike": ["lance", BALANCE, 15, PHYSICAL, 1, 1, 1, 80, 0, 3.0, 14, RARE, ""],
 	"spear": ["lance", BALANCE, 13, PHYSICAL, 1, 1, 2, 80, 5, 3.0, 14, RARE, ""],
-	"steppe_hornbow": ["bow", NONE, 15, PHYSICAL, 1, 2, 3, 100, 0, 3.0, 6, RARE, "flier"],
+	"steppe_hornbow": ["bow", NONE, 15, PHYSICAL, 1, 2, 2, 100, 0, 3.0, 6, RARE, "flier"],
 	"dragonslayer_bow": ["bow", NONE, 18, PHYSICAL, 1, 3, 5, 100, 0, 3.0, 15, RARE, "flier"],
 	"whisperknife": ["dagger", NIMBLE, 11, PHYSICAL, 1, 1, 2, 100, 5, 5.0, 6, RARE, ""],
 	"stiletto": ["dagger", NIMBLE, 7, PHYSICAL, 1, 1, 2, 100, 30, 5.0, 9, RARE, ""],
@@ -113,7 +115,7 @@ const WEAPONS: Dictionary[String, Array] = {
 	"colossus": ["axe", POWER, 27, PHYSICAL, 1, 1, 1, 65, 20, 3.0, 25, LEGENDARY, ""],
 	"zweihander": ["sword", POWER, 22, PHYSICAL, 1, 1, 1, 100, 20, 3.0, 16, LEGENDARY, ""],
 	"titans_will": ["lance", BALANCE, 12, PHYSICAL, 1, 1, 2, 100, 5, 3.0, 24, LEGENDARY, ""],
-	"ebonflight": ["bow", NONE, 12, PHYSICAL, 2, 2, 3, 100, 30, 3.0, 10, LEGENDARY, "flier"],
+	"ebonflight": ["bow", NONE, 12, PHYSICAL, 2, 2, 2, 100, 30, 3.0, 10, LEGENDARY, "flier"],
 	"sanguis": ["dagger", NIMBLE, 9, PHYSICAL, 2, 1, 2, 105, 40, 6.0, 7, LEGENDARY, ""],
 	"all_seeing_hands": ["gauntlets", NONE, 4, PHYSICAL, 5, 1, 1, 100, 0, 3.0, 4, LEGENDARY, ""],
 	"mage_blade": ["anima", BALANCE, 16, MAGIC, 2, 1, 1, 80, 15, 3.0, 20, LEGENDARY, ""],
@@ -273,8 +275,8 @@ func _test_forecasts() -> void:
 		["axe", "fighter", "bearded_axe", 1, "ward", "hit 75 dmg 18 x1"],
 		# Standoff. 15 + 3 - 7; 80 - 5.
 		["lance", "lancer", "wyvern_pike", 1, "ward", "hit 75 dmg 11 x1"],
-		# Range 2, not the bow's maximum 3. 12 + 5 - 7; 100 - 5.
-		["bow", "archer", "recurve_bow", 2, "ward", "hit 95 dmg 10 x1"],
+		# Range 2, not the Long Bow's maximum 3. 5 + 5 - 7; 85 - 5.
+		["bow", "archer", "long_bow", 2, "ward", "hit 80 dmg 3 x1"],
 		# AtkX 2, the Ward has no Parry. 6 + 6 - 7.
 		["gauntlets", "brawler", "ogre_knuckles", 1, "ward", "hit 95 dmg 5 x2"],
 		# Nimble vs Balance: -3 (11 / 4 = 2.75). 11 + 3 - 3 - 7; 100 - 15 - 5.
@@ -429,8 +431,7 @@ func _test_short_quiver_reads() -> void:
 		])
 		_ok("short quiver reads: a stowed read changes nothing on the map", (
 				session.state.unit(archer).equipped_weapon_id == held_before
-				and session.engine.stats(archer).get_int(CombatValue.Key.RANGE_MAX)
-				== (3 if quiver.is_empty() else 2)
+				and session.engine.stats(archer).get_int(CombatValue.Key.RANGE_MAX) == 2
 		))
 		# The unit detail panel's stowed line reads the same range (combat UI plan, UI12).
 		var detail: UnitDetailViewModel = UnitDetailViewModel.build(session, archer)
@@ -441,7 +442,7 @@ func _test_short_quiver_reads() -> void:
 			"without" if quiver.is_empty() else "with",
 		], shown, "3-5" if quiver.is_empty() else "1-2")
 	_same("short quiver reads: without, then with", " | ".join(results), (
-			"held (2, 3) stowed (3, 5) danger [(2, 3)] lance (1, 1)"
+			"held (2, 2) stowed (3, 5) danger [(2, 2)] lance (1, 1)"
 			+ " | held (1, 2) stowed (1, 2) danger [(1, 2)] lance (1, 1)"
 	))
 

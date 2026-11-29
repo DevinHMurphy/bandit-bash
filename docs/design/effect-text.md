@@ -50,6 +50,7 @@ where this text and those docs disagree, the docs say what the item should do.
 | Javelin | `javelin` | *(no text)* | |
 | Kukri | `kukri` | Whenever this unit lands a crit, that hit skips Mitigation. | |
 | Life Tap | `life_tap` | Whenever this unit lands a hit, that hit gains lifesteal. | |
+| Long Bow | `long_bow` | *(no text)* | |
 | Lumen | `lumen` | *(no text)* | |
 | Mage Blade | `mage_blade` | *(no text)* | |
 | Mandate | `mandate` | *(no text)* | |
@@ -217,6 +218,7 @@ where this text and those docs disagree, the docs say what the item should do.
 | Bloodhound's Collar | `bloodhounds_collar` | Whenever one of your units defeats an enemy, that unit may move after acting until Phase End. | |
 | Bloodied Banner | `bloodied_banner` | Whenever one of your units defeats an enemy, give that unit +3 Attack on its next attack this combat. | |
 | Bounty Ledger | `bounty_ledger` | +8 Gold per won combat. | |
+| Bowyer's String | `bowyers_string` | While holding a bow, max Range at least 3. | |
 | Breaker's Maul | `breakers_maul` | Every 5th time one of your units lands a hit each combat, the target loses 1 extra Stance. | |
 | Brittle Guard | `brittle_guard` | Whenever one of your units gains Block, -1 to that Block gain. | |
 | Brothers in Arms | `brothers_in_arms` | At each allied Phase Start, give every ally adjacent to a unit of another player 2 Block. | |
