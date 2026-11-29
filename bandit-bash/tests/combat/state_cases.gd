@@ -6,7 +6,7 @@
 # File:     state_cases.gd
 # Author:
 # Created:  October 27, 2026
-# Modified: November 19, 2026
+# Modified: November 29, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -127,7 +127,14 @@ func _test_reads() -> void:
 	_ok("reads: hp", state.get_hp("p1") == 20)
 	state.unit("p1").tiles_moved = 3
 	state.unit("p1").equipped_weapon_id = "item:1"
-	_ok("reads: tiles moved", state.tiles_moved("p1") == 3)
+	_ok("reads: tiles moved, none outside its own side's phase", state.tiles_moved("p1") == 0)
+	state.phase_side = PLAYER
+	_ok("reads: tiles moved in its side's phase", state.tiles_moved("p1") == 3)
+	state.phase_side = ENEMY
+	_ok("reads: none in the other side's phase, the count kept", (
+			state.tiles_moved("p1") == 0 and state.unit("p1").tiles_moved == 3
+	))
+	state.phase_side = CombatFact.CombatSide.NONE
 	_ok("reads: equipped weapon", state.equipped_weapon_id("p1") == "item:1")
 	_ok("reads: dry until the darkness plan", state.darkness_layer("p1") == 0)
 	state.set_hp("p1", 7)
