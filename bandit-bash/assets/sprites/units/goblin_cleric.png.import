@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b4rvqqt2mbuyi"
-path="res://.godot/imported/sea_witch.png-31f8943347eec7ae60961aeda64fead4.ctex"
+uid="uid://cu0hss4oke07e"
+path="res://.godot/imported/goblin_cleric.png-027e241791a956c20e5c384c5b0198f1.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/units/sea_witch.png"
-dest_files=["res://.godot/imported/sea_witch.png-31f8943347eec7ae60961aeda64fead4.ctex"]
+source_file="res://assets/sprites/units/goblin_cleric.png"
+dest_files=["res://.godot/imported/goblin_cleric.png-027e241791a956c20e5c384c5b0198f1.ctex"]
 
 [params]
 
