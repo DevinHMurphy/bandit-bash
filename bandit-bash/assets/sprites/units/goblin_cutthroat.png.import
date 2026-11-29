@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dm46r36xo8e1o"
-path="res://.godot/imported/vandal.png-161a6b0d8d085932fdcb25890c4112b4.ctex"
+uid="uid://d1u1jkjp6e3ty"
+path="res://.godot/imported/goblin_cutthroat.png-fe61e407662f1af1b208623bc8d6899c.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/units/vandal.png"
-dest_files=["res://.godot/imported/vandal.png-161a6b0d8d085932fdcb25890c4112b4.ctex"]
+source_file="res://assets/sprites/units/goblin_cutthroat.png"
+dest_files=["res://.godot/imported/goblin_cutthroat.png-fe61e407662f1af1b208623bc8d6899c.ctex"]
 
 [params]
 
