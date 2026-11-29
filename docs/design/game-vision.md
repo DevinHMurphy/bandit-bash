@@ -812,9 +812,10 @@ Both layers, Fire Emblem's and Slay the Spire's:
 
 - **Danger zone:** every tile an enemy could attack next turn, as in Fire Emblem.
 - **Intent icons:** each enemy shows its plan for its next turn as an icon (attack, guard, buff,
-  advance) plus its target rule (e.g. "goes for the lowest HP", "guards the throne"), as in Slay the
-  Spire. Intents describe behavior, not exact committed tiles: hit rolls and the player's moves can
-  still change the outcome. When the darkness arrives, intents switch to aggressive.
+  advance), as in Slay the Spire. Hovering the enemy says what it will do this turn in a short
+  sentence ("Attack <unit>", "Pull the lever"); its target rule (e.g. "goes for the lowest HP",
+  "guards the throne") is in its unit detail. Intents describe behavior, not exact committed tiles:
+  hit rolls and the player's moves can still change the outcome. When the darkness arrives, intents switch to aggressive.
 - **Live intents:** intents update after every player action and preview while a unit moves.
   Numbered lines run from each enemy to its target, in the order the enemy phase is expected to
   play.
