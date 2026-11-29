@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c5w5ynan8bn8k"
-path="res://.godot/imported/banner_bearer.png-b4603030fb0173603c4dc0961df3fee5.ctex"
+uid="uid://fbboy4wq143d"
+path="res://.godot/imported/goblin_bow.png-834e023fbade1e6e02c3a486cc195a31.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/units/banner_bearer.png"
-dest_files=["res://.godot/imported/banner_bearer.png-b4603030fb0173603c4dc0961df3fee5.ctex"]
+source_file="res://assets/sprites/units/goblin_bow.png"
+dest_files=["res://.godot/imported/goblin_bow.png-834e023fbade1e6e02c3a486cc195a31.ctex"]
 
 [params]
 

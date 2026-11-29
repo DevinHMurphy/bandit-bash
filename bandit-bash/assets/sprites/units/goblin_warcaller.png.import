@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bov2o6dxtu3sj"
-path="res://.godot/imported/crossbowman.png-615753d05502da5e796d10a9b2dbdc95.ctex"
+uid="uid://d2pxskjweghfb"
+path="res://.godot/imported/goblin_warcaller.png-88829cd1b55a28af42f243e06665a1c2.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/units/crossbowman.png"
-dest_files=["res://.godot/imported/crossbowman.png-615753d05502da5e796d10a9b2dbdc95.ctex"]
+source_file="res://assets/sprites/units/goblin_warcaller.png"
+dest_files=["res://.godot/imported/goblin_warcaller.png-88829cd1b55a28af42f243e06665a1c2.ctex"]
 
 [params]
 

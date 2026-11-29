@@ -92,6 +92,7 @@ Not a bug.
 | [BUG-057](#bug-057-a-refused-leave-gives-up-unclaimed-rewards) | On the co-op results overlay, a Leave the rules refuse still sends that seat's skip commands first, giving up its unclaimed rewards | P08 / P11 | S2 | Open | November 24, 2026, P18 inventory | P18 RC4 |
 | [BUG-058](#bug-058-a-co-op-start-can-read-as-a-rejoin) | Over ENet a normal co-op start can read as a rejoin: the run's data can reach a client before the route to Loading, so the client opens its offer alone | P11 | S2 | Fixed (P18 RC1, November 24, 2026) | November 24, 2026, BF14 report (P11 question 193) | — |
 | [BUG-059](#bug-059-an-attacker-is-caught-in-its-own-area) | An attacker next to its target is caught in its own target-centered area: a Raider at range 1 takes its own 3 Trample splash, a Hexer or Hex Matron at range 1 loses 1 Stance to its own Curse | P01 / P05 (effects, content) | S2 | Fixed (BF16, November 25, 2026) | November 24, 2026, BF16 report (P01 question 89) | — |
+| [BUG-060](#bug-060-charge-no-longer-triggers-at-mov-4) | On `map_gameplay_rework`, the Hakkapel's Charge ("while this unit moved 4+ tiles this turn: +2 damage") no longer triggers now that Mounted units have MOV 4 (RF-054); other movement-dependent effects may be hit too | P03 / P01 (content, effects) | S2 | Assigned | November 29, 2026, the user's playtest | BF17 (rework branch) |
 
 ### BUG-001 No Block at the start of combat
 
@@ -831,3 +832,21 @@ Not a bug.
   the Hexer's Curse and the Hex Matron's Curse and Hex Storm curse; the forecast, AI and intent
   area agree; the text adds ", except this unit". The Warcaller's War Horn ("this unit and units
   within 2 tiles") includes itself on purpose and doesn't set it. P01 question 89.
+
+### BUG-060 Charge no longer triggers at MOV 4
+
+- **Found** in the user's playtest of `map_gameplay_rework` (November 29, 2026): the Hakkapel's
+  Charge (unit-roster.md: "While this unit moved 4+ tiles this turn: +2 damage"; Charge+ +4)
+  never triggers since RF-054 cut Mounted units from MOV 7 to 4 (CT15). Only on the rework
+  branch; dev still has MOV 7.
+- **Unknown:** whether it can't trigger at all (the count of tiles moved, or a full 4-tile move
+  that still ends short of an attack) or only rarely (4 of 4 MOV used before attacking).
+- **Other movement-dependent content to check** (`while_position_condition.gd`'s
+  `MOVED_AT_LEAST` and `HAS_NOT_MOVED`, used by `hakkapel.tres`, `raider.tres` (Trample, 3+ at
+  MOV 4), `archer.tres`, `crossbowman.tres`, `brothers_in_arms.tres`, `fletchers_kit.tres`,
+  `simple_quiver.tres`), plus anything else that reads tiles moved, MOV or path length: shoves,
+  the AI's reach and threat, Mobile access.
+- **Fix (BF17):** investigate and fix any counting bug; thresholds that no longer fit MOV by type
+  are a value change for the user.
+- **Decided** (user, November 29, 2026): Charge is reworked rather than re-thresholded: +1 damage
+  per tile moved this turn, Charge+ +2 per tile (RF-062), built in BF17.

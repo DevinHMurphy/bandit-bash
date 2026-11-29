@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dkuvntxwsw2jh"
-path="res://.godot/imported/bladehand.png-f66f86ead143fc8a384ad6d4f3fa9c47.ctex"
+uid="uid://bp53wbjmwa6x2"
+path="res://.godot/imported/goblin_rider.png-ed13ee85976f0d927c32d44530ec598a.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/units/bladehand.png"
-dest_files=["res://.godot/imported/bladehand.png-f66f86ead143fc8a384ad6d4f3fa9c47.ctex"]
+source_file="res://assets/sprites/units/goblin_rider.png"
+dest_files=["res://.godot/imported/goblin_rider.png-ed13ee85976f0d927c32d44530ec598a.ctex"]
 
 [params]
 

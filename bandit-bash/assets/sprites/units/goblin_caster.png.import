@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://d0c34dshuq1ii"
-path="res://.godot/imported/healer.png-fde9ab93d5eac3d93b63bc3c458cbc04.ctex"
+uid="uid://bw6a180qrttqm"
+path="res://.godot/imported/goblin_caster.png-0f90ffed331c8170c9b401c45a5728cc.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/units/healer.png"
-dest_files=["res://.godot/imported/healer.png-fde9ab93d5eac3d93b63bc3c458cbc04.ctex"]
+source_file="res://assets/sprites/units/goblin_caster.png"
+dest_files=["res://.godot/imported/goblin_caster.png-0f90ffed331c8170c9b401c45a5728cc.ctex"]
 
 [params]
 
