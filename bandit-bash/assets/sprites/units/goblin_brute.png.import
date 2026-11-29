@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://n787yms1a16e"
-path="res://.godot/imported/axe_cavalier.png-ec2016c58399df01d3150deb0b6e9372.ctex"
+uid="uid://bbi6a8tfhsalr"
+path="res://.godot/imported/goblin_brute.png-d0b438089bb07c8b1a9cf3c81df1da9e.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/units/axe_cavalier.png"
-dest_files=["res://.godot/imported/axe_cavalier.png-ec2016c58399df01d3150deb0b6e9372.ctex"]
+source_file="res://assets/sprites/units/goblin_brute.png"
+dest_files=["res://.godot/imported/goblin_brute.png-d0b438089bb07c8b1a9cf3c81df1da9e.ctex"]
 
 [params]
 
