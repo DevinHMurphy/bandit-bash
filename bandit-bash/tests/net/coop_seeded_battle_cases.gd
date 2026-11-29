@@ -6,13 +6,13 @@
 # File:     coop_seeded_battle_cases.gd
 # Author:
 # Created:  November 23, 2026
-# Modified: November 23, 2026
+# Modified: November 29, 2026
 # ==============================================================================
 
 extends "res://tests/net/net_case_base.gd"
 ## Seeded co-op battles in the harness for tests/net/run_all.gd: a 2-seat run's floor-1 Standard
 ## battle on each seed, the client seat acting through its [ClientMirror], played to its end by a
-## driver that keeps the co-op rules. On BUG-046's seeds one map is won while the other's last
+## driver that keeps the co-op rules. On the freeze seeds one map is won while the other's last
 ## player unit falls, so that map freezes and waits for help: the winner sends every unit it has
 ## left there, and every seat acts on every map it has units on. Both maps then end won. On
 ## BUG-050's seed both maps freeze with no unit to send, so the run is lost and the host's end
@@ -38,8 +38,11 @@ const HOST: int = NetHarness.HOST
 const HOST_SEAT: int = CampaignData.HOST_SEAT
 const CLIENT: int = 1
 
-# The seeds BUG-046 was seen on, with the two-instance ENet case's driver, which never sent.
-const SEEDS: Array[String] = ["9456-F0E2-B5D2-6", "B072-5FA4-D5CB-1"]
+# Seeds on which one map freezes and the winner sends. The first is one BUG-046 was seen on, with
+# the two-instance ENet case's driver, which never sent; the second replaces its other seed
+# (B072-5FA4-D5CB-1), on which both maps now fall. Retuned content can change either: pick another
+# seed that still freezes one map then.
+const SEEDS: Array[String] = ["9456-F0E2-B5D2-6", "0000-0000-001C-7"]
 # The seed BUG-050 was seen on, with the same case's driver, which never took a lost run for an
 # end: both maps freeze after the same moves here as there, each one fact sooner (s0#358, s1#306)
 # since this case turns the opening swap off.

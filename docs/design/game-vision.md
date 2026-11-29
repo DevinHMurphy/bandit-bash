@@ -379,7 +379,7 @@ faction), **block** (superseded by the Block redesign under [Combat](#combat)) a
 | Sword | 5 | 1 | Nimble | 1 | 80 | 0 | 3 | 8 | Control: consistent, low variance |
 | Axe | 10 | 1 | Power | 1 | 65 | 0 | 3 | 15 | Commitment: high damage, misses expose you |
 | Lance | 7 | 1 | Balance | 1 | 80 | 0 | 3 | 12 | Solid in every situation |
-| Bow | 6 | 1 | None | 2–3 | 100 | 0 | 3 | 5 | Damage from range, little defense |
+| Bow | 6 | 1 | None | 2 | 100 | 0 | 3 | 5 | Damage from range, little defense |
 | Gauntlets | 2 | 2 | None | 1 | 100 | 0 | 2 | 1 | Many fast hits to break Stance |
 | Dagger | 2 | 1 | Nimble | 1–2 | 100 | 0 | 5 | 3 | Hybrid; punishes Exposed foes |
 | Anima (Fire) | 5 | 1 | Balance | 1–2 | 80 | 0 | 3 | 1 | Steady magic (`Godot_FE` Fire) |

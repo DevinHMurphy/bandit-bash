@@ -26,7 +26,7 @@ Every number is a starting point to tune in playtesting.
 |--------|---------|--------------|---------------------|
 | Basic | The Simple weapons and Shelter | — | Starting gear and recruits only; never loot or stock |
 | Common | 11 (Minor Heal and Rampart included) | 40 | Armory, rewards, chests |
-| Uncommon | 19 (Far Ward, Recover and Harm included) | 60 | Armory, rewards, chests |
+| Uncommon | 20 (Far Ward, Recover and Harm included) | 60 | Armory, rewards, chests |
 | Rare | 19 (Sanctuary and Ruin included) | 200 | Armory, events, Ancestral Weapon, rare rewards |
 | Legendary | 11, Everwall and Everbloom included (plus the Eye Greatshield) | Never sold | A Large Treasure chest has a 10% chance to hold a Legendary item, one a unit in the army can use, instead of its heirloom: about 3% of runs |
 
@@ -46,7 +46,7 @@ Iron weapon of the same type:
   type. Crit and weight never go below 0.
 - **Hit:** the type's Simple Hit, plus however much the `Godot_FE` weapon out-hit its Iron weapon
   (never less than the Simple Hit).
-- **Range:** `Godot_FE`'s, except bows with range 2 become 2–3, like the Simple Bow.
+- **Range:** `Godot_FE`'s, so its range-2 bows reach 2 (see [Bow reach](#bow-reach)).
 - **Skill and Luck bonuses:** Skill becomes Hit at 5 Hit per point ([items.md](items.md)); Luck is
   dropped. Strength and Magic bonuses become Might.
 - **Durability** is dropped.
@@ -70,6 +70,24 @@ Profiles follow each weapon's flavour (game-vision.md); daggers are spread to fi
 The nine Simple weapons and the Shelter staff, as listed in
 [game-vision.md](game-vision.md#weapons-and-equipment). The Simple Bow is effective against
 Fliers, like every bow.
+
+## Bow reach
+
+Decided November 29, 2026 (user, RF-057): at 2–3 every bow out-ranged every melee threat at
+little cost, so **bows reach 2**, as in `Godot_FE`: the Simple Bow (the Crossbowman's too),
+Hunter's Bow, Recurve Bow, Steppe Hornbow and Ebonflight. The Short Bow (1–2) and the Dragonslayer
+Bow (3–5) keep their ranges. Reaching 3 now costs something:
+
+- **The Long Bow** reaches 2–3 at a lower Hit (85, the user's value, under the port rule's floor
+  of 100) and a heavier weight than its tier's other bows.
+- **Bowyer's String** (an Uncommon heirloom, [heirlooms.md](heirlooms.md#uncommon-11)) gives Your
+  Units' bows a longest range of at least 3. It never shortens a range and doesn't stack with the
+  Long Bow, which stays 2–3; the Short Bow becomes 1–3 and the Dragonslayer Bow stays 3–5.
+- **The Short Quiver** ([items.md](items.md#equipment)) turns a bow's range into 1–2; with
+  Bowyer's String, 1–3.
+
+A bow's longest range is also where the Archer's Volley (+2 damage at maximum range) applies, so a
+plain bow at 2 always has it; with the Long Bow or Bowyer's String it needs range 3.
 
 ## Monster
 
@@ -127,7 +145,7 @@ an area staff such as Everwall acts around it.
 | Throwing Hatchet (Hatchet) | Axe | Power | 6 | 1 | 1–2 | 70 | 0 | 3 | 10 | — |
 | Ash Spear (Slim Lance) | Lance | Nimble | 4 | 1 | 1 | 85 | 0 | 3 | 8 | — |
 | Javelin (was the Pilum; shared with enemies, the Raider carries it) | Lance | Balance | 5 | 1 | 1–2 | 80 | 0 | 3 | 9 | — |
-| Hunter's Bow (Reinforced Bow) | Bow | None | 9 | 1 | 2–3 | 100 | 0 | 3 | 5 | Effective vs Flier |
+| Hunter's Bow (Reinforced Bow) | Bow | None | 9 | 1 | 2 | 100 | 0 | 3 | 5 | Effective vs Flier |
 | Butcher's Knife (Knife) | Dagger | Power | 6 | 1 | 1 | 100 | 0 | 5 | 9 | — |
 | Brass Knuckles | Gauntlets | None | 1 | 3 | 1 | 120 | 15 | 3 | 6 | — |
 | Earthsplitter (Earth Split) | Anima | Balance | 13 | 1 | 1–2 | 90 | 0 | 3 | 12 | — |
@@ -144,8 +162,9 @@ an area staff such as Everwall acts around it.
 | Hand Axe | Axe | Power | 9 | 1 | 1–2 | 65 | 0 | 3 | 17 | — |
 | Boar Spear (Steel Lance) | Lance | Balance | 11 | 1 | 1 | 80 | 0 | 3 | 17 | — |
 | Heavy Lance | Lance | Power | 11 | 1 | 1 | 80 | 0 | 3 | 18 | Effective vs Armored |
-| Recurve Bow (Steel Bow) | Bow | None | 12 | 1 | 2–3 | 100 | 0 | 3 | 10 | Effective vs Flier |
+| Recurve Bow (Steel Bow) | Bow | None | 12 | 1 | 2 | 100 | 0 | 3 | 10 | Effective vs Flier |
 | Short Bow | Bow | None | 5 | 1 | 1–2 | 100 | 15 | 3.5 | 3 | Effective vs Flier |
+| Long Bow | Bow | None | 5 | 1 | 2–3 | 85 | 0 | 3 | 9 | Effective vs Flier |
 | Rondel (Steel Dagger) | Dagger | Balance | 5 | 1 | 1–2 | 100 | 0 | 5 | 5 | — |
 | Armorbreaker | Dagger | Power | 4 | 1 | 1–2 | 100 | 0 | 5 | 8 | Effective vs Armored |
 | Cestus (Steel Fist) | Gauntlets | None | 4 | 2 | 1 | 100 | 0 | 3 | 4 | — |
@@ -167,7 +186,7 @@ an area staff such as Everwall acts around it.
 | Tomahawk **M** | Axe | Power | 15 | 1 | 1–2 | 65 | 5 | 3 | 19 | — |
 | Wyvern Pike (Silver Lance) | Lance | Balance | 15 | 1 | 1 | 80 | 0 | 3 | 14 | — |
 | Spear **M** | Lance | Balance | 13 | 1 | 1–2 | 80 | 5 | 3 | 14 | — |
-| Steppe Hornbow (Silver Bow) | Bow | None | 15 | 1 | 2–3 | 100 | 0 | 3 | 6 | Effective vs Flier |
+| Steppe Hornbow (Silver Bow) | Bow | None | 15 | 1 | 2 | 100 | 0 | 3 | 6 | Effective vs Flier |
 | Dragonslayer Bow **M** | Bow | None | 18 | 1 | 3–5 | 100 | 0 | 3 | 15 | Effective vs Flier |
 | Whisperknife (Silver Dagger) | Dagger | Nimble | 11 | 1 | 1–2 | 100 | 5 | 5 | 6 | — |
 | Stiletto (Killer Dagger) | Dagger | Nimble | 7 | 1 | 1–2 | 100 | 30 | 5 | 9 | — |
@@ -190,7 +209,7 @@ Nearly unbalanced on purpose. Never sold, never a reward; see [Rarity](#rarity).
 | Colossus | Axe | Power | 27 | 1 | 1 | 65 | 20 | 3 | 25 | Equipped: +20 HP, +5 DEF, +5 CON |
 | Zweihander | Sword | Power | 22 | 1 | 1 | 100 | 20 | 3 | 16 | Equipped: +4 MGT, +2 SPD (its old +4 Skill is the +20 Hit) |
 | Titan's Will | Lance | Balance | 12 | 1 | 1–2 | 100 | 5 | 3 | 24 | Equipped: +17 HP, +5 MGT, +9 SPD, +4 DEF, +14 RES |
-| Ebonflight | Bow | None | 12 | 2 | 2–3 | 100 | 30 | 3 | 10 | Equipped: +5 SPD. Effective vs Flier |
+| Ebonflight | Bow | None | 12 | 2 | 2 | 100 | 30 | 3 | 10 | Equipped: +5 SPD. Effective vs Flier |
 | Sanguis | Dagger | Nimble | 9 | 2 | 1–2 | 105 | 40 | 6 | 7 | — |
 | All-Seeing Hands | Gauntlets | None | 4 | 5 | 1 | 100 | 0 | 3 | 4 | — |
 | Mage Blade | Anima | Balance | 16 | 2 | 1 | 80 | 15 | 3 | 20 | — |
@@ -205,7 +224,7 @@ Left for later, with their themes free to reuse: the Sword Reaver, Tri-Edge, Tri
 (they reversed or tripled the old weapon-type triangle, which no longer exists), Sword Breaker and
 Shotel (effective against weapon types), Devil Knuckles (Luck-based backfire), Soul Rip and
 Annihilate (defence-negating and no-counter specials), Bolting (siege range), the remaining
-Killer and Valor weapons, Great Sword, Great Axe, Great Lance, Great Bow, Long Bow, Heavy Knife,
+Killer and Valor weapons, Great Sword, Great Axe, Great Lance, Great Bow, Heavy Knife,
 Kunai, Tanto, Spirit Dagger, Jousting Lance, Warpick, Evil Eye,
 Dark Pulse, Ray, Holy Fire, Enchanted Bow and the monster claws. Commander signature weapons
 (Dawnbreak and the other four) are not ported.

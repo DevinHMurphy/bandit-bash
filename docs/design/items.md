@@ -89,7 +89,7 @@ Speed once it passes the unit's Constitution. Most pieces weigh 0–2; heavy arm
 | Band | Sunshard Band | Rare (`Godot_FE` Mythical) | +10 HP; heals 20% at turn end | +4 HP; Phase End: heal 10% HP | 1 |
 | Band | Quick Soles | Rare (`Godot_FE` Mythical) | +1 MOV | +1 MOV | 0 |
 | Quiver | Simple Quiver | Common (new) | — | Hit dealt at range 2 or more: +1 damage | 1 |
-| Quiver | Short Quiver | Uncommon (new) | — | This unit's bows reach 1–2 instead of 2–3, so it can strike and counter at close range | 1 |
+| Quiver | Short Quiver | Uncommon (new) | — | This unit's bows reach 1–2 instead of 2, so it can strike and counter at close range (1–3 with [Bowyer's String](heirlooms.md#uncommon-11)) | 1 |
 | Coating | Simple Coating | Common (new) | — | +2 damage against Exposed foes | 0 |
 | Coating | Spirit Coating | Uncommon (new) | — | This unit's attacks deal Magic damage, mitigated by Resistance instead of Defense | 0 |
 

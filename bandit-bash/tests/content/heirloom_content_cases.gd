@@ -6,7 +6,7 @@
 # File:     heirloom_content_cases.gd
 # Author:
 # Created:  November 14, 2026
-# Modified: November 23, 2026
+# Modified: November 29, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -79,6 +79,7 @@ const HEIRLOOMS: Dictionary[String, Array] = {
 	"burglars_roll": ["uncommon", "economy", false],
 	"veterans_medal": ["uncommon", "economy", false],
 	"brothers_in_arms": ["uncommon", "behavior", true],
+	"bowyers_string": ["uncommon", "profile", false],
 	"muster_roll": ["rare", "army", false],
 	"warhorse_lineage": ["rare", "behavior", false],
 	"ancestral_mail": ["rare", "behavior", false],
@@ -92,8 +93,8 @@ const HEIRLOOMS: Dictionary[String, Array] = {
 	"tinkers_token": ["shop", "", false],
 }
 
-# heirlooms.md's tier sizes: Common (14), Uncommon (10), Rare (7), Shop (4).
-const TIER_SIZES: Dictionary[String, int] = {"common": 14, "uncommon": 10, "rare": 7, "shop": 4}
+# heirlooms.md's tier sizes: Common (14), Uncommon (11), Rare (7), Shop (4).
+const TIER_SIZES: Dictionary[String, int] = {"common": 14, "uncommon": 11, "rare": 7, "shop": 4}
 
 # events.md's Curses table: tier.
 const CURSES: Dictionary[String, String] = {
@@ -164,6 +165,8 @@ const TEXT: Dictionary[String, Array] = {
 	"brothers_in_arms": [
 		"At each allied Phase Start, give every ally adjacent to a unit of another player 2 Block.",
 	],
+	# A floor, so a bow that already reaches 3 or more (the Long Bow, the Dragonslayer) is unchanged.
+	"bowyers_string": ["While holding a bow, max Range at least 3."],
 	# The ceiling of 8 is the recruiting step's rule, not this value's.
 	"muster_roll": ["+1 max army size."],
 	"warhorse_lineage": ["+1 Movement."],
