@@ -6,7 +6,7 @@
 # File:     effect_text.gd
 # Author:
 # Created:  November 21, 2026
-# Modified: November 22, 2026
+# Modified: November 29, 2026
 # ==============================================================================
 
 class_name EffectText
@@ -15,7 +15,7 @@ extends RichTextLabel
 ## text as [EffectTerms] writes it, each keyword tagged [code][kw=<id>]Word[/kw][/code]. A known
 ## tag draws in its [KeywordEntry]'s colour group (the [code]EffectText[/code] theme type's
 ## [code]keyword_*[/code] colours); everything else, an unknown tag's word included, is plain.[br]
-## [b]Tooltips[/b] ([KeywordTooltip], stacked in a column beside the card, kept on screen):
+## [b]Tooltips[/b] ([KeywordTooltip], a column by the card, [member tooltip_placement]):
 ## hovering a keyword shows its own; keyboard or pad focus on the card holding this text (its
 ## nearest focusable ancestor) shows one column, on the card's first text, with one per distinct
 ## keyword of every [EffectText] on that card, until focus leaves; meanwhile no text on the card
@@ -24,6 +24,14 @@ extends RichTextLabel
 ## itself. Reads no input action.
 ##
 ## @tutorial(Keywords): docs/design/keywords.md
+
+## Where the tooltip column sits against [method get_card].
+enum TooltipPlacement {
+	## Right of the card, else left of it.
+	BESIDE = 0,
+	## Under the card, its left edges lined up, else over the card: for a card in a row.
+	BELOW = 1,
+}
 
 ## The text with its keyword tags, such as [code]gain 2 [kw=block]Block[/kw].[/code]; lines
 ## break at "\n". [b]Empty:[/b] shows nothing.
@@ -47,6 +55,11 @@ extends RichTextLabel
 ## The space between the card and the tooltip column, and between stacked tooltips.[br]
 ## [b]Units:[/b] base units. [b]0.0:[/b] the column touches the card.
 @export_range(0.0, 32.0, 1.0) var tooltip_gap: float = 4.0
+
+## Where the tooltip column opens: beside the card, or under it (over it where there is no room
+## under it) for a card whose row neighbours a column beside it would cover. Either way it is kept
+## inside the visible rect, which can push it onto the card when neither side has room.
+@export var tooltip_placement: TooltipPlacement = TooltipPlacement.BESIDE
 
 # The ancestor whose keyboard or pad focus shows every keyword; null when none can take focus.
 var _holder: Control = null
@@ -177,8 +190,9 @@ func get_card() -> Control:
 	return self
 
 
-## Places the tooltip column beside [method get_card]: right of it, else left of it, kept inside
-## the visible rect. An owner that moves the card calls it again.
+## Places the tooltip column by [member tooltip_placement] against [method get_card]: right of
+## it, else left of it; or under it, else over it. Kept inside the visible rect. An owner that
+## moves the card calls it again.
 func place_tooltips() -> void:
 	if not is_node_ready() or not is_inside_tree() or not _stack.visible:
 		return
@@ -187,12 +201,16 @@ func place_tooltips() -> void:
 	var card: Rect2 = get_card().get_global_rect()
 	var screen: Rect2 = get_viewport().get_visible_rect()
 	var x: float = card.end.x + tooltip_gap
-	if x + column.x > screen.end.x:
+	var y: float = card.position.y
+	if tooltip_placement == TooltipPlacement.BELOW:
+		x = card.position.x
+		y = card.end.y + tooltip_gap
+		if y + column.y > screen.end.y:
+			y = card.position.y - tooltip_gap - column.y
+	elif x + column.x > screen.end.x:
 		x = card.position.x - tooltip_gap - column.x
 	x = clampf(x, screen.position.x, maxf(screen.end.x - column.x, screen.position.x))
-	var y: float = clampf(
-			card.position.y, screen.position.y, maxf(screen.end.y - column.y, screen.position.y)
-	)
+	y = clampf(y, screen.position.y, maxf(screen.end.y - column.y, screen.position.y))
 	_stack.global_position = Vector2(x, y)
 
 

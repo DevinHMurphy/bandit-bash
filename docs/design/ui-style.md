@@ -61,7 +61,7 @@ Every colour comes from a token. Names are the theme's: the colours of the `Pale
   (`HudNote`, `MutedLabel`) with the same keyword colours.
 - **Keyword tooltip:** a tooltip panel, the keyword's name in Alegreya in its colour
   (`KeywordTooltipName`), its explanation below in body text; several stack in a column beside
-  the card, 4 units apart.
+  the card, 4 units apart; under it (else over it) for a card in a row of choices.
 
 ## Fonts
 

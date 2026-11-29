@@ -6,19 +6,19 @@
 # File:     intent_cases.gd
 # Author:
 # Created:  November 5, 2026
-# Modified: November 19, 2026
+# Modified: November 29, 2026
 # ==============================================================================
 
 extends RefCounted
 ## Enemy information's cases for the ui/board suite (combat UI plan, UI4 row, question 10): each
-## enemy's intent icon, its target rule on hover (the class's first clause, and the darkness's
-## after arrival), the numbered lines in [EnemyPlan] order to each target, the danger overlay
-## against [DangerZone] (off by default, toggled by R, shown in the opening swap window with no
-## intents there, beside an enemy's own range), and the move preview's re-planned intents against
-## [method Intents.preview], reverting when the hover clears, and the picked tile's kept through
-## the action until Cancel (question 35 (1)); Clouded Sight hiding every intent but not the danger
-## zone, and the USE_OBJECT icon with its line to the object (UI12). No autoload is named or
-## needed.
+## enemy's intent icon, what it will do this turn on hover (its action named, no rule, no id;
+## following the darkness's new plans after arrival), the numbered lines in [EnemyPlan] order to
+## each target, the danger overlay against [DangerZone] (off by default, toggled by R, shown in
+## the opening swap window with no intents there, beside an enemy's own range), the move
+## preview's re-planned intents against [method Intents.preview], reverting when the hover clears,
+## and the picked tile's kept through the action until Cancel (question 35 (1)); Clouded Sight
+## hiding every intent but not the danger zone, and the USE_OBJECT icon with its line to the
+## object (UI12). No autoload is named or needed.
 ##
 ## [b]The harness[/b] is turn_input_cases.gd's (the board, the HUD widgets and a
 ## [BattleController] on the M1 battle) with the [IntentDisplay] and [MovePreviewMarks] on the
@@ -80,7 +80,7 @@ func run() -> void:
 		return
 	_test_swap_window()
 	_test_icons()
-	_test_rule_text()
+	_test_hover_text()
 	_test_lines()
 	_test_danger_toggle()
 	_test_preview()
@@ -392,29 +392,21 @@ func _test_icons() -> void:
 	h.close()
 
 
-# The cursor (or the mouse) on an enemy shows its rule's first clause; off it, none; after the
-# darkness arrives, a switched enemy shows the darkness's rule.
-func _test_rule_text() -> void:
+# The cursor (or the mouse) on an enemy shows what it will do this turn, never its target rule
+# and never an id; off it, none; after the darkness arrives, a switched enemy's text follows its
+# new plan, still with no rule.
+func _test_hover_text() -> void:
 	var h: TurnInputCases.Harness = _harness(true)
 	if h == null:
 		return
 	var display: IntentDisplay = h.controller.intent_display
 	var state: CombatState = h.session.state
-	var problems: PackedStringArray = []
-	for intent: EnemyIntent in h.session.intents.enemies:
-		var definition: EnemyClassDefinition = _catalog.enemy_class(
-				state.unit_type_of(intent.unit_id)
-		)
-		var first: String = definition.target_rule_text.get_slice(";", 0).strip_edges()
-		h.controller.move_cursor(state.tile_of(intent.unit_id))
-		var shown: String = display.get_rule_text()
-		if shown.is_empty() or shown != intent.target_rule_text or shown != first:
-			problems.append("%s shows '%s', rule '%s'" % [intent.unit_id, shown, first])
+	var problems: PackedStringArray = _hover_problems(h)
 	var empty: Vector2i = _empty_tile(h.session)
 	h.controller.move_cursor(empty)
 	var cleared: bool = display.get_rule_text().is_empty()
-	_check.call("rule: the cursor on an enemy shows its rule's first clause; off it, none", (
-			problems.is_empty() and cleared
+	_check.call("hover: the cursor on an enemy shows its action, not its rule; off it, none", (
+			problems.is_empty() and cleared and not h.session.intents.enemies.is_empty()
 	), "; ".join(problems))
 
 	var first_enemy: String = h.session.intents.enemies[0].unit_id
@@ -422,9 +414,10 @@ func _test_rule_text() -> void:
 	if _is_on_screen(h, state.tile_of(first_enemy)):
 		_hover(h, state.tile_of(first_enemy))
 		by_mouse = display.get_rule_text()
-	_check.call("rule: hovering an enemy with the mouse shows its rule", (
-			not by_mouse.is_empty()
-			and by_mouse == h.session.intents.intent_of(first_enemy).target_rule_text
+	_check.call("hover: hovering an enemy with the mouse shows what it will do", (
+			not by_mouse.is_empty() and by_mouse == "\n".join(IntentViewModel.action_lines(
+					h.session, h.session.intents.intent_of(first_enemy)
+			))
 	), "'%s'" % [by_mouse])
 
 	# A fixture, as tests/enemies/intent_cases.gd sets it: the next step's intents read it.
@@ -432,23 +425,43 @@ func _test_rule_text() -> void:
 	var waiter: String = TurnInputModel.acting_units(h.session, 0)[0]
 	_send(h, UnitTurnCommand.new(0, waiter, UnitTurnCommand.Action.WAIT))
 	var switched: int = 0
-	problems.clear()
 	for intent: EnemyIntent in h.session.intents.enemies:
 		var definition: EnemyClassDefinition = _catalog.enemy_class(
 				state.unit_type_of(intent.unit_id)
 		)
-		h.controller.move_cursor(state.tile_of(intent.unit_id))
-		var shown: String = display.get_rule_text()
-		var expected: String = definition.target_rule_text
 		if intent.target_rule_id != definition.target_rule_id:
-			expected = DARKNESS_RULE
 			switched += 1
-		if shown != expected:
-			problems.append("%s shows '%s', expected '%s'" % [intent.unit_id, shown, expected])
-	_check.call("rule: after the darkness arrives, a switched enemy shows \"%s\"" % [
+	problems = _hover_problems(h)
+	_check.call("hover: after the darkness, a switched enemy shows its new plan, not \"%s\"" % [
 		DARKNESS_RULE,
 	], problems.is_empty() and switched > 0, "%d switched; %s" % [switched, "; ".join(problems)])
 	h.close()
+
+
+# Each enemy hovered by the cursor in turn: what is wrong with its text. It must be its intent's
+# action lines, name its target when it has one, and hold no target rule and no instance id.
+func _hover_problems(h: TurnInputCases.Harness) -> PackedStringArray:
+	var display: IntentDisplay = h.controller.intent_display
+	var state: CombatState = h.session.state
+	var problems: PackedStringArray = []
+	for intent: EnemyIntent in h.session.intents.enemies:
+		h.controller.move_cursor(state.tile_of(intent.unit_id))
+		var shown: String = display.get_rule_text()
+		var expected: String = "\n".join(IntentViewModel.action_lines(h.session, intent))
+		var target: String = BattleText.name_of(h.session, intent.target_id)
+		var is_named: bool = (
+				intent.target_id.is_empty() or intent.target_id == intent.unit_id
+				or shown.to_lower().contains(target.to_lower())
+		)
+		var has_rule: bool = (
+				not intent.target_rule_text.is_empty() and shown.contains(intent.target_rule_text)
+		)
+		var has_id: bool = shown.contains(intent.unit_id) or (
+				not intent.target_id.is_empty() and shown.contains(intent.target_id)
+		)
+		if shown.is_empty() or shown != expected or not is_named or has_rule or has_id:
+			problems.append("%s shows '%s', expected '%s'" % [intent.unit_id, shown, expected])
+	return problems
 
 
 # The lines are the intents with a target, numbered in EnemyPlan order and pointing at each target;

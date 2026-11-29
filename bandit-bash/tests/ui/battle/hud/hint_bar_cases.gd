@@ -6,7 +6,7 @@
 # File:     hint_bar_cases.gd
 # Author:
 # Created:  November 6, 2026
-# Modified: November 23, 2026
+# Modified: November 29, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -311,8 +311,9 @@ func _test_layout() -> void:
 	layer.free()
 
 
-# The opening swap window, walked: SWAP and SWAP_PICKED, a swap's PLAYBACK with the pause menu
-# over it and the skip, then Start from SWAP. Before the walk, a rebound key changes its label.
+# The opening swap window, walked: SWAP and SWAP_PICKED with unit detail over each, a swap's
+# PLAYBACK with the pause menu over it and the skip, then Start from SWAP. Before the walk, a
+# rebound key changes its label.
 func _test_swap_window() -> void:
 	var rig: Rig = _rig()
 	if rig == null:
@@ -327,8 +328,14 @@ func _test_swap_window() -> void:
 		rig.close()
 		return
 	h.controller.move_cursor(h.session.state.tile_of(swapper))
+	# Unit detail over the swap window: opened by unit_detail on the unit, closed by it again and
+	# by Back, from SWAP and from SWAP_PICKED.
+	_expect_acts(rig, &"unit_detail", &"DETAIL")
+	_expect_acts(rig, &"unit_detail", &"SWAP")
 	_expect_acts(rig, &"ui_accept", &"SWAP_PICKED")
 	_expect_context(rig, &"SWAP_PICKED")
+	_expect_acts(rig, &"unit_detail", &"DETAIL")
+	_expect_acts(rig, &"ui_cancel", &"SWAP_PICKED")
 	_expect_acts(rig, &"ui_cancel", &"SWAP")
 	_expect_acts(rig, &"ui_cancel", &"PAUSED")
 	_expect_acts(rig, &"ui_cancel", &"SWAP")
