@@ -97,7 +97,7 @@ before writing a prompt and name it in the LANE block.
   `docs/design/event-bus.md` lists every kind with what records it.
 - `SceneRouter.Screen`: ends at `GUILDHALL = 17` (RN9).
 - `FactCueMap.Shape`: ends at `GUILDHALL_NODE = 9` (RN9).
-- `capture` group numbers in `tools/captures/`: 100 to 700 used; EV3 took 450, RN7 460, RN8 470, RN9 480, EV1G 455, UL9 405, UL10 475, CO10 485 (needs 480), TX3 420, BF8 487 (needs 485), BF9 488 (needs 487); CO12 458 (needs 455), BF10 335, EV7 459, NT5 489 (unrun), CO11 moved to 490, UL11 336. NT6 491 (needs 490). CO19 494 (needs 493).
+- `capture` group numbers in `tools/captures/`: 100 to 700 used; EV3 took 450, RN7 460, RN8 470, RN9 480, EV1G 455, UL9 405, UL10 475, CO10 485 (needs 480), TX3 420, BF8 487 (needs 485), BF9 488 (needs 487); CO12 458 (needs 455), BF10 335, EV7 459, NT5 489 (unrun), CO11 moved to 490, UL11 336. NT6 491 (needs 490). CO19 494 (needs 493). UL13 496 (needs 495).
 
 ## Reviewing a report
 
@@ -142,10 +142,10 @@ The records stay on `dev`.
 
 | Lane | Next | Then | Gated on |
 |------|------|------|----------|
-| A Battle UI | UL13 (issued November 29, 2026) (UL14, the goblin sprites, merged November 29, 2026) |  (playtest UI fixes, BUG-054) on top of it (user, November 24, 2026: RC5 first; both change the starting heirloom screen); the event log per viewed map, with a hint for a teammate's fast-forward hold (P11 question 128); RB1 after the full-run playtest | RB1: the user's full-run playtest (user, November 20 and 22, 2026) |
-| B Campaign and run | EN22, bows reach 2 (RF-057), borrowing Lane D's content files (issued November 29, 2026) | P18 RC4 [RC2, RC5] |  SaveService's run-start and checkpoint messages under the relay's size check [NT8] | — |
+| A Battle UI | — (free: UL13 and UL14 merged November 29, 2026) | BUG-062 and BUG-063 (UL13's follow-ups: the key heirloom picker's tags, the hover tooltip under the HUD) [P07 43–49 answered];   (playtest UI fixes, BUG-054) on top of it (user, November 24, 2026: RC5 first; both change the starting heirloom screen); the event log per viewed map, with a hint for a teammate's fast-forward hold (P11 question 128); RB1 after the full-run playtest | RB1: the user's full-run playtest (user, November 20 and 22, 2026) |
+| B Campaign and run | — (free: EN22, bows reach 2, merged November 29, 2026, borrowing Lane D) | P18 RC4 [RC2, RC5] |  SaveService's run-start and checkpoint messages under the relay's size check [NT8] | — |
 | C Events | CT16, every terrain costs 1 (RF-055; on `map_gameplay_rework`; issued November 25, 2026) (CT15 merged into `map_gameplay_rework` November 24, 2026) | MP13, the user's new maps [the user sends them], on `map_gameplay_rework`; then the event option's expected-heirloom field [a unique heirloom at events] | — |
-| D Engine, AI, content | BF17, Charge per tile moved and the movement audit (BUG-060, RF-062), on `map_gameplay_rework` (issued November 29, 2026) | the goblin classes, the Warcaller and the Sapper (RF-059, RF-060, RF-061, RF-043) [the goblin design pass]; BUG-012 (a board test leaves objects behind) folded into the EN20 build after its plan (a plan session); CT12 after the weapon modification design | — |
+| D Engine, AI, content | BF17, Charge per tile moved and the movement audit (BUG-060, RF-062), on `map_gameplay_rework` (issued November 29, 2026) | EN23, the goblin classes, the Warcaller and the Sapper (RF-059, RF-060, RF-061, RF-043; decided in the goblin design pass, November 29, 2026) [BF17 merged]; BUG-012 (a board test leaves objects behind) folded into the EN20 build after its plan (a plan session); CT12 after the weapon modification design | — |
 | E Network | — (free: BF15 merged November 24, 2026) | P18 RC2 [ready: RC1 merged]; NT8a, the Mac from source [now unblocked] | NT8a setup (the macOS export, Lane G's tooling) → NT8b the live check with the user, Windows against a Mac → CO21 | — |
 | G Audio and tooling | — (free: CO15 merged November 23, 2026) | AU2 after the audio direction (M5); the capture builder tidy-up; a fixed glyph family per capture run; TX2 when the user raises it | Nothing ready |
 | F Docs and plans | TL2 the rebalance board artifact (issued November 23, 2026; read-only on the repo, no build slot) (CO20 merged November 23, 2026) | the EN20 plan; P12 plan when wanted; P17 parked (user, November 22, 2026: very low priority) | — |

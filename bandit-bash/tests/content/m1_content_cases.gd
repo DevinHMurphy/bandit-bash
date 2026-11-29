@@ -81,7 +81,7 @@ const SIMPLE_WEAPONS: Dictionary[String, Array] = {
 	"simple_sword": ["sword", NIMBLE, 5, 1, PHYSICAL, 1, 1, 80, 0, 3.0, 8, []],
 	"simple_axe": ["axe", POWER, 10, 1, PHYSICAL, 1, 1, 65, 0, 3.0, 15, []],
 	"simple_lance": ["lance", BALANCE, 7, 1, PHYSICAL, 1, 1, 80, 0, 3.0, 12, []],
-	"simple_bow": ["bow", NO_PROFILE, 6, 1, PHYSICAL, 2, 3, 100, 0, 3.0, 5, [ContentIds.TAG_FLIER]],
+	"simple_bow": ["bow", NO_PROFILE, 6, 1, PHYSICAL, 2, 2, 100, 0, 3.0, 5, [ContentIds.TAG_FLIER]],
 	"simple_gauntlets": ["gauntlets", NO_PROFILE, 2, 2, PHYSICAL, 1, 1, 100, 0, 2.0, 1, []],
 	"simple_dagger": ["dagger", NIMBLE, 2, 1, PHYSICAL, 1, 2, 100, 0, 5.0, 3, []],
 	"simple_anima": ["anima", BALANCE, 5, 1, MAGIC, 1, 2, 80, 0, 3.0, 1, []],
@@ -437,30 +437,29 @@ func _test_text_snapshots() -> void:
 		_same("text %s" % [key], " | ".join(texts), " | ".join(expected))
 
 
-# The Archer's Simple Bow against an enemy Hakkapel on Plain, at range 2 and at range 3 (Volley).
-# Hit: 100 - 5 Plain avoid; no triangle (the bow has no profile). Damage: 6 + 5 MGT - 4 DEF = 7,
-# +2 at maximum range. Attack Speed 8 against 5 - (12 - 10) = 3: a gap of 5 gives one bonus turn,
-# and a lance can't counter at range 2 or 3, so two hits land on the Hakkapel's full HP.
+# The Archer's Simple Bow against an enemy Hakkapel on Plain at range 2, the bow's maximum, so
+# Volley applies. Hit: 100 - 5 Plain avoid; no triangle (the bow has no profile). Damage: 6 + 5
+# MGT - 4 DEF = 7, +2 at maximum range. Attack Speed 8 against 5 - (12 - 10) = 3: a gap of 5 gives
+# one bonus turn, and a lance can't counter at range 2, so two hits land on the Hakkapel's full HP.
 func _test_bow_forecast() -> void:
-	for distance: int in [2, 3]:
-		var damage: int = 7 if distance == 2 else 9
-		var forecast: CombatForecast.ExchangeForecast = _forecast(
-				"archer", "hakkapel", Vector2i(distance, 0)
-		)
-		if forecast == null:
-			return
-		var defender: CombatForecast.UnitOutcome = forecast.defender.outcome
-		_same("bow forecast at range %d: Hit, damage, turns, HP after" % [distance], (
-				"%d %d %d/%d %s %d %d" % [
-					forecast.attacker.hit,
-					forecast.attacker.damage,
-					forecast.attacker.turns,
-					forecast.defender.turns,
-					forecast.can_counter,
-					forecast.attacks.size(),
-					-1 if defender == null else defender.hp_after,
-				]
-		), "95 %d 2/0 false 2 %d" % [damage, ROSTER["hakkapel"][0] - 2 * damage])
+	var damage: int = 9
+	var forecast: CombatForecast.ExchangeForecast = _forecast(
+			"archer", "hakkapel", Vector2i(2, 0)
+	)
+	if forecast == null:
+		return
+	var defender: CombatForecast.UnitOutcome = forecast.defender.outcome
+	_same("bow forecast at range 2: Hit, damage, turns, HP after", (
+			"%d %d %d/%d %s %d %d" % [
+				forecast.attacker.hit,
+				forecast.attacker.damage,
+				forecast.attacker.turns,
+				forecast.defender.turns,
+				forecast.can_counter,
+				forecast.attacks.size(),
+				-1 if defender == null else defender.hp_after,
+			]
+	), "95 %d 2/0 false 2 %d" % [damage, ROSTER["hakkapel"][0] - 2 * damage])
 
 
 # The Drengr's Simple Sword (Nimble) against an enemy Hakkapel's Simple Lance (Balance), adjacent

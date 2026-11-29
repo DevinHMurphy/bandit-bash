@@ -6,7 +6,7 @@
 # File:     item_content_cases.gd
 # Author:
 # Created:  November 12, 2026
-# Modified: November 20, 2026
+# Modified: November 29, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -573,13 +573,13 @@ func _test_elixir() -> void:
 	), "%s %d of %d" % [used.reason, session.state.get_hp(who), full_hp])
 
 
-# The Simple Quiver's +1 damage on hits dealt at range 2 or more: an Archer's bow at 2 and 3
-# against an enemy Archer, and a Hakkapel's lance at 1 against an enemy Hakkapel, which gains
-# nothing. Each row reads the damage dealt without the quiver, then with it: the Simple Bow's 6 +
-# 5 MGT against DEF 0 is 11, and 13 at range 3 with Volley's +2 at maximum range.
+# The Simple Quiver's +1 damage on hits dealt at range 2 or more: an Archer's bow at 2 against an
+# enemy Archer, and a Hakkapel's lance at 1 against an enemy Hakkapel, which gains nothing. Each
+# row reads the damage dealt without the quiver, then with it: the Simple Bow's 6 + 5 MGT against
+# DEF 0 is 11, and 13 with Volley's +2, since 2 is the bow's maximum range.
 func _test_simple_quiver() -> void:
 	var results: PackedStringArray = []
-	for row: Array in [["archer", 2], ["archer", 3], ["hakkapel", 1]]:
+	for row: Array in [["archer", 2], ["hakkapel", 1]]:
 		var type_id: String = row[0]
 		var distance: int = row[1]
 		var dealt: PackedStringArray = []
@@ -599,7 +599,7 @@ func _test_simple_quiver() -> void:
 			dealt.append(str(forecast.attacker.damage))
 		results.append("%s at %d: %s" % [type_id, distance, " ".join(dealt)])
 	_same("simple quiver: damage dealt without and with, by range", " | ".join(results), (
-			"archer at 2: 11 12 | archer at 3: 13 14 | hakkapel at 1: 7 7"
+			"archer at 2: 13 14 | hakkapel at 1: 7 7"
 	))
 
 

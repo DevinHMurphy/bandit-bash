@@ -98,8 +98,9 @@ because "trait" now means a unit type's effect text.
 | Flier | Flies | Freewing |
 | Terror | Monstrous or undead (`Godot_FE`'s skeletons and monsters) | None; enemies only |
 
-**Movement types** say how a unit crosses terrain. Costs are carried over unchanged from
-`Godot_FE/resources/definitions/terrians/` (cost per movement type; "—" means it cannot enter).
+**Movement types** say which terrain a unit can enter. Every tile a movement type can enter costs
+it 1 Movement (user, November 25, 2026; RF-055); "—" means it cannot enter. Which tiles each type
+can enter is carried over from `Godot_FE/resources/definitions/terrians/`.
 Avoid, Defense and Resistance are the terrain's bonuses to a unit standing on it; avoid now
 comes only from terrain and effects, so these matter more than before.
 
@@ -109,18 +110,18 @@ comes only from terrain and effects, so these matter more than before.
 | Road, Floor, Bridge, Broken Wall | 1 | 1 | 1 | 1 | 1 | 0 | 0/0 | |
 | Stairs | 1 | 1 | 1 | 1 | 1 | 5 | 0/0 | |
 | Ruins | 1 | 1 | 1 | 1 | 1 | 15 | 0/0 | |
-| House | 1 | 1 | 1 | 2 | 1 | 10 | 0/0 | |
-| Forest | 2 | 2 | 2 | 2 | 1 | 20 | 1/1 | |
-| Thicket | 2 | 3 | 2 | 3 | 1 | 15 | 1/1 | |
-| Knoll | 2 | 3 | 1 | 2 | 1 | 15 | 1/1 | |
-| Wooded Knoll | 3 | 4 | 2 | 3 | 1 | 25 | 1/1 | |
-| Pillar | 2 | 2 | 2 | 3 | 1 | 20 | 1/1 | |
-| Camp | 2 | 2 | 3 | 3 | 1 | 15 | 1/1 | Heals 2 HP |
-| Fort | 2 | 2 | 2 | 2 | 2 | 20 | 2/2 | Heals 20% HP |
-| Castle Gate, Throne | 2 | 2 | 3 | 3 | 1 | 30 | 3/0 | Heals 4 HP |
-| Mountain | 4 | — | 3 | — | 1 | 30 | 1/1 | |
-| Peak | — | — | 4 | — | 1 | 40 | 2/2 | |
-| River | — | — | 2 | — | 1 | 15 | 0/0 | |
+| House | 1 | 1 | 1 | 1 | 1 | 10 | 0/0 | |
+| Forest | 1 | 1 | 1 | 1 | 1 | 20 | 1/1 | |
+| Thicket | 1 | 1 | 1 | 1 | 1 | 15 | 1/1 | |
+| Knoll | 1 | 1 | 1 | 1 | 1 | 15 | 1/1 | |
+| Wooded Knoll | 1 | 1 | 1 | 1 | 1 | 25 | 1/1 | |
+| Pillar | 1 | 1 | 1 | 1 | 1 | 20 | 1/1 | |
+| Camp | 1 | 1 | 1 | 1 | 1 | 15 | 1/1 | Heals 2 HP |
+| Fort | 1 | 1 | 1 | 1 | 1 | 20 | 2/2 | Heals 20% HP |
+| Castle Gate, Throne | 1 | 1 | 1 | 1 | 1 | 30 | 3/0 | Heals 4 HP |
+| Mountain | 1 | — | 1 | — | 1 | 30 | 1/1 | |
+| Peak | — | — | 1 | — | 1 | 40 | 2/2 | |
+| River | — | — | 1 | — | 1 | 15 | 0/0 | |
 | Ocean, Waterfall | — | — | — | — | 1 | 10 | 0/0 | |
 | Wall, Cracked Wall, Cliff, Debris, Barrel | — | — | — | — | 1 | 0 | 0/0 | |
 | Pit | — | — | — | — | 1 | −5 | 0/0 | |
@@ -128,9 +129,9 @@ comes only from terrain and effects, so these matter more than before.
 | Spiked wall (new) | — | — | — | — | — | 0 | 0/0 | Blocks every unit, fliers included; a unit shoved toward it takes 4 damage and stays put |
 | Spilled oil (new) | 1 | 1 | 1 | 1 | 1 | 0 | 0/0 | Slick: a unit shoved onto it slides on in the same direction until stopped |
 
-In short: **Mobile** units (thieves, medics) climb mountains and peaks and ford rivers; **Mounted**
-units are fast on open ground but slowed by rough terrain and stopped by mountains and rivers;
-**Heavy** units are slowed most in rough terrain; **Fliers** cross everything except doors.
+In short, terrain decides access, not speed: **Mobile** units (thieves, medics) are the only ground
+units onto Peak and River, and climb Mountain beside Default units; **Mounted** and **Heavy** units
+are stopped by mountains and rivers; **Fliers** cross everything except doors and spiked walls.
 
 **Movement (MOV) by movement type** (user, November 24, 2026; RF-054), for player units, the
 commander and enemies alike:
@@ -141,14 +142,14 @@ commander and enemies alike:
 | Default | 3 |
 | Mobile, Mounted, Flier | 4 |
 
-Mobile and Mounted units share 4, so only terrain costs tell them apart. A unit whose upgrade
+Mobile and Mounted units share 4, so only terrain access tells them apart. A unit whose upgrade
 changes its movement type takes the new type's MOV (Lancer+). Items, heirlooms and runes that
 grant Movement add to it; prefixes never change it.
 
 Bugs fixed from `Godot_FE`, not ported:
 
-- **Wooded Knoll** blocked Default units while letting Heavy units in at cost 4. Default now costs
-  3.
+- **Wooded Knoll** blocked Default units while letting Heavy units in at cost 4. Default units now
+  enter it.
 - **Mounted movement.** `Godot_FE` gave its cavaliers and the Hakkapel the Default movement type
   with the Mounted tag. Every ground unit with the Mounted tag uses Mounted movement.
 - **Thief tag.** `Godot_FE`'s Thief carried a tag value outside the tag list, meant for lockpicking.

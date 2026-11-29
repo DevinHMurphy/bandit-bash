@@ -6,7 +6,7 @@
 # File:     starting_offer_view.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: November 22, 2026
+# Modified: November 29, 2026
 # ==============================================================================
 
 class_name StartingOfferView
@@ -220,6 +220,7 @@ func _show_heirlooms() -> void:
 				StartingOffer.definition_of(option, _catalog), option.heirloom_id, problem
 		)
 		card.pressed.connect(_on_heirloom_card_pressed.bind(index))
+		_open_tags_below(card)
 	_skip_button.visible = every_refused and not options.is_empty()
 	_enter(Step.HEIRLOOM, false)
 
@@ -240,6 +241,7 @@ func _show_recruits() -> void:
 		_cards.add_child(card)
 		card.show_recruit(option.recruits[index], _catalog)
 		card.pressed.connect(_on_recruit_card_pressed.bind(index))
+		_open_tags_below(card)
 	_enter(Step.RECRUIT, true)
 
 
@@ -258,6 +260,7 @@ func _show_weapons() -> void:
 				_session.run.seat_run(_seat), _catalog, _session.ids
 		)
 		card.pressed.connect(_on_weapon_card_pressed.bind(index))
+		_open_tags_below(card)
 	_enter(Step.WEAPON, true)
 
 
@@ -322,6 +325,17 @@ func _link_row() -> void:
 		control.focus_neighbor_bottom = self_path
 		control.focus_previous = control.focus_neighbor_left
 		control.focus_next = control.focus_neighbor_right
+
+
+# A keyword column beside a card in the row would cover its neighbours: every text on card opens
+# its column under the card instead.
+func _open_tags_below(card: Button) -> void:
+	for node: Node in card.find_children("*", "RichTextLabel", true, false):
+		var text: EffectText = node as EffectText
+		if text != null:
+			# ASSUMPTION: under the card, else over it; the playtest note asks only that no tag
+			# covers another choice.
+			text.tooltip_placement = EffectText.TooltipPlacement.BELOW
 
 
 func _clear_cards() -> void:

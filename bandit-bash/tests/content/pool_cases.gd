@@ -6,7 +6,7 @@
 # File:     pool_cases.gd
 # Author:
 # Created:  November 15, 2026
-# Modified: November 19, 2026
+# Modified: November 29, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -85,10 +85,10 @@ const GOLDEN_ROLLS: String = (
 )
 const GOLDEN_REROLLS: String = "none,feeble,heroic,reckless,none,none,frail,swift"
 const GOLDEN_CONTENTS: String = (
-		"wyvern_pike,large_potion,brutvine_heartroot,twin_fang,boar_spear,lockpick,"
-		+ "sanctuary_shell,sabre,minor_heal,21,runewart,javelin"
+		"wyvern_pike,large_potion,brutvine_heartroot,twin_fang,buckler,lockpick,"
+		+ "sanctuary_shell,boar_spear,minor_heal,21,runewart,javelin"
 )
-const GOLDEN_DRAWS_SHA: String = "c5bde528a2963bd283e5faedbdd7b33e736353267617c30689c7ebb5e3371e58"
+const GOLDEN_DRAWS_SHA: String = "7e7e435c89d23c644f7f19ecd1963b995e1773be2e476376f18cbc73b665ea67"
 
 var _report: Callable
 var _catalog: EffectCatalog.Index = null

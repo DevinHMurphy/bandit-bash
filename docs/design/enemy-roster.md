@@ -33,7 +33,7 @@ Magic for casters.
 | Cutthroat | Striker | `cutthroat` | Simple Dagger (Nimble) | Mobile | — | 1 | 21/5/5/3/2/4/8 | 90/40/45/22/20 |
 | Brute | Heavy hitter | `vandal` | Simple Axe (Power) | Default | — | 2 | 23/7/4/2/2/3/12 | 115/60/35/20/15 |
 | Duelist | Counter-fighter | `corsair` | Simple Sword (Nimble) | Mobile | — | 2 | 16/4/9/3/1/4/5 | 75/30/50/15/20 |
-| Crossbowman | Ranged | `crossbowman` | Simple Bow (None) | Default | — | 1 | 19/6/5/4/1/3/10 | 75/40/35/22/18 |
+| Crossbowman | Ranged | `crossbowman` | Simple Bow (None, range 2) | Default | — | 1 | 19/6/5/4/1/3/10 | 75/40/35/22/18 |
 | Stonelet | Tank | `ward` | Stone Fists (None, Monster) | Heavy | Armored | 3 | 25/5/2/3/1/2/14 | 70/25/28/45/10 |
 | Hedge Healer | Healer | `healer` | Minor Heal staff (None) | Default | — | 1 | 12/8/5/1/7/3/5 | 50/40/30/8/35 |
 | Hexer | Debuffer | `shaman` | Dark (Shade) (Power, Magic) | Default | — | 1 | 17/8/3/3/4/3/12 | 75/65/22/18/30 |
@@ -42,7 +42,8 @@ Magic for casters.
 | Hound | Pack beast | `flesh_prowler` | Fangs (Nimble, Monster) | Mobile | — | 1 | 20/7/6/1/0/4/10 | 70/30/45/5/8 |
 
 Profiles across the triangle: Nimble 3, Balance 2, Power 2, None 3 (the healer, whose staff never
-attacks; the Crossbowman, whose Simple Bow is None like every player bow; and the Stonelet,
+attacks; the Crossbowman, whose Simple Bow is None like every player bow and reaches only 2
+([weapons.md](weapons.md#bow-reach)); and the Stonelet,
 whose Stone Fists are a Standoff against every profile: its DEF, not its weapon, is what the player
 has to read).
 

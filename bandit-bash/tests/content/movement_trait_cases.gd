@@ -205,13 +205,20 @@ func _test_trample_off_turn() -> void:
 func _test_steady_aim_own_turn() -> void:
 	var hits: PackedStringArray = []
 	var moved: PackedStringArray = []
-	for how: String in ["still", "walked", "shoved", "recalled"]:
+	# Where the Brute stands in each case: 2 tiles right of where the bow ends up, since a bow
+	# reaches exactly 2 and the bow's end tiles share a column, so no one tile is 2 from them all.
+	var targets: Dictionary[String, Vector2i] = {
+		"still": Vector2i(5, 1),
+		"walked": Vector2i(5, 2),
+		"shoved": Vector2i(5, 2),
+		"recalled": Vector2i(5, 0),
+	}
+	for how: String in targets:
 		# The Brute on Forest keeps the bow's Hit under 100, where both values show.
-		var session: CombatSession = _battle(8, 3, [Vector2i(5, 1)])
+		var session: CombatSession = _battle(8, 3, [targets[how]])
 		var bow: String = _place(session, "crossbowman", PLAYER, Vector2i(3, 1))
 		var ally: String = _place(session, "fighter", PLAYER, Vector2i(3, 0))
-		# Range 2 from (3, 1), range 3 from (3, 0) and (3, 2): the bow reaches it from each.
-		var brute: String = _place(session, "brute", ENEMY, Vector2i(5, 1))
+		var brute: String = _place(session, "brute", ENEMY, targets[how])
 		if bow.is_empty() or ally.is_empty() or brute.is_empty():
 			return
 		CombatWorld.give_rune(session.engine, 0, "rune:recall", "recall")

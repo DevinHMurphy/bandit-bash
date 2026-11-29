@@ -61,7 +61,9 @@ word itself names the term, and its tooltip explains it.
 - **`KeywordTooltip`** (`ui/common/text/keyword_tooltip.tscn`): the name in the keyword's
   colour (Alegreya), the explanation below; a style guide tooltip, at most 320 units wide.
   Several stack in a column beside the card, kept inside the screen: right of the card, else
-  left of it.
+  left of it. A card in a row of choices (the starting heirloom offer's rows) opens its column
+  under itself, else over itself, so it covers no other choice (`EffectText.tooltip_placement`,
+  BUG-054).
 - **Keyboard and controller.** Key or pad focus on the card holding the text (its nearest
   focusable ancestor) shows one tooltip per distinct keyword of every `EffectText` on that card,
   in one column on the card's first text; focus leaving hides them. While it shows, hovering a
@@ -107,7 +109,7 @@ word itself names the term, and its tooltip explains it.
 | Avoid | `avoid` | Accent | Lowers the Hit of attacks against this unit. Comes from terrain and effects. | |
 | Crit | `crit` | Danger | The chance a hit is critical. Only Exposed units can be crit. | |
 | CritX | `crit_x` | Danger | How much a critical hit multiplies its damage. | |
-| Movement | `movement` | Block | How many tiles a unit can move each turn. Rough terrain costs more. | |
+| Movement | `movement` | Block | How many tiles a unit can move each turn. | |
 | Range | `range` | Danger | How many tiles away a weapon can attack or counter. | |
 | HP | `hp` | Heal | Health. A unit at 0 HP is defeated. HP carries over between combats. | |
 | MGT | `mgt` | Accent | Might: adds to weapon damage and to staff healing and Block. | |

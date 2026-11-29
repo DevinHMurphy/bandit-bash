@@ -6,5 +6,4 @@
 script = ExtResource("1_ev68f")
 id = "house"
 display_name = "House"
-cost_mounted = 2
 avoid = 10
