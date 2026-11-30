@@ -6,7 +6,7 @@
 # File:     damage_pipeline.gd
 # Author:
 # Created:  October 27, 2026
-# Modified: October 29, 2026
+# Modified: November 29, 2026
 # ==============================================================================
 
 class_name DamagePipeline
@@ -167,6 +167,9 @@ static func value_with_base(
 	return ValueBreakdown.compute(key, base, label, modifiers)
 
 
+# Whether weapon is effective against defender: one of its tags, or ContentIds.TAG_BREAKABLE for
+# a breakable map object (a keg, debris). A breakable's unit carries no tags, so no saved battle
+# needs one: the object's kind says it.
 static func _is_effective(
 		state: CombatState, weapon: CombatState.WeaponStats, defender: String
 ) -> bool:
@@ -175,7 +178,10 @@ static func _is_effective(
 	for tag: String in state.unit(defender).tags:
 		if weapon.effective_against.has(tag):
 			return true
-	return false
+	if not weapon.effective_against.has(ContentIds.TAG_BREAKABLE):
+		return false
+	var placed: MapState.ObjectState = state.map.object(defender)
+	return placed != null and MapObjects.BREAKABLE_STATS.has(placed.kind)
 
 
 ## Stages 1 to 5 of one hit, exact until [member damage].

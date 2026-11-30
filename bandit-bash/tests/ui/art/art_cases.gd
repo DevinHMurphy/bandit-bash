@@ -35,7 +35,8 @@ const INTENT_SCENE: PackedScene = preload("res://ui/battle/intents/intent_icon.t
 const BAN_SCENE: PackedScene = preload("res://ui/battle/unit/block_ban_mark.tscn")
 const ROW_SCENE: PackedScene = preload("res://ui/campaign/victory/reward_row.tscn")
 
-# The enemy classes drawn with the user's goblin sprites (RF-058): class id to the file it shows.
+# The enemy classes drawn with the user's goblin sprites (RF-058, RF-059, RF-043): class id to the
+# file it shows.
 const GOBLIN_SPRITES: Dictionary[String, String] = {
 	"brute": "goblin_brute.png",
 	"crossbowman": "goblin_bow.png",
@@ -44,11 +45,15 @@ const GOBLIN_SPRITES: Dictionary[String, String] = {
 	"hexer": "goblin_caster.png",
 	"raider": "goblin_rider.png",
 	"warcaller": "goblin_warcaller.png",
+	"goblin_axe": "goblin_axe.png",
+	"goblin_sword": "goblin_sword.png",
+	"goblin_lance": "goblin_lance.png",
+	"armored_goblin": "goblin_shield.png",
+	"sapper": "goblin_sapper.png",
 }
 
-# The enemy classes that keep their sprites until they are reworked (RF-058, RF-060).
+# The enemy classes that keep their sprites until they are reworked (RF-058).
 const KEPT_SPRITES: Dictionary[String, String] = {
-	"duelist": "duelist.png",
 	"bloodhound": "blood_hound.png",
 	"brigand_captain": "destroyer.png",
 	"hex_matron": "herbalist.png",
@@ -124,11 +129,11 @@ func _test_unit_sprites() -> void:
 			shared.is_empty()
 	), ", ".join(shared))
 	var goblins: PackedStringArray = _wrong_sprites(table, GOBLIN_SPRITES, ids)
-	_check.call("sprites: the seven goblin classes draw the user's goblin sprites", (
+	_check.call("sprites: the twelve goblin classes draw the user's goblin sprites", (
 			goblins.is_empty()
 	), ", ".join(goblins))
 	var kept: PackedStringArray = _wrong_sprites(table, KEPT_SPRITES, ids)
-	_check.call("sprites: the Duelist, the mini-bosses and the Powder Baron keep their sprites", (
+	_check.call("sprites: the mini-bosses and the Powder Baron keep their sprites", (
 			kept.is_empty()
 	), ", ".join(kept))
 

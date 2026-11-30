@@ -6,7 +6,7 @@
 # File:     combat_state.gd
 # Author:
 # Created:  October 27, 2026
-# Modified: November 23, 2026
+# Modified: November 29, 2026
 # ==============================================================================
 
 class_name CombatState
@@ -617,6 +617,10 @@ func level_of(id: String) -> int:
 
 func tiles_moved(id: String) -> int:
 	return _units[id].tiles_moved if _units.has(id) else 0
+
+
+func turn_number() -> int:
+	return turn
 
 
 ## The layer of [param id]'s tile in [member map]'s [member MapState.darkness];

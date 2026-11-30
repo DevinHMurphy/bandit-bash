@@ -52,8 +52,9 @@ const MVP_COUNT: int = 71
 # Any fixed seed: the forecasts draw nothing from it.
 const SEED: int = 0xC7_0004
 
-# The enemy-only weapons (enemy-roster.md): in a weapon folder, never an MVP weapon.
-const ENEMY_ONLY: PackedStringArray = ["fangs", "stone_fists"]
+# The enemy-only weapons (enemy-roster.md): in a weapon folder, never an MVP weapon. The War Lute
+# and the Sapper's Wrench are a sword and an axe.
+const ENEMY_ONLY: PackedStringArray = ["fangs", "stone_fists", "war_lute", "sappers_wrench"]
 
 # weapons.md's weapon tables and game-vision.md's Simple weapons. Columns: type, profile, damage,
 # damage type, AtkX, range min, range max, Hit, crit, CritX, weight, rarity, effective against.

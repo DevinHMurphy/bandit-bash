@@ -25,7 +25,17 @@ file sits in its kind's folder.
   inspector: a trigger, a scope, conditions, operations. The vocabulary is in
   [effect-triggers.md](effect-triggers.md); how they run is in [event-bus.md](event-bus.md). Every
   effect inside one carrier needs an `id` unique within it, since saves name it by that id. Effect
-  text is generated from the blocks, so it can't drift from what the effect does.
+  text is generated from the blocks, so it can't drift from what the effect does. Two blocks the
+  vocabulary doesn't list yet:
+  - `WhileTurnCondition` ("on odd turns", "on even turns"): passes on every `every`th turn from
+    turn `first`; a turn is a player phase and the enemy phase after it. Two effects with
+    `first` 1 and 2 take turns, as the Warcaller's War Song and Blade Ward do.
+  - `WhilePositionCondition`'s `OPPONENT_ADJACENT_TO` kind ("while the opponent is adjacent to
+    another ally of this unit"): a unit of `side`, neither this unit nor its opponent, stands
+    beside the opponent of the attack in flight; the Goblin's Flank. It fails outside an attack.
+- **Effectiveness against objects:** a weapon whose `effective_against` names `breakable` counts
+  its weapon damage `EFFECTIVE_MODIFIER` times (3) against wooden and stone debris and powder
+  kegs, by their kind; no unit type may carry the tag (the Sapper's Wrench).
 - **String ids** (weapon types, tags, roles, staff kinds, tiers, target rules, shape kinds) come
   from the fixed lists in [ContentIds](../../bandit-bash/scripts/content/content_ids.gd); the
   inspector offers them as hints.
@@ -156,6 +166,7 @@ empty) plus:
 | `target_rule_id`, `target_rule_text` | Its AI's target rule from `ContentIds.TARGET_RULES`, and how players read it beside the intent. Both required |
 | `starting_weapon_id`, `starting_equipment_id` | Its gear. An enemy's weapons and staves never run out |
 | `signature_move`, `signature_name` | One of its `effects` on a telegraphed cooldown, shown as an intent the phase before it fires, and its name ("Command"; empty: the trait name) |
+| `effect_names` | Names of single trait effects players read on their own, by effect id (the Warcaller's `war_song` is "War Song"), so breakdowns and the intent name them. A Hit dealt effect that takes turns (`WhileTurnCondition`) shows as the intent's buff, by this name, on the turns it passes |
 | `base_class_id` | For a mini-boss: the class it is built on |
 | `holds_post` | It never leaves its starting tile and keeps its behavior after the darkness arrives (the Powder Baron) |
 
@@ -170,7 +181,7 @@ unit sprite table, like a unit type.
 | Field | Means |
 |-------|-------|
 | `pool` | `BASIC` (a step's first two standard combats), `HARD` (its later ones), `KEY` (a mini-boss's escort) or `NONE` (never drawn: tests and fixed maps) |
-| `step_1_counts`, `step_2_counts`, `step_3_counts` | Units of each class id at each difficulty step, in placement order. A drawn pack fields exactly 3, 4 and 5; every class it names appears at every step |
+| `step_1_counts`, `step_2_counts`, `step_3_counts` | Units of each class id at each difficulty step, in placement order. A drawn pack fields exactly 3, 4 and 5; a class may join at a later step (the Goblin Mob's Armored Goblin and Sapper) |
 | `leader_class_id` | A basic or hard pack's leader: one of its own classes, at every step |
 | `mini_boss_id` | A key pack's mini-boss; only a key pack names one |
 

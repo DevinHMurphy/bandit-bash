@@ -6,7 +6,7 @@
 # File:     enemy_setup_cases.gd
 # Author:
 # Created:  October 30, 2026
-# Modified: November 19, 2026
+# Modified: November 29, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -368,7 +368,7 @@ func _test_real_pools() -> void:
 	_check.call("real pools: each combat draws its pool at its step's count, never the M1 Pack", (
 			wrong.is_empty()
 	), "; ".join(wrong))
-	_check.call("real pools: over the seeds every drawn pack comes up", seen.size() == 15, (
+	_check.call("real pools: over the seeds every drawn pack comes up", seen.size() == 16, (
 			str(seen.keys())
 	))
 

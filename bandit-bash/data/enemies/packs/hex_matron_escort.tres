@@ -5,9 +5,9 @@
 [resource]
 script = ExtResource("1_def")
 pool = 2
-step_1_counts = Dictionary[String, int]({"cutthroat": 2, "duelist": 1})
-step_2_counts = Dictionary[String, int]({"cutthroat": 3, "duelist": 1})
-step_3_counts = Dictionary[String, int]({"cutthroat": 3, "duelist": 1, "crossbowman": 1})
+step_1_counts = Dictionary[String, int]({"cutthroat": 2, "armored_goblin": 1})
+step_2_counts = Dictionary[String, int]({"cutthroat": 3, "armored_goblin": 1})
+step_3_counts = Dictionary[String, int]({"cutthroat": 3, "armored_goblin": 1, "crossbowman": 1})
 mini_boss_id = "hex_matron"
 id = "hex_matron_escort"
 display_name = "Hex Matron's Escort"

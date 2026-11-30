@@ -96,7 +96,7 @@ Not a bug.
 | [BUG-061](#bug-061-tiles-moved-carry-into-the-other-sides-phase) | A unit's tiles moved this turn lasted until its own side's next Phase Start, so Charge and Trample fired on counters in the other side's phase and Steady Aim was lost on counters after a move | P01 / P03 (effects, content) | S2 | Fixed on `map_gameplay_rework` (BF17, November 29, 2026); **open on dev** until the rework merges or the fix is ported | November 29, 2026, BF17 report (P01 question 91) | — (rework merge) |
 | [BUG-062](#bug-062-key-heirloom-picker-tags-may-cover-choices) | The victory screen's key heirloom picker (`KeyHeirloomPicker`) shows cards in a row like the starting offer, so its keyword tags very likely cover the other choices (BUG-054's cause) | P15 (UI) | S3 | Can't reproduce (BF18, November 29, 2026: one card with Back below; the column beside it covers nothing) | November 29, 2026, UL13 report (P07 question 49) | — |
 | [BUG-063](#bug-063-the-enemy-hover-tooltip-goes-under-the-hud) | The enemy hover tooltip is kept inside the window, not the board's area, so near the board's left or right edge the HUD's columns cover it (capture 204); the captures' issue scan doesn't detect a tooltip over a sibling | P15 (UI) | S3 | Fixed (BF18, November 29, 2026) | November 29, 2026, UL13 report (P07 question 49) | — |
-| [BUG-064](#bug-064-co-op-seeded-battles-stall-in-the-enemy-phase) | On `map_gameplay_rework`, some co-op seeded battles stop with a map unfinished in the enemy phase: both maps (seeds C, D, 12, 16, 1A, 9E37-79B9-7F4A-7), or s0 right after seat 1 sends (seeds 6, 8, B, 5D, 77, F). Not known whether the engine or the test driver stalls | P11 (co-op) | S2 | New: needs investigation | November 29, 2026, CT16 reports | — |
+| [BUG-064](#bug-064-co-op-seeded-battles-stall-in-the-enemy-phase) | On `map_gameplay_rework`, some co-op seeded battles stop with a map unfinished in the enemy phase: both maps (seeds C, D, 12, 16, 1A, 9E37-79B9-7F4A-7), or s0 right after seat 1 sends (seeds 6, 8, B, 5D, 77, F). Not known whether the engine or the test driver stalls | P11 (co-op) | S2 | Not a bug (BF19, November 29, 2026: lost co-op runs; the test text read like a stall) | November 29, 2026, CT16 reports | — |
 | [BUG-065](#bug-065-key-heirloom-picker-column-opens-in-the-wrong-place) | When the key heirloom picker opens, it focuses the card before its layout settles, so the card's keyword column shows at the window's top right instead of level with the card (BF18 capture 216); it covers no choice | P15 (UI) | S3 | New | November 29, 2026, BF18 report (P07 question 51) | Lane A follow-up |
 
 ### BUG-001 No Block at the start of combat
@@ -913,3 +913,11 @@ Not a bug.
   correctly (capture 217). It covers only the dimmed background.
 - **Fix:** focus the card one frame later in `open()` (`key_heirloom_picker.gd`), with a case that
   goes through `open()`.
+- **Closed, not a bug** (BF19, November 29, 2026): every seed ends a lost co-op run.
+  `is_run_lost()` is true, each unfinished map is frozen (held at the enemy side's ended phase,
+  which the detail printed as `side 2`), the client equals the host, and the driver stops because
+  no seat can act. Six of the twelve seeds are `watch_post`, whose last enemy waits in a vault
+  behind a lever door at (4, 2) that the test driver never opens (lever at (7, 3)); the rest are
+  ordinary defeats. It predates the rework (9 of 12 also lose on dev). The case now prints
+  `frozen` and `run lost`; seed C joins `LOST_SEEDS` and seed 6 starts `SENT_LOST_SEEDS`. For
+  MP13: watch_post's vault enemy only comes out if someone opens the door.

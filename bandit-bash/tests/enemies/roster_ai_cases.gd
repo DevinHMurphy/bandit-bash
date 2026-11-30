@@ -6,7 +6,7 @@
 # File:     roster_ai_cases.gd
 # Author:
 # Created:  November 13, 2026
-# Modified: November 25, 2026
+# Modified: November 29, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -16,10 +16,10 @@ extends RefCounted
 ## class, each pack's phase playing as its intents showed, and move previews equal to the real
 ## move. Reports each case through the check callable it is given.
 ##
-## Boards are plain. Level 1 hits: the Duelist's Simple Sword 5 + 4, the Stonelet's Stone Fists
-## 0 + 5 and Bedrock's +3, the Warcaller's 7 + 6, the Cutthroat's Simple Dagger 2 + 5 (Backstab
-## +2), the Raider's Javelin 5 + 6, the Hexer's Shade 7 + 8 magic, less DEF or RES; player units
-## have 20 HP, DEF 2, RES 1.
+## Boards are plain. Level 1 hits: the Armored Goblin's Simple Sword 5 + 5, the Stonelet's Stone
+## Fists 0 + 5 and Bedrock's +3, the Warcaller's War Lute 5 + 6, the Cutthroat's Simple Dagger
+## 2 + 5 (Backstab +2), the Raider's Javelin 5 + 6, the Hexer's Shade 7 + 8 magic, less DEF or
+## RES; player units have 20 HP, DEF 2, RES 1.
 
 # The suite that runs this file; tests/case_files.gd finds it by this line.
 const SUITE: String = "enemies/roster"
@@ -29,12 +29,13 @@ const AiWorld = preload("res://tests/enemies/ai_world.gd")
 
 # The roster's new classes, for the kills-first case.
 const NEW_CLASSES: Array[String] = [
-	"cutthroat", "duelist", "stonelet", "hexer", "warcaller", "raider", "hound",
+	"cutthroat", "goblin_axe", "goblin_sword", "goblin_lance", "armored_goblin", "sapper",
+	"stonelet", "hexer", "warcaller", "raider", "hound",
 ]
 
 # The roster's packs, for the phase and preview cases.
 const PACKS: Array[String] = [
-	"shield_and_bolt", "hex_and_knife", "field_hospital", "war_band", "hunting_party",
+	"shield_and_bolt", "hex_and_knife", "field_hospital", "war_band", "hunting_party", "goblin_mob",
 ]
 
 # The preview case tries every this-many-th reachable tile: enough to cross every enemy's zone,
@@ -72,8 +73,8 @@ func run() -> void:
 	_test_skirmisher_advances()
 	_test_hound_follows_its_pack()
 	_test_hound_beside_allies()
-	_test_warcaller_rallies()
-	_test_warcaller_attacks_only_from_a_rally_tile()
+	_test_warcaller_advances_with_its_pack()
+	_test_warcaller_fights_beside_its_allies()
 	_test_cutthroat_exposed_first()
 	_test_kills_first()
 	_test_phases_as_shown()
@@ -83,7 +84,7 @@ func run() -> void:
 # Guard: a foe within move plus range is attacked, from the tile reached with the least movement.
 func _test_guard_attacks_in_reach() -> void:
 	var world: AiWorld = _world(_plain(8, 8))
-	world.add_enemy("e1", "duelist", Vector2i(0, 0))
+	world.add_enemy("e1", "armored_goblin", Vector2i(0, 0))
 	world.add_player("p1", Vector2i(3, 0))
 	var plan: EnemyPlan = world.decide("e1")
 	_check.call("guard: attacks a foe it reaches this turn, moving the least", (
@@ -97,7 +98,7 @@ func _test_guard_attacks_in_reach() -> void:
 # Guard with nobody in reach waits where it stands; a Hold enemy on the same board advances.
 func _test_guard_stays_put() -> void:
 	var world: AiWorld = _world(_plain(8, 8))
-	world.add_enemy("e1", "duelist", Vector2i(0, 0))
+	world.add_enemy("e1", "armored_goblin", Vector2i(0, 0))
 	world.add_enemy("e2", "crossbowman", Vector2i(0, 1))
 	world.add_player("p1", Vector2i(7, 7))
 	var guard: EnemyPlan = world.decide("e1")
@@ -334,52 +335,55 @@ func _test_hound_beside_allies() -> void:
 	), _describe(plan))
 
 
-# With its Brute at (4, 0) and Hound at (4, 2), the Warcaller regroups where both are within 2
-# tiles: (3, 1) or (4, 1), the nearer to them both.
-func _test_warcaller_rallies() -> void:
+# With nobody in reach, the front-line Warcaller advances with its pack as a Hound does: toward
+# the foe nearest its Brute at (4, 0) and Hound at (4, 2), and among tiles as far along, the one
+# beside the most of them.
+func _test_warcaller_advances_with_its_pack() -> void:
 	var world: AiWorld = _world(_plain(8, 8))
 	world.add_enemy("e1", "warcaller", Vector2i(0, 0))
 	world.add_enemy("e2", "brute", Vector2i(4, 0))
 	world.add_enemy("e3", "hound", Vector2i(4, 2))
 	world.add_player("p1", Vector2i(7, 7))
 	var plan: EnemyPlan = world.decide("e1")
-	_check.call("warcaller: stays within 2 tiles of the most allies", (
-			plan.kind == EnemyPlan.Kind.REGROUP
-			and plan.behavior == EnemyClassDefinition.Behavior.SUPPORT
-			and plan.tile == Vector2i(4, 1)
-			and plan.target_rule_key == -2.0
+	_check.call("warcaller: with nobody in reach it advances with its pack", (
+			plan.kind == EnemyPlan.Kind.ADVANCE
+			and plan.behavior == EnemyClassDefinition.Behavior.AGGRESSIVE
+			and plan.target_id == "p1"
+			and plan.allies_beside == 2
 	), _describe(plan))
 
 
-# A foe it can only reach away from its allies is left alone, unless it can defeat it; a foe in
-# reach of a rally tile is attacked from there.
-func _test_warcaller_attacks_only_from_a_rally_tile() -> void:
-	var world: AiWorld = _world(_plain(8, 8))
-	world.add_enemy("e1", "warcaller", Vector2i(0, 0))
-	world.add_enemy("e2", "brute", Vector2i(4, 0))
-	world.add_enemy("e3", "hound", Vector2i(4, 2))
-	world.add_player("p1", Vector2i(0, 3))
-	var plan: EnemyPlan = world.decide("e1")
-	_check.call("warcaller: leaves a foe it reaches only away from its allies", (
-			plan.kind == EnemyPlan.Kind.REGROUP and plan.tile == Vector2i(4, 1)
-	), _describe(plan))
-	world.wound("p1", 5)
-	var kill: EnemyPlan = world.decide("e1")
-	_check.call("warcaller: unless it can defeat it", (
-			kill.kind == EnemyPlan.Kind.ATTACK and kill.target_id == "p1" and kill.is_kill
-	), _describe(kill))
-
+# Of the tiles beside its foe at (2, 1), the Warcaller strikes from (3, 1), between its Brute at
+# (3, 0) and Hound at (3, 2), so its song reaches both; a foe it reaches only away from its allies
+# is still attacked (it fights in front, unlike a Support), and a kill comes first.
+func _test_warcaller_fights_beside_its_allies() -> void:
 	var near: AiWorld = _world(_plain(8, 8))
 	near.add_enemy("e1", "warcaller", Vector2i(0, 0))
-	near.add_enemy("e2", "brute", Vector2i(4, 0))
-	near.add_enemy("e3", "hound", Vector2i(4, 2))
+	near.add_enemy("e2", "brute", Vector2i(3, 0))
+	near.add_enemy("e3", "hound", Vector2i(3, 2))
 	near.add_player("p2", Vector2i(2, 1))
 	var attack: EnemyPlan = near.decide("e1")
-	_check.call("warcaller: attacks from the tile that keeps its allies near", (
+	_check.call("warcaller: attacks from the tile beside the most allies", (
 			attack.kind == EnemyPlan.Kind.ATTACK
 			and attack.target_id == "p2"
 			and attack.tile == Vector2i(3, 1)
+			and attack.target_rule_key == -2.0
 	), _describe(attack))
+
+	var alone: AiWorld = _world(_plain(8, 8))
+	alone.add_enemy("e1", "warcaller", Vector2i(0, 0))
+	alone.add_enemy("e2", "brute", Vector2i(6, 0))
+	alone.add_player("p1", Vector2i(0, 3))
+	var plan: EnemyPlan = alone.decide("e1")
+	_check.call("warcaller: attacks a foe it reaches only away from its allies", (
+			plan.kind == EnemyPlan.Kind.ATTACK and plan.target_id == "p1"
+	), _describe(plan))
+	alone.add_player("p_weak", Vector2i(2, 2))
+	alone.wound("p_weak", 1)
+	var kill: EnemyPlan = alone.decide("e1")
+	_check.call("warcaller: a kill comes first", (
+			kill.kind == EnemyPlan.Kind.ATTACK and kill.target_id == "p_weak" and kill.is_kill
+	), _describe(kill))
 
 
 # The Cutthroat takes an Exposed foe over a weaker one, and the lowest HP when none is Exposed.

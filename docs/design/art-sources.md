@@ -18,9 +18,11 @@ tile sheet one 32 px cell at a time.
 - **`blood_hound.png`** is the user's own art (November 19, 2026).
 - **`stone_golem_large.png`** (the Stone Golem) is the user's own art (November 25, 2026).
 - **The goblin sprites** (`goblin_brute.png`, `goblin_bow.png`, `goblin_cleric.png`,
-  `goblin_cutthroat.png`, `goblin_caster.png`, `goblin_rider.png`, `goblin_warcaller.png`) are the
-  user's own art (November 29, 2026, RF-058), the start of restyling the enemies in the game's own
-  style. Placeholder like all art until an artist is contracted.
+  `goblin_cutthroat.png`, `goblin_caster.png`, `goblin_rider.png`, `goblin_warcaller.png`,
+  `goblin_axe.png`, `goblin_sword.png`, `goblin_lance.png`, `goblin_shield.png`,
+  `goblin_sapper.png`) are the user's own art (November 29, 2026, RF-058), the start of restyling
+  the enemies in the game's own style. Placeholder like all art until an artist is contracted.
+  The Duelist's `duelist.png` (Godot_FE) is removed with its class (RF-060).
 - **`hound.png`** is from the user's `assests/32rogues` pack (Seth Boyles, 2024; the wolf,
   `animals.txt` 6.g). Its licence allows commercial use but forbids redistributing the pack and
   any use "in conjunction with generative artificial intelligence projects". Copied on the user's
@@ -41,7 +43,9 @@ tile sheet one 32 px cell at a time.
 | brute | `goblin_brute.png` | the user's own art (November 29, 2026) | The user's pick (RF-058); replaced Godot_FE's `vandal.png` |
 | crossbowman | `goblin_bow.png` | the user's own art (November 29, 2026) | The user's pick (RF-058); replaced Godot_FE's `crossbowman.png` |
 | hedge_healer | `goblin_cleric.png` | the user's own art (November 29, 2026) | The user's pick (RF-058); replaced Godot_FE's `healer.png` |
-| duelist | `duelist.png` | `units/duelist.png` | Exact; no goblin sprite (RF-060) |
+| goblin_axe, goblin_sword, goblin_lance | `goblin_axe.png`, `goblin_sword.png`, `goblin_lance.png` | the user's own art (November 29, 2026) | The user's pick (RF-058, RF-059): one per Goblin loadout |
+| armored_goblin | `goblin_shield.png` | the user's own art (November 29, 2026) | The user's pick (RF-058, RF-059): the newer export, renamed over the older file |
+| sapper | `goblin_sapper.png` | the user's own art (November 29, 2026) | The user's pick (RF-058, RF-043) |
 | cutthroat | `goblin_cutthroat.png` | the user's own art (November 29, 2026) | The user's pick (RF-058): dagger and looter; replaced Godot_FE's `bladehand.png` |
 | hexer | `goblin_caster.png` | the user's own art (November 29, 2026) | The user's pick (RF-058); replaced Godot_FE's `sea_witch.png` |
 | hound | `hound.png` | `assests/hound.png` | The user's pick (32rogues wolf) |
@@ -133,8 +137,8 @@ drawn at 45% opacity.
 
 ## Item icons
 
-`assets/sprites/items/<kind>/`, set as each item's `icon`. 158 items: **90** match a Godot_FE file
-by name (copied under that name), **59** are matched by hand, **9** take a per-kind fallback (Godot_FE's
+`assets/sprites/items/<kind>/`, set as each item's `icon`. 161 items: **91** match a Godot_FE file
+by name (copied under that name), **60** are matched by hand, **10** take a per-kind fallback (Godot_FE's
 white weapon and item glyph icons). Every hand match and fallback is an *assumption*:
 
 | Item | Source | Copied as | Basis |
@@ -182,6 +186,7 @@ white weapon and item glyph icons). Every hand match and fallback is an *assumpt
 | `runewart` | `items/consumables/stat_boosters/magic/rune_wart.png` | `consumables/rune_wart.png` | hand |
 | `rushraddish` | `items/consumables/stat_boosters/speed/rush_raddish.png` | `consumables/rush_raddish.png` | hand |
 | `sanctuary` | `icons/weapon_icons/staff_icon.png` | `weapons/staff_icon.png` | fallback |
+| `sappers_wrench` | `items/weapons/axes/hand_axe.png` | `weapons/hand_axe.png` | hand: the Hand Axe's icon, shared until art |
 | `shelter` | `icons/weapon_icons/staff_icon.png` | `weapons/staff_icon.png` | fallback |
 | `short_quiver` | `icons/item_icons/equipment_icon.png` | `equipment/equipment_icon.png` | fallback |
 | `simple_anima` | `items/weapons/nature/fire_tome.png` | `weapons/fire_tome.png` | hand |
@@ -203,6 +208,7 @@ white weapon and item glyph icons). Every hand match and fallback is an *assumpt
 | `stonedragon_tail` | `items/consumables/stat_boosters/defense/stonewyvern_tail.png` | `consumables/stonewyvern_tail.png` | hand |
 | `throwing_hatchet` | `items/weapons/axes/hatchet.png` | `weapons/hatchet.png` | hand |
 | `twin_fang` | `items/weapons/swords/scimitar.png` | `weapons/scimitar.png` | hand |
+| `war_lute` | `icons/weapon_icons/sword_icon.png` | `weapons/sword_icon.png` | fallback: the user's art is a guitar; until art |
 | `whisperknife` | `items/weapons/dagger/tanto.png` | `weapons/tanto.png` | hand |
 | `wind` | `items/weapons/nature/wind_tome.png` | `weapons/wind_tome.png` | hand |
 | `woodsmans_axe` | `items/weapons/axes/short_axe.png` | `weapons/short_axe.png` | hand |

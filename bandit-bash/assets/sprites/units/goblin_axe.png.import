@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c3hk26tdb08hd"
-path="res://.godot/imported/duelist.png-f3a01406cb440779fe3845d369be1c90.ctex"
+uid="uid://cksd4frf8goyn"
+path="res://.godot/imported/goblin_axe.png-de24da642b17a2d8c58e33b81aaa29cf.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/units/duelist.png"
-dest_files=["res://.godot/imported/duelist.png-f3a01406cb440779fe3845d369be1c90.ctex"]
+source_file="res://assets/sprites/units/goblin_axe.png"
+dest_files=["res://.godot/imported/goblin_axe.png-de24da642b17a2d8c58e33b81aaa29cf.ctex"]
 
 [params]
 
