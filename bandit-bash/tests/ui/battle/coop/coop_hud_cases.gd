@@ -79,7 +79,9 @@ func _test_log_per_map() -> void:
 	var event_log: EventLog = _screen.get_hud().get_event_log()
 	var own_waited: bool = _wait(own, 0)
 	var own_texts: PackedStringArray = event_log.get_texts()
-	var mate_waited: bool = _wait(mate, 1)
+	# The maps are alike and both logs start with Begin's lines; the teammate's wait with another
+	# unit tells the two apart.
+	var mate_waited: bool = _wait(mate, 1, true)
 	var own_after_mate: PackedStringArray = event_log.get_texts()
 	_check.call("%s: a teammate's map's facts never reach the seat's log" % [tag], (
 			own_waited
@@ -231,10 +233,13 @@ func _finish() -> void:
 	SaveFile.delete_folder("user://saves/")
 
 
-# Sends a wait for seat's first unit on map that can still act, through the service as the screen
-# would, and settles the board. Returns whether a batch came back.
-func _wait(map: CombatSession, seat: int) -> bool:
-	for unit_id: String in map.state.units_of(PLAYER):
+# Sends a wait for seat's first unit on map that can still act (its last, is_last), through the
+# service as the screen would, and settles the board. Returns whether a batch came back.
+func _wait(map: CombatSession, seat: int, is_last: bool = false) -> bool:
+	var units: PackedStringArray = map.state.units_of(PLAYER)
+	if is_last:
+		units.reverse()
+	for unit_id: String in units:
 		if map.state.seat_of(unit_id) != seat or not TurnInputModel.can_act(map, unit_id):
 			continue
 		var batches: Array = _service.call(

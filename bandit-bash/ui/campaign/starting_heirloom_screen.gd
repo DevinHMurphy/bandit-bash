@@ -6,7 +6,7 @@
 # File:     starting_heirloom_screen.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: November 29, 2026
+# Modified: November 30, 2026
 # ==============================================================================
 
 extends Control
@@ -52,9 +52,6 @@ const HINT_CONTEXTS: Dictionary[StartingOfferView.Step, StringName] = {
 
 # The hint context while the seat waits for a teammate's pick.
 const _WAITING_CONTEXT: StringName = &"WAITING"
-
-# The local seat's name in the TeamReadyStatus, as the route vote names it.
-const _LOCAL_NAME: String = "You"
 
 var _is_leaving: bool = false
 var _step_context: StringName = &"OFFER"
@@ -159,7 +156,7 @@ func _show_team() -> void:
 	var ready_seats: PackedInt32Array = []
 	var names: Dictionary[int, String] = {}
 	for seat: int in seats:
-		names[seat] = _LOCAL_NAME if seat == _link.seat else CampaignLink.seat_name(seat)
+		names[seat] = CampaignLink.seat_name(seat)
 		if not StartingOffer.is_open(run.seat_run(seat)):
 			ready_seats.append(seat)
 	_ready_status.set_state(ready_seats, seats, {}, names)

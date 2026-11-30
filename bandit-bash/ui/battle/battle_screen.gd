@@ -250,12 +250,12 @@ func _open(encounter: CombatEncounter, seat: int) -> void:
 	_hud.get_unit_panel().details_pressed.connect(_on_unit_panel_details_pressed)
 	_coop.send_offer_delay = end_banner_time
 	_coop.bind(encounter, seat, own.session_id)
-	_show_session(own)
-	# After the first view, so the seat's own log starts as a solo one does; every other map's
-	# facts wait in its playback until viewed, and its log keeps them from then on.
+	# Before the first view, whose bind plays the facts queued since Begin: the seat's own log
+	# starts with Begin's spawns and turn header, as every other map's does when first viewed.
 	_hud.get_event_log().track_maps(encounter.get_sessions())
 	if _is_resumed:
 		_hud.get_event_log().add_resumed_line()
+	_show_session(own)
 
 
 # Views map: the board, turn input for the seat, the HUD and the battle's sounds follow it; an

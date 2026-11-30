@@ -21,8 +21,12 @@ extends Control
 ## runs nothing does, so no panel shows a result before the board plays it. The tile info and unit
 ## panel follow the cursor and selection while settled. Phase Start facts move the banner and turn
 ## as they play; each batch adds a fact log line; every frame shows who a held fast-forward waits
-## for ([method BattleController.get_forward_waits]).
+## for ([method BattleController.get_forward_waits]), under the swap window while it shows.
 ## @tutorial(Combat UI plan): docs/plans/2026-11-04-combat-ui.md
+
+# The space between the swap window's foot and the wait line moved below it: the scene's gap
+# between the wait line and the phase banner.
+const _SWAP_GAP: float = 4.0
 
 var _session: CombatSession = null
 var _controller: BattleController = null
@@ -35,6 +39,10 @@ var _seat: int = -1
 # The cursor tile and the unit the panels last drew; redrawn when either changes.
 var _shown_tile: Vector2i = CombatFact.NO_TILE
 var _shown_unit: String = ""
+
+# The wait line's top as the scene places it, in HUD units; it shows there unless moved below the
+# swap window.
+var _wait_top: float = 0.0
 
 @onready var _turn_counter: TurnCounter = %TurnCounter
 @onready var _objective: ObjectivePanel = %ObjectivePanel
@@ -52,6 +60,7 @@ var _shown_unit: String = ""
 
 
 func _ready() -> void:
+	_wait_top = _fast_forward_wait.offset_top
 	_show_widgets(false)
 
 
@@ -67,6 +76,7 @@ func _process(_delta: float) -> void:
 	if is_instance_valid(_controller):
 		waits = _controller.get_forward_waits()
 	_fast_forward_wait.show_waits(waits)
+	_place_wait()
 	# The banner's fades keep the board's pace: the game speed, and held fast-forward.
 	_banner.set_speed_scale(_view.time_scale())
 	if not _view.is_settled():
@@ -217,6 +227,20 @@ func get_fast_forward_wait() -> FastForwardWait:
 # The bar from the battle's live effects, once bind_heirlooms() named the run; empty otherwise.
 func _show_heirlooms() -> void:
 	_heirloom_bar.show_views(HeirloomViewModel.for_battle(_campaign, _session, _seat))
+
+
+# The wait line, while shown, at the scene's place, or below the swap window while that shows: the
+# two share the top strip's centre, and the swap window is drawn over the HUD.
+func _place_wait() -> void:
+	if not _fast_forward_wait.visible:
+		return
+	var top: float = _wait_top
+	var swap: SwapWindow = _controller.swap_window if is_instance_valid(_controller) else null
+	if swap != null and swap.is_visible_in_tree():
+		var swap_foot: float = swap.get_global_rect().end.y - get_global_rect().position.y
+		top = maxf(top, swap_foot + _SWAP_GAP)
+	if _fast_forward_wait.position.y != top:
+		_fast_forward_wait.position.y = top
 
 
 # The tile info and unit panel for the cursor's tile.
