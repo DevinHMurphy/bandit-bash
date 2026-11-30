@@ -300,7 +300,7 @@ where this text and those docs disagree, the docs say what the item should do.
 
 The goblin classes' traits (enemy-roster.md, Traits), added after the dump for the wording pass.
 The user's wording is in the roster; War Song has written text, since the generator says "its next
-attack" for a group.
+attack" for a group, and so does Sabotage, whose permission alone would read "works objects".
 
 | Name | Id | Text now | New wording |
 |------|----|----------|-------------|
@@ -308,6 +308,7 @@ attack" for a group.
 | Shield Up (Armored Goblin) | `shield_up` | Before each exchange, while it is the defender, gain 3 Block. | |
 | War Song (Warcaller) | `war_song` | Whenever this unit lands a hit, on odd turns, give adjacent allies +3 Attack on their next attack. | |
 | Blade Ward (Warcaller) | `blade_ward` | Whenever this unit lands a hit, on even turns, give adjacent allies 4 Block. | |
+| Sabotage (Sapper) | `sabotage` | Once per turn, using an object doesn't take this unit's action. It can set off a powder keg beside it. | |
 
 ## Weapon prefix
 

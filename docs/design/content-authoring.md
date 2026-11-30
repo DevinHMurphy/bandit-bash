@@ -162,7 +162,7 @@ empty) plus:
 
 | Field | Means |
 |-------|-------|
-| `behavior` | `AGGRESSIVE`, `GUARD`, `HOLD`, `SUPPORT` or `SKIRMISHER`; sets its intent icon |
+| `behavior` | `AGGRESSIVE`, `GUARD`, `HOLD`, `SUPPORT`, `SKIRMISHER` or `SABOTEUR` (objects first, attacks otherwise, kills still first; pair it with the `objects_first` target rule and a trait granting `WORKS_OBJECTS`, as the Sapper's Sabotage does); sets its intent icon |
 | `target_rule_id`, `target_rule_text` | Its AI's target rule from `ContentIds.TARGET_RULES`, and how players read it beside the intent. Both required |
 | `starting_weapon_id`, `starting_equipment_id` | Its gear. An enemy's weapons and staves never run out |
 | `signature_move`, `signature_name` | One of its `effects` on a telegraphed cooldown, shown as an intent the phase before it fires, and its name ("Command"; empty: the trait name) |

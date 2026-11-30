@@ -6,7 +6,7 @@
 # File:     preview_equality_cases.gd
 # Author:
 # Created:  November 20, 2026
-# Modified: November 21, 2026
+# Modified: November 29, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -97,6 +97,7 @@ func _init(check: Callable) -> void:
 func run() -> void:
 	var was_checking: bool = Intents.is_checking
 	_test_random_boards()
+	_test_sapper_board()
 	_test_checking_reports_stale()
 	_test_checking_changes_nothing()
 	Intents.is_checking = was_checking
@@ -163,6 +164,101 @@ func _test_random_boards() -> void:
 	_check.call("equality: the previews and re-plans reused attack forecasts", (
 			reused_total > 0
 	), "%d reused, %d made" % [reused_total, made_total])
+
+
+# A Sapper among objects (a Seize map's lever door, a keg, a lit Brazier, a Passage through the
+# wall) with a Brute beside it: every tile each player unit can end on, previewed with checking mode
+# on, equals a full re-plan, and checking mode finds nothing changed. The random boards hold no
+# objects, so only this board reaches the Sapper's object uses.
+func _test_sapper_board() -> void:
+	var world: AiWorld = _sapper_world()
+	var session: CombatSession = world.session
+	Intents.is_checking = true
+	var tiles: int = 0
+	var mismatch: String = ""
+	var flagged: String = ""
+	for unit_id: String in session.state.units_of(PLAYER):
+		var walker: EnemyAI.Board = EnemyAI.Board.new(session.engine, unit_id, {})
+		for tile: Vector2i in walker.reach:
+			tiles += 1
+			var preview: Intents = Intents.preview(session, unit_id, tile)
+			var full: Intents = full_replan(session, _catalog, unit_id, walker.path_to(tile))
+			var seen: String = intents_text(preview)
+			var expected: String = intents_text(full)
+			if mismatch.is_empty() and seen != expected:
+				mismatch = "%s to %s: preview %s / full %s" % [unit_id, tile, seen, expected]
+			for shown: Intents in [preview, full]:
+				if shown != null and flagged.is_empty() and not check_lines(shown).is_empty():
+					flagged = "%s to %s: %s" % [unit_id, tile, check_lines(shown)]
+	Intents.is_checking = false
+	var shown: Intents = session.intents
+	var sapper: EnemyIntent = null if shown == null else shown.intent_of("e1")
+	_check.call("equality: the Sapper's board works an object", (
+			sapper != null and sapper.kind == EnemyIntent.Kind.USE_OBJECT
+	), "none" if sapper == null else sapper.describe())
+	_check.call("equality: the Sapper's board, %d tiles, every preview equals a full re-plan" % [
+		tiles,
+	], tiles > 0 and mismatch.is_empty(), mismatch)
+	_check.call("equality: the Sapper's board, checking mode finds nothing changed", (
+			flagged.is_empty()
+	), flagged)
+
+
+# 12 by 8 Plain, a wall down column 4 but for an open door at (4, 3) (lever group 0) on a Seize
+# map, the seize tile at (11, 3); the door's lever at (8, 6), a keg at (7, 2), a lit Brazier at
+# (9, 1), a Passage linking (5, 6) and (2, 6). The Sapper e1 at (10, 5), a Brute e2 at (10, 2);
+# a Fighter p1 at (1, 3) and an Archer p2 at (2, 4) behind the wall, a Fighter p3 at (6, 2) beside
+# the keg, in the Brazier's reach.
+func _sapper_world() -> AiWorld:
+	var rows: Array[String] = []
+	for y: int in 8:
+		var cells: PackedStringArray = []
+		for x: int in 12:
+			cells.append("wall" if x == 4 and y != 3 else "plain")
+		rows.append(" ".join(cells))
+	var world: AiWorld = AiWorld.new(_catalog, rows)
+	var layout: MapLayout = world.session.layout
+	# [tile, ObjectKind, group id, pair id]; untyped, each an array literal.
+	var spots: Array = [
+		[Vector2i(4, 3), MapLayout.ObjectKind.DOOR, 0, -1],
+		[Vector2i(8, 6), MapLayout.ObjectKind.LEVER, 0, -1],
+		[Vector2i(7, 2), MapLayout.ObjectKind.POWDER_KEG, -1, -1],
+		[Vector2i(9, 1), MapLayout.ObjectKind.BRAZIER, -1, -1],
+		[Vector2i(5, 6), MapLayout.ObjectKind.PASSAGE, -1, 0],
+		[Vector2i(2, 6), MapLayout.ObjectKind.PASSAGE, -1, 0],
+	]
+	for spot: Variant in spots:
+		var entry: Array = spot
+		var marker: MapLayout.Marker = layout.add_marker(
+				MapLayout.MarkerKind.OBJECT_SPOT, entry[0] as Vector2i, entry[1] as int
+		)
+		marker.group_id = entry[2]
+		marker.pair_id = entry[3]
+	layout.add_marker(MapLayout.MarkerKind.SEIZE, Vector2i(11, 3))
+	layout.index_markers()
+	MapObjects.place(world.session)
+	var map: MapState = world.state().map
+	for object_id: String in map.objects:
+		var placed: MapState.ObjectState = map.objects[object_id]
+		if placed.kind == MapLayout.ObjectKind.DOOR:
+			placed.is_open = true
+			map.set_blocking(placed.tile, MapState.Blocking.NONE)
+		elif placed.kind == MapLayout.ObjectKind.BRAZIER:
+			placed.is_lit = true
+	var setup: CombatEncounter.EncounterSetup = CombatEncounter.EncounterSetup.new()
+	setup.map = CombatMapDefinition.new()
+	setup.map.objective = CombatMapDefinition.Objective.SEIZE
+	setup.layout = layout
+	world.session.setup = setup
+	EnemyAI.register(world.session, _catalog)
+	Intents.register(world.session, _catalog)
+	world.add_enemy("e1", "sapper", Vector2i(10, 5))
+	world.add_enemy("e2", BRUTE, Vector2i(10, 2))
+	_add_player(world, "p1", "fighter", Vector2i(1, 3))
+	_add_player(world, "p2", "archer", Vector2i(2, 4))
+	_add_player(world, "p3", "fighter", Vector2i(6, 2))
+	world.session.open_battle()
+	return world
 
 
 # A far move keeps the Brute's decision to strike p1; p1 then drops to 1 HP with no fact, so the
@@ -330,23 +426,33 @@ static func _moved_copy(session: CombatSession, engine: EffectEngine) -> CombatS
 
 
 ## Every intent of [param shown] as one line each (enemy, order, kind, target, tile, path, weapon,
-## area, kills, signature and its plan's forecast), then the danger zone's tiles; "null" for none.
+## area, kills, signature, its plan's forecast and a Sapper's follow-up), then the danger zone's
+## tiles and doors; "null" for none.
 static func intents_text(shown: Intents) -> String:
 	if shown == null:
 		return "null"
 	var lines: PackedStringArray = []
 	for intent: EnemyIntent in shown.enemies:
-		lines.append("%d %s %s %s %s %s %s %s %s %s %s {%s}" % [
+		var then: String = ""
+		if intent.follow_up != null:
+			then = "%s {%s}" % [
+				intent.follow_up.describe(),
+				_forecast_text(intent.follow_up.plan.forecast),
+			]
+		lines.append("%d %s %s %s %s %s %s %s %s %s %s {%s} %s" % [
 			intent.order, intent.unit_id, EnemyIntent.Kind.find_key(intent.kind),
 			intent.target_id, intent.tile, intent.path, intent.weapon_id, intent.area,
 			intent.defeats, intent.allies_defeated, intent.signature_name,
-			_forecast_text(intent.plan.forecast if intent.plan != null else null),
+			_forecast_text(intent.plan.forecast if intent.plan != null else null), then,
 		])
 	var danger: Array[Vector2i] = []
+	var doors: Array[Vector2i] = []
 	if shown.danger != null:
 		danger.assign(shown.danger.combined.keys())
 		danger.sort_custom(EnemyPlan.tile_precedes)
-	lines.append("danger %s" % [danger])
+		doors.assign(shown.danger.doors.keys())
+		doors.sort_custom(EnemyPlan.tile_precedes)
+	lines.append("danger %s doors %s" % [danger, doors])
 	return " | ".join(lines)
 
 

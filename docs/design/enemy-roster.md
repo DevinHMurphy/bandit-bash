@@ -38,8 +38,8 @@ Magic for casters.
 | Goblin (axe) | Flanker | — (RF-059) | Simple Axe (Power) | Default | — | 1 | 18/6/3/2/1/3/8 | 80/40/35/18/15 |
 | Goblin (sword) | Flanker | — (RF-059) | Simple Sword (Nimble) | Default | — | 1 | 18/4/6/2/1/3/8 | 80/40/35/18/15 |
 | Goblin (lance) | Flanker | — (RF-059) | Simple Lance (Balance) | Default | — | 1 | 18/5/4/3/1/3/8 | 80/40/35/18/15 |
-| Armored Goblin | Counter-guard | — (RF-059, RF-060) | Simple Sword (Nimble) | Heavy | Armored | 2 | 22/5/2/6/1/2/12 | 80/40/20/35/15 *(assumption)* |
-| Sapper | Saboteur | — (RF-043) | Sapper's Wrench (Power) | Default | — | 1 | 16/3/5/2/2/3/7 | 75/30/40/15/15 *(assumption)* |
+| Armored Goblin | Counter-guard | — (RF-059, RF-060) | Simple Sword (Nimble) | Heavy | Armored | 2 | 22/5/2/6/1/2/12 | 80/40/20/35/15 |
+| Sapper | Saboteur | — (RF-043) | Sapper's Wrench (Power) | Default | — | 1 | 16/3/5/2/2/3/7 | 75/30/40/15/15 |
 | Crossbowman | Ranged | `crossbowman` | Simple Bow (None, range 2) | Default | — | 1 | 19/6/5/4/1/3/10 | 75/40/35/22/18 |
 | Stonelet | Tank | `ward` | Stone Fists (None, Monster) | Heavy | Armored | 3 | 25/5/2/3/1/2/14 | 70/25/28/45/10 |
 | Hedge Healer | Healer | `healer` | Minor Heal staff (None) | Default | — | 1 | 12/8/5/1/7/3/5 | 50/40/30/8/35 |
@@ -51,7 +51,8 @@ Magic for casters.
 The Goblin is one class in three loadouts, three class files (`goblin_axe`, `goblin_sword`,
 `goblin_lance`) all shown as "Goblin" and sharing Flank. The goblin classes' stats are the user's
 (the goblin design pass, November 29, 2026, RF-059, RF-061, RF-043), with no `Godot_FE` basis;
-the growths marked *assumption* are the build's proposals (P05 questions 66 and 67). MOV is by
+the Armored Goblin's and the Sapper's growths were the build's proposals, confirmed (P05 questions
+66 and 67). MOV is by
 movement type, as for every class (Heavy 2, Default 3, Mobile and Mounted 4; RF-054). The Duelist is retired: the Armored Goblin takes every slot it
 had (RF-060).
 
@@ -74,14 +75,14 @@ the old Fangs' 3 damage folded into its 4, so each of its two bites deals what i
 |-------|-------|-------------|-------------------------------------|
 | Cutthroat | **Backstab:** +2 damage against Exposed foes | Aggressive | Exposed foes first, then lowest HP. The only enemy that loots: with no attack worth taking, it opens a chest or searches a searchable to deny it, and drops what it took when defeated ([map-objects.md](map-objects.md#enemy-ai)) |
 | Brute | **Cleave:** Hit dealt: every other unit adjacent to the Brute, friend or foe, takes 2 splash damage | Aggressive | Nearest foe it can hit; swings even with its own allies beside it |
-| Goblin (all three) | **Flank:** While the target is adjacent to another ally of this unit: +2 damage | Aggressive | Nearest foe it can hit *(assumption, P05 question 72)* |
+| Goblin (all three) | **Flank:** While the target is adjacent to another ally of this unit: +2 damage | Aggressive | Nearest foe it can hit |
 | Armored Goblin | **Shield Up:** Before Combat, while it is the defender: gain 3 Block (the Duelist's Riposte) | Guard | Holds its ground; attacks only foes that come within reach |
-| Sapper | None yet: its free object use is EN24 (RF-043) | Aggressive (the Saboteur behavior is EN24) | Nearest foe it can hit |
+| Sapper | **Sabotage** *(name an assumption, P05 question 80)*: once per turn, using an object doesn't take its action; it can set off a powder keg beside it. The only enemy that works levers, Braziers, Passages and kegs | Saboteur | Objects that catch the most foes first, then the nearest foe *(wording an assumption, P05 question 79)*: kills first; then the object use that catches the most of your units (a keg's blast, a Brazier's light, a lever that lengthens your route to a Seize or Defend tile), and its attack after from that tile; then the nearest foe it can hit, a Passage taken if that reaches one. See [The Sapper](#the-sapper) |
 | Crossbowman | **Steady Aim:** while it hasn't moved this turn: +10 Hit | Hold | Lowest Defense in range; moves only if nothing is in range |
 | Stonelet | **Bedrock**: +2 DEF and +1 damage per point of current Stance | Guard | Stays next to its pack's back-line ally |
 | Hedge Healer | **Field Dressing:** Healed an ally: that ally gains 1 Stance | Support | Heals the most wounded ally; keeps away from your units |
 | Hexer | **Curse:** Hit dealt: the target and every unit adjacent to it, friend or foe, but the Hexer itself, lose 1 Stance | Skirmisher | The foe whose curse catches the most player units, even if allies are caught too |
-| Warcaller | **Battle Songs** *(name an assumption, P05 question 70)*: two songs it sings when it lands a hit, to adjacent allies only, alternating by turn and opening on the first. **War Song** (odd turns): +3 damage until the end of that ally's next attack. **Blade Ward** (even turns): 4 Block | Aggressive *(front line, P05 question 68)* | Fights beside the most allies: kills first, then the attack from the tile beside the most allies; with no attack, it advances with its pack. Its intent names the song its next hit sings |
+| Warcaller | **Battle Songs**: two songs it sings when it lands a hit, to adjacent allies only, alternating by turn and opening on the first. **War Song** (odd turns): +3 damage until the end of that ally's next attack. **Blade Ward** (even turns): 4 Block | Aggressive (front line) | Fights beside the most allies: kills first, then the attack from the tile beside the most allies; with no attack, it advances with its pack. Its intent names the song its next hit sings |
 | Raider | **Trample:** while it moved 3+ tiles this turn, Hit dealt: every other unit adjacent to the target, friend or foe, but the Raider itself, takes 3 splash damage | Skirmisher | Any foe it can defeat this turn, splash included; otherwise back-line foes, whoever stands next to them |
 | Hound | **Pack:** +2 damage per adjacent ally | Aggressive | Lowest HP; moves with its pack |
 
@@ -113,6 +114,31 @@ shows splash and aura areas, so outplaying the AI is a matter of reading, not lu
 **Splash damage** is flat damage to everyone in an area. It isn't an attack: there is no hit roll,
 no Mitigation and no crit, and it never costs Stance. Block absorbs it, so Block protects against
 Cleave and Trample (see [effect-triggers.md](effect-triggers.md)).
+
+## The Sapper
+
+Decided November 29, 2026 (user, RF-043); built in EN24. The Sapper is the only enemy that works
+map objects, as the Cutthroat is the only one that loots, so a map with no Sapper has no lever race
+([map-objects.md](map-objects.md#enemy-ai)).
+
+- **Its turn:** move, use an object, then act from where the use left it: attack, or use a second
+  object as its action (the far end of a Passage). It never attacks and then uses an object, and it
+  never moves after its use *(both assumptions, P05 question 77)*. Its first use each turn is free
+  (the Sabotage trait); a second takes its action.
+- **What it works:** levers, Braziers, Passages and powder kegs. A keg is set off from beside it as
+  an object use, with no attack; the Sapper stands in its blast, so it takes the 5 splash too
+  *(P05 question 78)*.
+- **The Saboteur behavior:** kills first (its attack, a keg's blast, or the attack after a use);
+  then objects: a keg whose blast catches any of your units (for damage alone, whatever its own side
+  loses), a lit Brazier whose light holds one of your units, a lever whose pull lengthens one of
+  your units' routes to a Seize or Defend tile, and a Passage when an attack or an object waits at
+  its far end; then its attack, as the nearest foe it can hit; then it advances. Among object uses,
+  the one that catches the most of your units, then the damage of the attack after it.
+- **Telegraphed:** its intent shows the object and, after it, the attack it makes from there; the
+  danger zone shows a keg's blast, the doors its levers can move, and the foes a Passage puts in
+  its reach.
+- **Once the darkness arrives** it plays Aggressive like every enemy: it attacks, still works a
+  lever or a Brazier when nothing is in reach, and blows a keg only by attacking it to kill.
 
 ## Ruthless AI
 
