@@ -6,7 +6,7 @@
 # File:     scene_router.gd
 # Author:
 # Created:  October 9, 2026
-# Modified: November 24, 2026
+# Modified: November 29, 2026
 # ==============================================================================
 
 extends Node
@@ -15,12 +15,13 @@ extends Node
 ## screens are kept here, and the RPC lives here too: an autoload has the same NodePath on every
 ## peer from boot, so a route can't race a scene's loading.[br]
 ## [b]Moves for everyone[/b] are the host's alone ([method goto_screen_for_everyone]), held while
-## the run is paused; one to the screen already showing changes nothing. A client never routes:
-## a client screen out of step with its run asks the host for the run and opens again once the
-## run reaches it. [b]Invites and lost hosts:[/b] an accepted Steam invite opens a save file if
-## none is open and goes to the lobby, which joins it; during a solo run it first asks to Save &
-## Quit ([signal invite_confirmation_requested]). A client whose host leaves mid-match returns to
-## the Main Menu once it can't get back.
+## the run is paused; one to the screen already showing changes nothing. Each peer loads one on a
+## thread, the old screen frozen, telling NetRelay its progress and when the screen takes input
+## ([method is_screen_ready]), for the ready gate. A client never routes: one out of step with its
+## run asks for the run and opens again once the run reaches it. [b]Invites and lost hosts:[/b] an
+## accepted invite opens a save file if none is open and goes to the lobby, which joins it; during
+## a solo run it first asks to Save & Quit ([signal invite_confirmation_requested]). A client whose
+## host leaves mid-match returns to the Main Menu once it can't get back.
 
 ## This machine just entered [param screen].
 signal screen_changed(screen: Screen)
@@ -63,8 +64,8 @@ signal invite_confirmation_requested()
 #                  get back (session_ended); LOBBY or the screen it held -> the run's screen on a
 #                  client that rejoined a run in progress (CampaignService, on its next sync)
 # "Everyone" edges go through goto_screen_for_everyone(): the host's moves everyone, once the run
-# isn't paused; a client's moves nobody (it asks the host for the run and waits for its route);
-# solo falls back to local.
+# isn't paused, each peer loading the screen on a thread; a client's moves nobody (it asks the
+# host for the run and waits for its route); solo falls back to local, loaded at once.
 # Entering START, SAVE_SELECT or MAIN_MENU ends any lobby session, so Leave Match also leaves the
 # lobby. Entering SAVE_SELECT also closes the open save file (save_select_screen.gd).
 # There is no way to MAIN_MENU without an open save file: every path in passes SAVE_SELECT.
@@ -146,24 +147,38 @@ var _held_route: Screen = Screen.START
 # opens again once the run reaches it (_process()), or the host's route moves it on.
 var _is_waiting_for_run: bool = false
 
+# A route for everyone loading on a thread (_load_route()): its screen and path, empty while none
+# loads; and the screen showing meanwhile, frozen, with the process mode it had.
+var _loading_screen: Screen = Screen.START
+var _loading_path: String = ""
+var _frozen: Node = null
+var _frozen_mode: Node.ProcessMode = Node.PROCESS_MODE_INHERIT
+
+# Whether the screen showing has entered the tree (SceneTree.scene_changed) since the last switch.
+var _is_scene_entered: bool = false
+
 
 func _ready() -> void:
 	set_process(false)
 	SteamNetwork.invite_received.connect(_on_steam_network_invite_received)
 	SteamNetwork.session_ended.connect(_on_steam_network_session_ended)
+	get_tree().scene_changed.connect(_on_tree_scene_changed)
 
 
-# Runs only while a route is held or a client screen waits for its run.
+# Runs only while a route is held or loads, or a client screen waits for its run.
 func _process(_delta: float) -> void:
+	if is_route_loading():
+		_poll_route()
 	if _has_held_route:
 		_send_held_route()
 	if _is_waiting_for_run:
 		_open_once_reached()
-	set_process(_has_held_route or _is_waiting_for_run)
+	set_process(_has_held_route or _is_waiting_for_run or is_route_loading())
 
 
-## Switches to [param screen] on this machine only, the screen already showing included (it
-## loads again: a rejoined client's rebuilt mirror needs that).
+## Switches to [param screen] on this machine only, loading it at once, the screen already showing
+## included (it loads again: a rejoined client's rebuilt mirror needs that). A route for everyone
+## still loading gives way to it.
 ##
 ## Entering [constant Screen.START], [constant Screen.SAVE_SELECT] or [constant Screen.MAIN_MENU]
 ## also leaves any lobby.
@@ -173,7 +188,7 @@ func goto_screen(screen: Screen) -> void:
 				"SceneRouter: no scene registered for screen %s." % [Screen.find_key(screen)]
 		)
 		return
-
+	_stop_route_load()
 	var path: String = SCREEN_PATHS[screen]
 	var err: Error = get_tree().change_scene_to_file(path)
 	if err != OK:
@@ -181,19 +196,7 @@ func goto_screen(screen: Screen) -> void:
 				"SceneRouter: change_scene_to_file(%s) failed - %s" % [path, error_string(err)]
 		)
 		return
-
-	previous_screen = current_screen
-	current_screen = screen
-	_has_held_route = false
-	_is_waiting_for_run = false
-	NetLog.info(NetLog.Category.SCENE, "Entered screen %s." % [Screen.find_key(screen)])
-
-	# ASSUMPTION: START and MAIN_MENU are outside any match, so entering them ends the lobby.
-	# SAVE_SELECT ending it is confirmed by the save system plan.
-	if screen == Screen.START or screen == Screen.SAVE_SELECT or screen == Screen.MAIN_MENU:
-		SteamNetwork.leave_lobby()
-
-	screen_changed.emit(screen)
+	_enter(screen)
 
 
 ## Switches every connected peer, this machine included, to [param screen]; a peer already on it
@@ -217,6 +220,19 @@ func goto_screen_for_everyone(screen: Screen) -> void:
 ## Returns to [member previous_screen]. Used by screens reachable from more than one place.
 func go_back() -> void:
 	goto_screen(previous_screen)
+
+
+## Whether the screen showing takes input: its scene has entered the tree since the last switch,
+## no route for everyone is loading over it, and, on a client, its run has reached it. NetRelay
+## hears each change, and its Loaded for a ready gate waits for it.
+func is_screen_ready() -> bool:
+	return _is_scene_entered and not is_route_loading() and not _is_waiting_for_run
+
+
+## Whether a route for everyone is loading on a thread here: this machine has been moved on,
+## though [member current_screen] is still the screen it leaves until the swap.
+func is_route_loading() -> bool:
+	return not _loading_path.is_empty()
 
 
 ## Acts on the pending invite: opens a save file if none is open (plan, row 27), then goes to the
@@ -302,6 +318,7 @@ func _wait_for_run(screen: Screen) -> void:
 		"asked the host for the run" if asked else "no run to ask for yet",
 	])
 	_is_waiting_for_run = true
+	_report_shown()
 	set_process(true)
 
 
@@ -318,15 +335,138 @@ func _open_once_reached() -> void:
 	goto_screen(current_screen)
 
 
+# This machine is on screen now, its scene swapped in (it enters the tree at the frame's end).
+func _enter(screen: Screen) -> void:
+	previous_screen = current_screen
+	current_screen = screen
+	_has_held_route = false
+	_is_waiting_for_run = false
+	_is_scene_entered = false
+	_report_shown()
+	NetLog.info(NetLog.Category.SCENE, "Entered screen %s." % [Screen.find_key(screen)])
+
+	# ASSUMPTION: START and MAIN_MENU are outside any match, so entering them ends the lobby.
+	# SAVE_SELECT ending it is confirmed by the save system plan.
+	if screen == Screen.START or screen == Screen.SAVE_SELECT or screen == Screen.MAIN_MENU:
+		SteamNetwork.leave_lobby()
+
+	screen_changed.emit(screen)
+
+
+# NetRelay's shown screen: the one showing once it takes input (is_screen_ready()), else none.
+func _report_shown() -> void:
+	var shown: int = NetRelay.NO_SCREEN
+	if is_screen_ready():
+		shown = current_screen
+	NetRelay.set_shown_screen(shown)
+
+
+# Every peer's route for everyone: screen's scene loads on a thread, so this machine keeps talking
+# and tells NetRelay its progress; the screen showing stays, frozen so the team's old screen takes
+# no input, until the swap (_poll_route()). A request the loader refuses loads at once instead.
+func _load_route(screen: Screen) -> void:
+	if not SCREEN_PATHS.has(screen):
+		push_error(
+				"SceneRouter: no scene registered for screen %s." % [Screen.find_key(screen)]
+		)
+		return
+	_stop_route_load()
+	var path: String = SCREEN_PATHS[screen]
+	var err: Error = ResourceLoader.load_threaded_request(path)
+	if err != OK:
+		push_warning("SceneRouter: %s can't load on a thread - %s; loading it now." % [
+			path, error_string(err),
+		])
+		goto_screen(screen)
+		return
+	_loading_screen = screen
+	_loading_path = path
+	# The host's route is the move a client out of step waited for.
+	_is_waiting_for_run = false
+	_freeze_shown()
+	_report_shown()
+	NetLog.info(NetLog.Category.SCENE, "Loading %s for the route." % [Screen.find_key(screen)])
+	set_process(true)
+
+
+# The route's load so far: its progress to NetRelay while it loads, then the swap to its scene,
+# the frozen screen going with the change. A failed load loads at once instead (goto_screen()).
+func _poll_route() -> void:
+	var progress: Array = []
+	var status: ResourceLoader.ThreadLoadStatus = ResourceLoader.load_threaded_get_status(
+			_loading_path, progress
+	)
+	if status == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+		if not progress.is_empty():
+			var fraction: float = progress[0]
+			NetRelay.report_load(_loading_screen, fraction)
+		return
+	var screen: Screen = _loading_screen
+	var path: String = _loading_path
+	var scene: PackedScene = null
+	if status == ResourceLoader.THREAD_LOAD_LOADED:
+		scene = ResourceLoader.load_threaded_get(path) as PackedScene
+	if scene == null:
+		push_warning("SceneRouter: %s didn't load on a thread (status %d); loading it now." % [
+			path, status,
+		])
+		goto_screen(screen)
+		return
+	_loading_path = ""
+	var err: Error = get_tree().change_scene_to_packed(scene)
+	if err != OK:
+		push_error("SceneRouter: change_scene_to_packed(%s) failed - %s" % [
+			path, error_string(err),
+		])
+		_stop_route_load()
+		_report_shown()
+		return
+	_frozen = null
+	_enter(screen)
+
+
+# Stops following a route's load, if one is under way, and thaws the screen it froze.
+func _stop_route_load() -> void:
+	_loading_path = ""
+	if is_instance_valid(_frozen):
+		_frozen.process_mode = _frozen_mode
+	_frozen = null
+
+
+func _freeze_shown() -> void:
+	var shown: Node = get_tree().current_scene
+	if shown == null:
+		return
+	_frozen = shown
+	_frozen_mode = shown.process_mode
+	shown.process_mode = Node.PROCESS_MODE_DISABLED
+
+
+# The scene goto_screen() or a route swapped in has entered the tree: it takes input from now,
+# unless a client's screen found itself out of step with its run in its _ready().
+func _on_tree_scene_changed() -> void:
+	_is_scene_entered = true
+	_report_shown()
+
+
 # Every peer, the host by call_local, so it takes the same dispatch path as the clients instead of
-# jumping a full round trip ahead of them. A route to the screen already showing changes nothing,
-# so a choice under way there is never lost to a reload.
+# jumping a full round trip ahead of them. A route to the screen already showing, or already
+# loading, changes nothing, so a choice under way there is never lost to a reload; one to the
+# screen showing while another loads stops that load. Any other loads on a thread.
 @rpc("authority", "reliable", "call_local")
 func _networked_goto_screen(screen: Screen) -> void:
+	if is_route_loading() and screen == _loading_screen:
+		NetLog.info(NetLog.Category.SCENE, "Already loading %s; the route changes nothing." % [
+			Screen.find_key(screen),
+		])
+		return
 	if screen == current_screen:
 		NetLog.info(
 				NetLog.Category.SCENE,
 				"Already on %s; the route changes nothing." % [Screen.find_key(screen)]
 		)
+		if is_route_loading():
+			_stop_route_load()
+			_report_shown()
 		return
-	goto_screen(screen)
+	_load_route(screen)

@@ -19,9 +19,9 @@ extends Node
 ## sender alone hears how it settled. A forfeit sends the leaver its archive record, lets the seat
 ## go and soon cuts its connection; [method end_match] tells every client the host's Save & Quit.
 ## Batches go to every seated client in order on one channel. A dropped seat pauses the run until
-## it rejoins or is removed. A co-op hand-off waits at the host's [ReadyGate] ([method open_gate]).
-## [b]Clients[/b] pass it on ([code]*_received[/code]) and send their settings. Syncs and campaign
-## batches travel packed; nothing over Steam's limit is sent; each message is logged.
+## it rejoins or is removed. A co-op hand-off waits at the host's [ReadyGate] ([method open_gate]),
+## each machine sending its own Loaded ([method set_shown_screen]). [b]Clients[/b] pass it on and
+## send settings. Syncs and campaign batches travel packed, under Steam's limit; each is logged.
 ##
 ## @tutorial(Net transport plan): docs/plans/2026-11-19-net-transport.md
 ## @tutorial(Co-op ready checks): docs/plans/2026-11-24-coop-ready-checks.md
@@ -39,8 +39,9 @@ signal encounter_batch_received(wire: Array)
 ## A campaign batch arrived: [param facts] is its [method CampaignBatch.to_wire]; at a battle's end
 ## a batch of no seat holding what the end recorded, or empty when it recorded nothing. [param run]
 ## is the run's capture: each shared section's data by key, the [code]events[/code] section's, the
-## open swap proposals under [code]"swap_proposals"[/code], and, under [code]"seats"[/code], each
-## seat's sections by seat, then by key. Clients only.
+## open swap proposals under [code]"swap_proposals"[/code], the run's last fact seq under
+## [code]"seq"[/code], and, under [code]"seats"[/code], each seat's sections by seat, then by key.
+## Clients only.
 signal campaign_batch_received(facts: Array, run: Dictionary)
 
 ## [param seat] sent a notice of [enum NoticeKind] [param kind] with [param data]. Presentation
@@ -125,11 +126,16 @@ const REMOVE_WAIT: float = 120.0
 ## leaves the lobby first needs no cut.
 const LET_GO_WAIT: float = 1.0
 
-# ASSUMPTION: 10 Hz, the low end of the 10-20 Hz broadcast rate in the multiplayer standards
-# (gdscript/multiplayer.md); RC3 checks it against real loads.
 ## Milliseconds between two of this machine's load progress messages
-## ([method send_load_progress]); one sooner is skipped.
+## ([method send_load_progress]); one sooner is skipped. 10 Hz, the low end of the multiplayer
+## standards' 10-20 Hz: the longest screen load, the battle's (about 0.9 s), sends about nine.
 const PROGRESS_INTERVAL_MSEC: int = 100
+
+## [method set_shown_screen]'s screen while none takes input: one loading, or waiting for its run.
+const NO_SCREEN: int = -1
+
+## [method hold_seq]'s seq while a client's mirror holds no run.
+const NO_SEQ: int = -1
 
 # The NetLog autoload's script, for its Category type.
 const NetLogScript = preload("res://scripts/autoload/net_log.gd")
@@ -154,6 +160,10 @@ const _RUN_SEATS_KEY: String = "seats"
 # The key the run capture keeps the open swap proposals under, each a UnitSwap.capture(), in the
 # order made: they live only in the host's memory, so no section holds them.
 const _RUN_PROPOSALS_KEY: String = "swap_proposals"
+
+# The key the run capture keeps the run's last fact seq under (_last_seq()): a mirror holds the
+# run up to it once the capture is restored, which its Loaded at a gate waits for.
+const _RUN_SEQ_KEY: String = "seq"
 
 # The label of the batch that carries what a battle's end recorded, for the client's log.
 const _BATTLE_END_LABEL: String = "battle end"
@@ -257,6 +267,12 @@ var _heard_gate: ReadyGate.GateState = ReadyGate.GateState.new()
 var _progress_key: Vector2i = ReadyGate.NO_KEY
 var _progress_sent: float = -1.0
 var _progress_msec: int = 0
+
+# The screen this machine shows taking input (set_shown_screen()), the run seq a client's mirror
+# holds (hold_seq()), and the gate this machine sent Loaded for since that screen showed.
+var _shown_screen: int = NO_SCREEN
+var _held_seq: int = NO_SEQ
+var _loaded_key: Vector2i = ReadyGate.NO_KEY
 
 
 func _ready() -> void:
@@ -460,7 +476,8 @@ func is_host_lost() -> bool:
 
 ## Host only: opens the ready gate of [param screen], keyed by it and the run's last fact seq, for
 ## every seat still in the run (a dropped one too: the gate waits for it); a gate open before
-## closes. Every seated client hears it ([signal gate_changed]). Returns the key;
+## closes. Every seated client hears it ([signal gate_changed]); the host's own seat sends Loaded
+## before this returns when it shows [param screen] already. Returns the key;
 ## [constant ReadyGate.NO_KEY] in solo, where a press acts at once, with no run or seats, and,
 ## with an error, on a client.
 func open_gate(screen: SceneRouter.Screen) -> Vector2i:
@@ -480,10 +497,12 @@ func open_gate(screen: SceneRouter.Screen) -> Vector2i:
 		push_error("NetRelay: gate %s has no seat to wait for." % [_describe_gate(key)])
 		return ReadyGate.NO_KEY
 	_is_gate_loaded_told = false
+	_loaded_key = ReadyGate.NO_KEY
 	NetLog.info(NetLog.Category.SCENE, "NetRelay: opened gate %s for seats %s." % [
 		_describe_gate(key), _gate.state().names.keys(),
 	])
 	_announce_gate(_gate.state())
+	_acknowledge()
 	return key
 
 
@@ -494,6 +513,7 @@ func close_gate() -> void:
 		return
 	var key: Vector2i = _gate.get_key()
 	_gate.close()
+	_loaded_key = ReadyGate.NO_KEY
 	NetLog.info(NetLog.Category.SCENE, "NetRelay: closed gate %s." % [_describe_gate(key)])
 	_announce_gate(ReadyGate.GateState.closed(key))
 
@@ -541,13 +561,45 @@ func send_load_progress(key: Vector2i, fraction: float) -> bool:
 
 
 ## As [method send_seat_ready]: this machine has applied the run up to the gate [param key]'s seq
-## and shown its screen. Final for the gate.
+## and shown its screen. Final for the gate. Every machine sends it on its own once both hold
+## ([method set_shown_screen], [method hold_seq]).
 func send_loaded(key: Vector2i) -> bool:
 	if not NetGate.has_session(multiplayer):
 		return false
 	if multiplayer.is_server():
 		return _take_loaded(multiplayer.get_unique_id(), key)
 	return _send([_HOST_PEER], &"_seat_loaded", [key])
+
+
+## This machine now shows [param screen] (a [code]SceneRouter.Screen[/code]) taking input, or
+## [constant NO_SCREEN] while one loads or waits for its run; [code]SceneRouter[/code] calls it,
+## tests call it on a branch's relay. Showing the screen of the gate this machine knows, with its
+## seq held, sends Loaded ([method send_loaded]); a new showing sends it again (a rejoin's reload).
+func set_shown_screen(screen: int) -> void:
+	if screen == _shown_screen:
+		return
+	_shown_screen = screen
+	_loaded_key = ReadyGate.NO_KEY
+	_acknowledge()
+
+
+## A route's threaded load of [param screen] has reached [param fraction] (0.0 to 1.0, clamped);
+## [code]SceneRouter[/code] calls it each frame of the load. Sent as this machine's load progress
+## ([method send_load_progress], throttled) while the gate it knows is that screen's and waits for
+## this seat's Loaded; nothing otherwise.
+func report_load(screen: int, fraction: float) -> void:
+	var key: Vector2i = _gate_to_load()
+	if key == ReadyGate.NO_KEY or key.y != screen:
+		return
+	send_load_progress(key, clampf(fraction, 0.0, 1.0))
+
+
+## Client: its mirror holds the run's facts up to [param seq] ([ClientMirror], after each restore),
+## [constant NO_SEQ] for none. Loaded waits for it to reach the gate's seq; the host reads its own
+## run instead.
+func hold_seq(seq: int) -> void:
+	_held_seq = seq
+	_acknowledge()
 
 
 # A client's combat command, on the host: the sender's seat, the pause, the wire form and the map
@@ -829,8 +881,9 @@ func _seat_loaded(key: Vector2i) -> void:
 		_take_loaded(multiplayer.get_remote_sender_id(), key)
 
 
-# The host's gate state, on a client: kept for gate_state() and passed on. One that doesn't read
-# as a state (ReadyGate.GateState.read()) is dropped; the next change brings the gate again.
+# The host's gate state, on a client: kept for gate_state() and passed on, then this machine's
+# Loaded once it is due (a client that arrived first, a rejoin). One that doesn't read as a state
+# (ReadyGate.GateState.read()) is dropped; the next change brings the gate again.
 @rpc("authority", "call_remote", "reliable")
 func _gate_state(
 		key: Vector2i,
@@ -851,7 +904,10 @@ func _gate_state(
 		])
 		return
 	_heard_gate = heard
+	if not heard.is_open():
+		_loaded_key = ReadyGate.NO_KEY
 	_emit_gate_changed(heard)
+	_acknowledge()
 
 
 func _is_host() -> bool:
@@ -1173,6 +1229,8 @@ func _end_run() -> void:
 	_is_gate_loaded_told = false
 	_heard_gate = ReadyGate.GateState.new()
 	_progress_key = ReadyGate.NO_KEY
+	_held_seq = NO_SEQ
+	_loaded_key = ReadyGate.NO_KEY
 	if not _players.is_empty():
 		seats = null
 		_players.clear()
@@ -1264,8 +1322,6 @@ func _gate_follow_seat(seat: int, state: int) -> void:
 		return
 	match state:
 		SeatDirectory.State.DROPPED:
-			# ASSUMPTION: a dropped seat's Ready and Loaded go with its machine rather than wait for
-			# its rejoin, which reloads its screen (CampaignService moves it on its sync).
 			if _gate.reset_seat(seat):
 				_announce_gate(_gate.state())
 		SeatDirectory.State.REMOVED:
@@ -1282,10 +1338,38 @@ func _gate_names() -> Dictionary[int, String]:
 	for seat: int in _session.seats:
 		var state: int = seats.state_of(seat)
 		if state == SeatDirectory.State.CONNECTED or state == SeatDirectory.State.DROPPED:
-			# ASSUMPTION: the name every co-op line shows ("Player 2"), not the Steam name, until
-			# TOD-001 gives each seat one in CampaignLink.
+			# The name every co-op line shows ("Player 2"), so a seat reads the same everywhere;
+			# CampaignLink is the one place a Steam name would come from.
 			names[seat] = CampaignLink.seat_name(seat)
 	return names
+
+
+# The key of the gate this machine knows (the host's own, a client's heard) while it waits for
+# this machine's seat to load; NO_KEY otherwise, in solo and for a machine with no seat.
+func _gate_to_load() -> Vector2i:
+	if not NetGate.has_session(multiplayer):
+		return ReadyGate.NO_KEY
+	var state: ReadyGate.GateState = _heard_gate if _is_client() else _gate.state()
+	var seat: int = _seat_of(multiplayer.get_unique_id())
+	if not state.is_open() or not state.names.has(seat) or state.loaded_seats.has(seat):
+		return ReadyGate.NO_KEY
+	return state.key
+
+
+# Sends Loaded for the gate this machine knows once it shows the gate's screen and holds its seq:
+# a client's is its mirror's (hold_seq()), the host's its own run's. Once a showing: a new one
+# (set_shown_screen()), a closed gate or a lost host clears it.
+func _acknowledge() -> void:
+	var key: Vector2i = _gate_to_load()
+	if key == ReadyGate.NO_KEY or key == _loaded_key or key.y != _shown_screen:
+		return
+	var held: int = _held_seq
+	if not _is_client():
+		held = NO_SEQ if _session == null or _session.run == null else _last_seq()
+	if held < key.x:
+		return
+	_loaded_key = key
+	send_loaded(key)
 
 
 # Host: the seq of the run's last fact, 0 before any; a mirror's run holds the same.
@@ -1336,9 +1420,10 @@ func _follow_battle(battle: CombatEncounter) -> void:
 		_on_encounter_session_opened(map)
 
 
-# The run as it is now: its six sections, the events section and the open swap proposals. Fresh
-# sections hold nothing, so attaching them reads the session's run without changing it (the run
-# sections' attach() returns ERR_DOES_NOT_EXIST then). ClientMirror reads every key back.
+# The run as it is now: its six sections, the events section, the open swap proposals and its
+# last fact seq. Fresh sections hold nothing, so attaching them reads the session's run without
+# changing it (the run sections' attach() returns ERR_DOES_NOT_EXIST then). ClientMirror reads
+# every key back.
 func _capture_run() -> Dictionary:
 	var captured: Dictionary = {}
 	if _session == null or _session.run == null:
@@ -1358,6 +1443,7 @@ func _capture_run() -> Dictionary:
 	for proposal: UnitSwap in _session.run.swap_proposals:
 		proposals.append(proposal.capture())
 	captured[_RUN_PROPOSALS_KEY] = proposals
+	captured[_RUN_SEQ_KEY] = _last_seq()
 	var by_seat: Dictionary = {}
 	for seat: int in _session.seats:
 		var parts: Dictionary = {}
@@ -1432,13 +1518,15 @@ func _on_multiplayer_peer_disconnected(peer_id: int) -> void:
 
 
 # Client: the host is gone mid-run; this machine waits for it (SteamNetwork tries to get back)
-# and sends its settings again once it is, in case the host came back without them.
+# and sends its settings again once it is, in case the host came back without them, and its
+# Loaded too: the host's gate starts its seat over.
 func _on_multiplayer_server_disconnected() -> void:
 	if seats == null:
 		return
 	NetLog.warn(NetLog.Category.LOBBY, "NetRelay: lost the host; waiting to be back.")
 	_host_lost = true
 	_sent_settings = null
+	_loaded_key = ReadyGate.NO_KEY
 	_waits.clear()
 	_waits[CampaignData.HOST_SEAT] = 0.0
 	_show_overlay()

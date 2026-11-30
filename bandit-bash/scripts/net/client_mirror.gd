@@ -6,7 +6,7 @@
 # File:     client_mirror.gd
 # Author:
 # Created:  November 23, 2026
-# Modified: November 23, 2026
+# Modified: November 29, 2026
 # ==============================================================================
 
 class_name ClientMirror
@@ -14,10 +14,10 @@ extends RefCounted
 ## A client's copy of the host's run and battle, kept equal to the host's from what one
 ## [code]NetRelay[/code] hears, never resolving anything. [member session] is a [CampaignSession]
 ## flagged [member CampaignSession.is_mirror]: each campaign batch restores its run, events and
-## open swap proposals from the run's capture, then announces itself on the session's signals, so
-## screens read a mirror as they read the host's. Only a battle's end (a batch of no seat) closes
-## its battle, adding the facts it recorded; a seat that left the run leaves the session's seats
-## once a capture no longer holds it. The battle is rebuilt as a resume rebuilds one
+## open swap proposals from the run's capture, gives the relay the seq held for its Loaded
+## ([method NetRelay.hold_seq]) and announces itself on the session's signals. Only a battle's end
+## (a batch of no seat) closes its battle, adding the facts it recorded; a seat that left the run
+## leaves the session's seats once a capture no longer holds it. Its battle is rebuilt as a resume's
 ## ([method CampaignSession.resume_battle]) from the host's snapshot, then follows every map's and
 ## the encounter's batches, a seat's leave included ([constant CombatFact.Kind.UNIT_LEFT]).[br]
 ## [b]Sync:[/b] state it lacks (no run, a battle, a gap, a debug hash mismatch) is asked for with
@@ -51,6 +51,9 @@ const _HAVE_FRESH: String = "fresh"
 # The run capture's key for its seats' sections, and for the open swap proposals (NetRelay's).
 const _RUN_SEATS_KEY: String = "seats"
 const _RUN_PROPOSALS_KEY: String = "swap_proposals"
+
+# The run capture's key for the host's last fact seq when it was taken (NetRelay's).
+const _RUN_SEQ_KEY: String = "seq"
 
 # The arrival of a campaign command the host refused before stamping it: a command's
 # CampaignCommand.arrival before CampaignSession.submit(); stamps start at 1.
@@ -102,6 +105,7 @@ func start() -> void:
 ## Stops following the relay and closes [member session]; the mirror is done.
 func close() -> void:
 	if is_instance_valid(_relay):
+		_relay.hold_seq(NetRelayScript.NO_SEQ)
 		_relay.campaign_batch_received.disconnect(_on_relay_campaign_batch_received)
 		_relay.combat_batch_received.disconnect(_on_relay_combat_batch_received)
 		_relay.encounter_batch_received.disconnect(_on_relay_encounter_batch_received)
@@ -318,6 +322,8 @@ func _restore_run(run: Dictionary, batch: CampaignBatch) -> bool:
 	if is_new:
 		session = target
 		session_built.emit(session)
+	if is_instance_valid(_relay):
+		_relay.hold_seq(_held_seq_of(run))
 	return true
 
 
@@ -485,6 +491,15 @@ static func _seats_of(run: Dictionary) -> PackedInt32Array:
 		seats.append(seat as int)
 	seats.sort()
 	return seats
+
+
+# The host's last fact seq run, a host's capture, was taken at: the run this mirror holds once it
+# is restored. NO_SEQ for a capture without a whole number of at least 0 there.
+static func _held_seq_of(run: Dictionary) -> int:
+	var seq: Variant = run.get(_RUN_SEQ_KEY, null)
+	if not seq is int or (seq as int) < 0:
+		return NetRelayScript.NO_SEQ
+	return seq as int
 
 
 static func _restore_part(section: SaveSection, data: Variant) -> bool:

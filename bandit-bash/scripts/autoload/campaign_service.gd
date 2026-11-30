@@ -6,7 +6,7 @@
 # File:     campaign_service.gd
 # Author:
 # Created:  October 28, 2026
-# Modified: November 24, 2026
+# Modified: November 29, 2026
 # ==============================================================================
 
 extends Node
@@ -733,14 +733,19 @@ func _on_mirror_sync_gave_up(attempts: int) -> void:
 
 # A client that rejoined goes to the run's screen once the host's state has reached its mirror:
 # its old screen shows a battle the mirror rebuilt, or no run at all. One that left the lobby
-# since its mirror started was routed there by the host: a new run, which it follows as routed.
+# since its mirror started, or is loading the host's route out of it, was routed by the host: a
+# new run, which it follows as routed.
 func _on_net_relay_sync_received(
 		_run: Dictionary, _battle: Dictionary, _facts: Array, screen: int
 ) -> void:
 	if not _moves_on_sync or session == null or session.run == null:
 		return
 	_moves_on_sync = false
-	if _is_from_lobby and SceneRouter.current_screen != SceneRouter.Screen.LOBBY:
+	var has_left_lobby: bool = (
+			SceneRouter.current_screen != SceneRouter.Screen.LOBBY
+			or SceneRouter.is_route_loading()
+	)
+	if _is_from_lobby and has_left_lobby:
 		_is_from_lobby = false
 		NetLog.info(
 				NetLog.Category.SCENE,
