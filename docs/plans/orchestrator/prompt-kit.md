@@ -77,9 +77,9 @@ TESTS AND CHECKS
   JOBS=8 SUITE_TIMEOUT=450 sh bandit-bash/tools/run_tests.sh   (no --open). Give the report path.
 
 REPORT
-- Summary per CLAUDE.md §5: files changed, the port summary, assumptions, markers, verification
-  lines, the report path, the captures folder, save impact, Breaking Changes (appended enums as
-  network-contract rows), and proposed record entries.
+- Write your final message from docs/plans/orchestrator/report-template.md: every section, in
+  its order, "None" where a section is empty. It covers the CLAUDE.md §5 summary. Don't commit
+  the report as a file.
 - Commit on feature/<ID>. Don't merge or push.
 ```
 
@@ -101,6 +101,9 @@ before writing a prompt and name it in the LANE block.
 
 ## Reviewing a report
 
+- Reports follow [report-template.md](report-template.md) (user, November 30, 2026); read them in
+  the order its last section gives. Ask the agent for a missing section before merging. When the
+  template changes, republish its artifact view (https://claude.ai/artifact/5PgAWoJmXHhtQxnJuqtarQ) too.
 - Check the report against the prompt: scope, lanes, save and network changes, markers.
 - Recommendations that need the user go in one batch, each with the recommended answer, so one
   "yes" accepts them; give a paste-ready reply for the agent.
