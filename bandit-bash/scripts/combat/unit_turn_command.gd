@@ -151,8 +151,8 @@ func validate(session: CombatSession) -> String:
 			return "%s's move goes nowhere" % [actor_id]
 	elif unit.has_acted and not (action == Action.WAIT and unit.is_second_move_pending):
 		return "%s has acted" % [actor_id]
-	# After a free object use (the Sapper's) the action comes from where that left it.
-	# ASSUMPTION: no move after the use, and its action may be a second object (P05 question 77).
+	# After a free object use (the Sapper's) the action comes from where that left it, with no move
+	# after the use; that action may be a second object.
 	if unit.has_used_free_object and not unit.has_acted and path.size() > 1:
 		return "%s acts from where it used its object" % [actor_id]
 	# The path and the action are checked on a copy, so nothing real moves.

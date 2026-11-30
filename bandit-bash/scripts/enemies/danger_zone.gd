@@ -183,7 +183,7 @@ static func doors_for(engine: EffectEngine, unit_id: String) -> Array[Vector2i]:
 			mover.side
 	)
 	var ends: Array[Vector2i] = _free_ends(state, walked, unit_id)
-	# ASSUMPTION: every lever it reaches, sealing or not (P05 question 82).
+	# Every lever it reaches, whether or not its pull would seal.
 	var groups: Dictionary[int, bool] = {}
 	for lever: MapState.ObjectState in state.map.objects_of(MapLayout.ObjectKind.LEVER):
 		if not lever.is_destroyed and lever.group_id >= 0 and ends.has(lever.tile):

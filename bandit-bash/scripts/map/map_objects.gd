@@ -350,7 +350,7 @@ static func use(
 			used.is_lit = not used.is_lit
 			_changed(engine, used, Change.LIT if used.is_lit else Change.DOUSED, unit_id)
 		MapLayout.ObjectKind.POWDER_KEG:
-			# ASSUMPTION: the user beside it is in the blast like anyone (P05 question 78).
+			# The user beside it is in the blast like anyone.
 			state.defeat(engine, object_id, unit_id, _keg_effect_id(engine, object_id))
 		_:
 			loot(state, unit_id, used)

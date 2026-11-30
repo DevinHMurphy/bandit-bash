@@ -86,8 +86,7 @@ const TEXT: Dictionary[String, Array] = {
 	"goblin_lance": [FLANK_TEXT],
 	"armored_goblin": ["Before each exchange, while it is the defender, gain 3 Block."],
 	"sapper": [
-		"Once per turn, using an object doesn't take this unit's action. It can set off a powder"
-		+ " keg beside it.",
+		"This unit can use an object once a turn, using an object does not take its action.",
 	],
 	"stonelet": [
 		"+2 DEF × this unit's current Stance and +1 Attack × this unit's current Stance.",

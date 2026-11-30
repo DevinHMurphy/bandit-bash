@@ -14,7 +14,7 @@ allow = true
 script = ExtResource("1_eff")
 id = "sabotage"
 operations = Array[ExtResource("3_ops")]([SubResource("Resource_works")])
-written_text = "Once per turn, using an object doesn't take this unit's action. It can set off a powder keg beside it."
+written_text = "This unit can use an object once a turn, using an object does not take its action."
 
 [resource]
 script = ExtResource("9_def")
