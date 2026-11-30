@@ -78,3 +78,12 @@ the plan's Approach.
 | 44 | Unclaimed rewards at the Boss's End run | (a) ask, then Ready with nothing skipped (the run ends), as solo's End run skips nothing; (b) skip them first | **(a)** | **Answered** (user, November 29, 2026): as built |
 | 45 | The local seat's name in `TeamReadyStatus` | (a) as the gate names it ("Player 1" on the host too), the gate's state unchanged; (b) "You" for this machine's seat, as the route vote and the pre-gate placeholders did | **(b)** reads better, but the step said to feed the state unchanged, so built as (a) | **Answered** (user, November 29, 2026): (b), "You" for this machine's seat (a Lane A follow-up) |
 | 46 | The co-op hint labels | (a) a `_COOP` hint context reading Ready wherever the press is the seat's Ready (the map's draw, the event's Leave and Fight, the placeholder), as Loading's; (b) the old labels | **(a)**: RC5's note | **Answered** (user, November 29, 2026): as built |
+
+### RC6: a co-op run through the real screens (November 30, 2026)
+
+| # | Question | Options | Recommendation | Answer |
+|---|----------|---------|----------------|--------|
+| 47 | A gate the host reopens with the same key | (a) a client sends Loaded again only when the host's state stops listing a seat it had listed as Loaded, so a reopen needs no close first and a Loaded already on its way isn't sent twice; `PROTOCOL_REVISION` 3 → 4; (b) keep RC4's open-close-open workaround | **(a)** | **Answered** (user, November 30, 2026): as built |
+| 48 | How the two-machine run reaches every node type | (a) the host stages it in memory: a floor-1 route (Treasure, Camp, Armory, Guildhall, Unknown, Unknown), the Unknown odds and the event pool set for each Unknown, then restored; (b) search for a seed that gives that route | **(a)**: holds up when maps, odds or events change | **Answered** (user, November 30, 2026): as built |
+| 49 | Which ENet pair plays the whole route | (a) the host-first pair plays on; the client-first pair stops on the map after the starting heirlooms; (b) both pairs play it all | **(a)**: both pick orders stay covered and each run saves a second battle | **Answered** (user, November 30, 2026): as built |
+| 50 | The Boss's End run on two machines | (a) left to the in-process boss case in `coop_gate_cases.gd` and to NT8b (the staged run can't reach floor 18); (b) stage a route to the Boss too | **(a)** | **Answered** (user, November 30, 2026): as built |

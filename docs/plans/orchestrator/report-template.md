@@ -18,20 +18,22 @@ and merge it in one pass. The REPORT block of each build prompt points here
 ````markdown
 # <ID> report: <scope, as in the prompt's first line>
 
+Branch: `feature/<ID>` in `../Bandit_Bash-<ID>`, branched from `dev` at <short hash>
+
 ## Status
 
 | Field | Value |
 |-------|-------|
 | Step | <ID>, <plan>, Lane <X> |
 | Result | Done / Partial: <what is left> / Blocked: <on what> |
-| Branch | feature/<ID> at <short hash>; dev merged in at <dev short hash> |
+| Commits | <short hash> <subject>, one per line; dev merged in at <dev short hash> |
 | Full run | <cases> cases in <suites> suites: ALL PASS (or see Verification) |
 | Report | <path printed by run_tests.sh> |
 | Captures | <folder>, 0 layout issues at 1280x720, 1920x1080, 1280x800 / No UI |
 | Save impact | None / <block, section key, version change> |
 | Network impact | None / <messages, routing or gates>; PROTOCOL_REVISION <old> -> <new> |
 | Breaking changes | None / see Breaking Changes |
-| Questions for the user | None / <count>, under Decisions |
+| Open questions | None / <count>, under Open questions |
 
 ## Built
 
@@ -43,6 +45,17 @@ Numbered to match the prompt's BUILD steps; one or two lines each.
 
 Anything in the prompt left out or done differently, and why. Bugs found outside the scope go
 under Proposed record entries.
+
+## Open questions
+
+Everything waiting on the user, including choices you made that need confirming. Each is a
+decision row; give the file and the numbers you used.
+
+- Rows written: docs/plans/decisions/<file>, questions <N> to <M>
+
+| Q | Question | Recommend | Why | Built meanwhile as |
+|---|----------|-----------|-----|--------------------|
+| <N> | <question> | <answer> | <reason> | <what the code does now> |
 
 ## Files changed
 
@@ -64,11 +77,6 @@ Gameplay or ported steps only; otherwise "Not a port".
 - ASSUMPTION `path:line`: <what was assumed; what needs confirming>
 - Marker added `<ID>` at `path:line`, mirrored in the class doc: yes / no
 - Marker met and left `<ID>` at `path:line`
-
-## Decisions
-
-- Rows written: docs/plans/decisions/<file>, questions <N> to <M>
-- Q<N>: <question>. Recommend: <answer>, because <reason>. Built meanwhile as: <what>.
 
 ## Lane check
 
@@ -110,12 +118,13 @@ the merge. Or "None".
 
 ## How the orchestrator reads it
 
-1. **Status:** Result, branch hash, full run and the two impact rows decide whether it merges now.
+1. **Branch and Status:** the branch line names what to merge; Result, commits, full run and the
+   two impact rows decide whether it merges now.
 2. **Built and Not built** against the prompt's BUILD steps: scope kept, nothing silently left out.
-3. **Lane check** against the prompt's LANE block: owned folders, appended enums, capture number.
-4. **Save, network and Breaking Changes:** only what the prompt allowed; a protocol bump when
+3. **Open questions and Assumptions:** go to the user in one batch, each with its recommendation,
+   and are recorded in the decision file.
+4. **Lane check** against the prompt's LANE block: owned folders, appended enums, capture number.
+5. **Save, network and Breaking Changes:** only what the prompt allowed; a protocol bump when
    message meaning, routing or gates changed.
-5. **Decisions and Assumptions:** open rows go to the user in one batch, each with its
-   recommendation.
 6. **Proposed record entries:** filed in the merge commit, under the next free IDs.
 7. **Merge notes:** read before `git merge`; the orchestrator's own full run follows.

@@ -1,6 +1,6 @@
 # Bug Tracker
 
-**Created:** November 6, 2026. **Last updated:** November 21, 2026.
+**Created:** November 6, 2026. **Last updated:** November 30, 2026.
 
 Every known defect in `bandit-bash/`, from playtests, build reports and reviews. It works under the
 [orchestrator](game-orchestrator.md): the orchestrator session triages new rows, batches them into
@@ -101,7 +101,8 @@ Not a bug.
 | [BUG-066](#bug-066-the-battle-hint-bar-clips-its-last-hint) | The battle hint bar's last hint is cut off ("… B Pa"), and it writes pad keys as text ("D-pad up/D-pad down/…") where the victory bar shows button glyphs (captures 207, 217; already in 497's shots). The capture scan doesn't flag a clipped hint | P15 (UI) | S3 | Fixed (BF22, November 29, 2026) | November 29, 2026, UL15 report | — |
 | [BUG-067](#bug-067-several-hints-share-one-stick-glyph) | Several hints share one pad glyph, so a player can't tell them apart by their key: on Xbox, Runes, Log, Heirlooms and Scroll all read "RS"; on PlayStation, Log, Heirlooms and Scroll draw the same stick glyph | P15 (UI) | S3 | Fixed (UL16, November 29, 2026) | November 29, 2026, BF22 report | — |
 | [BUG-068](#bug-068-the-hint-bar-cuts-its-glyphs) | Every hint bar cuts its key glyphs top and bottom: its text box is 16 px tall (40 px bar, 12 px margins) against 20 px glyphs, 5 px too tall at every size (TL3's scan; shot 04, the Enter glyph's top edge missing) | P15 (UI) | S3 | Fixed (UL17, November 29, 2026) | November 29, 2026, TL3 report | — |
-| [BUG-069](#bug-069-an-abandoned-threaded-route-load-is-never-collected) | When a newer co-op route wins mid-load, the abandoned threaded load is never collected with `load_threaded_get`, so it leaks a little until that path is requested again | P10 (routing) | S4 | New | November 29, 2026, RC3 report | Lane E follow-up |
+| [BUG-069](#bug-069-an-abandoned-threaded-route-load-is-never-collected) | When a newer co-op route wins mid-load, the abandoned threaded load is never collected with `load_threaded_get`, so it leaks a little until that path is requested again | P10 (routing) | S4 | Fixed (RC6, November 30, 2026) | November 29, 2026, RC3 report | — |
+| [BUG-070](#bug-070-a-client-sends-the-host-only-roll-command) | On a client, Treasure, Armory and Guildhall send the host-only roll command; the host refuses it ("already rolled") once per visit | P11 (co-op campaign) | S4 | New | November 30, 2026, RC6 report | Lane B follow-up |
 
 ### BUG-001 No Block at the start of combat
 
@@ -953,6 +954,10 @@ Not a bug.
   stick directions or a stick press plus direction; the hint shows the stick alone.
 - **Fix (UL16):** show each action's own direction or chord, so no two hints on one row read the
   same.
+- **Fixed** in UL16 (November 29, 2026): the bindings never collided; the bar now adds each stick
+  push's direction from its binding ("RS →" Log, "RS ←" Heirlooms, "RS ↑/RS ↓" Scroll; the stick
+  glyph then the arrow on PlayStation; the press stays "RS" / R3). `hint_distinct_cases.gd` checks
+  every battle row on four device families and fails before the fix. Captures 232, 235, 236.
 
 ### BUG-068 The hint bar cuts its glyphs
 
@@ -962,6 +967,10 @@ Not a bug.
   missing. BF22's fit case measured width only. Held on `KNOWN_CLIPS` in `capture_screens.gd`.
 - **Fix (UL17):** raise the bar's height, trim its vertical margins or shrink `glyph_height`
   (Lane A's call); then remove the `KNOWN_CLIPS` entry and fill in that file's TOD-001.
+- **Fixed** in UL17 (November 29, 2026): the bar has its own panel style in `battle_theme.tres`,
+  the plain panel's look with 8 px top and bottom margins, so its 21 px line fits a 24 px text
+  box; the bar stays 40 px (P07 63). `KNOWN_CLIPS` is empty and its TOD-001 removed; captures pass
+  with 0 issues and 0 known clips at three sizes; `hint_fit_cases.gd` checks height too.
 
 ### BUG-069 An abandoned threaded route load is never collected
 
@@ -969,17 +978,21 @@ Not a bug.
   newer route arrives mid-load it wins, but the older load is never collected with
   `ResourceLoader.load_threaded_get`, so its resource lingers until that path is requested again.
   Small; no gameplay effect. **Fix:** collect (or ignore and release) the abandoned request.
-- **Fixed** in UL16 (November 29, 2026): the bindings never collided; the bar now adds each stick
-  push's direction from its binding ("RS →" Log, "RS ←" Heirlooms, "RS ↑/RS ↓" Scroll; the stick
-  glyph then the arrow on PlayStation; the press stays "RS" / R3). `hint_distinct_cases.gd` checks
-  every battle row on four device families and fails before the fix. Captures 232, 235, 236.
-- **Fixed** in UL17 (November 29, 2026): the bar has its own panel style in `battle_theme.tres`,
-  the plain panel's look with 8 px top and bottom margins, so its 21 px line fits a 24 px text
-  box; the bar stays 40 px (P07 63). `KNOWN_CLIPS` is empty and its TOD-001 removed; captures pass
-  with 0 issues and 0 known clips at three sizes; `hint_fit_cases.gd` checks height too.
+- **Fixed** in P18 RC6 (November 30, 2026): a route given up mid-load is collected once its load
+  finishes, in a later frame, so the main thread never waits on it; `routing_cases.gd` covers it.
 
 **BUG-056 and BUG-057, fixed by P18 RC4 (November 29, 2026):** the Boss's End run is a ready gate;
 once every seat has pressed it, the host calls `end_won_run()` and routes everyone to Results
 (`coop_gate_cases.gd`'s boss case). A Ready with rewards open asks "Skip your unclaimed rewards:
 …?", nothing is skipped until it is confirmed, and a teammate can no longer refuse it (P18
 question 5; the results and unclaimed-chest cases).
+
+### BUG-070 A client sends the host-only roll command
+
+- **Found** by P18 RC6 (November 30, 2026): on a client, the Treasure, Armory and Guildhall
+  screens send the roll command only the host should send (`treasure_screen.gd:104`,
+  `armory_screen.gd:96-97`, `guildhall_screen.gd:101`). It reaches the host after the host's own
+  roll and is refused ("already rolled") once per visit. Harmless, but each visit costs a message
+  and a warning.
+- **Fix (Lane B):** only the machine that routes sends the roll (`ScreenGate.routes_here()`), with
+  a case that a client's visit sends none.

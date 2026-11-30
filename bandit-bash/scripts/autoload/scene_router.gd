@@ -6,7 +6,7 @@
 # File:     scene_router.gd
 # Author:
 # Created:  October 9, 2026
-# Modified: November 29, 2026
+# Modified: November 30, 2026
 # ==============================================================================
 
 extends Node
@@ -154,6 +154,11 @@ var _loading_path: String = ""
 var _frozen: Node = null
 var _frozen_mode: Node.ProcessMode = Node.PROCESS_MODE_INHERIT
 
+# Paths of route loads given up while they ran (a newer route won, or a local move), one entry per
+# request: each load_threaded_request() holds its resource until its own load_threaded_get(), so
+# each is collected once its load is done (_collect_abandoned()), never waited for.
+var _abandoned_paths: PackedStringArray = []
+
 # Whether the screen showing has entered the tree (SceneTree.scene_changed) since the last switch.
 var _is_scene_entered: bool = false
 
@@ -165,7 +170,8 @@ func _ready() -> void:
 	get_tree().scene_changed.connect(_on_tree_scene_changed)
 
 
-# Runs only while a route is held or loads, or a client screen waits for its run.
+# Runs only while a route is held or loads, a client screen waits for its run, or an abandoned
+# load is still to collect.
 func _process(_delta: float) -> void:
 	if is_route_loading():
 		_poll_route()
@@ -173,7 +179,11 @@ func _process(_delta: float) -> void:
 		_send_held_route()
 	if _is_waiting_for_run:
 		_open_once_reached()
-	set_process(_has_held_route or _is_waiting_for_run or is_route_loading())
+	_collect_abandoned()
+	set_process(
+			_has_held_route or _is_waiting_for_run or is_route_loading()
+			or not _abandoned_paths.is_empty()
+	)
 
 
 ## Switches to [param screen] on this machine only, loading it at once, the screen already showing
@@ -406,6 +416,8 @@ func _poll_route() -> void:
 	var scene: PackedScene = null
 	if status == ResourceLoader.THREAD_LOAD_LOADED:
 		scene = ResourceLoader.load_threaded_get(path) as PackedScene
+		# Collected: nothing is left for _stop_route_load() to give up.
+		_loading_path = ""
 	if scene == null:
 		push_warning("SceneRouter: %s didn't load on a thread (status %d); loading it now." % [
 			path, status,
@@ -425,12 +437,36 @@ func _poll_route() -> void:
 	_enter(screen)
 
 
-# Stops following a route's load, if one is under way, and thaws the screen it froze.
+# Stops following a route's load, if one is under way, and thaws the screen it froze. A load still
+# running or done but not collected is given up, to be collected by _collect_abandoned().
 func _stop_route_load() -> void:
+	if not _loading_path.is_empty():
+		var status: ResourceLoader.ThreadLoadStatus = ResourceLoader.load_threaded_get_status(
+				_loading_path
+		)
+		if (
+				status == ResourceLoader.THREAD_LOAD_IN_PROGRESS
+				or status == ResourceLoader.THREAD_LOAD_LOADED
+		):
+			_abandoned_paths.append(_loading_path)
+			set_process(true)
 	_loading_path = ""
 	if is_instance_valid(_frozen):
 		_frozen.process_mode = _frozen_mode
 	_frozen = null
+
+
+# Collects each abandoned load that is done, dropping what it loaded; one still running waits for
+# a later frame, so the main thread never blocks on it. One the loader no longer knows is dropped.
+func _collect_abandoned() -> void:
+	var waiting: PackedStringArray = []
+	for path: String in _abandoned_paths:
+		var status: ResourceLoader.ThreadLoadStatus = ResourceLoader.load_threaded_get_status(path)
+		if status == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+			waiting.append(path)
+		elif status == ResourceLoader.THREAD_LOAD_LOADED:
+			ResourceLoader.load_threaded_get(path)
+	_abandoned_paths = waiting
 
 
 func _freeze_shown() -> void:

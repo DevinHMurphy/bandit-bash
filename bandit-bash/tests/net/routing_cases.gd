@@ -6,15 +6,15 @@
 # File:     routing_cases.gd
 # Author:
 # Created:  November 24, 2026
-# Modified: November 29, 2026
+# Modified: November 30, 2026
 # ==============================================================================
 
 extends "res://tests/net/net_case_base.gd"
 ## One routing authority, for tests/net/run_all.gd, on the real [code]SceneRouter[/code] and
 ## [code]SteamNetwork[/code]'s ENet dev transport in this process: a lone host's route loads on a
 ## thread and reaches its screen once, and one to the screen loading or showing changes nothing;
-## while the run is paused the host's route is held, then sent once it resumes. A client joined
-## to a bare ENet server routes
+## while the run is paused the host's route is held, then sent once it resumes; a route given up
+## mid-load is collected once done (BUG-069). A client joined to a bare ENet server routes
 ## nobody and sends no notice: a campaign screen opened out of step with its run asks the host for
 ## the run, and opens again once the run reaches it; one routed to Loading before a new run's
 ## first sync stays there, never read as a rejoin (BUG-058). [code]RunScreen.of()[/code] reads
@@ -121,7 +121,42 @@ func _test_host() -> void:
 			and _count(lines, "Routing everyone to RESULTS.") == 1
 			and _count(lines, "Entered screen RESULTS.") == 1
 	), "held %s, now %s; %s" % [held, SceneRouter.current_screen, lines])
+	_test_abandoned_load()
 	SteamNetwork.leave_lobby()
+
+
+# The host on RESULTS: a route given up mid-load, to LOADING by a route back to the screen showing,
+# then to LOADING again by a newer route (OPTIONS), and that one by a route back, is collected once
+# done, so the loader holds nothing for any of them (BUG-069). The screen showing stays.
+func _test_abandoned_load() -> void:
+	var loading_path: String = SceneRouter.SCREEN_PATHS[SceneRouter.Screen.LOADING]
+	var options_path: String = SceneRouter.SCREEN_PATHS[SceneRouter.Screen.OPTIONS]
+	SceneRouter._networked_goto_screen(SceneRouter.Screen.LOADING)
+	SceneRouter._networked_goto_screen(SceneRouter.Screen.RESULTS)
+	var given_up: bool = (
+			not SceneRouter.is_route_loading() and SceneRouter._abandoned_paths.has(loading_path)
+	)
+	SceneRouter._networked_goto_screen(SceneRouter.Screen.LOADING)
+	SceneRouter._networked_goto_screen(SceneRouter.Screen.OPTIONS)
+	SceneRouter._networked_goto_screen(SceneRouter.Screen.RESULTS)
+	var abandoned: int = SceneRouter._abandoned_paths.size()
+	var collected: bool = _wait(func() -> bool:
+		SceneRouter._process(0.0)
+		return SceneRouter._abandoned_paths.is_empty()
+	)
+	var statuses: Array[ResourceLoader.ThreadLoadStatus] = []
+	for path: String in [loading_path, options_path]:
+		statuses.append(ResourceLoader.load_threaded_get_status(path))
+	var released: bool = true
+	for status: ResourceLoader.ThreadLoadStatus in statuses:
+		released = released and status == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE
+	_check("routing: a route given up mid-load is collected once done, never left held", (
+			given_up and abandoned == 3 and collected and released
+			and SceneRouter.current_screen == SceneRouter.Screen.RESULTS
+	), "given up %s, abandoned %d, collected %s, statuses %s, now %s" % [
+		given_up, abandoned, collected, statuses,
+		SceneRouter.Screen.find_key(SceneRouter.current_screen),
+	])
 
 
 # A client of a bare ENet server, its mirror asking for state: a campaign map opened out of step

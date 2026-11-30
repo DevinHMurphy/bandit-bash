@@ -146,14 +146,14 @@ joins `dev` through BF21, whose branch is the rework with `dev` merged in and th
 fixed; the orchestrator merges `feature/BF21` into `dev`, then retires `map_gameplay_rework` and
 its worktree. Done November 29, 2026: `feature/BF21` merged into `dev`; `map_gameplay_rework` and `../Bandit_Bash-rework` retired. MP13 builds on `dev`.
 
-## Queue by lane (November 21, 2026)
+## Queue by lane (November 30, 2026)
 
 | Lane | Next | Then | Gated on |
 |------|------|------|----------|
 | A Battle UI | — (free: UL18 merged November 30, 2026: the event log per map, the fast-forward wait, "You") |        (playtest UI fixes, BUG-054) on top of it (user, November 24, 2026: RC5 first; both change the starting heirloom screen); the event log per viewed map, with a hint for a teammate's fast-forward hold (P11 question 128); RB1 after the full-run playtest | RB1: the user's full-run playtest (user, November 20 and 22, 2026) |
-| B Campaign and run | — (free: P18 RC4 merged November 29, 2026: every screen on the gate, BUG-056, BUG-057) |  SaveService's run-start and checkpoint messages under the relay's size check [NT8] | — |
-| C Events | — (free: BF21 merged November 29, 2026: the movement rework is on dev) |  MP13, the user's new maps [the user sends them], on `map_gameplay_rework`; then the event option's expected-heirloom field [a unique heirloom at events] | — |
-| D Engine, AI, content | — (free: EN26 merged November 29, 2026: fliers over doors outdoors) |    (split by the user, November 29, 2026); BUG-012 (a board test leaves objects behind) folded into the EN20 build after its plan (a plan session); CT12 after the weapon modification design | — |
-| E Network | P18 RC6, a co-op run through the real screens, with BUG-069 and the same-key gate fix (issued November 29, 2026) |  NT8a, the Mac from source [now unblocked] | NT8a setup (the macOS export, Lane G's tooling) → NT8b the live check with the user, Windows against a Mac → CO21 | — |
-| G Audio and tooling | — (free: TL3 merged November 29, 2026: the clipped-label scan) | AU2 after the audio direction (M5); the capture builder tidy-up; a fixed glyph family per capture run; TX2 when the user raises it | Nothing ready |
-| F Docs and plans | TL2 the rebalance board artifact (issued November 23, 2026; read-only on the repo, no build slot) (CO20 merged November 23, 2026) | the EN20 plan; P12 plan when wanted; P17 parked (user, November 22, 2026: very low priority) | — |
+| B Campaign and run | — (free: P18 RC4 merged November 29, 2026: every screen on the gate, BUG-056, BUG-057) | BUG-070 (a client sends the host-only roll) and ScreenGate's single reopen (RC6's notes in design-items.md); SaveService's run-start and checkpoint messages under the relay's size check [NT8] | — |
+| C Events | — (free: BF21 merged November 29, 2026: the movement rework is on dev) | MP13, the user's new maps [the user sends them], on `dev`; then the event option's expected-heirloom field [a unique heirloom at events] | — |
+| D Engine, AI, content | — (free: EN26 merged November 29, 2026: fliers over doors outdoors) | EN20 intents on the worker, with BUG-012 (a board test leaves objects behind) [the EN20 plan]; CT12 [the weapon modification design] | — |
+| E Network | — (free: P18 RC6 merged November 30, 2026: a co-op run through the real screens over ENet, the same-key gate fix, protocol revision 4, BUG-069) | NT8b, the live check with the user, Windows against a Mac [NT8a]; then CO21 | NT8a (Lane G) |
+| G Audio and tooling | — (free: TL3 merged November 29, 2026: the clipped-label scan) | NT8a, the Mac setup (the macOS export from Windows, the user's Mac from source) [ready]; AU2 after the audio direction (M5); the capture builder tidy-up; a fixed glyph family per capture run; TX2 when the user raises it | — |
+| F Docs and plans | TL2 the rebalance board artifact (issued November 23, 2026; read-only on the repo, no build slot) | RC7, P18's docs [ready: RC6 merged]; the EN20 plan [TL2, or the user's go-ahead]; P12 plan when wanted; P17 parked (user, November 22, 2026: very low priority) | — |
