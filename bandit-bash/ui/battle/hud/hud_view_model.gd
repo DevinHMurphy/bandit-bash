@@ -6,7 +6,7 @@
 # File:     hud_view_model.gd
 # Author:
 # Created:  November 5, 2026
-# Modified: November 29, 2026
+# Modified: November 30, 2026
 # ==============================================================================
 
 class_name HudViewModel
@@ -95,6 +95,7 @@ static func unit_view(session: CombatSession, unit_id: String) -> UnitView:
 	view.unit_id = unit_id
 	view.name = BattleText.name_of(session, unit_id)
 	view.side = unit.side
+	view.seat = state.seat_of(unit_id)
 	view.hp = unit.hp
 	view.max_hp = sheet.get_int(CombatValue.Key.HP)
 	view.block = unit.block
@@ -272,6 +273,8 @@ class UnitView:
 	var name: String = ""
 	## Its side.
 	var side: CombatFact.CombatSide = CombatFact.CombatSide.NONE
+	## The seat that owns it ([method CombatState.seat_of]); -1 for none (an enemy).
+	var seat: int = -1
 	## HP now.
 	var hp: int = 0
 	## Maximum HP ([method CombatSession.stats]).

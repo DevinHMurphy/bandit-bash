@@ -6,7 +6,7 @@
 # File:     unit_token.gd
 # Author:
 # Created:  November 4, 2026
-# Modified: November 23, 2026
+# Modified: November 30, 2026
 # ==============================================================================
 
 class_name UnitToken
@@ -18,8 +18,8 @@ extends Node2D
 ## [BattleView] places one per unit, moves it and gives it each value as the facts play; the token
 ## keeps the values shown and passes them to [member info], which the [UnitInfoLayer] keeps over
 ## it on screen. It holds no rules. Its origin is the tile's centre, laid out for 32 px tiles.[br]
-## [b]The sprite[/b] ([member sprites], drawn by [code]unit_sprite.gdshader[/code]) is outlined in
-## its side's colour, gray while [method is_grayed] (spent, in its own side's phase only), tinted
+## [b]The sprite[/b] ([member sprites], [code]unit_sprite.gdshader[/code]) is outlined in its
+## owner's seat colour, else its side's ([method outline_of]), gray while [method is_grayed], tinted
 ## while its range is tracked, and flashed by a strike ([method flash]); a type with no sprite
 ## shows its letters on a square of its side's colour.
 ##
@@ -50,7 +50,9 @@ const FLASH_AMOUNT_PARAM: StringName = &"flash_amount"
 ## [b]Unset:[/b] every unit shows its letters.
 @export var sprites: UnitSpriteTable = null
 
-## The sprite's outline for a player-side unit (Godot_FE's [code]Color.NAVY_BLUE[/code]).
+## The sprite's outline for a player-side unit with no seat (Godot_FE's
+## [code]Color.NAVY_BLUE[/code]). A unit with a seat, solo's included, takes its seat's colour
+## ([method UiTokens.seat_color]) instead.
 @export var player_outline: Color = Color(0.0, 0.0, 0.501961, 1.0)
 
 ## The sprite's outline for an enemy-side unit (Godot_FE's [code]Color.DARK_RED[/code]).
@@ -107,6 +109,9 @@ var tile: Vector2i = CombatFact.NO_TILE
 
 ## The side it is drawn for.
 var side: CombatFact.CombatSide = CombatFact.CombatSide.NONE
+
+## The seat that owns the unit, whose colour a player unit's outline takes; -1 for none (an enemy).
+var seat: int = -1
 
 ## The HP the token shows; follows the facts as they play.
 var hp: int = 0
@@ -165,13 +170,14 @@ var _flash_color: Color = Color.WHITE
 @onready var _letter: Label = %Letter
 
 
-## Draws [param view]: its sprite or letters, its side's outline or colour, its profile mark, its
-## HP, Stance, Block, Block ban, turn, a lit keg's fuse and an elite's mark. Whether its range is
-## tracked is left as it is.
+## Draws [param view]: its sprite or letters, its outline ([method outline_of]) or colour, its
+## profile mark, its HP, Stance, Block, Block ban, turn, a lit keg's fuse and an elite's mark.
+## Whether its range is tracked is left as it is.
 func show_unit(view: BoardViewModel.UnitView) -> void:
 	unit_id = view.id
 	tile = view.tile
 	side = view.side
+	seat = view.seat
 	is_elite = view.is_elite
 	if is_instance_valid(info):
 		info.show_side(side)
@@ -183,7 +189,7 @@ func show_unit(view: BoardViewModel.UnitView) -> void:
 	_sprite.visible = texture != null
 	_body.visible = texture == null
 	_letter.visible = texture == null
-	_set_param(OUTLINE_COLOR_PARAM, outline_of(side))
+	_set_param(OUTLINE_COLOR_PARAM, outline_of(side, seat))
 	_set_param(OUTLINE_WIDTH_PARAM, outline_width)
 	show_hp(view.hp, view.max_hp)
 	show_stance(view.stance, view.stance_max)
@@ -387,11 +393,15 @@ func color_of(of_side: CombatFact.CombatSide) -> Color:
 	return other_color
 
 
-## The sprite's outline colour for [param of_side].
-func outline_of(of_side: CombatFact.CombatSide) -> Color:
+## The sprite's outline colour for [param of_side]: a player unit's is its [param of_seat]'s
+## colour ([method UiTokens.seat_color]; solo's units are seat 0's, the host's blue), or
+## [member player_outline] with no seat (below 0). Enemies and units on neither side keep theirs.
+func outline_of(of_side: CombatFact.CombatSide, of_seat: int = -1) -> Color:
 	match of_side:
 		CombatFact.CombatSide.PLAYER:
-			return player_outline
+			# ASSUMPTION: the host's blue replaces Godot_FE's navy for solo too (RF-068's "solo
+			# keeps the host's blue").
+			return UiTokens.seat_color(of_seat) if of_seat >= 0 else player_outline
 		CombatFact.CombatSide.ENEMY:
 			return enemy_outline
 	return other_outline

@@ -6,7 +6,7 @@
 # File:     unit_display_cases.gd
 # Author:
 # Created:  November 5, 2026
-# Modified: November 29, 2026
+# Modified: November 30, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -116,12 +116,13 @@ func _test_sprites() -> void:
 				wrong.append("%s (%s): no sprite, yet the letters are hidden" % [unit_id, unit_type])
 		elif token.get_sprite() != expected or token.is_showing_letters():
 			wrong.append("%s (%s): not its sprite" % [unit_id, unit_type])
-		if not token.get_outline().is_equal_approx(token.outline_of(state.side_of(unit_id))):
+		var outline: Color = token.outline_of(state.side_of(unit_id), state.seat_of(unit_id))
+		if not token.get_outline().is_equal_approx(outline):
 			wrong.append("%s: outline %s" % [unit_id, token.get_outline()])
 	var types: Array[String] = []
 	types.assign(seen.keys())
 	types.sort()
-	_check.call("sprites: every M1 unit shows its mapped sprite, outlined by side", (
+	_check.call("sprites: every M1 unit shows its mapped sprite, outlined by side and seat", (
 			wrong.is_empty() and types == M1_TYPES
 	), "%s; types %s" % ["; ".join(wrong), types])
 
@@ -137,10 +138,11 @@ func _test_sprites() -> void:
 	_check.call("sprites: a type with no sprite keeps its letters", (
 			lettered and token.has_sprite()
 	))
-	_check.call("sprites: players outlined navy, enemies dark red (Godot_FE)", (
-			token.outline_of(PLAYER).is_equal_approx(Color.NAVY_BLUE)
+	_check.call("sprites: solo's players in the host's blue, seatless navy, enemies dark red", (
+			token.get_outline().is_equal_approx(UiTokens.seat_color(0))
+			and token.outline_of(PLAYER).is_equal_approx(Color.NAVY_BLUE)
 			and token.outline_of(ENEMY).is_equal_approx(Color.DARK_RED)
-	))
+	), "%s" % [token.get_outline()])
 	board.close()
 
 

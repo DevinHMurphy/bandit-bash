@@ -6,7 +6,7 @@
 # File:     unit_panel.gd
 # Author:
 # Created:  November 5, 2026
-# Modified: November 19, 2026
+# Modified: November 30, 2026
 # ==============================================================================
 
 class_name UnitPanel
@@ -21,7 +21,8 @@ extends PanelContainer
 ## [BattleScreen] hands it to [method BattleController.request_unit_detail]); while the mouse is
 ## over the panel ([method is_mouse_over]) [BattleHud] keeps it on its unit, so the button can be
 ## reached. It never takes focus, so a click leaves accept with the board. An enemy's name is
-## [code]text[/code] with an "Enemy" chip beside it, as [code]danger[/code] text fails contrast.
+## [code]text[/code] with an "Enemy" chip beside it, as [code]danger[/code] text fails contrast. In
+## co-op a player unit's owner shows under its name, named, beside its seat's [SeatSwatch].
 ##
 ## @tutorial(Combat UI plan): docs/plans/2026-11-04-combat-ui.md
 
@@ -67,6 +68,9 @@ var _view: HudViewModel.UnitView = null
 
 @onready var _name: Label = %UnitName
 @onready var _side_chip: Label = %SideChip
+@onready var _owner_row: Control = %OwnerRow
+@onready var _owner_swatch: SeatSwatch = %OwnerSwatch
+@onready var _owner: Label = %Owner
 @onready var _status: Label = %Status
 @onready var _hp_bar: ProgressBar = %HpBar
 @onready var _hp: Label = %Hp
@@ -99,6 +103,7 @@ func show_unit(view: HudViewModel.UnitView) -> void:
 			_name.remove_theme_color_override(&"font_color")
 	var is_enemy: bool = view.side == CombatFact.CombatSide.ENEMY
 	_side_chip.visible = is_enemy and not enemy_chip_text.is_empty()
+	_show_owner(view)
 	_status.text = acted_text if view.has_acted else ""
 	_status.visible = not _status.text.is_empty()
 	_hp_bar.max_value = maxf(float(view.max_hp), 1.0)
@@ -133,6 +138,16 @@ func is_enemy_chip_shown() -> bool:
 	return _side_chip.visible
 
 
+## The owner line as shown ("Player 2's unit"), empty while hidden, for tests.
+func get_owner_text() -> String:
+	return _owner.text if _owner_row.visible else ""
+
+
+## The owner line's swatch, for tests.
+func get_owner_swatch() -> SeatSwatch:
+	return _owner_swatch
+
+
 ## The Details button, for tests and the mouse.
 func get_details_button() -> Button:
 	return _details
@@ -148,6 +163,17 @@ func get_texts() -> PackedStringArray:
 	return PackedStringArray([
 		_name.text, _status.text, _hp.text, _guard.text, _stats.text, _weapon.text, _gear.text,
 	])
+
+
+# The owner line in co-op, for a player unit: its owner named for this machine's seat, beside its
+# seat's swatch; hidden in solo and for any other side.
+func _show_owner(view: HudViewModel.UnitView) -> void:
+	var text: String = ""
+	if view.side == CombatFact.CombatSide.PLAYER:
+		text = CoopViewModel.owner_text(view.seat, CampaignLink.local_coop_seat())
+	_owner.text = text
+	_owner_swatch.seat = view.seat if not text.is_empty() else -1
+	_owner_row.visible = not text.is_empty()
 
 
 func _weapon_text(view: HudViewModel.UnitView) -> String:

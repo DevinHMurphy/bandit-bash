@@ -6,7 +6,7 @@
 # File:     coop_battle.gd
 # Author:
 # Created:  November 23, 2026
-# Modified: November 23, 2026
+# Modified: November 30, 2026
 # ==============================================================================
 
 class_name CoopBattle
@@ -371,12 +371,16 @@ func refresh() -> void:
 		)
 	# ASSUMPTION: the strip's short names ("Yours", "Player 2"); no design doc words them.
 	var whose: String = "Yours"
+	var whose_seat: int = _seat
 	if viewed != null and not viewed.seats.has(_seat) and not viewed.seats.is_empty():
-		whose = CampaignLink.seat_name(CoopViewModel.owner_of(viewed))
+		whose_seat = CoopViewModel.owner_of(viewed)
+		whose = CampaignLink.seat_name(whose_seat)
 	var is_own_open: bool = own != null and not own.is_finished and not _is_run_lost
 	var is_aid_raised: bool = own != null and _encounter.is_aid_called(own.session_id)
 	var is_aid_waiting: bool = _pending_map >= 0 and not _is_pending_send
-	_bar.show_bar(whose, is_teammate_calling, is_aid_raised, is_own_open, is_aid_waiting)
+	_bar.show_bar(
+			whose, is_teammate_calling, is_aid_raised, is_own_open, is_aid_waiting, whose_seat
+	)
 	# Once the run is lost nothing here can be opened, so the strip goes.
 	_bar.visible = not _is_run_lost
 	_draw_banners(own, viewed)

@@ -8,6 +8,8 @@ theme's tokens.
 day with UL1 (user): `text_muted` lightened from `#9aa3ad` so it meets the contrast line on
 `panel_raised`, the row looks set state by state, the 14-unit floor applied to the board.
 Revised November 19, 2026 with UL3 (user): the `danger_fill` token for danger chips.
+Revised November 30, 2026 with P15 UL22 (RF-068): the four seat colours and two text tints,
+proposed for the user to confirm (P11 questions 196 onward).
 Placeholder art stays until the art pass; this guide sets the frame it fits in.
 
 ## Mood
@@ -42,6 +44,12 @@ Every colour comes from a token. Names are the theme's: the colours of the `Pale
 | `heal_text` | `#7fbe89` | `heal`'s hue as text on panels: healing keywords in effect text |
 | `block_text` | `#89b4df` | `block`'s hue as text on panels: Block keywords in effect text |
 | `darkness_text` | `#bba5ea` | `darkness`'s hue as text on panels: the darkness keyword |
+| `seat_0` | `#1f5ae0` | Seat 0, the host: its units' outlines (solo's too) and its marks in co-op |
+| `seat_1` | `#4be37a` | Seat 1 (Player 2), likewise; also its text on panels |
+| `seat_2` | `#e486f5` | Seat 2 (Player 3), likewise |
+| `seat_3` | `#fff06a` | Seat 3 (Player 4), likewise; also its text on panels |
+| `seat_0_text` | `#8fb0ff` | `seat_0`'s hue as text on panels: the HUD's headers on the host's map |
+| `seat_2_text` | `#eb9cf7` | `seat_2`'s hue as text on panels |
 
 - **Disabled:** a control at 45% opacity, its text `text_muted`. Refused options say why (as UI13
   and UI14 do).
@@ -59,6 +67,18 @@ Every colour comes from a token. Names are the theme's: the colours of the `Pale
   4.61:1, `darkness_text` 6.14:1 and 4.63:1; the accent group is `accent` itself (6.73:1 and
   5.08:1). `tests/ui/theme/` measures each. `EffectTextMuted` is the muted 14-unit look
   (`HudNote`, `MutedLabel`) with the same keyword colours.
+- **Seat colours** (RF-068): one per co-op seat by join order, read as
+  `UiTokens.seat_color(seat)` and `UiTokens.seat_text_color(seat)`. A player unit's sprite
+  outline takes its owner's colour; co-op rows carry a seat swatch; on a teammate's map the HUD's
+  left-column panels take its owner's colour on their borders and headers (the `HudPanelSeatN`,
+  `HudHeadingSeatN` and `ViewingChipSeatN` types in `battle_theme.tres`). They are kept apart
+  from `block`, `heal`, `darkness`, `accent` and the enemy's dark red by hue, and from each
+  other in greyscale too (relative luminance 0.13, 0.58, 0.40, 0.85) and under protan, deutan
+  and tritan simulation. Wherever a seat's colour shows, the seat's name shows beside it.
+  `seat_0` (2.28:1) and `seat_2` (4.32:1 on `panel_raised`) fail as text, so their text tints
+  carry them: `seat_0_text` 6.22:1 on `panel` and 4.70:1 on `panel_raised`, `seat_2_text`
+  6.74:1 and 5.09:1; `seat_1` (7.96:1, 6.01:1) and `seat_3` (11.36:1, 8.58:1) pass as they
+  are. `tests/ui/theme/` measures each.
 - **Keyword tooltip:** a tooltip panel, the keyword's name in Alegreya in its colour
   (`KeywordTooltipName`), its explanation below in body text; several stack in a column beside
   the card, 4 units apart; under it (else over it) for a card in a row of choices.

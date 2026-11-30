@@ -12,8 +12,8 @@
 class_name TeamReadyStatus
 extends VBoxContainer
 ## Who a co-op hand-off waits for: a [TeamReadyRow] per seat still in the run, in seat order, with
-## the player's name and Ready, Choosing, Loading or Done; on the loading screen each machine's
-## load as a bar too ([member shows_bars]).
+## the seat's colour, the player's name and Ready, Choosing, Loading or Done; on the loading screen
+## each machine's load as a bar too ([member shows_bars]).
 ##
 ## [method set_state] takes the ready gate's state as the host announces it, so a screen feeds it
 ## unchanged. The names given are the seats shown: a seat left out (forfeited, removed) loses its
@@ -87,7 +87,8 @@ func _ready() -> void:
 
 
 ## Shows the gate's state: a row per seat of [param seat_names] (seat to the name shown), ascending,
-## this machine's as [member local_name]. [param ready_seats] pressed Ready; [param loaded_seats]
+## each beside its seat's colour, this machine's as [member local_name]. [param ready_seats]
+## pressed Ready; [param loaded_seats]
 ## have loaded the step; [param progress_by_seat] is each loading machine's load, 0.0 to 1.0
 ## (missing: 0.0).
 func set_state(
@@ -121,7 +122,7 @@ func set_state(
 			continue
 		move_child(row, i)
 		row.shows_bar = shows_bars
-		row.show_seat(local_name if seat == own_seat else seat_names[seat], state, shown)
+		row.show_seat(local_name if seat == own_seat else seat_names[seat], state, shown, seat)
 	visible = seats.size() >= min_seats
 
 

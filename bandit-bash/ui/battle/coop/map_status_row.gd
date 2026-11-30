@@ -6,13 +6,14 @@
 # File:     map_status_row.gd
 # Author:
 # Created:  November 23, 2026
-# Modified: November 23, 2026
+# Modified: November 30, 2026
 # ==============================================================================
 
 class_name MapStatusRow
 extends VBoxContainer
-## One map of a co-op battle as a seat sees it ([CoopViewModel.MapStatus]): a button naming it
-## with its turn and the units and enemies left; under it a warning chip while it is frozen or
+## One map of a co-op battle as a seat sees it ([CoopViewModel.MapStatus]): a button naming it,
+## its owner's seat colour as its icon, with its turn and the units and enemies left; under it a
+## warning chip while it is frozen or
 ## calls for aid, and a note of the rest (viewed, picked, the seat's units there, units on their
 ## way, why it can't be picked). The [MapsPanel] views a map when its button is pressed; the
 ## [SendPanel] picks it as the target. Only asks: the panels act. Reads no input action itself;
@@ -74,6 +75,7 @@ func show_status(
 ) -> void:
 	session_id = shown.session_id
 	_button.text = summary(shown)
+	_button.icon = SeatSwatch.icon_for(shown.owner_seat)
 	_button.disabled = not refusal.is_empty()
 	_button.set_pressed_no_signal(is_picked and is_pickable)
 	var warnings: PackedStringArray = []

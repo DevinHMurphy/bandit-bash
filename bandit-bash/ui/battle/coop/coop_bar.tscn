@@ -29,6 +29,7 @@ layout_mode = 2
 size_flags_horizontal = 3
 focus_mode = 0
 text = "Maps · Yours"
+text_overrun_behavior = 3
 clip_text = true
 
 [node name="AidButton" parent="Row" instance=ExtResource("3_aid")]

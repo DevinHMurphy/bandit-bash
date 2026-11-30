@@ -1,8 +1,9 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://ui/battle/coop/send_panel.gd" id="1_panel"]
 [ext_resource type="Theme" path="res://ui/theme/battle_theme.tres" id="2_theme"]
 [ext_resource type="PackedScene" path="res://ui/battle/coop/frozen_banner.tscn" id="3_rule"]
+[ext_resource type="PackedScene" path="res://ui/common/seat_swatch.tscn" id="4_swatch"]
 
 [node name="SendPanel" type="PanelContainer"]
 anchors_preset = 8
@@ -39,10 +40,18 @@ unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/separation = 6
 
-[node name="UnitsLabel" type="Label" parent="Column/PickPage"]
+[node name="UnitsHeading" type="HBoxContainer" parent="Column/PickPage"]
+layout_mode = 2
+
+[node name="UnitsSwatch" parent="Column/PickPage/UnitsHeading" instance=ExtResource("4_swatch")]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="UnitsLabel" type="Label" parent="Column/PickPage/UnitsHeading"]
+unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"HudText"
-text = "Units"
+text = "Your units"
 
 [node name="UnitScroll" type="ScrollContainer" parent="Column/PickPage"]
 unique_name_in_owner = true

@@ -6,13 +6,14 @@
 # File:     send_panel.gd
 # Author:
 # Created:  November 23, 2026
-# Modified: November 23, 2026
+# Modified: November 30, 2026
 # ==============================================================================
 
 class_name SendPanel
 extends PanelContainer
 ## A co-op winner's send ([SendUnitsCommand]): the units it could send ([SendUnitRow]s, none
-## picked at first), every map with its status ([MapStatusRow]s, one picked as the target), and
+## picked at first, under "Your units" in the seat's colour), every map with its status
+## ([MapStatusRow]s, one picked as the target), and
 ## Send, Send none and Close. While any map is frozen its [FrozenBanner] states the rule, Send none
 ## hides and only frozen maps can be picked. Send and Send none each ask first, since both are
 ## final, naming the units, the map and the turn they land at ([method CoopViewModel.arrival_turn]).
@@ -76,6 +77,8 @@ var _is_sending: bool = false
 
 @onready var _rule: FrozenBanner = %Rule
 @onready var _pick_page: Control = %PickPage
+@onready var _units_swatch: SeatSwatch = %UnitsSwatch
+@onready var _units_label: Label = %UnitsLabel
 @onready var _unit_scroll: ScrollContainer = %UnitScroll
 @onready var _unit_rows: VBoxContainer = %UnitRows
 @onready var _map_rows: VBoxContainer = %MapRows
@@ -117,6 +120,7 @@ func open(encounter: CombatEncounter, seat: int) -> void:
 	_target_id = SendUnitsCommand.NO_TARGET
 	_is_sending = false
 	_status.text = _PICK_HINT
+	_units_swatch.seat = seat
 	visible = true
 	refresh()
 	_show_picks()
@@ -228,6 +232,16 @@ func get_status_text() -> String:
 	return _status.text
 
 
+## The unit list's heading ("Your units"), for tests.
+func get_units_heading() -> Label:
+	return _units_label
+
+
+## The unit list heading's swatch, for tests.
+func get_units_swatch() -> SeatSwatch:
+	return _units_swatch
+
+
 ## The question, for tests.
 func get_question() -> String:
 	return _question.text
@@ -284,7 +298,7 @@ func _show_units(units: Array[CoopViewModel.SendableUnit]) -> void:
 			source_title = CoopViewModel.map_title(
 					_encounter.get_session(units[i].source_session_id), _seat
 			)
-		rows[i].show_unit(units[i], source_title)
+		rows[i].show_unit(units[i], source_title, _seat)
 		rows[i].set_picked(_picked.has(units[i].unit_id))
 		rows[i].disabled = _is_sending
 	_unit_scroll.custom_minimum_size.y = minf(

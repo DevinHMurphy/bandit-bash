@@ -6,7 +6,7 @@
 # File:     coop_view_model.gd
 # Author:
 # Created:  November 23, 2026
-# Modified: November 23, 2026
+# Modified: November 30, 2026
 # ==============================================================================
 
 class_name CoopViewModel
@@ -77,6 +77,18 @@ static func map_title(session: CombatSession, seat: int) -> String:
 	if session.seats.has(seat) or session.seats.is_empty():
 		return "Your map"
 	return "%s's map" % [CampaignLink.seat_name(owner_of(session))]
+
+
+# ASSUMPTION: the owner line's wording ("Your unit", "Player 2's unit"); no design doc words it.
+## A unit's owner as [param viewer_seat] reads it in the unit panel and unit detail: "Your unit"
+## for its own, else "Player 2's unit" ([method CampaignLink.seat_name] of [param owner_seat]).
+## Empty for no owner or no viewer (below 0: an enemy, a solo run).
+static func owner_text(owner_seat: int, viewer_seat: int) -> String:
+	if owner_seat < 0 or viewer_seat < 0:
+		return ""
+	if owner_seat == viewer_seat:
+		return "Your unit"
+	return "%s's unit" % [CampaignLink.seat_name(owner_seat)]
 
 
 ## The seat whose map [param session] is: the lowest of its own seats (one per map in parallel

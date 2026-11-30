@@ -441,6 +441,134 @@ shadow_color = Color(0.078431375, 0.09019608, 0.10980392, 0.5)
 shadow_size = 4
 shadow_offset = Vector2(0, 4)
 
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_ul22p0"]
+content_margin_left = 12.0
+content_margin_top = 12.0
+content_margin_right = 12.0
+content_margin_bottom = 12.0
+bg_color = Color(0.16470589, 0.1882353, 0.21960784, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.12156863, 0.35294118, 0.87843137, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_ul22p1"]
+content_margin_left = 12.0
+content_margin_top = 12.0
+content_margin_right = 12.0
+content_margin_bottom = 12.0
+bg_color = Color(0.16470589, 0.1882353, 0.21960784, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.29411765, 0.89019608, 0.47843137, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_ul22p2"]
+content_margin_left = 12.0
+content_margin_top = 12.0
+content_margin_right = 12.0
+content_margin_bottom = 12.0
+bg_color = Color(0.16470589, 0.1882353, 0.21960784, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.89411765, 0.5254902, 0.96078431, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_ul22p3"]
+content_margin_left = 12.0
+content_margin_top = 12.0
+content_margin_right = 12.0
+content_margin_bottom = 12.0
+bg_color = Color(0.16470589, 0.1882353, 0.21960784, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(1, 0.94117647, 0.41568627, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_ul22c0"]
+content_margin_left = 8.0
+content_margin_top = 4.0
+content_margin_right = 8.0
+content_margin_bottom = 4.0
+bg_color = Color(0.16470589, 0.1882353, 0.21960784, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.12156863, 0.35294118, 0.87843137, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_ul22c1"]
+content_margin_left = 8.0
+content_margin_top = 4.0
+content_margin_right = 8.0
+content_margin_bottom = 4.0
+bg_color = Color(0.16470589, 0.1882353, 0.21960784, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.29411765, 0.89019608, 0.47843137, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_ul22c2"]
+content_margin_left = 8.0
+content_margin_top = 4.0
+content_margin_right = 8.0
+content_margin_bottom = 4.0
+bg_color = Color(0.16470589, 0.1882353, 0.21960784, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.89411765, 0.5254902, 0.96078431, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_ul22c3"]
+content_margin_left = 8.0
+content_margin_top = 4.0
+content_margin_right = 8.0
+content_margin_bottom = 4.0
+bg_color = Color(0.16470589, 0.1882353, 0.21960784, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(1, 0.94117647, 0.41568627, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
 [resource]
 ModalHostPanel/base_type = &"PanelContainer"
 ModalHostPanel/styles/panel = SubResource("StyleBoxEmpty_mdhst")
@@ -665,3 +793,35 @@ DamageNumberExposedLabel/fonts/font = SubResource("FontVariation_dtkdr")
 DamageNumberExposedLabel/styles/normal = SubResource("StyleBoxFlat_ul6exp")
 EliteMark/base_type = &"Panel"
 EliteMark/styles/panel = SubResource("StyleBoxFlat_ul6eli")
+HudPanelSeat0/base_type = &"PanelContainer"
+HudPanelSeat0/styles/panel = SubResource("StyleBoxFlat_ul22p0")
+HudHeadingSeat0/base_type = &"Label"
+HudHeadingSeat0/colors/font_color = Color(0.56078431, 0.69019608, 1, 1)
+HudHeadingSeat0/font_sizes/font_size = 18
+HudHeadingSeat0/fonts/font = SubResource("FontVariation_lma5b")
+ViewingChipSeat0/base_type = &"PanelContainer"
+ViewingChipSeat0/styles/panel = SubResource("StyleBoxFlat_ul22c0")
+HudPanelSeat1/base_type = &"PanelContainer"
+HudPanelSeat1/styles/panel = SubResource("StyleBoxFlat_ul22p1")
+HudHeadingSeat1/base_type = &"Label"
+HudHeadingSeat1/colors/font_color = Color(0.29411765, 0.89019608, 0.47843137, 1)
+HudHeadingSeat1/font_sizes/font_size = 18
+HudHeadingSeat1/fonts/font = SubResource("FontVariation_lma5b")
+ViewingChipSeat1/base_type = &"PanelContainer"
+ViewingChipSeat1/styles/panel = SubResource("StyleBoxFlat_ul22c1")
+HudPanelSeat2/base_type = &"PanelContainer"
+HudPanelSeat2/styles/panel = SubResource("StyleBoxFlat_ul22p2")
+HudHeadingSeat2/base_type = &"Label"
+HudHeadingSeat2/colors/font_color = Color(0.92156863, 0.61176471, 0.96862745, 1)
+HudHeadingSeat2/font_sizes/font_size = 18
+HudHeadingSeat2/fonts/font = SubResource("FontVariation_lma5b")
+ViewingChipSeat2/base_type = &"PanelContainer"
+ViewingChipSeat2/styles/panel = SubResource("StyleBoxFlat_ul22c2")
+HudPanelSeat3/base_type = &"PanelContainer"
+HudPanelSeat3/styles/panel = SubResource("StyleBoxFlat_ul22p3")
+HudHeadingSeat3/base_type = &"Label"
+HudHeadingSeat3/colors/font_color = Color(1, 0.94117647, 0.41568627, 1)
+HudHeadingSeat3/font_sizes/font_size = 18
+HudHeadingSeat3/fonts/font = SubResource("FontVariation_lma5b")
+ViewingChipSeat3/base_type = &"PanelContainer"
+ViewingChipSeat3/styles/panel = SubResource("StyleBoxFlat_ul22c3")
