@@ -6,7 +6,7 @@
 # File:     loading_gate.gd
 # Author:
 # Created:  November 14, 2026
-# Modified: November 29, 2026
+# Modified: November 30, 2026
 # ==============================================================================
 
 extends Control
@@ -32,9 +32,6 @@ const HINT_SOLO: StringName = &"LOADING"
 
 ## The hint context in co-op, where Continue is the seat's Ready.
 const HINT_COOP: StringName = &"LOADING_COOP"
-
-## The name this machine's own bar shows.
-const LOCAL_NAME: String = "You"
 
 var _seat: int = CampaignData.HOST_SEAT
 var _gate: ScreenGate = null
@@ -92,11 +89,12 @@ func get_gate() -> ScreenGate:
 
 
 # This machine's bar alone: loaded on arrival, as nothing here loads in steps; Ready once pressed.
+# Named as the gate names it; the status shows it as its local name.
 func _show_local(is_ready: bool) -> void:
 	var ready_seats: PackedInt32Array = []
 	if is_ready:
 		ready_seats.append(_seat)
-	var names: Dictionary[int, String] = {_seat: LOCAL_NAME}
+	var names: Dictionary[int, String] = {_seat: CampaignLink.seat_name(_seat)}
 	set_state(ready_seats, PackedInt32Array([_seat]), {}, names)
 
 

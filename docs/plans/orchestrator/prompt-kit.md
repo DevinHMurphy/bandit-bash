@@ -150,10 +150,24 @@ its worktree. Done November 29, 2026: `feature/BF21` merged into `dev`; `map_gam
 
 | Lane | Next | Then | Gated on |
 |------|------|------|----------|
-| A Battle UI | — (free: UL18 merged November 30, 2026: the event log per map, the fast-forward wait, "You") |        (playtest UI fixes, BUG-054) on top of it (user, November 24, 2026: RC5 first; both change the starting heirloom screen); the event log per viewed map, with a hint for a teammate's fast-forward hold (P11 question 128); RB1 after the full-run playtest | RB1: the user's full-run playtest (user, November 20 and 22, 2026) |
-| B Campaign and run | — (free: P18 RC4 merged November 29, 2026: every screen on the gate, BUG-056, BUG-057) | BUG-070 (a client sends the host-only roll) and ScreenGate's single reopen (RC6's notes in design-items.md); SaveService's run-start and checkpoint messages under the relay's size check [NT8] | — |
-| C Events | — (free: BF21 merged November 29, 2026: the movement rework is on dev) | MP13, the user's new maps [the user sends them], on `dev`; then the event option's expected-heirloom field [a unique heirloom at events] | — |
-| D Engine, AI, content | — (free: EN26 merged November 29, 2026: fliers over doors outdoors) | EN20 intents on the worker, with BUG-012 (a board test leaves objects behind) [the EN20 plan]; CT12 [the weapon modification design] | — |
-| E Network | — (free: P18 RC6 merged November 30, 2026: a co-op run through the real screens over ENet, the same-key gate fix, protocol revision 4, BUG-069) | NT8b, the live check with the user, Windows against a Mac [NT8a]; then CO21 | NT8a (Lane G) |
-| G Audio and tooling | — (free: TL3 merged November 29, 2026: the clipped-label scan) | NT8a, the Mac setup (the macOS export from Windows, the user's Mac from source) [ready]; AU2 after the audio direction (M5); the capture builder tidy-up; a fixed glyph family per capture run; TX2 when the user raises it | — |
-| F Docs and plans | TL2 the rebalance board artifact (issued November 23, 2026; read-only on the repo, no build slot) | RC7, P18's docs [ready: RC6 merged]; the EN20 plan [TL2, or the user's go-ahead]; P12 plan when wanted; P17 parked (user, November 22, 2026: very low priority) | — |
+| A Battle UI | — (free: UL19 merged November 30, 2026: your own map's log starts with Begin's spawns, the wait line under the swap window, the "You" constants gone) | UL21, a container of log lines per map for the view-switch hitch (P15 question 42, design-items.md) [ready]; UL20, the modifier indicator row under the HP bar (RF-063) [TL4]; RB1 after the full-run playtest | RB1: the user's full-run playtest (user, November 20 and 22, 2026) |
+| B Campaign and run | — (free: P18 RC4 merged November 29, 2026: every screen on the gate, BUG-056, BUG-057) | BUG-070 (a client sends the host-only roll) and ScreenGate's single reopen (RC6's notes in design-items.md); the map generation rebalance (RF-067) [its review]; SaveService's run-start and checkpoint messages under the relay's size check [NT8] | — |
+| C Events | — (free: BF21 merged November 29, 2026: the movement rework is on dev) | MP14, powder keg tiers (RF-065) [ready; not alongside EN20's build, which also touches the intents]; MP15, walls that join up as a drawn layer (RF-066) [MP14]; the event option's expected-heirloom field [a unique heirloom at events] (MP13 is in the holding cell) | — |
+| D Engine, AI, content | — (free: EN26 merged November 29, 2026: fliers over doors outdoors) | CT17, upgraded units gain +1 Stance (RF-064) [ready]; EN20 intents on the worker, with BUG-012 (a board test leaves objects behind) [the EN20 plan]; CT12 [the weapon modification design] | — |
+| E Network | — (free: P18 RC6 merged November 30, 2026: a co-op run through the real screens over ENet, the same-key gate fix, protocol revision 4, BUG-069) | BUG-071, the ENet real-screen pair failing under full-run load [ready]; NT8b, the live check with the user, Windows against a Mac [NT8a]; then CO21 | NT8a (Lane G) |
+| G Audio and tooling | — (free: TL3 merged November 29, 2026: the clipped-label scan) | NT8a, the Mac setup (the macOS export from Windows, the user's Mac from source) [ready]; TL4, a trial of the Godot Icons Fonts addon for RF-063 [ready]; AU2 after the audio direction (M5); the capture builder tidy-up; a fixed glyph family per capture run; TX2 when the user raises it | — |
+| F Docs and plans | — (free; TL2 moved to the holding cell November 30, 2026) | RC7, P18's docs [ready: RC6 merged]; the EN20 plan [ready]; the map generation review (RF-067) [ready]; P12 plan when wanted | — |
+
+## Holding cell
+
+Work the user has pushed back (user, November 30, 2026). Held items leave the lanes table's
+queues and the Open questions block, and nothing waits on them; they come back only when the
+user pulls one out, into the lane named here. A report that still arrives for a held item that
+was already issued is reviewed and merged as usual. List it here with the date it was held and
+what it was waiting on, so it can restart where it stopped.
+
+| Item | Lane | Held | It was waiting on | Restart from |
+|------|------|------|-------------------|--------------|
+| TL2, the rebalance board artifact | F | November 30, 2026 | Its report (issued November 23, 2026; read-only on the repo) | Ask the user whether the old session is still open; otherwise a new prompt. The EN20 plan no longer waits on it. |
+| MP13, the maps and enemy placements for the movement rework | C | November 30, 2026 | The user's new maps | Builds on `dev`; turns per map from CT16 and BF21 are in design-items.md (P04 rows) |
+| P17, localization | F | November 22, 2026 (parked) | — | Very low priority; offer nothing until the user raises it |

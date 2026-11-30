@@ -103,6 +103,7 @@ Not a bug.
 | [BUG-068](#bug-068-the-hint-bar-cuts-its-glyphs) | Every hint bar cuts its key glyphs top and bottom: its text box is 16 px tall (40 px bar, 12 px margins) against 20 px glyphs, 5 px too tall at every size (TL3's scan; shot 04, the Enter glyph's top edge missing) | P15 (UI) | S3 | Fixed (UL17, November 29, 2026) | November 29, 2026, TL3 report | — |
 | [BUG-069](#bug-069-an-abandoned-threaded-route-load-is-never-collected) | When a newer co-op route wins mid-load, the abandoned threaded load is never collected with `load_threaded_get`, so it leaks a little until that path is requested again | P10 (routing) | S4 | Fixed (RC6, November 30, 2026) | November 29, 2026, RC3 report | — |
 | [BUG-070](#bug-070-a-client-sends-the-host-only-roll-command) | On a client, Treasure, Armory and Guildhall send the host-only roll command; the host refuses it ("already rolled") once per visit | P11 (co-op campaign) | S4 | New | November 30, 2026, RC6 report | Lane B follow-up |
+| [BUG-071](#bug-071-the-enet-real-screen-pair-sometimes-fails-under-full-run-load) | The ENet real-screen pair (RC6's two cases) sometimes fails in full runs, both cases at once: the event's battle is lost so the route can't go on, or both maps end and then nothing moves for 60 s at step RUN. Passes with `net` alone | P10 (tests, or a real stall) | S2 until shown to be the test | New | November 30, 2026, UL19 report and the UL19 merge | Lane E |
 
 ### BUG-001 No Block at the start of combat
 
@@ -996,3 +997,19 @@ question 5; the results and unclaimed-chest cases).
   and a warning.
 - **Fix (Lane B):** only the machine that routes sends the roll (`ScreenGate.routes_here()`), with
   a case that a client's visit sends none.
+
+### BUG-071 The ENet real-screen pair sometimes fails under full-run load
+
+- **Found** by P15 UL19 (November 30, 2026), and again in the orchestrator's full run of the UL19
+  merge: the two cases in `tests/net/enet_dev_cases.gd` that share one real-screen pair run
+  ("two instances take their starting heirlooms on the real screens, the host first (BUG-052)"
+  and "two instances play a run through the real screens, Ready on both at each hand-off") fail
+  together. Seen on an untouched `4213c570` (UL19) and on the merge; the orchestrator's own full
+  run of `4213c570` passed, and `run_tests.sh net` alone passed 3 of 3 on the merge.
+- **Two symptoms:** (UL19) `PAIR FAILED host: the event's battle lost the run, so the route can't
+  go on, at step RUN`; (merge) `PAIR FAILED host: nothing moved for 60 s, at step RUN after 72.7 s,
+  maps s0#599 ended s1#208 ended`, the client then losing the host. The route had reached GAMEPLAY
+  through the Unknown's `bandit_toll` event both times.
+- **Expected:** the staged route goes on to Results in every run. Like BUG-050, find whether the
+  driver loses the battle or misses a hand-off under load, or the game stalls after both maps end
+  (the second symptom would be a real co-op stall).
