@@ -6,7 +6,7 @@
 # File:     map_layout.gd
 # Author:
 # Created:  October 27, 2026
-# Modified: November 29, 2026
+# Modified: November 30, 2026
 # ==============================================================================
 
 class_name MapLayout
@@ -107,6 +107,10 @@ var problems: PackedStringArray = []
 
 var _terrain_at: Dictionary[Vector2i, int] = {}
 
+# The object spots by spot index, filled by index_markers() so object_spot() never allocates: the
+# rules read a keg's tier through it in every sandbox, off the main thread too.
+var _object_spots: Array[Marker] = []
+
 
 ## Whether [param tile] is on the map: it has a terrain.
 func has_tile(tile: Vector2i) -> bool:
@@ -166,6 +170,7 @@ func index_markers() -> void:
 	var next_object: int = 0
 	var next_container: int = 0
 	var next_point: int = 0
+	_object_spots.clear()
 	for marker: Marker in markers:
 		marker.index = -1
 		marker.container_index = -1
@@ -175,6 +180,7 @@ func index_markers() -> void:
 		elif marker.kind == MarkerKind.OBJECT_SPOT:
 			marker.index = next_object
 			next_object += 1
+			_object_spots.append(marker)
 			if CONTAINERS.has(marker.object_kind):
 				marker.container_index = next_container
 				next_container += 1
@@ -187,6 +193,14 @@ func markers_of(kind: MarkerKind) -> Array[Marker]:
 		if marker.kind == kind:
 			found.append(marker)
 	return found
+
+
+## The object spot with stable index [param index] ([member Marker.index]); null when there is
+## none, as for a thrown keg's index, or before [method index_markers] has run.
+func object_spot(index: int) -> Marker:
+	if index < 0 or index >= _object_spots.size():
+		return null
+	return _object_spots[index]
 
 
 ## The tiles of the markers of [param kind], in the fixed order.
@@ -276,3 +290,6 @@ class Marker:
 	## A reinforcement point's arrival turns, as authored ([member MapMarker.arrival_turns]); empty
 	## for a plain marker tile and for other kinds.
 	var arrival_turns: PackedInt32Array = []
+	## A powder keg's tier, 1 to 3, as authored ([member MapMarker.keg_tier]); its splash is
+	## [method MapObjects.keg_splash]. 1 for a plain marker tile and for other kinds.
+	var keg_tier: int = 1

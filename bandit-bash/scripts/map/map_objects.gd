@@ -6,7 +6,7 @@
 # File:     map_objects.gd
 # Author:
 # Created:  October 29, 2026
-# Modified: November 29, 2026
+# Modified: November 30, 2026
 # ==============================================================================
 
 class_name MapObjects
@@ -21,8 +21,9 @@ extends RefCounted
 ## enemies only a Sapper ([method works_objects]) works levers, Braziers, Passages and kegs, and
 ## only Cutthroats loot; a Sapper's first use each turn is free ([method is_free_use]).
 ## [b]Powder kegs[/b] explode on any hit, splash, break, erosion or Spark (their own reactions,
-## exempt from the caps): splash within 1 tile, breaking the breakables there, so kegs chain. The
-## Powder Baron's are thrown mid-battle with a lit fuse ([method throw_keg], [method burn_fuses]).
+## exempt from the caps): splash within 1 tile by tier ([method keg_tier]), breaking the breakables
+## there, so kegs chain. The Powder Baron's are thrown mid-battle with a lit fuse ([method throw_keg],
+## [method burn_fuses]).
 ## The darkness flows anew after every break and door change. Pure, static rules code.
 ##
 ## @tutorial(Map objects): docs/design/map-objects.md
@@ -74,8 +75,14 @@ const BREAKABLE_STATS: Dictionary[MapLayout.ObjectKind, Array] = {
 ## definition: [code]attack_speed = 5[/code]).
 const ATTACK_SPEED: int = 5
 
-## Splash damage a powder keg deals to each unit [constant KEG_BLAST] covers (map-objects.md).
-const KEG_SPLASH: int = 5
+## Splash damage a powder keg deals to each unit [constant KEG_BLAST] covers, by tier: index 0 is
+## tier 1 (map-objects.md, RF-065). Every tier has the same blast, HP and triggers.[br]
+## [b]Units:[/b] HP of damage.
+const KEG_SPLASH_BY_TIER: Array[int] = [10, 20, 30]
+
+## The tier of every keg thrown during a battle: the Powder Baron's Keg Barrage throws tier 2
+## (RF-065). Not saved: [method keg_tier] derives it from [member MapState.ObjectState.is_thrown].
+const THROWN_KEG_TIER: int = 2
 
 ## The tiles a keg's blast covers around the keg: within 1 tile by grid distance (map-objects.md).
 ## A shared shape file, preloaded because the blast also runs in sandboxes off the main thread.
@@ -411,11 +418,12 @@ static func broken(
 	Darkness.recalculate(engine, state)
 
 
-## Powder keg [param keg] explodes: [constant KEG_SPLASH] splash to every unit on the tiles
-## [constant KEG_BLAST] covers around it, friend or foe, in the state's unit order, then every
-## breakable there breaks, in spot order; a keg among them explodes in turn.
+## Powder keg [param keg] explodes: its tier's splash ([method keg_splash]) to every unit on the
+## tiles [constant KEG_BLAST] covers around it, friend or foe, in the state's unit order, then
+## every breakable there breaks, in spot order; a keg among them explodes in turn, at its own tier.
 static func explode(engine: EffectEngine, state: CombatState, keg: MapState.ObjectState) -> void:
 	var effect_id: String = _keg_effect_id(engine, keg.id)
+	var splash: int = keg_splash(keg_tier(state, keg))
 	var breakables: Array[String] = []
 	for unit_id: String in state.unit_ids():
 		var tile: Vector2i = state.tile_of(unit_id)
@@ -424,12 +432,42 @@ static func explode(engine: EffectEngine, state: CombatState, keg: MapState.Obje
 		if state.side_of(unit_id) == CombatFact.CombatSide.NONE:
 			breakables.append(unit_id)
 		else:
-			engine.deal_splash(keg.id, unit_id, KEG_SPLASH, effect_id)
+			engine.deal_splash(keg.id, unit_id, splash, effect_id)
 	breakables.sort_custom(func(a: String, b: String) -> bool:
 		return state.map.object(a).index < state.map.object(b).index
 	)
 	for object_id: String in breakables:
 		state.defeat(engine, object_id, keg.id, effect_id)
+
+
+## The tier, 1 to 3, of powder keg [param keg] on [param state]'s map: a thrown keg's
+## [constant THROWN_KEG_TIER]; an authored one's [member MapLayout.Marker.keg_tier], read from the
+## layout's spot by its index. Derived, never held, so saves and snapshots carry nothing new and
+## every co-op copy agrees. 1 for a grid with no layout (a test's [CombatGrid]).
+static func keg_tier(state: CombatState, keg: MapState.ObjectState) -> int:
+	if keg.is_thrown:
+		return THROWN_KEG_TIER
+	var grid: MapGrid = state.grid as MapGrid
+	if grid == null:
+		return 1
+	var spot: MapLayout.Marker = grid.layout.object_spot(keg.index)
+	return 1 if spot == null else clampi(spot.keg_tier, 1, KEG_SPLASH_BY_TIER.size())
+
+
+## The tier of the powder keg whose unit is [param unit_id] (a breakable's unit id is its object
+## id), as [method keg_tier]; 0 when it is no keg. A broken keg keeps its tier, so a token still
+## playing its last facts shows it.
+static func keg_tier_of(state: CombatState, unit_id: String) -> int:
+	var keg: MapState.ObjectState = state.map.object(unit_id)
+	if keg == null or keg.kind != MapLayout.ObjectKind.POWDER_KEG:
+		return 0
+	return keg_tier(state, keg)
+
+
+## The splash a keg of [param tier] deals to each unit in its blast
+## ([constant KEG_SPLASH_BY_TIER]); a tier out of range counts as the nearest one.
+static func keg_splash(tier: int) -> int:
+	return KEG_SPLASH_BY_TIER[clampi(tier, 1, KEG_SPLASH_BY_TIER.size()) - 1]
 
 
 ## Breaks powder keg [param object_id] from a hit or splash it took: the keg's own reaction
@@ -455,8 +493,8 @@ static func can_land(state: CombatState, tile: Vector2i) -> bool:
 
 
 ## Throws a lit powder keg onto [param tile] of [param session]'s map, for [param by_id]
-## ([KegBarrage]): a keg as authored ones are, on the next spot index from
-## [constant THROWN_INDEX_BASE], with a [member MapState.ObjectState.fuse] of
+## ([KegBarrage]): a keg as authored ones are, at [constant THROWN_KEG_TIER], on the next spot index
+## from [constant THROWN_INDEX_BASE], with a [member MapState.ObjectState.fuse] of
 ## [constant FUSE_PHASES] + 1. Records [constant Change.LANDED], then its unit's
 ## [constant CombatFact.Kind.UNIT_SPAWNED] ([method CombatSession.add_unit]), and lets the
 ## darkness flow anew. Its ids are derived, never minted, so a sandbox throw moves no counter.

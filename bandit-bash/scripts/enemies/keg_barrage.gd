@@ -6,15 +6,15 @@
 # File:     keg_barrage.gd
 # Author:
 # Created:  November 18, 2026
-# Modified: November 18, 2026
+# Modified: November 30, 2026
 # ==============================================================================
 
 @tool
 class_name KegBarrage
 extends CustomOperation
 ## The Powder Baron's signature move, Keg Barrage: at its enemy Phase Start, every 2nd one, it
-## throws a lit powder keg onto the tile within [constant REACH] that catches the most player units
-## (enemy-roster.md, The boss).
+## throws a lit tier 2 powder keg ([constant MapObjects.THROWN_KEG_TIER]) onto the tile within
+## [constant REACH] that catches the most player units (enemy-roster.md, The boss).
 ##
 ## The operation itself does nothing: its effect's [constant CombatFact.Kind.EFFECT_ACTIVATED] is
 ## the signal, read by [method throw_hook] on [constant CombatHooks.Hook.PHASE_START_EFFECTS],

@@ -44,7 +44,7 @@ under [Terrain candidates](#terrain-candidates).
 
 | Object | How it's used | Effect |
 |--------|---------------|--------|
-| **Powder Keg** | Breakable (10 HP, 0 DEF/RES): any hit, any splash, or the darkness eroding it; a Sapper beside it also sets it off as an object use, with no attack | Explodes: 5 splash damage to every unit within 1 tile, friend or foe, and destroys adjacent breakables. A keg caught in another keg's blast explodes too, so kegs can chain |
+| **Powder Keg** | Breakable (10 HP, 0 DEF/RES): any hit, any splash, or the darkness eroding it; a Sapper beside it also sets it off as an object use, with no attack | Explodes: splash damage by its [tier](#powder-keg-tiers) (10, 20 or 30) to every unit within 1 tile, friend or foe, and destroys adjacent breakables. A keg caught in another keg's blast explodes too, at its own tier, so kegs can chain |
 | **Ballista** *(after the MVP)* | A unit next to it uses it | A siege attack: 8 damage, Power, physical, range 2–5, 70 Hit, ignoring the user's Might and weapon; 3 shots per map. It rolls to hit, takes part in the triangle and damage stages, and can crit an Exposed target |
 | **War Drum** *(after the MVP)* | A unit next to it uses it | Every unit within 2 tiles, friend or foe, gains +2 damage until the end of the next phase; then silent for 2 turns |
 | **Brazier** | A unit next to it lights or douses it | While lit, tiles within 2 tiles never deepen past Dusk. It is [the darkness](the-darkness.md)'s torch (decided October 23, 2026) |
@@ -75,6 +75,31 @@ second attack system. Their rules below stay for later.
   or sooner if a hit, splash, Spark or a chain sets it off.
 - **Trigger:** using an object fires **Object used**, so traits and heirlooms can reward it later.
 - **Co-op:** each player's parallel map has its own copy of every object.
+
+## Powder keg tiers
+
+Decided November 30, 2026 (RF-065). A keg has a **tier**, 1 to 3, that sets only its damage: every
+tier keeps the 1-tile blast, 10 HP, its triggers and chaining. One keg kind with a tier, not three
+kinds.
+
+| Tier | Mark | Splash to each unit in the blast |
+|------|------|----------------------------------|
+| 1 | I | 10 |
+| 2 | II | 20 |
+| 3 | III | 30 |
+
+- **Authoring:** the map author names each keg's tier on a `MapMarker` of kind Powder Keg
+  (`keg_tier`, 1 to 3). A plain `powder_keg` marker tile is tier 1, so every map laid before tiers
+  has tier 1 kegs until it is re-laid. The three-keg limit counts every tier; a tier outside 1 to 3
+  fails the map check.
+- **Thrown kegs:** the Powder Baron's Keg Barrage throws **tier 2** kegs.
+- **Chains:** each keg in a chain splashes at its own tier.
+- **The look:** today's sprite tinted per tier, and an I / II / III mark on the token, so colour is
+  never the only sign. The hover and the unit detail name the tier beside "Powder Keg" and its
+  splash. The user's own sprite per tier replaces the tint later.
+- **Saves:** no field holds the tier. An authored keg's comes from its map spot and a thrown keg's
+  from being thrown, so a battle save or a co-op snapshot carries nothing new and every copy of the
+  map agrees.
 
 ## Doors and fliers
 
@@ -154,7 +179,7 @@ These came up as objects but are terrain, so they belong with the terrain table,
 | Value | First pass |
 |-------|------------|
 | Wooden / stone debris | 25 HP, 0 DEF/RES / 35 HP, 5 DEF/RES (`Godot_FE`) |
-| Powder Keg | 10 HP; 5 splash damage within 1 tile |
+| Powder Keg | 10 HP; 10 / 20 / 30 splash damage within 1 tile at tier 1 / 2 / 3 (RF-065); the Powder Baron throws tier 2 |
 | Ballista | 8 damage, Power, physical, range 2–5, 70 Hit, crit 0, CritX 3, 3 shots per map |
 | War Drum | +2 damage within 2 tiles until the end of the next phase; 2-turn cooldown |
 | Brazier | Holds tiles within 2 tiles at Dusk at most |

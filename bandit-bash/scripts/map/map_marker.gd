@@ -6,7 +6,7 @@
 # File:     map_marker.gd
 # Author:
 # Created:  October 28, 2026
-# Modified: November 4, 2026
+# Modified: November 30, 2026
 # ==============================================================================
 
 @tool
@@ -43,6 +43,9 @@ enum Kind {
 	## A tile of a darkness source candidate: nodes with the same [member group_id] form one
 	## candidate ([method DarknessSetup.candidates]).
 	DARKNESS_SOURCE = 5,
+	## A powder keg of tier [member keg_tier]. A plain [code]powder_keg[/code] marker tile is
+	## tier 1.
+	POWDER_KEG = 6,
 }
 
 ## The layout marker kind of each [enum Kind].
@@ -53,6 +56,7 @@ const LAYOUT_KINDS: Dictionary[Kind, MapLayout.MarkerKind] = {
 	Kind.PASSAGE: MapLayout.MarkerKind.OBJECT_SPOT,
 	Kind.REINFORCEMENT_POINT: MapLayout.MarkerKind.REINFORCEMENT_POINT,
 	Kind.DARKNESS_SOURCE: MapLayout.MarkerKind.DARKNESS_SOURCE,
+	Kind.POWDER_KEG: MapLayout.MarkerKind.OBJECT_SPOT,
 }
 
 ## The object of each [enum Kind] that marks an object spot.
@@ -60,6 +64,7 @@ const OBJECT_KINDS: Dictionary[Kind, MapLayout.ObjectKind] = {
 	Kind.DOOR: MapLayout.ObjectKind.DOOR,
 	Kind.LEVER: MapLayout.ObjectKind.LEVER,
 	Kind.PASSAGE: MapLayout.ObjectKind.PASSAGE,
+	Kind.POWDER_KEG: MapLayout.ObjectKind.POWDER_KEG,
 }
 
 # The editor drawing: each kind's fill, the variance outline, and a marker's radius in tiles.
@@ -70,6 +75,7 @@ const _KIND_COLORS: Dictionary[Kind, Color] = {
 	Kind.PASSAGE: Color(0.25, 0.75, 0.65, 0.85),
 	Kind.REINFORCEMENT_POINT: Color(0.85, 0.15, 0.2, 0.85),
 	Kind.DARKNESS_SOURCE: Color(0.3, 0.1, 0.45, 0.85),
+	Kind.POWDER_KEG: Color(0.95, 0.6, 0.1, 0.85),
 }
 const _VARIANCE_COLOR: Color = Color(1.0, 0.45, 0.1, 0.5)
 const _SLOT_RADIUS: float = 0.3
@@ -121,6 +127,12 @@ const _SLOT_RADIUS: float = 0.3
 ## twice sends two waves.[br]
 ## [b]Units:[/b] turns. [b]Empty:[/b] the point never sends, so it counts as closed.
 @export_range(1, 99) var arrival_turns: Array[int] = []
+
+## A powder keg's tier: its blast deals 10, 20 or 30 splash damage at tier 1, 2 or 3
+## ([constant MapObjects.KEG_SPLASH_BY_TIER]); every tier has the same 1-tile blast and 10 HP.
+## Every tier counts toward [MapCheck]'s keg limit.[br]
+## [b]Units:[/b] tier, 1 to 3. [b]1:[/b] the weakest, as a plain marker tile.
+@export_range(1, 3) var keg_tier: int = 1
 
 
 func _ready() -> void:
