@@ -111,7 +111,9 @@ references, November 18, 2026: relics under the top bar, items in a row).
 
 In co-op each map keeps its own log, shown while it is viewed (UL18, November 30, 2026). Every
 log, solo or co-op, starts with Begin's spawns and the "Turn 1 · Player phase" header; a battle
-already running when the screen opens shows "Battle resumed", then any facts still queued (UL19).
+already running when the screen opens shows "Battle resumed", then any facts still queued (UL19). Each map's lines stay alive in their own container, so a view
+switch only swaps containers; each map keeps its scroll and "↓ N new", while the filters and open
+state are the log's (UL21, November 30, 2026).
 Replaces the debug fact log with a log a player reads.
 
 - **A scrollable panel**, collapsible, newest line at the bottom. It follows new lines unless the
