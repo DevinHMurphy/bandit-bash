@@ -605,11 +605,11 @@ static func _reach_in(block: Object) -> int:
 	return found
 
 
-# Carries plan out on engine as UnitTurnCommand.resolve would: the walk, then the action. A plan
-# that resolves to no action becomes a Wait, as EnemyAI.next_command makes a rejected one. When
-# the action leaves it free to move again, its second move follows at once, as
-# EnemyAI.next_plan plays it, decided with found's catalog and objective and flooded. Returns the
-# second move's path; empty for none.
+# Carries plan out on engine as UnitTurnCommand.resolve would: the walk, then the action, then a
+# free object use's follow-up. A plan that resolves to no action becomes a Wait, as
+# EnemyAI.next_command makes a rejected one. When the action leaves it free to move again, its
+# second move follows at once, as EnemyAI.next_plan plays it, decided with found's catalog,
+# objective and flooded. Returns the second move's path; empty for none.
 static func _carry_out(
 		engine: EffectEngine, plan: EnemyPlan, found: Intents, flooded: Dictionary[Vector2i, bool]
 ) -> Array[Vector2i]:
@@ -618,16 +618,14 @@ static func _carry_out(
 	var actor: String = plan.actor_id
 	engine.begin_step()
 	UnitTurnCommand.walk_path(engine, state, actor, plan.path)
-	match plan.kind:
-		EnemyPlan.Kind.ATTACK:
-			var unit: CombatUnitState = state.unit(actor)
-			if not plan.weapon_id.is_empty() and plan.weapon_id != unit.equipped_weapon_id:
-				WeaponSwap.resolve(engine, state, actor, true)
-			ExchangeResolver.resolve(engine, state, actor, plan.target_id)
-		EnemyPlan.Kind.STAFF:
-			StaffResolver.resolve(engine, state, actor, plan.target_id)
-		EnemyPlan.Kind.LOOT, EnemyPlan.Kind.USE_OBJECT:
-			MapObjects.use(engine, state, actor, plan.target_id)
+	_act(engine, plan)
+	# A Sapper's free object use leaves its action, which EnemyAI.next_plan takes next: the
+	# follow-up it was rated with, decided on this same board.
+	var is_free_use: bool = state.has_unit(actor) and state.unit(actor).has_used_free_object
+	if plan.follow_up != null and is_free_use and not state.unit(actor).has_acted:
+		engine.drain()
+		engine.begin_step()
+		_act(engine, plan.follow_up)
 	if state.has_unit(actor) and not state.unit(actor).has_acted:
 		state.wait(engine, actor)
 	engine.drain()
@@ -646,6 +644,23 @@ static func _carry_out(
 			engine.drain()
 			second_path = second.path
 	return second_path
+
+
+# Plan's action on engine from where its actor stands, as UnitTurnCommand.resolve takes it: an
+# attack (a Sidearm swap first), a staff, or an object used.
+static func _act(engine: EffectEngine, plan: EnemyPlan) -> void:
+	var state: CombatState = engine.state
+	var actor: String = plan.actor_id
+	match plan.kind:
+		EnemyPlan.Kind.ATTACK:
+			var unit: CombatUnitState = state.unit(actor)
+			if not plan.weapon_id.is_empty() and plan.weapon_id != unit.equipped_weapon_id:
+				WeaponSwap.resolve(engine, state, actor, true)
+			ExchangeResolver.resolve(engine, state, actor, plan.target_id)
+		EnemyPlan.Kind.STAFF:
+			StaffResolver.resolve(engine, state, actor, plan.target_id)
+		EnemyPlan.Kind.LOOT, EnemyPlan.Kind.USE_OBJECT:
+			MapObjects.use(engine, state, actor, plan.target_id)
 
 
 # Every signature move engine fired from fact from on (the crossed enemy Phase Start), by the

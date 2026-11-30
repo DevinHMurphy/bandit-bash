@@ -6,7 +6,7 @@
 # File:     effect_terms.gd
 # Author:
 # Created:  October 29, 2026
-# Modified: November 21, 2026
+# Modified: November 29, 2026
 # ==============================================================================
 
 @tool
@@ -238,6 +238,7 @@ const PERMISSION_ALLOWED_TEXT: Dictionary[int, String] = {
 	CombatValue.Permission.CAN_GAIN_BLOCK: "can gain [kw=block]Block[/kw]",
 	CombatValue.Permission.CAN_LOOT: "can loot",
 	CombatValue.Permission.HEX_STORM: "its Curse is a Hex Storm",
+	CombatValue.Permission.WORKS_OBJECTS: "works objects",
 	CampaignValue.Permission.INTENTS_HIDDEN: "enemy intents are hidden",
 	CampaignValue.Permission.STAT_CAN_GROW: "%s can grow",
 }
@@ -256,6 +257,7 @@ const PERMISSION_DENIED_TEXT: Dictionary[int, String] = {
 	CombatValue.Permission.CAN_GAIN_BLOCK: "can't gain [kw=block]Block[/kw]",
 	CombatValue.Permission.CAN_LOOT: "can't loot",
 	CombatValue.Permission.HEX_STORM: "its Curse isn't a Hex Storm",
+	CombatValue.Permission.WORKS_OBJECTS: "can't work objects",
 	CampaignValue.Permission.INTENTS_HIDDEN: "enemy intents show",
 	CampaignValue.Permission.STAT_CAN_GROW: "%s can't grow",
 }

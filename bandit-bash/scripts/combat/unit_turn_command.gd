@@ -6,7 +6,7 @@
 # File:     unit_turn_command.gd
 # Author:
 # Created:  October 28, 2026
-# Modified: November 22, 2026
+# Modified: November 29, 2026
 # ==============================================================================
 
 class_name UnitTurnCommand
@@ -24,8 +24,9 @@ extends Command
 ## that ends where the unit stands is refused, and a Wait (with or without that move) ends the
 ## pending move instead. A staff of range 0 targets its user:
 ## the command names no target and the user is filled in (question 14). An attack always needs a
-## target at range 1 or more. The action ends the unit's turn; it fires no Unit Turn End. When the
-## unit may still move, its action's facts carry
+## target at range 1 or more. The action ends the unit's turn; it fires no Unit Turn End. A free
+## object use ([method MapObjects.is_free_use], the Sapper's) is no action: a second command takes
+## the action, with no walk. When the unit may still move, its action's facts carry
 ## [constant CombatFact.Flag.SECOND_MOVE_PENDING], so a client mirror knows.[br]
 ## Before turn 1, in the opening swap window, the only action is [constant Action.OPENING_SWAP];
 ## it records [constant CombatFact.Kind.UNIT_MOVED] for each unit it moves.
@@ -150,6 +151,9 @@ func validate(session: CombatSession) -> String:
 			return "%s's move goes nowhere" % [actor_id]
 	elif unit.has_acted and not (action == Action.WAIT and unit.is_second_move_pending):
 		return "%s has acted" % [actor_id]
+	# After a free object use (the Sapper's) the action comes from where that left it.
+	if unit.has_used_free_object and not unit.has_acted and path.size() > 1:
+		return "%s acts from where it used its object" % [actor_id]
 	# The path and the action are checked on a copy, so nothing real moves.
 	var trial: EffectEngine = session.engine.copy_for_sandbox(ForcedRolls.new())
 	var trial_state: CombatState = trial.state

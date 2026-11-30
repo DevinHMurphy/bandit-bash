@@ -96,8 +96,8 @@ static func next_command(session: CombatSession, catalog: EffectCatalog.Index) -
 ## The highest-rated plan ([method EnemyPlan.is_better_than]) among every enemy on
 ## [param engine]'s map that hasn't acted, each decided on the board as it is now
 ## ([method decide]); null when none is left. An enemy with a second move pending after acting
-## (the Bloodhound's kill) takes it first ([method decide_second_move]), right after its action.
-## Runs on a sandbox engine unchanged.
+## (the Bloodhound's kill) takes it first ([method decide_second_move]), right after its action,
+## and a Sapper takes its action right after its free object use. Runs on a sandbox unchanged.
 static func next_plan(
 		engine: EffectEngine,
 		catalog: EffectCatalog.Index,
@@ -107,8 +107,12 @@ static func next_plan(
 	var state: CombatState = engine.state
 	var best: EnemyPlan = null
 	for unit_id: String in state.units_of(CombatFact.CombatSide.ENEMY):
-		if state.unit(unit_id).is_second_move_pending:
+		var unit: CombatUnitState = state.unit(unit_id)
+		if unit.is_second_move_pending:
 			return decide_second_move(engine, catalog, unit_id, flooded, objective)
+		# A Sapper between its free object use and its action takes that action next.
+		if unit.has_used_free_object and not unit.has_acted:
+			return decide(engine, catalog, unit_id, flooded, objective)
 	for unit_id: String in state.units_of(CombatFact.CombatSide.ENEMY):
 		if state.unit(unit_id).has_acted:
 			continue
@@ -122,10 +126,10 @@ static func next_plan(
 ## [param catalog]; a Wait with no option or class. Aggressive, Skirmisher: the best attack in
 ## reach, else advance (a Hound or a Warcaller toward its pack's nearest foe). Hold: a kill, else
 ## from its tile, else as Aggressive. Guard: any attack in reach, else stay (a Stonelet beside its
-## ally). Support: heal, else regroup. Post holders keep theirs after the
-## darkness; attackers blow kegs to kill, looters loot, idle advancers seal or douse. Reads
-## [method flooded_tiles] and [method objective_tiles]; [param forecasts] reuses attack forecasts
-## ([Forecasts]), [param footprint] records what it read ([Footprint]); null for none.
+## ally). Support: heal, else regroup. Saboteur: objects first, then attacks, kills still first.
+## Post holders keep theirs after the darkness; looters loot; only Sappers work objects. After a
+## free object use, it acts from where it stands. Reads [method flooded_tiles] and
+## [method objective_tiles]; [param forecasts] and [param footprint]: see [Forecasts], [Footprint].
 static func decide(
 		engine: EffectEngine,
 		catalog: EffectCatalog.Index,
@@ -170,11 +174,19 @@ static func decide(
 			options = _prefer_dry(board, _heals(board))
 			if options.is_empty():
 				options = _prefer_dry(board, _regroups(board))
-	# A Guard never advances: with nobody in reach it stays where it stands.
+		EnemyClassDefinition.Behavior.SABOTEUR:
+			options = _prefer_dry(board, _attacks(board))
+			options.append_array(_prefer_dry(board, _sabotage(board)))
+	# A Guard never advances: with nobody in reach it stays where it stands. After a free object
+	# use the action comes from where it stands, so nothing advances then either.
 	var advances: bool = (
-			board.behavior == EnemyClassDefinition.Behavior.AGGRESSIVE
-			or board.behavior == EnemyClassDefinition.Behavior.HOLD
-			or board.behavior == EnemyClassDefinition.Behavior.SKIRMISHER
+			(
+					board.behavior == EnemyClassDefinition.Behavior.AGGRESSIVE
+					or board.behavior == EnemyClassDefinition.Behavior.HOLD
+					or board.behavior == EnemyClassDefinition.Behavior.SKIRMISHER
+					or board.behavior == EnemyClassDefinition.Behavior.SABOTEUR
+			)
+			and not state.unit(unit_id).has_used_free_object
 	)
 	# Looting is the class's, not the behavior's; once the darkness arrives every enemy only fights.
 	var can_loot: bool = (
@@ -184,7 +196,10 @@ static func decide(
 	if can_loot:
 		options.append_array(_prefer_dry(board, _loots(board)))
 	if options.is_empty() and advances:
-		options = _prefer_dry(board, _object_uses(board))
+		# Only a Sapper works objects (map-objects.md, Enemy AI); once the darkness turns it
+		# Aggressive, it seals and douses with nothing to attack, as every enemy once did.
+		if MapObjects.works_objects(engine, state, unit_id):
+			options = _prefer_dry(board, _object_uses(board))
 		options.append_array(_prefer_dry(board, _advances(board)))
 	if options.is_empty():
 		return _wait_plan(state, unit_id, board.behavior, board.rule)
@@ -268,15 +283,19 @@ static func terrain_rating(grid: CombatGrid, tile: Vector2i) -> float:
 
 # Every attack the enemy can make this turn: each weapon that attacks (the one in hand, and the
 # stowed one through a free Sidearm swap, which the forecast checks), from each end tile, on each
-# foe in range there, kept when its preview is legal; and on each unbroken powder keg in range,
-# kept only when the blast (or the hit) defeats a player unit.
+# foe in range there, kept when its preview is legal; and, for a Sapper (the only enemy that
+# blows kegs) the darkness has turned Aggressive, on each unbroken powder keg in range, kept only
+# when the blast or the hit kills. A Saboteur sets kegs off as object uses instead (_sabotage).
 static func _attacks(board: Board) -> Array[EnemyPlan]:
 	var options: Array[EnemyPlan] = []
 	var state: CombatState = board.state
 	var holder: CombatUnitState = state.unit(board.unit_id)
 	var weapon_ids: Array[String] = [holder.equipped_weapon_id, holder.stowed_weapon_id]
 	var targets: PackedStringArray = state.units_of(CombatFact.CombatSide.PLAYER)
-	var kegs: PackedStringArray = _kegs(state)
+	var kegs: PackedStringArray = []
+	var is_saboteur: bool = board.behavior == EnemyClassDefinition.Behavior.SABOTEUR
+	if MapObjects.works_objects(board.engine, state, board.unit_id) and not is_saboteur:
+		kegs = _kegs(state)
 	targets.append_array(kegs)
 	for order: int in weapon_ids.size():
 		var held: CombatState.WeaponStats = state.weapon(weapon_ids[order])
@@ -405,6 +424,167 @@ static func _lights_a_foe(state: CombatState, tile: Vector2i) -> bool:
 		if state.grid.distance(tile, state.tile_of(foe)) <= DarknessState.BRAZIER_RADIUS:
 			return true
 	return false
+
+
+# The Saboteur's object uses this turn, each from every end tile it can use the object from: a
+# lever whose pull lengthens a player unit's route to the objective, a lit Brazier lighting a foe,
+# a powder keg whose blast catches one, and a Passage after which it can still attack or use an
+# object. Each is played out on a sandbox (_sabotage_plan), which also decides a free use's
+# follow-up. Any such object in reach makes the decision whole: what a use changes reaches far.
+static func _sabotage(board: Board) -> Array[EnemyPlan]:
+	var options: Array[EnemyPlan] = []
+	var state: CombatState = board.state
+	for object_id: String in state.map.objects:
+		var used: MapState.ObjectState = state.map.objects[object_id]
+		if used.is_destroyed:
+			continue
+		var tiles: Array[Vector2i] = _use_tiles(board, used)
+		if tiles.is_empty():
+			continue
+		if board.footprint != null:
+			board.footprint.is_whole = true
+		if not _may_sabotage(board, used):
+			continue
+		for tile: Vector2i in tiles:
+			var plan: EnemyPlan = _sabotage_plan(board, used, tile)
+			if plan != null:
+				options.append(plan)
+	return options
+
+
+# The end tiles in board's reach that the Saboteur can use used from: standing on a lever or a
+# Passage, beside a Brazier or a powder keg; empty for any other object.
+static func _use_tiles(board: Board, used: MapState.ObjectState) -> Array[Vector2i]:
+	var tiles: Array[Vector2i] = []
+	match used.kind:
+		MapLayout.ObjectKind.LEVER, MapLayout.ObjectKind.PASSAGE:
+			if board.reach.has(used.tile):
+				tiles.append(used.tile)
+		MapLayout.ObjectKind.BRAZIER, MapLayout.ObjectKind.POWDER_KEG:
+			for tile: Vector2i in board.reach:
+				if board.state.grid.distance(tile, used.tile) == 1:
+					tiles.append(tile)
+	return tiles
+
+
+# Whether used is worth playing out at all, before any sandbox: a lever of a group on a map with
+# an objective tile (TOD-005), a lit Brazier lighting a foe, a keg still standing, a Passage
+# with another end.
+static func _may_sabotage(board: Board, used: MapState.ObjectState) -> bool:
+	var state: CombatState = board.state
+	match used.kind:
+		MapLayout.ObjectKind.LEVER:
+			# TODO(TOD-005): levers only seal a Seize or Defend map's route.
+			return not board.objective.is_empty() and used.group_id >= 0
+		MapLayout.ObjectKind.BRAZIER:
+			return used.is_lit and _lights_a_foe(state, used.tile)
+		MapLayout.ObjectKind.POWDER_KEG:
+			return state.has_unit(used.id)
+		MapLayout.ObjectKind.PASSAGE:
+			return MapObjects.other_end(state, used) != null
+	return false
+
+
+# The Saboteur walking to tile and using used, played out on a sandbox: the player units it
+# catches (EnemyPlan.caught), the units it defeats and, when the use was free, its follow-up,
+# decided on that sandbox from where the use left it. Null when the use is illegal or worth
+# nothing: it catches no foe and, for a Passage, nothing follows it.
+static func _sabotage_plan(
+		board: Board, used: MapState.ObjectState, tile: Vector2i
+) -> EnemyPlan:
+	var sandbox: Sandbox = Sandbox.new(board.engine, ForecastRolls.new())
+	var engine: EffectEngine = sandbox.engine
+	var state: CombatState = engine.state
+	engine.begin_step()
+	UnitTurnCommand.walk_path(engine, state, board.unit_id, board.path_to(tile))
+	var used_from: int = engine.fact_log.size()
+	var reason: String = MapObjects.use(engine, state, board.unit_id, used.id)
+	engine.drain()
+	if not reason.is_empty():
+		return null
+	var plan: EnemyPlan = _object_plan(board, EnemyPlan.Kind.USE_OBJECT, tile, used.id)
+	for unit_id: String in board.state.unit_ids():
+		if not state.has_unit(unit_id):
+			plan.object_defeats.append(unit_id)
+	match used.kind:
+		MapLayout.ObjectKind.LEVER:
+			plan.caught = _routes_lengthened(board, state)
+		MapLayout.ObjectKind.BRAZIER:
+			plan.caught = _foes_lit(board.state, used.tile)
+		MapLayout.ObjectKind.POWDER_KEG:
+			plan.caught = _foes_damaged(engine, state, used_from)
+	var actor: CombatUnitState = state.unit(board.unit_id)
+	if state.has_unit(board.unit_id) and not actor.has_acted:
+		var next: EnemyPlan = decide(
+				engine, board.catalog, board.unit_id, board.flooded, board.objective
+		)
+		if next.kind != EnemyPlan.Kind.WAIT:
+			plan.follow_up = next
+	if plan.caught == 0 and (used.kind != MapLayout.ObjectKind.PASSAGE or plan.follow_up == null):
+		return null
+	var follow: EnemyPlan = plan.follow_up
+	for unit_id: String in plan.object_defeats:
+		plan.is_kill = plan.is_kill or board.state.side_of(unit_id) == CombatFact.CombatSide.PLAYER
+	if plan.is_kill:
+		# Splash takes no roll: a kill by the use itself is certain.
+		plan.kill_chance = 1.0
+	elif follow != null and follow.is_kill:
+		plan.is_kill = true
+		plan.kill_chance = follow.kill_chance
+	if follow != null:
+		plan.value = follow.value
+	return plan
+
+
+# How many player units on board's map have a longer least route to the objective on after's
+# board (a lever pulled there): a route cut counts as _SEALED.
+static func _routes_lengthened(board: Board, after: CombatState) -> int:
+	var lengthened: int = 0
+	for foe: String in board.state.units_of(CombatFact.CombatSide.PLAYER):
+		if not board.foe_objective_costs.has(foe):
+			board.foe_objective_costs[foe] = _foe_objective_cost(board.state, foe, board.objective)
+		if not after.has_unit(foe):
+			continue
+		if _foe_objective_cost(after, foe, board.objective) > board.foe_objective_costs[foe]:
+			lengthened += 1
+	return lengthened
+
+
+# The least path cost from foe on state's map to any of objective, walking as it walks;
+# _SEALED when it can reach none.
+static func _foe_objective_cost(
+		state: CombatState, foe: String, objective: Array[Vector2i]
+) -> int:
+	var walker: CombatUnitState = state.unit(foe)
+	var walked: Dictionary[Vector2i, int] = Pathing.flood(
+			state, walker.tile, -1, walker.movement_type, walker.side
+	)
+	var least: int = _SEALED
+	for tile: Vector2i in objective:
+		if walked.has(tile):
+			least = mini(least, walked[tile])
+	return least
+
+
+# How many player units stand within a Brazier's light around tile on state's map.
+static func _foes_lit(state: CombatState, tile: Vector2i) -> int:
+	var lit: int = 0
+	for foe: String in state.units_of(CombatFact.CombatSide.PLAYER):
+		if state.grid.distance(tile, state.tile_of(foe)) <= DarknessState.BRAZIER_RADIUS:
+			lit += 1
+	return lit
+
+
+# How many player units took damage on engine from fact from on, each counted once: those a
+# keg's blast caught, Block-absorbed hits included.
+static func _foes_damaged(engine: EffectEngine, state: CombatState, from: int) -> int:
+	var damaged: Dictionary[String, bool] = {}
+	for index: int in range(from, engine.fact_log.size()):
+		var fact: CombatFact = engine.fact_log[index]
+		var is_foe: bool = state.side_of(fact.actor_id) == CombatFact.CombatSide.PLAYER
+		if fact.kind == CombatFact.Kind.DAMAGE_TAKEN and is_foe:
+			damaged[fact.actor_id] = true
+	return damaged.size()
 
 
 # A plan of kind (LOOT or USE_OBJECT) using object_id from tile. Terrain counts for nothing, so
@@ -711,7 +891,7 @@ static func _advances(board: Board) -> Array[EnemyPlan]:
 	var walked: Dictionary[Vector2i, int] = Pathing.flood(
 			state, board.origin, -1, board.movement_type, board.side
 	)
-	# ASSUMPTION: the Warcaller advances with its pack as the Hound does, so its songs land.
+	# The Warcaller advances with its pack as the Hound does, so its songs land.
 	var with_pack: bool = (
 			board.rule == ContentIds.TARGET_PACK_LOWEST_HP
 			or board.rule == ContentIds.TARGET_MOST_ALLIES_NEAR
@@ -840,11 +1020,21 @@ static func _prefer_dry(board: Board, options: Array[EnemyPlan]) -> Array[EnemyP
 # the others rate each option's subject (_rule_subject).
 static func _rate_target_rule(board: Board, options: Array[EnemyPlan]) -> void:
 	if board.rule == ContentIds.TARGET_MOST_ALLIES_NEAR:
-		# ASSUMPTION: the front line counts allies beside the tile where they stand now.
+		# The front line counts allies beside the tile where they stand now.
 		for plan: EnemyPlan in options:
 			if plan.kind == EnemyPlan.Kind.ATTACK:
 				plan.target_rule_key = -_allies_beside(board, plan.tile)
 		return
+	if board.rule == ContentIds.TARGET_OBJECTS_FIRST:
+		# The object that catches the most foes; a Passage by the object it reaches, or below, by
+		# the strike it reaches.
+		for plan: EnemyPlan in options:
+			if plan.kind != EnemyPlan.Kind.USE_OBJECT:
+				continue
+			var reached: EnemyPlan = plan
+			if plan.caught == 0 and plan.follow_up != null:
+				reached = plan.follow_up
+			plan.target_rule_key = -reached.caught
 	var subjects: Dictionary[EnemyPlan, String] = {}
 	var nearest: Dictionary[String, int] = {}
 	for plan: EnemyPlan in options:
@@ -868,7 +1058,7 @@ static func _rate_target_rule(board: Board, options: Array[EnemyPlan]) -> void:
 			# Holding its ground, the Armored Goblin and the Stonelet take the foe they reach with
 			# the least movement, as the nearest foe.
 			ContentIds.TARGET_NEAREST_FOE, ContentIds.TARGET_HOLDS_GROUND, \
-					ContentIds.TARGET_BACK_LINE_ALLY:
+					ContentIds.TARGET_BACK_LINE_ALLY, ContentIds.TARGET_OBJECTS_FIRST:
 				plan.target_rule_key = nearest[subject]
 			ContentIds.TARGET_EXPOSED_THEN_LOWEST_HP:
 				var is_exposed: bool = board.state.get_stance(subject) == 0
@@ -889,10 +1079,14 @@ static func _rate_target_rule(board: Board, options: Array[EnemyPlan]) -> void:
 
 
 # The unit the target rule measures for plan: its target; for a powder keg it blows, the first
-# player unit the blast defeats, in state order; empty for an object use and a plan with no target.
+# player unit the blast defeats, in state order; for a Passage taken to strike a foe, that strike's;
+# empty for any other object use and a plan with no target.
 static func _rule_subject(board: Board, plan: EnemyPlan) -> String:
 	if plan.target_id.is_empty():
 		return ""
+	if plan.kind == EnemyPlan.Kind.USE_OBJECT and plan.caught == 0 and plan.follow_up != null:
+		if plan.follow_up.kind == EnemyPlan.Kind.ATTACK:
+			return _rule_subject(board, plan.follow_up)
 	if plan.kind == EnemyPlan.Kind.LOOT or plan.kind == EnemyPlan.Kind.USE_OBJECT:
 		return ""
 	if board.state.side_of(plan.target_id) != CombatFact.CombatSide.NONE:
@@ -1129,7 +1323,8 @@ class Board:
 	var behavior: EnemyClassDefinition.Behavior = EnemyClassDefinition.Behavior.AGGRESSIVE
 	## The target rule it plays.
 	var rule: String = ""
-	## Every tile it can end its move on, with the cost to get there ([method Pathing.reach]).
+	## Every tile it can end its move on, with the cost to get there ([method Pathing.reach]); only
+	## its own tile after a free object use.
 	var reach: Dictionary[Vector2i, int] = {}
 	## How many player units could attack each tile next phase; filled on first use, while
 	## [member has_threats] is false.
@@ -1141,6 +1336,9 @@ class Board:
 	## The least path cost any player unit has to [member objective] on this board; -1 until the
 	## first lever asks.
 	var objective_cost: int = -1
+	## Each player unit's own least path cost to [member objective] on this board, by id, filled
+	## as the Saboteur's levers ask.
+	var foe_objective_costs: Dictionary[String, int] = {}
 	## The attack forecasts its decision may reuse ([method EnemyAI.decide]); null for none.
 	var forecasts: Forecasts = null
 	## What its decision reads, recorded as it reads it ([method EnemyAI.decide]); null for none.
@@ -1160,6 +1358,13 @@ class Board:
 		origin = mover.tile
 		movement_type = mover.movement_type
 		side = mover.side
+		if mover.has_used_free_object:
+			# After a free object use it acts from where it stands.
+			var here: Dictionary[Vector2i, int] = {}
+			here[origin] = 0
+			reach = here
+			_walked = here
+			return
 		reach = Pathing.reach(engine, state, of_unit)
 		_walked = Pathing.flood(
 				state, origin, Pathing.budget_of(engine, state, of_unit), movement_type, side

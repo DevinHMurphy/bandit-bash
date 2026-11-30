@@ -11,14 +11,17 @@
 
 extends RefCounted
 ## The map-object AI cases for tests/enemies/roster/run_all.gd, on the real catalog's classes
-## ([EnemyAI], map-objects.md, Enemy AI): a powder keg blown only to kill, friendly fire ignored,
-## its intent, danger zone and phase; Cutthroat looting (a kill beats it, an attack doesn't; none
-## after the darkness), its drop when defeated and its save; a lever sealing a Seize map's route
-## and left alone elsewhere; a Brazier doused only while it lights a foe, never by a Guard; and an
-## attack on an object forecast as a certain hit. Reports each case through its check callable.
+## ([EnemyAI], map-objects.md, Enemy AI): only Sappers work objects (a Brute leaves kegs, levers
+## and Braziers alone); Cutthroat looting (a kill beats it, an attack doesn't; none after the
+## darkness), its drop and its save; the Sapper's Saboteur turn: a keg set off without an attack,
+## for a kill or for damage, a lever pulled then an attack, a Brazier doused, a Passage taken to
+## strike, a kill beating its objects, its intents and danger zone; the free use's rules on the
+## host and a mirror; Sapper's Fuse for a player as before; an object attack forecast as a certain
+## hit. Reports each case through its check callable.
 ##
-## Boards are plain, with walls where a case says. Every enemy has 5 movement. The Brute's Simple
-## Axe hits a player unit (20 HP, DEF 2) for 12; a keg's blast deals 5 to every unit beside it.
+## Boards are plain, with walls where a case says. Every enemy has 5 movement. A player unit has
+## 20 HP and DEF 2: the Brute's Simple Axe hits it for 12, the Sapper's Wrench for 8; a keg's
+## blast deals 5 to every unit beside it.
 
 # The suite that runs this file; tests/case_files.gd finds it by this line.
 const SUITE: String = "enemies/roster"
@@ -31,9 +34,15 @@ const CHEST: MapLayout.ObjectKind = MapLayout.ObjectKind.CHEST
 const LEVER: MapLayout.ObjectKind = MapLayout.ObjectKind.LEVER
 const DOOR: MapLayout.ObjectKind = MapLayout.ObjectKind.DOOR
 const BRAZIER: MapLayout.ObjectKind = MapLayout.ObjectKind.BRAZIER
+const PASSAGE: MapLayout.ObjectKind = MapLayout.ObjectKind.PASSAGE
 
 # A chest's contents, as setup step 7 rolls one.
 const CHEST_LOOT: Dictionary = {"kind": "item", "rarity": "rare"}
+
+# The keg's blast around (5, 1) on the keg board, row-major.
+const KEG_BLAST: Array[Vector2i] = [
+	Vector2i(5, 0), Vector2i(4, 1), Vector2i(5, 1), Vector2i(6, 1), Vector2i(5, 2),
+]
 
 var _check: Callable
 var _catalog: EffectCatalog.Index = null
@@ -48,19 +57,25 @@ func _init(check: Callable) -> void:
 ## Runs every case.
 func run() -> void:
 	_test_object_attack_forecast()
-	_test_keg_kill()
+	_test_keg_left_by_others()
 	_test_keg_not_for_damage()
-	_test_keg_intent_and_phase()
+	_test_sapper_keg_kill()
+	_test_sapper_keg_for_damage()
 	_test_cutthroat_loots()
 	_test_cutthroat_kill_beats_loot()
 	_test_cutthroat_after_darkness()
 	_test_looter_marked_in_data()
 	_test_cutthroat_denies_and_drops()
 	_test_cutthroat_loot_saved()
-	_test_lever_seals_seize()
+	_test_lever_left_by_others()
+	_test_sapper_lever_then_attack()
 	_test_lever_unused_on_rout()
 	_test_brazier_doused()
 	_test_brazier_left_lit()
+	_test_sapper_passage()
+	_test_sapper_kill_first()
+	_test_free_use_rules()
+	_test_sappers_fuse_on_lever()
 
 
 # An attack on a powder keg forecasts with no hit roll and no error: a certain hit (P04: objects
@@ -89,69 +104,101 @@ func _test_object_attack_forecast() -> void:
 	), "legal %s, %s" % [forecast.is_legal, _attack_text(first)])
 
 
-# A Brute with a healthy foe in reach and a keg beside a wounded one it can't reach blows the keg:
-# the kill comes first, with certainty, though its own ally stands beside the keg too.
-func _test_keg_kill() -> void:
+# Only Sappers blow kegs: a Brute with a keg beside a wounded foe it can't reach leaves the keg
+# alone and attacks its foe in reach; its danger zone holds no blast, and the phase leaves the keg.
+func _test_keg_left_by_others() -> void:
 	var world: AiWorld = _keg_world(3)
 	var plan: EnemyPlan = world.decide("e1")
-	var keg_id: String = _object_at(world, Vector2i(5, 1))
-	_check.call("keg: a Brute blows the keg whose blast kills", (
-			plan.kind == EnemyPlan.Kind.ATTACK
-			and plan.target_id == keg_id
-			and plan.is_kill
-			and plan.kill_chance == 1.0
-			and plan.decided_by == EnemyPlan.Step.KILL
+	_check.call("keg: a Brute no longer blows a keg, even to kill", (
+			plan.kind == EnemyPlan.Kind.ATTACK and plan.target_id == "p_near"
 	), _describe(plan))
-	var is_ally_hit: bool = false
-	for outcome: CombatForecast.UnitOutcome in plan.forecast.units:
-		if outcome.unit_id == "e2" and outcome.hp_after < outcome.hp_before:
-			is_ally_hit = true
-	_check.call("keg: friendly fire on its ally beside the keg doesn't stop it", is_ally_hit)
+	_register(world)
+	var zone: DangerZone = world.session.intents.danger if world.session.intents != null else null
+	_check.call("keg danger zone: a Brute's holds no blast past its reach", (
+			zone != null and not zone.tiles_of("e1").has(Vector2i(6, 1))
+	))
+	var keg_id: String = _object_at(world, Vector2i(5, 1))
+	_send(world, EndTurnCommand.new(0))
+	_check.call("keg phase: a Brute leaves it standing", (
+			not world.state().map.object(keg_id).is_destroyed
+			and world.state().has_unit("p_weak")
+	), _rejections(world))
 
 
-# With the wounded foe healthy, the keg's blast kills nobody: the Brute attacks its foe instead,
-# and no option on the keg is kept.
+# With the wounded foe healthy, a Brute attacks its foe in reach, as before.
 func _test_keg_not_for_damage() -> void:
 	var world: AiWorld = _keg_world(20)
 	var plan: EnemyPlan = world.decide("e1")
-	_check.call("keg: never blown for damage alone", (
+	_check.call("keg: a Brute attacks its foe", (
 			plan.kind == EnemyPlan.Kind.ATTACK and plan.target_id == "p_near"
 	), _describe(plan))
 
 
-# The keg kill shows as the Brute's attack intent on the keg, naming the foe it defeats, with the
-# blast as its area; the danger zone reaches the blast past the Brute's range; and the enemy phase
-# blows it.
-func _test_keg_intent_and_phase() -> void:
-	var world: AiWorld = _keg_world(3)
-	_register(world)
+# A Sapper in the Brute's place sets the keg off from beside it, with no attack: the blast kills
+# the wounded foe, certain, though its own ally and itself stand in it; nothing is left to strike
+# after. Its intent shows the keg, the blast as its area and the foe it fells; its danger zone
+# reaches the blast; and the phase blows it with no exchange.
+func _test_sapper_keg_kill() -> void:
+	var world: AiWorld = _keg_world(3, "sapper")
 	var keg_id: String = _object_at(world, Vector2i(5, 1))
-	var shown: EnemyIntent = (
-			null if world.session.intents == null else world.session.intents.intent_of("e1")
-	)
-	# The keg's blast around (5, 1), and Cleave around the Brute at (4, 1): its hit on the keg is
-	# a hit dealt like any other.
-	var blast: Array[Vector2i] = [
-		Vector2i(4, 0), Vector2i(5, 0), Vector2i(3, 1), Vector2i(4, 1), Vector2i(5, 1),
-		Vector2i(6, 1), Vector2i(4, 2), Vector2i(5, 2),
-	]
-	_check.call("keg intent: an attack on the keg, its blast the area, the foe it fells", (
+	var plan: EnemyPlan = world.decide("e1")
+	_check.call("sapper keg: sets it off as an object use, for the kill", (
+			plan.kind == EnemyPlan.Kind.USE_OBJECT
+			and plan.target_id == keg_id
+			and plan.tile == Vector2i(4, 1)
+			and plan.is_kill
+			and plan.kill_chance == 1.0
+			and plan.decided_by == EnemyPlan.Step.KILL
+			and plan.follow_up == null
+	), _describe(plan))
+	_check.call("sapper keg: its ally and itself in the blast don't stop it", (
+			plan.object_defeats.has("p_weak") and plan.caught == 1
+	), "defeats %s caught %d" % [plan.object_defeats, plan.caught])
+	_register(world)
+	var shown: EnemyIntent = _intent(world, "e1")
+	_check.call("sapper keg intent: uses the keg, its blast the area, the foe it fells", (
 			shown != null
-			and shown.kind == EnemyIntent.Kind.ATTACK
+			and shown.kind == EnemyIntent.Kind.USE_OBJECT
 			and shown.target_id == keg_id
 			and shown.is_kill
-			and shown.defeats.has("p_weak")
-			and shown.area == blast
+			and shown.defeats == PackedStringArray(["p_weak"])
+			and shown.area == KEG_BLAST
+			and shown.follow_up == null
 	), "none" if shown == null else "%s area %s" % [shown.describe(), shown.area])
-	var zone: DangerZone = world.session.intents.danger if world.session.intents != null else null
-	_check.call("keg danger zone: the blast past the Brute's reach is threatened", (
-			zone != null and zone.tiles_of("e1").has(Vector2i(6, 1))
+	var zone: DangerZone = world.session.intents.danger
+	_check.call("sapper keg danger zone: the blast past its reach is threatened", (
+			zone.tiles_of("e1").has(Vector2i(6, 1))
 	))
+	var start: int = world.engine().fact_log.size()
 	_send(world, EndTurnCommand.new(0))
-	var keg: MapState.ObjectState = world.state().map.object(keg_id)
-	_check.call("keg phase: the Brute blows it, felling the wounded foe", (
-			keg.is_destroyed and not world.state().has_unit("p_weak")
+	var attacked: bool = false
+	var used: bool = false
+	for index: int in range(start, world.engine().fact_log.size()):
+		var fact: CombatFact = world.engine().fact_log[index]
+		if fact.actor_id != "e1":
+			continue
+		attacked = attacked or fact.kind == CombatFact.Kind.BEFORE_COMBAT
+		used = used or (fact.kind == CombatFact.Kind.OBJECT_USED and fact.target_id == keg_id)
+	_check.call("sapper keg phase: blown with no attack, felling the wounded foe", (
+			used
+			and not attacked
+			and world.state().map.object(keg_id).is_destroyed
+			and not world.state().has_unit("p_weak")
 	), _rejections(world))
+
+
+# Unlike every other enemy, the Sapper sets off a keg for damage alone: the blast catches a
+# healthy foe (and its own ally), which ranks above its attack on the foe in reach.
+func _test_sapper_keg_for_damage() -> void:
+	var world: AiWorld = _keg_world(20, "sapper")
+	var plan: EnemyPlan = world.decide("e1")
+	_check.call("sapper keg: set off for damage, objects before its attack", (
+			plan.kind == EnemyPlan.Kind.USE_OBJECT
+			and plan.target_id == _object_at(world, Vector2i(5, 1))
+			and not plan.is_kill
+			and plan.caught == 1
+			and plan.decided_by == EnemyPlan.Step.ACTION
+	), _describe(plan))
 
 
 # A Cutthroat with a chest in reach and a healthy foe it could stab loots the chest: only a kill
@@ -167,9 +214,7 @@ func _test_cutthroat_loots() -> void:
 			and plan.decided_by == EnemyPlan.Step.ACTION
 	), _describe(plan))
 	_register(world)
-	var shown: EnemyIntent = (
-			null if world.session.intents == null else world.session.intents.intent_of("c1")
-	)
+	var shown: EnemyIntent = _intent(world, "c1")
 	_check.call("cutthroat intent: uses the chest", (
 			shown != null
 			and shown.kind == EnemyIntent.Kind.USE_OBJECT
@@ -258,83 +303,256 @@ func _test_cutthroat_loot_saved() -> void:
 	), str(state.map.found))
 
 
-# On a Seize map whose only route to the seize tile is an open door, a Brute with nothing to
-# attack pulls its lever, sealing the route; its intent shows the lever and the door, and the
-# phase closes the door.
-func _test_lever_seals_seize() -> void:
+# On a Seize map whose only route to the seize tile is an open door, a Brute next to the door's
+# lever, with nothing to attack, no longer pulls it: it advances, and the phase leaves the door
+# open. The rules refuse it the lever too.
+func _test_lever_left_by_others() -> void:
 	var world: AiWorld = _lever_world(CombatMapDefinition.Objective.SEIZE)
 	var lever_id: String = _object_at(world, Vector2i(6, 4))
 	var door_id: String = _object_at(world, Vector2i(3, 2))
 	var plan: EnemyPlan = world.decide("e1", {}, EnemyAI.objective_tiles(world.session))
-	_check.call("lever: a Brute seals the seize tile's route", (
+	_check.call("lever: a Brute no longer pulls a lever that seals the route", (
+			plan.kind == EnemyPlan.Kind.ADVANCE
+	), _describe(plan))
+	world.state().move_unit("e1", Vector2i(6, 4))
+	_check.call("lever: the rules refuse a Brute standing on it", MapObjects.check_use(
+			world.engine(), world.state(), "e1", lever_id
+	) == "only Sappers work objects")
+	world.state().move_unit("e1", Vector2i(8, 4))
+	_register(world)
+	_send(world, EndTurnCommand.new(0))
+	_check.call("lever phase: the door stays open", (
+			world.state().map.object(door_id).is_open
+	), _rejections(world))
+
+
+# The same Seize board with a Sapper, and a foe beside the lever: it walks onto the lever, pulls it
+# (sealing the player's only route), and still attacks that foe from there in one turn. Its intent
+# shows the lever, the door as its area and the attack after; its danger zone shows the door; the
+# phase closes the door and lands the hit.
+func _test_sapper_lever_then_attack() -> void:
+	var world: AiWorld = _lever_world(CombatMapDefinition.Objective.SEIZE, "sapper", true)
+	var lever_id: String = _object_at(world, Vector2i(6, 4))
+	var door_id: String = _object_at(world, Vector2i(3, 2))
+	var plan: EnemyPlan = world.decide("e1", {}, EnemyAI.objective_tiles(world.session))
+	var follow: EnemyPlan = plan.follow_up
+	_check.call("sapper lever: pulls it, then attacks the foe beside it", (
 			plan.kind == EnemyPlan.Kind.USE_OBJECT
 			and plan.target_id == lever_id
 			and plan.tile == Vector2i(6, 4)
+			and plan.caught == 1
+			and follow != null
+			and follow.kind == EnemyPlan.Kind.ATTACK
+			and follow.target_id == "p2"
+			and follow.path.is_empty()
+			and plan.value == follow.value
+			and plan.decided_by == EnemyPlan.Step.ACTION
 	), _describe(plan))
 	_register(world)
-	var shown: EnemyIntent = (
-			null if world.session.intents == null else world.session.intents.intent_of("e1")
-	)
+	var shown: EnemyIntent = _intent(world, "e1")
 	var doors: Array[Vector2i] = [Vector2i(3, 2)]
-	_check.call("lever intent: uses the lever, the door as its area", (
+	_check.call("sapper lever intent: the lever, the door, then the attack", (
 			shown != null
 			and shown.kind == EnemyIntent.Kind.USE_OBJECT
 			and shown.target_id == lever_id
 			and shown.area == doors
+			and shown.follow_up != null
+			and shown.follow_up.kind == EnemyIntent.Kind.ATTACK
+			and shown.follow_up.target_id == "p2"
+			and shown.follow_up.tile == Vector2i(6, 4)
 	), "none" if shown == null else "%s area %s" % [shown.describe(), shown.area])
+	var zone: DangerZone = world.session.intents.danger
+	_check.call("sapper lever danger zone: the door it can close", (
+			zone.doors_of("e1") == doors and zone.doors.has(Vector2i(3, 2))
+	), str(zone.doors))
 	_send(world, EndTurnCommand.new(0))
-	_check.call("lever phase: the door is closed", (
+	_check.call("sapper lever phase: the door closes and its attack lands", (
 			not world.state().map.object(door_id).is_open
-	), _rejections(world))
+			and world.state().get_hp("p2") < 20
+			and world.state().tile_of("e1") == Vector2i(6, 4)
+	), "hp %d %s" % [world.state().get_hp("p2"), _rejections(world)])
 
 
-# The same board on a Rout map: the lever seals nothing the player must reach, so it advances.
+# The same board on a Rout map: the lever seals nothing the player must reach, so the Sapper
+# advances.
 func _test_lever_unused_on_rout() -> void:
-	var world: AiWorld = _lever_world(CombatMapDefinition.Objective.ROUT)
+	var world: AiWorld = _lever_world(CombatMapDefinition.Objective.ROUT, "sapper")
 	var plan: EnemyPlan = world.decide("e1", {}, EnemyAI.objective_tiles(world.session))
-	_check.call("lever: left alone off a Seize or Defend map", (
+	_check.call("sapper lever: left alone off a Seize or Defend map", (
 			plan.kind == EnemyPlan.Kind.ADVANCE
 	), _describe(plan))
 
 
-# A Brute with nothing to attack douses a lit Brazier whose light covers a player unit, from beside
-# it; the phase douses it.
+# A Sapper with nothing to attack douses a lit Brazier whose light covers a player unit, from
+# beside it; a Brute no longer does, and a Guard never did; the phase douses it.
 func _test_brazier_doused() -> void:
-	var world: AiWorld = _brazier_world(Vector2i(8, 1))
+	var world: AiWorld = _brazier_world(Vector2i(8, 1), "sapper")
 	var brazier_id: String = _object_at(world, Vector2i(6, 1))
 	var plan: EnemyPlan = world.decide("e1")
-	_check.call("brazier: a Brute douses the one lighting a foe", (
+	_check.call("sapper brazier: douses the one lighting a foe", (
 			plan.kind == EnemyPlan.Kind.USE_OBJECT
 			and plan.target_id == brazier_id
 			and plan.tile == Vector2i(5, 1)
+			and plan.caught == 1
 	), _describe(plan))
 	var guard: EnemyPlan = world.decide("g1")
 	_check.call("brazier: a Guard never douses", guard.kind == EnemyPlan.Kind.WAIT, (
 			_describe(guard)
 	))
+	var brute_world: AiWorld = _brazier_world(Vector2i(8, 1))
+	var brute: EnemyPlan = brute_world.decide("e1")
+	_check.call("brazier: a Brute no longer douses", brute.kind == EnemyPlan.Kind.ADVANCE, (
+			_describe(brute)
+	))
 	_register(world)
 	_send(world, EndTurnCommand.new(0))
-	_check.call("brazier phase: doused", (
+	_check.call("sapper brazier phase: doused", (
 			not world.state().map.object(brazier_id).is_lit
 	), _rejections(world))
 
 
-# With no player unit in its light, the lit Brazier is left alone: the Brute advances.
+# With no player unit in its light, the lit Brazier is left alone: the Sapper advances.
 func _test_brazier_left_lit() -> void:
-	var world: AiWorld = _brazier_world(Vector2i(13, 1))
+	var world: AiWorld = _brazier_world(Vector2i(13, 1), "sapper")
 	var plan: EnemyPlan = world.decide("e1")
-	_check.call("brazier: left lit when it lights no foe", (
+	_check.call("sapper brazier: left lit when it lights no foe", (
 			plan.kind == EnemyPlan.Kind.ADVANCE
 	), _describe(plan))
 
 
-# 8 by 4 Plain: a keg at (5, 1); the Brute e1 at (0, 1), its Hedge Healer ally e2 beside the keg
-# at (5, 0) (it never attacks); p_near at (0, 3), in the Brute's reach; p_weak at (6, 1), beside
-# the keg, at weak_hp. The Brute strikes the keg from (4, 1), 4 tiles away; every tile it could
-# strike p_weak from is 7 away.
-func _keg_world(weak_hp: int) -> AiWorld:
+# Past a wall no walk crosses, a Sapper takes a Passage to the foe beside its far end and attacks
+# it from there in the same turn. Its intent shows the Passage, then the attack from the far end;
+# its danger zone reaches past the far end; the phase leaves it there, the hit landed.
+func _test_sapper_passage() -> void:
+	var world: AiWorld = _passage_world()
+	var near_id: String = _object_at(world, Vector2i(2, 1))
+	var plan: EnemyPlan = world.decide("e1")
+	var follow: EnemyPlan = plan.follow_up
+	_check.call("sapper passage: takes it to strike the foe past the wall", (
+			plan.kind == EnemyPlan.Kind.USE_OBJECT
+			and plan.target_id == near_id
+			and plan.tile == Vector2i(2, 1)
+			and plan.caught == 0
+			and follow != null
+			and follow.kind == EnemyPlan.Kind.ATTACK
+			and follow.target_id == "p1"
+			and follow.tile == Vector2i(8, 1)
+	), _describe(plan))
+	_register(world)
+	var shown: EnemyIntent = _intent(world, "e1")
+	_check.call("sapper passage intent: the Passage, then the attack from its far end", (
+			shown != null
+			and shown.kind == EnemyIntent.Kind.USE_OBJECT
+			and shown.target_id == near_id
+			and shown.follow_up != null
+			and shown.follow_up.kind == EnemyIntent.Kind.ATTACK
+			and shown.follow_up.tile == Vector2i(8, 1)
+	), "none" if shown == null else shown.describe())
+	_check.call("sapper passage danger zone: reaches the foe past the far end", (
+			world.session.intents.danger.tiles_of("e1").has(Vector2i(9, 1))
+	))
+	_send(world, EndTurnCommand.new(0))
+	_check.call("sapper passage phase: across, and its attack lands", (
+			world.state().tile_of("e1") == Vector2i(8, 1) and world.state().get_hp("p1") < 20
+	), "at %s hp %d %s" % [
+		world.state().tile_of("e1"), world.state().get_hp("p1"), _rejections(world),
+	])
+
+
+# Kills still come first: with a lit Brazier lighting one foe and a foe beside it at 1 HP, the
+# Sapper strikes the kill and leaves the Brazier.
+func _test_sapper_kill_first() -> void:
+	var world: AiWorld = _brazier_world(Vector2i(8, 1), "sapper")
+	world.add_player("p_weak", Vector2i(0, 0))
+	world.wound("p_weak", 1)
+	var plan: EnemyPlan = world.decide("e1")
+	_check.call("sapper: a kill beats its objects", (
+			plan.kind == EnemyPlan.Kind.ATTACK
+			and plan.target_id == "p_weak"
+			and plan.is_kill
+			and plan.decided_by == EnemyPlan.Step.KILL
+	), _describe(plan))
+
+
+# The free use's rules, on the lever board: a Sapper's first object use each turn leaves its action
+# (the door closes, it hasn't acted); then it acts only from where it stands, and a second use
+# takes its action. A player unit's use and a Brute's are unchanged. A mirror following the facts
+# reads the same rule.
+func _test_free_use_rules() -> void:
+	var world: AiWorld = _lever_world(CombatMapDefinition.Objective.SEIZE, "sapper")
+	var engine: EffectEngine = world.engine()
+	var state: CombatState = world.state()
+	var lever_id: String = _object_at(world, Vector2i(6, 4))
+	var door_id: String = _object_at(world, Vector2i(3, 2))
+	state.move_unit("e1", Vector2i(6, 4))
+	var is_free: bool = MapObjects.is_free_use(engine, state, "e1")
+	var reason: String = MapObjects.use(engine, state, "e1", lever_id)
+	engine.drain()
+	var sapper: CombatUnitState = state.unit("e1")
+	_check.call("free use: the first leaves its action", (
+			is_free
+			and reason.is_empty()
+			and not state.map.object(door_id).is_open
+			and not sapper.has_acted
+			and sapper.has_used_free_object
+			and not MapObjects.is_free_use(engine, state, "e1")
+	), reason)
+	state.phase_side = CombatFact.CombatSide.ENEMY
+	var walk: Array[Vector2i] = [Vector2i(6, 4), Vector2i(7, 4)]
+	var moving: UnitTurnCommand = UnitTurnCommand.new(
+			-1, "e1", UnitTurnCommand.Action.WAIT, "", walk
+	)
+	_check.call("free use: then it acts from where it stands", (
+			moving.validate(world.session) == "e1 acts from where it used its object"
+			and UnitTurnCommand.new(-1, "e1").validate(world.session).is_empty()
+	), moving.validate(world.session))
+	state.phase_side = CombatFact.CombatSide.PLAYER
+	MapObjects.use(engine, state, "e1", lever_id)
+	engine.drain()
+	_check.call("free use: a second use takes its action", (
+			sapper.has_acted and state.map.object(door_id).is_open
+	))
+	_check.call("free use: never a player unit's", (
+			not MapObjects.is_free_use(engine, state, "p1")
+			and not MapObjects.works_objects(engine, state, "p1")
+	))
+
+	var mirror: AiWorld = _lever_world(CombatMapDefinition.Objective.SEIZE, "sapper")
+	mirror.state().move_unit("e1", Vector2i(6, 4))
+	var used: CombatFact = CombatFact.new(CombatFact.Kind.OBJECT_USED, "e1", lever_id)
+	var facts: Array[CombatFact] = [used]
+	mirror.state().follow(mirror.engine(), facts)
+	var copy: CombatUnitState = mirror.state().unit("e1")
+	var first_free: bool = not copy.has_acted and copy.has_used_free_object
+	mirror.state().follow(mirror.engine(), facts)
+	_check.call("free use: a mirror follows the same rule", first_free and copy.has_acted)
+
+
+# A player unit with Sapper's Fuse pulling a lever gains 3 Block, and the pull is its action, as
+# before.
+func _test_sappers_fuse_on_lever() -> void:
+	var world: AiWorld = _lever_world(CombatMapDefinition.Objective.SEIZE)
+	var lever_id: String = _object_at(world, Vector2i(6, 4))
+	world.state().move_unit("p1", Vector2i(6, 3))
+	for instance: EffectInstance in Loadout.heirloom_effects(
+			_catalog, "sappers_fuse", 0, world.session.ids
+	):
+		world.engine().register(instance)
+	_register(world)
+	var walk: Array[Vector2i] = [Vector2i(6, 3), Vector2i(6, 4)]
+	_send(world, UnitTurnCommand.new(0, "p1", UnitTurnCommand.Action.USE_OBJECT, lever_id, walk))
+	_check.call("sapper's fuse: a player's pull gives 3 Block and takes its action", (
+			world.state().get_block("p1") == 3 and world.state().unit("p1").has_acted
+	), "block %d" % [world.state().get_block("p1")])
+
+
+# 8 by 4 Plain: a keg at (5, 1); attacker e1 (a Brute unless named) at (0, 1), its Hedge Healer
+# ally e2 beside the keg at (5, 0) (it never attacks); p_near at (0, 3), in e1's reach; p_weak at
+# (6, 1), beside the keg, at weak_hp. e1 stands beside the keg at (4, 1), 4 tiles away; every tile
+# it could strike p_weak from is 7 away.
+func _keg_world(weak_hp: int, attacker: String = "brute") -> AiWorld:
 	var world: AiWorld = _object_world(_plain(8, 4), [[Vector2i(5, 1), KEG]])
-	world.add_enemy("e1", "brute", Vector2i(0, 1))
+	world.add_enemy("e1", attacker, Vector2i(0, 1))
 	world.add_enemy("e2", "hedge_healer", Vector2i(5, 0))
 	world.add_player("p_near", Vector2i(0, 3))
 	world.add_player("p_weak", Vector2i(6, 1))
@@ -356,9 +574,15 @@ func _chest_world(foe_hp: int, placed: bool = true) -> AiWorld:
 
 
 # 10 by 5: a wall down column 3 but for an open door at (3, 2) (lever group 0), its lever at
-# (6, 4); the player's p1 at (0, 2), the Brute e1 at (8, 4), a seize tile at (9, 2). The battle's
-# objective is objective, so EnemyAI.objective_tiles reads the seize tile only on a Seize map.
-func _lever_world(objective: CombatMapDefinition.Objective) -> AiWorld:
+# (6, 4); the player's p1 at (0, 2), attacker e1 (a Brute unless named) at (8, 4), a seize tile at
+# (9, 2); with foe_beside, the player's p2 at (6, 3), beside the lever, whose route the door
+# doesn't hold. The battle's objective is objective, so EnemyAI.objective_tiles reads the seize
+# tile only on a Seize map.
+func _lever_world(
+		objective: CombatMapDefinition.Objective,
+		attacker: String = "brute",
+		foe_beside: bool = false
+) -> AiWorld:
 	var rows: Array[String] = []
 	for y: int in 5:
 		var cells: PackedStringArray = []
@@ -377,25 +601,45 @@ func _lever_world(objective: CombatMapDefinition.Objective) -> AiWorld:
 	setup.map.objective = objective
 	setup.layout = world.session.layout
 	world.session.setup = setup
-	world.add_enemy("e1", "brute", Vector2i(8, 4))
+	world.add_enemy("e1", attacker, Vector2i(8, 4))
 	world.add_player("p1", Vector2i(0, 2))
+	if foe_beside:
+		world.add_player("p2", Vector2i(6, 3))
 	return world
 
 
-# 14 by 3 Plain: a lit Brazier at (6, 1); the Brute e1 at (0, 1), able to reach (5, 1) beside it,
-# and an Armored Goblin g1 (a Guard) at (1, 0); the player's p1 at foe_tile. Every tile either
-# enemy could strike (8, 1) or (13, 1) from is beyond its movement.
-func _brazier_world(foe_tile: Vector2i) -> AiWorld:
+# 14 by 3 Plain: a lit Brazier at (6, 1); attacker e1 (a Brute unless named) at (0, 1), able to
+# reach (5, 1) beside it, and an Armored Goblin g1 (a Guard) at (1, 0); the player's p1 at
+# foe_tile. Every tile either enemy could strike (8, 1) or (13, 1) from is beyond its movement.
+func _brazier_world(foe_tile: Vector2i, attacker: String = "brute") -> AiWorld:
 	var world: AiWorld = _object_world(_plain(14, 3), [[Vector2i(6, 1), BRAZIER]])
 	world.state().map.object(_object_at(world, Vector2i(6, 1))).is_lit = true
-	world.add_enemy("e1", "brute", Vector2i(0, 1))
+	world.add_enemy("e1", attacker, Vector2i(0, 1))
 	world.add_enemy("g1", "armored_goblin", Vector2i(1, 0))
 	world.add_player("p1", foe_tile)
 	return world
 
 
-# A world on rows with spots ([tile, ObjectKind, group id]) placed as object spots and seize
-# markers on seize, objects placed before any unit.
+# 12 by 3: a wall down column 5; a Passage linking (2, 1) and (8, 1); the Sapper e1 at (0, 1) and
+# the player's p1 at (9, 1), beside the far end, which no walk reaches.
+func _passage_world() -> AiWorld:
+	var rows: Array[String] = []
+	for y: int in 3:
+		var cells: PackedStringArray = []
+		for x: int in 12:
+			cells.append("wall" if x == 5 else "plain")
+		rows.append(" ".join(cells))
+	var world: AiWorld = _object_world(rows, [
+		[Vector2i(2, 1), PASSAGE, -1, 0],
+		[Vector2i(8, 1), PASSAGE, -1, 0],
+	])
+	world.add_enemy("e1", "sapper", Vector2i(0, 1))
+	world.add_player("p1", Vector2i(9, 1))
+	return world
+
+
+# A world on rows with spots ([tile, ObjectKind, group id, pair id]) placed as object spots and
+# seize markers on seize, objects placed before any unit.
 func _object_world(
 		rows: Array[String], spots: Array, seize: Array[Vector2i] = []
 ) -> AiWorld:
@@ -408,6 +652,7 @@ func _object_world(
 				MapLayout.MarkerKind.OBJECT_SPOT, entry[0] as Vector2i, entry[1] as int
 		)
 		marker.group_id = entry[2] if entry.size() > 2 else -1
+		marker.pair_id = entry[3] if entry.size() > 3 else -1
 	for tile: Vector2i in seize:
 		layout.add_marker(MapLayout.MarkerKind.SEIZE, tile)
 	layout.index_markers()
@@ -421,6 +666,13 @@ func _object_at(world: AiWorld, tile: Vector2i) -> String:
 		if world.state().map.objects[object_id].tile == tile:
 			return object_id
 	return ""
+
+
+# The intent the latest intents show for unit_id; null when none.
+func _intent(world: AiWorld, unit_id: String) -> EnemyIntent:
+	if world.session.intents == null:
+		return null
+	return world.session.intents.intent_of(unit_id)
 
 
 # The AI and intents registered and turn 1 open, as a battle has them.
@@ -441,7 +693,7 @@ func _send(world: AiWorld, command: Command) -> void:
 func _rejections(world: AiWorld) -> String:
 	var rejected: PackedStringArray = []
 	for line: String in world.engine().diagnostics:
-		if line.begins_with("EnemyAI"):
+		if line.begins_with("EnemyAI") or line.begins_with("PhaseRunner"):
 			rejected.append(line)
 	return "; ".join(rejected)
 
@@ -455,7 +707,14 @@ static func _attack_text(attack: CombatForecast.AttackForecast) -> String:
 static func _describe(plan: EnemyPlan) -> String:
 	if plan == null:
 		return "null"
-	return "%s %s -> %s at %s (%s, kill %s %s)" % [
+	var then: String = ""
+	if plan.follow_up != null:
+		then = ", then %s -> %s at %s" % [
+			EnemyPlan.Kind.find_key(plan.follow_up.kind),
+			plan.follow_up.target_id,
+			plan.follow_up.tile,
+		]
+	return "%s %s -> %s at %s (%s, kill %s %s, caught %d%s)" % [
 		plan.actor_id,
 		EnemyPlan.Kind.find_key(plan.kind),
 		plan.target_id,
@@ -463,6 +722,8 @@ static func _describe(plan: EnemyPlan) -> String:
 		EnemyPlan.Step.find_key(plan.decided_by),
 		plan.is_kill,
 		plan.kill_chance,
+		plan.caught,
+		then,
 	]
 
 

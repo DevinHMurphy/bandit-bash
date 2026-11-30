@@ -6,7 +6,7 @@
 # File:     combat_value.gd
 # Author:
 # Created:  October 26, 2026
-# Modified: November 19, 2026
+# Modified: November 29, 2026
 # ==============================================================================
 
 class_name CombatValue
@@ -114,6 +114,11 @@ enum Permission {
 	## target, not only those beside it (the Hex Matron's signature move grants it for its next
 	## attack). Denied by default.
 	HEX_STORM = 3008,
+	## Works map objects as the Sapper does ([method MapObjects.works_objects]): among enemies, only
+	## a unit with it pulls levers, douses Braziers, takes Passages and sets off powder kegs (a keg
+	## from beside it, with no attack); once per turn, using an object doesn't take its action
+	## ([method MapObjects.is_free_use]). The Sapper's Sabotage grants it. Denied by default.
+	WORKS_OBJECTS = 3009,
 }
 
 ## The value key of each [enum Stat]; MOV is [constant MOVEMENT].
@@ -177,4 +182,5 @@ const PERMISSION_DEFAULTS: Dictionary[int, bool] = {
 	Permission.CAN_GAIN_BLOCK: true,
 	Permission.CAN_LOOT: false,
 	Permission.HEX_STORM: false,
+	Permission.WORKS_OBJECTS: false,
 }

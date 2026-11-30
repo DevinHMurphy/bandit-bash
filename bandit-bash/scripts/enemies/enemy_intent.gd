@@ -34,7 +34,8 @@ enum Kind {
 	## Walks toward [member target_id], the nearest foe by path cost.
 	ADVANCE = 3,
 	## Uses the map object [member target_id] from [member tile]: loots a chest or searchable,
-	## pulls a lever or douses a Brazier; [member area] shows what changes.
+	## pulls a lever, douses a Brazier, sets off a powder keg or takes a Passage; [member area]
+	## shows what changes, and a Sapper's [member follow_up] what it does after.
 	USE_OBJECT = 4,
 	## Its signature move ([member EnemyClassDefinition.signature_move]) fires at the coming enemy
 	## Phase Start, before it acts: [member signature_name] names it, and [member area] holds the
@@ -87,15 +88,23 @@ var weapon_id: String = ""
 
 ## The tiles its splash or curse would hit (Cleave around [member tile], Trample and Curse
 ## around its target, each powder keg's blast that goes off), in row-major order; for an object
-## use, the doors a lever moves or the tiles a Brazier lights. Empty when none applies.
+## use, the doors a lever moves, the tiles a Brazier lights or a keg's blast (chains included),
+## and its [member follow_up]'s area too. Empty when none applies.
 var area: Array[Vector2i] = []
 
-## Every player unit its forecast defeats, in state order.
+## Every player unit its forecast defeats, in state order; for an object use, the units its use
+## defeats, then its [member follow_up]'s.
 var defeats: PackedStringArray = []
 
 ## Every other unit of its own side its forecast defeats (friendly fire), in state order; never the
-## enemy itself, whose fall to a counter its plan's forecast shows.
+## enemy itself, whose fall to a counter its plan's forecast shows. An object use's as
+## [member defeats].
 var allies_defeated: PackedStringArray = []
+
+## What a Sapper does after its free object use, from where the use leaves it (the far end of a
+## Passage): an attack, or an object used as its action, as an intent of its own with the same
+## [member order]. Null when it does nothing after, and for every other intent.
+var follow_up: EnemyIntent = null
 
 ## The plan it came from, with its forecast; read-only.
 var plan: EnemyPlan = null
@@ -135,6 +144,9 @@ func describe() -> String:
 		parts.append("area %d tiles" % [area.size()])
 	if not buff_name.is_empty():
 		parts.append("buff %s" % [buff_name])
+	if follow_up != null:
+		var then: String = (Kind.find_key(follow_up.kind) as String).to_lower()
+		parts.append("then %s %s from %s" % [then, follow_up.target_id, follow_up.tile])
 	return ", ".join(parts)
 
 
@@ -153,7 +165,8 @@ func show_signature(move_name: String, tiles: Array[Vector2i]) -> void:
 
 
 ## The intent of [param chosen], the [param place]-th enemy to act on [param engine]'s board,
-## read before the plan is carried out. [param definition]: the enemy's class; null for none.
+## read before the plan is carried out; its follow-up after a free object use as
+## [member follow_up]. [param definition]: the enemy's class; null for none.
 static func from_plan(
 		engine: EffectEngine,
 		chosen: EnemyPlan,
@@ -183,6 +196,17 @@ static func from_plan(
 	intent.weapon_id = chosen.weapon_id
 	if intent.kind == Kind.USE_OBJECT:
 		intent.area = _object_area(state, state.map.object(chosen.target_id))
+		_add_losses(intent, state, chosen.object_defeats, chosen.actor_id)
+		for unit_id: String in chosen.object_defeats:
+			var keg: MapState.ObjectState = state.map.object(unit_id)
+			if keg != null and keg.kind == MapLayout.ObjectKind.POWDER_KEG:
+				intent.area.append_array(_blast_of(state, keg))
+		if chosen.follow_up != null:
+			intent.follow_up = from_plan(engine, chosen.follow_up, place, definition)
+			_add_losses(intent, state, intent.follow_up.defeats, chosen.actor_id)
+			_add_losses(intent, state, intent.follow_up.allies_defeated, chosen.actor_id)
+			intent.area.append_array(intent.follow_up.area)
+		intent.area = _row_major(intent.area)
 		return intent
 	if chosen.forecast == null:
 		return intent
@@ -249,7 +273,8 @@ static func _kind_of(state: CombatState, chosen: EnemyPlan) -> Kind:
 
 
 # What an object use changes: the doors in a lever's group, or the tiles on the map a lit
-# Brazier holds at Dusk (DarknessState); empty for a container. Row-major order.
+# Brazier holds at Dusk (DarknessState); empty for a container, a Passage and a keg, whose
+# blasts from_plan reads from the kegs its use breaks. Row-major order.
 static func _object_area(state: CombatState, used: MapState.ObjectState) -> Array[Vector2i]:
 	var tiles: Array[Vector2i] = []
 	if used == null:
@@ -266,6 +291,40 @@ static func _object_area(state: CombatState, used: MapState.ObjectState) -> Arra
 					tiles.append(tile)
 	tiles.sort_custom(EnemyPlan.tile_precedes)
 	return tiles
+
+
+# Adds each of unit_ids to intent's defeats (a player unit) or allies_defeated (another of
+# actor_id's side), once each and in the order given; objects are neither.
+static func _add_losses(
+		intent: EnemyIntent, state: CombatState, unit_ids: PackedStringArray, actor_id: String
+) -> void:
+	for unit_id: String in unit_ids:
+		var side: CombatFact.CombatSide = state.side_of(unit_id)
+		if side == CombatFact.CombatSide.PLAYER and not intent.defeats.has(unit_id):
+			intent.defeats.append(unit_id)
+		elif unit_id != actor_id and side == state.side_of(actor_id):
+			if not intent.allies_defeated.has(unit_id):
+				intent.allies_defeated.append(unit_id)
+
+
+# The tiles on state's map a blast of keg covers (MapObjects.KEG_BLAST).
+static func _blast_of(state: CombatState, keg: MapState.ObjectState) -> Array[Vector2i]:
+	var tiles: Array[Vector2i] = []
+	for tile: Vector2i in MapObjects.KEG_BLAST.tiles(keg.tile):
+		if state.grid.step(tile, Vector2i.ZERO) != CombatFact.NO_TILE:
+			tiles.append(tile)
+	return tiles
+
+
+# tiles once each, in row-major order.
+static func _row_major(tiles: Array[Vector2i]) -> Array[Vector2i]:
+	var covered: Dictionary[Vector2i, bool] = {}
+	for tile: Vector2i in tiles:
+		covered[tile] = true
+	var sorted: Array[Vector2i] = []
+	sorted.assign(covered.keys())
+	sorted.sort_custom(EnemyPlan.tile_precedes)
+	return sorted
 
 
 # The tiles of every splash area the plan's forecast fired: each of the enemy's activated effects

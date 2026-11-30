@@ -6,7 +6,7 @@
 # File:     phase_runner.gd
 # Author:
 # Created:  October 28, 2026
-# Modified: November 23, 2026
+# Modified: November 29, 2026
 # ==============================================================================
 
 class_name PhaseRunner
@@ -28,8 +28,9 @@ extends RefCounted
 ## @tutorial(Co-op combat plan): docs/plans/2026-11-20-coop-combat.md
 
 ## How many commands the [constant CombatHooks.Hook.ENEMY_COMMANDS] hook may give per enemy on the
-## map at the enemy Phase Start: its action, and a second move after acting. More is an AI fault,
-## reported as a diagnostic, and the side's turns end.
+## map at the enemy Phase Start: its action, and a second move after acting or a free object use
+## before it (no class has both). More is an AI fault, reported as a diagnostic, and the side's
+## turns end.
 const ENEMY_COMMANDS_PER_UNIT: int = 2
 
 
@@ -401,6 +402,7 @@ static func _refresh(engine: EffectEngine, state: CombatState, unit_id: String) 
 	unit.movement_spent = 0
 	unit.is_second_move_pending = false
 	unit.has_used_sidearm = false
+	unit.has_used_free_object = false
 	state.set_block(unit_id, 0)
 	state.set_stance(unit_id, engine.stats(unit_id).get_int(CombatValue.Key.STANCE_MAX))
 	engine.record(CombatFact.new(CombatFact.Kind.BLOCK_STANCE_REFRESHED, unit_id))

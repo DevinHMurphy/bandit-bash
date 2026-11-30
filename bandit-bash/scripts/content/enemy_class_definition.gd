@@ -40,6 +40,10 @@ enum Behavior {
 	SUPPORT,
 	## Chooses its target by what its curse or charge catches (Hexer, Raider).
 	SKIRMISHER,
+	## Works map objects first and attacks otherwise, kills still first; its first object use
+	## each turn is free, so it can still attack after (Sapper). Append only: data stores
+	## behaviors by number.
+	SABOTEUR,
 }
 
 ## How the AI plays it, which also sets its intent icon.
