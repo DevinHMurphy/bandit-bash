@@ -22,8 +22,8 @@ extends SandboxState
 ## [method equipped_weapon_id], so nothing is ever unregistered for a defeat or a swap.[br]
 ## Plain data with ids only: [method copy_for_sandbox] copies everything except [member grid] and
 ## the weapon records, which are shared and never changed by rules code; [member map] is copied.
-## Questions that depend on units or map objects ([method can_stand], [method blocker_at],
-## [method validate_path]) are answered here, never by the shared grid.[br]
+## Questions that depend on units or map objects ([method can_stand], [method can_pass],
+## [method blocker_at], [method validate_path]) are answered here, never by the shared grid.[br]
 ## Each weapon's numbers ([WeaponStats], built by [Loadout] from its definition) become its
 ## holder's base values when the unit is placed or swaps weapons ([method load_bases]), so effects
 ## that replace a weapon's base (Short Quiver's range) and conditions that read it (at maximum
@@ -209,6 +209,21 @@ func blocker_at(tile: Vector2i) -> CombatGrid.Blocker:
 ## Rules code asks this, never [method CombatGrid.can_stand].
 func can_stand(tile: Vector2i, movement_type: CombatGrid.MovementType) -> bool:
 	return grid.can_stand(tile, movement_type) and not map.blocks(tile, movement_type)
+
+
+## Whether a unit of [param movement_type] may cross [param tile] on its way, as far as terrain and
+## map objects go: wherever it may stand ([method can_stand]), and for a flier also over a closed
+## door, unless the map is indoors ([method CombatGrid.is_indoors]). Units are not counted.
+## [Pathing] asks this of every step and [method Pathing.can_end_on] of where a move ends.
+func can_pass(tile: Vector2i, movement_type: CombatGrid.MovementType) -> bool:
+	if can_stand(tile, movement_type):
+		return true
+	return (
+			movement_type == CombatGrid.MovementType.FLIER
+			and map.blocking_at(tile) == MapState.Blocking.ALL
+			and not grid.is_indoors()
+			and grid.can_stand(tile, movement_type)
+	)
 
 
 ## Whether [param unit_id] may walk [param path] now, and what it costs: [method Pathing.check_path]

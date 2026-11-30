@@ -6,12 +6,12 @@
 # File:     map_layout.gd
 # Author:
 # Created:  October 27, 2026
-# Modified: November 4, 2026
+# Modified: November 29, 2026
 # ==============================================================================
 
 class_name MapLayout
 extends RefCounted
-## One combat map as pure data: the terrain of every tile and the authored markers.
+## One combat map as pure data: each tile's terrain, the authored markers, whether it is indoors.
 ##
 ## [MapLoader] builds it from a map scene and its [CombatMapDefinition]; [MapGrid] and the map's
 ## rules read it. It holds no node, scene or Resource, and nothing changes it after loading, so
@@ -52,7 +52,7 @@ enum ObjectKind {
 	NONE = 0,
 	## Opened with a lockpick for one item. A container.
 	CHEST = 1,
-	## Blocks every unit while closed.
+	## While closed, no unit stands on it, and only fliers cross it, on a map that isn't indoors.
 	DOOR = 2,
 	## Toggles its group's doors.
 	LEVER = 3,
@@ -88,6 +88,11 @@ const CONTAINERS: Array[ObjectKind] = [
 
 ## The [member CombatMapDefinition.id] this layout was loaded from.
 var map_id: String = ""
+
+## Whether the map is indoors ([member CombatMapDefinition.is_indoors]), so closed doors stop
+## fliers too ([method MapGrid.is_indoors]). Set by [method MapLoader.load_layout]; false, outdoors,
+## for a layout built without a definition.
+var is_indoors: bool = false
 
 ## The distinct terrains on the map, by first use in row-major order. Tiles refer to them by
 ## index.
