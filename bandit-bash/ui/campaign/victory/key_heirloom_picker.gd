@@ -22,11 +22,12 @@ extends RewardPicker
 # ============================================================
 # INPUT MAP SETUP (built-in ui_* actions; read through the GUI, except where noted):
 #   "ui_up" / "ui_down" -> Up / Down arrows; d-pad, left stick  (between the card and Back)
+#   "ui_left" / "ui_right" -> deliberately inert: focus stays on the card or Back
 #   "ui_accept"         -> Enter, Space; pad A [Cross]           (press the focused choice)
 #   "ui_cancel"         -> Esc; pad B [Circle], Menu [Options]   (read in _input while shown:
 #                          closes the picker, taken first, so the pause menu doesn't open over it)
 #   Mouse: clicks on the card or Back; the backdrop takes clicks outside the panel.
-# Hint context: PICK.
+# Hint context: HEIRLOOM (up and down, not the item pick's left and right).
 # ============================================================
 
 ## How dark the backdrop over the Rewards stage is.[br]
@@ -103,6 +104,12 @@ func open(_reward: VictoryReward, seat: int) -> void:
 	_card.show_heirloom(model.key_heirloom_definition, _shown_heirloom_id, "")
 	_card.grab_focus()
 	hint_context_changed.emit()
+
+
+## HEIRLOOM: the card and Back stand in a column, so the hints move up and down. A key of the
+## overlay's [ScreenHints] actions.
+func get_hint_context() -> StringName:
+	return &"HEIRLOOM"
 
 
 ## The heirloom's card, for tests.

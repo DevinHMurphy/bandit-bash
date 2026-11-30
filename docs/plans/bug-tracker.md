@@ -98,6 +98,7 @@ Not a bug.
 | [BUG-063](#bug-063-the-enemy-hover-tooltip-goes-under-the-hud) | The enemy hover tooltip is kept inside the window, not the board's area, so near the board's left or right edge the HUD's columns cover it (capture 204); the captures' issue scan doesn't detect a tooltip over a sibling | P15 (UI) | S3 | Fixed (BF18, November 29, 2026) | November 29, 2026, UL13 report (P07 question 49) | — |
 | [BUG-064](#bug-064-co-op-seeded-battles-stall-in-the-enemy-phase) | On `map_gameplay_rework`, some co-op seeded battles stop with a map unfinished in the enemy phase: both maps (seeds C, D, 12, 16, 1A, 9E37-79B9-7F4A-7), or s0 right after seat 1 sends (seeds 6, 8, B, 5D, 77, F). Not known whether the engine or the test driver stalls | P11 (co-op) | S2 | Not a bug (BF19, November 29, 2026: lost co-op runs; the test text read like a stall) | November 29, 2026, CT16 reports | — |
 | [BUG-065](#bug-065-key-heirloom-picker-column-opens-in-the-wrong-place) | When the key heirloom picker opens, it focuses the card before its layout settles, so the card's keyword column shows at the window's top right instead of level with the card (BF18 capture 216); it covers no choice | P15 (UI) | S3 | Fixed (BF20, November 29, 2026) | November 29, 2026, BF18 report (P07 question 51) | — |
+| [BUG-066](#bug-066-the-battle-hint-bar-clips-its-last-hint) | The battle hint bar's last hint is cut off ("… B Pa"), and it writes pad keys as text ("D-pad up/D-pad down/…") where the victory bar shows button glyphs (captures 207, 217; already in 497's shots). The capture scan doesn't flag a clipped hint | P15 (UI) | S3 | Assigned | November 29, 2026, UL15 report | BF22 (Lane A) |
 
 ### BUG-001 No Block at the start of combat
 
@@ -927,3 +928,12 @@ Not a bug.
   card moves more than once as the panel centres and the text wraps. `key_heirloom_open_cases.gd`
   opens the picker through `open()` for every key-drawable heirloom with a keyword at three sizes
   and fails before the fix; capture 216 shows the column level with the card.
+
+### BUG-066 The battle hint bar clips its last hint
+
+- **Found** by UL15's captures (November 29, 2026): the battle hint bar's last hint is cut off
+  ("… B Pa") and its pad keys are written as text ("D-pad up/D-pad down/…") where the victory
+  bar draws button glyphs (shots 207 and 217; 497's shots show it too, so it predates UL15). The
+  captures' layout scan doesn't detect a clipped label.
+- **Fix (BF22):** glyphs as the victory bar does, no clipping at the three capture sizes, and a
+  check that would catch a clipped hint.

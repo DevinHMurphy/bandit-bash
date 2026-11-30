@@ -6,7 +6,7 @@
 # File:     intent_icon.gd
 # Author:
 # Created:  November 5, 2026
-# Modified: November 19, 2026
+# Modified: November 29, 2026
 # ==============================================================================
 
 class_name IntentIcon
@@ -19,8 +19,9 @@ extends Node2D
 ## The icon and the glyph take the colour of the battle theme's variation for the kind
 ## ([code]IntentAttackGlyph[/code], [code]IntentHealGlyph[/code], [code]IntentGuardGlyph[/code],
 ## [code]IntentAdvanceGlyph[/code], [code]IntentUseObjectGlyph[/code]: a lever, Brazier or
-## container; [code]IntentSignatureGlyph[/code]: a signature move). Its origin is the enemy's tile
-## centre. [IntentDisplay] places and reuses these, one per acting enemy.
+## container; [code]IntentSignatureGlyph[/code]: a signature move). [member song_glyph], styled by
+## [code]IntentSongMarker[/code], marks a song on the enemy's next hit. Its origin is the enemy's
+## tile centre. [IntentDisplay] places and reuses these, one per acting enemy.
 ##
 ## @tutorial(Combat UI plan): docs/plans/2026-11-04-combat-ui.md
 ## @tutorial(Art sources): docs/design/art-sources.md
@@ -77,6 +78,12 @@ extends Node2D
 ## The glyph of a signature move firing at the next enemy Phase Start, such as War Horn.
 @export var signature_glyph: String = "§"
 
+# ASSUMPTION: greybox marker, its place and its colour; Source Sans 3 draws it, Alegreya doesn't.
+## The small mark at the icon's top right while the enemy's next landed hit sings a song
+## ([member IntentViewModel.Entry.buff_name]), whatever the icon; the hover names the song.[br]
+## [b]Empty:[/b] no mark shows.
+@export var song_glyph: String = "♪"
+
 @export_group("")
 
 # ASSUMPTION: greybox tints, as above.
@@ -100,6 +107,7 @@ var is_preview: bool = false
 
 @onready var _glyph: Label = %GlyphLabel
 @onready var _art: Sprite2D = %Art
+@onready var _song_marker: Label = %SongMarker
 
 
 ## Shows [param entry]'s icon at [param board_position], the enemy's tile centre in the board's
@@ -118,6 +126,8 @@ func show_entry(entry: IntentViewModel.Entry, board_position: Vector2, is_previe
 	if texture != null:
 		_art.scale = Vector2.ONE * (icon_height / maxf(float(texture.get_height()), 1.0))
 		_art.self_modulate = _glyph.get_theme_color(&"font_color", _variation_of(kind))
+	_song_marker.text = song_glyph
+	_song_marker.visible = not entry.buff_name.is_empty() and not song_glyph.is_empty()
 	if not is_previewed:
 		modulate = Color.WHITE
 	else:
@@ -129,6 +139,7 @@ func show_entry(entry: IntentViewModel.Entry, board_position: Vector2, is_previe
 func release() -> void:
 	visible = false
 	enemy_id = ""
+	_song_marker.visible = false
 
 
 ## The glyph text of [param of_kind].
@@ -171,6 +182,11 @@ func get_glyph_text() -> String:
 ## The icon shown, for tests; null while the glyph shows.
 func get_art() -> Texture2D:
 	return _art.texture if _art.visible else null
+
+
+## The song mark's text, for tests; empty while it is hidden.
+func get_song_mark() -> String:
+	return _song_marker.text if _song_marker.visible else ""
 
 
 static func _variation_of(of_kind: EnemyIntent.Kind) -> StringName:

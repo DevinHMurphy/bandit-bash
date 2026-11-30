@@ -6,7 +6,7 @@
 # File:     victory_overlay.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: November 24, 2026
+# Modified: November 29, 2026
 # ==============================================================================
 
 class_name VictoryOverlay
@@ -40,8 +40,8 @@ extends CanvasLayer
 #   "fast_forward"         -> F; RT [R2]   (polled each frame in RECAP_FILLING while held: fills
 #                             run fast_forward_speed times faster; inert elsewhere)
 #   Mouse: clicks on the button and rows; the wheel scrolls the recap; the backdrop takes the rest.
-# Hint contexts: GRADE, FILL, RECAP, REWARDS (BOSS after the Boss), the picker's own (PICK,
-# PLACE), CONFIRM.
+# Hint contexts: GRADE, FILL, RECAP, REWARDS (BOSS after the Boss), the picker's own (PICK and
+# PLACE for the item pick, HEIRLOOM for a Key combat's heirloom), CONFIRM.
 # ============================================================
 
 # --- Victory stage (meaningful only after open()) -------------------------------------------

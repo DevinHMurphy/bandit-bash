@@ -36,3 +36,17 @@ vertical_alignment = 1
 unique_name_in_owner = true
 visible = false
 position = Vector2(13, -18)
+
+[node name="SongMarker" type="Label" parent="."]
+unique_name_in_owner = true
+visible = false
+offset_left = 18.0
+offset_top = -35.0
+offset_right = 32.0
+offset_bottom = -19.0
+mouse_filter = 2
+theme = ExtResource("2_theme")
+theme_type_variation = &"IntentSongMarker"
+text = "♪"
+horizontal_alignment = 1
+vertical_alignment = 1

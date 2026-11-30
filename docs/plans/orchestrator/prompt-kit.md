@@ -97,7 +97,7 @@ before writing a prompt and name it in the LANE block.
   `docs/design/event-bus.md` lists every kind with what records it.
 - `SceneRouter.Screen`: ends at `GUILDHALL = 17` (RN9).
 - `FactCueMap.Shape`: ends at `GUILDHALL_NODE = 9` (RN9).
-- `capture` group numbers in `tools/captures/`: 100 to 700 used; EV3 took 450, RN7 460, RN8 470, RN9 480, EV1G 455, UL9 405, UL10 475, CO10 485 (needs 480), TX3 420, BF8 487 (needs 485), BF9 488 (needs 487); CO12 458 (needs 455), BF10 335, EV7 459, NT5 489 (unrun), CO11 moved to 490, UL11 336. NT6 491 (needs 490). CO19 494 (needs 493). UL13 496 (needs 495). BF18 497 (needs 496).
+- `capture` group numbers in `tools/captures/`: 100 to 700 used; EV3 took 450, RN7 460, RN8 470, RN9 480, EV1G 455, UL9 405, UL10 475, CO10 485 (needs 480), TX3 420, BF8 487 (needs 485), BF9 488 (needs 487); CO12 458 (needs 455), BF10 335, EV7 459, NT5 489 (unrun), CO11 moved to 490, UL11 336. NT6 491 (needs 490). CO19 494 (needs 493). UL13 496 (needs 495). BF18 497 (needs 496). UL15 498 (needs 497). BF22 499 (needs 498).
 
 ## Reviewing a report
 
@@ -147,7 +147,7 @@ its worktree. Done November 29, 2026: `feature/BF21` merged into `dev`; `map_gam
 
 | Lane | Next | Then | Gated on |
 |------|------|------|----------|
-| A Battle UI | UL15, the Warcaller's song in the intents and the key picker's hint bar (issued November 29, 2026) |    (playtest UI fixes, BUG-054) on top of it (user, November 24, 2026: RC5 first; both change the starting heirloom screen); the event log per viewed map, with a hint for a teammate's fast-forward hold (P11 question 128); RB1 after the full-run playtest | RB1: the user's full-run playtest (user, November 20 and 22, 2026) |
+| A Battle UI | — (free: UL15 merged November 29, 2026) | BF22, the item pick's ↑/↓ hint and the battle hint bar (BUG-066) [ready];     (playtest UI fixes, BUG-054) on top of it (user, November 24, 2026: RC5 first; both change the starting heirloom screen); the event log per viewed map, with a hint for a teammate's fast-forward hold (P11 question 128); RB1 after the full-run playtest | RB1: the user's full-run playtest (user, November 20 and 22, 2026) |
 | B Campaign and run | — (free: EN22, bows reach 2, merged November 29, 2026, borrowing Lane D) | P18 RC4 [RC2, RC5] |  SaveService's run-start and checkpoint messages under the relay's size check [NT8] | — |
 | C Events | — (free: BF21 merged November 29, 2026: the movement rework is on dev) |  MP13, the user's new maps [the user sends them], on `map_gameplay_rework`; then the event option's expected-heirloom field [a unique heirloom at events] | — |
 | D Engine, AI, content | EN24, the Sapper's object use and the Saboteur AI (issued November 29, 2026) |  (split by the user, November 29, 2026); BUG-012 (a board test leaves objects behind) folded into the EN20 build after its plan (a plan session); CT12 after the weapon modification design | — |
