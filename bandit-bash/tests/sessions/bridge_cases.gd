@@ -6,7 +6,7 @@
 # File:     bridge_cases.gd
 # Author:
 # Created:  November 9, 2026
-# Modified: November 19, 2026
+# Modified: November 30, 2026
 # ==============================================================================
 
 extends "res://tests/sessions/sessions_case_base.gd"
@@ -259,9 +259,9 @@ func _loadout_battle(from_instances: bool) -> Array[String]:
 		]
 		army.commander_id = drengr_id
 		# unit-roster.md: Drengr 24/5/6/3/2/5/13, Stance 3; Archer 13/5/8/0/0/5/6, Stance 1,
-		# Swift +3 SPD, Archer+ +2 MGT +1 SPD, and +1 MGT from the event.
+		# Swift +3 SPD, Archer+ +2 MGT +1 SPD +1 Stance, and +1 MGT from the event.
 		army.bases[drengr_id] = _hand_bases([24, 5, 6, 3, 2, 5, 13], 3)
-		army.bases[archer_id] = _hand_bases([13, 8, 12, 0, 0, 5, 6], 1)
+		army.bases[archer_id] = _hand_bases([13, 8, 12, 0, 0, 5, 6], 2)
 		army.weapons = [
 			_hand_weapon(
 					axe_id, "Simple Axe", "axe", 10, WeaponTriangle.Profile.POWER, 1, 65, 15, []
