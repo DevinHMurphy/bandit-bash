@@ -23,9 +23,8 @@ extends RefCounted
 ## @tutorial(Combat UI plan): docs/plans/2026-11-04-combat-ui.md
 
 # The hover text's sentences, one per line, each filled with a display name ([BattleText]); an
-# object's name is lowercased after "the". The wording is the user's playtest examples'.
-# ASSUMPTION: every line but "Attack %s", "Heal %s" and "Loot the %s" (the user's own examples);
-# the advance line adds its target's name to the user's "Move into attack range".
+# object's name is lowercased after "the". The wording is the user's playtest examples', and the
+# user's for the Sapper's lines (set off, take, ", then").
 const ATTACK_LINE: String = "Attack %s"
 const ATTACK_OBJECT_LINE: String = "Attack the %s"
 const BLOW_UP_LINE: String = "Blow up the %s"
@@ -37,7 +36,11 @@ const LOOT_LINE: String = "Loot the %s"
 const SEARCH_LINE: String = "Search the %s"
 const PULL_LINE: String = "Pull the %s"
 const DOUSE_LINE: String = "Douse the %s"
+const SET_OFF_LINE: String = "Set off the %s"
+const TAKE_LINE: String = "Take the %s"
 const USE_LINE: String = "Use the %s"
+# A Sapper's object use and what it does after, as one line: "Pull the lever, then attack Archer".
+const FOLLOW_UP_LINE: String = "%s, then %s"
 const REGROUP_LINE: String = "Regroup with its allies"
 const WAIT_LINE: String = "Wait"
 const SIGNATURE_LINE: String = "Also use %s"
@@ -109,12 +112,17 @@ static func build(
 
 
 ## What [param intent] does this turn, in short plain lines naming its targets as
-## [param session] shows them, never by id: its action ("Attack Archer", "Loot the chest"), the
-## song its next landed hit sings ([member EnemyIntent.buff_name]: "Sing War Song"), its signature
-## move, then each player unit its forecast could defeat. Read from the plan and the intent, never
-## the enemy's class, so a new class or a redesigned move needs no wording of its own.
+## [param session] shows them, never by id: its action ("Attack Archer", "Loot the chest"), with a
+## Sapper's [member EnemyIntent.follow_up] after it ("Pull the lever, then attack Archer"), the
+## song its next landed hit sings ("Sing War Song"), its signature move, then each player unit its
+## forecast could defeat. Read from the plan and the intent, never the enemy's class, so a new class
+## or a redesigned move needs no wording of its own.
 static func action_lines(session: CombatSession, intent: EnemyIntent) -> PackedStringArray:
-	var lines: PackedStringArray = [_action_line(session, intent)]
+	var action: String = _action_line(session, intent)
+	if intent.follow_up != null:
+		var then: String = _action_line(session, intent.follow_up)
+		action = FOLLOW_UP_LINE % [action, then.left(1).to_lower() + then.substr(1)]
+	var lines: PackedStringArray = [action]
 	if not intent.buff_name.is_empty():
 		lines.append(SONG_LINE % [intent.buff_name])
 	if intent.kind == EnemyIntent.Kind.SIGNATURE and not intent.signature_name.is_empty():
@@ -170,7 +178,8 @@ static func _plan_kind(intent: EnemyIntent) -> EnemyPlan.Kind:
 
 
 # An object use by what the object is: a chest looted, another container searched, a lever pulled,
-# a Brazier doused. target is its display name.
+# a Brazier doused, a powder keg set off (a Sapper beside it), a Passage taken. target is its
+# display name.
 static func _object_line(used: MapState.ObjectState, target: String) -> String:
 	if used == null:
 		return USE_LINE % [target.to_lower()]
@@ -184,6 +193,10 @@ static func _object_line(used: MapState.ObjectState, target: String) -> String:
 			return PULL_LINE % [target.to_lower()]
 		MapLayout.ObjectKind.BRAZIER:
 			return DOUSE_LINE % [target.to_lower()]
+		MapLayout.ObjectKind.POWDER_KEG:
+			return SET_OFF_LINE % [target.to_lower()]
+		MapLayout.ObjectKind.PASSAGE:
+			return TAKE_LINE % [target.to_lower()]
 	return USE_LINE % [target.to_lower()]
 
 

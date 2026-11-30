@@ -1179,8 +1179,9 @@ func get_detail_panel() -> UnitDetailPanel:
 	return _detail_panel if _stage == Stage.DETAIL else null
 
 
-## toggle_danger_zone: shows or hides every tile an enemy could attack next turn
-## ([method DangerZone.compute], on the board as it last settled). Returns whether it now shows;
+## toggle_danger_zone: shows or hides every tile an enemy could attack next turn, and the doors a
+## Sapper's lever could move ([method DangerZone.compute], on the board as it last settled).
+## Returns whether it now shows;
 ## false, doing nothing, while nothing is bound or the combat is over.
 func toggle_danger_zone() -> bool:
 	if _session == null or _session.is_finished:
@@ -2237,19 +2238,22 @@ func _hovered_enemy() -> String:
 	return occupant
 
 
-# Draws the danger zone (red) and its support tiles (purple) while it is toggled on: from WALK to
-# CONFIRM the picked tile's move preview's zone once it is drawn, else the board's as it stands,
-# computed when none is kept; clears both otherwise. The preview's support tiles are the board's
-# reach less what its zone threatens: support reach isn't re-planned for the move.
+# Draws the danger zone (red), its support tiles (purple) and the doors a Sapper's lever could move
+# (outlined) while it is toggled on: from WALK to CONFIRM the picked tile's move preview's zone once
+# it is drawn, else the board's as it stands, computed when none is kept; clears all three
+# otherwise. The preview's support tiles are the board's reach less what its zone threatens:
+# support reach isn't re-planned for the move.
 func _draw_danger_zone() -> void:
 	# The board can be freed first when the screen is torn down; unbind() still calls this.
 	if not is_instance_valid(view) or view.get_danger_overlay() == null:
 		return
 	var overlay: TileOverlay = view.get_danger_overlay()
 	var support: TileOverlay = view.get_danger_support_overlay()
+	var doors: TileOverlay = view.get_door_overlay()
 	if not _is_danger_shown or _session == null or _session.is_finished:
 		overlay.clear()
 		support.clear()
+		doors.clear()
 		return
 	var zone: DangerZone = _picked_danger()
 	var support_tiles: Array[Vector2i] = []
@@ -2267,6 +2271,10 @@ func _draw_danger_zone() -> void:
 	tiles.sort_custom(MapLayout.is_before)
 	overlay.show_tiles(tiles)
 	support.show_tiles(support_tiles)
+	var door_tiles: Array[Vector2i] = []
+	door_tiles.assign(zone.doors.keys())
+	door_tiles.sort_custom(MapLayout.is_before)
+	doors.show_tiles(door_tiles)
 
 
 # The danger zone of the picked tile's move preview, from WALK to CONFIRM while it is current; null
