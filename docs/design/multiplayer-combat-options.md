@@ -398,6 +398,10 @@ details):
   run is paused for another player's drop (P11 question 161).
 - A **host** disconnect ends the match for everyone; the host resumes from its last checkpoint.
   The host's Save & Quit ends it for everyone too, and tells clients first (P11 question 181).
+- **Ready gates** (P18 RC2; questions 7, 19): a co-op hand-off waits for every seat still in the
+  run. A drop clears that seat's Ready and Loaded and the gate waits (no timer); after its rejoin it
+  loads and readies again. A forfeit or the host's Remove takes the seat out of the gate, which may
+  let the others through. The details are in [event-bus.md](event-bus.md#sessions-and-commands).
 
 ## Questions any option raises
 

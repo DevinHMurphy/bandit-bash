@@ -6,14 +6,15 @@
 # File:     contract_cases.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: November 24, 2026
+# Modified: November 29, 2026
 # ==============================================================================
 
 extends "res://tests/net/net_case_base.gd"
 ## Build fingerprint cases for tests/net/run_all.gd ([NetContract]): the fingerprint is stable and
 ## built from its parts, which it reports for the boot log; the parts read the live wire enums,
 ## patterns, command names and RPC configs; an appended or renumbered enum value, a changed
-## pattern, snapshot format, command name, RPC mode or version changes it; key order doesn't; the
+## pattern, snapshot format, command name, RPC mode, protocol revision or version changes it, and
+## another revision is refused at the lobby as another build; key order doesn't; the
 ## content digest follows an edit, a rename and a remap pointer, and ignores the line endings and
 ## uid attributes an editor resave or a checkout changes (BUG-055). Prints the boot cost.
 
@@ -47,11 +48,15 @@ const CHURN_LINK: String = "uid://bprobelink"
 const CHURN_DATA_NAME: String = "data.bin"
 const CHURN_DATA_LF: String = "alpha\nbeta\n"
 
+# Any joiner's Steam id, for the admission check.
+const FIRST_JOINER: int = 76561198000000002
+
 
 func run() -> void:
 	_test_stable()
 	_test_parts_read_the_live_format()
 	_test_format_changes()
+	_test_protocol_revision()
 	_test_key_order()
 	_test_fingerprint_parts()
 	_test_content_digest()
@@ -169,6 +174,32 @@ func _test_format_changes() -> void:
 			NetContract.combine(version + ".1", parts, content) != base
 			and NetContract.combine(version, parts, content + "x") != base
 	))
+
+
+# The protocol revision is a format part; another revision is another build, refused at the lobby
+# with the build text, however alike the rest is.
+func _test_protocol_revision() -> void:
+	var version: String = SaveFile.get_running_version()
+	var parts: Dictionary = NetContract.format_parts()
+	var bumped: Dictionary = parts.duplicate(true)
+	bumped["NetContract.protocol_revision"] = NetContract.PROTOCOL_REVISION + 1
+	var ours: int = NetContract.combine(version, parts, "content")
+	var theirs: int = NetContract.combine(version, bumped, "content")
+	var revision: int = parts.get("NetContract.protocol_revision", -1)
+	_check("contract: the protocol revision is a format part; another changes the fingerprint", (
+			revision == NetContract.PROTOCOL_REVISION and revision >= 1 and ours != theirs
+	))
+	var refusal: int = LobbyAdmission.decide(
+			version, version, ours, theirs, FIRST_JOINER, PackedInt64Array(), PackedInt64Array()
+	)
+	var admitted: int = LobbyAdmission.decide(
+			version, version, ours, ours, FIRST_JOINER, PackedInt64Array(), PackedInt64Array()
+	)
+	_check("contract: a joiner on another protocol revision is refused as another build", (
+			refusal == LobbyAdmission.Refusal.BUILD_MISMATCH
+			and admitted == LobbyAdmission.ADMIT
+			and LobbyAdmission.describe(refusal) == "The host runs a different build of the game."
+	), "%d, %d" % [refusal, admitted])
 
 
 func _test_key_order() -> void:
