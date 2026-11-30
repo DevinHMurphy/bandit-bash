@@ -1186,8 +1186,7 @@ static func _safety_of(board: Board, tile: Vector2i) -> int:
 				)
 			var covered: Dictionary[Vector2i, bool] = {}
 			for end: Vector2i in walked:
-				var occupant: String = state.occupant_at(end)
-				if not occupant.is_empty() and occupant != foe:
+				if not Pathing.can_end_on(state, end, foe):
 					continue
 				for target: Vector2i in _tiles_within(end, span):
 					covered[target] = true

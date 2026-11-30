@@ -6,7 +6,7 @@
 # File:     map_loader.gd
 # Author:
 # Created:  October 27, 2026
-# Modified: November 4, 2026
+# Modified: November 29, 2026
 # ==============================================================================
 
 class_name MapLoader
@@ -69,8 +69,9 @@ const OBJECTS: Dictionary[String, MapLayout.ObjectKind] = {
 }
 
 
-## The layout of [param definition]'s map, its markers indexed; null, with an error logged, when
-## the definition has no scene or the scene has no terrain layer.
+## The layout of [param definition]'s map, its markers indexed and
+## [member MapLayout.is_indoors] copied from the definition; null, with an error logged, when the
+## definition has no scene or the scene has no terrain layer.
 static func load_layout(definition: CombatMapDefinition) -> MapLayout:
 	if definition == null or definition.scene == null:
 		push_error("MapLoader: no map scene - %s" % ["" if definition == null else definition.id])
@@ -80,6 +81,8 @@ static func load_layout(definition: CombatMapDefinition) -> MapLayout:
 	root.free()
 	if layout == null:
 		push_error("MapLoader: no %s layer - %s" % [TERRAIN_LAYER, definition.id])
+		return null
+	layout.is_indoors = definition.is_indoors
 	return layout
 
 

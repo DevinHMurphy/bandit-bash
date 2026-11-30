@@ -17,7 +17,9 @@ extends RefCounted
 ## for a kill or for damage, a lever pulled then an attack, a Brazier doused, a Passage taken to
 ## strike, a kill beating its objects, its intents and danger zone; the free use's rules on the
 ## host and a mirror; Sapper's Fuse for a player as before; an object attack forecast as a certain
-## hit. Reports each case through its check callable.
+## hit; fliers over closed doors outdoors (the move preview and the real move, an enemy flier's
+## reach, danger zone and attack, a Sapper's door) and held by them indoors. Reports each case
+## through its check callable.
 ##
 ## Boards are plain, with walls where a case says. Enemies move by their movement type: the
 ## Brute and the Sapper 3, the Armored Goblin 2, the Cutthroat 4 (unit-roster.md, Movement and
@@ -39,6 +41,9 @@ const PASSAGE: MapLayout.ObjectKind = MapLayout.ObjectKind.PASSAGE
 
 # A chest's contents, as setup step 7 rolls one.
 const CHEST_LOOT: Dictionary = {"kind": "item", "rarity": "rare"}
+
+# The door on the door board, the only way across its spiked wall.
+const DOOR_TILE: Vector2i = Vector2i(3, 2)
 
 # The keg's blast around (5, 1) on the keg board, row-major.
 const KEG_BLAST: Array[Vector2i] = [
@@ -77,6 +82,9 @@ func run() -> void:
 	_test_sapper_kill_first()
 	_test_free_use_rules()
 	_test_sappers_fuse_on_lever()
+	_test_flier_preview_and_move()
+	_test_enemy_flier_over_door()
+	_test_sapper_door_and_flier()
 
 
 # An attack on a powder keg forecasts with no hit roll and no error: a certain hit (P04: objects
@@ -570,6 +578,153 @@ func _chest_world(foe_hp: int, placed: bool = true) -> AiWorld:
 	world.add_player("p1", Vector2i(1, 0))
 	world.wound("p1", foe_hp)
 	return world
+
+
+# On the door board outdoors, a player flier's move tiles (what the board offers) reach past the
+# closed door and not onto it, the path the board sends crosses it, and the real move lands there;
+# a move ending on the door is rejected. Indoors the board offers nothing past it.
+func _test_flier_preview_and_move() -> void:
+	var past: Vector2i = Vector2i(4, 2)
+	var world: AiWorld = _door_world(false)
+	_flier_player(world, "p1", Vector2i(1, 2))
+	_register(world)
+	var tiles: Array[Vector2i] = TurnInputModel.move_tiles(world.session, "p1")
+	var path: Array[Vector2i] = TurnInputModel.path_to(world.session, "p1", past)
+	var expected: Array[Vector2i] = [Vector2i(1, 2), Vector2i(2, 2), DOOR_TILE, past]
+	_check.call("flier preview: offers the tile past the door, not the door", (
+			tiles.has(past) and not tiles.has(DOOR_TILE)
+			and TurnInputModel.path_to(world.session, "p1", DOOR_TILE).is_empty()
+	), str(tiles))
+	_check.call("flier preview: its path crosses the door", path == expected, str(path))
+	var onto: Array[Vector2i] = [Vector2i(1, 2), Vector2i(2, 2), DOOR_TILE]
+	world.session.submit(UnitTurnCommand.new(0, "p1", UnitTurnCommand.Action.WAIT, "", onto))
+	var refused: CombatSession.FactBatch = world.session.resolve_next()
+	_check.call("flier move: one ending on the door is rejected", (
+			refused != null and refused.is_rejected()
+			and refused.rejected_reason.contains("can't stand on (3, 2)")
+	), "none" if refused == null else refused.rejected_reason)
+	_send(world, UnitTurnCommand.new(0, "p1", UnitTurnCommand.Action.WAIT, "", path))
+	_check.call("flier move: the real move lands where the preview showed", (
+			world.state().tile_of("p1") == past
+	), str(world.state().tile_of("p1")))
+
+	var roofed: AiWorld = _door_world(true)
+	_flier_player(roofed, "p1", Vector2i(1, 2))
+	_register(roofed)
+	_check.call("flier preview: indoors, nothing past the door", (
+			not TurnInputModel.move_tiles(roofed.session, "p1").has(past)
+			and TurnInputModel.path_to(roofed.session, "p1", past).is_empty()
+	), str(TurnInputModel.move_tiles(roofed.session, "p1")))
+
+
+# An enemy flier (a Brute made to fly; no enemy class flies yet) on the door board's east side,
+# the player's p1 at (1, 2): outdoors its reach and danger zone cross the closed door, never
+# ending on it, and it attacks p1 from (2, 2) through the door; indoors it can't.
+func _test_enemy_flier_over_door() -> void:
+	var world: AiWorld = _door_world(false)
+	world.add_enemy("e1", "brute", Vector2i(5, 2))
+	world.state().unit("e1").movement_type = CombatGrid.MovementType.FLIER
+	world.add_player("p1", Vector2i(1, 2))
+	var reach: Dictionary[Vector2i, int] = Pathing.reach(world.engine(), world.state(), "e1")
+	var zone: Array[Vector2i] = DangerZone.tiles_for(world.engine(), "e1")
+	_check.call("enemy flier: reaches past the door, not onto it", (
+			reach.has(Vector2i(2, 2)) and not reach.has(DOOR_TILE)
+	), str(reach.keys()))
+	_check.call("enemy flier: its danger zone crosses the door", zone.has(Vector2i(1, 2)), (
+			str(zone)
+	))
+	var plan: EnemyPlan = world.decide("e1")
+	_check.call("enemy flier: attacks through the door", (
+			plan.kind == EnemyPlan.Kind.ATTACK
+			and plan.target_id == "p1"
+			and plan.tile == Vector2i(2, 2)
+			and plan.path.has(DOOR_TILE)
+	), "%s path %s" % [_describe(plan), plan.path])
+
+	var roofed: AiWorld = _door_world(true)
+	roofed.add_enemy("e1", "brute", Vector2i(5, 2))
+	roofed.state().unit("e1").movement_type = CombatGrid.MovementType.FLIER
+	roofed.add_player("p1", Vector2i(1, 2))
+	var shut: EnemyPlan = roofed.decide("e1")
+	_check.call("enemy flier: indoors, the door holds it", (
+			not DangerZone.tiles_for(roofed.engine(), "e1").has(Vector2i(1, 2))
+			and shut.kind != EnemyPlan.Kind.ATTACK
+	), _describe(shut))
+
+
+# The door board on a Seize map with the door open and a Sapper at (8, 4), its lever 2 away: it
+# pulls the lever to seal a foe on foot from the seize tile, but not a flier outdoors, whose route
+# a closed door doesn't lengthen; indoors it seals the flier too. Its danger zone still marks the
+# door it can move, for a flier as for anyone: the door still stops every other unit, and a flier
+# can't stand in it.
+func _test_sapper_door_and_flier() -> void:
+	var foot: AiWorld = _door_world(false, CombatMapDefinition.Objective.SEIZE, true)
+	foot.add_enemy("e1", "sapper", Vector2i(8, 4))
+	foot.add_player("p1", Vector2i(0, 2))
+	var lever_id: String = _object_at(foot, Vector2i(6, 4))
+	var sealed: EnemyPlan = foot.decide("e1", {}, EnemyAI.objective_tiles(foot.session))
+	_check.call("sapper door: seals a foe on foot", (
+			sealed.kind == EnemyPlan.Kind.USE_OBJECT and sealed.target_id == lever_id
+	), _describe(sealed))
+
+	var outdoors: AiWorld = _door_world(false, CombatMapDefinition.Objective.SEIZE, true)
+	outdoors.add_enemy("e1", "sapper", Vector2i(8, 4))
+	_flier_player(outdoors, "p1", Vector2i(0, 2))
+	var left: EnemyPlan = outdoors.decide("e1", {}, EnemyAI.objective_tiles(outdoors.session))
+	_check.call("sapper door: outdoors, leaves the lever to a flier", (
+			not (left.kind == EnemyPlan.Kind.USE_OBJECT and left.target_id == lever_id)
+	), _describe(left))
+	_register(outdoors)
+	var zone: DangerZone = outdoors.session.intents.danger
+	_check.call("sapper door: its door is still marked", (
+			zone.doors_of("e1") == [DOOR_TILE] and zone.doors.has(DOOR_TILE)
+	), str(zone.doors))
+
+	var indoors: AiWorld = _door_world(true, CombatMapDefinition.Objective.SEIZE, true)
+	indoors.add_enemy("e1", "sapper", Vector2i(8, 4))
+	_flier_player(indoors, "p1", Vector2i(0, 2))
+	var roofed: EnemyPlan = indoors.decide("e1", {}, EnemyAI.objective_tiles(indoors.session))
+	_check.call("sapper door: indoors, seals a flier too", (
+			roofed.kind == EnemyPlan.Kind.USE_OBJECT and roofed.target_id == lever_id
+	), _describe(roofed))
+
+
+# 10 by 5: spiked walls down column 3 but for a door at DOOR_TILE (lever group 0), closed unless
+# is_open, so it is the only way across, for fliers too; its lever at (6, 4), a seize tile at
+# (9, 2). Indoors when is_indoors; the battle's objective is objective.
+func _door_world(
+		is_indoors: bool,
+		objective: CombatMapDefinition.Objective = CombatMapDefinition.Objective.ROUT,
+		is_open: bool = false
+) -> AiWorld:
+	var rows: Array[String] = []
+	for y: int in 5:
+		var cells: PackedStringArray = []
+		for x: int in 10:
+			cells.append("spiked_wall" if x == DOOR_TILE.x and y != DOOR_TILE.y else "plain")
+		rows.append(" ".join(cells))
+	var world: AiWorld = _object_world(rows, [
+		[DOOR_TILE, DOOR, 0],
+		[Vector2i(6, 4), LEVER, 0],
+	], [Vector2i(9, 2)])
+	world.session.layout.is_indoors = is_indoors
+	if is_open:
+		var door: MapState.ObjectState = world.state().map.object(_object_at(world, DOOR_TILE))
+		door.is_open = true
+		world.state().map.set_blocking(door.tile, MapState.Blocking.NONE)
+	var setup: CombatEncounter.EncounterSetup = CombatEncounter.EncounterSetup.new()
+	setup.map = CombatMapDefinition.new()
+	setup.map.objective = objective
+	setup.map.is_indoors = is_indoors
+	setup.layout = world.session.layout
+	world.session.setup = setup
+	return world
+
+
+# A player unit on tile that flies (the Freewing's movement type).
+func _flier_player(world: AiWorld, unit_id: String, tile: Vector2i) -> void:
+	world.add_player(unit_id, tile)
+	world.state().unit(unit_id).movement_type = CombatGrid.MovementType.FLIER
 
 
 # 10 by 5: a wall down column 3 but for an open door at (3, 2) (lever group 0), its lever at

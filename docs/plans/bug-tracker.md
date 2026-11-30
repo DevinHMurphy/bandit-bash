@@ -100,6 +100,7 @@ Not a bug.
 | [BUG-065](#bug-065-key-heirloom-picker-column-opens-in-the-wrong-place) | When the key heirloom picker opens, it focuses the card before its layout settles, so the card's keyword column shows at the window's top right instead of level with the card (BF18 capture 216); it covers no choice | P15 (UI) | S3 | Fixed (BF20, November 29, 2026) | November 29, 2026, BF18 report (P07 question 51) | — |
 | [BUG-066](#bug-066-the-battle-hint-bar-clips-its-last-hint) | The battle hint bar's last hint is cut off ("… B Pa"), and it writes pad keys as text ("D-pad up/D-pad down/…") where the victory bar shows button glyphs (captures 207, 217; already in 497's shots). The capture scan doesn't flag a clipped hint | P15 (UI) | S3 | Fixed (BF22, November 29, 2026) | November 29, 2026, UL15 report | — |
 | [BUG-067](#bug-067-several-hints-share-one-stick-glyph) | Several hints share one pad glyph, so a player can't tell them apart by their key: on Xbox, Runes, Log, Heirlooms and Scroll all read "RS"; on PlayStation, Log, Heirlooms and Scroll draw the same stick glyph | P15 (UI) | S3 | Assigned | November 29, 2026, BF22 report | UL16 (Lane A) |
+| [BUG-068](#bug-068-the-hint-bar-cuts-its-glyphs) | Every hint bar cuts its key glyphs top and bottom: its text box is 16 px tall (40 px bar, 12 px margins) against 20 px glyphs, 5 px too tall at every size (TL3's scan; shot 04, the Enter glyph's top edge missing) | P15 (UI) | S3 | Assigned | November 29, 2026, TL3 report | UL17 (Lane A) |
 
 ### BUG-001 No Block at the start of combat
 
@@ -951,3 +952,12 @@ Not a bug.
   stick directions or a stick press plus direction; the hint shows the stick alone.
 - **Fix (UL16):** show each action's own direction or chord, so no two hints on one row read the
   same.
+
+### BUG-068 The hint bar cuts its glyphs
+
+- **Found** by TL3's clipped-label scan (November 29, 2026): every `ControlHintBar`'s text box is
+  16 px tall (a 40 px bar less 12 px top and bottom margins) while its key glyphs draw 20 px
+  (`glyph_height`), so 235 of 237 shots clip 5 px; shot 04 shows the Enter glyph's top edge
+  missing. BF22's fit case measured width only. Held on `KNOWN_CLIPS` in `capture_screens.gd`.
+- **Fix (UL17):** raise the bar's height, trim its vertical margins or shrink `glyph_height`
+  (Lane A's call); then remove the `KNOWN_CLIPS` entry and fill in that file's TOD-001.

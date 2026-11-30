@@ -6,7 +6,7 @@
 # File:     map_state.gd
 # Author:
 # Created:  October 27, 2026
-# Modified: November 18, 2026
+# Modified: November 29, 2026
 # ==============================================================================
 
 class_name MapState
@@ -34,7 +34,8 @@ extends RefCounted
 enum Blocking {
 	## Nothing: the tile's terrain decides.
 	NONE = 0,
-	## Every unit, fliers included: a closed door.
+	## Every unit, fliers included: a closed door. A flier still crosses one on a map that isn't
+	## indoors, without standing in it ([method CombatState.can_pass]).
 	ALL = 1,
 	## Every unit except fliers: debris and powder kegs.
 	ALL_BUT_FLIERS = 2,
@@ -98,7 +99,8 @@ func blocking_at(tile: Vector2i) -> Blocking:
 	return _blocking.get(tile, Blocking.NONE)
 
 
-## Whether an object on [param tile] stops a unit of [param movement_type] entering it.
+## Whether an object on [param tile] stops a unit of [param movement_type] standing there or
+## entering it; [method CombatState.can_pass] lets a flier over a closed door outdoors.
 func blocks(tile: Vector2i, movement_type: CombatGrid.MovementType) -> bool:
 	match blocking_at(tile):
 		Blocking.ALL:
