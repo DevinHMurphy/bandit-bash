@@ -6,7 +6,7 @@
 # File:     run_screen.gd
 # Author:
 # Created:  November 14, 2026
-# Modified: November 24, 2026
+# Modified: November 29, 2026
 # ==============================================================================
 
 class_name RunScreen
@@ -74,13 +74,30 @@ static func of(session: CampaignSession) -> SceneRouter.Screen:
 
 ## Goes to the screen the run in progress belongs on ([method of]), for everyone
 ## ([method SceneRouter.goto_screen_for_everyone]), after settling the entry of an Unknown node
-## the run is in ([method enter_unknown]). On a client's mirror it settles nothing and moves
-## nobody: only the host routes, so the client asks the host for the run and waits.
+## the run is in ([method enter_unknown]) and opening that screen's ready gate
+## ([method open_arrival]). On a client's mirror it settles nothing and moves nobody: only the
+## host routes, so the client asks the host for the run and waits.
 static func go() -> void:
 	var session: CampaignSession = CampaignService.session
 	if session == null or not session.is_mirror:
 		enter_unknown(session)
-	SceneRouter.goto_screen_for_everyone(of(session))
+	var screen: SceneRouter.Screen = of(session)
+	open_arrival(screen)
+	SceneRouter.goto_screen_for_everyone(screen)
+
+
+## Co-op host: opens the ready gate of [param screen] before the route there, so every machine's
+## load reports to it and the screen takes the gate ([ScreenGate]). A gate already open for
+## [param screen] is kept, as reopening it would drop every seat's Ready and Loaded. Nothing in
+## solo or on a client.
+static func open_arrival(screen: SceneRouter.Screen) -> void:
+	var api: MultiplayerAPI = NetRelay.multiplayer
+	if not NetGate.has_session(api) or not api.is_server():
+		return
+	var open: ReadyGate.GateState = NetRelay.gate_state()
+	if open.is_open() and open.key.y == screen:
+		return
+	NetRelay.open_gate(screen)
 
 
 ## Settles the entry of the Unknown node [param session]'s run is in, each step through

@@ -106,6 +106,42 @@ host's run always name the same screen.
 - With no run, `of()` returns the battle screen. A co-op combat node also goes there, to its co-op
   placeholder until the co-op battle screen comes (P10 NT5, P11 CO13).
 
+### The ready gate per screen (P18 RC4)
+
+In co-op every hand-off waits at the host's ready gate (`NetRelay`, `ReadyGate`): each seat's
+**Ready** (its press, a toggle it can take back until the gate opens) and each machine's
+**Loaded** (sent on its own once it shows the screen and holds the run, RC3). The host opens the
+next screen's gate before it routes there (`RunScreen.open_arrival()`, from `go()`, the lobby's
+Start and the battle's end); the screen takes that gate through its `ScreenGate`, which sends
+the seat's Ready, feeds `TeamReadyStatus` the gate's state unchanged, and on the host emits
+`released` once every seat is through. The screen then runs today's hand-off and routes. Solo (no
+session) has no gate: a press acts at once. A client never routes; it waits for the host's route.
+
+| Screen | Ready | Then the host |
+|---|---|---|
+| Loading | Continue | `go()` |
+| Starting heirloom | the seat's pick resolved (no toggle) | `go()` to the map |
+| Campaign map | the route vote, then the draw's Continue | `go()`: enters the node |
+| Treasure | Leave; a closed chest asks "Skip your unclaimed rewards", then gives it up | `LeaveNodeCommand` |
+| Camp | Leave, once Feast or Train is chosen | `LeaveNodeCommand` |
+| Armory, Guildhall | Leave (done shopping), at any time | `LeaveNodeCommand` |
+| Event | Leave once every seat chose; a pending Fight's "Ready to fight" | `LeaveNodeCommand`, or `go()` to the battle |
+| Node placeholder | Continue | `LeaveNodeCommand` |
+| Battle (start) | none: every machine Loaded | Begin (RC3) |
+| Battle (end) | each machine's own, once its board settled every map's end | `end_battle()` once the banner's hold is over too |
+| Combat results | Leave at Rewards; open rewards ask to skip, then are skipped | `LeaveNodeCommand` |
+| The Boss's end | End run at Rewards (nothing skipped) | `end_won_run()`, everyone to Results |
+| Run lost | none | everyone to Results, as before |
+
+- **Nothing is given up before the press.** A Ready with rewards still open asks first; only the
+  confirm skips them, and the seat readies once the skips resolved (BUG-057).
+- **A refused hand-off** (the rules still wait on a seat) opens the screen's gate again: every
+  machine loads it again, each client's Ready made goes again, and the host presses again.
+- **The loading screen** (`LoadingOverlay`, held by `CampaignService`) shows over every machine
+  while any seat hasn't loaded a hand-off that changes scene, a bar per player; the battle's end
+  and a reopened gate don't show it, and Loading shows its own bars.
+- Co-op hints read Ready where the press is the seat's Ready (`*_COOP` hint contexts).
+
 ## Screens and seats
 
 Every campaign screen and the victory sequence act for `CampaignService.local_seat()`: the host

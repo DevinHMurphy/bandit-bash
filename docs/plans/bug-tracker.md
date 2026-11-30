@@ -88,8 +88,8 @@ Not a bug.
 | [BUG-053](#bug-053-cleave-splashes-the-unit-it-struck) | Cleave's 2 splash damage also hits the unit the attack struck, so that unit takes the hit plus 2 (Brute, Brigand Captain, Powder Baron) | P01 / P05 (effects, content) | S2 | Fixed (BF16, November 25, 2026) | November 24, 2026, the user's playtest | — |
 | [BUG-054](#bug-054-starting-heirloom-tags-cover-the-other-choices) | On the starting heirloom screen, a card's keyword tags cover the other choices | P07 / P08 (UI) | S3 | Fixed (UL13, November 29, 2026) | November 24, 2026, the user's playtest | — |
 | [BUG-055](#bug-055-editor-resaves-change-the-build-fingerprint) | An editor resave of a map or data file (an added `uid`, a scene given a random `uid`) or a different line-ending checkout changes the build fingerprint, so two machines running the same commit are refused as a build mismatch | P10 | S2 | Fixed (BF15, November 24, 2026) | November 23–24, 2026, the user's two-machine test | — |
-| [BUG-056](#bug-056-the-boss-s-end-in-co-op-strands-clients) | In co-op the Boss's End run checks only that the Boss is beaten, routes only the host, and leaves clients on a dead victory overlay | P08 / P11 | S1 | Open | November 24, 2026, P18 inventory | P18 RC4 |
-| [BUG-057](#bug-057-a-refused-leave-gives-up-unclaimed-rewards) | On the co-op results overlay, a Leave the rules refuse still sends that seat's skip commands first, giving up its unclaimed rewards | P08 / P11 | S2 | Open | November 24, 2026, P18 inventory | P18 RC4 |
+| [BUG-056](#bug-056-the-boss-s-end-in-co-op-strands-clients) | In co-op the Boss's End run checks only that the Boss is beaten, routes only the host, and leaves clients on a dead victory overlay | P08 / P11 | S1 | Fixed (P18 RC4, November 29, 2026) | November 24, 2026, P18 inventory | — |
+| [BUG-057](#bug-057-a-refused-leave-gives-up-unclaimed-rewards) | On the co-op results overlay, a Leave the rules refuse still sends that seat's skip commands first, giving up its unclaimed rewards | P08 / P11 | S2 | Fixed (P18 RC4, November 29, 2026) | November 24, 2026, P18 inventory | — |
 | [BUG-058](#bug-058-a-co-op-start-can-read-as-a-rejoin) | Over ENet a normal co-op start can read as a rejoin: the run's data can reach a client before the route to Loading, so the client opens its offer alone | P11 | S2 | Fixed (P18 RC1, November 24, 2026) | November 24, 2026, BF14 report (P11 question 193) | — |
 | [BUG-059](#bug-059-an-attacker-is-caught-in-its-own-area) | An attacker next to its target is caught in its own target-centered area: a Raider at range 1 takes its own 3 Trample splash, a Hexer or Hex Matron at range 1 loses 1 Stance to its own Curse | P01 / P05 (effects, content) | S2 | Fixed (BF16, November 25, 2026) | November 24, 2026, BF16 report (P01 question 89) | — |
 | [BUG-060](#bug-060-charge-no-longer-triggers-at-mov-4) | On `map_gameplay_rework`, the Hakkapel's Charge ("while this unit moved 4+ tiles this turn: +2 damage") no longer triggers now that Mounted units have MOV 4 (RF-054); other movement-dependent effects may be hit too | P03 / P01 (content, effects) | S2 | Fixed (BF17, November 29, 2026, on `map_gameplay_rework`) | November 29, 2026, the user's playtest | — |
@@ -977,3 +977,9 @@ Not a bug.
   the plain panel's look with 8 px top and bottom margins, so its 21 px line fits a 24 px text
   box; the bar stays 40 px (P07 63). `KNOWN_CLIPS` is empty and its TOD-001 removed; captures pass
   with 0 issues and 0 known clips at three sizes; `hint_fit_cases.gd` checks height too.
+
+**BUG-056 and BUG-057, fixed by P18 RC4 (November 29, 2026):** the Boss's End run is a ready gate;
+once every seat has pressed it, the host calls `end_won_run()` and routes everyone to Results
+(`coop_gate_cases.gd`'s boss case). A Ready with rewards open asks "Skip your unclaimed rewards:
+…?", nothing is skipped until it is confirmed, and a teammate can no longer refuse it (P18
+question 5; the results and unclaimed-chest cases).

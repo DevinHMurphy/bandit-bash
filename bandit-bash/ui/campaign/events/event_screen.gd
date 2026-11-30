@@ -6,7 +6,7 @@
 # File:     event_screen.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: November 24, 2026
+# Modified: November 29, 2026
 # ==============================================================================
 
 extends Control
@@ -17,9 +17,11 @@ extends Control
 ## and the screen rebuilds from what the session reports, never the submit's return: the seat's
 ## own batches show the saved step again (a quit Continues there), a teammate's updates votes and
 ## choices but keeps the seat's picks, and a refusal shows on the panel. Facts play
-## ([CampaignPlayback]) for the batches it follows. Leave (the panel's [ReadyToggle], its glyph
-## from this hint bar) sends [LeaveNodeCommand]; with a combat pending, Fight goes to the battle
-## ([method RunScreen.go]). Opened elsewhere, it sends the run on. Uses the game's events.
+## ([CampaignPlayback]) for the batches it follows. Leave or Fight (the panel's [ReadyToggle], its
+## glyph from this hint bar) is the seat's Ready at the ready gate ([ScreenGate], its state in the
+## panel's [TeamReadyStatus]); once every seat is through (solo: at once) [LeaveNodeCommand] goes,
+## or with a combat pending the team goes to the battle ([method RunScreen.go]). Opened elsewhere,
+## it sends the run on. Uses the game's events.
 ##
 ## @tutorial(Events and curses plan): docs/plans/2026-11-12-events-and-curses.md
 
@@ -63,6 +65,13 @@ const HINT_CONTEXTS: Dictionary[EventPanel.Step, StringName] = {
 ## The outcome's hint context while a surprise combat waits.
 const FIGHT_CONTEXT: StringName = &"FIGHT"
 
+## Each step context that Leave or Fight presses, by its form in a session, where the press is the
+## seat's Ready.
+const COOP_CONTEXTS: Dictionary[StringName, StringName] = {
+	&"DONE": &"DONE_COOP",
+	&"FIGHT": &"FIGHT_COOP",
+}
+
 ## The hint context while the Team button holds focus, on whatever step shows it: accept opens
 ## the team panel, whatever the step's own accept does.
 const TEAM_FOCUS_CONTEXT: StringName = &"ON_TEAM"
@@ -79,6 +88,7 @@ var _step_context: StringName = &"OPTIONS"
 var _is_on_heirlooms: bool = false
 var _seat: int = CampaignData.HOST_SEAT
 var _link: CampaignLink = null
+var _gate: ScreenGate = null
 
 @onready var _header: RunHeader = %RunHeader
 @onready var _heirlooms: HeirloomBar = %HeirloomBar
@@ -98,6 +108,8 @@ func _ready() -> void:
 	_link = CampaignLink.new(session, _seat, CampaignService.submit_command)
 	_link.batch_resolved.connect(_on_link_batch_resolved)
 	_link.refused.connect(_on_link_refused)
+	_gate = ScreenGate.new(SceneRouter.Screen.EVENT, _panel.get_ready_status())
+	_gate.released.connect(_on_gate_released)
 	_heirlooms.navigation_started.connect(_on_heirloom_bar_navigation_started)
 	_heirlooms.navigation_ended.connect(_on_heirloom_bar_navigation_ended)
 	_panel.step_changed.connect(_on_panel_step_changed)
@@ -110,6 +122,7 @@ func _ready() -> void:
 	var leave: ReadyToggle = _panel.get_leave_button() as ReadyToggle
 	if leave != null:
 		leave.hint_bar = _hint_bar
+		leave.ready_changed.connect(_on_leave_ready_changed)
 	_panel.open(session, _seat)
 	_show_run()
 	CampaignPlayback.play_pending(session)
@@ -118,6 +131,8 @@ func _ready() -> void:
 func _exit_tree() -> void:
 	if _link != null:
 		_link.close()
+	if _gate != null:
+		_gate.close()
 
 
 ## Shows the open event again from [param pool], read with [param catalog] (null: the game's
@@ -188,7 +203,22 @@ func _on_panel_command_ready(command: CampaignCommand) -> void:
 	_link.send(command)
 
 
+# Leave or Fight pressed into Ready: the seat's Ready at the gate.
 func _on_panel_leave_requested() -> void:
+	if _is_leaving:
+		return
+	_gate.set_ready(true)
+
+
+# A second press takes Ready back; the press into Ready comes as leave_requested.
+func _on_leave_ready_changed(is_ready: bool) -> void:
+	if _is_leaving or is_ready:
+		return
+	_gate.set_ready(false)
+
+
+# Every seat is through (solo: the press): the host or solo goes to the pending battle, or leaves.
+func _on_gate_released() -> void:
 	if _is_leaving:
 		return
 	if _panel.get_view().is_combat_pending:
@@ -203,8 +233,9 @@ func _on_panel_team_requested() -> void:
 
 
 # Any seat's batch: one the screen follows plays its facts and, once the run has left the event,
-# moves the screen on. While the run is still here, the seat's own batches show the saved step
-# again and a teammate's updates the team's parts, keeping the seat's picks under way.
+# moves the team on (the host and solo; a client waits for the route). While the run is still
+# here, the seat's own batches show the saved step again and a teammate's updates the team's
+# parts, keeping the seat's picks under way.
 func _on_link_batch_resolved(batch: CampaignBatch, is_answer: bool) -> void:
 	if _is_leaving:
 		return
@@ -214,7 +245,8 @@ func _on_link_batch_resolved(batch: CampaignBatch, is_answer: bool) -> void:
 	if _has_left_event():
 		if follows:
 			_is_leaving = true
-			RunScreen.go()
+			if _gate.routes_here():
+				RunScreen.go()
 		return
 	if batch.seat == _seat:
 		_panel.refresh()
@@ -224,11 +256,15 @@ func _on_link_batch_resolved(batch: CampaignBatch, is_answer: bool) -> void:
 	_team_panel.refresh(_team_notes())
 
 
-# A refusal of the seat's own command says why where it was made; teammates are named.
+# A refusal of the seat's own command says why where it was made; teammates are named. Ready goes
+# back (the panel takes Leave's back); a refused Leave after the gate let the team through opens
+# it again (host).
 func _on_link_refused(reason: String) -> void:
 	if _is_leaving:
 		return
 	_panel.show_problem("Can't do that: %s." % [reason])
+	if not _gate.hand_off_refused() and _gate.is_ready():
+		_gate.set_ready(false)
 
 
 func _on_panel_step_changed(step: EventPanel.Step) -> void:
@@ -238,6 +274,8 @@ func _on_panel_step_changed(step: EventPanel.Step) -> void:
 		_step_context = WAITING_CONTEXT
 	elif step == EventPanel.Step.OUTCOME and view.is_combat_pending:
 		_step_context = FIGHT_CONTEXT
+	if _gate.is_gated():
+		_step_context = COOP_CONTEXTS.get(_step_context, _step_context)
 	if not _team_panel.visible:
 		_show_hints()
 

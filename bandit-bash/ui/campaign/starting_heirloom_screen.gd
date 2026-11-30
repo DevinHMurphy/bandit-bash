@@ -6,7 +6,7 @@
 # File:     starting_heirloom_screen.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: November 24, 2026
+# Modified: November 29, 2026
 # ==============================================================================
 
 extends Control
@@ -17,13 +17,13 @@ extends Control
 ## The local seat's offer. The view's command goes through a [CampaignLink], which saves; a
 ## refusal shows its reason on the view and changes nothing. Once the seat's pick resolves, the
 ## run's facts play ([CampaignPlayback]) and the bar shows the new heirloom; while a teammate's
-## offer is open the view gives way to who the seat waits for. In co-op the [TeamReadyStatus]
-## lists every seat: Ready once its pick resolved (the pick is its Ready), else Choosing. Once
-## every offer is resolved the team goes to the map together ([method RunScreen.go]). A quit
-## before then Continues here with the same offer. Opened at another stage, it sends the run on.
+## offer is open the view gives way to who the seat waits for. The resolved pick is the seat's
+## Ready at the ready gate ([ScreenGate]), whose state the [TeamReadyStatus] shows; once every
+## seat is through, the host takes the team to the map ([method RunScreen.go]). With no session,
+## the status reads the offers and the last pick moves on. A quit before then Continues here with
+## the same offer. Opened at another stage, it sends the run on.
 ##
 ## @tutorial(Campaign and run flow): docs/plans/2026-10-24-campaign-run-flow.md
-## @todo: TOD-001 - The TeamReadyStatus follows the ready gate, loads included (P18 RC4).
 
 # ============================================================
 # INPUT MAP SETUP (built-in ui_* actions, read through the GUI and the view; the view's own block
@@ -59,6 +59,7 @@ const _LOCAL_NAME: String = "You"
 var _is_leaving: bool = false
 var _step_context: StringName = &"OFFER"
 var _link: CampaignLink = null
+var _gate: ScreenGate = null
 
 @onready var _header: RunHeader = %RunHeader
 @onready var _heirlooms: HeirloomBar = %HeirloomBar
@@ -79,6 +80,8 @@ func _ready() -> void:
 	)
 	_link.batch_resolved.connect(_on_link_batch_resolved)
 	_link.refused.connect(_on_link_refused)
+	_gate = ScreenGate.new(SceneRouter.Screen.STARTING_HEIRLOOM, _ready_status)
+	_gate.released.connect(_on_gate_released)
 	_show_seat()
 	_header.title = "Starting heirloom"
 	_heirlooms.navigation_started.connect(_on_heirloom_bar_navigation_started)
@@ -88,12 +91,15 @@ func _ready() -> void:
 	_view.open(session, _link.seat)
 	_show_waiting()
 	_show_team()
+	_ready_if_picked()
 	CampaignPlayback.play_pending(session)
 
 
 func _exit_tree() -> void:
 	if _link != null:
 		_link.close()
+	if _gate != null:
+		_gate.close()
 
 
 ## The offer view, for tests and captures.
@@ -143,9 +149,11 @@ func _show_waiting() -> void:
 		_hints.context = _step_context
 
 
-# Each seat in the TeamReadyStatus: Ready once its offer is resolved, else Choosing. Every seat
-# counts as loaded, as nothing here reports a machine's load.
+# With no session, each seat in the TeamReadyStatus: Ready once its offer is resolved, else
+# Choosing, every seat loaded. In a session the gate's state shows instead.
 func _show_team() -> void:
+	if _gate.is_gated():
+		return
 	var run: CampaignRunState = _link.session.run
 	var seats: PackedInt32Array = run.seat_numbers()
 	var ready_seats: PackedInt32Array = []
@@ -163,9 +171,17 @@ func _on_view_command_ready(command: StartingHeirloomCommand) -> void:
 	_link.send(command)
 
 
+# In a session, the seat's resolved pick is its Ready; sent once.
+func _ready_if_picked() -> void:
+	if not _gate.is_gated() or _gate.is_ready():
+		return
+	if not StartingOffer.is_open(_link.session.run.seat_run(_link.seat)):
+		_gate.set_ready(true)
+
+
 # Any seat's batch: one the screen follows plays its facts; the seat's parts show again. While any
-# seat's offer is open the team stays here; once none is, a batch the screen follows moves the run
-# to the map, which on a client waits for the host's route.
+# seat's offer is open the team stays here. In a session the seat's own pick readies it and the
+# gate moves the team; with none, the last pick's batch moves the run to the map.
 func _on_link_batch_resolved(batch: CampaignBatch, is_answer: bool) -> void:
 	if _is_leaving:
 		return
@@ -176,10 +192,20 @@ func _on_link_batch_resolved(batch: CampaignBatch, is_answer: bool) -> void:
 	if RunScreen.of(_link.session) == SceneRouter.Screen.STARTING_HEIRLOOM:
 		_show_waiting()
 		_show_team()
+	if _gate.is_gated():
+		_ready_if_picked()
 		return
-	if follows:
+	if follows and RunScreen.of(_link.session) != SceneRouter.Screen.STARTING_HEIRLOOM:
 		_is_leaving = true
 		RunScreen.go()
+
+
+# Every seat has picked and loaded: the host takes the team to the map.
+func _on_gate_released() -> void:
+	if _is_leaving:
+		return
+	_is_leaving = true
+	RunScreen.go()
 
 
 func _on_link_refused(reason: String) -> void:

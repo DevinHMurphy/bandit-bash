@@ -106,6 +106,7 @@ unique_name_in_owner = true
 script = ExtResource("4_hints")
 actions = Dictionary[StringName, PackedStringArray]({
 &"NODE": PackedStringArray("ui_accept", "heirloom_bar_focus", "ui_cancel"),
+&"NODE_COOP": PackedStringArray("ui_accept", "heirloom_bar_focus", "ui_cancel"),
 &"HEIRLOOMS": PackedStringArray("ui_left", "ui_right", "ui_cancel", "heirloom_bar_focus"),
 &"TEAM": PackedStringArray("ui_up", "ui_down", "ui_accept", "ui_cancel"),
 &"TEAM_HEIRLOOMS": PackedStringArray("ui_left", "ui_right", "ui_cancel")
@@ -120,6 +121,8 @@ right_margin = 8.0
 labels = Dictionary[String, String]({
 "NODE/ui_accept": "Continue",
 "NODE/ui_cancel": "Pause",
+"NODE_COOP/ui_accept": "Ready",
+"NODE_COOP/ui_cancel": "Pause",
 "HEIRLOOMS/heirloom_bar_focus": "Close",
 "HEIRLOOMS/ui_cancel": "Close",
 "HEIRLOOMS/ui_left": "Choose",

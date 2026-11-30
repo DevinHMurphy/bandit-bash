@@ -6,23 +6,23 @@
 # File:     node_placeholder_screen.gd
 # Author:
 # Created:  November 14, 2026
-# Modified: November 24, 2026
+# Modified: November 29, 2026
 # ==============================================================================
 
 extends Control
 ## The quiet road: an Unknown node with no event open, one that became an event when no event can
 ## be drawn there ([OpenEventCommand] refused), or one not rolled: nothing happens here.
 ##
-## Continue ([ReadyToggle], Ready in co-op, taken back by a refusal) sends the local seat's
-## [LeaveNodeCommand] through a [CampaignLink], which saves; once any seat's Leave resolves the
-## run returns to the map. The node stays visited and its floor locked, so a route through it
-## still reaches the Boss. With the game's events it never shows in play, as only the shrine has
-## an eligibility rule. Opened at another stage, it sends the run on. The [HeirloomBar] shows the
-## seat's heirlooms; in co-op, Team opens the [TeamPanel]; the [TeamReadyStatus] stays hidden;
-## facts ([CampaignPlayback]) play after each batch.
+## Continue ([ReadyToggle], Ready in co-op, taken back by a refusal) is the seat's Ready at the
+## ready gate ([ScreenGate], its state in the [TeamReadyStatus]); once every seat is through
+## (solo: at once) [LeaveNodeCommand] goes through a [CampaignLink], which saves, and the run
+## returns to the map. The node stays visited and its floor locked, so a route through it still
+## reaches the Boss. With the game's events it never shows in play, as only the shrine has an
+## eligibility rule. Opened at another stage, it sends the run on. The [HeirloomBar] shows the
+## seat's heirlooms; in co-op, Team opens the [TeamPanel]; facts ([CampaignPlayback]) play after
+## each batch.
 ##
 ## @tutorial(Campaign and run flow): docs/plans/2026-10-24-campaign-run-flow.md
-## @todo: TOD-001 - Continue's Ready and the TeamReadyStatus follow the ready gate (P18 RC4).
 
 # ============================================================
 # INPUT MAP SETUP (built-in ui_* actions; read through the GUI, not here):
@@ -44,8 +44,13 @@ extends Control
 ## The hint context while the placeholder shows.
 const HINT_CONTEXT: StringName = &"NODE"
 
+## The hint context in a session, where Continue is the seat's Ready.
+const HINT_COOP: StringName = &"NODE_COOP"
+
 var _is_leaving: bool = false
 var _link: CampaignLink = null
+var _gate: ScreenGate = null
+var _context: StringName = HINT_CONTEXT
 
 @onready var _header: RunHeader = %RunHeader
 @onready var _title_label: Label = %Title
@@ -77,19 +82,24 @@ func _ready() -> void:
 	var type_name: String = CampaignMapView.TYPE_NAMES.get(run.graph.type_of(run.node), "?")
 	_header.title = type_name
 	_title_label.text = type_name
-	# TODO(TOD-001): the ready gate drives Continue's Ready and the status (P18 RC4).
+	_gate = ScreenGate.new(SceneRouter.Screen.NODE_PLACEHOLDER, _ready_status)
+	_gate.released.connect(_on_gate_released)
 	_continue_button.is_coop = _link.is_coop()
 	_continue_button.hint_bar = _hint_bar
 	_continue_button.pressed.connect(_on_continue_button_pressed)
+	_continue_button.ready_changed.connect(_on_continue_button_ready_changed)
 	_team_button.visible = _link.is_coop()
 	_team_button.pressed.connect(_on_team_button_pressed)
-	_hints.context = HINT_CONTEXT
+	_context = HINT_COOP if _gate.is_gated() else HINT_CONTEXT
+	_hints.context = _context
 	_continue_button.grab_focus.call_deferred()
 
 
 func _exit_tree() -> void:
 	if _link != null:
 		_link.close()
+	if _gate != null:
+		_gate.close()
 
 
 ## The Continue button, a [ReadyToggle], for tests.
@@ -102,7 +112,8 @@ func get_team_button() -> Button:
 	return _team_button
 
 
-## Who the team waits for, hidden until the ready gate feeds it; for tests and captures.
+## Who the team waits for, from the ready gate's state, shown in a session; for tests and
+## captures.
 func get_ready_status() -> TeamReadyStatus:
 	return _ready_status
 
@@ -124,15 +135,27 @@ func _show_seat() -> void:
 	_heirlooms.show_views(HeirloomViewModel.for_run(run.seat_run(_link.seat)))
 
 
-# A press that took Ready back sends nothing.
+# A second press takes the seat's Ready back.
+func _on_continue_button_ready_changed(is_ready: bool) -> void:
+	if not _is_leaving and not is_ready:
+		_gate.set_ready(false)
+
+
+# The press into Ready; a take-back comes as ready_changed.
 func _on_continue_button_pressed() -> void:
-	if _is_leaving or _continue_button.is_taking_back():
+	if not _is_leaving and not _continue_button.is_taking_back():
+		_gate.set_ready(true)
+
+
+# Every seat is through (solo: the press): the host's or solo's Leave.
+func _on_gate_released() -> void:
+	if _is_leaving:
 		return
 	_link.send(LeaveNodeCommand.new(_link.seat))
 
 
 # Any seat's batch: one the screen follows plays its facts and, once the run left the node, moves
-# the screen on.
+# the team on (the host and solo; a client waits for the route).
 func _on_link_batch_resolved(batch: CampaignBatch, is_answer: bool) -> void:
 	if _is_leaving:
 		return
@@ -142,14 +165,18 @@ func _on_link_batch_resolved(batch: CampaignBatch, is_answer: bool) -> void:
 	if RunScreen.of(_link.session) != SceneRouter.Screen.NODE_PLACEHOLDER:
 		if follows:
 			_is_leaving = true
-			RunScreen.go()
+			if _gate.routes_here():
+				RunScreen.go()
 		return
 	_show_seat()
 	_team_panel.refresh()
 
 
+# Ready goes back; a refused Leave after the gate let the team through opens it again (host).
 func _on_link_refused(reason: String) -> void:
 	_continue_button.set_ready(false)
+	if not _gate.hand_off_refused() and _gate.is_ready():
+		_gate.set_ready(false)
 	_status_label.text = "Couldn't leave: %s." % [reason]
 
 
@@ -162,4 +189,4 @@ func _on_heirloom_bar_navigation_started() -> void:
 
 
 func _on_heirloom_bar_navigation_ended() -> void:
-	_hints.context = HINT_CONTEXT
+	_hints.context = _context

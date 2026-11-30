@@ -6,7 +6,7 @@
 # File:     treasure_screen.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: November 24, 2026
+# Modified: November 29, 2026
 # ==============================================================================
 
 extends Control
@@ -16,15 +16,15 @@ extends Control
 ## On entry, the chests not yet rolled are rolled and saved first ([OpenTreasureCommand]), so a
 ## quit and Continue shows the same chest. Open takes it whole ([TreasureCommand]); a Legendary
 ## item asks where it goes in the [PlacementPanel] first. Leave ([ReadyToggle], Ready in co-op)
-## with the chest unopened asks first ([LeaveConfirmDialog]) and gives it up, then sends
-## [LeaveNodeCommand]; a refusal or Stay takes Ready back. Every command goes through a
-## [CampaignLink], which saves; a refusal shows its reason (in co-op, a teammate's chest still
-## open). Every batch rebuilds the screen; once any seat's Leave resolves the run returns to the
-## map. Facts play ([CampaignPlayback]) after each batch. While Open has focus, the chest names
-## its weapon's wielders. The [TeamReadyStatus] stays hidden. Opened at another stage, it moves on.
+## with the chest unopened asks first ([LeaveConfirmDialog]) and gives it up; then it is the
+## seat's Ready at the ready gate ([ScreenGate], its state in the [TeamReadyStatus]), and once
+## every seat is through (solo: at once) [LeaveNodeCommand] goes. A refusal or Stay takes Ready
+## back. Commands go through a [CampaignLink], which saves; a refusal shows its reason. Every batch
+## rebuilds the screen; once the Leave resolves the run returns to the map. Facts play
+## ([CampaignPlayback]) after each batch. While Open has focus, the chest names its weapon's
+## wielders. Opened at another stage, it moves on.
 ##
 ## @tutorial(Campaign and run flow): docs/plans/2026-10-24-campaign-run-flow.md
-## @todo: TOD-001 - Leave's Ready and the TeamReadyStatus follow the ready gate (P18 RC4).
 
 # ============================================================
 # INPUT MAP SETUP (built-in ui_* actions, read through the GUI; the panel, dialog and team panel
@@ -54,6 +54,7 @@ var _is_leaving: bool = false
 var _seat: int = 0
 var _context: StringName = HINT_CHEST
 var _link: CampaignLink = null
+var _gate: ScreenGate = null
 
 @onready var _header: RunHeader = %RunHeader
 @onready var _heirlooms: HeirloomBar = %HeirloomBar
@@ -86,10 +87,12 @@ func _ready() -> void:
 	_open_button.pressed.connect(_on_open_button_pressed)
 	_open_button.focus_entered.connect(_chest_view.show_names_tip)
 	_open_button.focus_exited.connect(_chest_view.hide_names_tip)
-	# TODO(TOD-001): the ready gate drives Leave's Ready and the status (P18 RC4).
+	_gate = ScreenGate.new(SceneRouter.Screen.TREASURE, _ready_status)
+	_gate.released.connect(_on_gate_released)
 	_leave_button.is_coop = _link.is_coop()
 	_leave_button.hint_bar = _hint_bar
 	_leave_button.pressed.connect(_on_leave_button_pressed)
+	_leave_button.ready_changed.connect(_on_leave_button_ready_changed)
 	_team_button.visible = _link.is_coop()
 	_team_button.pressed.connect(_on_team_button_pressed)
 	_placement_panel.placement_chosen.connect(_on_placement_panel_placement_chosen)
@@ -109,6 +112,8 @@ func _ready() -> void:
 func _exit_tree() -> void:
 	if _link != null:
 		_link.close()
+	if _gate != null:
+		_gate.close()
 
 
 ## The chest shown, for tests and captures.
@@ -126,7 +131,8 @@ func get_leave_button() -> Button:
 	return _leave_button
 
 
-## Who the team waits for, hidden until the ready gate feeds it; for tests and captures.
+## Who the team waits for, from the ready gate's state, shown in a session; for tests and
+## captures.
 func get_ready_status() -> TeamReadyStatus:
 	return _ready_status
 
@@ -242,14 +248,23 @@ func _taken_note(chest: TreasureChest) -> String:
 	return "The chest was empty." if parts.is_empty() else "Took %s." % [", ".join(parts)]
 
 
-func _leave(_resolved: CampaignBatch = null) -> void:
+# The seat's chest is settled: it is Ready, and the team leaves once every seat is.
+func _ready_to_leave(_resolved: CampaignBatch = null) -> void:
+	if _is_leaving:
+		return
+	_gate.set_ready(true)
+
+
+# Every seat is through (solo: the press): the host's or solo's Leave.
+func _on_gate_released() -> void:
 	if _is_leaving:
 		return
 	_link.send(LeaveNodeCommand.new(_seat))
 
 
 # Any seat's batch: one the screen follows plays its facts and, once the run left the node, moves
-# the screen on; while the run is still here the screen shows it again.
+# the team on (the host and solo; a client waits for the route); while the run is still here the
+# screen shows it again.
 func _on_link_batch_resolved(batch: CampaignBatch, is_answer: bool) -> void:
 	if _is_leaving:
 		return
@@ -259,15 +274,19 @@ func _on_link_batch_resolved(batch: CampaignBatch, is_answer: bool) -> void:
 	if RunScreen.of(_link.session) != SceneRouter.Screen.TREASURE:
 		if follows:
 			_is_leaving = true
-			RunScreen.go()
+			if _gate.routes_here():
+				RunScreen.go()
 		return
 	_refresh()
 	_team_panel.refresh()
 
 
 # A refusal says why where the player is looking; one before the chests were rolled is the roll's.
+# Ready goes back; a refused Leave after the gate let the team through opens it again (host).
 func _on_link_refused(reason: String) -> void:
 	_leave_button.set_ready(false)
+	if not _gate.hand_off_refused() and _gate.is_ready():
+		_gate.set_ready(false)
 	if _chest() == null:
 		_status_label.text = "The chest couldn't be opened: %s." % [reason]
 	elif _placement_panel.visible:
@@ -294,16 +313,27 @@ func _on_open_button_pressed() -> void:
 	_set_context(HINT_PLACE)
 
 
-# A press that took Ready back sends nothing; any other leaves as solo's Leave does.
+# A press that takes Ready back tells the gate.
+func _on_leave_button_ready_changed(is_ready: bool) -> void:
+	if not _is_leaving and not is_ready:
+		_gate.set_ready(false)
+
+
+# The press into Ready asks first while the chest is open (in co-op: skip it and ready), then
+# readies.
 func _on_leave_button_pressed() -> void:
 	if _is_leaving or _leave_button.is_taking_back():
 		return
 	var chest: TreasureChest = _chest()
 	if chest != null and not chest.is_resolved:
-		_confirm.open(PackedStringArray(["the %s chest" % [chest.size_name().to_lower()]]))
+		var titles: PackedStringArray = ["the %s chest" % [chest.size_name().to_lower()]]
+		if _gate.is_gated():
+			_confirm.open_for_ready(titles)
+		else:
+			_confirm.open(titles)
 		_set_context(HINT_CONFIRM)
 		return
-	_leave()
+	_ready_to_leave()
 
 
 func _on_team_button_pressed() -> void:
@@ -322,7 +352,7 @@ func _on_placement_panel_cancelled() -> void:
 func _on_confirm_confirmed() -> void:
 	_confirm.visible = false
 	_set_context(HINT_CHEST)
-	_link.send(TreasureCommand.new(_seat, false), _leave)
+	_link.send(TreasureCommand.new(_seat, false), _ready_to_leave)
 
 
 func _on_confirm_cancelled() -> void:

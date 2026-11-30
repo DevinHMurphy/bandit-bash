@@ -16,15 +16,13 @@ extends CanvasLayer
 ## ([CombatResultsModel], [VictoryRewards]) and rebuilt after every command. Over the board after
 ## a win ([BattleScreen]); on a resumed run over a plain backdrop, on Rewards once one is taken.[br]
 ## One seat's results; a co-op seat whose map was lost sees only that and Leave. A picker sends
-## its reward's commands; Leave asks first while rewards are open, then sends each open reward's
-## skip and [LeaveNodeCommand], each once the one before settled ([CampaignLink]); after the Boss
-## it reads End run and ends the run as won. The primary button is a [ReadyToggle], Ready in co-op
-## at Rewards only, taken back by a refusal or Stay; the [TeamReadyStatus] stays hidden. Once any
-## seat's Leave resolves, the run goes on. XP fills run on playback time ([member playback_speed]);
-## facts play ([CampaignPlayback]) on opening, each level-up with its card, the rest at Rewards.
+## its reward's commands. Leave (a [ReadyToggle], Ready in co-op at Rewards) asks first while
+## rewards are open, skips them ([CampaignLink]) and is the seat's Ready at the ready gate
+## ([ScreenGate], shown in the [TeamReadyStatus]); once every seat is through (solo: at once)
+## [LeaveNodeCommand] goes, or after the Boss (End run) the run ends as won and everyone goes to
+## Results. XP fills run on playback time; facts play ([CampaignPlayback]) as the stages show.
 ##
 ## @tutorial(UL5 plan): docs/plans/2026-11-19-ul5-victory-sequence.md
-## @todo: TOD-001 - Leave's Ready and the TeamReadyStatus follow the ready gate (P18 RC4).
 
 # ============================================================
 # INPUT MAP SETUP (built-in ui_* actions read through the GUI; named actions in project.godot):
@@ -53,11 +51,13 @@ extends CanvasLayer
 #                  RECAP_DONE.
 # RECAP_DONE:      the rows, still. Continue -> REWARDS.
 # REWARDS:         a row per open reward and Leave (End run after the Boss). A row -> PICKING;
-#                  Leave -> CONFIRM_LEAVE while rewards are open, else the commands, and LEAVING
-#                  once the Leave resolves.
+#                  Leave -> CONFIRM_LEAVE while rewards are open, else the skips and the seat's
+#                  Ready; once the gate lets the team through, LEAVING as the Leave resolves (or
+#                  the run ends). A second co-op press takes Ready back.
 # PICKING:         the reward's picker over the stage; the button is out of reach. Resolved or
 #                  cancelled -> REWARDS, rebuilt from the saved run.
-# CONFIRM_LEAVE:   the LeaveConfirmDialog. Leave -> the commands and LEAVING; Stay -> REWARDS.
+# CONFIRM_LEAVE:   the LeaveConfirmDialog. Leave (co-op: Skip) -> the skips and the seat's Ready,
+#                  back in REWARDS; Stay -> REWARDS.
 # LEAVING:         input does nothing; the screen changes.
 # A co-op seat whose map was lost (CombatResultsModel.is_lost) opens on REWARDS with no stage
 # shown: the "Map lost" ribbon, the loss line and Leave (End run when another map beat the Boss).
@@ -121,7 +121,8 @@ var _level_up_index: int = 0
 var _picker: RewardPicker = null
 var _shown_stage: Control = null
 var _link: CampaignLink = null
-# Leave's commands still to send, each once the one before resolved.
+var _gate: ScreenGate = null
+# The skips still to send before the seat's Ready, each once the one before resolved.
 var _leave_commands: Array[CampaignCommand] = []
 
 @onready var _root: Control = %Root
@@ -146,6 +147,7 @@ func _ready() -> void:
 		stage.visible = false
 	_primary_button.hint_bar = _hint_bar
 	_primary_button.pressed.connect(_on_primary_button_pressed)
+	_primary_button.ready_changed.connect(_on_primary_button_ready_changed)
 	_rewards_stage.reward_chosen.connect(_on_rewards_stage_reward_chosen)
 	_confirm.confirmed.connect(_on_confirm_confirmed)
 	_confirm.cancelled.connect(_on_confirm_cancelled)
@@ -158,6 +160,8 @@ func _ready() -> void:
 func _exit_tree() -> void:
 	if _link != null:
 		_link.close()
+	if _gate != null:
+		_gate.close()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -179,6 +183,10 @@ func open(seat: int, is_resumed: bool) -> void:
 	_link = CampaignLink.new(CampaignService.session, seat, CampaignService.submit_command)
 	_link.batch_resolved.connect(_on_link_batch_resolved)
 	_link.refused.connect(_on_link_refused)
+	if _gate != null:
+		_gate.close()
+	_gate = ScreenGate.new(SceneRouter.Screen.COMBAT_RESULTS, _ready_status)
+	_gate.released.connect(_on_gate_released)
 	_root.visible = true
 	_root.modulate.a = 0.0
 	create_tween().tween_property(_root, "modulate:a", 1.0, STAGE_FADE_TIME)
@@ -325,7 +333,6 @@ func _enter(stage: Stage) -> void:
 # The primary button reads text; it is the seat's Ready only at Rewards in co-op, and every stage
 # starts it not Ready.
 func _set_primary(text: String) -> void:
-	# TODO(TOD-001): the ready gate drives Leave's Ready and the status (P18 RC4).
 	_primary_button.solo_text = text
 	_primary_button.is_coop = _stage == Stage.REWARDS and _link != null and _link.is_coop()
 	_primary_button.set_ready(false)
@@ -412,16 +419,18 @@ func _play_level_up(index: int) -> void:
 	))
 
 
-# Sends the next of Leave's commands, once the one before resolved; the last is the Leave, whose
-# batch moves the run on (_on_link_batch_resolved).
+# Sends the next skip, once the one before resolved; after the last, the seat is Ready.
 func _send_next_leave_command(_resolved: CampaignBatch = null) -> void:
-	if _stage == Stage.LEAVING or _leave_commands.is_empty():
+	if _stage == Stage.LEAVING:
+		return
+	if _leave_commands.is_empty():
+		_ready_after_skips()
 		return
 	var command: CampaignCommand = _leave_commands.pop_front()
 	_link.send(command, _send_next_leave_command)
 
 
-# Asks first while rewards are open, else leaves.
+# Asks first while rewards are open (in co-op: skip them and ready), else readies.
 func _request_leave() -> void:
 	var open: Array[VictoryReward] = VictoryRewards.open_of(_rewards)
 	if open.is_empty():
@@ -431,27 +440,57 @@ func _request_leave() -> void:
 	for reward: VictoryReward in open:
 		titles.append(reward.title)
 	_enter(Stage.CONFIRM_LEAVE)
-	_confirm.open(titles)
+	if _gate.is_gated():
+		_confirm.open_for_ready(titles)
+	else:
+		_confirm.open(titles)
 
 
-# Gives up each open reward, then leaves the node; after the Boss, ends the run as won.
+# Gives up each open reward, then readies the seat; nothing is skipped after the Boss, whose run
+# ends. Rewards are given up only here, after the press was confirmed.
 func _leave() -> void:
-	if _model.is_boss:
-		var err: Error = CampaignService.end_won_run()
-		if CampaignService.session != null:
-			_status_label.text = "Couldn't end the run (%s)." % [error_string(err)]
-			_enter(Stage.REWARDS)
-			return
-		_enter(Stage.LEAVING)
-		SceneRouter.goto_screen(SceneRouter.Screen.RESULTS)
-		return
 	_leave_commands.clear()
-	for reward: VictoryReward in VictoryRewards.open_of(_rewards):
-		var skip_command: CampaignCommand = reward.skip_command(_seat)
-		if skip_command != null:
-			_leave_commands.append(skip_command)
-	_leave_commands.append(LeaveNodeCommand.new(_seat))
+	if not _model.is_boss:
+		for reward: VictoryReward in VictoryRewards.open_of(_rewards):
+			var skip_command: CampaignCommand = reward.skip_command(_seat)
+			if skip_command != null:
+				_leave_commands.append(skip_command)
 	_send_next_leave_command()
+
+
+# Every skip resolved: the seat's Ready goes to the gate. In a session the seat waits on Rewards,
+# rebuilt with what is left, Ready kept; solo goes on at once from where it is.
+func _ready_after_skips() -> void:
+	if _gate.is_gated():
+		if _stage == Stage.CONFIRM_LEAVE:
+			_refresh()
+			_enter(Stage.REWARDS)
+		_primary_button.set_ready(true)
+	_gate.set_ready(true)
+
+
+# Every seat is through (solo: the press): the host's or solo's Leave, whose batch moves the run
+# on (_on_link_batch_resolved); after the Boss, the run's end.
+func _on_gate_released() -> void:
+	if _stage == Stage.LEAVING:
+		return
+	if _model.is_boss:
+		_end_run()
+		return
+	_link.send(LeaveNodeCommand.new(_seat))
+
+
+# Ends the run as won and takes everyone to Results: the host's end reaches every client
+# (SaveService), then its route does.
+func _end_run() -> void:
+	var err: Error = CampaignService.end_won_run()
+	if CampaignService.session != null:
+		_status_label.text = "Couldn't end the run (%s)." % [error_string(err)]
+		_enter(Stage.REWARDS)
+		_gate.hand_off_refused()
+		return
+	_enter(Stage.LEAVING)
+	SceneRouter.goto_screen_for_everyone(SceneRouter.Screen.RESULTS)
 
 
 # A batch the sequence follows ([method CampaignLink.moves_with]; a picker's own sends are its
@@ -465,14 +504,16 @@ func _on_link_batch_resolved(batch: CampaignBatch, is_answer: bool) -> void:
 		_close_picker()
 		CampaignPlayback.play_pending(CampaignService.session)
 		_enter(Stage.LEAVING)
-		RunScreen.go()
+		if _gate.routes_here():
+			RunScreen.go()
 		return
 	if _stage >= Stage.REWARDS:
 		CampaignPlayback.play_pending(CampaignService.session)
 
 
-# A refusal of one of Leave's commands stops the rest and shows the rewards again; a picker's
-# refusal shows on the picker.
+# A refusal of a skip or the Leave stops the rest and shows the rewards again, not Ready; a
+# refused Leave after the gate let the team through opens it again (host). A picker's refusal
+# shows on the picker.
 func _on_link_refused(reason: String) -> void:
 	if _stage == Stage.PICKING or _stage == Stage.LEAVING:
 		return
@@ -480,6 +521,8 @@ func _on_link_refused(reason: String) -> void:
 	_status_label.text = "Can't do that: %s." % [reason]
 	_refresh()
 	_enter(Stage.REWARDS)
+	if not _gate.hand_off_refused() and _gate.is_ready():
+		_gate.set_ready(false)
 
 
 func _close_picker() -> void:
@@ -503,6 +546,15 @@ func _on_primary_button_pressed() -> void:
 			_enter(Stage.REWARDS)
 		Stage.REWARDS:
 			_request_leave()
+
+
+# A co-op press that takes Ready back at Rewards tells the gate; the press into Ready comes as
+# pressed (_on_primary_button_pressed).
+func _on_primary_button_ready_changed(is_ready: bool) -> void:
+	if is_ready or _stage != Stage.REWARDS:
+		return
+	_leave_commands.clear()
+	_gate.set_ready(false)
 
 
 func _on_rewards_stage_reward_chosen(reward: VictoryReward) -> void:

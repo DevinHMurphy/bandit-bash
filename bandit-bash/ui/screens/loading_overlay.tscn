@@ -1,0 +1,47 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/screens/loading_overlay.gd" id="1_overlay"]
+[ext_resource type="PackedScene" path="res://ui/common/team_ready_status.tscn" id="2_status"]
+
+[node name="LoadingOverlay" type="CanvasLayer"]
+process_mode = 3
+layer = 8
+script = ExtResource("1_overlay")
+
+[node name="Blocker" type="Control" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Center" type="CenterContainer" parent="Blocker"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Panel" type="PanelContainer" parent="Blocker/Center"]
+layout_mode = 2
+
+[node name="Column" type="VBoxContainer" parent="Blocker/Center/Panel"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Title" type="Label" parent="Blocker/Center/Panel/Column"]
+layout_mode = 2
+theme_type_variation = &"TitleLabel"
+text = "Loading"
+horizontal_alignment = 1
+
+[node name="TeamReadyStatus" parent="Blocker/Center/Panel/Column" instance=ExtResource("2_status")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(420, 0)
+layout_mode = 2
+loaded_state = 3
+shows_bars = true
