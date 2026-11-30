@@ -39,7 +39,8 @@ enum MovementType {
 	MOBILE = 2,
 	## Riders.
 	MOUNTED = 3,
-	## Fliers cross everything except doors.
+	## Fliers cross everything except spiked walls, and closed doors on an indoor map
+	## ([method is_indoors]); they never end a move on a closed door.
 	FLIER = 4,
 }
 
@@ -117,6 +118,13 @@ func path_cost(path: Array[Vector2i], movement_type: MovementType) -> int:
 
 ## Whether [param tile] is slick (spilled oil): a shoved unit landing there keeps sliding.
 @abstract func is_slick(tile: Vector2i) -> bool
+
+
+## Whether the map is indoors ([member CombatMapDefinition.is_indoors]), so a closed door stops
+## fliers too ([method CombatState.can_pass]). Fixed for the whole battle, like the terrain.
+## False here, outdoors, for a grid with no map behind it; [MapGrid] reads its layout.
+func is_indoors() -> bool:
+	return false
 
 
 ## The terrain bonuses of [param tile]: avoid, DEF, RES and Phase Start healing.

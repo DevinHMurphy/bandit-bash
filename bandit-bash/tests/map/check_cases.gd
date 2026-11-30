@@ -6,13 +6,14 @@
 # File:     check_cases.gd
 # Author:
 # Created:  October 28, 2026
-# Modified: November 19, 2026
+# Modified: November 29, 2026
 # ==============================================================================
 
 extends RefCounted
 ## The authoring check cases for tests/map/run_all.gd: the M1 map passes [MapCheck], a good
-## hand-built fixture passes, and one bad fixture per [enum MapCheck.Rule] fails that rule alone,
-## on the tiles it names. Reports each case through the check callable it is given.
+## hand-built fixture passes, one bad fixture per [enum MapCheck.Rule] fails that rule alone, on
+## the tiles it names, and the door rules hold with fliers outdoors and indoors. Reports each case
+## through the check callable it is given.
 ##
 ## The good fixture is 10 × 8 plain with a river tile at (5, 0), and holds one of everything the
 ## check looks at: 8 deployment tiles, a reinforcement point, a two-door lever group, a door no
@@ -72,6 +73,7 @@ func run() -> void:
 	_test_passage_pair()
 	_test_darkness_sources()
 	_test_reachability()
+	_test_flier_doors()
 
 
 func _test_m1_passes() -> void:
@@ -459,14 +461,63 @@ func _test_reachability() -> void:
 	)
 
 
-# The good fixture, unindexed, with walls around ROOM; ROOM_DOOR stays plain when has_gap.
-func _room_layout(has_gap: bool) -> MapLayout:
+# The door rules with fliers (RF-042). The commander's walk proves every map, indoors or out, so
+# a key-only door still guards an objective on both. Outdoors no door stops a flier, so a room
+# only fliers stand in (a river ringed by spiked walls) behind a lever door with no lever inside
+# passes; indoors a flier is shut in there. A room the commander is shut in is named once.
+func _test_flier_doors() -> void:
+	var indoor: CombatMapDefinition = _definition(CombatMapDefinition.Objective.SEIZE)
+	indoor.is_indoors = true
+	var keyed: MapLayout = _room_layout(true)
+	_spot(keyed, ROOM_DOOR, DOOR)
+	keyed.add_marker(MapLayout.MarkerKind.SEIZE, ROOM)
+	keyed.index_markers()
+	_only(
+			"flier doors: outdoors, a key-only door still guards an objective",
+			keyed,
+			_definition(CombatMapDefinition.Objective.SEIZE),
+			REACH,
+			[ROOM]
+	)
+	_only("flier doors: so it does indoors", keyed, indoor, REACH, [ROOM])
+
+	var roofed: CombatMapDefinition = _definition()
+	roofed.is_indoors = true
+	var pocket: MapLayout = _room_layout(true, "spiked_wall")
+	pocket.set_terrain(ROOM, _terrain("river"))
+	_spot(pocket, ROOM_DOOR, DOOR, 7)
+	_spot(pocket, Vector2i(6, 6), LEVER, 7)
+	pocket.index_markers()
+	var outside: Array[MapCheck.Failure] = MapCheck.check(_definition(), pocket)
+	_ok(
+			"flier doors: outdoors, a fliers' room behind a lever door passes",
+			outside.is_empty(),
+			MapCheck.describe(outside)
+	)
+	_only("flier doors: indoors, a flier is shut in there", pocket, roofed, REACH, [ROOM])
+	_same(
+			"flier doors: says a flier is shut in",
+			MapCheck.describe(MapCheck.check(roofed, pocket)),
+			"REACHABILITY at (8, 2): a flier is shut in when group 7's doors close: no lever of the"
+					+ " group on this side"
+	)
+
+	var trap: MapLayout = _room_layout(true, "spiked_wall")
+	_spot(trap, ROOM_DOOR, DOOR, 7)
+	_spot(trap, Vector2i(6, 6), LEVER, 7)
+	trap.index_markers()
+	_only("flier doors: indoors, the commander's trap is named once", trap, roofed, REACH, [ROOM])
+
+
+# The good fixture, unindexed, with border (walls unless named) around ROOM; ROOM_DOOR stays
+# plain when has_gap.
+func _room_layout(has_gap: bool, border: String = "wall") -> MapLayout:
 	var layout: MapLayout = _good_layout(false)
 	for y: int in range(ROOM.y - 1, ROOM.y + 2):
 		for x: int in range(ROOM.x - 1, ROOM.x + 2):
 			var tile: Vector2i = Vector2i(x, y)
 			if tile != ROOM and not (has_gap and tile == ROOM_DOOR):
-				layout.set_terrain(tile, _terrain("wall"))
+				layout.set_terrain(tile, _terrain(border))
 	return layout
 
 

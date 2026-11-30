@@ -6,13 +6,13 @@
 # File:     combat_map_definition.gd
 # Author:
 # Created:  October 27, 2026
-# Modified: November 18, 2026
+# Modified: November 29, 2026
 # ==============================================================================
 
 class_name CombatMapDefinition
 extends Resource
-## One hand-authored combat map's rules data: its scene, combat type, pool, objective, turn par
-## and, for a scripted map, its fixed enemies.
+## One hand-authored combat map's rules data: its scene, combat type, pool, objective, turn par,
+## whether it is indoors and, for a scripted map, its fixed enemies.
 ##
 ## Content data, read-only at runtime. The scene holds the painted terrain and marker layers;
 ## this resource holds everything that isn't painted. [MapLoader] turns the pair into a pure
@@ -88,3 +88,8 @@ enum Objective {
 ## The prefix a scripted map's leader carries, by content id, such as the Powder Baron's
 ## [code]stalwart[/code]. [b]Empty:[/b] a positive prefix drawn as for any elite.
 @export var fixed_leader_prefix_id: String = ""
+
+## Whether the map is indoors, under a roof, so fliers can't rise over its doors.[br]
+## [b]Off:[/b] outdoors; fliers fly over closed doors, though none ends its move on one.
+## [b]On:[/b] closed doors stop fliers as they stop every unit. Spiked walls stop fliers either way.
+@export var is_indoors: bool = false

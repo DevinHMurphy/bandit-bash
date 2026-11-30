@@ -33,7 +33,7 @@ under [Terrain candidates](#terrain-candidates).
 | Object | `Godot_FE` | Here |
 |--------|-----------|------|
 | **Chest** | Key opens it; loot rolled at load | A Key (any unit), or a Lockpick in a lock picker's hands (the Thief), opens it; loot rolled from the run's seed. A Cutthroat can open one too and carries its loot until defeated, then drops it, so chests become a race |
-| **Door** | Key or lever opens it; can span several tiles | Same. Locked doors block the darkness. Doors on a lever group can also be closed again (below) |
+| **Door** | Key or lever opens it; can span several tiles | Same. Locked doors block the darkness. Doors on a lever group can also be closed again (below). Fliers fly over a closed door outdoors, but not indoors ([below](#doors-and-fliers)) |
 | **Lever** | Opens every door in its group | **Toggles** its group open or closed, for anyone who pulls it: both sides can seal or open a route |
 | **Searchable** | "Search": house, food shelf, book shelf, weapon rack, each with a loot table | Keeps all four. A **house** gives 15–25 gold or one consumable, plus the personal-XP bonus (the vision's "looting houses"); a **food shelf** gives an [ingredient](items.md#consumables); a **book shelf** gives a rune; a **weapon rack** gives a weapon. One search each; a Cutthroat can search one first to deny it, and drops what it took when defeated |
 | **Debris** | Wooden (25 HP, 0 DEF/RES) or stone (35 HP, 5 DEF/RES); destroyed by attacking it | Same values. Destroying it restores the terrain beneath and opens a lane for both sides. The darkness erodes it |
@@ -76,6 +76,23 @@ second attack system. Their rules below stay for later.
 - **Trigger:** using an object fires **Object used**, so traits and heirlooms can reward it later.
 - **Co-op:** each player's parallel map has its own copy of every object.
 
+## Doors and fliers
+
+Decided November 24, 2026 (user, RF-042): whether a closed door stops a flier depends on whether
+the map is indoors.
+
+- **Outdoors** (every map for now): a flier flies over a closed door, so a door never locks a
+  flier out or shuts one in. It never ends its move on one: a door is a solid object. Every other
+  unit is stopped as before, and spiked walls still stop fliers.
+- **Indoors:** a map's `is_indoors` flag (`CombatMapDefinition`, off by default; no map sets it
+  yet) puts a roof on it, and closed doors stop fliers as they stop every unit.
+- **Unchanged either way:** a shove stops at a closed door, so no unit is shoved through or into
+  one; a closed door still blocks the darkness; the danger zone still marks the doors a Sapper's
+  levers can move, since closing one still stops every other unit and where a flier can stand.
+- **What reads movement follows it:** reach, the path check, the move preview, enemy reach and
+  intents, the danger zone, a lever's effect on a route (a Sapper doesn't seal a door a flier
+  flies over), and an arrival's search for a free tile.
+
 ## Reachable maps
 
 The user's rule (November 18, 2026, BUG-013): **only optional content (shortcuts, loot) may sit
@@ -94,8 +111,13 @@ and no Thief. The map check (`MapCheck`, rule `REACHABILITY`) enforces it:
 - **No trap:** either side can pull a lever, so an area reached only through a lever door must hold
   a lever of that door's group, and a unit inside can always open its own way out (a lever on each
   side, as the Gatehouse has).
+- **Fliers:** a flier stands wherever the commander can, so the commander's walk proves the map
+  for fliers too. Outdoors no door stops a flier, so nothing more is checked. On an indoor map the
+  no-trap rule is also walked as a flier (walls crossed, closed doors and spiked walls solid), for
+  areas only a flier stands in (water, walls) behind a lever door.
 - Each failure names the tile and why: behind a key-only door, behind its own door, behind doors
-  whose levers can't be reached, only past breakables, walled off, or shut in by a lever.
+  whose levers can't be reached, only past breakables, walled off, or shut in by a lever (the
+  commander, or a flier on an indoor map).
 
 ## Enemy AI
 

@@ -243,14 +243,14 @@ func _enemies_at(tile: Vector2i, margin: int) -> PackedStringArray:
 	return _index.get(tile, PackedStringArray())
 
 
-# The tiles of walked that unit_id could end on: free, or its own.
+# The tiles of walked that unit_id could end on (Pathing.can_end_on): free and standable, or its
+# own; never a closed door a flier only flies over.
 static func _free_ends(
 		state: CombatState, walked: Dictionary[Vector2i, int], unit_id: String
 ) -> Array[Vector2i]:
 	var ends: Array[Vector2i] = []
 	for end: Vector2i in walked:
-		var occupant: String = state.occupant_at(end)
-		if occupant.is_empty() or occupant == unit_id:
+		if Pathing.can_end_on(state, end, unit_id):
 			ends.append(end)
 	return ends
 
