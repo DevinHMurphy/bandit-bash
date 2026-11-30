@@ -6,7 +6,7 @@
 # File:     relay_cases.gd
 # Author:
 # Created:  November 22, 2026
-# Modified: November 23, 2026
+# Modified: November 29, 2026
 # ==============================================================================
 
 extends "res://tests/net/net_case_base.gd"
@@ -54,6 +54,10 @@ const RELAY_RPCS: PackedStringArray = [
 	"_seat_settings",
 	"_forfeit_record",
 	"_match_ended",
+	"_seat_ready",
+	"_seat_load_progress",
+	"_seat_loaded",
+	"_gate_state",
 ]
 
 # A token no relay hands out in these cases, for calls made around send_*().

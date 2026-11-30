@@ -6,24 +6,25 @@
 # File:     net_relay.gd
 # Author:
 # Created:  November 22, 2026
-# Modified: November 24, 2026
+# Modified: November 29, 2026
 # ==============================================================================
 
 extends Node
 ## Every run message between host and clients: commands up, batches down, settles, notices, seat
-## settings, and the seats' drops, rejoins and leaving. Autoload [code]NetRelay[/code], after
-## [code]CampaignService[/code]; it reads its own node's [code]multiplayer[/code] ([NetGate]) and
-## [member seats], never Steam but to seat a lobby's run, so a test puts one under each branch.
-## [b]Host:[/b] a client's command takes its seat from the connection, is refused while paused, is
-## filled ([HostFill]) and resolves as the host's own; its sender alone hears how it settled. A
-## forfeit then sends the leaver its archive record, lets the seat go and soon cuts the leaver's
-## connection; [method end_match] tells every client the host's Save & Quit. Batches go to every
-## seated client in order on one channel, campaign batches with the run's capture, a battle's
-## snapshot the idle frame after it opens. A dropped seat pauses the run until it rejoins or is
-## removed. [b]Clients[/b] pass it on ([code]*_received[/code]) and send their settings. Syncs
-## and campaign batches travel packed; nothing over Steam's limit is sent; each message is logged.
+## settings, the ready gate, and the seats' drops, rejoins and leaving. Autoload
+## [code]NetRelay[/code], after [code]CampaignService[/code]; it reads its own node's
+## [code]multiplayer[/code] ([NetGate]) and [member seats], never Steam but to seat a lobby's run,
+## so a test puts one under each branch. [b]Host:[/b] a client's command takes its seat from the
+## connection, is refused while paused, is filled ([HostFill]) and resolves as the host's own; its
+## sender alone hears how it settled. A forfeit sends the leaver its archive record, lets the seat
+## go and soon cuts its connection; [method end_match] tells every client the host's Save & Quit.
+## Batches go to every seated client in order on one channel. A dropped seat pauses the run until
+## it rejoins or is removed. A co-op hand-off waits at the host's [ReadyGate] ([method open_gate]).
+## [b]Clients[/b] pass it on ([code]*_received[/code]) and send their settings. Syncs and campaign
+## batches travel packed; nothing over Steam's limit is sent; each message is logged.
 ##
 ## @tutorial(Net transport plan): docs/plans/2026-11-19-net-transport.md
+## @tutorial(Co-op ready checks): docs/plans/2026-11-24-coop-ready-checks.md
 
 ## The host settled the command this client sent with [param token]: [param reason] is empty when
 ## it resolved, else why it was refused or rejected. Clients only, after the command's batch.
@@ -75,6 +76,25 @@ signal left_run(record: ArchiveRecord)
 ## which leaves the lobby. Clients only.
 signal match_ended()
 
+## The ready gate [param key] changed, in [code]TeamReadyStatus.set_state()[/code]'s types: the
+## seats Ready and Loaded, ascending, each seat's load (0.0 to 1.0) and each seat waited for by
+## name. No names: the gate closed. Every peer: the host on its own gate, a client on the host's.
+signal gate_changed(
+		key: Vector2i,
+		ready_seats: PackedInt32Array,
+		loaded_seats: PackedInt32Array,
+		progress_by_seat: Dictionary[int, float],
+		names: Dictionary[int, String],
+)
+
+## Host only: every seat of the open gate [param key] has loaded its step, once per gate. The
+## step may take input; a battle may begin its first Phase Start.
+signal gate_loaded(key: Vector2i)
+
+## Host only: every seat of the gate [param key] is Ready and Loaded and the run isn't paused; the
+## gate has closed, so this comes once. The host performs the step's transition and routes.
+signal gate_released(key: Vector2i)
+
 ## What a notice says. Sent as an int: [b]append only[/b], with explicit values; the build
 ## fingerprint covers it ([NetContract]).
 enum NoticeKind {
@@ -104,6 +124,12 @@ const REMOVE_WAIT: float = 120.0
 ## record arrives before the cut; counted in [method Node._process]. A leaver whose main menu
 ## leaves the lobby first needs no cut.
 const LET_GO_WAIT: float = 1.0
+
+# ASSUMPTION: 10 Hz, the low end of the 10-20 Hz broadcast rate in the multiplayer standards
+# (gdscript/multiplayer.md); RC3 checks it against real loads.
+## Milliseconds between two of this machine's load progress messages
+## ([method send_load_progress]); one sooner is skipped.
+const PROGRESS_INTERVAL_MSEC: int = 100
 
 # The NetLog autoload's script, for its Category type.
 const NetLogScript = preload("res://scripts/autoload/net_log.gd")
@@ -218,6 +244,19 @@ var _sent_settings: SettingsData = null
 # Host: each let-go forfeiter's peer and the seconds before its connection is cut (_let_go()).
 # Kept past the run's end: a leaver is cut off whatever the run does next.
 var _letting_go: Dictionary[int, float] = {}
+
+# Host: the ready gate, open while a hand-off waits, and whether its every-seat-loaded was told.
+# Never saved: a resumed run opens its gates afresh.
+var _gate: ReadyGate = ReadyGate.new()
+var _is_gate_loaded_told: bool = false
+
+# Client: the gate state the host last sent; closed before any.
+var _heard_gate: ReadyGate.GateState = ReadyGate.GateState.new()
+
+# This machine's last load progress message: its gate, its fraction and when (msec).
+var _progress_key: Vector2i = ReadyGate.NO_KEY
+var _progress_sent: float = -1.0
+var _progress_msec: int = 0
 
 
 func _ready() -> void:
@@ -419,6 +458,98 @@ func is_host_lost() -> bool:
 	return _host_lost
 
 
+## Host only: opens the ready gate of [param screen], keyed by it and the run's last fact seq, for
+## every seat still in the run (a dropped one too: the gate waits for it); a gate open before
+## closes. Every seated client hears it ([signal gate_changed]). Returns the key;
+## [constant ReadyGate.NO_KEY] in solo, where a press acts at once, with no run or seats, and,
+## with an error, on a client.
+func open_gate(screen: SceneRouter.Screen) -> Vector2i:
+	if not NetGate.has_session(multiplayer):
+		return ReadyGate.NO_KEY
+	if not multiplayer.is_server():
+		push_error("NetRelay: only the host opens a ready gate.")
+		return ReadyGate.NO_KEY
+	if seats == null or _session == null or _session.run == null:
+		return ReadyGate.NO_KEY
+	var key: Vector2i = ReadyGate.key_of(_last_seq(), screen)
+	if _gate.is_open():
+		NetLog.info(NetLog.Category.SCENE, "NetRelay: gate %s gives way to gate %s." % [
+			_describe_gate(_gate.get_key()), _describe_gate(key),
+		])
+	if not _gate.open(key, _gate_names()):
+		push_error("NetRelay: gate %s has no seat to wait for." % [_describe_gate(key)])
+		return ReadyGate.NO_KEY
+	_is_gate_loaded_told = false
+	NetLog.info(NetLog.Category.SCENE, "NetRelay: opened gate %s for seats %s." % [
+		_describe_gate(key), _gate.state().names.keys(),
+	])
+	_announce_gate(_gate.state())
+	return key
+
+
+## Host only: closes the open gate without letting the team through; every seated client hears
+## it closed (no seats). Nothing when none is open.
+func close_gate() -> void:
+	if not _is_host() or not _gate.is_open():
+		return
+	var key: Vector2i = _gate.get_key()
+	_gate.close()
+	NetLog.info(NetLog.Category.SCENE, "NetRelay: closed gate %s." % [_describe_gate(key)])
+	_announce_gate(ReadyGate.GateState.closed(key))
+
+
+## The ready gate as this machine knows it: on the host its own, on a client the state the host
+## last sent; closed ([method ReadyGate.GateState.is_open]) when there is none. A copy.
+func gate_state() -> ReadyGate.GateState:
+	if _is_client():
+		return _heard_gate.copy()
+	return _gate.state()
+
+
+## This machine's seat presses Ready ([param is_ready]) or takes it back at the gate [param key]:
+## a client's goes to the host, the host's applies at once. Returns whether it was sent, or on
+## the host taken; false in solo (no gate) and for a key that isn't the open gate's on the host.
+func send_seat_ready(key: Vector2i, is_ready: bool) -> bool:
+	if not NetGate.has_session(multiplayer):
+		return false
+	if multiplayer.is_server():
+		return _take_ready(multiplayer.get_unique_id(), key, is_ready)
+	return _send([_HOST_PEER], &"_seat_ready", [key, is_ready])
+
+
+## As [method send_seat_ready], this machine's load of the step of [param key] so far,
+## [param fraction] 0.0 to 1.0. Sent only when it changed, at most every
+## [constant PROGRESS_INTERVAL_MSEC] for one gate; false when skipped, and, with an error, for a
+## fraction that isn't one ([method ReadyGate.is_fraction]).
+func send_load_progress(key: Vector2i, fraction: float) -> bool:
+	if not NetGate.has_session(multiplayer):
+		return false
+	if not ReadyGate.is_fraction(fraction):
+		push_error("NetRelay: a load progress of %s isn't 0 to 1." % [fraction])
+		return false
+	var now: int = Time.get_ticks_msec()
+	if key == _progress_key and (
+			fraction == _progress_sent or now - _progress_msec < PROGRESS_INTERVAL_MSEC
+	):
+		return false
+	_progress_key = key
+	_progress_sent = fraction
+	_progress_msec = now
+	if multiplayer.is_server():
+		return _take_progress(multiplayer.get_unique_id(), key, fraction)
+	return _send([_HOST_PEER], &"_seat_load_progress", [key, fraction])
+
+
+## As [method send_seat_ready]: this machine has applied the run up to the gate [param key]'s seq
+## and shown its screen. Final for the gate.
+func send_loaded(key: Vector2i) -> bool:
+	if not NetGate.has_session(multiplayer):
+		return false
+	if multiplayer.is_server():
+		return _take_loaded(multiplayer.get_unique_id(), key)
+	return _send([_HOST_PEER], &"_seat_loaded", [key])
+
+
 # A client's combat command, on the host: the sender's seat, the pause, the wire form and the map
 # are checked first, then it resolves as the host's own would. The sender is told how it settled.
 @rpc("any_peer", "call_remote", "reliable")
@@ -555,8 +686,9 @@ func _sync(packed: PackedByteArray) -> void:
 
 
 # A seat's connection changed, on every peer, the host's own call included: the waits, the
-# signals and, on a client, its directory's drop or removal (a return comes with the member
-# list, which carries the new peer). state is a SeatDirectory.State.
+# signals, the host's gate (_gate_follow_seat()) and, on a client, its directory's drop or removal
+# (a return comes with the member list, which carries the new peer). state is a
+# SeatDirectory.State.
 @rpc("authority", "call_local", "reliable")
 func _seat_changed(seat: int, state: int, waited_for: float) -> void:
 	# The host calls it directly too, at times inside another peer's RPC: that is no message.
@@ -587,6 +719,7 @@ func _seat_changed(seat: int, state: int, waited_for: float) -> void:
 			_waits.erase(seat)
 			_settings_by_seat.erase(seat)
 			seat_removed.emit(seat)
+	_gate_follow_seat(seat, state)
 	_show_overlay()
 
 
@@ -663,6 +796,62 @@ func _match_ended() -> void:
 	match_ended.emit()
 	if _is_lobby_relay():
 		SceneRouter.goto_screen(SceneRouter.Screen.MAIN_MENU)
+
+
+# A client's Ready press or take-back, on the host, for the seat its connection holds. One from no
+# seat, or for a gate that isn't open or doesn't wait for that seat, is dropped (_gate_seat()).
+@rpc("any_peer", "call_remote", "reliable")
+func _seat_ready(key: Vector2i, is_ready: bool) -> void:
+	_log_received(&"_seat_ready", [key, is_ready])
+	if _is_host():
+		_take_ready(multiplayer.get_remote_sender_id(), key, is_ready)
+
+
+# A client's load progress, on the host, as _seat_ready(); one that isn't a fraction is dropped.
+# Reliable, so it never arrives after the same client's _seat_loaded; the sender throttles it.
+@rpc("any_peer", "call_remote", "reliable")
+func _seat_load_progress(key: Vector2i, fraction: float) -> void:
+	_log_received(&"_seat_load_progress", [key, fraction])
+	if not _is_host():
+		return
+	var sender: int = multiplayer.get_remote_sender_id()
+	if not ReadyGate.is_fraction(fraction):
+		_log_dropped(sender, "a load progress of %s" % [fraction])
+		return
+	_take_progress(sender, key, fraction)
+
+
+# A client has loaded its step, on the host, as _seat_ready().
+@rpc("any_peer", "call_remote", "reliable")
+func _seat_loaded(key: Vector2i) -> void:
+	_log_received(&"_seat_loaded", [key])
+	if _is_host():
+		_take_loaded(multiplayer.get_remote_sender_id(), key)
+
+
+# The host's gate state, on a client: kept for gate_state() and passed on. One that doesn't read
+# as a state (ReadyGate.GateState.read()) is dropped; the next change brings the gate again.
+@rpc("authority", "call_remote", "reliable")
+func _gate_state(
+		key: Vector2i,
+		ready_seats: PackedInt32Array,
+		loaded_seats: PackedInt32Array,
+		progress_by_seat: Dictionary,
+		names: Dictionary,
+) -> void:
+	_log_received(&"_gate_state", [key, ready_seats, loaded_seats, progress_by_seat, names])
+	if multiplayer.is_server():
+		return
+	var heard: ReadyGate.GateState = ReadyGate.GateState.read(
+			key, ready_seats, loaded_seats, progress_by_seat, names
+	)
+	if heard == null:
+		_log_dropped(multiplayer.get_remote_sender_id(), "a malformed state of gate %s" % [
+			_describe_gate(key),
+		])
+		return
+	_heard_gate = heard
+	_emit_gate_changed(heard)
 
 
 func _is_host() -> bool:
@@ -865,8 +1054,9 @@ func _announce_drop(seat: int) -> void:
 
 
 # Host: seat is back as peer. Everyone hears it; the peer also hears every seat still dropped or
-# removed, gets the run's replica on a lobby's run (a crashed client holds none), and a fresh
-# snapshot of the run and the open battle, never a catch-up across the reconnect.
+# removed, gets the run's replica on a lobby's run (a crashed client holds none), a fresh
+# snapshot of the run and the open battle, never a catch-up across the reconnect, and the open
+# gate's state.
 func _announce_rejoin(seat: int, peer: int) -> void:
 	if not _is_host():
 		return
@@ -884,6 +1074,8 @@ func _announce_rejoin(seat: int, peer: int) -> void:
 		battle = _encounter.snapshot()
 		screen = SceneRouter.Screen.GAMEPLAY
 	_send_sync([peer], _capture_run(), battle, [], screen)
+	if _gate.is_open():
+		_send([peer], &"_gate_state", _gate.state().to_args())
 
 
 # Host: the forfeiting seat, connected as peer, gets its archive record first (an empty envelope
@@ -970,16 +1162,141 @@ func _show_overlay() -> void:
 	_overlay.follow(self)
 
 
-# A run's end: no waits or settings, and the seats seat_members() built go with it.
+# A run's end: no waits, settings or gate, and the seats seat_members() built go with it.
 func _end_run() -> void:
 	_waits.clear()
 	_host_lost = false
 	_push_pending = false
 	_settings_by_seat.clear()
 	_sent_settings = null
+	_gate.close()
+	_is_gate_loaded_told = false
+	_heard_gate = ReadyGate.GateState.new()
+	_progress_key = ReadyGate.NO_KEY
 	if not _players.is_empty():
 		seats = null
 		_players.clear()
+
+
+# Host: sender's seat presses Ready or takes it back at the gate key; returns whether the gate
+# took it (an unchanged press counts).
+func _take_ready(sender: int, key: Vector2i, is_ready: bool) -> bool:
+	var seat: int = _gate_seat(sender, key, "a Ready" if is_ready else "a Ready taken back")
+	if seat == SeatDirectory.NO_SEAT:
+		return false
+	if _gate.set_ready(seat, is_ready):
+		_after_gate_change()
+	return true
+
+
+# Host: as _take_ready(), sender's seat's load progress; one after its Loaded changes nothing.
+func _take_progress(sender: int, key: Vector2i, fraction: float) -> bool:
+	var seat: int = _gate_seat(sender, key, "a load progress")
+	if seat == SeatDirectory.NO_SEAT:
+		return false
+	if _gate.set_progress(seat, fraction):
+		_after_gate_change()
+	return true
+
+
+# Host: as _take_ready(), sender's seat has loaded the step.
+func _take_loaded(sender: int, key: Vector2i) -> bool:
+	var seat: int = _gate_seat(sender, key, "a Loaded")
+	if seat == SeatDirectory.NO_SEAT:
+		return false
+	if _gate.set_loaded(seat):
+		_after_gate_change()
+	return true
+
+
+# Host: the seat sender holds, when its message about what is for the open gate key and the gate
+# waits for that seat; NO_SEAT otherwise, the message logged as dropped.
+func _gate_seat(sender: int, key: Vector2i, what: String) -> int:
+	var seat: int = _seat_of(sender)
+	if seat == SeatDirectory.NO_SEAT:
+		_log_dropped(sender, "%s from no seat" % [what])
+		return SeatDirectory.NO_SEAT
+	if not _gate.is_open() or _gate.get_key() != key:
+		_log_dropped(sender, "%s for gate %s, which isn't open," % [what, _describe_gate(key)])
+		return SeatDirectory.NO_SEAT
+	if not _gate.has_seat(seat):
+		_log_dropped(sender, "%s from seat %d, which gate %s doesn't wait for," % [
+			what, seat, _describe_gate(key),
+		])
+		return SeatDirectory.NO_SEAT
+	return seat
+
+
+# Host: the gate changed. Everyone hears it; every seat loaded is told once; and every seat Ready
+# and Loaded lets the team through, unless the run is paused (a dropped seat starts over anyway).
+func _after_gate_change() -> void:
+	_announce_gate(_gate.state())
+	if not _is_gate_loaded_told and _gate.is_all_loaded():
+		_is_gate_loaded_told = true
+		gate_loaded.emit(_gate.get_key())
+	if _gate.is_through() and not is_paused():
+		var key: Vector2i = _gate.get_key()
+		NetLog.info(NetLog.Category.SCENE, "NetRelay: every seat is through gate %s." % [
+			_describe_gate(key),
+		])
+		# Closed before the signal, so a handler opening the next gate keeps it.
+		_gate.close()
+		gate_released.emit(key)
+
+
+# Host: state to every seated client, and to this machine's listeners.
+func _announce_gate(state: ReadyGate.GateState) -> void:
+	_send(_seated_peers(), &"_gate_state", state.to_args())
+	_emit_gate_changed(state)
+
+
+func _emit_gate_changed(state: ReadyGate.GateState) -> void:
+	gate_changed.emit(
+			state.key, state.ready_seats, state.loaded_seats, state.progress_by_seat, state.names
+	)
+
+
+# Host: a seat's connection changed to state (a SeatDirectory.State). A dropped seat starts over
+# at the gate, since its rejoin opens the screen again; a removed one (a removal or a forfeit)
+# leaves it, which may let the team through.
+func _gate_follow_seat(seat: int, state: int) -> void:
+	if not _is_host() or not _gate.is_open():
+		return
+	match state:
+		SeatDirectory.State.DROPPED:
+			# ASSUMPTION: a dropped seat's Ready and Loaded go with its machine rather than wait for
+			# its rejoin, which reloads its screen (CampaignService moves it on its sync).
+			if _gate.reset_seat(seat):
+				_announce_gate(_gate.state())
+		SeatDirectory.State.REMOVED:
+			if _gate.remove_seat(seat):
+				NetLog.info(NetLog.Category.SCENE, "NetRelay: seat %d left gate %s." % [
+					seat, _describe_gate(_gate.get_key()),
+				])
+				_after_gate_change()
+
+
+# Host: the name of each seat still in the run (the session's, not removed), by seat.
+func _gate_names() -> Dictionary[int, String]:
+	var names: Dictionary[int, String] = {}
+	for seat: int in _session.seats:
+		var state: int = seats.state_of(seat)
+		if state == SeatDirectory.State.CONNECTED or state == SeatDirectory.State.DROPPED:
+			# ASSUMPTION: the name every co-op line shows ("Player 2"), not the Steam name, until
+			# TOD-001 gives each seat one in CampaignLink.
+			names[seat] = CampaignLink.seat_name(seat)
+	return names
+
+
+# Host: the seq of the run's last fact, 0 before any; a mirror's run holds the same.
+func _last_seq() -> int:
+	var recorded: Array[CampaignFact] = _session.run.fact_log
+	return 0 if recorded.is_empty() else recorded[recorded.size() - 1].seq
+
+
+# A gate key as a log line names it: its screen, then its seq.
+func _describe_gate(key: Vector2i) -> String:
+	return "%s at #%d" % [SceneRouter.Screen.find_key(key.y), key.x]
 
 
 # Follows followed's campaign batches and battles, letting go of the session followed before.
@@ -1273,13 +1590,15 @@ static func _kind_of(method: StringName) -> String:
 
 
 # Which NetLog category a relay message's lines go under: a map's traffic Combat, the run's
-# Campaign, the rest (settles, syncs, seats, notices) Lobby.
+# Campaign, the ready gate's Scene, the rest (settles, syncs, seats, notices) Lobby.
 static func _category_of(method: StringName) -> NetLogScript.Category:
 	match method:
 		&"_submit_combat", &"_combat_batch", &"_encounter_batch":
 			return NetLogScript.Category.COMBAT
 		&"_submit_campaign", &"_campaign_batch":
 			return NetLogScript.Category.CAMPAIGN
+		&"_seat_ready", &"_seat_load_progress", &"_seat_loaded", &"_gate_state":
+			return NetLogScript.Category.SCENE
 	return NetLogScript.Category.LOBBY
 
 

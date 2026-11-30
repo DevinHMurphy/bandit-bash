@@ -179,6 +179,27 @@ listen to one.
   Phase Start, every enemy turn, enemy Phase End, the darkness phase, reinforcement arrivals and
   the next player Phase Start with its intents, as one batch
   ([PhaseRunner](../../bandit-bash/scripts/combat/phase_runner.gd)).
+- **Ready gates are not commands.** A co-op hand-off waits at the host's
+  [ReadyGate](../../bandit-bash/scripts/sessions/ready_gate.gd) (sessions layer): each seat still in
+  the run must press Ready (a toggle, taken back until the team goes) and its machine must report
+  the step Loaded. It never enters the rules, the save or the fact log; a resumed run opens its
+  gates afresh. When every seat is through, the host performs the step's transition with the
+  existing commands and routes everyone ([co-op ready checks plan](../plans/2026-11-24-coop-ready-checks.md)).
+  Its messages, all through `NetRelay` (the size guard, a NetLog line each, under Scene):
+
+  | Message | Direction | Arguments |
+  |---------|-----------|-----------|
+  | `_seat_ready` | client to host | gate key, `is_ready` |
+  | `_seat_load_progress` | client to host | gate key, fraction 0.0 to 1.0 (sent at most at 10 Hz, only when it changed) |
+  | `_seat_loaded` | client to host | gate key |
+  | `_gate_state` | host to every seated client, and to a rejoining one | gate key, Ready seats and Loaded seats (`PackedInt32Array`), progress (`Dictionary[int, float]`), names (`Dictionary[int, String]`) of the seats still waited for; no names: the gate closed |
+
+  The key is `Vector2i(seq of the run's last fact, SceneRouter.Screen)`. The host takes the seat
+  from the connection; a message from no seat, for a gate that isn't open, or from a seat the gate
+  doesn't wait for is dropped and logged. A forfeit or a Remove takes the seat out of the gate,
+  which may let the others through; a drop clears that seat's Ready and Loaded, and the gate waits
+  while the run is paused. `NetContract.PROTOCOL_REVISION`, part of the build fingerprint, is
+  bumped by hand with any change to these rules, to routing or to what a message means.
 
 ## The effect engine
 
