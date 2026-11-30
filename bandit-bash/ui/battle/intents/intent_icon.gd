@@ -78,7 +78,7 @@ extends Node2D
 ## The glyph of a signature move firing at the next enemy Phase Start, such as War Horn.
 @export var signature_glyph: String = "§"
 
-# ASSUMPTION: greybox marker, its place and its colour; Source Sans 3 draws it, Alegreya doesn't.
+# A greybox mark until the art pass: Source Sans 3 draws ♪, Alegreya doesn't.
 ## The small mark at the icon's top right while the enemy's next landed hit sings a song
 ## ([member IntentViewModel.Entry.buff_name]), whatever the icon; the hover names the song.[br]
 ## [b]Empty:[/b] no mark shows.

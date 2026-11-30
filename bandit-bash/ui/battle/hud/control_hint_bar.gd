@@ -6,7 +6,7 @@
 # File:     control_hint_bar.gd
 # Author:
 # Created:  November 6, 2026
-# Modified: November 23, 2026
+# Modified: November 29, 2026
 # ==============================================================================
 
 class_name ControlHintBar
@@ -21,9 +21,11 @@ extends PanelContainer
 ## on keyboard and mouse, the first joypad event on a pad, as [member glyphs]' glyph or as text.[br]
 ## [b]When it draws:[/b] it polls [method HintSource.get_hint_context] once a frame, as the pause
 ## menu pauses the tree silently; at once on [signal HintSource.live_actions_changed] and
-## [signal InputDeviceAdapter.family_changed]. It runs while paused, so PAUSED shows.[br]
-## [b]Layout:[/b] one clipped line along a screen edge (the Position exports; by default the
-## battle's strip beside the turn bar, clear of the map), styled by [code]battle_theme.tres[/code].
+## [signal InputDeviceAdapter.family_changed] and on a resize. It runs while paused, so PAUSED
+## shows.[br]
+## [b]Layout:[/b] one line along a screen edge (the Position exports; by default the battle's
+## strip beside the turn bar, clear of the map). A line wider than the bar narrows its gaps
+## ([member compact_separator]), then leaves out hints in [member drop_order]'s order until it fits.
 ##
 ## @tutorial(Combat UI plan): docs/plans/2026-11-04-combat-ui.md
 
@@ -161,6 +163,26 @@ const _PAUSE_MENU_GROUP: StringName = &"pause_menu"
 ## What joins the keys of neighbouring actions that share a label ("Q/E").
 @export var key_joiner: String = "/"
 
+## What stands between two hints when the line is wider than the bar with [member separator].[br]
+## [b]Same as [member separator]:[/b] the gaps never narrow.
+@export var compact_separator: String = " · "
+
+## The actions whose hints are left out, first to last, while the line, its gaps narrowed, is still
+## wider than the bar. A hint goes only once all its actions may; one with an unlisted action
+## always shows.[br]
+## [b]Empty:[/b] nothing is left out, and a line too long is cut off at the bar's edge.
+@export var drop_order: Array[StringName] = [
+	&"toggle_save_debug",
+	&"event_log_scroll_up",
+	&"event_log_scroll_down",
+	&"fast_forward",
+	&"heirloom_bar_focus",
+	&"event_log_focus",
+	&"open_runes",
+	&"toggle_danger_zone",
+	&"unit_detail",
+]
+
 # ASSUMPTION: the labels beyond the plan's examples (Danger zone, End turn, Target, Weapon, Fast,
 # Skip, Debug) have no basis: Move, Select, Back, Pause, Resume, Start, Units, Choose, Confirm,
 # Pick, Swap, Pick tile, Runes, Discard, Log, Scroll (the log's), Toggle, Heirlooms, Maps, Close
@@ -289,6 +311,7 @@ var _is_drawn: bool = false
 func _ready() -> void:
 	_apply_position()
 	visible = false
+	resized.connect(_on_resized)
 
 
 func _exit_tree() -> void:
@@ -321,7 +344,8 @@ func get_context() -> StringName:
 	return _context
 
 
-## The actions last drawn, in order; empty while hidden.
+## The actions last drawn, in order, less any left out to fit ([member drop_order]); empty while
+## hidden.
 func get_shown_actions() -> Array[StringName]:
 	return _actions.duplicate()
 
@@ -432,12 +456,12 @@ func _coop_menu() -> Node:
 	return null
 
 
-# Draws the hints for context: one per run of neighbouring live actions that share a label,
-# leaving out the ones the family in use can't press.
+# Draws the hints for context, leaving out the actions the family in use can't press; then, while
+# the line is wider than the bar, narrows its gaps and leaves out hints by drop_order.
 func _draw_hints(context: StringName) -> void:
 	_context = context
 	_is_drawn = true
-	_actions.clear()
+	var bound: Array[StringName] = []
 	if is_instance_valid(controller):
 		var menu: Node = _coop_menu()
 		var live: Array[StringName] = controller.get_live_actions()
@@ -445,22 +469,72 @@ func _draw_hints(context: StringName) -> void:
 			live = menu.call(&"get_live_actions")
 		for action: StringName in live:
 			if is_bound(action):
-				_actions.append(action)
-	visible = not _actions.is_empty()
+				bound.append(action)
+	visible = not bound.is_empty()
+	var hints: Array[Hint] = _hints_of(context, bound)
+	_text.text = _markup_of(hints, separator)
+	if not _fits():
+		_text.text = _markup_of(hints, compact_separator)
+		for hint: Hint in _droppable(hints):
+			if _fits():
+				break
+			hints.erase(hint)
+			_text.text = _markup_of(hints, compact_separator)
+	_actions.clear()
+	for hint: Hint in hints:
+		_actions.append_array(hint.actions)
+
+
+# The hints of actions in context: one per run of neighbours that share a label, each ranked by
+# drop_order (Hint.drop_rank).
+func _hints_of(context: StringName, actions: Array[StringName]) -> Array[Hint]:
+	var hints: Array[Hint] = []
+	for action: StringName in actions:
+		var label: String = label_for(context, action)
+		if hints.is_empty() or hints[hints.size() - 1].label != label:
+			var hint: Hint = Hint.new()
+			hint.label = label
+			hints.append(hint)
+		hints[hints.size() - 1].actions.append(action)
+	for hint: Hint in hints:
+		for action: StringName in hint.actions:
+			var rank: int = drop_order.find(action)
+			if rank < 0:
+				hint.drop_rank = -1
+				break
+			hint.drop_rank = maxi(hint.drop_rank, rank)
+	return hints
+
+
+# The hints that may be left out, the first to go first.
+func _droppable(hints: Array[Hint]) -> Array[Hint]:
+	var droppable: Array[Hint] = []
+	for hint: Hint in hints:
+		if hint.drop_rank >= 0:
+			droppable.append(hint)
+	droppable.sort_custom(func(a: Hint, b: Hint) -> bool: return a.drop_rank < b.drop_rank)
+	return droppable
+
+
+# The BBCode of hints, gap between each two.
+func _markup_of(hints: Array[Hint], gap: String) -> String:
 	var key_colour: String = get_theme_color(&"key_color", &"ControlHintBar").to_html()
-	var hints: PackedStringArray = []
-	var i: int = 0
-	while i < _actions.size():
-		var label: String = label_for(context, _actions[i])
-		var keys: PackedStringArray = [key_markup(_actions[i])]
-		i += 1
-		while i < _actions.size() and label_for(context, _actions[i]) == label:
-			keys.append(key_markup(_actions[i]))
-			i += 1
-		hints.append("[color=#%s]%s[/color] %s" % [
-			key_colour, _escape(key_joiner).join(keys), _escape(label),
+	var parts: PackedStringArray = []
+	for hint: Hint in hints:
+		var keys: PackedStringArray = []
+		for action: StringName in hint.actions:
+			keys.append(key_markup(action))
+		parts.append("[color=#%s]%s[/color] %s" % [
+			key_colour, _escape(key_joiner).join(keys), _escape(hint.label),
 		])
-	_text.text = _escape(separator).join(hints)
+	return _escape(gap).join(parts)
+
+
+# Whether the line drawn fits inside the panel's margins. True before the bar has a width: the
+# first resize redraws it.
+func _fits() -> bool:
+	var room: float = size.x - get_theme_stylebox(&"panel").get_minimum_size().x
+	return room <= 0.0 or _text.get_content_width() <= room
 
 
 # Anchors the bar along edge from the Position exports. Run from _ready() and each setter once
@@ -510,6 +584,10 @@ func _on_controller_live_actions_changed() -> void:
 
 
 func _on_device_family_changed(_family: InputDeviceAdapter.Family) -> void:
+	refresh()
+
+
+func _on_resized() -> void:
 	refresh()
 
 
@@ -577,3 +655,11 @@ static func _layout_label(physical: Key) -> Key:
 		return physical
 	var label: Key = DisplayServer.keyboard_get_label_from_physical(physical)
 	return physical if label == KEY_NONE else label
+
+
+# One hint: neighbouring actions that share a label, and when it is left out to fit: drop_order's
+# index of its last listed action, or -1 (always shown) while any of its actions is unlisted.
+class Hint:
+	var label: String = ""
+	var actions: Array[StringName] = []
+	var drop_rank: int = -1

@@ -6,7 +6,7 @@
 # File:     control_glyph_table.gd
 # Author:
 # Created:  November 7, 2026
-# Modified: November 7, 2026
+# Modified: November 29, 2026
 # ==============================================================================
 
 class_name ControlGlyphTable
@@ -36,8 +36,9 @@ extends Resource
 ## [b]Empty:[/b] every input shows its [member playstation_labels] entry.
 @export var playstation_glyphs: Dictionary[String, Texture2D] = {}
 
-## The glyph of each input of any other pad, by its id.[br]
-## [b]Empty:[/b] every input shows its [member other_pad_labels] entry.
+## The glyph of each input of any other pad (Switch, Steam Deck, an unnamed pad), by its id.
+## Godot reports every pad in the Xbox layout, so an input missing here draws its Xbox glyph.[br]
+## [b]Empty:[/b] every input draws as on an Xbox pad.
 @export var other_pad_glyphs: Dictionary[String, Texture2D] = {}
 
 ## What an Xbox pad input without a glyph shows, by its id, such as [code]"axis:5+": "RT"[/code].
@@ -48,14 +49,14 @@ extends Resource
 ## [b]Missing:[/b] the id itself.
 @export var playstation_labels: Dictionary[String, String] = {}
 
-# ASSUMPTION: Godot_FE drew a Switch pad with its Xbox icons and other pads with none; the table
-# gives other pads Xbox names as text (Godot reports every pad in the Xbox layout).
-## What an input of any other pad without a glyph shows, by its id.[br]
+## What an input of any other pad without a glyph, its own or the Xbox one, shows, by its id:
+## the Xbox names, as Godot reports every pad in the Xbox layout.[br]
 ## [b]Missing:[/b] the id itself.
 @export var other_pad_labels: Dictionary[String, String] = {}
 
 
-## The glyph of [param id] for [param family]; null when the table has none.
+## The glyph of [param id] for [param family]; null when the table has none. Another pad's
+## missing glyph is its Xbox one ([member other_pad_glyphs]).
 func glyph_for(family: InputDeviceAdapter.Family, id: String) -> Texture2D:
 	var glyphs: Dictionary[String, Texture2D] = keyboard_glyphs
 	match family:
@@ -66,6 +67,8 @@ func glyph_for(family: InputDeviceAdapter.Family, id: String) -> Texture2D:
 		InputDeviceAdapter.Family.OTHER_PAD:
 			glyphs = other_pad_glyphs
 	var glyph: Texture2D = glyphs.get(id, null)
+	if glyph == null and family == InputDeviceAdapter.Family.OTHER_PAD:
+		glyph = xbox_glyphs.get(id, null)
 	return glyph
 
 
