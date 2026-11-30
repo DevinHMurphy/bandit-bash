@@ -615,8 +615,13 @@ func level_of(id: String) -> int:
 	return _units[id].level if _units.has(id) else 1
 
 
+## The unit's [member CombatUnitState.tiles_moved] while its own side's phase runs, else 0: its
+## walk lasts until its next Phase Start, but in the other side's phase it has no current turn, so
+## "moved this turn" reads 0 (a counter there gets no Charge, and Steady Aim holds).
 func tiles_moved(id: String) -> int:
-	return _units[id].tiles_moved if _units.has(id) else 0
+	if not _units.has(id) or phase_side != side_of(id):
+		return 0
+	return _units[id].tiles_moved
 
 
 func turn_number() -> int:

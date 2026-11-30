@@ -6,11 +6,6 @@
 script = ExtResource("1_ertru")
 id = "fort"
 display_name = "Fort"
-cost_default = 2
-cost_heavy = 2
-cost_mobile = 2
-cost_mounted = 2
-cost_flier = 2
 avoid = 20
 defense = 2
 resistance = 2

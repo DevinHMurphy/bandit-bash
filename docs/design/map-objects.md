@@ -107,7 +107,7 @@ to a unit shoved into it. Shoving one unit into another also bumps both for 2 (s
 
 These came up as objects but are terrain, so they belong with the terrain table, not here:
 
-- **Watchtower:** +20 avoid and +1 bow range; costs 2 movement to enter (fliers 1).
+- **Watchtower:** +20 avoid and +1 bow range; costs 1 movement to enter, like every tile a unit can enter (RF-055).
 - **Healing spring:** heals at Phase Start like a Fort; possibly limited uses.
 - **Rope bridge:** bridge terrain that can be cut, becoming impassable to non-fliers. It changes
   terrain when triggered, like `Godot_FE`'s interactable tiles (`changes_terrain`), so it may need a
