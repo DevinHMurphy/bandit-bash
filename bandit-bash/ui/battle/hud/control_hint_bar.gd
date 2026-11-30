@@ -18,7 +18,8 @@ extends PanelContainer
 ## [PauseMenu]'s while one is open, less any unbound in the family in use; this bar adds none.
 ## Neighbours that share a label show as one hint, their keys joined ("Q/E").[br]
 ## [b]Keys:[/b] read from the [InputMap] at each draw, for [member device]'s family: the first key
-## on keyboard and mouse, the first joypad event on a pad, as [member glyphs]' glyph or as text.[br]
+## on keyboard and mouse, the first joypad event on a pad, as [member glyphs]' glyph or as text; a
+## stick push adds its direction's arrow ("RS →"), so no two stick actions read alike.[br]
 ## [b]When it draws:[/b] it polls [method HintSource.get_hint_context] once a frame, as the pause
 ## menu pauses the tree silently; at once on [signal HintSource.live_actions_changed] and
 ## [signal InputDeviceAdapter.family_changed] and on a resize. It runs while paused, so PAUSED
@@ -33,7 +34,9 @@ extends PanelContainer
 # INPUT MAP SETUP: none read. The bar takes no input (mouse_filter ignore) and only reads the
 # bindings of the actions its controller lists, from the InputMap: on keyboard and mouse the first
 # keyboard event of each, its physical key shown in the keyboard's own layout outside headless
-# runs; on a pad the first joypad button or axis event of each.
+# runs; on a pad the first joypad button or axis event of each, a stick axis with the arrow of the
+# direction it is bound to (open_runes: the RS press; event_log_focus: RS right; heirloom_bar_focus:
+# RS left; event_log_scroll_up / _down: RS up and down).
 # ============================================================
 
 ## The screen edge the bar runs along.
@@ -58,6 +61,19 @@ const SHORT_KEY_NAMES: Dictionary[String, String] = {
 
 ## The key text of an action with no binding for the family in use.
 const UNBOUND_KEY: String = "(unbound)"
+
+# The arrow after a stick push's glyph or label, by JoyAxis and the sign it is pushed to: a stick
+# shares one glyph and label for its four directions. Triggers (axes 4, 5) have none.
+const _STICK_ARROWS: Dictionary[String, String] = {
+	"0-": "←",
+	"0+": "→",
+	"1-": "↑",
+	"1+": "↓",
+	"2-": "←",
+	"2+": "→",
+	"3-": "↑",
+	"3+": "↓",
+}
 
 # ASSUMPTION: the co-op menu's labels; no design doc words them. Close, not Resume: nothing paused.
 ## What each action does while the pause menu is open over a co-op game ([PauseMenu]'s hint
@@ -390,13 +406,16 @@ func label_for(context: StringName, action: StringName) -> String:
 
 
 ## The bar's markup for [param action]'s binding in the family in use ([method get_family]): its
-## glyph from [member glyphs] as an image [member glyph_height] tall, else [method key_text]
-## escaped for BBCode. The one place a binding becomes what the bar draws.
+## glyph from [member glyphs] as an image [member glyph_height] tall, a stick push's arrow after
+## it, else [method key_text] escaped for BBCode. The one place a binding becomes what the bar
+## draws.
 func key_markup(action: StringName) -> String:
 	var glyph: Texture2D = glyph_of(action)
-	if glyph != null:
-		return "[img height=%d]%s[/img]" % [glyph_height, glyph.resource_path]
-	return _escape(key_text(action))
+	if glyph == null:
+		return _escape(key_text(action))
+	var markup: String = "[img height=%d]%s[/img]" % [glyph_height, glyph.resource_path]
+	var arrow: String = _arrow_of(action)
+	return markup if arrow.is_empty() else "%s %s" % [markup, arrow]
 
 
 ## The glyph drawn for [param action] in the family in use; null where it shows as text.
@@ -411,7 +430,8 @@ func glyph_of(action: StringName) -> Texture2D:
 
 ## [param action]'s binding as text in the family in use: on keyboard and mouse its
 ## [method key_name]; on a pad its first joypad event's label in [member glyphs], else that
-## event's table id. [constant UNBOUND_KEY] when the family has no binding for it.
+## event's table id, a stick push's arrow after it ("RS →"). [constant UNBOUND_KEY] when the
+## family has no binding for it.
 func key_text(action: StringName) -> String:
 	var family: InputDeviceAdapter.Family = get_family()
 	if family == InputDeviceAdapter.Family.KEYBOARD_MOUSE:
@@ -420,7 +440,23 @@ func key_text(action: StringName) -> String:
 	if event == null:
 		return UNBOUND_KEY
 	var id: String = ControlGlyphTable.input_id(event)
-	return id if glyphs == null else glyphs.label_for(family, id)
+	var text: String = id if glyphs == null else glyphs.label_for(family, id)
+	var arrow: String = _arrow_of(action)
+	return text if arrow.is_empty() else "%s %s" % [text, arrow]
+
+
+# The arrow of the direction action's pad binding pushes a stick ([constant _STICK_ARROWS]); empty
+# on keyboard and mouse, and for a button or a trigger.
+func _arrow_of(action: StringName) -> String:
+	if get_family() == InputDeviceAdapter.Family.KEYBOARD_MOUSE:
+		return ""
+	var motion: InputEventJoypadMotion = pad_event(action) as InputEventJoypadMotion
+	if motion == null:
+		return ""
+	var arrow: String = _STICK_ARROWS.get(
+			"%d%s" % [motion.axis, "-" if motion.axis_value < 0.0 else "+"], ""
+	)
+	return arrow
 
 
 # The table id of action's binding in the family in use: its first key, named as the keyboard

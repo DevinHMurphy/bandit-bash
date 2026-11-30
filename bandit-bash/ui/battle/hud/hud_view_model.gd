@@ -6,7 +6,7 @@
 # File:     hud_view_model.gd
 # Author:
 # Created:  November 5, 2026
-# Modified: November 18, 2026
+# Modified: November 29, 2026
 # ==============================================================================
 
 class_name HudViewModel
@@ -45,12 +45,19 @@ const OBJECTIVE_TEXT: Dictionary[CombatMapDefinition.Objective, String] = {
 	CombatMapDefinition.Objective.DEFEND: "Defend the marked tile for %d turns",
 }
 
+## What a door's tile says when a Sapper's lever could move it next turn
+## ([member DangerZone.doors]): a pull flips every door of its group, so an open door is closed and
+## a closed one opened.
+const DOOR_CLOSE_WARNING: String = "A Sapper can close this door"
+const DOOR_OPEN_WARNING: String = "A Sapper can open this door"
+
 # Terrain display names by terrain id, read once from res://data/terrain/: content is read-only.
 static var _terrain_names: Dictionary[String, String] = {}
 
 
-## [param tile]'s view on [param session]: its terrain and bonuses, its occupant and the map
-## objects on it. Off the map, [member TileView.is_on_map] is false and the rest is empty.
+## [param tile]'s view on [param session]: its terrain and bonuses, its occupant, the map objects
+## on it, and a door's warning from the session's current danger zone, whether or not the zone is
+## drawn. Off the map, [member TileView.is_on_map] is false and the rest is empty.
 static func tile_view(session: CombatSession, tile: Vector2i) -> TileView:
 	var view: TileView = TileView.new()
 	view.tile = tile
@@ -72,6 +79,8 @@ static func tile_view(session: CombatSession, tile: Vector2i) -> TileView:
 		var object_name: String = BattleText.name_of(session, placed.id)
 		var note: String = BoardViewModel.object_note(session.state, placed)
 		view.object_names.append(object_name if note.is_empty() else "%s (%s)" % [object_name, note])
+		if placed.kind == MapLayout.ObjectKind.DOOR and _is_sapper_door(session, tile):
+			view.door_warning = DOOR_CLOSE_WARNING if placed.is_open else DOOR_OPEN_WARNING
 	return view
 
 
@@ -212,6 +221,16 @@ static func _point_view(state: CombatState, marker: MapLayout.Marker) -> PointVi
 	return point
 
 
+# Whether tile is a door some Sapper's lever could move next turn, in the danger zone of
+# session's current intents; false while it has none.
+static func _is_sapper_door(session: CombatSession, tile: Vector2i) -> bool:
+	return (
+			session.intents != null
+			and session.intents.danger != null
+			and session.intents.danger.doors.has(tile)
+	)
+
+
 ## One tile's terrain and what stands on it.
 class TileView:
 	extends RefCounted
@@ -238,6 +257,9 @@ class TileView:
 	## and link in brackets when it has one ([method BoardViewModel.object_note]), such as
 	## [code]Door (closed, lever A)[/code].
 	var object_names: PackedStringArray = []
+	## A door a Sapper's lever could move next turn: [constant HudViewModel.DOOR_CLOSE_WARNING]
+	## or [constant HudViewModel.DOOR_OPEN_WARNING]; empty for any other tile.
+	var door_warning: String = ""
 
 
 ## One unit's panel.

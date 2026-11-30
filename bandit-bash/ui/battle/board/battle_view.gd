@@ -6,7 +6,7 @@
 # File:     battle_view.gd
 # Author:
 # Created:  November 4, 2026
-# Modified: November 23, 2026
+# Modified: November 29, 2026
 # ==============================================================================
 
 class_name BattleView
@@ -297,6 +297,7 @@ var _object_marks: Dictionary[String, MapObjectMark] = {}
 @onready var _support_overlay: TileOverlay = %SupportOverlay
 @onready var _enemy_support_overlay: TileOverlay = %EnemySupportOverlay
 @onready var _danger_support_overlay: TileOverlay = %DangerSupportOverlay
+@onready var _door_overlay: TileOverlay = %DoorOverlay
 @onready var _target_mark_layer: Node2D = %TargetMarks
 @onready var _path_preview: PathPreview = %PathPreview
 @onready var _cursor: TileCursor = %TileCursor
@@ -530,6 +531,12 @@ func get_enemy_support_overlay() -> TileOverlay:
 ## Block next turn that none could attack.
 func get_danger_support_overlay() -> TileOverlay:
 	return _danger_support_overlay
+
+
+## The outline of the danger zone's doors ([member DangerZone.doors]): every door a Sapper's lever
+## could open or close next turn, shown with the zone.
+func get_door_overlay() -> TileOverlay:
+	return _door_overlay
 
 
 ## Outlines each target [param marks] lists, in place of those outlined
@@ -865,8 +872,8 @@ func _build_map(definition: CombatMapDefinition) -> void:
 	_darkness.origin = origin
 	var overlays: Array[TileOverlay] = [
 		_seize_overlay, _defend_overlay, _point_overlay,
-		_danger_overlay, _danger_support_overlay, _enemy_range_overlay, _enemy_support_overlay,
-		_move_overlay, _attack_overlay, _support_overlay,
+		_danger_overlay, _danger_support_overlay, _door_overlay, _enemy_range_overlay,
+		_enemy_support_overlay, _move_overlay, _attack_overlay, _support_overlay,
 	]
 	for overlay: TileOverlay in overlays:
 		overlay.tile_size = _tile_size()

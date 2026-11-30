@@ -1,0 +1,10 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://ui/battle/board/tile_overlay.gd" id="1_overlay"]
+
+[node name="DoorOverlay" type="Node2D"]
+script = ExtResource("1_overlay")
+color_token = &"danger"
+fill_color = Color(1, 1, 1, 0)
+edge_color = Color(1, 1, 1, 1)
+edge_width = 2.0

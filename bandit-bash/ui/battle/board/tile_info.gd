@@ -6,13 +6,14 @@
 # File:     tile_info.gd
 # Author:
 # Created:  November 5, 2026
-# Modified: November 5, 2026
+# Modified: November 29, 2026
 # ==============================================================================
 
 class_name TileInfo
 extends PanelContainer
-## The tile under the cursor: its terrain, the avoid, DEF and RES it gives, and who or what stands
-## on it (combat UI plan, question 11; Godot_FE FR-UI-3's tile info).
+## The tile under the cursor: its terrain, the avoid, DEF and RES it gives, who or what stands on
+## it (combat UI plan, question 11; Godot_FE FR-UI-3's tile info), and under them, on a door a
+## Sapper's lever could move, its warning ([member HudViewModel.TileView.door_warning]).
 ##
 ## Draws a [HudViewModel.TileView]; [BattleHud] builds one each time the cursor moves or the board
 ## settles. Holds no rules. Off the map it hides.
@@ -33,6 +34,7 @@ var _view: HudViewModel.TileView = null
 @onready var _terrain: Label = %Terrain
 @onready var _bonuses: Label = %Bonuses
 @onready var _occupant: Label = %Occupant
+@onready var _warning: Label = %Warning
 
 
 ## Shows [param view]; hides on a tile off the map or a null view.
@@ -52,6 +54,13 @@ func show_tile(view: HudViewModel.TileView) -> void:
 			parts.append(occupant_format % [view.occupant_name, side.to_lower()])
 	parts.append_array(view.object_names)
 	_occupant.text = " · ".join(parts) if not parts.is_empty() else empty_text
+	_warning.text = view.door_warning
+	_warning.visible = not view.door_warning.is_empty()
+
+
+## The door's warning shown, for tests; empty when hidden.
+func get_warning_text() -> String:
+	return _warning.text if visible and _warning.visible else ""
 
 
 ## The view shown; null before [method show_tile].
