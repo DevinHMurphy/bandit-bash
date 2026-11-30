@@ -308,7 +308,7 @@ attack" for a group, and so does Sabotage, whose permission alone would read "wo
 | Shield Up (Armored Goblin) | `shield_up` | Before each exchange, while it is the defender, gain 3 Block. | |
 | War Song (Warcaller) | `war_song` | Whenever this unit lands a hit, on odd turns, give adjacent allies +3 Attack on their next attack. | |
 | Blade Ward (Warcaller) | `blade_ward` | Whenever this unit lands a hit, on even turns, give adjacent allies 4 Block. | |
-| Sabotage (Sapper) | `sabotage` | Once per turn, using an object doesn't take this unit's action. It can set off a powder keg beside it. | |
+| Sabotage (Sapper) | `sabotage` | This unit can use an object once a turn, using an object does not take its action. | |
 
 ## Weapon prefix
 
