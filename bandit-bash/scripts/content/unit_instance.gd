@@ -6,7 +6,7 @@
 # File:     unit_instance.gd
 # Author:
 # Created:  October 29, 2026
-# Modified: October 30, 2026
+# Modified: November 30, 2026
 # ==============================================================================
 
 class_name UnitInstance
@@ -47,7 +47,7 @@ var prefix_id: String = ""
 ## [member stat_deltas]; an enemy's level adds its growths directly ([method stat_sources]).
 var level: int = 1
 
-## Whether it was upgraded ("Archer+"): the "+" trait, the stat gains and any big change.
+## Whether it was upgraded ("Archer+"): the "+" trait, the stat and Stance gains and any big change.
 var is_upgraded: bool = false
 
 ## Item instance id in its Weapon slot. [b]Empty:[/b] unarmed.
@@ -157,7 +157,8 @@ func trait_effects(unit_type: UnitTypeDefinition) -> Array[EffectDefinition]:
 
 
 ## Every change on top of its type's bases, one source each, in a fixed order: an enemy's level
-## ("Level 3"), the prefix, the upgrade's stat gains, Sidearm, then each permanent delta's source.
+## ("Level 3"), the prefix, the upgrade's stat and Stance gains ("Archer+"), Sidearm, then each
+## permanent delta's source.
 ## Each holds always-on operations ([ModifyValue], [SetPermission]). Unknown types and prefixes add
 ## nothing.
 func stat_sources(catalog: EffectCatalog.Index) -> Array[StatSource]:
@@ -176,6 +177,8 @@ func stat_sources(catalog: EffectCatalog.Index) -> Array[StatSource]:
 		var upgrade: StatSource = StatSource.new("upgrade", unit_type.display_name + "+")
 		for stat: int in unit_type.upgrade_stat_gains:
 			upgrade.add(CombatValue.STAT_KEYS[stat], unit_type.upgrade_stat_gains[stat])
+		if unit_type.upgrade_stance_gain != 0:
+			upgrade.add(CombatValue.Key.STANCE_MAX, unit_type.upgrade_stance_gain)
 		if not upgrade.operations.is_empty():
 			sources.append(upgrade)
 		if unit_type.grants_sidearm():

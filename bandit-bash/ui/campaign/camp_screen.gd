@@ -6,7 +6,7 @@
 # File:     camp_screen.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: November 29, 2026
+# Modified: November 30, 2026
 # ==============================================================================
 
 extends Control
@@ -222,8 +222,10 @@ func _refresh() -> void:
 	var train_refusal: String = made
 	if train_refusal.is_empty():
 		train_refusal = Camp.train_option_problem(run, _seat, catalog)
+	# NOTE: "+1 Stance" holds while every unit type's UnitTypeDefinition.upgrade_stance_gain is 1;
+	# reword it when one differs.
 	_train_card.show_choice("Train", PackedStringArray([
-		"Upgrade one unit: its \"+\" trait and stat gains.",
+		"Upgrade one unit: its \"+\" trait, stat gains and +1 Stance.",
 		"The commander is never upgraded.",
 	]), train_refusal)
 	_team_status.show_choices(run, _link.teammates())
