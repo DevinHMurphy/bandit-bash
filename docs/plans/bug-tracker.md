@@ -97,7 +97,7 @@ Not a bug.
 | [BUG-062](#bug-062-key-heirloom-picker-tags-may-cover-choices) | The victory screen's key heirloom picker (`KeyHeirloomPicker`) shows cards in a row like the starting offer, so its keyword tags very likely cover the other choices (BUG-054's cause) | P15 (UI) | S3 | Can't reproduce (BF18, November 29, 2026: one card with Back below; the column beside it covers nothing) | November 29, 2026, UL13 report (P07 question 49) | — |
 | [BUG-063](#bug-063-the-enemy-hover-tooltip-goes-under-the-hud) | The enemy hover tooltip is kept inside the window, not the board's area, so near the board's left or right edge the HUD's columns cover it (capture 204); the captures' issue scan doesn't detect a tooltip over a sibling | P15 (UI) | S3 | Fixed (BF18, November 29, 2026) | November 29, 2026, UL13 report (P07 question 49) | — |
 | [BUG-064](#bug-064-co-op-seeded-battles-stall-in-the-enemy-phase) | On `map_gameplay_rework`, some co-op seeded battles stop with a map unfinished in the enemy phase: both maps (seeds C, D, 12, 16, 1A, 9E37-79B9-7F4A-7), or s0 right after seat 1 sends (seeds 6, 8, B, 5D, 77, F). Not known whether the engine or the test driver stalls | P11 (co-op) | S2 | Not a bug (BF19, November 29, 2026: lost co-op runs; the test text read like a stall) | November 29, 2026, CT16 reports | — |
-| [BUG-065](#bug-065-key-heirloom-picker-column-opens-in-the-wrong-place) | When the key heirloom picker opens, it focuses the card before its layout settles, so the card's keyword column shows at the window's top right instead of level with the card (BF18 capture 216); it covers no choice | P15 (UI) | S3 | New | November 29, 2026, BF18 report (P07 question 51) | Lane A follow-up |
+| [BUG-065](#bug-065-key-heirloom-picker-column-opens-in-the-wrong-place) | When the key heirloom picker opens, it focuses the card before its layout settles, so the card's keyword column shows at the window's top right instead of level with the card (BF18 capture 216); it covers no choice | P15 (UI) | S3 | Fixed (BF20, November 29, 2026) | November 29, 2026, BF18 report (P07 question 51) | — |
 
 ### BUG-001 No Block at the start of combat
 
@@ -921,3 +921,9 @@ Not a bug.
   ordinary defeats. It predates the rework (9 of 12 also lose on dev). The case now prints
   `frozen` and `run lost`; seed C joins `LOST_SEEDS` and seed 6 starts `SENT_LOST_SEEDS`. For
   MP13: watch_post's vault enemy only comes out if someone opens the door.
+- **Fixed** in BF20 (November 29, 2026), differently from the suggested fix: `KeyHeirloomPicker`
+  places the card's column again whenever its panel or the card moves (`item_rect_changed` →
+  `place_tooltips`), as the guildhall and purchase panels do. Focus stays in `open()`, because the
+  card moves more than once as the panel centres and the text wraps. `key_heirloom_open_cases.gd`
+  opens the picker through `open()` for every key-drawable heirloom with a keyword at three sizes
+  and fails before the fix; capture 216 shows the column level with the card.
