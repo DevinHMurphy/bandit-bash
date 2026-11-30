@@ -137,7 +137,7 @@ drawn at 45% opacity.
 
 ## Item icons
 
-`assets/sprites/items/<kind>/`, set as each item's `icon`. 160 items: **90** match a Godot_FE file
+`assets/sprites/items/<kind>/`, set as each item's `icon`. 161 items: **91** match a Godot_FE file
 by name (copied under that name), **60** are matched by hand, **10** take a per-kind fallback (Godot_FE's
 white weapon and item glyph icons). Every hand match and fallback is an *assumption*:
 
