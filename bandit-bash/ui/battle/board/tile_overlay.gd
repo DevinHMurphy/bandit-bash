@@ -6,24 +6,20 @@
 # File:     tile_overlay.gd
 # Author:
 # Created:  November 4, 2026
-# Modified: November 18, 2026
+# Modified: November 29, 2026
 # ==============================================================================
 
 class_name TileOverlay
 extends Node2D
-## A set of board tiles drawn as translucent squares: a unit's move, attack or support tiles, an
-## enemy's range, the danger zone, or the objective's tiles.
+## A set of board tiles drawn as translucent squares or outlines: a unit's move, attack or support
+## tiles, an enemy's range, the danger zone and its doors, or the objective's tiles.
 ##
-## The script of scenes that differ only in their colours: [code]move_overlay.tscn[/code], the
-## red [code]attack_overlay.tscn[/code], [code]enemy_range_overlay.tscn[/code] and
-## [code]danger_overlay.tscn[/code], and their purple support twins
-## [code]support_overlay.tscn[/code], [code]enemy_support_overlay.tscn[/code] and
-## [code]danger_support_overlay.tscn[/code] (combat UI plan, question 23); and the objective's
-## [code]seize_overlay.tscn[/code], [code]defend_overlay.tscn[/code] and
-## [code]reinforcement_overlay.tscn[/code] (UI11). [BattleView] sets [member tile_size] and
-## [member origin] from the map; [BattleController] says which tiles for turn input's, the
-## [BattleHud] for the objective's ([method show_tiles]). It holds no rules and sits under the
-## unit tokens.
+## The script of every [code]*_overlay.tscn[/code] under [code]ui/battle/board/[/code] (but the
+## darkness's) and [code]ui/battle/objectives/[/code], differing only in colour: red for attack, range
+## and danger, their purple support twins, the danger zone's outlined doors
+## ([code]door_overlay.tscn[/code]). [BattleView] sets [member tile_size] and [member origin] from
+## the map; [BattleController] says which tiles for turn input's, the [BattleHud] for the
+## objective's ([method show_tiles]). It holds no rules and sits under the unit tokens.
 ##
 ## @tutorial(Combat UI plan): docs/plans/2026-11-04-combat-ui.md
 

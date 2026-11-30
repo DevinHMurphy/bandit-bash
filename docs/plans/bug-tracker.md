@@ -99,7 +99,7 @@ Not a bug.
 | [BUG-064](#bug-064-co-op-seeded-battles-stall-in-the-enemy-phase) | On `map_gameplay_rework`, some co-op seeded battles stop with a map unfinished in the enemy phase: both maps (seeds C, D, 12, 16, 1A, 9E37-79B9-7F4A-7), or s0 right after seat 1 sends (seeds 6, 8, B, 5D, 77, F). Not known whether the engine or the test driver stalls | P11 (co-op) | S2 | Not a bug (BF19, November 29, 2026: lost co-op runs; the test text read like a stall) | November 29, 2026, CT16 reports | — |
 | [BUG-065](#bug-065-key-heirloom-picker-column-opens-in-the-wrong-place) | When the key heirloom picker opens, it focuses the card before its layout settles, so the card's keyword column shows at the window's top right instead of level with the card (BF18 capture 216); it covers no choice | P15 (UI) | S3 | Fixed (BF20, November 29, 2026) | November 29, 2026, BF18 report (P07 question 51) | — |
 | [BUG-066](#bug-066-the-battle-hint-bar-clips-its-last-hint) | The battle hint bar's last hint is cut off ("… B Pa"), and it writes pad keys as text ("D-pad up/D-pad down/…") where the victory bar shows button glyphs (captures 207, 217; already in 497's shots). The capture scan doesn't flag a clipped hint | P15 (UI) | S3 | Fixed (BF22, November 29, 2026) | November 29, 2026, UL15 report | — |
-| [BUG-067](#bug-067-several-hints-share-one-stick-glyph) | Several hints share one pad glyph, so a player can't tell them apart by their key: on Xbox, Runes, Log, Heirlooms and Scroll all read "RS"; on PlayStation, Log, Heirlooms and Scroll draw the same stick glyph | P15 (UI) | S3 | Assigned | November 29, 2026, BF22 report | UL16 (Lane A) |
+| [BUG-067](#bug-067-several-hints-share-one-stick-glyph) | Several hints share one pad glyph, so a player can't tell them apart by their key: on Xbox, Runes, Log, Heirlooms and Scroll all read "RS"; on PlayStation, Log, Heirlooms and Scroll draw the same stick glyph | P15 (UI) | S3 | Fixed (UL16, November 29, 2026) | November 29, 2026, BF22 report | — |
 | [BUG-068](#bug-068-the-hint-bar-cuts-its-glyphs) | Every hint bar cuts its key glyphs top and bottom: its text box is 16 px tall (40 px bar, 12 px margins) against 20 px glyphs, 5 px too tall at every size (TL3's scan; shot 04, the Enter glyph's top edge missing) | P15 (UI) | S3 | Assigned | November 29, 2026, TL3 report | UL17 (Lane A) |
 | [BUG-069](#bug-069-an-abandoned-threaded-route-load-is-never-collected) | When a newer co-op route wins mid-load, the abandoned threaded load is never collected with `load_threaded_get`, so it leaks a little until that path is requested again | P10 (routing) | S4 | New | November 29, 2026, RC3 report | Lane E follow-up |
 
@@ -969,3 +969,7 @@ Not a bug.
   newer route arrives mid-load it wins, but the older load is never collected with
   `ResourceLoader.load_threaded_get`, so its resource lingers until that path is requested again.
   Small; no gameplay effect. **Fix:** collect (or ignore and release) the abandoned request.
+- **Fixed** in UL16 (November 29, 2026): the bindings never collided; the bar now adds each stick
+  push's direction from its binding ("RS →" Log, "RS ←" Heirlooms, "RS ↑/RS ↓" Scroll; the stick
+  glyph then the arrow on PlayStation; the press stays "RS" / R3). `hint_distinct_cases.gd` checks
+  every battle row on four device families and fails before the fix. Captures 232, 235, 236.
