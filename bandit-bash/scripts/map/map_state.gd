@@ -6,7 +6,7 @@
 # File:     map_state.gd
 # Author:
 # Created:  October 27, 2026
-# Modified: November 29, 2026
+# Modified: November 30, 2026
 # ==============================================================================
 
 class_name MapState
@@ -476,7 +476,9 @@ static func _point_from(data: Dictionary) -> PointState:
 
 
 ## One map object's state. Breakables (debris, powder kegs) are also units of side
-## [constant CombatFact.CombatSide.NONE] in [CombatState], which holds their HP.
+## [constant CombatFact.CombatSide.NONE] in [CombatState], which holds their HP. A keg's tier is
+## not held here: [method MapObjects.keg_tier] derives it from its spot [member index] or
+## [member is_thrown], so a save or snapshot needs no field for it.
 class ObjectState:
 	extends RefCounted
 

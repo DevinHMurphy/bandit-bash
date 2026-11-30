@@ -6,7 +6,7 @@
 # File:     object_ai_cases.gd
 # Author:
 # Created:  November 15, 2026
-# Modified: November 29, 2026
+# Modified: November 30, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -24,7 +24,7 @@ extends RefCounted
 ## Boards are plain, with walls where a case says. Enemies move by their movement type: the
 ## Brute and the Sapper 3, the Armored Goblin 2, the Cutthroat 4 (unit-roster.md, Movement and
 ## tags). A player unit has 20 HP and DEF 2: the Brute's Simple Axe hits it for 12, the Sapper's
-## Wrench for 8; a keg's blast deals 5 to every unit beside it.
+## Wrench for 8; a tier 1 keg's blast deals 10 to every unit beside it.
 
 # The suite that runs this file; tests/case_files.gd finds it by this line.
 const SUITE: String = "enemies/roster"

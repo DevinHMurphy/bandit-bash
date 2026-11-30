@@ -1,4 +1,4 @@
-[gd_scene load_steps=10 format=3]
+[gd_scene load_steps=11 format=3]
 
 [ext_resource type="Script" path="res://ui/battle/unit/unit_info.gd" id="1_info"]
 [ext_resource type="Theme" uid="uid://bi25fbqd4wl3o" path="res://ui/theme/battle_theme.tres" id="2_theme"]
@@ -9,6 +9,7 @@
 [ext_resource type="PackedScene" path="res://ui/battle/unit/fuse_badge.tscn" id="7_fuse"]
 [ext_resource type="PackedScene" path="res://ui/battle/unit/elite_mark.tscn" id="8_elite"]
 [ext_resource type="PackedScene" path="res://ui/battle/unit/profile_mark.tscn" id="9_mark"]
+[ext_resource type="PackedScene" path="res://ui/battle/unit/keg_tier_mark.tscn" id="10_tier"]
 
 [node name="UnitInfo" type="Control"]
 layout_mode = 3
@@ -86,3 +87,11 @@ offset_left = -38.0
 offset_top = 11.5
 offset_right = -24.0
 offset_bottom = 25.5
+
+[node name="KegTierMark" parent="." instance=ExtResource("10_tier")]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = -32.0
+offset_top = -30.0
+offset_right = -10.0
+offset_bottom = -12.0

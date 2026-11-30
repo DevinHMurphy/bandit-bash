@@ -441,6 +441,18 @@ shadow_color = Color(0.078431375, 0.09019608, 0.10980392, 0.5)
 shadow_size = 4
 shadow_offset = Vector2(0, 4)
 
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_kegtier"]
+bg_color = Color(0.16470589, 0.1882353, 0.21960784, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.2901961, 0.33333334, 0.3764706, 1)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+
 [resource]
 ModalHostPanel/base_type = &"PanelContainer"
 ModalHostPanel/styles/panel = SubResource("StyleBoxEmpty_mdhst")
@@ -665,3 +677,8 @@ DamageNumberExposedLabel/fonts/font = SubResource("FontVariation_dtkdr")
 DamageNumberExposedLabel/styles/normal = SubResource("StyleBoxFlat_ul6exp")
 EliteMark/base_type = &"Panel"
 EliteMark/styles/panel = SubResource("StyleBoxFlat_ul6eli")
+KegTierMark/base_type = &"Panel"
+KegTierMark/styles/panel = SubResource("StyleBoxFlat_kegtier")
+KegTierMarkLabel/base_type = &"Label"
+KegTierMarkLabel/colors/font_color = Color(0.9098039, 0.8862745, 0.83137256, 1)
+KegTierMarkLabel/font_sizes/font_size = 14

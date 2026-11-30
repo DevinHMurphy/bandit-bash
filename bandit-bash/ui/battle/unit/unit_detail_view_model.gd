@@ -6,7 +6,7 @@
 # File:     unit_detail_view_model.gd
 # Author:
 # Created:  November 7, 2026
-# Modified: November 23, 2026
+# Modified: November 30, 2026
 # ==============================================================================
 
 class_name UnitDetailViewModel
@@ -46,6 +46,24 @@ const WEAPON_ROWS: Array[Array] = [
 const INTENT_TEXT: Array[String] = [
 	"Attack", "Heal", "Guard", "Advance", "Use an object", "Signature move",
 ]
+
+## A powder keg's name: [code]%s[/code] its name ("Powder Keg", which its sprite keys by), then
+## its tier's numeral ([method KegTierMark.numeral_of]). [UnitPanel]'s default too.
+const KEG_NAME_FORMAT: String = "%s · Tier %s"
+
+## A powder keg's blast, its trait line: [code]%d[/code] its splash damage
+## ([method MapObjects.keg_splash]). [UnitPanel]'s default too.
+const KEG_BLAST_FORMAT: String = (
+		"Explodes when hit, dealing %d splash damage to every unit within 1 tile."
+)
+
+## [constant KEG_BLAST_FORMAT] with its keyword marked, for the panel's [EffectText].
+const KEG_BLAST_MARKED_FORMAT: String = (
+		"Explodes when hit, dealing %d splash [kw=damage]damage[/kw] to every unit within 1 tile."
+)
+
+## A powder keg's trait line label: [code]%s[/code] its tier's numeral.
+const KEG_TIER_LABEL_FORMAT: String = "Tier %s"
 
 # The key the army's effects go under in _effects_by_owner: no instance id is empty.
 const _ARMY_KEY: String = ""
@@ -212,6 +230,7 @@ static func build(
 	view.tags = unit.tags.duplicate()
 	view.has_acted = unit.has_acted and not unit.is_second_move_pending
 	_add_gear(view, session, unit, sheet)
+	_add_keg(view, state, unit_id)
 	_add_place(view, state, unit)
 	if unit.side == CombatFact.CombatSide.ENEMY:
 		_add_enemy(view, session, unit, catalog, shows_intent)
@@ -232,6 +251,22 @@ func combat_pairs() -> PackedStringArray:
 	for i: int in combat_names.size():
 		pairs.append("%s %d" % [combat_names[i], combat_values[i]])
 	return pairs
+
+
+# A powder keg's tier beside its name, and its blast as its one trait line: its own reactions are
+# the map object's, which no trait list shows.
+static func _add_keg(view: UnitDetailViewModel, state: CombatState, unit_id: String) -> void:
+	var tier: int = MapObjects.keg_tier_of(state, unit_id)
+	if tier <= 0:
+		return
+	var numeral: String = KegTierMark.numeral_of(tier)
+	view.name = KEG_NAME_FORMAT % [view.name, numeral]
+	var splash: int = MapObjects.keg_splash(tier)
+	var line: EffectLine = EffectLine.new()
+	line.label = KEG_TIER_LABEL_FORMAT % [numeral]
+	line.text = KEG_BLAST_FORMAT % [splash]
+	line.marked_text = KEG_BLAST_MARKED_FORMAT % [splash]
+	view.traits.append(line)
 
 
 # Level, XP and each stat row's growth from the unit's run record.

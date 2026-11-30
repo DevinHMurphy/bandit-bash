@@ -6,7 +6,7 @@
 # File:     boss_cases.gd
 # Author:
 # Created:  November 18, 2026
-# Modified: November 25, 2026
+# Modified: November 30, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -328,7 +328,8 @@ func _test_cadence_and_intent() -> void:
 
 
 # A keg landing in turn 1's player phase burns 3 → 2 → 1 → 0 at enemy Phase Ends 1, 2 and 3 and
-# explodes at the last, 5 splash to the units beside it; nothing breaks it before.
+# explodes at the last, a tier 2 keg's 20 splash to the units beside it (p2's 20 HP: defeated);
+# nothing breaks it before.
 func _test_fuse() -> void:
 	var world: DarknessWorld = DarknessWorld.new(_rows(5, 3))
 	world.add_unit("p1", PLAYER, Vector2i(0, 1))
@@ -360,7 +361,9 @@ func _test_fuse() -> void:
 			burns == PackedStringArray(["1:2", "2:1", "3:0"])
 			and keg.is_destroyed
 			and not world.state().has_unit(keg.id)
-			and world.state().get_hp("p2") == 15
+			and world.state().get_hp("p2") == maxi(
+					20 - MapObjects.keg_splash(MapObjects.THROWN_KEG_TIER), 0
+			)
 			and world.state().get_hp("p1") == 20
 	), "%s; p2 %d" % [burns, world.state().get_hp("p2")])
 

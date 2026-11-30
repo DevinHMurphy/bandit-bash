@@ -36,7 +36,7 @@ Where the project is, what's next and what's out of scope. Start here.
 - **Milestones:** M0 and M1 are complete. M2, M3 and M4 are built or nearly built and wait on playtests: M2 and M3 on the user's full-run playtest, M4 on P18 and the live two-machine check. M5 is not started.
 - **What runs today:** a seeded solo run plays from the start screen through the campaign map, every node kind and events to the Powder Baron, and resumes at every stop. Co-op plays the same run in the harness and over ENet on one machine; the live two-machine test reached the first hand-off (BUG-052, fixed by P18 RC1).
 - **Now:** P18 co-op ready checks (RC1 and RC5 merged), then NT8 and CO21, the live check, then the engine list. The movement rework (CT15 MOV by type, CT16 terrain costs 1, BF17 Charge per tile) was approved by the user after the playtest and merged into dev with BF21 (November 29, 2026); MP13 (the user's maps) builds on dev. The goblin roster (EN23) is in; EN24 (the Sapper's object use) is building.
-- **Tests:** 9,546 cases in 31 suites, all passing (BUG-071: the ENet real-screen pair fails some full runs), and a clean headless launch (`sh bandit-bash/tools/run_tests.sh`).
+- **Tests:** 9,574 cases in 31 suites, all passing (BUG-071: the ENet real-screen pair fails some full runs), and a clean headless launch (`sh bandit-bash/tools/run_tests.sh`).
 - **Not started:** P12 (statistics and the war table, M5). P17 is parked.
 
 ## Milestones
