@@ -1,8 +1,9 @@
 # Map Objects
 
 The things placed on a map that units interact with: `Godot_FE/`'s map entities, carried over and
-made neutral, plus new objects. Any unit, player or enemy, can use them to change the battlefield,
-and the [ruthless AI](enemy-roster.md#ruthless-ai) uses them as hard as the player can.
+made neutral, plus new objects. Player units use them to change the battlefield; among enemies
+the Sapper works them and the Cutthroat loots, as hard as the player can
+([ruthless AI](enemy-roster.md#ruthless-ai)).
 [game-vision.md](game-vision.md#combat-maps) wins where the two differ.
 
 **Status:** second pass, October 22, 2026, rebuilt from `Godot_FE/scripts/combat/entities/` and the
@@ -16,7 +17,10 @@ under [Terrain candidates](#terrain-candidates).
 ## The short version
 
 - **Neutral:** every object works for whoever uses it. None belongs to a side.
-- **Using one is the unit's action** for the turn (after moving), unless it is triggered by damage.
+- **Using one is the unit's action** for the turn (after moving), unless it is triggered by damage;
+  the Sapper's first use each turn is free ([enemy-roster.md](enemy-roster.md#the-sapper)).
+- **Among enemies, only Sappers work objects** (levers, Braziers, Passages, kegs) and only
+  Cutthroats loot.
 - **Breakable objects** have HP, Defense and Resistance like `Godot_FE`'s entities: units attack
   them, they never counter, and splash damages them.
 - **Telegraphed:** hovering shows an object's area and effect; if an enemy can use one this turn,
@@ -40,7 +44,7 @@ under [Terrain candidates](#terrain-candidates).
 
 | Object | How it's used | Effect |
 |--------|---------------|--------|
-| **Powder Keg** | Breakable (10 HP, 0 DEF/RES): any hit, any splash, or the darkness eroding it | Explodes: 5 splash damage to every unit within 1 tile, friend or foe, and destroys adjacent breakables. A keg caught in another keg's blast explodes too, so kegs can chain |
+| **Powder Keg** | Breakable (10 HP, 0 DEF/RES): any hit, any splash, or the darkness eroding it; a Sapper beside it also sets it off as an object use, with no attack | Explodes: 5 splash damage to every unit within 1 tile, friend or foe, and destroys adjacent breakables. A keg caught in another keg's blast explodes too, so kegs can chain |
 | **Ballista** *(after the MVP)* | A unit next to it uses it | A siege attack: 8 damage, Power, physical, range 2–5, 70 Hit, ignoring the user's Might and weapon; 3 shots per map. It rolls to hit, takes part in the triangle and damage stages, and can crit an Exposed target |
 | **War Drum** *(after the MVP)* | A unit next to it uses it | Every unit within 2 tiles, friend or foe, gains +2 damage until the end of the next phase; then silent for 2 turns |
 | **Brazier** | A unit next to it lights or douses it | While lit, tiles within 2 tiles never deepen past Dusk. It is [the darkness](the-darkness.md)'s torch (decided October 23, 2026) |
@@ -55,6 +59,10 @@ second attack system. Their rules below stay for later.
   unit's action for the turn, after moving. Chests need a Key, or a Lockpick held by a lock picker,
   in the Pouch; Cutthroats, the only
   enemies that loot, don't.
+- **The Sapper** (Sabotage) works objects as no other enemy does: once per turn its use doesn't
+  take its action, so it then acts from where the use left it (an attack, or a second object as its
+  action); and it sets off a powder keg from beside it as an object use. The rules refuse levers,
+  Braziers and Passages to every other enemy. Player units use objects as before.
 - **Breaking** an object (Debris, Powder Keg) is an attack on it: the attacker hits its Defense or
   Resistance, the object never counters, and splash damages it.
 - **Explosions are splash damage:** no hit roll, Mitigation or crit, no Stance loss; Block absorbs
@@ -91,13 +99,19 @@ and no Thief. The map check (`MapCheck`, rule `REACHABILITY`) enforces it:
 
 ## Enemy AI
 
-- Enemies use objects by the same ruthless rule: any kill first, friendly fire ignored. An enemy
-  will blow a keg next to its own pack to kill one player unit.
-- Enemies race the player for value: they pull levers to seal routes and douse Braziers (and,
-  after the MVP, man the Ballista). Only **Cutthroats** loot: they open chests and search
-  searchables to deny loot, and drop what they took when defeated. Enemies have no drops of their
-  own.
-- An enemy's intent shows the object it plans to use and what that will hit.
+Decided November 29, 2026 (user, RF-043): **only Sappers work objects.** A map with no Sapper
+has no lever race: nobody pulls a lever, douses a Brazier, takes a Passage or blows a keg against
+the player. Other enemies still break a keg their hit or splash happens to catch.
+
+- The Sapper plays the **Saboteur** behavior ([enemy-roster.md](enemy-roster.md#the-sapper)):
+  kills first, then objects, then attacks. It blows a keg whose blast catches any of your units
+  (for damage alone, whatever its own side loses, itself included), douses a lit Brazier whose
+  light holds one, pulls a lever that lengthens one's route to a Seize or Defend tile, and takes a
+  Passage to reach a foe or an object; its free use leaves it its attack.
+- Only **Cutthroats** loot: they open chests and search searchables to deny loot, and drop what
+  they took when defeated. Enemies have no drops of their own.
+- An enemy's intent shows the object it plans to use, what that changes, and the Sapper's attack
+  after it; the danger zone shows a Sapper's keg blasts and the doors its levers can move.
 
 ## Terrain candidates
 
@@ -134,3 +148,4 @@ These came up as objects but are terrain, so they belong with the terrain table,
 - **Keg chains** (decided October 23, 2026): no chain limit; maps author at most 3 kegs (the Powder
   Baron's arena excepted), so a chain is a set piece, not a map wipe.
 - **Enemy looting** (decided October 23, 2026): Cutthroats only.
+- **Enemy object use** (decided November 29, 2026, RF-043): Sappers only.
