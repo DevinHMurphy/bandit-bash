@@ -6,7 +6,7 @@
 # File:     run_all.gd
 # Author:
 # Created:  November 15, 2026
-# Modified: November 24, 2026
+# Modified: November 29, 2026
 # ==============================================================================
 
 extends "res://tests/ui/ui_suite.gd"
@@ -872,6 +872,7 @@ func _on_picking(overlay: Node) -> void:
 	if picker == null or cards.is_empty():
 		_end()
 		return
+	_check_pick_moves(picker, overlay, cards)
 	match _victory_device:
 		"keyboard":
 			_take_by_keys(picker, overlay)
@@ -879,6 +880,29 @@ func _on_picking(overlay: Node) -> void:
 			_take_by_mouse(picker, overlay)
 		"pad":
 			_take_by_pad(picker, overlay)
+
+
+# The PICK hints list every move the picker has: left and right along the row, and up and down,
+# as Down from the first card reaches Back and Up comes back to it. Focus ends where it began.
+func _check_pick_moves(picker: Control, overlay: Node, cards: Array[ItemOfferCard]) -> void:
+	var bar: ControlHintBar = overlay.get_node(^"%ControlHintBar")
+	bar.refresh()
+	var shown: Array[StringName] = bar.get_shown_actions()
+	var back: Button = picker.call(&"get_back_button")
+	_press_key(KEY_DOWN)
+	var down_to_back: bool = back.has_focus()
+	_press_key(KEY_UP)
+	var up_to_row: bool = cards[0].has_focus()
+	cards[0].grab_focus()
+	_check("victory %d: the PICK hints list up, down, left and right, as the picker moves" % [
+		_entered,
+	], (
+			shown.has(&"ui_up") and shown.has(&"ui_down")
+			and shown.has(&"ui_left") and shown.has(&"ui_right")
+			and down_to_back and up_to_row
+	), "shown %s; down to Back %s, up to the row %s; '%s'" % [
+		shown, down_to_back, up_to_row, bar.get_text(),
+	])
 
 
 # Keyboard: Enter on the first card, Down to Send to the convoy, Enter; a full convoy's first

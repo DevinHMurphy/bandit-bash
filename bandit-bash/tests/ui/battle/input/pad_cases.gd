@@ -6,7 +6,7 @@
 # File:     pad_cases.gd
 # Author:
 # Created:  November 7, 2026
-# Modified: November 19, 2026
+# Modified: November 29, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -150,7 +150,7 @@ func _test_switching(helper: Node) -> void:
 
 # The bar in IDLE draws every listed action as its family's glyph or label, never unbound; on a
 # switch it redraws at once (no frame between): Q's keyboard glyph, the Xbox Y and RT label, the
-# PlayStation triangle and R2, the other pad's Y.
+# PlayStation triangle and R2, and the other pad's Xbox Y glyph and RT label.
 func _test_glyphs(helper: Node) -> void:
 	var h: TurnInputCases.Harness = TurnInputCases.Harness.new()
 	var adapter: InputDeviceAdapter = ADAPTER_SCENE.instantiate()
@@ -185,7 +185,10 @@ func _test_glyphs(helper: Node) -> void:
 				"[img height=%d]res://assets/sprites/controls/ps_controller/triangle.png[/img]"
 		),
 		"playstation/fast_forward": "R2",
-		"generic/end_turn": "Y",
+		"generic/end_turn": (
+				"[img height=%d]res://assets/sprites/controls/xbox_controller/y.png[/img]"
+		),
+		"generic/fast_forward": "RT",
 	}
 	for key: String in expected:
 		var want: String = expected[key]

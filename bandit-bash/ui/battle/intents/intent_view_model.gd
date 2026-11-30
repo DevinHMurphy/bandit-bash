@@ -42,7 +42,8 @@ const REGROUP_LINE: String = "Regroup with its allies"
 const WAIT_LINE: String = "Wait"
 const SIGNATURE_LINE: String = "Also use %s"
 const DEFEAT_LINE: String = "Could defeat %s"
-# ASSUMPTION: "Sing" for every EnemyIntent.buff_name; the Warcaller's songs are the only ones.
+# "Sing" for every EnemyIntent.buff_name: the Warcaller's songs are the only ones; a buff that
+# isn't a song needs its own verb.
 const SONG_LINE: String = "Sing %s"
 
 ## Whether these are a move preview's re-planned intents, not the session's current ones.

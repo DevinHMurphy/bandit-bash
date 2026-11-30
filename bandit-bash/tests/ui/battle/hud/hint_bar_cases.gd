@@ -17,7 +17,8 @@ extends RefCounted
 ## input through every hint context a solo battle (unit detail's DETAIL and the pause menu's
 ## board key, BOARD_KEY, included) reaches, by the actions' keys, then again by their joypad
 ## bindings with the bar drawing the Xbox family, with a third walking the rune bar (RUNE_SLOTS,
-## DISCARD_CONFIRM), the rune menu (RUNE) and Recall's second pick (PAIR_TARGET); and the hints left out while they can do nothing (one target, one weapon). Each
+## DISCARD_CONFIRM), the rune menu (RUNE) and Recall's second pick (PAIR_TARGET); and the hints
+## left out while they can do nothing (one target, one weapon). Each
 ## rig has an [EventLog] long enough to scroll, so its scroll actions act wherever it shows, and
 ## the turn walk focuses it (EVENT_LOG), and a [HeirloomBar] with two of the army's heirlooms, which
 ## the turn walk focuses too (HEIRLOOM_BAR).[br]
@@ -26,7 +27,8 @@ extends RefCounted
 ## every context with a panel or the pause menu open it presses the d-pad every way, checking
 ## after each press that a control inside it still has focus.[br]
 ## [b]The walk[/b] checks, in each context: the bar shows exactly
-## [method BattleController.get_live_actions], each with its key and label, on one unclipped line;
+## [method BattleController.get_live_actions], less hints its drop order leaves out to fit, each
+## with its key and label, on one unclipped line;
 ## every candidate action outside that list, pressed, changes nothing; every listed action acts:
 ## the ones that can be undone (arrows, Q / E, the toggles, fast-forward, weapon cycling) are
 ## pressed and undone there, and the rest (accept, cancel, End Turn, the skip) are the presses
@@ -787,9 +789,12 @@ func _expect_context(rig: Rig, expected: StringName) -> void:
 	rig.bar.refresh()
 	if not rig.bar.visible:
 		problems.append("the bar is hidden")
-	if rig.bar.get_shown_actions() != shown_live:
-		problems.append("shows %s, live %s" % [rig.bar.get_shown_actions(), shown_live])
-	problems.append_array(_text_problems(rig.bar, context, shown_live))
+	var left_out: Array[StringName] = _left_out(rig.bar.get_shown_actions(), shown_live)
+	for action: StringName in left_out:
+		if not rig.bar.drop_order.has(action):
+			problems.append("shows %s, live %s" % [rig.bar.get_shown_actions(), shown_live])
+			break
+	problems.append_array(_text_problems(rig.bar, context, rig.bar.get_shown_actions()))
 	_check.call(_tag() + " %s: the bar shows exactly the controller's live actions, keyed" % [
 		expected,
 	], problems.is_empty(), "; ".join(problems))
@@ -931,6 +936,21 @@ func _is_undoable(action: StringName) -> bool:
 			or action == &"fast_forward"
 			or action == &"cycle_weapon"
 	)
+
+
+# The actions of live that shown leaves out, when shown is live in order less some; otherwise
+# every action of live, so a shuffled or added hint fails the caller's drop_order check.
+static func _left_out(shown: Array[StringName], live: Array[StringName]) -> Array[StringName]:
+	var left_out: Array[StringName] = []
+	var next: int = 0
+	for action: StringName in live:
+		if next < shown.size() and shown[next] == action:
+			next += 1
+		else:
+			left_out.append(action)
+	if next < shown.size():
+		left_out.append(&"")
+	return left_out
 
 
 static func _live_in(context: StringName, action: StringName) -> bool:
