@@ -126,7 +126,8 @@ map objects, as the Cutthroat is the only one that loots, so a map with no Sappe
   never moves after its use. Its first use each turn is free (the Sabotage trait); a second takes
   its action.
 - **What it works:** levers, Braziers, Passages and powder kegs. A keg is set off from beside it as
-  an object use, with no attack; the Sapper stands in its blast, so it takes the 5 splash too.
+  an object use, with no attack; the Sapper stands in its blast, so it takes the keg's splash too
+  (10, 20 or 30 by [tier](map-objects.md#powder-keg-tiers)).
 - **The Saboteur behavior:** kills first (its attack, a keg's blast, or the attack after a use);
   then objects: a keg whose blast catches any of your units (for damage alone, whatever its own side
   loses), a lit Brazier whose light holds one of your units, a lever whose pull lengthens one of
@@ -246,8 +247,9 @@ their mini-boss ([enemy-packs.md](enemy-packs.md#pack-lists)).
 - **Signature, Keg Barrage:** every 2nd enemy phase, the Baron throws a powder keg onto a tile within
   5 tiles, shown as its intent one phase ahead. It picks the tile that would catch the most player
   units, whatever its own side loses (ruthless AI).
-- **The kegs** are normal [Powder Kegs](map-objects.md#new-objects) (10 HP; 5 splash within 1 tile;
-  they chain) with a lit fuse: each explodes at the end of the 2nd enemy phase after it lands, or
+- **The kegs** are normal [Powder Kegs](map-objects.md#new-objects) of
+  [tier 2](map-objects.md#powder-keg-tiers) (10 HP; 20 splash within 1 tile; they chain) with a lit
+  fuse: each explodes at the end of the 2nd enemy phase after it lands, or
   sooner if anything hits it, splash or the darkness included. Either side can detonate one early.
 - **How it changes the map:** the arena fills with hazards both sides can use. Throwing the
   Baron's own kegs back at its guards is the intended outplay.

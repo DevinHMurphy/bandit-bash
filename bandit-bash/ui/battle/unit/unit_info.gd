@@ -6,7 +6,7 @@
 # File:     unit_info.gd
 # Author:
 # Created:  November 6, 2026
-# Modified: November 23, 2026
+# Modified: November 30, 2026
 # ==============================================================================
 
 class_name UnitInfo
@@ -14,7 +14,8 @@ extends Control
 ## One unit's bars, numbers and icons on the screen-space [UnitInfoLayer]: its [HpBar] with the
 ## HP inside and its [ProfileMark] at the bar's end, its [StancePips], its [BlockBadge], the
 ## [BlockBanMark] while it can't gain Block, the range-tracked icon (combat UI plan, question
-## 29 (2); UI12), a lit keg's [FuseBadge] and an elite's [EliteMark] in that same corner.
+## 29 (2); UI12), a lit keg's [FuseBadge] and an elite's [EliteMark] in that same corner, and a
+## powder keg's [KegTierMark] in the range icon's corner (a keg is never range-tracked).
 ##
 ## Its origin is the unit's centre on screen; the layout is authored in screen pixels, around a
 ## tile drawn about 59 px wide (M1 at the 1280 × 720 base draws about 71). [UnitToken] gives it
@@ -34,6 +35,7 @@ extends Control
 # A keg (the fuse's owner) is never prefixed, so the elite mark shares the fuse's corner.
 @onready var _elite_mark: EliteMark = %EliteMark
 @onready var _profile_mark: ProfileMark = %ProfileMark
+@onready var _keg_tier_mark: KegTierMark = %KegTierMark
 
 
 ## Shows [param current] HP of [param maximum] on the bar and in its number.
@@ -88,6 +90,11 @@ func show_fuse(fuse: int) -> void:
 	_fuse_badge.show_fuse(fuse)
 
 
+## Shows a powder keg's [param tier] on the [KegTierMark]; 0 or below hides it.
+func show_keg_tier(tier: int) -> void:
+	_keg_tier_mark.show_tier(tier)
+
+
 ## Shows the [EliteMark] while [param is_elite]: an enemy with a prefix.
 func show_elite(is_elite: bool) -> void:
 	_elite_mark.show_elite(is_elite)
@@ -107,6 +114,11 @@ func show_profile(profile: WeaponTriangle.Profile) -> void:
 ## The fuse badge.
 func get_fuse_badge() -> FuseBadge:
 	return _fuse_badge
+
+
+## The keg tier mark.
+func get_keg_tier_mark() -> KegTierMark:
+	return _keg_tier_mark
 
 
 ## The elite mark.

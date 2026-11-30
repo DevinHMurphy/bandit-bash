@@ -6,7 +6,7 @@
 # File:     loadout_cases.gd
 # Author:
 # Created:  October 29, 2026
-# Modified: November 19, 2026
+# Modified: November 30, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -317,9 +317,10 @@ func _test_loaded_unit() -> void:
 	_check.call("loadout: the + trait in battle", (
 			world.engine.stats("unit:11").get_int(CombatValue.Key.CRIT_CHANCE) == 25
 	), "")
+	# The fixture Thief's Stance 1, plus the upgrade's 1.
 	_check.call("loadout: Stance at placement counts its effects", (
-			world.state.unit("unit:11").stance == 1
-	), "")
+			world.state.unit("unit:11").stance == 2
+	), str(world.state.unit("unit:11").stance))
 
 
 func _test_weapon_prefix_sleeps_when_stowed() -> void:

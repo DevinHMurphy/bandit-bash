@@ -6,7 +6,7 @@
 # File:     map_loader.gd
 # Author:
 # Created:  October 27, 2026
-# Modified: November 29, 2026
+# Modified: November 30, 2026
 # ==============================================================================
 
 class_name MapLoader
@@ -195,6 +195,13 @@ static func _read_marker_node(
 				marker.pair_id = marker_node.pair_id
 			MapMarker.Kind.REINFORCEMENT_POINT:
 				marker.arrival_turns = PackedInt32Array(marker_node.arrival_turns)
+			MapMarker.Kind.POWDER_KEG:
+				marker.keg_tier = marker_node.keg_tier
+				var tiers: int = MapObjects.KEG_SPLASH_BY_TIER.size()
+				if marker_node.keg_tier < 1 or marker_node.keg_tier > tiers:
+					layout.problems.append("keg tier %d of marker node %s at %s, not 1 to %d" % [
+						marker_node.keg_tier, marker_node.name, cell, tiers,
+					])
 
 
 # The custom data string of [param cell]; empty when the tile set has no such layer or the value

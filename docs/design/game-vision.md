@@ -340,7 +340,8 @@ rounded down so a recruit is never ahead of the army.
 upgraded, like Slay the Spire cards: a run starts with average units, replaces them with better
 ones, and upgrades the good ones along the way. A Camp's Train choice upgrades a unit, normally once
 per unit. Commanders are never upgraded. An upgrade improves the unit's trait to a "+" version (e.g. Volley+) and adds a few stat
-points. Some unit types may also gain something bigger, Fire Emblem promotion style: access to
+points. Upgraded units gain +1 Stance (per unit type, a rule of thumb for playtests), on top of
+the stat points. Some unit types may also gain something bigger, Fire Emblem promotion style: access to
 another weapon type, or a new movement type (e.g. becoming mounted). A unit that gains a weapon type
 also gains **Sidearm**: any unit can stow a weapon in its Pouch and swap it in as its action, but
 Sidearm makes the swap free once per turn, so it can change its triangle matchup mid-combat.
@@ -1147,6 +1148,7 @@ are moved to [Superseded decisions](#superseded-decisions), so every row here is
 | November 18, 2026 | Lit kegs | A keg thrown by the Powder Baron is lit: it explodes at the end of the 2nd enemy phase after it lands, or at its first darkness contact (an authored keg takes 3), or sooner if set off. | Unstated |
 | November 18, 2026 | Weapon modifications | Weapons never generate with a prefix; events and later sources modify a weapon during the run (for example a Standard Sword made Heavy: +2 weight, +2 MGT). The list, budgets, stacking and price effect are still open. | Weapon prefixes rolled on generation (October 29, 2026) |
 | November 19, 2026 | Vanguard (Drengr) | Phase Start: gain Block equal to 2 × the Drengr's current level, always (unit-roster.md). First pass, to tune (RF-030) | 3 Block at Phase Start while no ally stood closer to an enemy |
+| November 30, 2026 | Upgrade Stance | Upgraded units gain +1 Stance (per unit type, a rule of thumb for playtests), on top of the upgrade's stat points; a trait's own Stance stacks, so Lance Armor+ reaches 5 (RF-064). | Stance unchanged by an upgrade, except Lance Armor+'s Bulwark+ |
 
 ### Superseded decisions
 

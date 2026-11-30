@@ -204,6 +204,10 @@ An upgraded unit is shown with a "+" ("Archer+"), like a Slay the Spire card. Ru
 - **Big upgrade:** the "+" trait, 1 stat point and a new weapon type or movement type. The new
   option is the main reward. A big upgrade that gains a weapon type also grants **Sidearm**
   (below), so the second weapon can be swapped in for free mid-combat.
+- **Upgraded units gain +1 Stance** (per unit type, a rule of thumb for playtests), on top of the
+  stat points, standard or big. It is set per unit type (`UnitTypeDefinition.upgrade_stance_gain`),
+  1 on every type for now, and shows under the "Unit+" source in breakdowns. Trait Stance stacks
+  on top: Lance Armor+ reaches Stance 5 (3, +1 upgrade, +1 Bulwark+); watch it in playtests.
 - Upgrades never change growths.
 
 | Unit+ | Trait+ | Stat gains | Big change |

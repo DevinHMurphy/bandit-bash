@@ -6,7 +6,7 @@
 # File:     unit_type_definition.gd
 # Author:
 # Created:  October 29, 2026
-# Modified: October 29, 2026
+# Modified: November 30, 2026
 # ==============================================================================
 
 @tool
@@ -80,6 +80,11 @@ const KEEP_MOVEMENT: int = -1
 ## Stat points an upgrade adds, by [enum CombatValue.Stat]. Upgrades never change growths.[br]
 ## [b]Units:[/b] stat points. [b]Empty:[/b] none.
 @export var upgrade_stat_gains: Dictionary[CombatValue.Stat, int] = {}
+
+## Stance an upgrade adds to [member stance], on top of [member upgrade_stat_gains], under the same
+## "Name+" source; a rule of thumb for playtests. Unused on commanders and enemies (no upgrades).
+## [b]Units:[/b] Stance points. [b]0:[/b] an upgrade leaves Stance unchanged.
+@export_range(0, 3, 1, "or_greater") var upgrade_stance_gain: int = 1
 
 ## Weapon types a big upgrade adds, from [constant ContentIds.WEAPON_TYPES]. Adding any also grants
 ## Sidearm, a free weapon swap once per unit turn ([method grants_sidearm]). [b]Empty:[/b] none.

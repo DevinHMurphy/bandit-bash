@@ -20,8 +20,8 @@ extends Node2D
 ## it on screen. It holds no rules. Its origin is the tile's centre, laid out for 32 px tiles.[br]
 ## [b]The sprite[/b] ([member sprites], [code]unit_sprite.gdshader[/code]) is outlined in its
 ## owner's seat colour, else its side's ([method outline_of]), gray while [method is_grayed], tinted
-## while its range is tracked, and flashed by a strike ([method flash]); a type with no sprite
-## shows its letters on a square of its side's colour.
+## while its range is tracked or by a keg's tier, and flashed by a strike ([method flash]); a type
+## with no sprite shows its letters on a square of its side's colour.
 ##
 ## @tutorial(Combat UI plan): docs/plans/2026-11-04-combat-ui.md
 
@@ -75,6 +75,16 @@ const FLASH_AMOUNT_PARAM: StringName = &"flash_amount"
 ## the range-tracked icon carries it (question 28 (e)).[br]
 ## [b]White:[/b] no tint; the icon alone shows it.
 @export var range_tracked_tint: Color = Color(1.0, 1.0, 1.0, 1.0)
+
+## The tint on a powder keg's sprite (and its letters' body) by tier, from tier 1: index 0 is
+## tier 1. Multiplies the drawn colours; the [KegTierMark] carries the tier too, so colour is
+## never its only sign. A tier past the list is drawn untinted.[br]
+## [b]White:[/b] that tier keeps the sprite's own colours.
+@export var keg_tier_tints: Array[Color] = [
+	Color(1.0, 1.0, 1.0, 1.0),
+	Color(1.0, 0.72, 0.35, 1.0),
+	Color(1.0, 0.42, 0.38, 1.0),
+]
 
 @export_group("Letters")
 
@@ -153,6 +163,10 @@ var is_elite: bool = false
 ## The held weapon's profile its [ProfileMark] shows; follows the swaps as they play.
 var profile: WeaponTriangle.Profile = WeaponTriangle.Profile.NONE
 
+## A powder keg's tier as shown, 1 to 3: its [member keg_tier_tints] entry and its
+## [KegTierMark]; 0 for anything else.
+var keg_tier: int = 0
+
 ## Its bars, numbers and icons on the [UnitInfoLayer], which sets this; null draws none of them.
 var info: UnitInfo = null
 
@@ -171,8 +185,8 @@ var _flash_color: Color = Color.WHITE
 
 
 ## Draws [param view]: its sprite or letters, its outline ([method outline_of]) or colour, its
-## profile mark, its HP, Stance, Block, Block ban, turn, a lit keg's fuse and an elite's mark.
-## Whether its range is tracked is left as it is.
+## profile mark, its HP, Stance, Block, Block ban, turn, a keg's tier and lit fuse, and an elite's
+## mark. Whether its range is tracked is left as it is.
 func show_unit(view: BoardViewModel.UnitView) -> void:
 	unit_id = view.id
 	tile = view.tile
@@ -197,6 +211,7 @@ func show_unit(view: BoardViewModel.UnitView) -> void:
 	show_block_ban(not view.can_gain_block)
 	show_turn(view.has_acted, view.is_second_move_pending)
 	show_fuse(view.fuse)
+	show_keg_tier(view.keg_tier)
 
 
 ## Shows [param value], the held weapon's profile, as its [ProfileMark]'s shape.
@@ -211,6 +226,24 @@ func show_fuse(value: int) -> void:
 	fuse = maxi(value, -1)
 	if is_instance_valid(info):
 		info.show_fuse(fuse)
+
+
+## Shows a powder keg's tier [param value]: its [member keg_tier_tints] entry on the sprite and
+## the letters' body, and its [KegTierMark]; 0 or below shows neither.
+func show_keg_tier(value: int) -> void:
+	keg_tier = maxi(value, 0)
+	if is_instance_valid(info):
+		info.show_keg_tier(keg_tier)
+	_apply_tint()
+	_apply_flash()
+
+
+## The tint drawn for the keg tier shown: its [member keg_tier_tints] entry; white for no tier or
+## one past the list.
+func keg_tint() -> Color:
+	if keg_tier <= 0 or keg_tier > keg_tier_tints.size():
+		return Color.WHITE
+	return keg_tier_tints[keg_tier - 1]
 
 
 ## Shows [param current] HP of [param maximum]; HP is never shown below 0.
@@ -286,12 +319,12 @@ func show_phase(is_own_phase: bool) -> void:
 
 
 ## Shows whether the enemy range toggle [param is_tracked] the unit: the icon on its info, and
-## [member range_tracked_tint] on its sprite.
+## [member range_tracked_tint] on its sprite in place of a keg's tint.
 func show_range_tracked(is_tracked: bool) -> void:
 	is_range_tracked = is_tracked
 	if is_instance_valid(info):
 		info.show_range_tracked(is_tracked)
-	_set_param(TINT_PARAM, range_tracked_tint if is_tracked else Color.WHITE)
+	_apply_tint()
 
 
 ## Starts a flash toward [param color] that fades over [param seconds] (a strike's look,
@@ -359,6 +392,12 @@ func get_gray() -> float:
 	return gray
 
 
+## The sprite's tint now, for tests: a keg's tier tint, the range-tracked one, or white.
+func get_sprite_tint() -> Color:
+	var tint: Color = _get_param(TINT_PARAM, Color.WHITE)
+	return tint
+
+
 ## The sprite's outline colour now, for tests.
 func get_outline() -> Color:
 	var outline: Color = _get_param(OUTLINE_COLOR_PARAM, Color.TRANSPARENT)
@@ -413,10 +452,15 @@ func _apply_gray() -> void:
 	_apply_flash()
 
 
-# The flash on the sprite's shader, and on the letters' body over its gray.
+# The sprite's tint: the range-tracked one while tracked, else a keg's tier tint (white for none).
+func _apply_tint() -> void:
+	_set_param(TINT_PARAM, range_tracked_tint if is_range_tracked else keg_tint())
+
+
+# The flash on the sprite's shader, and on the letters' body over its keg tint and gray.
 func _apply_flash() -> void:
 	_set_param(FLASH_AMOUNT_PARAM, flash_amount)
-	var body: Color = color_of(side)
+	var body: Color = color_of(side) * keg_tint()
 	var luminance: float = body.get_luminance()
 	var gray: float = spent_gray if is_grayed() else 0.0
 	body = body.lerp(Color(luminance, luminance, luminance, body.a), gray)

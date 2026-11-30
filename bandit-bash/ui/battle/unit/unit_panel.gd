@@ -13,7 +13,7 @@ class_name UnitPanel
 extends PanelContainer
 ## The hovered or selected unit: its HP, base stats, weapon, Block and Stance, and whether it can't
 ## gain Block (combat UI plan, question 11 and UI12; Godot_FE FR-UI-3's unit footer, without XP,
-## which is P08's).
+## which is P08's). A powder keg shows its tier beside its name and its blast for the weapon.
 ##
 ## Draws a [HudViewModel.UnitView]; [BattleHud] picks the unit (the one under the cursor, else the
 ## selected one) and builds the view. Holds no rules. With no unit it hides.[br]
@@ -48,6 +48,16 @@ signal details_pressed(unit_id: String)
 
 ## The weapon line when the Weapon slot is empty.
 @export var no_weapon_text: String = "No weapon"
+
+## A powder keg's name line: [code]%s[/code] its name ("Powder Keg", which its sprite keys by),
+## then its tier's numeral ([method KegTierMark.numeral_of]). The unit detail's wording.[br]
+## [b]Empty:[/b] the name shows alone; the token's mark still shows the tier.
+@export var keg_name_format: String = UnitDetailViewModel.KEG_NAME_FORMAT
+
+## A powder keg's line in place of the weapon line: [code]%d[/code] its splash damage
+## ([member HudViewModel.UnitView.keg_splash]). The unit detail's wording.[br]
+## [b]Empty:[/b] a keg shows the weapon line ([member no_weapon_text]).
+@export var keg_blast_format: String = UnitDetailViewModel.KEG_BLAST_FORMAT
 
 ## The line under the name once the unit has acted this phase; empty hides it.
 @export var acted_text: String = "Has acted"
@@ -94,6 +104,8 @@ func show_unit(view: HudViewModel.UnitView) -> void:
 	if view == null:
 		return
 	_name.text = view.name
+	if view.keg_tier > 0 and not keg_name_format.is_empty():
+		_name.text = keg_name_format % [view.name, KegTierMark.numeral_of(view.keg_tier)]
 	match view.side:
 		CombatFact.CombatSide.PLAYER:
 			_name.add_theme_color_override(&"font_color", player_color)
@@ -177,6 +189,8 @@ func _show_owner(view: HudViewModel.UnitView) -> void:
 
 
 func _weapon_text(view: HudViewModel.UnitView) -> String:
+	if view.keg_tier > 0 and not keg_blast_format.is_empty():
+		return keg_blast_format % [view.keg_splash]
 	if view.weapon_name.is_empty():
 		return no_weapon_text
 	var reach: String = "%d" % [view.range_max]

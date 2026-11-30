@@ -6,7 +6,7 @@
 # File:     board_view_model.gd
 # Author:
 # Created:  November 4, 2026
-# Modified: November 23, 2026
+# Modified: November 30, 2026
 # ==============================================================================
 
 class_name BoardViewModel
@@ -147,6 +147,8 @@ static func unit_view(session: CombatSession, unit_id: String) -> UnitView:
 	)
 	if placed != null and placed.is_thrown and not placed.is_destroyed:
 		view.fuse = placed.fuse
+	if state.map != null:
+		view.keg_tier = MapObjects.keg_tier_of(state, unit_id)
 	return view
 
 
@@ -229,6 +231,9 @@ class UnitView:
 	var is_elite: bool = false
 	## Its held weapon's triangle profile, which its [ProfileMark] shows; None when it holds none.
 	var profile: WeaponTriangle.Profile = WeaponTriangle.Profile.NONE
+	## A powder keg's tier, 1 to 3 ([method MapObjects.keg_tier_of]), which its token tints and
+	## its [KegTierMark] shows; 0 for anything else.
+	var keg_tier: int = 0
 
 
 ## One map object as its [MapObjectMark] draws it.

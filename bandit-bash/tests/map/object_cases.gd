@@ -6,7 +6,7 @@
 # File:     object_cases.gd
 # Author:
 # Created:  October 29, 2026
-# Modified: November 19, 2026
+# Modified: November 30, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -419,8 +419,8 @@ func _test_keg_hit() -> void:
 		"AFTER_COMBAT p1 -> object:0",
 		"AFTER_COMBAT object:0 -> p1",
 		"OBJECT_STATE_CHANGED object:0 -> p1 change 5 effect effect:1 tile (2, 1)",
-		"DAMAGE_TAKEN p1 <- object:0 amount 5 (hp 5, block 0) source splash effect effect:1",
-		"DAMAGE_TAKEN e1 <- object:0 amount 5 (hp 5, block 0) source splash effect effect:1",
+		"DAMAGE_TAKEN p1 <- object:0 amount 10 (hp 10, block 0) source splash effect effect:1",
+		"DAMAGE_TAKEN e1 <- object:0 amount 10 (hp 10, block 0) source splash effect effect:1",
 	])
 	_ok("keg: beyond 1 tile, untouched", world.state().get_hp("e2") == 20)
 
@@ -444,10 +444,10 @@ func _test_keg_chain() -> void:
 	engine.drain()
 	_same_lines("chain: golden log", world.lines(start), [
 		"OBJECT_STATE_CHANGED object:0 change 5 tile (1, 1)",
-		"DAMAGE_TAKEN p1 <- object:0 amount 5 (hp 5, block 0) source splash effect effect:1",
+		"DAMAGE_TAKEN p1 <- object:0 amount 10 (hp 10, block 0) source splash effect effect:1",
 		"OBJECT_STATE_CHANGED object:1 -> object:0 change 5 effect effect:1 tile (2, 1)",
 		"OBJECT_STATE_CHANGED object:2 -> object:1 change 5 effect effect:3 tile (3, 1)",
-		"DAMAGE_TAKEN e1 <- object:2 amount 5 (hp 5, block 0) source splash effect effect:5",
+		"DAMAGE_TAKEN e1 <- object:2 amount 10 (hp 10, block 0) source splash effect effect:5",
 		"OBJECT_STATE_CHANGED object:3 -> object:2 change 5 effect effect:5 tile (4, 1)",
 	])
 	_ok("chain: three kegs and the debris next to the last are gone", (
@@ -526,7 +526,7 @@ func _test_spark() -> void:
 	_ok("spark: cast", batch.rejected_reason.is_empty(), batch.rejected_reason)
 	_same_lines("spark: golden log, the keg explodes", world.lines(start), [
 		"OBJECT_STATE_CHANGED object:1 change 5 effect eff:rune:spark tile (4, 2)",
-		"DAMAGE_TAKEN e1 <- object:1 amount 5 (hp 5, block 0) source splash effect effect:1",
+		"DAMAGE_TAKEN e1 <- object:1 amount 10 (hp 10, block 0) source splash effect effect:1",
 		"RUNE_USED -> object:1 item rune:spark tile (4, 2)",
 	])
 	_ok("spark: the rune leaves its slot", not world.state().rune_slots[0].has(spark))
@@ -555,10 +555,10 @@ func _test_spark_chain() -> void:
 	var lines: Array[String] = world.lines(start)
 	_same_lines("spark chain: golden log, as a keg's chain", lines, [
 		"OBJECT_STATE_CHANGED object:0 change 5 effect eff:rune:spark tile (1, 1)",
-		"DAMAGE_TAKEN p1 <- object:0 amount 5 (hp 5, block 0) source splash effect effect:1",
+		"DAMAGE_TAKEN p1 <- object:0 amount 10 (hp 10, block 0) source splash effect effect:1",
 		"OBJECT_STATE_CHANGED object:1 -> object:0 change 5 effect effect:1 tile (2, 1)",
 		"OBJECT_STATE_CHANGED object:2 -> object:1 change 5 effect effect:3 tile (3, 1)",
-		"DAMAGE_TAKEN e1 <- object:2 amount 5 (hp 5, block 0) source splash effect effect:5",
+		"DAMAGE_TAKEN e1 <- object:2 amount 10 (hp 10, block 0) source splash effect effect:5",
 		"OBJECT_STATE_CHANGED object:3 -> object:2 change 5 effect effect:5 tile (4, 1)",
 		"RUNE_USED -> object:0 item rune:spark tile (1, 1)",
 	])
@@ -818,7 +818,8 @@ class ObjectWorld:
 	var ids: InstanceIdAllocator = InstanceIdAllocator.new()
 	var session: CombatSession = null
 
-	# [param spots]: [tile, ObjectKind, group id, pair id] each; the ids are optional.
+	# [param spots]: [tile, ObjectKind, group id, pair id, keg tier] each; all but the first two
+	# are optional (the tier is 1 unless given).
 	func _init(rows: Array[String], spots: Array) -> void:
 		var layout: MapLayout = MapLayout.new()
 		layout.map_id = "objects"
@@ -839,6 +840,7 @@ class ObjectWorld:
 			)
 			marker.group_id = entry[2] if entry.size() > 2 else -1
 			marker.pair_id = entry[3] if entry.size() > 3 else -1
+			marker.keg_tier = entry[4] if entry.size() > 4 else 1
 		layout.index_markers()
 		var hits: PackedInt32Array = []
 		hits.resize(64)
@@ -855,8 +857,8 @@ class ObjectWorld:
 	func engine() -> EffectEngine:
 		return session.engine
 
-	# Places a unit: HP 20, Stance 2, 5 movement, Might 3, Speed 5, Constitution 20, holding
-	# [param weapon] when given. Player units are seat 0's.
+	# Places a unit: HP [param hp] (20 unless given), Stance 2, 5 movement, Might 3, Speed 5,
+	# Constitution 20, holding [param weapon] when given. Player units are seat 0's.
 	func add_unit(
 			id: String,
 			side: CombatFact.CombatSide,
@@ -864,14 +866,15 @@ class ObjectWorld:
 			weapon: String = "",
 			tags: Array[String] = [],
 			movement_type: CombatGrid.MovementType = CombatGrid.MovementType.DEFAULT,
-			unit_type: String = ""
+			unit_type: String = "",
+			hp: int = 20
 	) -> void:
 		var unit: CombatUnitState = CombatUnitState.new()
 		unit.id = id
 		unit.side = side
 		unit.seat = 0 if side == CombatFact.CombatSide.PLAYER else -1
 		unit.tile = tile
-		unit.hp = 20
+		unit.hp = hp
 		unit.tags = PackedStringArray(tags)
 		unit.movement_type = movement_type
 		unit.unit_type = unit_type
@@ -887,7 +890,7 @@ class ObjectWorld:
 			unit.equipped_weapon_id = stats.id
 			session.state.add_weapon(stats)
 		session.add_unit(unit, {
-			CombatValue.Key.HP: 20.0,
+			CombatValue.Key.HP: float(hp),
 			CombatValue.Key.STANCE_MAX: 2.0,
 			CombatValue.Key.MOVEMENT: 5.0,
 			CombatValue.Key.MGT: 3.0,

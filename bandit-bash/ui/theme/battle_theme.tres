@@ -569,6 +569,18 @@ corner_radius_top_right = 4
 corner_radius_bottom_right = 4
 corner_radius_bottom_left = 4
 
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_kegtier"]
+bg_color = Color(0.16470589, 0.1882353, 0.21960784, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.2901961, 0.33333334, 0.3764706, 1)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+
 [resource]
 ModalHostPanel/base_type = &"PanelContainer"
 ModalHostPanel/styles/panel = SubResource("StyleBoxEmpty_mdhst")
@@ -825,3 +837,8 @@ HudHeadingSeat3/font_sizes/font_size = 18
 HudHeadingSeat3/fonts/font = SubResource("FontVariation_lma5b")
 ViewingChipSeat3/base_type = &"PanelContainer"
 ViewingChipSeat3/styles/panel = SubResource("StyleBoxFlat_ul22c3")
+KegTierMark/base_type = &"Panel"
+KegTierMark/styles/panel = SubResource("StyleBoxFlat_kegtier")
+KegTierMarkLabel/base_type = &"Label"
+KegTierMarkLabel/colors/font_color = Color(0.9098039, 0.8862745, 0.83137256, 1)
+KegTierMarkLabel/font_sizes/font_size = 14

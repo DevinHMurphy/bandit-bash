@@ -117,6 +117,9 @@ static func unit_view(session: CombatSession, unit_id: String) -> UnitView:
 	if not unit.stowed_weapon_id.is_empty() and unit.stowed_weapon_id != unit.equipped_weapon_id:
 		view.stowed_name = BattleText.name_of(session, unit.stowed_weapon_id)
 	view.pouch_name = BattleText.name_of(session, unit.pouch_item_id)
+	view.keg_tier = MapObjects.keg_tier_of(state, unit_id)
+	if view.keg_tier > 0:
+		view.keg_splash = MapObjects.keg_splash(view.keg_tier)
 	return view
 
 
@@ -310,6 +313,11 @@ class UnitView:
 	var stowed_name: String = ""
 	## The Pouch item's name; empty for none.
 	var pouch_name: String = ""
+	## A powder keg's tier, 1 to 3 ([method MapObjects.keg_tier_of]); 0 for anything else.
+	var keg_tier: int = 0
+	## A powder keg's splash to each unit in its blast ([method MapObjects.keg_splash]); 0 for
+	## anything else.
+	var keg_splash: int = 0
 
 
 ## The turn against par.

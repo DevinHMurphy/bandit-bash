@@ -104,6 +104,9 @@ Not a bug.
 | [BUG-069](#bug-069-an-abandoned-threaded-route-load-is-never-collected) | When a newer co-op route wins mid-load, the abandoned threaded load is never collected with `load_threaded_get`, so it leaks a little until that path is requested again | P10 (routing) | S4 | Fixed (RC6, November 30, 2026) | November 29, 2026, RC3 report | — |
 | [BUG-070](#bug-070-a-client-sends-the-host-only-roll-command) | On a client, Treasure, Armory and Guildhall send the host-only roll command; the host refuses it ("already rolled") once per visit | P11 (co-op campaign) | S4 | New | November 30, 2026, RC6 report | Lane B follow-up |
 | [BUG-071](#bug-071-the-enet-real-screen-pair-sometimes-fails-under-full-run-load) | The ENet real-screen pair (RC6's two cases) sometimes fails in full runs, both cases at once: the event's battle is lost so the route can't go on, or both maps end and then nothing moves for 60 s at step RUN. Also fails with `net` alone (TL4: 3 of 3), though the orchestrator's `net` reruns passed 3 of 3 | P10 (tests, or a real stall) | S2 until shown to be the test | New | November 30, 2026, UL19 report and the UL19 merge | Lane E |
+| [BUG-072](#bug-072-the-content-fingerprint-differs-between-windows-and-macos) | Windows and Mac builds of the same commit refuse each other (BUILD_MISMATCH): the content digest lists files with `DirAccess.get_files_at`, which skips dotfiles as hidden on macOS but not on Windows, so Windows hashes the 37 `.gitkeep` files under `data/` and `maps/` and the Mac doesn't | P10 (net transport) | S1 (co-op between Windows and Mac can't start) | New | November 30, 2026, the user's live test (NT8b) | Lane E |
+| [BUG-073](#bug-073-a-co-op-battle-hangs-at-its-end-gate-after-a-unit-is-sent) | Stub: a co-op battle seemed to hang at its end while the host viewed a teammate's map: both players waited for the rewards screen with the map showing and nothing happening, until the host viewed its own map again. Seen once; the order of events is uncertain | P11 (co-op battles) / P18 (ready gates) | S2 until seen again | Stub (user, November 30, 2026): revisit if a playtest repeats it | November 30, 2026, the user's live test (NT8b) | — |
+| [BUG-074](#bug-074-a-kegs-forecast-hp-after-isnt-0-when-its-own-blast-breaks-it) | `CombatForecast.UnitOutcome.hp_after` for a keg broken by its own reaction reads its HP after the hit (2 from a 5-damage hit on 10 HP), not 0, though `is_defeated` is true and its doc says "0 when defeated"; the forecast panel still shows "10 → 0 (defeated)" | P02 (forecast) | S4 (the panel is right; the field and its doc disagree) | New | November 30, 2026, MP14 report | Lane D |
 
 ### BUG-001 No Block at the start of combat
 
@@ -1009,6 +1012,8 @@ question 5; the results and unclaimed-chest cases).
 - **TL4 (November 30, 2026)** saw it 3 times out of 3, twice on its branch and once on a clean
   dev worktree with `run_tests.sh net` alone, always "the event's battle lost the run". So it
   isn't only full-run load; other builds running at the same time may be what matters.
+- **Seen again** in UL21's, CT17's and MP14's full runs (November 30, 2026); `net` alone passed each
+  time.
 - **Two symptoms:** (UL19) `PAIR FAILED host: the event's battle lost the run, so the route can't
   go on, at step RUN`; (merge) `PAIR FAILED host: nothing moved for 60 s, at step RUN after 72.7 s,
   maps s0#599 ended s1#208 ended`, the client then losing the host. The route had reached GAMEPLAY
@@ -1016,3 +1021,52 @@ question 5; the results and unclaimed-chest cases).
 - **Expected:** the staged route goes on to Results in every run. Like BUG-050, find whether the
   driver loses the battle or misses a hand-off under load, or the game stalls after both maps end
   (the second symptom would be a real co-op stall).
+
+### BUG-072 The content fingerprint differs between Windows and macOS
+
+- **Found** in the user's live test, Windows against a Mac (November 30, 2026): both on dev at
+  `45b0ff91` with clean `data/` and `maps/`, both format `e0198ba37c36d0638cd241e18bba279b`, but
+  content `484bc2a176ee880139379227e65b474c` on Windows and `ce78229399f1ae162b3e17f455511199`
+  on the Mac, so the host refused the client as `BUILD_MISMATCH`.
+- **Cause:** `NetContract._digest_folder` (`scripts/net/net_contract.gd`) lists files with
+  `DirAccess.get_files_at`, which leaves out hidden files. macOS treats a dotfile as hidden;
+  Windows only a file with the hidden attribute. Windows hashed 468 files, the Mac 431: the
+  difference is the 37 empty `.gitkeep` files. Recomputing on Windows without them gives the
+  Mac's digest exactly. An exported build may differ from an editor run the same way, if the
+  export leaves the `.gitkeep` files out.
+- **Workaround (live test):** the 37 `.gitkeep` files under `bandit-bash/data` and
+  `bandit-bash/maps` were marked hidden on the Windows machine (a file attribute; git doesn't
+  see it), so both compute `ce78229…`. Undo with
+  `attrib -h` on each, once the fix is in.
+- **Fix (Lane E):** the digest skips dotfiles on every platform and doesn't depend on what the
+  OS calls hidden; a case that a dotfile changes no digest, and one that an exported build and
+  an editor run agree. The fingerprint is computed, so no protocol bump.
+
+### BUG-073 A co-op battle hangs at its end gate after a unit is sent
+
+- **Stub** (user, November 30, 2026): seen once in the live test, Windows host against a Mac, on
+  dev `45b0ff91`, map `bandit_camp`, run seed `0F87-8DA4-45AE-3`; the user isn't sure of the order
+  of events or that it can be repeated. Revisit it if a playtest shows it again; no step is queued.
+- **What the user saw:** both players waiting for the battle to resolve and go to the rewards
+  screen, the map showing and nothing happening. The host was viewing a teammate's map; viewing
+  its own map again got everyone moving.
+- **The host log:** seat 1 (the Mac) won its map and sent its Drengr to seat 0's map; seat 0's
+  map then ended in its enemy phase (batch `s0#119-s0#152` stops after the enemy Phase Start).
+  The end gate opened (GAMEPLAY at `#11`, the start gate's key) and the client sent `seat_loaded`
+  but no `seat_ready` before the log ends.
+- **A likely cause, unconfirmed:** a map's facts play on the board only while it is viewed
+  (UL18), and the battle's end waits for this machine's board to settle
+  (`BattleScreen._hold_end` / `_ready_at_end`, `battle_screen.gd:339-365`), so a host watching a
+  teammate's map may hold the end until it views its own. The end gate reusing the start gate's
+  key is a second thing to check.
+- **If it recurs:** note which map each machine was viewing when the last map ended, and save
+  both machines' logs.
+
+### BUG-074 A keg's forecast HP after isn't 0 when its own blast breaks it
+
+- **Found** by P04 MP14 (November 30, 2026): forecast a 5-damage sword attack on a 10 HP powder
+  keg. `CombatForecast.UnitOutcome.hp_after` reads 2, the HP after the hit, though the keg's own
+  reaction breaks it and `is_defeated` is true; the field's doc says "0 when defeated". The
+  forecast panel shows "10 → 0 (defeated)", so no player sees it.
+- **Lives in** `scripts/combat/combat_forecast.gd`. Fix: a defeated outcome's `hp_after` is 0, with
+  a case.
