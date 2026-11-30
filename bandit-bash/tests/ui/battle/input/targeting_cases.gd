@@ -6,7 +6,7 @@
 # File:     targeting_cases.gd
 # Author:
 # Created:  November 5, 2026
-# Modified: November 19, 2026
+# Modified: November 29, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -14,8 +14,9 @@ extends RefCounted
 ## [TargetList] cycling and wrapping; each action's target list (attack, staff, item on an ally,
 ## shove, rune) against what the validator accepts on the M1 board; keys and the mouse sending the
 ## same command; the target outlines; Q / E cycling the units that can act in IDLE; the purple
-## support overlays; and the healers (the Hedge Healer and the Battle Medic) showing no attack
-## tiles anywhere. No autoload is named or needed.
+## support overlays; the healers (the Hedge Healer and the Battle Medic) showing no attack tiles
+## anywhere; and an enemy flier's next-phase ends skipping a closed door. No autoload is named or
+## needed.
 ##
 ## The harness is [code]turn_input_cases.gd[/code]'s, with the forecast panel. The rune fixture
 ## gives seat 0 a Mend rune (heal 10) and a wounded unit, as [code]tests/combat/turn_cases.gd[/code]
@@ -27,6 +28,7 @@ const SUITE: String = "ui/input"
 const BattleViewCases = preload("res://tests/ui/battle/board/battle_view_cases.gd")
 const TurnInputCases = preload("res://tests/ui/battle/input/turn_input_cases.gd")
 const CombatWorld = preload("res://tests/combat/combat_world.gd")
+const AiWorld = preload("res://tests/enemies/ai_world.gd")
 
 const M1_DEFINITION: String = "res://maps/standard/m1_greybox.tres"
 const VIEW_SCENE: PackedScene = preload("res://ui/battle/board/battle_view.tscn")
@@ -88,6 +90,7 @@ func run() -> void:
 	_test_unit_cycling()
 	_test_support_overlays()
 	_test_healers()
+	_test_enemy_flier_ends()
 
 
 # Next and previous target and weapon wrap; the weapon is kept across targets where it can be.
@@ -462,6 +465,32 @@ func _test_healers() -> void:
 			zone.tiles_of(healer).is_empty() and only_others
 	), "%d shown, %d from the others" % [shown.size(), others.size()])
 	h.close()
+
+
+# An enemy flier (a Brute made to fly; no enemy class flies yet) beside a closed door outdoors, on
+# one row: its flood crosses the door, but its next-phase ends, its range's move tiles, list the
+# tiles either side and never the door. Read from the ends themselves, as the range's attack tiles
+# may cover the door.
+func _test_enemy_flier_ends() -> void:
+	var world: AiWorld = AiWorld.new(_catalog, ["plain plain plain plain plain"])
+	var door: Vector2i = Vector2i(1, 0)
+	var spot: MapLayout.Marker = world.session.layout.add_marker(
+			MapLayout.MarkerKind.OBJECT_SPOT, door, MapLayout.ObjectKind.DOOR
+	)
+	spot.group_id = 0
+	world.session.layout.index_markers()
+	MapObjects.place(world.session)
+	world.add_enemy("e1", "brute", Vector2i(0, 0))
+	world.state().unit("e1").movement_type = CombatGrid.MovementType.FLIER
+	var state: CombatState = world.state()
+	var ends: Array[Vector2i] = TurnInputModel._next_phase_ends(world.session, "e1")
+	_check.call("enemy flier: its next-phase ends cross a closed door, never ending on it", (
+			state.can_pass(door, CombatGrid.MovementType.FLIER)
+			and not state.can_stand(door, CombatGrid.MovementType.FLIER)
+			and ends.has(Vector2i(0, 0))
+			and ends.has(Vector2i(2, 0))
+			and not ends.has(door)
+	), str(ends))
 
 
 # --- Fixtures --------------------------------------------------------------------------------

@@ -22,7 +22,6 @@ extends SceneTree
 ## refuses any user folder but the throwaway one that script makes ([constant USER_DIR_PREFIX]).
 ## Never names an autoload (a [code]--script[/code] run compiles before they register).
 ## @tutorial(UI style guide): docs/design/ui-style.md
-## @todo: TOD-001 - name the hint bar's bug in [constant KNOWN_CLIPS] once the tracker logs it.
 
 const CaptureGroup = preload("res://tools/captures/capture_group.gd")
 
@@ -45,11 +44,7 @@ const TEXT_FIT_SLACK: float = 0.5
 ## clipping: a node path pattern ([method String.match]: [code]*[/code] is any run of characters)
 ## and the one overflow it covers, "too wide" or "too tall". Remove an entry once its bug is fixed;
 ## the run notes every entry that matched nothing.
-const KNOWN_CLIPS: Dictionary[String, String] = {
-	# TODO(TOD-001): name the hint bar's bug here once the tracker logs it.
-	# Every hint bar: 20 px glyphs in a 16 px text box (a 40 px bar less 12 px panel margins).
-	"*/ControlHintBar/Text": "too tall",
-}
+const KNOWN_CLIPS: Dictionary[String, String] = {}
 
 # The self-test's text: far wider than its 80 px boxes at any font size the theme sets, and wraps
 # to two lines inside SELF_TEST_ROOMY.

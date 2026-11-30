@@ -14,10 +14,11 @@ extends RefCounted
 ## full row ([constant BattleController.LIVE_ACTIONS], a co-op battle's panels', and Maps where
 ## that panel opens) is drawn by the [ControlHintBar] scene at 1280×720, 1920×1080 and 1280×800,
 ## for keyboard and mouse, an Xbox pad, a PlayStation pad and another pad. Each line must fit
-## inside the bar; hints may be left out only by [member ControlHintBar.drop_order], and only where
-## the line wouldn't fit with every hint. On a pad, every d-pad, face, shoulder and menu button
-## draws as its glyph, never as text. The clip check is itself checked: a bar that doesn't give
-## way and writes pad keys as text, as the bar did before, must fail it.
+## inside the bar, in width and, glyphs included, in height; hints may be left out only by
+## [member ControlHintBar.drop_order], and only where the line wouldn't fit with every hint. On a
+## pad, every d-pad, face, shoulder and menu button draws as its glyph, never as text. The checks
+## are themselves checked: a bar that doesn't give way and writes pad keys as text must fail the
+## clip check, and a bar with the plain panel's 12 px top and bottom margins the height check.
 
 # The suite that runs this file; tests/case_files.gd finds it by this line.
 const SUITE: String = "ui/display"
@@ -88,6 +89,7 @@ func run() -> void:
 				_test_rows(bar, hints, adapter, family, size)
 		helper.emit_signal(&"device_changed", DEVICES[InputDeviceAdapter.Family.KEYBOARD_MOUSE], -1)
 		_test_old_bar(bar, hints, adapter, helper)
+		_test_old_margins(bar, hints, adapter, helper)
 	_root.size = old_size
 	for node: Node in [layer, adapter, hints]:
 		_root.remove_child(node)
@@ -104,6 +106,7 @@ func _test_rows(
 ) -> void:
 	var tag: String = "hint fit (%s, %dx%d)" % [DEVICES[family], size.x, size.y]
 	var clipped: PackedStringArray = []
+	var cut: PackedStringArray = []
 	var dropped: PackedStringArray = []
 	var texts: PackedStringArray = []
 	for i: int in _rows.size():
@@ -111,6 +114,9 @@ func _test_rows(
 		var clip: String = clip_problem(bar)
 		if not clip.is_empty():
 			clipped.append("%s %s" % [_names[i], clip])
+		var tall: String = height_problem(bar)
+		if not tall.is_empty():
+			cut.append("%s %s" % [_names[i], tall])
 		var left: String = _drop_problem(bar, hints, i)
 		if not left.is_empty():
 			dropped.append("%s %s" % [_names[i], left])
@@ -124,6 +130,9 @@ func _test_rows(
 	_check.call(tag + ": every battle context's full row fits on the bar", clipped.is_empty(), (
 			"; ".join(clipped)
 	))
+	_check.call(tag + ": every battle context's row, glyphs included, fits the bar's height", (
+			cut.is_empty()
+	), "; ".join(cut))
 	_check.call(tag + ": hints left out only by drop_order, and only where the line can't fit", (
 			dropped.is_empty()
 	), "; ".join(dropped))
@@ -181,6 +190,33 @@ func _test_old_bar(
 	bar.glyphs = glyphs
 
 
+# The bar before its own panel style: the battle theme's plain PanelContainer panel, 12 px top and
+# bottom, whose 16 px text box cut the 20 px glyphs. Overridden here only, for the check's sake;
+# the longest row on an Xbox pad at the base size must fail the height check.
+func _test_old_margins(
+		bar: ControlHintBar, hints: ScreenHints, adapter: InputDeviceAdapter, helper: Node
+) -> void:
+	# From the theme itself: the bar's own lookup of PanelContainer still resolves its variation.
+	var plain: StyleBox = null
+	if bar.theme != null:
+		plain = bar.theme.get_stylebox(&"panel", &"PanelContainer")
+	if plain == null:
+		_check.call("hint fit: the bar's theme has a plain PanelContainer panel", false)
+		return
+	bar.add_theme_stylebox_override(&"panel", plain)
+	_root.size = SIZES[0]
+	helper.emit_signal(&"device_changed", DEVICES[InputDeviceAdapter.Family.XBOX], 0)
+	var row: int = _contexts.find(LONGEST)
+	_show(bar, hints, _contexts[row], _rows[row])
+	var tall: String = height_problem(bar)
+	_check.call("hint fit: the bar with the plain panel's 12 px margins fails the height check", (
+			adapter.is_pad() and not tall.is_empty()
+	), "height '%s', plain panel %s" % [tall, plain.get_minimum_size()])
+	helper.emit_signal(&"device_changed", DEVICES[InputDeviceAdapter.Family.KEYBOARD_MOUSE], -1)
+	bar.remove_theme_stylebox_override(&"panel")
+	bar.refresh()
+
+
 # Draws context with row as its live actions, now.
 func _show(
 		bar: ControlHintBar, hints: ScreenHints, context: StringName, row: PackedStringArray
@@ -222,6 +258,22 @@ static func clip_problem(bar: ControlHintBar) -> String:
 	if room > 0.0 and width <= room:
 		return ""
 	return "clipped: %d of %d px ('%s')" % [width, room, bar.get_text()]
+
+
+## Why [param bar]'s line is cut top or bottom: its height, glyphs included, against the text box
+## the panel's margins leave, as the capture scan measures a RichTextLabel; empty when it fits.
+## Read from the bar's size, not the label's, which its container sorts a frame late.
+static func height_problem(bar: ControlHintBar) -> String:
+	var label: RichTextLabel = bar.get_text_label()
+	var room: float = (
+			bar.size.y
+			- bar.get_theme_stylebox(&"panel").get_minimum_size().y
+			- label.get_theme_stylebox(&"normal").get_minimum_size().y
+	)
+	var height: int = label.get_content_height()
+	if room > 0.0 and height <= room:
+		return ""
+	return "cut: %d of %d px ('%s')" % [height, room, bar.get_text()]
 
 
 ## Why [param bar]'s pad keys aren't glyphs: each shown action bound to a [constant GLYPH_BUTTONS]

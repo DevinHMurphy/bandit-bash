@@ -6,7 +6,7 @@
 # File:     turn_input_model.gd
 # Author:
 # Created:  November 4, 2026
-# Modified: November 23, 2026
+# Modified: November 29, 2026
 # ==============================================================================
 
 class_name TurnInputModel
@@ -794,8 +794,9 @@ static func _is_on_map(state: CombatState, tile: Vector2i) -> bool:
 	return state.grid.step(tile, Vector2i.ZERO) != CombatFact.NO_TILE
 
 
-# The free tiles unit_id could end on next phase with its full movement from where it stands, its
-# own included, as DangerZone.tiles_for floods them.
+# The tiles unit_id could end on next phase with its full movement from where it stands, its own
+# included, as DangerZone.tiles_for floods them: free and standable (Pathing.can_end_on), so a
+# flier's flood over a closed door never lists the door.
 static func _next_phase_ends(session: CombatSession, unit_id: String) -> Array[Vector2i]:
 	var ends: Array[Vector2i] = []
 	var state: CombatState = session.state
@@ -810,8 +811,7 @@ static func _next_phase_ends(session: CombatSession, unit_id: String) -> Array[V
 			mover.side
 	)
 	for end: Vector2i in walked:
-		var occupant: String = state.occupant_at(end)
-		if occupant.is_empty() or occupant == unit_id:
+		if Pathing.can_end_on(state, end, unit_id):
 			ends.append(end)
 	return ends
 
