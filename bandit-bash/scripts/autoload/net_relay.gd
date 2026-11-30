@@ -6,7 +6,7 @@
 # File:     net_relay.gd
 # Author:
 # Created:  November 22, 2026
-# Modified: November 29, 2026
+# Modified: November 30, 2026
 # ==============================================================================
 
 extends Node
@@ -882,8 +882,10 @@ func _seat_loaded(key: Vector2i) -> void:
 
 
 # The host's gate state, on a client: kept for gate_state() and passed on, then this machine's
-# Loaded once it is due (a client that arrived first, a rejoin). One that doesn't read as a state
-# (ReadyGate.GateState.read()) is dropped; the next change brings the gate again.
+# Loaded once it is due (a client that arrived first, a rejoin, a gate opened again). A state of
+# the gate this seat was shown Loaded in that no longer lists it means the host forgot it (the
+# same key opened again, no fact since), so it is sent again; one that never listed it waits for
+# the Loaded in flight. One that doesn't read as a state (ReadyGate.GateState.read()) is dropped.
 @rpc("authority", "call_remote", "reliable")
 func _gate_state(
 		key: Vector2i,
@@ -903,8 +905,12 @@ func _gate_state(
 			_describe_gate(key),
 		])
 		return
+	var seat: int = _seat_of(multiplayer.get_unique_id())
+	var was_loaded: bool = (
+			_heard_gate.key == heard.key and _heard_gate.loaded_seats.has(seat)
+	)
 	_heard_gate = heard
-	if not heard.is_open():
+	if not heard.is_open() or (was_loaded and not heard.loaded_seats.has(seat)):
 		_loaded_key = ReadyGate.NO_KEY
 	_emit_gate_changed(heard)
 	_acknowledge()
@@ -1358,7 +1364,8 @@ func _gate_to_load() -> Vector2i:
 
 # Sends Loaded for the gate this machine knows once it shows the gate's screen and holds its seq:
 # a client's is its mirror's (hold_seq()), the host's its own run's. Once a showing: a new one
-# (set_shown_screen()), a closed gate or a lost host clears it.
+# (set_shown_screen()), a closed gate, a gate that forgot it (_gate_state()) or a lost host clears
+# it.
 func _acknowledge() -> void:
 	var key: Vector2i = _gate_to_load()
 	if key == ReadyGate.NO_KEY or key == _loaded_key or key.y != _shown_screen:

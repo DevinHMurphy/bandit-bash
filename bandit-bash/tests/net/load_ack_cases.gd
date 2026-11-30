@@ -6,7 +6,7 @@
 # File:     load_ack_cases.gd
 # Author:
 # Created:  November 29, 2026
-# Modified: November 29, 2026
+# Modified: November 30, 2026
 # ==============================================================================
 
 extends "res://tests/net/net_case_base.gd"
@@ -16,9 +16,11 @@ extends "res://tests/net/net_case_base.gd"
 ## seat loads at once; a mirror behind the gate's seq holds its Loaded until its batch lands; a
 ## client on the screen before the gate opens, or arriving after, acknowledges it; progress
 ## arrives as throttled fractions only while loading that gate's screen; a rejoined seat loads the
-## gate again. The battle's start, with the host's real gameplay screen on the NetRelay autoload:
-## its Begin and first Phase Start wait for every client, a delayed one included. Solo begins as
-## before. Skipped without a test user folder.
+## gate again; a gate opened again with the same key (no fact since) is loaded again by every seat
+## with no close first, a seat elsewhere waiting until it shows the screen. The battle's start,
+## with the host's real gameplay screen on the NetRelay autoload: its Begin and first Phase Start
+## wait for every client, a delayed one included. Solo begins as before. Skipped without a test
+## user folder.
 
 # The suite that runs this file; tests/case_files.gd finds it by this line.
 const SUITE: String = "net"
@@ -60,6 +62,7 @@ func run() -> void:
 	_test_arrival()
 	_test_progress()
 	_test_rejoin()
+	_test_same_key()
 	_test_battle_start()
 	_test_solo()
 
@@ -219,6 +222,41 @@ func _test_rejoin() -> void:
 			and host.gate_state().loaded_seats == PackedInt32Array([0, 1, 2])
 	), "loaded %s, reset %s, back %s; %s" % [
 		all_loaded, reset, back, host.gate_state().to_args(),
+	])
+	_stop(rig)
+
+
+# Every seat loaded, the host opens the same screen's gate again with no fact since, so its key is
+# the same (a refused hand-off): each client acknowledges it again with no close first, and every
+# seat loaded is told again. A client that left the screen meanwhile waits until it shows it.
+func _test_same_key() -> void:
+	var rig: Rig = _start()
+	if rig == null:
+		_check("load acks same key: the rig starts", false)
+		return
+	_show_all(rig, SCREEN)
+	var host: NetRelayScript = rig.relay(HOST)
+	var key: Vector2i = host.open_gate(SCREEN)
+	rig.harness.step_until_idle()
+	var first: PackedInt32Array = host.gate_state().loaded_seats
+	var again: Vector2i = host.open_gate(SCREEN)
+	rig.harness.step_until_idle()
+	var reloaded: PackedInt32Array = host.gate_state().loaded_seats
+	rig.relay(LATE).set_shown_screen(OTHER_SCREEN)
+	host.open_gate(SCREEN)
+	rig.harness.step_until_idle()
+	var away: PackedInt32Array = host.gate_state().loaded_seats
+	rig.relay(LATE).set_shown_screen(SCREEN)
+	rig.harness.step_until_idle()
+	_check("load acks same key: a gate opened again with its key is loaded again, no close first", (
+			again == key
+			and first == PackedInt32Array([0, 1, 2])
+			and reloaded == PackedInt32Array([0, 1, 2])
+			and away == PackedInt32Array([0, 1])
+			and host.gate_state().loaded_seats == PackedInt32Array([0, 1, 2])
+			and rig.loaded == [key, key, key]
+	), "first %s, again %s, away %s, then %s; told %s" % [
+		first, reloaded, away, host.gate_state().loaded_seats, rig.loaded,
 	])
 	_stop(rig)
 
