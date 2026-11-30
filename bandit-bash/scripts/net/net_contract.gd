@@ -6,23 +6,29 @@
 # File:     net_contract.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: November 24, 2026
+# Modified: November 29, 2026
 # ==============================================================================
 
 class_name NetContract
 extends RefCounted
 ## The build fingerprint a host compares at admission: peers must be one build, since RPCs travel
-## by method index and readers refuse what they don't know.
+## by method index and readers refuse what they don't know. A mismatch is refused as another build.
 ##
 ## [method fingerprint] covers the game version, the network format ([method format_parts]: the
 ## wire enums and patterns, the snapshot and run section formats, every command's wire name, every
-## autoload's RPCs with their arguments, the relay's notice kinds and pack format) and the content
-## ([method content_digest] of [constant CONTENT_ROOTS]). It is computed, never kept by hand:
-## appending a fact kind, adding a command type or an RPC, changing an RPC's arguments, or editing
-## a data file changes it with no edit here. A new wire enum or pattern is added to
-## [method format_parts]; a new command base class to [constant COMMAND_BASES].
+## autoload's RPCs with their arguments, the relay's notice kinds and pack format, the protocol
+## revision) and the content ([method content_digest] of [constant CONTENT_ROOTS]). All but the
+## revision is computed: a new fact kind, command or RPC, changed arguments or an edited data file
+## change it with no edit here. [b]Bump [constant PROTOCOL_REVISION][/b] with any change to how
+## co-op talks that leaves those alone: what a message means, who routes, a ready gate's rules.
+## A new wire enum or pattern joins [method format_parts]; a command base, [constant COMMAND_BASES].
 ##
 ## @tutorial(Net transport plan): docs/plans/2026-11-19-net-transport.md
+
+## How co-op talks, where no computed part shows it: messages' meanings, routing and the ready
+## gates' rules. Bumped by hand with any change to them (see the class doc), so two builds that
+## would misread each other are refused at the lobby.
+const PROTOCOL_REVISION: int = 1
 
 ## The folders whose every file the content digest covers: clients mirror rules with their own
 ## content, so different content desyncs silently.
@@ -120,10 +126,12 @@ static func format_hash(parts: Dictionary) -> String:
 ## The network format as plain values, each part under its own name: every wire enum (name to
 ## value), wire pattern and snapshot format, each run section's version by key and the events
 ## section's (a campaign batch carries the run in their shape), the command wire names
-## ([method command_wire_types]), the autoloads' RPCs ([method rpc_configs]), and
-## [code]NetRelay[/code]'s notice kinds and the format of its packed messages.
+## ([method command_wire_types]), the autoloads' RPCs ([method rpc_configs]),
+## [code]NetRelay[/code]'s notice kinds and the format of its packed messages, and
+## [constant PROTOCOL_REVISION].
 static func format_parts() -> Dictionary:
 	return {
+		"NetContract.protocol_revision": PROTOCOL_REVISION,
 		"CombatFact.Kind": CombatFact.Kind,
 		"CombatFact.Source": CombatFact.Source,
 		"CombatFact.CombatSide": CombatFact.CombatSide,
