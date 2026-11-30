@@ -6,7 +6,7 @@
 # File:     map_grid.gd
 # Author:
 # Created:  October 27, 2026
-# Modified: October 27, 2026
+# Modified: November 29, 2026
 # ==============================================================================
 
 class_name MapGrid
@@ -55,6 +55,11 @@ func blocker_at(tile: Vector2i) -> CombatGrid.Blocker:
 func is_slick(tile: Vector2i) -> bool:
 	var terrain: MapLayout.Terrain = layout.terrain_at(tile)
 	return terrain != null and terrain.is_slick
+
+
+## The layout's [member MapLayout.is_indoors].
+func is_indoors() -> bool:
+	return layout.is_indoors
 
 
 func tile_bonus(tile: Vector2i) -> CombatGrid.TileBonus:

@@ -6,22 +6,23 @@
 # File:     capture_screens.gd
 # Author:
 # Created:  November 18, 2026
-# Modified: November 23, 2026
+# Modified: November 29, 2026
 # ==============================================================================
 
 extends SceneTree
 ## Screenshots every screen at one window size, for checking the UI's layout by eye (UI style
 ## guide: base 1280×720, shown at 1920×1080 and the Steam Deck's 1280×800). Runs each group in
 ## [code]tools/captures/[/code] in its file number's order on one throwaway run; each shot is
-## [code]<out>/<size>/<nn>_<name>.png[/code], with visible text under [constant MIN_FONT_SIZE] base
-## units and visible controls outside the window listed, and their count printed at the end.[br]
+## [code]<out>/<size>/<nn>_<name>.png[/code]. Each shot lists as issues visible text under
+## [constant MIN_FONT_SIZE] base units, visible controls outside the window, and labels whose text
+## runs past their box ([method text_overflow]); the count is printed at the end.[br]
 ## To add shots, add [code]tools/captures/<number>_<name>.gd[/code] extending
 ## [code]capture_group.gd[/code] by path; its number places it; its doc names what it needs.[br]
-## Run it through [code]tools/run_captures.sh[/code] (or [code].cmd[/code]): the run writes save
-## file 1, so the tool refuses any user folder but the throwaway one that script makes (see
-## [constant USER_DIR_PREFIX]). Authoring tooling: nothing in the game loads it. Never names an
-## autoload (a [code]--script[/code] run compiles before they register); it reaches them as nodes.
+## Run it through [code]tools/run_captures.sh[/code]: the run writes save file 1, so the tool
+## refuses any user folder but the throwaway one that script makes ([constant USER_DIR_PREFIX]).
+## Never names an autoload (a [code]--script[/code] run compiles before they register).
 ## @tutorial(UI style guide): docs/design/ui-style.md
+## @todo: TOD-001 - name the hint bar's bug in [constant KNOWN_CLIPS] once the tracker logs it.
 
 const CaptureGroup = preload("res://tools/captures/capture_group.gd")
 
@@ -36,10 +37,33 @@ const USER_DIR_PREFIX: String = "bandit_bash_captures"
 ## The style guide's floor for text, in base units.
 const MIN_FONT_SIZE: int = 14
 
+## Pixels text may run past its box before [method text_overflow] reports it: the same half pixel
+## of rounding the outside-the-window check allows.
+const TEXT_FIT_SLACK: float = 0.5
+
+## Clipped text the bug tracker already holds, counted apart from issues so a run fails only on new
+## clipping: a node path pattern ([method String.match]: [code]*[/code] is any run of characters)
+## and the one overflow it covers, "too wide" or "too tall". Remove an entry once its bug is fixed;
+## the run notes every entry that matched nothing.
+const KNOWN_CLIPS: Dictionary[String, String] = {
+	# TODO(TOD-001): name the hint bar's bug here once the tracker logs it.
+	# Every hint bar: 20 px glyphs in a 16 px text box (a 40 px bar less 12 px panel margins).
+	"*/ControlHintBar/Text": "too tall",
+}
+
+# The self-test's text: far wider than its 80 px boxes at any font size the theme sets, and wraps
+# to two lines inside SELF_TEST_ROOMY.
+const SELF_TEST_TEXT: String = "A line of text far too long for the narrow box it sits in"
+const SELF_TEST_ROOMY: Vector2 = Vector2(400.0, 200.0)
+
 var _out_dir: String = ""
 var _size: Vector2i = Vector2i(1280, 720)
 var _shot: int = 0
 var _issues: int = 0
+# Labels each KNOWN_CLIPS pattern has covered this run, by pattern.
+var _known_hits: Dictionary[String, int] = {}
+# The current shot's covered clips, printed as KNOWN lines after its issues.
+var _known_found: PackedStringArray = []
 
 
 func _initialize() -> void:
@@ -93,11 +117,13 @@ func _run() -> void:
 		print("NOTE  the window is %s, not %s (screen %s)" % [
 			root.size, _size, DisplayServer.screen_get_size(),
 		])
+	await _self_test_text_fit()
 	for group: CaptureGroup in _load_groups():
 		group.attach(self, _capture)
 		var goes_on: bool = await group.run()
 		if not goes_on:
 			break
+	_print_known_clips()
 	print("--- %d shots, %d issues ---" % [_shot, _issues])
 	quit(0)
 
@@ -142,9 +168,12 @@ func _capture(shot_name: String) -> void:
 	for issue: String in _issues_in(root):
 		_issues += 1
 		print("  ISSUE  %s: %s" % [shot_name, issue])
+	for known: String in _known_found:
+		print("  KNOWN  %s: %s" % [shot_name, known])
+	_known_found.clear()
 
 
-# Visible text under the floor, and visible controls reaching outside the window.
+# Visible text under the floor or past its box, and visible controls reaching outside the window.
 func _issues_in(top: Node) -> PackedStringArray:
 	var found: PackedStringArray = []
 	var bounds: Rect2 = root.get_visible_rect().grow(0.5)
@@ -155,6 +184,9 @@ func _issues_in(top: Node) -> PackedStringArray:
 		var size: int = _font_size_of(control)
 		if size > 0 and size < MIN_FONT_SIZE and _has_text(control):
 			found.append("%s text at %d" % [control.get_path(), size])
+		var overflow: String = _unknown_overflow(control, text_overflow(control))
+		if not overflow.is_empty():
+			found.append("%s text clipped: %s" % [control.get_path(), overflow])
 		# A scroll container's content may run past it; the container itself is checked.
 		if _is_scrolled(control):
 			continue
@@ -191,3 +223,176 @@ func _is_scrolled(control: Control) -> bool:
 			return true
 		parent = parent.get_parent()
 	return false
+
+
+# The parts of control's overflow that KNOWN_CLIPS doesn't cover. The parts it does are counted
+# and kept for the shot's KNOWN lines.
+func _unknown_overflow(control: Control, overflow: String) -> String:
+	if overflow.is_empty():
+		return ""
+	var path: String = str(control.get_path())
+	var unknown: PackedStringArray = []
+	for part: String in overflow.split(", "):
+		var pattern: String = _known_pattern(path, part)
+		if pattern.is_empty():
+			unknown.append(part)
+			continue
+		var hits: int = _known_hits.get(pattern, 0)
+		_known_hits[pattern] = hits + 1
+		_known_found.append("%s text clipped: %s" % [path, part])
+	return ", ".join(unknown)
+
+
+# The KNOWN_CLIPS pattern covering one part of an overflow ("5 px too tall") at path, else "".
+func _known_pattern(path: String, part: String) -> String:
+	for pattern: String in KNOWN_CLIPS:
+		if path.match(pattern) and part.ends_with(KNOWN_CLIPS[pattern]):
+			return pattern
+	return ""
+
+
+# A NOTE line per KNOWN_CLIPS entry: the labels it covered, or that it matched none this run.
+func _print_known_clips() -> void:
+	for pattern: String in KNOWN_CLIPS:
+		var hits: int = _known_hits.get(pattern, 0)
+		if hits > 0:
+			print("NOTE  known clip %s %s: %d labels, not counted as issues" % [
+				pattern, KNOWN_CLIPS[pattern], hits,
+			])
+		else:
+			print("NOTE  known clip %s %s matched nothing: remove it if its bug is fixed" % [
+				pattern, KNOWN_CLIPS[pattern],
+			])
+
+
+# Judges labels built to clip and to fit with text_overflow before any shot. A wrong verdict prints
+# a FAIL line, which fails the size in run_captures.sh, so a rule that stops seeing clipped text
+# can't pass as a clean run.
+func _self_test_text_fit() -> void:
+	var box: Control = Control.new()
+	root.add_child(box)
+	var narrow: Vector2 = Vector2(80.0, 30.0)
+	var text: String = SELF_TEST_TEXT
+	var lines: String = " ".join([text, text, text])
+	var wrap: TextServer.AutowrapMode = TextServer.AUTOWRAP_WORD_SMART
+	# Each fixture, and whether text_overflow must report it.
+	var expected: Dictionary[Control, bool] = {
+		_add_fixture(box, Label.new(), {&"text": text, &"clip_text": true}, narrow): true,
+		_add_fixture(box, Label.new(), {&"text": "Fits"}, narrow): false,
+		_add_fixture(box, Label.new(), {
+			&"text": text, &"text_overrun_behavior": TextServer.OVERRUN_TRIM_ELLIPSIS,
+		}, narrow): false,
+		_add_fixture(box, Label.new(), {
+			&"text": lines, &"autowrap_mode": wrap, &"clip_text": true,
+		}, narrow): true,
+		_add_fixture(box, Label.new(), {&"text": lines, &"autowrap_mode": wrap}, narrow): false,
+		_add_fixture(box, Label.new(), {
+			&"text": lines, &"autowrap_mode": wrap, &"clip_text": true, &"max_lines_visible": 1,
+		}, narrow): false,
+		_add_fixture(box, RichTextLabel.new(), {
+			&"text": text, &"autowrap_mode": TextServer.AUTOWRAP_OFF, &"scroll_active": false,
+		}, narrow): true,
+		_add_fixture(box, RichTextLabel.new(), {&"text": lines, &"scroll_active": false}, narrow): (
+			true
+		),
+		_add_fixture(box, RichTextLabel.new(), {&"text": lines}, narrow): false,
+		_add_fixture(box, RichTextLabel.new(), {&"text": text, &"scroll_active": false}, (
+			SELF_TEST_ROOMY
+		)): false,
+	}
+	for _frame: int in CaptureGroup.SETTLE_FRAMES:
+		await process_frame
+	var wrong: PackedStringArray = []
+	var index: int = 0
+	for control: Control in expected:
+		index += 1
+		var overflow: String = text_overflow(control)
+		if overflow.is_empty() == expected[control]:
+			wrong.append("fixture %d (%s) %s" % [
+				index, control.get_class(), "fits" if overflow.is_empty() else overflow,
+			])
+	box.free()
+	if wrong.is_empty():
+		print("NOTE  text-fit self-test: %d fixtures judged right" % [expected.size()])
+	else:
+		print("FAIL  text-fit self-test judged wrongly: %s" % ["; ".join(wrong)])
+
+
+# Sets properties on control, adds it to box, then sizes it, so the size isn't reset by a property
+# that changes its minimum size.
+func _add_fixture(
+		box: Control,
+		control: Control,
+		properties: Dictionary[StringName, Variant],
+		rect_size: Vector2,
+) -> Control:
+	for property: StringName in properties:
+		control.set(property, properties[property])
+	box.add_child(control)
+	control.size = rect_size
+	return control
+
+
+## How far [param control]'s text runs past its box less its [code]normal[/code] style's margins,
+## as "N px too wide" and "N px too tall"; empty when it fits or isn't a [Label] or
+## [RichTextLabel]. Clipping on purpose isn't reported: a Label that trims or ellipsizes, a Label's
+## lines past [member Label.max_lines_visible], or a RichTextLabel's height while it scrolls.
+static func text_overflow(control: Control) -> String:
+	var over: Vector2 = Vector2.ZERO
+	if control is Label:
+		over = _label_overflow(control as Label)
+	elif control is RichTextLabel:
+		over = _rich_text_overflow(control as RichTextLabel)
+	var parts: PackedStringArray = []
+	if over.x > TEXT_FIT_SLACK:
+		parts.append("%d px too wide" % [ceili(over.x)])
+	if over.y > TEXT_FIT_SLACK:
+		parts.append("%d px too tall" % [ceili(over.y)])
+	return ", ".join(parts)
+
+
+# A Label's overflow. Unless it clips or trims, a Label's minimum size holds its text, so in
+# practice only clip_text labels report; trimmed ones show the cut and are left alone.
+static func _label_overflow(label: Label) -> Vector2:
+	if label.text.is_empty() or label.text_overrun_behavior != TextServer.OVERRUN_NO_TRIMMING:
+		return Vector2.ZERO
+	var room: Vector2 = label.size - label.get_theme_stylebox(&"normal").get_minimum_size()
+	var over: Vector2 = Vector2.ZERO
+	if label.autowrap_mode == TextServer.AUTOWRAP_OFF:
+		over.x = _label_text_width(label) - room.x
+	var lines: int = label.get_line_count() - label.lines_skipped
+	if label.max_lines_visible < 0 and lines > label.get_visible_line_count():
+		var spacing: float = _label_line_spacing(label)
+		over.y = lines * (label.get_line_height() + spacing) - spacing - room.y
+	return over
+
+
+# The widest of a Label's lines unwrapped, in its own font and size.
+static func _label_text_width(label: Label) -> float:
+	var font: Font = label.get_theme_font(&"font")
+	var font_size: int = label.get_theme_font_size(&"font_size")
+	var settings: LabelSettings = label.label_settings
+	if settings != null:
+		font_size = settings.font_size
+		if settings.font != null:
+			font = settings.font
+	var text: String = label.text.to_upper() if label.uppercase else label.text
+	return font.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size).x
+
+
+static func _label_line_spacing(label: Label) -> float:
+	if label.label_settings != null:
+		return label.label_settings.line_spacing
+	return float(label.get_theme_constant(&"line_spacing"))
+
+
+# A RichTextLabel's overflow. It never scrolls sideways, so too wide is always a clip; too tall is
+# one only while it doesn't scroll (a scrolling one shows its scroll bar instead).
+static func _rich_text_overflow(rich: RichTextLabel) -> Vector2:
+	if not rich.is_ready():
+		return Vector2.ZERO
+	var room: Vector2 = rich.size - rich.get_theme_stylebox(&"normal").get_minimum_size()
+	var over: Vector2 = Vector2(float(rich.get_content_width()) - room.x, 0.0)
+	if not rich.scroll_active:
+		over.y = float(rich.get_content_height()) - room.y
+	return over

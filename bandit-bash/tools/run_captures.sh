@@ -7,7 +7,7 @@
 # File:     run_captures.sh
 # Author:
 # Created:  November 23, 2026
-# Modified: November 23, 2026
+# Modified: November 29, 2026
 # ==============================================================================
 # Takes the UI screenshots: runs tools/capture_screens.gd windowed at each size, each size in its
 # own throwaway user folder, so a capture never reads or writes the player's own saves. The only
@@ -18,8 +18,10 @@
 #
 # Each run makes one new folder and leaves it for reading:
 #   <folder>/shots/<size>/<nn>_<name>.png    the shots
-#   <folder>/<size>.log                      the layout report: the tool's SHOT, NOTE, FAIL and
-#                                            ISSUE lines and its "--- N shots, M issues ---" line
+#   <folder>/<size>.log                      the layout report: the tool's SHOT, NOTE, FAIL, ISSUE
+#                                            and KNOWN lines and its "--- N shots, M issues ---"
+#                                            line (KNOWN: clipped text on the tool's KNOWN_CLIPS
+#                                            list, not counted as issues)
 #   <folder>/user_<size>/                    that size's user folder (its save file 1, Godot's logs)
 # The folder is bandit_bash_captures.XXXXXX under $TMPDIR (else /tmp). capture_screens.gd runs
 # only with a folder starting bandit_bash_captures on its user folder's path (USER_DIR_PREFIX
@@ -140,6 +142,8 @@ for size in $sizes; do
 		status=PASS
 	fi
 	printf "%-10s %-10s %s (exit %s)\n" "$size" "$status" "${summary:-no summary line}" "$code"
+	# Known clipping stays in view, though it doesn't fail the size.
+	grep -E "^NOTE  known clip" "$log" | sed 's/^/    /'
 	case "$status" in
 	PASS | EXIT-CRASH) ;;
 	*)

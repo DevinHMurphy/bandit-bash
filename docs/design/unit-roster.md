@@ -125,13 +125,15 @@ comes only from terrain and effects, so these matter more than before.
 | Ocean, Waterfall | — | — | — | — | 1 | 10 | 0/0 | |
 | Wall, Cracked Wall, Cliff, Debris, Barrel | — | — | — | — | 1 | 0 | 0/0 | |
 | Pit | — | — | — | — | 1 | −5 | 0/0 | |
-| Door | — | — | — | — | — | 0 | 0/0 | Until opened |
+| Door | — | — | — | — | — | 0 | 0/0 | Until opened. Outdoors a flier flies over a closed door but never ends its move on one; on an indoor map it stops fliers too ([map-objects.md](map-objects.md#doors-and-fliers)) |
 | Spiked wall (new) | — | — | — | — | — | 0 | 0/0 | Blocks every unit, fliers included; a unit shoved toward it takes 4 damage and stays put |
 | Spilled oil (new) | 1 | 1 | 1 | 1 | 1 | 0 | 0/0 | Slick: a unit shoved onto it slides on in the same direction until stopped |
 
 In short, terrain decides access, not speed: **Mobile** units (thieves, medics) are the only ground
 units onto Peak and River, and climb Mountain beside Default units; **Mounted** and **Heavy** units
-are stopped by mountains and rivers; **Fliers** cross everything except doors and spiked walls.
+are stopped by mountains and rivers; **Fliers** cross everything except spiked walls, and closed
+doors on indoor maps. A flier never ends its move on a closed door, indoors or out (user, November
+24, 2026; RF-042).
 
 **Movement (MOV) by movement type** (user, November 24, 2026; RF-054), for player units, the
 commander and enemies alike:

@@ -6,7 +6,7 @@
 # File:     map_check.gd
 # Author:
 # Created:  October 28, 2026
-# Modified: November 18, 2026
+# Modified: November 29, 2026
 # ==============================================================================
 
 class_name MapCheck
@@ -53,8 +53,9 @@ enum Rule {
 	## the battle starts; that failure names the candidate's first tile.
 	DARKNESS_SOURCES = 10,
 	## A required tile or a lever of a lever door the commander can't reach from the deployment
-	## zone with no key, or an area behind a lever door with no lever of its group to get out by
-	## ([method _check_reachability]). Names the tile and why.
+	## zone with no key, or an area behind a lever door with no lever of its group to get out by,
+	## for the commander or, on an indoor map, a flier ([method _check_reachability]). Names the
+	## tile and why.
 	REACHABILITY = 11,
 }
 
@@ -284,7 +285,9 @@ static func _check_darkness_sources(
 ## with no key and nothing broken, a lever door opening once a lever of its group is reached and
 ## passages linking their ends: every required tile ([method _required]) and every lever of a lever
 ## door is reached; and each area reached only through a lever door holds a lever of its group,
-## since either side can pull a lever to shut a unit in.
+## since either side can pull a lever to shut a unit in. A flier stands wherever the commander
+## can, so this proves the map for fliers too; outdoors no door stops one, and indoors
+## [method _check_flier_traps] adds the areas only a flier can be shut in.
 static func _check_reachability(
 		definition: CombatMapDefinition, layout: MapLayout, failures: Array[Failure]
 ) -> void:
@@ -319,6 +322,43 @@ static func _check_reachability(
 					Rule.REACHABILITY,
 					"shut in when group %d's doors close: no lever of the group on this side"
 							% [group_id],
+					tile
+			))
+	if definition.is_indoors:
+		_check_flier_traps(layout, reached, failures)
+
+
+# The no-trap rule walked as a flier, for an indoor map, where closed doors stop fliers: each area
+# a flier reaches only through a lever door holds a lever of its group. walked: the commander's
+# walk. An area holding a tile it reaches already fails the commander's rule, so only areas it
+# never enters are named.
+# ASSUMPTION: indoors, a flier can be shut in where the commander can't: on ground only fliers
+# stand on (walls, water) behind a lever door.
+static func _check_flier_traps(
+		layout: MapLayout, walked: Dictionary[Vector2i, bool], failures: Array[Failure]
+) -> void:
+	var walk: ReachWalk = ReachWalk.new(layout, CombatGrid.MovementType.FLIER)
+	var opened: Dictionary[int, bool] = {}
+	var reached: Dictionary[Vector2i, bool] = walk.flood(walk.origins, opened)
+	var groups: Array[int] = []
+	groups.assign(opened.keys())
+	groups.sort()
+	for group_id: int in groups:
+		var others: Dictionary[int, bool] = opened.duplicate()
+		others.erase(group_id)
+		for tile: Vector2i in walk.shut_in(reached, opened, group_id):
+			var area: Dictionary[Vector2i, bool] = walk.flood([tile], others.duplicate(), group_id)
+			var is_flier_only: bool = true
+			for inside: Vector2i in area:
+				is_flier_only = is_flier_only and not walked.has(inside)
+			if not is_flier_only:
+				continue
+			failures.append(Failure.new(
+					Rule.REACHABILITY,
+					(
+							"a flier is shut in when group %d's doors close: no lever of the group"
+							+ " on this side"
+					) % [group_id],
 					tile
 			))
 
@@ -396,9 +436,10 @@ class Failure:
 		return "%s: %s" % [rule_name, detail]
 
 
-## The walk [constant Rule.REACHABILITY] makes over one map: [constant REACH_MOVEMENT]'s terrain,
-## closed doors and standing breakables solid, a passage end linked to its pair's other end. Reads
-## the layout only; units and the darkness don't count.
+## The walk [constant Rule.REACHABILITY] makes over one map: a movement type's terrain (the
+## commander's, [constant REACH_MOVEMENT], unless given), closed doors and standing breakables
+## solid, a passage end linked to its pair's other end. Reads the layout only; units and the
+## darkness don't count.
 class ReachWalk:
 	extends RefCounted
 
@@ -408,6 +449,8 @@ class ReachWalk:
 	var levers: Array[MapLayout.Marker] = []
 
 	var _grid: MapGrid = null
+	# Whose terrain the walk crosses.
+	var _movement: CombatGrid.MovementType = REACH_MOVEMENT
 	# Each door tile's lever group; _NO_GROUP for a key-only door.
 	var _doors: Dictionary[Vector2i, int] = {}
 	# Each tile a breakable (debris, powder keg) stands on.
@@ -415,8 +458,13 @@ class ReachWalk:
 	# Each passage end's other end, for the pairs with exactly two ends.
 	var _passages: Dictionary[Vector2i, Vector2i] = {}
 
-	func _init(layout: MapLayout) -> void:
+	# movement_type: whose terrain the walk crosses; closed doors stay solid for every one, as an
+	# indoor map has them (CombatState.can_pass).
+	func _init(
+			layout: MapLayout, movement_type: CombatGrid.MovementType = REACH_MOVEMENT
+	) -> void:
 		_grid = MapGrid.new(layout)
+		_movement = movement_type
 		origins = layout.tiles_of(MapLayout.MarkerKind.DEPLOYMENT)
 		# Untyped values: typed collections can't nest. Each holds a pair's end tiles.
 		var ends: Dictionary[int, Array] = {}
@@ -456,10 +504,10 @@ class ReachWalk:
 			reached = _spread(from, opened, closed_group, extra)
 		return reached
 
-	## Whether [param tile] is in [param reached], or, on terrain the commander can't stand on
-	## (an enemy on a wall, a point on a river), next to a tile in it: other rules judge the tile.
+	## Whether [param tile] is in [param reached], or, on terrain the walker can't stand on (an
+	## enemy on a wall, a point on a river), next to a tile in it: other rules judge the tile.
 	func is_reached(tile: Vector2i, reached: Dictionary[Vector2i, bool]) -> bool:
-		if reached.has(tile) or _grid.can_stand(tile, REACH_MOVEMENT):
+		if reached.has(tile) or _grid.can_stand(tile, _movement):
 			return reached.has(tile)
 		for direction: Vector2i in CombatGrid.DIRECTIONS:
 			if reached.has(tile + direction):
@@ -585,15 +633,15 @@ class ReachWalk:
 					frontier.append(next)
 		return reached
 
-	# Whether the commander may stand on tile: its terrain allows it, and it holds no breakable
-	# and no closed door, unless extra opens it.
+	# Whether the walker may stand on tile: its terrain allows it, and it holds no breakable and
+	# no closed door, unless extra opens it.
 	func _is_open(
 			tile: Vector2i,
 			opened: Dictionary[int, bool],
 			closed_group: int,
 			extra: Dictionary[Vector2i, bool]
 	) -> bool:
-		if not _grid.can_stand(tile, REACH_MOVEMENT):
+		if not _grid.can_stand(tile, _movement):
 			return false
 		if extra.has(tile):
 			return true

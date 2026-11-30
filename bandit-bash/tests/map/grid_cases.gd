@@ -6,14 +6,15 @@
 # File:     grid_cases.gd
 # Author:
 # Created:  October 27, 2026
-# Modified: November 25, 2026
+# Modified: November 29, 2026
 # ==============================================================================
 
 extends RefCounted
 ## The grid, state and pathing cases for tests/map/run_all.gd: [MapGrid] from a layout, every
 ## terrain for every movement type, golden reach per movement type, path checks against units and
-## objects, [MapState] blocking and its sandbox copy, the nearest free tile, and the resolvers
-## asking [CombatState]. Reports each case through the check callable it is given.
+## objects, fliers over closed doors outdoors and not indoors, [MapState] blocking and its sandbox
+## copy, the nearest free tile, and the resolvers asking [CombatState]. Reports each case through
+## the check callable it is given.
 
 # The suite that runs this file; tests/case_files.gd finds it by this line.
 const SUITE: String = "map"
@@ -30,6 +31,9 @@ const HEAVY: CombatGrid.MovementType = CombatGrid.MovementType.HEAVY
 const MOBILE: CombatGrid.MovementType = CombatGrid.MovementType.MOBILE
 const MOUNTED: CombatGrid.MovementType = CombatGrid.MovementType.MOUNTED
 const FLIER: CombatGrid.MovementType = CombatGrid.MovementType.FLIER
+
+# A real map, outdoors as every map is, for the loader's indoor flag.
+const M1_DEFINITION: String = "res://maps/standard/m1_greybox.tres"
 
 # The golden map: forest, mountain, river, wall, thicket and house around a plain start at (0, 0).
 const GOLDEN_ROWS: Array[String] = [
@@ -72,6 +76,7 @@ func run() -> void:
 	_test_units()
 	_test_path_checks()
 	_test_objects()
+	_test_fliers_over_doors()
 	_test_sandbox_copy()
 	_test_nearest_free_tile()
 	_test_resolvers_ask_the_state()
@@ -288,11 +293,12 @@ func _test_objects() -> void:
 	_ok("door: open, no blocker", state.blocker_at(door) == CombatGrid.Blocker.NONE)
 
 	var flier_world: MapWorld = MapWorld.new(["plain plain plain"])
+	flier_world.layout.is_indoors = true
 	flier_world.add_unit("flier", PLAYER, Vector2i(0, 0), FLIER, 5)
 	var fliers: CombatState = flier_world.state
 	fliers.map.set_blocking(door, MapState.Blocking.ALL)
 	_same(
-			"door: blocks fliers too",
+			"door: indoors, blocks fliers too",
 			fliers.validate_path(flier_world.engine, "flier", walk).reason,
 			"blocked at (1, 0)"
 	)
@@ -316,6 +322,114 @@ func _test_objects() -> void:
 	)
 	_ok("debris: broken, nothing kept", state.map.blocking_at(door) == MapState.Blocking.NONE)
 	_quiet(world)
+
+
+# A closed door on a one-row corridor, the only way on (RF-042): outdoors a flier flies over it but
+# never ends on it, indoors it stops the flier, and it stops every other movement type on both;
+# a spiked wall stops a flier outdoors too; a flier's nearest free tile lies past a door outdoors;
+# a shove still stops at a door; the loader copies the map's flag.
+func _test_fliers_over_doors() -> void:
+	var door: Vector2i = Vector2i(1, 0)
+	var over: Array[Vector2i] = [Vector2i(0, 0), door, Vector2i(2, 0)]
+	var onto: Array[Vector2i] = [Vector2i(0, 0), door]
+	var outdoors: MapWorld = _door_corridor(false, FLIER)
+	var check: CombatGrid.PathCheck = outdoors.state.validate_path(outdoors.engine, "u", over)
+	_ok(
+			"flier door: outdoors, a flier flies over a closed door",
+			check.is_legal and check.cost == 2 and check.tiles_moved == 2,
+			check.reason
+	)
+	_same(
+			"flier door: but never ends on it",
+			outdoors.state.validate_path(outdoors.engine, "u", onto).reason,
+			"can't stand on (1, 0)"
+	)
+	_same(
+			"flier door: its reach is past the door, not on it",
+			MapWorld.describe(Pathing.reach(outdoors.engine, outdoors.state, "u")),
+			"(0, 0)=0 (2, 0)=2"
+	)
+	_ok(
+			"flier door: it may cross the door, not stand there",
+			outdoors.state.can_pass(door, FLIER) and not outdoors.state.can_stand(door, FLIER)
+			and not Pathing.can_end_on(outdoors.state, door, "u")
+	)
+	_ok(
+			"flier door: the door still blocks the darkness and a shove",
+			MapObjects.blocks_darkness(outdoors.state, door)
+			and outdoors.state.blocker_at(door) == CombatGrid.Blocker.PLAIN
+	)
+	var indoors: MapWorld = _door_corridor(true, FLIER)
+	_same(
+			"flier door: indoors, the door stops a flier",
+			indoors.state.validate_path(indoors.engine, "u", over).reason,
+			"blocked at (1, 0)"
+	)
+	_same(
+			"flier door: indoors, its reach stops short",
+			MapWorld.describe(Pathing.reach(indoors.engine, indoors.state, "u")),
+			"(0, 0)=0"
+	)
+	var walkers: PackedStringArray = []
+	for movement_type: CombatGrid.MovementType in [DEFAULT, HEAVY, MOBILE, MOUNTED]:
+		for is_indoors: bool in [false, true]:
+			var walker: MapWorld = _door_corridor(is_indoors, movement_type)
+			var reason: String = walker.state.validate_path(walker.engine, "u", over).reason
+			if reason != "blocked at (1, 0)" or walker.state.can_pass(door, movement_type):
+				walkers.append("%s %s: %s" % [
+					CombatGrid.MovementType.find_key(movement_type), is_indoors, reason,
+				])
+	_ok("flier door: every other movement type is blocked on both", walkers.is_empty(), (
+			", ".join(walkers)
+	))
+
+	var spiked: MapWorld = MapWorld.new(["plain spiked_wall plain"])
+	spiked.add_unit("u", PLAYER, Vector2i(0, 0), FLIER, 5)
+	_same(
+			"flier door: outdoors, a spiked wall still stops a flier",
+			spiked.state.validate_path(spiked.engine, "u", over).reason,
+			"blocked at (1, 0)"
+	)
+
+	var landing: MapWorld = _door_corridor(false, FLIER)
+	_ok(
+			"flier door: a flier's nearest free tile is past the door outdoors",
+			Pathing.nearest_free_tile(landing.state, Vector2i(0, 0), FLIER) == Vector2i(2, 0)
+			and Pathing.nearest_free_tile(landing.state, Vector2i(0, 0), DEFAULT)
+					== CombatFact.NO_TILE
+	)
+	var shut: MapWorld = _door_corridor(true, FLIER)
+	_ok(
+			"flier door: and none indoors",
+			Pathing.nearest_free_tile(shut.state, Vector2i(0, 0), FLIER) == CombatFact.NO_TILE
+	)
+
+	var shove: MapWorld = MapWorld.new(["plain plain plain plain"])
+	shove.add_unit("shover", PLAYER, Vector2i(0, 0))
+	shove.add_unit("target", ENEMY, Vector2i(1, 0), FLIER)
+	shove.state.map.set_blocking(Vector2i(2, 0), MapState.Blocking.ALL)
+	var path: ShoveResolver.Path = ShoveResolver.trace(
+			shove.engine, shove.state, "shover", "target"
+	)
+	_ok(
+			"flier door: a shoved flier stops at a closed door outdoors",
+			path.stop == ShoveResolver.Stop.BLOCKED and path.tiles_moved == 0
+	)
+
+	var definition: CombatMapDefinition = load(M1_DEFINITION) as CombatMapDefinition
+	var roofed: CombatMapDefinition = definition.duplicate() as CombatMapDefinition
+	roofed.is_indoors = true
+	var open_layout: MapLayout = MapLoader.load_layout(definition)
+	var roofed_layout: MapLayout = MapLoader.load_layout(roofed)
+	_ok(
+			"flier door: maps are outdoors unless flagged, and the loader copies the flag",
+			not definition.is_indoors
+			and open_layout != null and not open_layout.is_indoors
+			and not MapGrid.new(open_layout).is_indoors()
+			and roofed_layout != null and roofed_layout.is_indoors
+			and MapGrid.new(roofed_layout).is_indoors()
+	)
+	_quiet(outdoors)
 
 
 func _test_sandbox_copy() -> void:
@@ -410,6 +524,16 @@ func _test_resolvers_ask_the_state() -> void:
 	recall.state.map.set_blocking(Vector2i(1, 0), MapState.Blocking.NONE)
 	reason = RuneResolver.recall(recall.engine, recall.state, 0, "rune:1", "foot", "flier")
 	_ok("recall: with nothing in the way", reason.is_empty(), reason)
+
+
+# "plain plain plain" with a closed door on (1, 0), indoors when is_indoors, and unit "u" of
+# movement_type on (0, 0) with 5 movement points.
+func _door_corridor(is_indoors: bool, movement_type: CombatGrid.MovementType) -> MapWorld:
+	var world: MapWorld = MapWorld.new(["plain plain plain"])
+	world.layout.is_indoors = is_indoors
+	world.state.map.set_blocking(Vector2i(1, 0), MapState.Blocking.ALL)
+	world.add_unit("u", PLAYER, Vector2i(0, 0), movement_type, 5)
+	return world
 
 
 # Every scenario ends with no engine diagnostics.
