@@ -138,14 +138,19 @@ on `dev`), with the same full run. After every merge into `dev`, merge `dev` int
 `map_gameplay_rework` too. The user playtests the branch, then it is merged into `dev` or cut.
 The records stay on `dev`.
 
+**Approved** (user, November 29, 2026, after the playtest): the branch (CT15, CT16, BF17, BF19)
+joins `dev` through BF21, whose branch is the rework with `dev` merged in and the clashing tests
+fixed; the orchestrator merges `feature/BF21` into `dev`, then retires `map_gameplay_rework` and
+its worktree. Done November 29, 2026: `feature/BF21` merged into `dev`; `map_gameplay_rework` and `../Bandit_Bash-rework` retired. MP13 builds on `dev`.
+
 ## Queue by lane (November 21, 2026)
 
 | Lane | Next | Then | Gated on |
 |------|------|------|----------|
-| A Battle UI | — (free: BF20 merged November 29, 2026: BUG-065 fixed; BF18 the same day) | the intents panel shows the Warcaller's song (`EnemyIntent.buff_name`) and the key picker's hint bar (design-items) [ready];    (playtest UI fixes, BUG-054) on top of it (user, November 24, 2026: RC5 first; both change the starting heirloom screen); the event log per viewed map, with a hint for a teammate's fast-forward hold (P11 question 128); RB1 after the full-run playtest | RB1: the user's full-run playtest (user, November 20 and 22, 2026) |
+| A Battle UI | UL15, the Warcaller's song in the intents and the key picker's hint bar (issued November 29, 2026) |    (playtest UI fixes, BUG-054) on top of it (user, November 24, 2026: RC5 first; both change the starting heirloom screen); the event log per viewed map, with a hint for a teammate's fast-forward hold (P11 question 128); RB1 after the full-run playtest | RB1: the user's full-run playtest (user, November 20 and 22, 2026) |
 | B Campaign and run | — (free: EN22, bows reach 2, merged November 29, 2026, borrowing Lane D) | P18 RC4 [RC2, RC5] |  SaveService's run-start and checkpoint messages under the relay's size check [NT8] | — |
-| C Events | — (free: CT16 merged into `map_gameplay_rework` November 29, 2026; CT15 November 24) | MP13, the user's new maps [the user sends them], on `map_gameplay_rework`; then the event option's expected-heirloom field [a unique heirloom at events] | — |
-| D Engine, AI, content | — (free: EN23 merged November 29, 2026: the goblins, the War Lute bard, the Sapper's body) | EN24, the Sapper's object use and the Saboteur AI [ready: EN23 merged] (split by the user, November 29, 2026); BUG-012 (a board test leaves objects behind) folded into the EN20 build after its plan (a plan session); CT12 after the weapon modification design | — |
+| C Events | — (free: BF21 merged November 29, 2026: the movement rework is on dev) |  MP13, the user's new maps [the user sends them], on `map_gameplay_rework`; then the event option's expected-heirloom field [a unique heirloom at events] | — |
+| D Engine, AI, content | EN24, the Sapper's object use and the Saboteur AI (issued November 29, 2026) |  (split by the user, November 29, 2026); BUG-012 (a board test leaves objects behind) folded into the EN20 build after its plan (a plan session); CT12 after the weapon modification design | — |
 | E Network | — (free: BF19 merged into `map_gameplay_rework` November 29, 2026: BUG-064 not a bug) | P18 RC2 [ready: RC1 merged]; NT8a, the Mac from source [now unblocked] | NT8a setup (the macOS export, Lane G's tooling) → NT8b the live check with the user, Windows against a Mac → CO21 | — |
 | G Audio and tooling | — (free: CO15 merged November 23, 2026) | AU2 after the audio direction (M5); the capture builder tidy-up; a fixed glyph family per capture run; TX2 when the user raises it | Nothing ready |
 | F Docs and plans | TL2 the rebalance board artifact (issued November 23, 2026; read-only on the repo, no build slot) (CO20 merged November 23, 2026) | the EN20 plan; P12 plan when wanted; P17 parked (user, November 22, 2026: very low priority) | — |

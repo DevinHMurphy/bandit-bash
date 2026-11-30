@@ -6,7 +6,7 @@
 # File:     attacker_area_cases.gd
 # Author:
 # Created:  November 25, 2026
-# Modified: November 25, 2026
+# Modified: November 29, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -105,6 +105,8 @@ func _test_text(class_id: String) -> void:
 # moved, so Trample is on): the splash catches the ally and p2, never the Raider.
 func _test_trample(range_tiles: int) -> void:
 	var world: AiWorld = _world("raider", START_TILE)
+	# Its walk counts only in its own side's phase, which the board doesn't start by itself.
+	world.state().phase_side = CombatFact.CombatSide.ENEMY
 	var end: Vector2i = TARGET_TILE - Vector2i(range_tiles, 0)
 	var path: Array[Vector2i] = []
 	for x: int in range(START_TILE.x, end.x + 1):

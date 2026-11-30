@@ -6,7 +6,7 @@
 # File:     grid_cases.gd
 # Author:
 # Created:  October 27, 2026
-# Modified: November 19, 2026
+# Modified: November 25, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -40,10 +40,16 @@ const GOLDEN_ROWS: Array[String] = [
 
 # Reach from (0, 0) with 5 movement points, worked by hand from unit-roster.md's costs.
 const GOLDEN_REACH: Dictionary[CombatGrid.MovementType, String] = {
-	DEFAULT: "(0, 0)=0 (1, 0)=2 (0, 1)=1 (0, 2)=3 (1, 2)=4 (2, 2)=5",
-	HEAVY: "(0, 0)=0 (1, 0)=2 (0, 1)=1 (0, 2)=4 (1, 2)=5",
-	MOBILE: "(0, 0)=0 (1, 0)=2 (2, 0)=5 (0, 1)=1 (1, 1)=3 (0, 2)=3 (1, 2)=4 (2, 2)=5",
-	MOUNTED: "(0, 0)=0 (1, 0)=2 (0, 1)=1 (0, 2)=4",
+	DEFAULT: (
+			"(0, 0)=0 (1, 0)=1 (2, 0)=2 (3, 0)=3 (0, 1)=1 (3, 1)=4 "
+			+ "(0, 2)=2 (1, 2)=3 (2, 2)=4 (3, 2)=5"
+	),
+	HEAVY: "(0, 0)=0 (1, 0)=1 (0, 1)=1 (0, 2)=2 (1, 2)=3 (2, 2)=4 (3, 2)=5",
+	MOBILE: (
+			"(0, 0)=0 (1, 0)=1 (2, 0)=2 (3, 0)=3 (0, 1)=1 (1, 1)=2 (3, 1)=4 "
+			+ "(0, 2)=2 (1, 2)=3 (2, 2)=4 (3, 2)=5"
+	),
+	MOUNTED: "(0, 0)=0 (1, 0)=1 (0, 1)=1 (0, 2)=2 (1, 2)=3 (2, 2)=4 (3, 2)=5",
 	FLIER: (
 			"(0, 0)=0 (1, 0)=1 (2, 0)=2 (3, 0)=3 (0, 1)=1 (1, 1)=2 (2, 1)=3 (3, 1)=4 "
 			+ "(0, 2)=2 (1, 2)=3 (2, 2)=4 (3, 2)=5"
@@ -97,11 +103,11 @@ func _test_map_grid() -> void:
 	)
 	var nowhere: CombatGrid.TileBonus = grid.tile_bonus(Vector2i(9, 9))
 	_ok("grid: no bonus off the map", nowhere.avoid == 0 and nowhere.heal_flat == 0)
-	_ok("grid: the mountain's cost on foot", grid.move_cost(Vector2i(2, 1), DEFAULT) == 4)
+	_ok("grid: the mountain's cost on foot", grid.move_cost(Vector2i(2, 1), DEFAULT) == 1)
 	_ok("grid: heavy units can't climb", grid.move_cost(Vector2i(2, 1), HEAVY) == 0)
 	_ok("grid: no cost off the map", grid.move_cost(Vector2i(-1, 0), FLIER) == 0)
 	var path: Array[Vector2i] = [Vector2i(0, 0), Vector2i(0, 1), Vector2i(1, 1), Vector2i(2, 1)]
-	_ok("grid: a path's terrain cost", grid.path_cost(path, DEFAULT) == 7)
+	_ok("grid: a path's terrain cost", grid.path_cost(path, DEFAULT) == 3)
 	_ok("grid: a path heavy units can't take", grid.path_cost(path, HEAVY) == -1)
 	_ok("grid: a single tile costs nothing", grid.path_cost([Vector2i(0, 0)], DEFAULT) == 0)
 	_ok("grid: a jump", grid.path_cost([Vector2i(0, 0), Vector2i(1, 1)], FLIER) == -1)
@@ -158,7 +164,7 @@ func _test_golden_reach() -> void:
 	_same(
 			"reach: cost already spent comes off the budget",
 			MapWorld.describe(Pathing.reach(spent.engine, spent.state, "u")),
-			"(0, 0)=0 (1, 0)=2 (0, 1)=1"
+			"(0, 0)=0 (1, 0)=1 (2, 0)=2 (0, 1)=1 (0, 2)=2"
 	)
 	_ok("reach: none off the map", Pathing.reach(spent.engine, spent.state, "x").is_empty())
 
@@ -215,12 +221,13 @@ func _test_path_checks() -> void:
 	_ok(
 			"path: legal, with tiles moved and cost",
 			check.is_legal and check.reason.is_empty() and check.tiles_moved == 3
-			and check.cost == 4,
+			and check.cost == 3,
 			"%s %d %d" % [check.reason, check.tiles_moved, check.cost]
 	)
 	path.append(Vector2i(2, 2))
-	_ok("path: the whole budget", state.validate_path(engine, "u", path).cost == 5)
 	path.append(Vector2i(3, 2))
+	_ok("path: the whole budget", state.validate_path(engine, "u", path).cost == 5)
+	path.append(Vector2i(3, 1))
 	_same("path: over budget", state.validate_path(engine, "u", path).reason, "too far")
 	unit.movement_spent = 1
 	path.pop_back()
@@ -343,8 +350,8 @@ func _test_nearest_free_tile() -> void:
 	)
 	world.add_unit("e1", ENEMY, origin)
 	_ok(
-			"nearest: the cheapest, ties in direction order (right is forest)",
-			Pathing.nearest_free_tile(state, origin, DEFAULT) == Vector2i(1, 2)
+			"nearest: the cheapest, ties in direction order (right is forest, at 1)",
+			Pathing.nearest_free_tile(state, origin, DEFAULT) == Vector2i(2, 1)
 	)
 	_ok(
 			"nearest: a flier pays 1 in the forest",
@@ -360,12 +367,12 @@ func _test_nearest_free_tile() -> void:
 	world.add_unit("p4", PLAYER, Vector2i(2, 1), FLIER)
 	_ok(
 			"nearest: past units of either side",
-			Pathing.nearest_free_tile(state, origin, DEFAULT) == Vector2i(2, 2)
+			Pathing.nearest_free_tile(state, origin, DEFAULT) == Vector2i(3, 1)
 	)
-	state.map.set_blocking(Vector2i(2, 2), MapState.Blocking.ALL)
+	state.map.set_blocking(Vector2i(3, 1), MapState.Blocking.ALL)
 	_ok(
 			"nearest: never into an object",
-			Pathing.nearest_free_tile(state, origin, DEFAULT) == Vector2i(0, 2)
+			Pathing.nearest_free_tile(state, origin, DEFAULT) == Vector2i(2, 2)
 	)
 	var single: MapWorld = MapWorld.new(["plain"])
 	single.add_unit("e1", ENEMY, Vector2i(0, 0))

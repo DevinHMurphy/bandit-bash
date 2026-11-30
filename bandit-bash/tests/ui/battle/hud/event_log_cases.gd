@@ -42,8 +42,9 @@ const HUD_SCENE: PackedScene = preload("res://ui/battle/hud/battle_hud.tscn")
 const LOG_SCENE: PackedScene = preload("res://ui/battle/hud/event_log/event_log.tscn")
 const BATTLE_THEME: Theme = preload("res://ui/theme/battle_theme.tres")
 
-# turn_input_cases.gd's seed: no case compares golden numbers.
-const SEED: int = 0x0C0FFEE
+# A seed whose driven M1 battle lasts past the darkness's arrival, which the darkness cases need;
+# no case compares golden numbers. Retuned units can end it sooner: pick another seed then.
+const SEED: int = 0x0C0FFFA
 
 # Phases the battle case plays at most: past the darkness's arrival (end of turn 4) on M1.
 const MAX_PHASES: int = 7

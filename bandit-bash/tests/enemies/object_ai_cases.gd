@@ -19,9 +19,10 @@ extends RefCounted
 ## host and a mirror; Sapper's Fuse for a player as before; an object attack forecast as a certain
 ## hit. Reports each case through its check callable.
 ##
-## Boards are plain, with walls where a case says. Every enemy has 5 movement. A player unit has
-## 20 HP and DEF 2: the Brute's Simple Axe hits it for 12, the Sapper's Wrench for 8; a keg's
-## blast deals 5 to every unit beside it.
+## Boards are plain, with walls where a case says. Enemies move by their movement type: the
+## Brute and the Sapper 3, the Armored Goblin 2, the Cutthroat 4 (unit-roster.md, Movement and
+## tags). A player unit has 20 HP and DEF 2: the Brute's Simple Axe hits it for 12, the Sapper's
+## Wrench for 8; a keg's blast deals 5 to every unit beside it.
 
 # The suite that runs this file; tests/case_files.gd finds it by this line.
 const SUITE: String = "enemies/roster"
@@ -83,9 +84,7 @@ func run() -> void:
 func _test_object_attack_forecast() -> void:
 	var world: AiWorld = _keg_world(3)
 	var keg_id: String = _object_at(world, Vector2i(5, 1))
-	var path: Array[Vector2i] = [
-		Vector2i(0, 1), Vector2i(1, 1), Vector2i(2, 1), Vector2i(3, 1), Vector2i(4, 1),
-	]
+	var path: Array[Vector2i] = [Vector2i(1, 1), Vector2i(2, 1), Vector2i(3, 1), Vector2i(4, 1)]
 	var command: UnitTurnCommand = UnitTurnCommand.new(
 			-1, "e1", UnitTurnCommand.Action.ATTACK, keg_id, path
 	)
@@ -546,13 +545,13 @@ func _test_sappers_fuse_on_lever() -> void:
 	), "block %d" % [world.state().get_block("p1")])
 
 
-# 8 by 4 Plain: a keg at (5, 1); attacker e1 (a Brute unless named) at (0, 1), its Hedge Healer
+# 8 by 4 Plain: a keg at (5, 1); attacker e1 (a Brute unless named) at (1, 1), its Hedge Healer
 # ally e2 beside the keg at (5, 0) (it never attacks); p_near at (0, 3), in e1's reach; p_weak at
-# (6, 1), beside the keg, at weak_hp. e1 stands beside the keg at (4, 1), 4 tiles away; every tile
-# it could strike p_weak from is 7 away.
+# (6, 1), beside the keg, at weak_hp. e1 stands beside the keg at (4, 1), 3 tiles away; every tile
+# it could strike p_weak from is 6 away.
 func _keg_world(weak_hp: int, attacker: String = "brute") -> AiWorld:
 	var world: AiWorld = _object_world(_plain(8, 4), [[Vector2i(5, 1), KEG]])
-	world.add_enemy("e1", attacker, Vector2i(0, 1))
+	world.add_enemy("e1", attacker, Vector2i(1, 1))
 	world.add_enemy("e2", "hedge_healer", Vector2i(5, 0))
 	world.add_player("p_near", Vector2i(0, 3))
 	world.add_player("p_weak", Vector2i(6, 1))
@@ -608,14 +607,15 @@ func _lever_world(
 	return world
 
 
-# 14 by 3 Plain: a lit Brazier at (6, 1); attacker e1 (a Brute unless named) at (0, 1), able to
-# reach (5, 1) beside it, and an Armored Goblin g1 (a Guard) at (1, 0); the player's p1 at
-# foe_tile. Every tile either enemy could strike (8, 1) or (13, 1) from is beyond its movement.
+# 14 by 3 Plain: a lit Brazier at (6, 1); attacker e1 (a Brute unless named) at (2, 1) and an
+# Armored Goblin g1 (a Guard) at (4, 0), each able to reach (5, 1) beside it; the player's p1 at
+# foe_tile. Every tile either enemy could strike (8, 1) or (13, 1) from is beyond its movement
+# (3 for e1, the Armored Goblin's 2).
 func _brazier_world(foe_tile: Vector2i, attacker: String = "brute") -> AiWorld:
 	var world: AiWorld = _object_world(_plain(14, 3), [[Vector2i(6, 1), BRAZIER]])
 	world.state().map.object(_object_at(world, Vector2i(6, 1))).is_lit = true
-	world.add_enemy("e1", attacker, Vector2i(0, 1))
-	world.add_enemy("g1", "armored_goblin", Vector2i(1, 0))
+	world.add_enemy("e1", attacker, Vector2i(2, 1))
+	world.add_enemy("g1", "armored_goblin", Vector2i(4, 0))
 	world.add_player("p1", foe_tile)
 	return world
 
