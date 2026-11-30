@@ -42,6 +42,8 @@ const REGROUP_LINE: String = "Regroup with its allies"
 const WAIT_LINE: String = "Wait"
 const SIGNATURE_LINE: String = "Also use %s"
 const DEFEAT_LINE: String = "Could defeat %s"
+# ASSUMPTION: "Sing" for every EnemyIntent.buff_name; the Warcaller's songs are the only ones.
+const SONG_LINE: String = "Sing %s"
 
 ## Whether these are a move preview's re-planned intents, not the session's current ones.
 var is_preview: bool = false
@@ -93,6 +95,7 @@ static func build(
 		entry.enemy_tile = state.tile_of(intent.unit_id)
 		entry.target_id = intent.target_id
 		entry.is_changed = changed.has(intent.unit_id)
+		entry.buff_name = intent.buff_name
 		if intent.target_id == intents.moved_unit_id and not intents.moved_unit_id.is_empty():
 			entry.target_tile = intents.moved_to
 		elif state.has_unit(intent.target_id):
@@ -105,12 +108,14 @@ static func build(
 
 
 ## What [param intent] does this turn, in short plain lines naming its targets as
-## [param session] shows them, never by id: its action ("Attack Archer", "Loot the chest"), then
-## its signature move, then each player unit its forecast could defeat. Read from the plan's kind
-## and its target (unit or map object), never the enemy's class, so a new class or a redesigned
-## signature move needs no wording of its own.
+## [param session] shows them, never by id: its action ("Attack Archer", "Loot the chest"), the
+## song its next landed hit sings ([member EnemyIntent.buff_name]: "Sing War Song"), its signature
+## move, then each player unit its forecast could defeat. Read from the plan and the intent, never
+## the enemy's class, so a new class or a redesigned move needs no wording of its own.
 static func action_lines(session: CombatSession, intent: EnemyIntent) -> PackedStringArray:
 	var lines: PackedStringArray = [_action_line(session, intent)]
+	if not intent.buff_name.is_empty():
+		lines.append(SONG_LINE % [intent.buff_name])
 	if intent.kind == EnemyIntent.Kind.SIGNATURE and not intent.signature_name.is_empty():
 		lines.append(SIGNATURE_LINE % [intent.signature_name])
 	if not intent.defeats.is_empty():
@@ -215,6 +220,9 @@ class Entry:
 	var target_tile: Vector2i = CombatFact.NO_TILE
 	## In a preview, whether this intent differs from the current one.
 	var is_changed: bool = false
+	## The song its next landed hit sings ([member EnemyIntent.buff_name]), which its icon marks;
+	## empty for none.
+	var buff_name: String = ""
 
 	## Whether it draws a line: it has a target on the board other than itself.
 	func has_line() -> bool:
