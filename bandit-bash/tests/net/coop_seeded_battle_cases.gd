@@ -14,10 +14,11 @@ extends "res://tests/net/net_case_base.gd"
 ## battle on each seed, the client seat acting through its [ClientMirror], played to its end by a
 ## driver that keeps the co-op rules. On the freeze seeds one map is won while the other's last
 ## player unit falls, so that map freezes and waits for help: the winner sends every unit it has
-## left there, and every seat acts on every map it has units on. Both maps then end won. On
-## BUG-050's seed both maps freeze with no unit to send, so the run is lost and the host's end
-## ends it. Either way the client's battle equals the host's. The seat's own moves come from
-## [M1BattleCases]'s driver. Needs a test user folder.
+## left there, and every seat acts on every map it has units on. Both maps then end won. On the
+## lost seeds both maps freeze with no unit to send; on the sent-and-lost seeds the winner's units
+## fall on the frozen map, which freezes again. Either way the run is lost, never stalled, and the
+## host's end ends it. The client's battle always equals the host's. The seat's own moves come from
+## [M1BattleCases]'s driver, which never works levers or doors. Needs a test user folder.
 
 # What one seat did in a round.
 enum Played {
@@ -42,10 +43,16 @@ const CLIENT: int = 1
 # They replace the seeds BUG-046 was seen on (9456-F0E2-B5D2-6, B072-5FA4-D5CB-1). Retuned
 # content can win or lose both maps instead: pick another seed with the same seat frozen then.
 const SEEDS: Array[String] = ["0000-0000-0000-4", "0000-0000-0005-7"]
-# The seed BUG-050 was seen on, with the two-instance ENet case's driver, which never took a lost
-# run for an end: both maps freeze after the same moves here as there, each one fact sooner
-# (s0#358, s1#306) since this case turns the opening swap off.
-const LOST_SEEDS: Array[String] = ["4EC9-C868-1610-B"]
+# Seeds on which both maps freeze with none to send. The first is BUG-050's, seen with the
+# two-instance ENet case's driver, which never took a lost run for an end: both maps freeze after
+# the same moves here as there, each one fact sooner (s0#358, s1#306) since this case turns the
+# opening swap off. The second is BUG-064's: both maps are watch_post, whose last enemy waits
+# behind a door the driver never opens, and the darkness takes every unit by turn 15.
+const LOST_SEEDS: Array[String] = ["4EC9-C868-1610-B", "0000-0000-0000-C"]
+# Seeds on which one map is won, its seat sends every unit to the frozen map, and they fall there,
+# so it freezes again with none to send: BUG-064's, s1 won on turn 2 and s0 (watch_post) lost.
+# Retuned content can change any lost seed: pick another with the same outcome then.
+const SENT_LOST_SEEDS: Array[String] = ["0000-0000-0000-6"]
 
 # Every relay's name under its branch: the same on each, so RPC paths match.
 const RELAY_NAME: StringName = &"NetRelay"
@@ -56,7 +63,7 @@ const FIRST_STEAM_ID: int = 76561198000000501
 const SAVE_NUMBER: int = 1
 
 # Rounds of play (each seat's next command) before the case calls the battle stalled; every seed
-# ends in about 25.
+# ends within about 70.
 const ROUND_LIMIT: int = 400
 
 var _driver: M1BattleCases = M1BattleCases.new(_ignore)
@@ -69,7 +76,9 @@ func run() -> void:
 	for seed_text: String in SEEDS:
 		_test_seed(seed_text)
 	for seed_text: String in LOST_SEEDS:
-		_test_lost_seed(seed_text)
+		_test_lost_seed(seed_text, false)
+	for seed_text: String in SENT_LOST_SEEDS:
+		_test_lost_seed(seed_text, true)
 
 
 # The seed's battle from Begin to its end.
@@ -86,7 +95,9 @@ func _test_seed(seed_text: String) -> void:
 	var difference: String = rig.difference()
 	_check("%s a map freezes, the winner sends, and the battle plays to its end" % [tag], (
 			play.sent and battle.is_finished() and all_won and not battle.is_run_lost()
-	), "rounds %d, sent %s, %s" % [play.rounds, play.sent, _states(battle)])
+	), "rounds %d, sent %s, run lost %s, %s" % [
+		play.rounds, play.sent, battle.is_run_lost(), _states(battle),
+	])
 	_check("%s the client's battle equals the host's at the end" % [tag], (
 			difference.is_empty() and rig.failures.is_empty()
 	), "%s; %s" % [difference, rig.failures])
@@ -95,22 +106,33 @@ func _test_seed(seed_text: String) -> void:
 	_stop(rig)
 
 
-# The seed's battle from Begin until no seat can act: every map frozen with none to send, so the
-# run is lost before any map ends; the host's end then ends the run, and the client's battle.
-func _test_lost_seed(seed_text: String) -> void:
+# The seed's battle from Begin until no seat can act, so the run is lost before the battle ends:
+# every map frozen with none to send, or, when is_sent, every map won or frozen again after the
+# winner's units fell there. The host's end then ends the run, and the client's battle.
+func _test_lost_seed(seed_text: String, is_sent: bool) -> void:
 	var tag: String = "coop seeded battle %s:" % [seed_text]
 	var rig: Rig = _open(seed_text, tag)
 	if rig == null:
 		return
 	var battle: CombatEncounter = rig.session.encounter
 	var play: PlayOut = _play_out(rig)
-	var all_frozen: bool = true
+	var frozen: int = 0
+	var won: int = 0
 	for map: CombatSession in battle.get_sessions():
-		all_frozen = all_frozen and battle.is_frozen(map.session_id)
+		frozen += 1 if battle.is_frozen(map.session_id) else 0
+		won += 1 if map.is_finished and map.is_won else 0
+	var maps: int = battle.get_sessions().size()
+	var outcome: String = "both maps freeze with none to send"
+	var is_outcome: bool = not play.sent and frozen == maps
+	if is_sent:
+		outcome = "the winner sends, its units fall, the map freezes again"
+		is_outcome = play.sent and frozen > 0 and won > 0 and frozen + won == maps
 	var difference: String = rig.difference()
-	_check("%s both maps freeze with none to send, and the run is lost" % [tag], (
-			not play.sent and all_frozen and battle.is_run_lost() and not battle.is_finished()
-	), "rounds %d, sent %s, %s" % [play.rounds, play.sent, _states(battle)])
+	_check("%s %s, and the run is lost" % [tag, outcome], (
+			is_outcome and battle.is_run_lost() and not battle.is_finished()
+	), "rounds %d, sent %s, run lost %s, %s" % [
+		play.rounds, play.sent, battle.is_run_lost(), _states(battle),
+	])
 	_check("%s the client's battle equals the host's at the loss" % [tag], (
 			difference.is_empty() and rig.failures.is_empty()
 	), "%s; %s" % [difference, rig.failures])
@@ -269,13 +291,18 @@ func _command_on(map: CombatSession, seat: int) -> Command:
 	return turn
 
 
-# Each map's end, turn and phase, for a failure's detail.
+# Each map's end, turn and phase, for a failure's detail. A frozen map reads "frozen": it is held
+# at the enemy side's ended phase, which otherwise looks like an enemy phase that never ends.
 func _states(battle: CombatEncounter) -> String:
 	var parts: PackedStringArray = []
 	for map: CombatSession in battle.get_sessions():
+		var standing: String = "on"
+		if map.is_finished:
+			standing = "won" if map.is_won else "lost"
+		elif battle.is_frozen(map.session_id):
+			standing = "frozen"
 		parts.append("s%d %s turn %d side %d ended %s" % [
-			map.session_id, "won" if map.is_won else ("lost" if map.is_finished else "on"),
-			map.state.turn, map.state.phase_side, map.state.ended_seats,
+			map.session_id, standing, map.state.turn, map.state.phase_side, map.state.ended_seats,
 		])
 	return "; ".join(parts)
 
