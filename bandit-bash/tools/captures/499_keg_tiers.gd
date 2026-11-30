@@ -97,22 +97,29 @@ func _keg_shots() -> void:
 	settle(view)
 	await frames(SETTLE_FRAMES)
 	session = view.get_session()
-	await _row_and_hover_shots(session, controller, kegs)
+	await _row_and_hover_shots(session, view, controller, kegs)
 	await _detail_shot(controller, kegs[kegs.size() - 1])
 	if not attacker.is_empty():
 		await _forecast_shots(session, view, controller, attacker, kegs[kegs.size() - 1])
 	staged.close()
 
 
-# The row with the cursor on the middle keg, then the cursor on each keg for its hover panel.
+# The row with the cursor on the middle keg, then the cursor on each keg for its hover panel. The
+# board is settled before each: the HUD redraws its panels only once nothing plays (a Vanguard's
+# Block number can still be rising).
 func _row_and_hover_shots(
-		session: CombatSession, controller: BattleController, kegs: PackedStringArray
+		session: CombatSession,
+		view: BattleView,
+		controller: BattleController,
+		kegs: PackedStringArray
 ) -> void:
 	controller.move_cursor(session.state.tile_of(kegs[1]))
+	settle(view)
 	await frames(SETTLE_FRAMES)
 	await capture("keg_tiers_side_by_side")
 	for i: int in kegs.size():
 		controller.move_cursor(session.state.tile_of(kegs[i]))
+		settle(view)
 		await frames(SETTLE_FRAMES)
 		await capture("keg_tier_%d_hover" % [TIERS[i]])
 
