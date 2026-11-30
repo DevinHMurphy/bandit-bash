@@ -6,7 +6,7 @@
 # File:     enet_dev_cases.gd
 # Author:
 # Created:  November 23, 2026
-# Modified: November 24, 2026
+# Modified: November 29, 2026
 # ==============================================================================
 
 extends "res://tests/net/net_case_base.gd"
@@ -58,6 +58,10 @@ const REJOIN_LINE: String = "Rejoined the run"
 const BATTLE_CASE: String = "enet: two instances on one machine play a battle to its end"
 # The screens each side of an offer pair enters, in order, each once.
 const OFFER_SCREENS: String = "LOBBY 1, LOADING 1, STARTING_HEIRLOOM 1, CAMPAIGN_MAP 1"
+# The client's instead when the host's Continue (pressed once the client's settings arrive) routes
+# on while the client still loads Loading on its thread: the newer route wins, so Loading never
+# shows there. Only while Loading's Continue moves the team without waiting for every seat.
+const OFFER_SCREENS_PAST_LOADING: String = "LOBBY 1, STARTING_HEIRLOOM 1, CAMPAIGN_MAP 1"
 # The screens the host routes everyone to on the way to the map, in order: each once.
 const ROUTED_SCREENS: PackedStringArray = ["LOADING", "STARTING_HEIRLOOM", "CAMPAIGN_MAP"]
 # Probes for a free port before giving up, so no two pairs share one.
@@ -418,7 +422,7 @@ func _check_offer(pair: Pair, ended: bool) -> void:
 			and not (host_text + client_text).contains(FAILED_LINE)
 			and not (host_text + client_text).contains("SCRIPT ERROR")
 			and host_screens == OFFER_SCREENS
-			and client_screens == OFFER_SCREENS
+			and (client_screens == OFFER_SCREENS or client_screens == OFFER_SCREENS_PAST_LOADING)
 			and routes == PackedInt32Array([1, 1, 1])
 			and sent == 0
 			and heard == 0

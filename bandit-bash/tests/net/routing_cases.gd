@@ -6,14 +6,15 @@
 # File:     routing_cases.gd
 # Author:
 # Created:  November 24, 2026
-# Modified: November 24, 2026
+# Modified: November 29, 2026
 # ==============================================================================
 
 extends "res://tests/net/net_case_base.gd"
 ## One routing authority, for tests/net/run_all.gd, on the real [code]SceneRouter[/code] and
-## [code]SteamNetwork[/code]'s ENet dev transport in this process: a lone host's route reaches its
-## screen once, and a route to the screen showing changes nothing; while the run is paused the
-## host's route is held, then sent once it resumes. A client joined to a bare ENet server routes
+## [code]SteamNetwork[/code]'s ENet dev transport in this process: a lone host's route loads on a
+## thread and reaches its screen once, and one to the screen loading or showing changes nothing;
+## while the run is paused the host's route is held, then sent once it resumes. A client joined
+## to a bare ENet server routes
 ## nobody and sends no notice: a campaign screen opened out of step with its run asks the host for
 ## the run, and opens again once the run reaches it; one routed to Loading before a new run's
 ## first sync stays there, never read as a rejoin (BUG-058). [code]RunScreen.of()[/code] reads
@@ -62,7 +63,8 @@ func run() -> void:
 	SceneRouter.previous_screen = kept_previous
 
 
-# A lone host on ENet: its route enters once, a second to the same screen changes nothing; paused,
+# A lone host on ENet: its route loads on a thread and enters once, another to the same screen,
+# loading or entered, changes nothing; paused,
 # the route is held, still held on the next frame, and sent on the first frame after the resume.
 func _test_host() -> void:
 	SteamNetwork._dev_link = SteamNetworkScript._dev_link_of(
@@ -74,19 +76,30 @@ func _test_host() -> void:
 		SteamNetwork.leave_lobby()
 		return
 	_lines.take()
+	var before: SceneRouter.Screen = SceneRouter.current_screen
 	SceneRouter.goto_screen_for_everyone(SceneRouter.Screen.LOADING)
+	var is_threaded: bool = SceneRouter.is_route_loading() and SceneRouter.current_screen == before
+	SceneRouter.goto_screen_for_everyone(SceneRouter.Screen.LOADING)
+	var finished: bool = _finish_route()
 	var entered: Array = [SceneRouter.current_screen, SceneRouter.previous_screen]
 	var entered_screen: int = SceneRouter.current_screen
 	SceneRouter.goto_screen_for_everyone(SceneRouter.Screen.LOADING)
 	var lines: PackedStringArray = _lines.take()
-	_check("routing: the host routes everyone; a route to the screen showing changes nothing", (
-			entered_screen == SceneRouter.Screen.LOADING
+	_check((
+			"routing: the host routes everyone, loading on a thread; a route to the screen loading"
+			+ " or showing changes nothing"
+	), (
+			is_threaded and finished
+			and entered_screen == SceneRouter.Screen.LOADING
 			and [SceneRouter.current_screen, SceneRouter.previous_screen] == entered
-			and _count(lines, "Routing everyone to LOADING.") == 2
+			and _count(lines, "Routing everyone to LOADING.") == 3
+			and _count(lines, "Loading LOADING for the route.") == 1
 			and _count(lines, "Entered screen LOADING.") == 1
+			and _count(lines, "Already loading LOADING; the route changes nothing.") == 1
 			and _count(lines, "Already on LOADING; the route changes nothing.") == 1
-	), "screens %s, %s; %s" % [
-		entered, [SceneRouter.current_screen, SceneRouter.previous_screen], lines,
+	), "threaded %s, finished %s; screens %s, %s; %s" % [
+		is_threaded, finished, entered,
+		[SceneRouter.current_screen, SceneRouter.previous_screen], lines,
 	])
 
 	NetRelay._waits[PAUSED_SEAT] = 0.0
@@ -98,6 +111,7 @@ func _test_host() -> void:
 	)
 	NetRelay._waits.erase(PAUSED_SEAT)
 	SceneRouter._process(0.0)
+	_finish_route()
 	lines = _lines.take()
 	_check("routing: a paused host holds its route and sends it once the run resumes", (
 			held
@@ -274,6 +288,15 @@ func _open_offer(seat_run: SeatRun) -> void:
 	var offer: StartingOffer = StartingOffer.new()
 	offer.options.append(StartingOffer.Option.new(StartingOffer.pool(EffectCatalog.index())[0]))
 	offer.store(seat_run)
+
+
+# Runs the router's frame step until a route's threaded load has swapped in, as frames would;
+# returns whether it did within CONNECT_LIMIT_MSEC.
+func _finish_route() -> bool:
+	return _wait(func() -> bool:
+		SceneRouter._process(0.0)
+		return not SceneRouter.is_route_loading()
+	)
 
 
 # Polls done every POLL_PAUSE_MSEC until it answers true, at most CONNECT_LIMIT_MSEC.

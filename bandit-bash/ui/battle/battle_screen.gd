@@ -6,24 +6,23 @@
 # File:     battle_screen.gd
 # Author:
 # Created:  November 4, 2026
-# Modified: November 23, 2026
+# Modified: November 29, 2026
 # ==============================================================================
 
 class_name BattleScreen
 extends Node2D
 ## The gameplay screen: the run's battle for this machine's seat
 ## ([method CampaignService.local_seat]), from Begin to its results, solo, co-op host or client.
-##
 ## The host and solo begin the run's combat node ([method CampaignRunState.battle_request], in the
-## swap window only while [member SettingsData.is_opening_swap_on]), resume one saved mid-fight or
-## show one already on (its [EventLog] starting "Battle resumed"), and send any other run to
-## [RunScreen]; each player phase's end, on any map, saves the battle. A client shows its mirror's
-## battle once the host's snapshot built it, and again after a resync. It views one map, the
-## seat's own first; in co-op [CoopBattle] views any other, played for the seat's units there. A
-## viewed map that has ended stops input and shows its end banner. Once every map has, or the
-## co-op run is lost, the host waits [member end_banner_time] and saves: a won solo combat's
-## [VictoryOverlay] opens, else everyone goes where the run now is. A client waits for that move.
-## The save debug panel hides during a battle.
+## swap window only while [member SettingsData.is_opening_swap_on]) or resume one saved mid-fight,
+## a co-op host once every machine has loaded the screen (the battle's ready gate); show one
+## already on (its [EventLog] starting "Battle resumed"); and send any other run to [RunScreen].
+## Each player phase's end saves the battle. A client shows its mirror's battle once the host's
+## snapshot built it, and again after a resync. It views one map, the seat's own first; in co-op
+## [CoopBattle] views any other, played for the seat's units there. A viewed map that has ended
+## stops input and shows its end banner. Once every map has, or the co-op run is lost, the host
+## waits [member end_banner_time] and saves: a won solo combat's [VictoryOverlay] opens, else
+## everyone goes where the run now is. The save debug panel hides during a battle.
 ##
 ## @tutorial(Combat UI plan): docs/plans/2026-11-04-combat-ui.md
 ## @tutorial(Campaign and run flow): docs/plans/2026-10-24-campaign-run-flow.md
@@ -62,6 +61,11 @@ var _is_resumed: bool = false
 # A client's mirrored run, whose battle this screen shows as it is built; null on the host.
 var _mirror: CampaignSession = null
 
+# Co-op host: Begin waits for every machine to load this screen (NetRelay.gate_loaded) at the
+# battle's gate, keyed so; NO_KEY when none was opened.
+var _is_begin_held: bool = false
+var _start_key: Vector2i = ReadyGate.NO_KEY
+
 @onready var _view: BattleView = %BattleView
 @onready var _controller: BattleController = %BattleController
 @onready var _hud: BattleHud = %BattleHud
@@ -97,12 +101,11 @@ func _ready() -> void:
 		RunScreen.go()
 		return
 	_is_resumed = run.encounter != null
-	if run.encounter == null:
-		var err: Error = _begin_battle(run)
-		if err != OK:
-			_show_placeholder("Couldn't begin the battle (%s)." % [error_string(err)])
-			return
-	_open(run.encounter, CampaignService.local_seat())
+	if run.encounter != null:
+		_open(run.encounter, CampaignService.local_seat())
+		return
+	if not _hold_begin():
+		_begin_and_open(run)
 
 
 func _exit_tree() -> void:
@@ -110,6 +113,10 @@ func _exit_tree() -> void:
 			_on_mirror_combat_encounter_opened
 	):
 		_mirror.combat_encounter_opened.disconnect(_on_mirror_combat_encounter_opened)
+	if _is_begin_held:
+		_release_begin()
+		if NetRelay.gate_state().key == _start_key:
+			NetRelay.close_gate()
 
 
 ## The board, for tests that drive its playback.
@@ -150,6 +157,35 @@ func view_map(session_id: int) -> bool:
 ## is lost, and the host waits [member end_banner_time] before saving and routing everyone on.
 func is_end_held() -> bool:
 	return _is_end_held
+
+
+# Co-op host: opens the battle's ready gate and holds Begin (or a resume) until every machine has
+# loaded this screen, so no seat's first Phase Start comes while a teammate still loads. Returns
+# false, holding nothing, in solo or with no gate to open (Begin comes at once). Every machine
+# loaded already (one seat left) begins before this returns.
+func _hold_begin() -> bool:
+	_is_begin_held = true
+	NetRelay.gate_loaded.connect(_on_net_relay_gate_loaded)
+	_start_key = NetRelay.open_gate(SceneRouter.Screen.GAMEPLAY)
+	if _start_key != ReadyGate.NO_KEY:
+		return true
+	_release_begin()
+	return false
+
+
+func _release_begin() -> void:
+	_is_begin_held = false
+	if NetRelay.gate_loaded.is_connected(_on_net_relay_gate_loaded):
+		NetRelay.gate_loaded.disconnect(_on_net_relay_gate_loaded)
+
+
+# Begins (or resumes) the run's battle and shows it, or shows why it couldn't.
+func _begin_and_open(run: CampaignSession) -> void:
+	var err: Error = _begin_battle(run)
+	if err != OK:
+		_show_placeholder("Couldn't begin the battle (%s)." % [error_string(err)])
+		return
+	_open(run.encounter, CampaignService.local_seat())
 
 
 # The run's battle request for its combat node, then Begin, or the resume of the battle a
@@ -358,6 +394,20 @@ func _open_mirrored(encounter: CombatEncounter) -> void:
 	_view.visible = true
 	_view.process_mode = Node.PROCESS_MODE_INHERIT
 	_open(encounter, CampaignService.local_seat())
+
+
+# Every machine has loaded this screen at the battle's gate: nobody presses Ready to start a
+# battle, so the gate closes, and the battle begins.
+func _on_net_relay_gate_loaded(key: Vector2i) -> void:
+	if not _is_begin_held or key.y != SceneRouter.Screen.GAMEPLAY:
+		return
+	_release_begin()
+	NetRelay.close_gate()
+	var run: CampaignSession = CampaignService.session
+	if run == null:
+		_show_placeholder("")
+		return
+	_begin_and_open(run)
 
 
 func _on_unit_panel_details_pressed(unit_id: String) -> void:
