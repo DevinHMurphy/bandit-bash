@@ -6,7 +6,7 @@
 # File:     while_position_condition.gd
 # Author:
 # Created:  October 26, 2026
-# Modified: November 14, 2026
+# Modified: November 29, 2026
 # ==============================================================================
 
 @tool
@@ -14,7 +14,7 @@ class_name WhilePositionCondition
 extends EffectCondition
 ## Passes while this unit's position or movement fits: at maximum range, at range N or more,
 ## moved N+ tiles, hasn't moved, no ally closer to an enemy, adjacent to or within N tiles of a
-## unit, adjacent to another player's unit.
+## unit, adjacent to another player's unit, its opponent beside another of its allies.
 ##
 ## Terms follow effect-triggers.md, Position and movement: adjacent means the four orthogonal
 ## neighbors; "within N tiles" is grid distance, ignoring walls and terrain, the only effect
@@ -42,6 +42,10 @@ enum Kind {
 	## A friendly unit controlled by another seat is on an orthogonally neighboring tile: "adjacent
 	## to a unit of another player" (Brothers in Arms). Never passes in solo.
 	ADJACENT_TO_OTHER_PLAYER = 7,
+	## A unit of [member side], other than this unit, stands on a tile orthogonally beside the
+	## opponent: "while the target is adjacent to another ally of this unit" (the Goblin's
+	## Flank). Fails outside an attack.
+	OPPONENT_ADJACENT_TO = 8,
 }
 
 ## The position test.
@@ -54,7 +58,8 @@ enum Kind {
 ## any attack.
 @export_range(0, 99) var tiles: int = 1
 
-## Which units count for [constant ADJACENT_TO] and [constant WITHIN]; ignored by the others.
+## Which units count for [constant ADJACENT_TO], [constant WITHIN] and
+## [constant OPPONENT_ADJACENT_TO], relative to this unit; ignored by the others.
 @export var side: EffectTerms.UnitSide = EffectTerms.UnitSide.ALLY
 
 
@@ -77,6 +82,8 @@ func describe() -> String:
 			return "while at range %d or more" % [tiles]
 		Kind.ADJACENT_TO_OTHER_PLAYER:
 			return "while adjacent to a unit of another player"
+		Kind.OPPONENT_ADJACENT_TO:
+			return "while the opponent is adjacent to %s of this unit" % [_other_noun()]
 	return "while in position"
 
 
@@ -106,6 +113,8 @@ func test(ctx: EffectContext) -> bool:
 			return ctx.distance >= tiles
 		Kind.ADJACENT_TO_OTHER_PLAYER:
 			return _next_to_other_seat(engine, unit_id)
+		Kind.OPPONENT_ADJACENT_TO:
+			return _beside_opponent(engine, unit_id, ctx.opponent_of(unit_id))
 	return false
 
 
@@ -116,6 +125,32 @@ func _side_noun() -> String:
 		EffectTerms.UnitSide.ENEMY:
 			return "an enemy"
 	return "a unit"
+
+
+# _side_noun() for a unit other than this one: "another ally", "an enemy", "another unit".
+func _other_noun() -> String:
+	match side:
+		EffectTerms.UnitSide.ALLY:
+			return "another ally"
+		EffectTerms.UnitSide.ENEMY:
+			return "an enemy"
+	return "another unit"
+
+
+# Whether a unit of `side` (relative to unit_id), neither unit_id nor the opponent, stands next to
+# the opponent. A map object has no side, so it never counts as an ally or an enemy.
+func _beside_opponent(engine: EffectEngine, unit_id: String, opponent: String) -> bool:
+	if not engine.state.has_unit(opponent):
+		return false
+	var own_side: CombatFact.CombatSide = engine.state.side_of(unit_id)
+	for other: String in engine.state.unit_ids():
+		if other == unit_id or other == opponent:
+			continue
+		if not engine.matches_side(own_side, other, side):
+			continue
+		if engine.tile_distance(opponent, other) == 1:
+			return true
+	return false
 
 
 # Whether a unit of `side` (relative to unit_id) is within `reach` tiles by grid distance.

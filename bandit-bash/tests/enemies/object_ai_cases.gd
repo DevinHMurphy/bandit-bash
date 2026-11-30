@@ -6,7 +6,7 @@
 # File:     object_ai_cases.gd
 # Author:
 # Created:  November 15, 2026
-# Modified: November 24, 2026
+# Modified: November 29, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -18,8 +18,9 @@ extends RefCounted
 ## attack on an object forecast as a certain hit. Reports each case through its check callable.
 ##
 ## Boards are plain, with walls where a case says. Enemies move by their movement type: the
-## Brute 3, the Duelist and Cutthroat 4 (unit-roster.md, Movement and tags). The Brute's Simple
-## Axe hits a player unit (20 HP, DEF 2) for 12; a keg's blast deals 5 to every unit beside it.
+## Brute 3, the Armored Goblin 2, the Cutthroat 4 (unit-roster.md, Movement and tags). The
+## Brute's Simple Axe hits a player unit (20 HP, DEF 2) for 12; a keg's blast deals 5 to every
+## unit beside it.
 
 # The suite that runs this file; tests/case_files.gd finds it by this line.
 const SUITE: String = "enemies/roster"
@@ -381,14 +382,15 @@ func _lever_world(objective: CombatMapDefinition.Objective) -> AiWorld:
 	return world
 
 
-# 14 by 3 Plain: a lit Brazier at (6, 1); the Brute e1 at (2, 1) and a Duelist g1 at (2, 0),
-# each able to reach (5, 1) beside it; the player's p1 at foe_tile. Every tile either enemy could
-# strike (8, 1) or (13, 1) from is beyond its movement (the Brute's 3, the Duelist's 4).
+# 14 by 3 Plain: a lit Brazier at (6, 1); the Brute e1 at (2, 1) and an Armored Goblin g1 (a
+# Guard) at (4, 0), each able to reach (5, 1) beside it; the player's p1 at foe_tile. Every tile
+# either enemy could strike (8, 1) or (13, 1) from is beyond its movement (the Brute's 3, the
+# Armored Goblin's 2).
 func _brazier_world(foe_tile: Vector2i) -> AiWorld:
 	var world: AiWorld = _object_world(_plain(14, 3), [[Vector2i(6, 1), BRAZIER]])
 	world.state().map.object(_object_at(world, Vector2i(6, 1))).is_lit = true
 	world.add_enemy("e1", "brute", Vector2i(2, 1))
-	world.add_enemy("g1", "duelist", Vector2i(2, 0))
+	world.add_enemy("g1", "armored_goblin", Vector2i(4, 0))
 	world.add_player("p1", foe_tile)
 	return world
 

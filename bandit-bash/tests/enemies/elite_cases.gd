@@ -6,7 +6,7 @@
 # File:     elite_cases.gd
 # Author:
 # Created:  November 17, 2026
-# Modified: November 19, 2026
+# Modified: November 29, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -16,8 +16,8 @@ extends RefCounted
 ## counted in the step's count; the same seed fields the same leader twice; a map with no leader
 ## slot fields none. In a battle the leader is the one marked enemy, the HUD names it with its
 ## prefix, its state holds its prefix and level (through a JSON trip too) as its unit detail
-## shows them, and its fall ends the map. The Warcaller's War Horn shows as its intent the phase
-## before it fires, and fires then. Reports each case through the check callable it is given.
+## shows them, and its fall ends the map. The Warcaller's intent names the song its next hit
+## sings, turn by turn, and never a signature move. Reports each case through the check callable it is given.
 ##
 ## @tutorial(Enemy packs): docs/design/enemy-packs.md
 
@@ -42,8 +42,6 @@ const NODE: int = 5
 const FLOORS: Array[int] = [1, 6, 12]
 const BATTLE_FLOOR: int = 6
 const WARCALLER: String = "warcaller"
-const WAR_HORN: String = "war_horn"
-const HORN_SHAPE: String = "res://data/shapes/within_2_with_center.tres"
 
 const PLAIN_8X8: Array[String] = [
 	"plain plain plain plain plain plain plain plain",
@@ -74,7 +72,7 @@ func run() -> void:
 	_test_no_leader_slot()
 	for map_id: String in LEADER_MAPS:
 		_test_leader_in_battle(map_id)
-	_test_war_horn_intent()
+	_test_song_intent()
 
 
 # roll_elite keeps only the positive tiers, at their weights (+1 35, +2 10).
@@ -227,45 +225,35 @@ func _test_leader_in_battle(map_id: String) -> void:
 	run.close()
 
 
-# War Horn fires on every 2nd enemy Phase Start: turn 2's player phase shows it, the 2nd enemy
-# Phase Start fires it, and the intents of turns 1 and 3 don't show it.
-func _test_war_horn_intent() -> void:
+# The Warcaller has no signature move: its intent names the song its next landed hit sings, War
+# Song on turn 1, Blade Ward on turn 2 and War Song on turn 3, and a move preview names it too.
+func _test_song_intent() -> void:
 	var world: AiWorld = AiWorld.new(_catalog, PLAIN_8X8)
 	world.add_enemy("e1", WARCALLER, Vector2i(0, 0))
 	world.add_player("p1", Vector2i(7, 7), "bow")
 	EnemyAI.register(world.session, _catalog)
 	Intents.register(world.session, _catalog)
 	world.session.open_battle()
-	var turn_1: EnemyIntent = _intent(world, "e1")
-	_check.call("war horn: turn 1 shows no signature (its 1st enemy Phase Start)", (
-			turn_1 != null and turn_1.kind != EnemyIntent.Kind.SIGNATURE
-	), "" if turn_1 == null else turn_1.describe())
-	_send(world.session, EndTurnCommand.new(0))
-	_check.call("war horn: silent at the 1st enemy Phase Start", _horns(world, 0) == 0)
-
-	var turn_2: EnemyIntent = _intent(world, "e1")
-	var expected: Array[Vector2i] = _horn_area(world, world.state().tile_of("e1"))
-	_check.call("war horn: turn 2 shows War Horn the phase before it fires, over its area", (
-			turn_2 != null
-			and turn_2.kind == EnemyIntent.Kind.SIGNATURE
-			and turn_2.signature_name == "War Horn"
-			and turn_2.area == expected
-	), "" if turn_2 == null else "%s; area %s" % [turn_2.describe(), turn_2.area])
-	var preview: Intents = Intents.preview(world.session, "p1", Vector2i(7, 6))
-	var previewed: EnemyIntent = null if preview == null else preview.intent_of("e1")
-	_check.call("war horn: a move preview shows it too", (
-			previewed != null and previewed.kind == EnemyIntent.Kind.SIGNATURE
-	), "" if previewed == null else previewed.describe())
-	var before: int = world.engine().fact_log.size()
-	_send(world.session, EndTurnCommand.new(0))
-	_check.call("war horn: it fires at the 2nd enemy Phase Start, as shown", (
-			_horns(world, before) == 1
-	), str(_horns(world, before)))
-
-	var turn_3: EnemyIntent = _intent(world, "e1")
-	_check.call("war horn: turn 3 shows no signature", (
-			turn_3 != null and turn_3.kind != EnemyIntent.Kind.SIGNATURE
-	), "" if turn_3 == null else turn_3.describe())
+	var shown: PackedStringArray = []
+	var signatures: int = 0
+	var previewed: String = ""
+	for turn: int in range(1, 4):
+		var intent: EnemyIntent = _intent(world, "e1")
+		shown.append("-" if intent == null else intent.buff_name)
+		if intent != null and intent.kind == EnemyIntent.Kind.SIGNATURE:
+			signatures += 1
+		if turn == 2:
+			var preview: Intents = Intents.preview(world.session, "p1", Vector2i(7, 6))
+			var moved: EnemyIntent = null if preview == null else preview.intent_of("e1")
+			previewed = "-" if moved == null else moved.buff_name
+		_send(world.session, EndTurnCommand.new(0))
+	_check.call("songs: the intent shows War Song, Blade Ward, War Song on turns 1 to 3", (
+			", ".join(shown) == "War Song, Blade Ward, War Song"
+	), ", ".join(shown))
+	_check.call("songs: a move preview shows the turn's song too", previewed == "Blade Ward", (
+			previewed
+	))
+	_check.call("songs: the Warcaller shows no signature move", signatures == 0, str(signatures))
 
 
 # What is wrong with setup's leader at floor_number; empty when nothing is.
@@ -379,33 +367,6 @@ func _leaders_in(setup: CombatEncounter.EncounterSetup) -> Array[Dictionary]:
 			if entry is Dictionary and (entry as Dictionary).has(EnemySetup.PREFIX_KEY):
 				leaders.append(entry as Dictionary)
 	return leaders
-
-
-# War Horn activations on world from fact index from on.
-func _horns(world: AiWorld, from: int) -> int:
-	var count: int = 0
-	var facts: Array[CombatFact] = world.engine().fact_log
-	for index: int in range(from, facts.size()):
-		var fact: CombatFact = facts[index]
-		if fact.kind != CombatFact.Kind.EFFECT_ACTIVATED:
-			continue
-		var instance: EffectInstance = world.engine().get_instance(fact.source_effect_id)
-		if instance != null and instance.definition.id == WAR_HORN:
-			count += 1
-	return count
-
-
-# The tiles within 2 of center on world's map, center included, in row-major order.
-func _horn_area(world: AiWorld, center: Vector2i) -> Array[Vector2i]:
-	var shape: TargetShape = load(HORN_SHAPE) as TargetShape
-	var tiles: Array[Vector2i] = []
-	if shape == null:
-		return tiles
-	for tile: Vector2i in shape.tiles(center):
-		if world.state().grid.step(tile, Vector2i.ZERO) != CombatFact.NO_TILE:
-			tiles.append(tile)
-	tiles.sort_custom(EnemyPlan.tile_precedes)
-	return tiles
 
 
 func _intent(world: AiWorld, unit_id: String) -> EnemyIntent:

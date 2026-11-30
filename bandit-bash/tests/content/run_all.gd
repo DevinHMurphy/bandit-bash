@@ -6,7 +6,7 @@
 # File:     run_all.gd
 # Author:
 # Created:  October 29, 2026
-# Modified: November 25, 2026
+# Modified: November 29, 2026
 # ==============================================================================
 
 extends SceneTree
@@ -681,8 +681,8 @@ func _test_id_lists_contents() -> void:
 		"sword", "axe", "lance", "bow", "gauntlets", "dagger", "anima", "holy", "dark", "staff",
 		"monster",
 	]))
-	_check("ids: the four tags", ContentIds.TAGS == PackedStringArray([
-		"armored", "mounted", "flier", "terror",
+	_check("ids: the five tags", ContentIds.TAGS == PackedStringArray([
+		"armored", "mounted", "flier", "terror", "breakable",
 	]))
 	_check("ids: one role per roster row, the shover included", (
 			ContentIds.ROLES.size() == 14 and ContentIds.ROLES.has("shover")

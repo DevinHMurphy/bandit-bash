@@ -624,6 +624,10 @@ func tiles_moved(id: String) -> int:
 	return _units[id].tiles_moved
 
 
+func turn_number() -> int:
+	return turn
+
+
 ## The layer of [param id]'s tile in [member map]'s [member MapState.darkness];
 ## [constant WhileLayerCondition.Layer.DRY] for an id not on the map.
 func darkness_layer(id: String) -> int:

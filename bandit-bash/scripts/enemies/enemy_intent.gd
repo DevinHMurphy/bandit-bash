@@ -6,7 +6,7 @@
 # File:     enemy_intent.gd
 # Author:
 # Created:  November 3, 2026
-# Modified: November 25, 2026
+# Modified: November 29, 2026
 # ==============================================================================
 
 class_name EnemyIntent
@@ -100,9 +100,14 @@ var allies_defeated: PackedStringArray = []
 ## The plan it came from, with its forecast; read-only.
 var plan: EnemyPlan = null
 
-## The signature move it fires first, as players read it ("War Horn", its class's trait name);
-## empty unless [member kind] is [constant Kind.SIGNATURE].
+## The signature move it fires first, as players read it ("Command"); empty unless [member kind]
+## is [constant Kind.SIGNATURE].
 var signature_name: String = ""
+
+## What its next landed hit gives its allies this turn, as players read it: the Warcaller's song,
+## "War Song" or "Blade Ward" ([method buff_of]). Shown whatever [member kind] is, since a hit
+## may still come as a counter. Empty for an enemy with no such effect.
+var buff_name: String = ""
 
 
 ## Why it chose this, as the player reads it: [constant EnemyPlan.Step.KILL] whenever its
@@ -128,6 +133,8 @@ func describe() -> String:
 		parts.append("fells allies %s" % [" ".join(allies_defeated)])
 	if not area.is_empty():
 		parts.append("area %d tiles" % [area.size()])
+	if not buff_name.is_empty():
+		parts.append("buff %s" % [buff_name])
 	return ", ".join(parts)
 
 
@@ -168,6 +175,7 @@ static func from_plan(
 		intent.target_rule_text = _DARKNESS_RULE_TEXT
 	intent.is_kill = chosen.is_kill
 	intent.decided_by = chosen.decided_by
+	intent.buff_name = buff_of(engine, chosen.actor_id)
 	if intent.kind != Kind.GUARD:
 		intent.target_id = chosen.target_id
 	intent.tile = chosen.tile
@@ -188,6 +196,39 @@ static func from_plan(
 				intent.allies_defeated.append(outcome.unit_id)
 	intent.area = _splash_area(engine, chosen)
 	return intent
+
+
+## The label of [param unit_id]'s own Hit dealt effect that takes turns ([WhileTurnCondition])
+## and whose turn it is on [param engine]'s board: what its next landed hit this turn gives its
+## allies ("War Song"). Empty when it has none, or none passes. Changes nothing.
+static func buff_of(engine: EffectEngine, unit_id: String) -> String:
+	var ctx: EffectContext = EffectContext.new()
+	ctx.engine = engine
+	ctx.subject_id = unit_id
+	ctx.is_query = true
+	for instance: EffectInstance in engine.get_instances():
+		var definition: EffectDefinition = instance.definition
+		var is_own_hit: bool = (
+				definition != null
+				and instance.owner != null
+				and instance.owner.subject_id() == unit_id
+				and definition.trigger == EffectTerms.Trigger.HIT_DEALT
+		)
+		if not is_own_hit or engine.is_dormant(instance):
+			continue
+		var turns: Array[WhileTurnCondition] = []
+		for condition: EffectCondition in definition.conditions:
+			if condition is WhileTurnCondition:
+				turns.append(condition as WhileTurnCondition)
+		if turns.is_empty():
+			continue
+		ctx.instance = instance
+		var passes: bool = true
+		for turn: WhileTurnCondition in turns:
+			passes = passes and turn.test(ctx)
+		if passes:
+			return instance.label
+	return ""
 
 
 static func _kind_of(state: CombatState, chosen: EnemyPlan) -> Kind:

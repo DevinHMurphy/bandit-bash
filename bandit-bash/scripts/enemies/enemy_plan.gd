@@ -6,7 +6,7 @@
 # File:     enemy_plan.gd
 # Author:
 # Created:  October 30, 2026
-# Modified: November 25, 2026
+# Modified: November 29, 2026
 # ==============================================================================
 
 class_name EnemyPlan
@@ -80,7 +80,7 @@ enum Step {
 	## The acting enemy's id first in string order; two enemies never end on one tile, so this
 	## only separates plans built on different boards.
 	ACTOR_ORDER = 14,
-	## A Hound advancing: more allies beside the end tile, its pack moving together.
+	## A Hound or a Warcaller advancing: more allies beside the end tile, its pack moving together.
 	ALLIES_BESIDE = 15,
 }
 
@@ -127,7 +127,7 @@ var is_kill: bool = false
 var kill_chance: float = 0.0
 
 ## (b) The target rule's measure of [member target_id], or of [member tile] for a rule about
-## where it stands (the Warcaller's allies within 2 tiles); lower is better. Each rule's number
+## where it stands (the allies beside a Warcaller's attack); lower is better. Each rule's number
 ## is set in [method EnemyAI.decide], such as the path cost to the nearest tile it attacks from.
 var target_rule_key: float = 0.0
 
@@ -145,7 +145,8 @@ var pack: int = 0
 ## Stonelet short of its back-line ally: the cost left to a tile beside that ally.
 var progress: int = 0
 
-## A Hound advancing: allies on the four tiles beside [member tile]; 0 for every other plan.
+## A Hound or a Warcaller advancing: allies on the four tiles beside [member tile]; 0 for every
+## other plan.
 var allies_beside: int = 0
 
 ## (d) The terrain of [member tile]: avoid ÷ 50 + DEF + RES ([method EnemyAI.terrain_rating]).

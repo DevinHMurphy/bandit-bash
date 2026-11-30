@@ -39,20 +39,21 @@ const HOST: int = NetHarness.HOST
 const HOST_SEAT: int = CampaignData.HOST_SEAT
 const CLIENT: int = 1
 
-# Seeds on which one map freezes and the winner sends: s1 freezes on the first, s0 on the second.
-# They replace the seeds BUG-046 was seen on (9456-F0E2-B5D2-6, B072-5FA4-D5CB-1). Retuned
-# content can win or lose both maps instead: pick another seed with the same seat frozen then.
-const SEEDS: Array[String] = ["0000-0000-0000-4", "0000-0000-0005-7"]
-# Seeds on which both maps freeze with none to send. The first is BUG-050's, seen with the
-# two-instance ENet case's driver, which never took a lost run for an end: both maps freeze after
-# the same moves here as there, each one fact sooner (s0#358, s1#306) since this case turns the
-# opening swap off. The second is BUG-064's: both maps are watch_post, whose last enemy waits
-# behind a door the driver never opens, and the darkness takes every unit by turn 15.
-const LOST_SEEDS: Array[String] = ["4EC9-C868-1610-B", "0000-0000-0000-C"]
+# Seeds on which one map freezes and the winner sends: s1 freezes on the first, s0 on the second,
+# each the first small seed to do so (ruined_chapel, crossroads). They replace the seeds BUG-046
+# was seen on (9456-F0E2-B5D2-6, B072-5FA4-D5CB-1). Retuned content can win or lose both maps
+# instead: pick another seed with the same seat frozen then.
+const SEEDS: Array[String] = ["0000-0000-0006-9", "0000-0000-0000-5"]
+# Seeds on which both maps freeze with none to send, as BUG-050's (4EC9-C868-1610-B) did with the
+# two-instance ENet case's driver, which never took a lost run for an end; it now wins both maps.
+# The first is the first small seed that loses both off watch_post (crossroads, both frozen on
+# turn 7). The second is BUG-064's: both maps are watch_post, whose last enemy waits behind a door
+# the driver never opens, and the darkness takes every unit by turn 19.
+const LOST_SEEDS: Array[String] = ["0000-0000-0001-0", "0000-0000-0000-C"]
 # Seeds on which one map is won, its seat sends every unit to the frozen map, and they fall there,
-# so it freezes again with none to send: BUG-064's, s1 won on turn 2 and s0 (watch_post) lost.
+# so it freezes again with none to send: crossroads, s0 won on turn 6 and s1 frozen on turn 9.
 # Retuned content can change any lost seed: pick another with the same outcome then.
-const SENT_LOST_SEEDS: Array[String] = ["0000-0000-0000-6"]
+const SENT_LOST_SEEDS: Array[String] = ["0000-0000-0000-A"]
 
 # Every relay's name under its branch: the same on each, so RPC paths match.
 const RELAY_NAME: StringName = &"NetRelay"

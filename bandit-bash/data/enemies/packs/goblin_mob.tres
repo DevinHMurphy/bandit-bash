@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="PackDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/content/pack_definition.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+pool = 0
+step_1_counts = Dictionary[String, int]({"goblin_axe": 1, "goblin_sword": 1, "goblin_lance": 1})
+step_2_counts = Dictionary[String, int]({"goblin_axe": 1, "goblin_sword": 1, "goblin_lance": 1, "armored_goblin": 1})
+step_3_counts = Dictionary[String, int]({"goblin_axe": 1, "goblin_sword": 1, "goblin_lance": 1, "armored_goblin": 1, "sapper": 1})
+leader_class_id = "goblin_axe"
+id = "goblin_mob"
+display_name = "Goblin Mob"

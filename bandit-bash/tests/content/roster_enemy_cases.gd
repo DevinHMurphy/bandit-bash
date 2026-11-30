@@ -6,15 +6,15 @@
 # File:     roster_enemy_cases.gd
 # Author:
 # Created:  November 13, 2026
-# Modified: November 25, 2026
+# Modified: November 29, 2026
 # ==============================================================================
 
 extends RefCounted
 ## The roster's enemy cases for tests/content/run_all.gd, over the real [code]res://data/[/code]:
-## the seven classes after M1 against enemy-roster.md (behavior, target rule, weapon, gear, stats
-## and growths), their traits' text, the shared Javelin (Common) and the Monster Fangs and Stone
-## Fists (Basic, never carried by a player unit), every pack against enemy-packs.md's lists,
-## every class loaded through the loadout, and each trait in a battle: Backstab, Riposte, Bedrock
+## the classes after M1 against enemy-roster.md (behavior, target rule, weapon, gear, stats and
+## growths), their traits' text, the shared Javelin (Common) and the enemy-only weapons (Basic,
+## never carried by a player unit), every pack against enemy-packs.md's lists, every class
+## loaded through the loadout, and each trait in a battle: Backstab, Shield Up, Bedrock
 ## (DEF and Attack from current Stance, the Stone Fists' Standoff, a crit at CritX 3), Curse,
 ## Trample and Pack, the Hound's two bites, and a killing blow still splashing and cursing as its
 ## forecast showed. Reports each case through the check callable it is given.
@@ -40,10 +40,14 @@ const CombatWorld = preload("res://tests/combat/combat_world.gd")
 # HP, MGT, SPD, DEF, RES.
 const ROSTER: Dictionary[String, Array] = {
 	"cutthroat": [21, 5, 5, 3, 2, 4, 8, 1, 90, 40, 45, 22, 20],
-	"duelist": [16, 4, 9, 3, 1, 4, 5, 2, 75, 30, 50, 15, 20],
+	"goblin_axe": [18, 6, 3, 2, 1, 3, 8, 1, 80, 40, 35, 18, 15],
+	"goblin_sword": [18, 4, 6, 2, 1, 3, 8, 1, 80, 40, 35, 18, 15],
+	"goblin_lance": [18, 5, 4, 3, 1, 3, 8, 1, 80, 40, 35, 18, 15],
+	"armored_goblin": [22, 5, 2, 6, 1, 2, 12, 2, 80, 40, 20, 35, 15],
+	"sapper": [16, 3, 5, 2, 2, 3, 7, 1, 75, 30, 40, 15, 15],
 	"stonelet": [25, 5, 2, 3, 1, 2, 14, 3, 70, 25, 28, 45, 10],
 	"hexer": [17, 8, 3, 3, 4, 3, 12, 1, 75, 65, 22, 18, 30],
-	"warcaller": [22, 6, 3, 2, 4, 3, 12, 2, 65, 45, 29, 18, 22],
+	"warcaller": [24, 6, 5, 4, 3, 3, 10, 2, 80, 45, 35, 25, 20],
 	"raider": [21, 6, 4, 5, 1, 4, 12, 2, 85, 40, 27, 25, 10],
 	"hound": [20, 7, 6, 1, 0, 4, 10, 1, 70, 30, 45, 5, 8],
 }
@@ -68,11 +72,20 @@ const GROWTH_STATS: Array[int] = [
 	CombatValue.Stat.RES,
 ]
 
-# Reviewed effect text of each class's trait, one line per effect. The Warcaller's War Horn is
-# also its signature move.
+# The Goblins' shared trait, Flank, as the generator words it.
+const FLANK_TEXT: String = (
+		"While the opponent is adjacent to another ally of this unit, +2 Attack."
+)
+
+# Reviewed effect text of each class's trait, one line per effect. The three Goblin loadouts share
+# Flank; the Sapper's trait comes with its object use (EN24), so it has none yet.
 const TEXT: Dictionary[String, Array] = {
 	"cutthroat": ["While the opponent is Exposed, +2 Attack."],
-	"duelist": ["Before each exchange, while it is the defender, gain 3 Block."],
+	"goblin_axe": [FLANK_TEXT],
+	"goblin_sword": [FLANK_TEXT],
+	"goblin_lance": [FLANK_TEXT],
+	"armored_goblin": ["Before each exchange, while it is the defender, gain 3 Block."],
+	"sapper": [],
 	"stonelet": [
 		"+2 DEF × this unit's current Stance and +1 Attack × this unit's current Stance.",
 	],
@@ -81,8 +94,9 @@ const TEXT: Dictionary[String, Array] = {
 		+ " the other unit, friend or foe, except this unit.",
 	],
 	"warcaller": [
-		"At every 2nd Phase Start each combat, give this unit and units within 2 tiles, friend or"
-		+ " foe +2 Attack until the end of the next phase.",
+		"Whenever this unit lands a hit, on odd turns, give adjacent allies +3 Attack on their next"
+		+ " attack.",
+		"Whenever this unit lands a hit, on even turns, give adjacent allies 4 Block.",
 	],
 	"raider": [
 		"Whenever this unit lands a hit, while this unit moved 3+ tiles this turn, deal 3 splash"
@@ -91,9 +105,11 @@ const TEXT: Dictionary[String, Array] = {
 	"hound": ["+2 Attack × the number of adjacent allies."],
 }
 
-# The Raider's, the Hound's and the Stonelet's weapons. Columns: Dmg, AtkX, profile, range min,
-# range max, Hit, Crit, CritX, Weight, weapon type, rarity. The Javelin is weapons.md's Pilum,
-# renamed and shared; the Fangs and the Stone Fists are enemy-roster.md's Monster weapons, Dmg 0.
+# The Raider's, the Hound's, the Stonelet's, the Warcaller's and the Sapper's weapons. Columns:
+# Dmg, AtkX, profile, range min, range max, Hit, Crit, CritX, Weight, weapon type, rarity. The
+# Javelin is weapons.md's Pilum, renamed and shared; the Fangs and the Stone Fists are
+# enemy-roster.md's Monster weapons, Dmg 0; the War Lute (the Simple Sword's numbers) and the
+# Sapper's Wrench are its enemy-only humanoid weapons.
 const NEW_WEAPONS: Dictionary[String, Array] = {
 	"javelin": [
 		5, 1, WeaponTriangle.Profile.BALANCE, 1, 2, 80, 0, 3.0, 9, "lance",
@@ -107,10 +123,21 @@ const NEW_WEAPONS: Dictionary[String, Array] = {
 		0, 1, WeaponTriangle.Profile.NONE, 1, 1, 75, 0, 3.0, 0, "monster",
 		ItemDefinition.Rarity.BASIC,
 	],
+	"war_lute": [
+		5, 1, WeaponTriangle.Profile.NIMBLE, 1, 1, 80, 0, 3.0, 8, "sword",
+		ItemDefinition.Rarity.BASIC,
+	],
+	"sappers_wrench": [
+		7, 1, WeaponTriangle.Profile.POWER, 1, 1, 80, 0, 3.0, 10, "axe",
+		ItemDefinition.Rarity.BASIC,
+	],
 }
 
 # The enemy-only weapons: Basic, and carried by no player unit type or starting army.
-const ENEMY_ONLY: Array[String] = ["fangs", "stone_fists"]
+const ENEMY_ONLY: Array[String] = ["fangs", "stone_fists", "war_lute", "sappers_wrench"]
+
+# The enemy-only weapons of the Monster type, a creature's natural attack.
+const MONSTER_WEAPONS: Array[String] = ["fangs", "stone_fists"]
 
 # Bedrock's DEF on the Stonelet at Stance 3, 2, 1 and 0: base 3 and +2 per point of current Stance
 # (enemy-roster.md).
@@ -166,15 +193,20 @@ const PACKS: Dictionary[String, Array] = {
 		"raider, hound, hound, hound",
 		"raider, raider, hound, hound, hound",
 		"raider", ""],
+	"goblin_mob": [BASIC,
+		"goblin_axe, goblin_sword, goblin_lance",
+		"goblin_axe, goblin_sword, goblin_lance, armored_goblin",
+		"goblin_axe, goblin_sword, goblin_lance, armored_goblin, sapper",
+		"goblin_axe", ""],
 	"shield_and_bolt_hard": [HARD,
 		"stonelet, crossbowman, hedge_healer",
-		"stonelet, crossbowman, crossbowman, hedge_healer",
-		"stonelet, stonelet, crossbowman, crossbowman, hedge_healer",
+		"stonelet, crossbowman, hedge_healer, sapper",
+		"stonelet, stonelet, crossbowman, hedge_healer, sapper",
 		"stonelet", ""],
 	"hex_and_knife_hard": [HARD,
-		"hexer, cutthroat, duelist",
-		"hexer, cutthroat, cutthroat, duelist",
-		"hexer, cutthroat, cutthroat, duelist, raider",
+		"hexer, cutthroat, armored_goblin",
+		"hexer, cutthroat, cutthroat, armored_goblin",
+		"hexer, cutthroat, cutthroat, armored_goblin, raider",
 		"hexer", ""],
 	"field_hospital_hard": [HARD,
 		"hedge_healer, brute, brute",
@@ -192,14 +224,14 @@ const PACKS: Dictionary[String, Array] = {
 		"raider, raider, warcaller, hound, hound",
 		"raider", ""],
 	"sellswords": [HARD,
-		"duelist, crossbowman, hedge_healer",
-		"duelist, crossbowman, crossbowman, hedge_healer",
-		"duelist, duelist, crossbowman, crossbowman, hedge_healer",
-		"duelist", ""],
+		"armored_goblin, crossbowman, hedge_healer",
+		"armored_goblin, crossbowman, crossbowman, hedge_healer",
+		"armored_goblin, armored_goblin, crossbowman, crossbowman, hedge_healer",
+		"armored_goblin", ""],
 	"brigand_captain_escort": [KEY,
-		"brute, hedge_healer, duelist",
-		"brute, hedge_healer, duelist, stonelet",
-		"brute, hedge_healer, duelist, stonelet, crossbowman",
+		"brute, hedge_healer, armored_goblin",
+		"brute, hedge_healer, armored_goblin, stonelet",
+		"brute, hedge_healer, armored_goblin, stonelet, crossbowman",
 		"", "brigand_captain"],
 	"bloodhound_escort": [KEY,
 		"hound, hound, raider",
@@ -207,14 +239,14 @@ const PACKS: Dictionary[String, Array] = {
 		"hound, hound, hound, raider, warcaller",
 		"", "bloodhound"],
 	"hex_matron_escort": [KEY,
-		"cutthroat, cutthroat, duelist",
-		"cutthroat, cutthroat, cutthroat, duelist",
-		"cutthroat, cutthroat, cutthroat, duelist, crossbowman",
+		"cutthroat, cutthroat, armored_goblin",
+		"cutthroat, cutthroat, cutthroat, armored_goblin",
+		"cutthroat, cutthroat, cutthroat, armored_goblin, crossbowman",
 		"", "hex_matron"],
 	"stone_golem_escort": [KEY,
-		"crossbowman, crossbowman, duelist",
-		"crossbowman, crossbowman, duelist, hedge_healer",
-		"crossbowman, crossbowman, crossbowman, duelist, hedge_healer",
+		"crossbowman, crossbowman, armored_goblin",
+		"crossbowman, crossbowman, armored_goblin, hedge_healer",
+		"crossbowman, crossbowman, crossbowman, armored_goblin, hedge_healer",
 		"", "stone_golem"],
 	"m1_pack": [NONE,
 		"brute, crossbowman, hedge_healer",
@@ -250,7 +282,7 @@ func run() -> void:
 	_test_packs()
 	_test_classes_load()
 	_test_backstab()
-	_test_riposte()
+	_test_shield_up()
 	_test_bedrock_forecast()
 	_test_bedrock_mitigated_hit()
 	_test_bedrock_stance_loss()
@@ -277,19 +309,27 @@ func _test_classes() -> void:
 	_ok("roster enemies: enemy classes, never unit types", never_unit_types)
 	_same("roster enemies: weapons, movement, tags, gear, trait, behavior", _describe(), "; ".join([
 		"cutthroat dagger MOBILE [] simple_dagger - Backstab AGGRESSIVE",
-		"duelist sword MOBILE [] simple_sword - Riposte GUARD",
+		"goblin_axe axe DEFAULT [] simple_axe - Flank AGGRESSIVE",
+		"goblin_sword sword DEFAULT [] simple_sword - Flank AGGRESSIVE",
+		"goblin_lance lance DEFAULT [] simple_lance - Flank AGGRESSIVE",
+		"armored_goblin sword HEAVY [armored] simple_sword - Shield Up GUARD",
+		"sapper axe DEFAULT [] sappers_wrench -  AGGRESSIVE",
 		"stonelet monster HEAVY [armored] stone_fists - Bedrock GUARD",
 		"hexer dark DEFAULT [] simple_dark - Curse SKIRMISHER",
-		"warcaller lance DEFAULT [] simple_lance - War Horn SUPPORT",
+		"warcaller sword DEFAULT [] war_lute - Battle Songs AGGRESSIVE",
 		"raider lance MOUNTED [mounted] javelin - Trample SKIRMISHER",
 		"hound monster MOBILE [] fangs - Pack AGGRESSIVE",
 	]))
 	_same("roster enemies: target rules and their text", _describe_rules(), "; ".join([
 		"cutthroat exposed_then_lowest_hp \"Exposed foes first, then lowest HP\"",
-		"duelist holds_ground \"Holds its ground\"",
+		"goblin_axe nearest_foe \"Nearest foe it can hit\"",
+		"goblin_sword nearest_foe \"Nearest foe it can hit\"",
+		"goblin_lance nearest_foe \"Nearest foe it can hit\"",
+		"armored_goblin holds_ground \"Holds its ground\"",
+		"sapper nearest_foe \"Nearest foe it can hit\"",
 		"stonelet back_line_ally \"Stays next to its pack's back-line ally\"",
 		"hexer most_cursed \"The foe whose curse catches the most player units\"",
-		"warcaller most_allies_near \"Stays within 2 tiles of the most allies\"",
+		"warcaller most_allies_near \"Fights beside the most allies\"",
 		"raider back_line_foes \"Any foe it can defeat this turn, splash included\"",
 		"hound pack_lowest_hp \"Lowest HP\"",
 	]))
@@ -424,8 +464,10 @@ func _test_classes_load() -> void:
 			str(problems)
 	))
 	_same("roster enemies: each unit's weapon records", "; ".join(weapons), "; ".join([
-		"cutthroat: Simple Dagger", "duelist: Simple Sword", "stonelet: Stone Fists",
-		"hexer: Shade", "warcaller: Simple Lance", "raider: Javelin", "hound: Fangs",
+		"cutthroat: Simple Dagger", "goblin_axe: Simple Axe", "goblin_sword: Simple Sword",
+		"goblin_lance: Simple Lance", "armored_goblin: Simple Sword", "sapper: Sapper's Wrench",
+		"stonelet: Stone Fists", "hexer: Shade", "warcaller: War Lute", "raider: Javelin",
+		"hound: Fangs",
 	]))
 	_ok("roster enemies: no weapon use is limited", limited.is_empty(), str(limited))
 
@@ -452,22 +494,22 @@ func _test_backstab() -> void:
 	_same("backstab: +2 damage against an Exposed foe", str(gap), "2")
 
 
-# The Duelist gains 3 Block before combat while it defends, and none when it attacks.
-func _test_riposte() -> void:
+# The Armored Goblin gains 3 Block before combat while it defends, and none when it attacks.
+func _test_shield_up() -> void:
 	var session: CombatSession = _battle(_plain(3, 1), InstanceIdAllocator.new())
-	var duelist: String = _place(session, "duelist", ENEMY, -1, Vector2i(0, 0))
+	var guard: String = _place(session, "armored_goblin", ENEMY, -1, Vector2i(0, 0))
 	var hakkapel: String = _place(session, "hakkapel", PLAYER, 0, Vector2i(1, 0))
 	session.open_battle()
-	session.submit(UnitTurnCommand.new(0, hakkapel, ATTACK, duelist))
+	session.submit(UnitTurnCommand.new(0, hakkapel, ATTACK, guard))
 	var defended: CombatSession.FactBatch = session.resolve_next()
-	var as_defender: int = _block_from(session, defended.facts, "riposte")
+	var as_defender: int = _block_from(session, defended.facts, "shield_up")
 
 	var other: CombatSession = _battle(_plain(3, 1), InstanceIdAllocator.new())
-	var attacker: String = _place(other, "duelist", ENEMY, -1, Vector2i(0, 0))
+	var attacker: String = _place(other, "armored_goblin", ENEMY, -1, Vector2i(0, 0))
 	var target: String = _place(other, "hakkapel", PLAYER, 0, Vector2i(1, 0))
 	var facts: Array[CombatFact] = _enemy_attack(other, attacker, target, [])
-	_same("riposte: 3 Block defending, none attacking", "%d, %d" % [
-		as_defender, _block_from(other, facts, "riposte"),
+	_same("shield up: 3 Block defending, none attacking", "%d, %d" % [
+		as_defender, _block_from(other, facts, "shield_up"),
 	], "3, 0")
 
 
@@ -923,7 +965,7 @@ func _test_monster_shape() -> void:
 			broken.append(weapon.id)
 	_ok("monster weapons: Dmg 0, no weight, effects or effectiveness, Basic, Might 1:1 (%d)" % [
 		count,
-	], count == ENEMY_ONLY.size() and broken.is_empty(), str(broken))
+	], count == MONSTER_WEAPONS.size() and broken.is_empty(), str(broken))
 
 	var ids: InstanceIdAllocator = InstanceIdAllocator.new()
 	var unit: UnitInstance = UnitInstance.new(ids.next_unit_id("archer"), "archer")
@@ -936,32 +978,35 @@ func _test_monster_shape() -> void:
 	), str(loaded.problems))
 
 
-# The Shieldbearer, the Iron Wall and the Shieldmace are gone: no data file names them, the
-# catalog lacks them, and an old save's unit of a gone class fails to load with a problem, never
-# a crash.
+# The Shieldbearer, the Iron Wall, the Shieldmace, the Duelist and its Riposte, and the
+# Warcaller's War Horn are gone: no data file names them (in any case), the catalog lacks them,
+# and an old save's unit of a gone class fails to load with a problem, never a crash.
 func _test_retired_ids() -> void:
-	var retired: PackedStringArray = ["shieldbearer", "iron_wall", "shieldmace"]
+	var retired: PackedStringArray = [
+		"shieldbearer", "iron_wall", "shieldmace", "duelist", "riposte", "war_horn", "war horn",
+	]
 	var naming: PackedStringArray = []
 	for path: String in _data_files("res://data/"):
-		var text: String = FileAccess.get_file_as_string(path)
+		var text: String = FileAccess.get_file_as_string(path).to_lower()
 		for id: String in retired:
 			if text.contains(id):
 				naming.append("%s names %s" % [path, id])
-	_ok("retired ids: no data file names the Shieldbearer, Iron Wall or Shieldmace", (
-			naming.is_empty()
-	), str(naming))
+	_ok("retired ids: no data file names the Shieldbearer, Iron Wall, Shieldmace, Duelist, "
+			+ "Riposte or War Horn", naming.is_empty(), str(naming))
 	var found: PackedStringArray = []
 	for id: String in retired:
 		if _catalog.has(id):
 			found.append(id)
 	_ok("retired ids: the catalog holds none of them", found.is_empty(), str(found))
-	var ids: InstanceIdAllocator = InstanceIdAllocator.new()
-	var old: UnitInstance = UnitInstance.new(ids.next_enemy_id("shieldbearer"), "shieldbearer")
-	var empty: Dictionary[String, ItemInstance] = {}
-	var loaded: Loadout.LoadedUnit = Loadout.load_unit(_catalog, old, empty, ENEMY, -1, ids)
-	_ok("retired ids: a saved Shieldbearer doesn't load, and the loadout says why", (
-			not loaded.is_loaded() and "\n".join(loaded.problems).contains("not in the catalog")
-	), str(loaded.problems))
+	for class_id: String in ["shieldbearer", "duelist"]:
+		var ids: InstanceIdAllocator = InstanceIdAllocator.new()
+		var old: UnitInstance = UnitInstance.new(ids.next_enemy_id(class_id), class_id)
+		var empty: Dictionary[String, ItemInstance] = {}
+		var loaded: Loadout.LoadedUnit = Loadout.load_unit(_catalog, old, empty, ENEMY, -1, ids)
+		_ok("retired ids: a saved %s doesn't load, and the loadout says why" % [class_id], (
+				not loaded.is_loaded()
+				and "\n".join(loaded.problems).contains("\"%s\" is not in the catalog" % [class_id])
+		), str(loaded.problems))
 
 
 # Every .tres under folder, recursively, in path order.

@@ -3,53 +3,75 @@
 [ext_resource type="Script" path="res://scripts/effects/effect_definition.gd" id="1_eff"]
 [ext_resource type="Script" path="res://scripts/effects/blocks/conditions/effect_condition.gd" id="2_cond"]
 [ext_resource type="Script" path="res://scripts/effects/blocks/operations/effect_operation.gd" id="3_ops"]
-[ext_resource type="Script" path="res://scripts/effects/blocks/conditions/counter_condition.gd" id="4_count"]
+[ext_resource type="Script" path="res://scripts/effects/blocks/conditions/while_turn_condition.gd" id="4_turn"]
 [ext_resource type="Script" path="res://scripts/effects/blocks/operations/add_timed_modifier.gd" id="5_timed"]
 [ext_resource type="Script" path="res://scripts/effects/blocks/selectors/area.gd" id="6_area"]
+[ext_resource type="Script" path="res://scripts/effects/blocks/operations/gain_resource.gd" id="7_gain"]
+[ext_resource type="Script" path="res://scripts/effects/blocks/values/constant.gd" id="8_con"]
 [ext_resource type="Script" path="res://scripts/content/enemy_class_definition.gd" id="9_def"]
-[ext_resource type="Resource" path="res://data/shapes/within_2_with_center.tres" id="10_shape"]
+[ext_resource type="Resource" path="res://data/shapes/adjacent.tres" id="10_shape"]
 
-[sub_resource type="Resource" id="Resource_every_2nd"]
-script = ExtResource("4_count")
-mode = 0
-count = 2
-lane = 0
+[sub_resource type="Resource" id="Resource_odd_turns"]
+script = ExtResource("4_turn")
+every = 2
+first = 1
 
-[sub_resource type="Resource" id="Resource_within_2"]
+[sub_resource type="Resource" id="Resource_even_turns"]
+script = ExtResource("4_turn")
+every = 2
+first = 2
+
+[sub_resource type="Resource" id="Resource_adjacent_allies"]
 script = ExtResource("6_area")
-center = 0
 shape = ExtResource("10_shape")
-side = 2
 
-[sub_resource type="Resource" id="Resource_horn"]
+[sub_resource type="Resource" id="Resource_song_damage"]
 script = ExtResource("5_timed")
-target = SubResource("Resource_within_2")
+target = SubResource("Resource_adjacent_allies")
 key = 1000
-value = 2.0
-end = 2
+value = 3.0
+end = 3
+uses = 1
 
-[sub_resource type="Resource" id="Resource_war_horn"]
+[sub_resource type="Resource" id="Resource_war_song"]
 script = ExtResource("1_eff")
-id = "war_horn"
-trigger = 1
-conditions = Array[ExtResource("2_cond")]([SubResource("Resource_every_2nd")])
-operations = Array[ExtResource("3_ops")]([SubResource("Resource_horn")])
+id = "war_song"
+trigger = 8
+conditions = Array[ExtResource("2_cond")]([SubResource("Resource_odd_turns")])
+operations = Array[ExtResource("3_ops")]([SubResource("Resource_song_damage")])
+written_text = "Whenever this unit lands a hit, on odd turns, give adjacent allies +3 [kw=attack]Attack[/kw] on their next attack."
+
+[sub_resource type="Resource" id="Resource_ward_amount"]
+script = ExtResource("8_con")
+value = 4.0
+
+[sub_resource type="Resource" id="Resource_ward_block"]
+script = ExtResource("7_gain")
+amount = SubResource("Resource_ward_amount")
+target = SubResource("Resource_adjacent_allies")
+
+[sub_resource type="Resource" id="Resource_blade_ward"]
+script = ExtResource("1_eff")
+id = "blade_ward"
+trigger = 8
+conditions = Array[ExtResource("2_cond")]([SubResource("Resource_even_turns")])
+operations = Array[ExtResource("3_ops")]([SubResource("Resource_ward_block")])
 
 [resource]
 script = ExtResource("9_def")
-behavior = 3
+behavior = 0
 target_rule_id = "most_allies_near"
-target_rule_text = "Stays within 2 tiles of the most allies"
-signature_move = SubResource("Resource_war_horn")
-trait_name = "War Horn"
-weapon_types = PackedStringArray("lance")
+target_rule_text = "Fights beside the most allies"
+effect_names = Dictionary[String, String]({"war_song": "War Song", "blade_ward": "Blade Ward"})
+trait_name = "Battle Songs"
+weapon_types = PackedStringArray("sword")
 movement_type = 0
 tags = PackedStringArray()
 stance = 2
-starting_weapon_id = "simple_lance"
+starting_weapon_id = "war_lute"
 innate_effects = Array[ExtResource("1_eff")]([])
-base_stats = Dictionary[int, int]({0: 22, 1: 6, 2: 3, 3: 2, 4: 4, 5: 12, 6: 3})
-growths = Dictionary[int, int]({0: 65, 1: 45, 2: 29, 3: 18, 4: 22})
+base_stats = Dictionary[int, int]({0: 24, 1: 6, 2: 5, 3: 4, 4: 3, 5: 10, 6: 3})
+growths = Dictionary[int, int]({0: 80, 1: 45, 2: 35, 3: 25, 4: 20})
 upgraded_effects = Array[ExtResource("1_eff")]([])
 upgrade_stat_gains = Dictionary[int, int]({})
 upgrade_weapon_types = PackedStringArray()
@@ -57,4 +79,4 @@ upgrade_tags = PackedStringArray()
 is_commander = false
 id = "warcaller"
 display_name = "Warcaller"
-effects = Array[ExtResource("1_eff")]([SubResource("Resource_war_horn")])
+effects = Array[ExtResource("1_eff")]([SubResource("Resource_war_song"), SubResource("Resource_blade_ward")])

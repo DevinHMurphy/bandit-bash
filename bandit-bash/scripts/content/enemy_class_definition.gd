@@ -6,7 +6,7 @@
 # File:     enemy_class_definition.gd
 # Author:
 # Created:  October 30, 2026
-# Modified: November 25, 2026
+# Modified: November 29, 2026
 # ==============================================================================
 
 @tool
@@ -32,11 +32,11 @@ enum Behavior {
 	## Goes for the best attack it can reach; otherwise advances on the nearest foe (Brute).
 	AGGRESSIVE,
 	## Holds its ground or its pack's back line, attacking only foes that come within reach
-	## (Duelist, Stonelet).
+	## (Armored Goblin, Stonelet).
 	GUARD,
 	## Attacks from where it stands while a foe is in range; moves only if none is (Crossbowman).
 	HOLD,
-	## Heals or buffs its allies and keeps away from your units (Hedge Healer, Warcaller).
+	## Heals its allies and keeps away from your units (Hedge Healer).
 	SUPPORT,
 	## Chooses its target by what its curse or charge catches (Hexer, Raider).
 	SKIRMISHER,
@@ -60,15 +60,20 @@ enum Behavior {
 @export var starting_equipment_id: String = ""
 
 ## Its signature move: the one of its trait [member effects] on a telegraphed cooldown, such as
-## the Warcaller's War Horn, which [Intents] shows as a [constant EnemyIntent.Kind.SIGNATURE]
+## the Brigand Captain's Command, which [Intents] shows as a [constant EnemyIntent.Kind.SIGNATURE]
 ## intent the phase before it fires. Name the same resource as in [member effects]; the content
 ## test checks it is there. [b]Null:[/b] no signature move, as for most classes.
 @export var signature_move: EffectDefinition = null
 
 ## Its signature move as players read it in intents and breakdowns, such as "Command"; setup labels
-## that one effect with it. [b]Empty:[/b] the trait name, as for the Warcaller, whose trait is its
-## War Horn.
+## that one effect with it. [b]Empty:[/b] the trait name.
 @export var signature_name: String = ""
+
+## Names players read for single effects of its trait, by [member EffectDefinition.id], such as
+## the Warcaller's [code]war_song[/code] "War Song": setup labels that effect with it, so
+## intents and breakdowns name the song, not the trait. A [member signature_name] wins over it.
+## [b]Empty:[/b] every effect takes the trait name.
+@export var effect_names: Dictionary[String, String] = {}
 
 ## The class it is an elite of, by content id, such as the Brigand Captain's [code]brute[/code]:
 ## it carries that class's stats, growths, gear, behavior and trait, plus its own signature move.

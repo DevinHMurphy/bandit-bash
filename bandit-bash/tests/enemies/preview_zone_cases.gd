@@ -6,7 +6,7 @@
 # File:     preview_zone_cases.gd
 # Author:
 # Created:  November 21, 2026
-# Modified: November 25, 2026
+# Modified: November 29, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -44,7 +44,7 @@ const HEALER: String = "loadout_hedge_healer"
 # The real catalog's classes each behavior case fields, with the ally it needs ("" for none):
 # a Stonelet and a Stone Golem guard a ranged ally.
 const BEHAVIORS: Dictionary[String, String] = {
-	"duelist": "",
+	"armored_goblin": "",
 	"stonelet": "crossbowman",
 	"hexer": "",
 	"raider": "",

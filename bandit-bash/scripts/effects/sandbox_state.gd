@@ -6,7 +6,7 @@
 # File:     sandbox_state.gd
 # Author:
 # Created:  October 26, 2026
-# Modified: November 19, 2026
+# Modified: November 29, 2026
 # ==============================================================================
 
 @abstract
@@ -70,6 +70,11 @@ extends RefCounted
 
 ## Tiles [param id] has moved during its current unit turn.
 @abstract func tiles_moved(id: String) -> int
+
+
+## The battle's turn: it rises at each player Phase Start, so turn 1 is the first player phase
+## and the enemy phase after it; 0 before the first. A [WhileTurnCondition] reads it.
+@abstract func turn_number() -> int
 
 
 ## The darkness layer ([enum WhileLayerCondition.Layer]) of the tile [param id] stands on.
