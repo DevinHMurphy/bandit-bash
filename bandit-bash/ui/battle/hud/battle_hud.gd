@@ -6,38 +6,22 @@
 # File:     battle_hud.gd
 # Author:
 # Created:  November 5, 2026
-# Modified: November 19, 2026
+# Modified: November 30, 2026
 # ==============================================================================
 
 class_name BattleHud
 extends Control
-## The battle screen's HUD (combat UI plan, question 11; Godot_FE FR-UI-3 minus XP): the
-## [TurnCounter], [ObjectivePanel], [DarknessCounter], [TileInfo] and [UnitPanel] down the left,
-## the debug [FactLog] under them (hidden; [BattleScreen] shows it with the F3 panel), the
-## [EventLog] at the foot of the right column, the [PhaseBanner] at the top, the seat's
-## [HeirloomBar] in the top strip over the map, and the [code]%MapArea[/code] it leaves free for
-## the map ([member BattleView.map_area]).
-##
-## [b]Reading only:[/b] it draws [HudViewModel] views of the session and never changes combat
-## state or turn input. What it reads, and when:[br]
-## - the board settling ([signal BattleView.settled]): every widget, from state, the objective's
-## progress included, which it also hands the board to draw ([method BattleView.show_objective]:
-## seize and defend tiles, open reinforcement points, marked enemies), and the heirloom bar once
-## [method bind_heirlooms] named the run;[br]
-## - the cursor's tile and the selected unit changing ([BattleController]'s getters, compared each
-## frame while the board is settled): the tile info and the unit panel, for the unit under the
-## cursor, else the selected one. While playback runs nothing redraws from state, which already
-## holds the command's outcome, so the panels never show a result before the board plays it;[br]
-## - each Phase Start fact as it plays: the banner, and the turn counter's turn; a darkness phase
-## as it begins to play ([signal BattleView.darkness_phase_started]): its banner;[br]
-## - [method show_result], called by the screen once the battle has ended: the end banner;[br]
-## - each batch the session sends ([signal CombatSession.batch_resolved]): a fact log line;[br]
-## - each fact as it plays: the event log's lines, which it writes itself once bound, and the
-## heirloom bar's counts and pulses.[br]
-## [b]Layout:[/b] the columns and the map area are set in the scene; at the 1280×720 base size and
-## wider nothing here covers the map, because the camera frames it inside the map area. The panel
-## stack ([PanelHost]) and the turn bar are the screen's, laid out in their own scenes to match.
-##
+## The battle screen's HUD (Godot_FE FR-UI-3 minus XP): [TurnCounter], [ObjectivePanel],
+## [DarknessCounter], [TileInfo] and [UnitPanel] down the left over the hidden debug [FactLog]; the
+## [EventLog] in the right column; the [PhaseBanner], [HeirloomBar] and co-op [FastForwardWait] in
+## the top strip; the [code]%MapArea[/code] left free ([member BattleView.map_area]), which the
+## camera frames the map in, so nothing here covers it at 1280×720 and wider.[br]
+## [b]Reading only:[/b] [HudViewModel] views; it never changes combat state or input. Every
+## widget redraws from state when the board settles ([signal BattleView.settled]); while playback
+## runs nothing does, so no panel shows a result before the board plays it. The tile info and unit
+## panel follow the cursor and selection while settled. Phase Start facts move the banner and turn
+## as they play; each batch adds a fact log line; every frame shows who a held fast-forward waits
+## for ([method BattleController.get_forward_waits]).
 ## @tutorial(Combat UI plan): docs/plans/2026-11-04-combat-ui.md
 
 var _session: CombatSession = null
@@ -64,6 +48,7 @@ var _shown_unit: String = ""
 # ASSUMPTION: "the battle HUD's top strip" (ui-lift.md) read as the band above the map area, the
 # bar at its left edge; the scene sets its place, and the phase banner's below its row.
 @onready var _heirloom_bar: HeirloomBar = %HeirloomBar
+@onready var _fast_forward_wait: FastForwardWait = %FastForwardWait
 
 
 func _ready() -> void:
@@ -77,6 +62,11 @@ func _exit_tree() -> void:
 func _process(_delta: float) -> void:
 	if _session == null or not is_instance_valid(_view):
 		return
+	# Read during playback too, when a hold matters most.
+	var waits: PackedInt32Array = []
+	if is_instance_valid(_controller):
+		waits = _controller.get_forward_waits()
+	_fast_forward_wait.show_waits(waits)
 	# The banner's fades keep the board's pace: the game speed, and held fast-forward.
 	_banner.set_speed_scale(_view.time_scale())
 	if not _view.is_settled():
@@ -219,6 +209,11 @@ func get_heirloom_bar() -> HeirloomBar:
 	return _heirloom_bar
 
 
+## Who a held co-op fast-forward waits for, for tests and captures.
+func get_fast_forward_wait() -> FastForwardWait:
+	return _fast_forward_wait
+
+
 # The bar from the battle's live effects, once bind_heirlooms() named the run; empty otherwise.
 func _show_heirlooms() -> void:
 	_heirloom_bar.show_views(HeirloomViewModel.for_battle(_campaign, _session, _seat))
@@ -265,6 +260,7 @@ func _show_widgets(is_shown: bool) -> void:
 	if not is_shown:
 		_banner.visible = false
 		_fact_log.visible = false
+		_fast_forward_wait.show_waits(PackedInt32Array())
 
 
 func _on_view_settled() -> void:

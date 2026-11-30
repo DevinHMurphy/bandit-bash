@@ -1,0 +1,17 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://ui/battle/hud/fast_forward_wait.gd" id="1_wait"]
+[ext_resource type="Theme" path="res://ui/theme/battle_theme.tres" id="2_theme"]
+
+[node name="FastForwardWait" type="PanelContainer"]
+mouse_filter = 2
+theme = ExtResource("2_theme")
+theme_type_variation = &"FloatingPanel"
+script = ExtResource("1_wait")
+
+[node name="Text" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"HudText"
+text = "Fast-forward: waiting for Player 2"
+horizontal_alignment = 1
