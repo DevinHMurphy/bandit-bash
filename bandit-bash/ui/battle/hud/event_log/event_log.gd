@@ -447,12 +447,12 @@ func _show(history: MapHistory) -> void:
 		_refresh_header()
 		_notify_scroll_range()
 		return
-	# ASSUMPTION: the filters stay one set for the whole log (P15 question 43); a hidden map's
-	# lines take a change when next shown.
+	# ASSUMPTION: the filters stay one set for the whole log, as before; a hidden map's lines
+	# take a change when next shown.
 	if history.drawn_mask != _filters.get_shown_mask():
 		_apply_filters(history)
 	history.container.visible = true
-	# ASSUMPTION: each map keeps its own scroll and "↓ N new" across a switch (P15 question 44).
+	# ASSUMPTION: each map keeps its own scroll and "↓ N new" across a switch.
 	if history.is_following:
 		if _is_open:
 			history.unseen = 0
@@ -680,7 +680,7 @@ class MapHistory:
 	## The ids kept, oldest first.
 	var order: Array[int] = []
 
-	# ASSUMPTION: the members below are new public members of this inner class (P15 question 45).
+	# ASSUMPTION: the members below may be added as public members of this inner class.
 	## This map's entry nodes, in [member order]; shown while the map is.
 	var container: VBoxContainer = null
 
