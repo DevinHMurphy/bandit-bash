@@ -109,6 +109,7 @@ references, November 18, 2026: relics under the top bar, items in a row).
 
 ## Event log
 
+In co-op each map keeps its own log, shown while it is viewed (UL18, November 30, 2026).
 Replaces the debug fact log with a log a player reads.
 
 - **A scrollable panel**, collapsible, newest line at the bottom. It follows new lines unless the

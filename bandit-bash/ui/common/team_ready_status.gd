@@ -6,7 +6,7 @@
 # File:     team_ready_status.gd
 # Author:
 # Created:  November 24, 2026
-# Modified: November 24, 2026
+# Modified: November 30, 2026
 # ==============================================================================
 
 class_name TeamReadyStatus
@@ -17,8 +17,9 @@ extends VBoxContainer
 ##
 ## [method set_state] takes the ready gate's state as the host announces it, so a screen feeds it
 ## unchanged. The names given are the seats shown: a seat left out (forfeited, removed) loses its
-## row, and one in the other arguments with no name is ignored. Hidden below [member min_seats]
-## seats. Reading only; takes no input.
+## row, and one in the other arguments with no name is ignored. This machine's seat
+## ([method local_seat]) shows as [member local_name], as the route vote names it; teammates keep
+## the gate's names. Hidden below [member min_seats] seats. Reading only; takes no input.
 ##
 ## @tutorial(Co-op ready checks): docs/plans/2026-11-24-coop-ready-checks.md
 
@@ -67,6 +68,10 @@ const ROW_SCENE_PATH: String = "res://ui/common/team_ready_row.tscn"
 ## row, as the loading screen does.
 @export_range(1, 4, 1) var min_seats: int = 2
 
+## The name this machine's seat shows by, in place of the gate's ("Player 1").
+## [b]Empty:[/b] every seat as the gate names it.
+@export var local_name: String = "You"
+
 # The row of each seat shown, by seat.
 var _rows: Dictionary[int, TeamReadyRow] = {}
 
@@ -81,9 +86,10 @@ func _ready() -> void:
 	visible = false
 
 
-## Shows the gate's state: a row per seat of [param seat_names] (seat to the name shown), ascending.
-## [param ready_seats] pressed Ready; [param loaded_seats] have loaded the step;
-## [param progress_by_seat] is each loading machine's load, 0.0 to 1.0 (missing: 0.0).
+## Shows the gate's state: a row per seat of [param seat_names] (seat to the name shown), ascending,
+## this machine's as [member local_name]. [param ready_seats] pressed Ready; [param loaded_seats]
+## have loaded the step; [param progress_by_seat] is each loading machine's load, 0.0 to 1.0
+## (missing: 0.0).
 func set_state(
 		ready_seats: PackedInt32Array,
 		loaded_seats: PackedInt32Array,
@@ -93,6 +99,7 @@ func set_state(
 	var seats: Array[int] = []
 	seats.assign(seat_names.keys())
 	seats.sort()
+	var own_seat: int = local_seat() if not local_name.is_empty() else SeatDirectory.NO_SEAT
 	var shown_seats: Array[int] = []
 	shown_seats.assign(_rows.keys())
 	for seat: int in shown_seats:
@@ -114,7 +121,7 @@ func set_state(
 			continue
 		move_child(row, i)
 		row.shows_bar = shows_bars
-		row.show_seat(seat_names[seat], state, shown)
+		row.show_seat(local_name if seat == own_seat else seat_names[seat], state, shown)
 	visible = seats.size() >= min_seats
 
 
@@ -154,6 +161,27 @@ func progress_of(seat: int) -> float:
 func get_row(seat: int) -> TeamReadyRow:
 	var row: TeamReadyRow = _rows.get(seat, null)
 	return row
+
+
+## This machine's seat: in a co-op session the one the relay holds for this peer, else the local
+## seat of the run ([code]CampaignService[/code]); [constant SeatDirectory.NO_SEAT] outside the
+## tree or with neither. Autoloads are reached as nodes, so the script names none.
+func local_seat() -> int:
+	if not is_inside_tree():
+		return SeatDirectory.NO_SEAT
+	var root: Window = get_tree().root
+	var relay: Node = root.get_node_or_null(^"NetRelay")
+	if relay != null and NetGate.has_session(relay.multiplayer):
+		var directory: SeatDirectory = relay.get(&"seats") as SeatDirectory
+		if directory != null:
+			var seat: int = directory.seat_of_peer(relay.multiplayer.get_unique_id())
+			if seat != SeatDirectory.NO_SEAT:
+				return seat
+	var service: Node = root.get_node_or_null(^"CampaignService")
+	if service == null:
+		return SeatDirectory.NO_SEAT
+	var local: int = service.call(&"local_seat")
+	return local
 
 
 ## Every row as text, in seat order ("Player 2 · Ready"), for tests.

@@ -6,7 +6,7 @@
 # File:     battle_screen.gd
 # Author:
 # Created:  November 4, 2026
-# Modified: November 29, 2026
+# Modified: November 30, 2026
 # ==============================================================================
 
 class_name BattleScreen
@@ -231,7 +231,7 @@ func _begin_battle(run: CampaignSession) -> Error:
 
 
 # Shows seat's map of encounter, letting go of a battle shown before (a client's resync); in
-# co-op, binds the co-op parts too.
+# co-op, binds the co-op parts too. The event log keeps a log per map of it.
 func _open(encounter: CombatEncounter, seat: int) -> void:
 	_let_go_of_battle()
 	var own: CombatSession = encounter.session_of_seat(seat)
@@ -251,6 +251,9 @@ func _open(encounter: CombatEncounter, seat: int) -> void:
 	_coop.send_offer_delay = end_banner_time
 	_coop.bind(encounter, seat, own.session_id)
 	_show_session(own)
+	# After the first view, so the seat's own log starts as a solo one does; every other map's
+	# facts wait in its playback until viewed, and its log keeps them from then on.
+	_hud.get_event_log().track_maps(encounter.get_sessions())
 	if _is_resumed:
 		_hud.get_event_log().add_resumed_line()
 
