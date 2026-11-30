@@ -238,6 +238,8 @@ func _place_wait() -> void:
 	var swap: SwapWindow = _controller.swap_window if is_instance_valid(_controller) else null
 	if swap != null and swap.is_visible_in_tree():
 		var swap_foot: float = swap.get_global_rect().end.y - get_global_rect().position.y
+		# ASSUMPTION: below the swap window, over the map area's top edge, as the top strip holds
+		# only one of the two; a hold during the opening swap is brief.
 		top = maxf(top, swap_foot + _SWAP_GAP)
 	if _fast_forward_wait.position.y != top:
 		_fast_forward_wait.position.y = top

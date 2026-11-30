@@ -252,6 +252,7 @@ func _open(encounter: CombatEncounter, seat: int) -> void:
 	_coop.bind(encounter, seat, own.session_id)
 	# Before the first view, whose bind plays the facts queued since Begin: the seat's own log
 	# starts with Begin's spawns and turn header, as every other map's does when first viewed.
+	# ASSUMPTION: solo logs start so too (the same path), as ui-lift.md heads every turn.
 	_hud.get_event_log().track_maps(encounter.get_sessions())
 	if _is_resumed:
 		_hud.get_event_log().add_resumed_line()
