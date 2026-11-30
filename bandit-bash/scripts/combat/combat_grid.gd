@@ -6,7 +6,7 @@
 # File:     combat_grid.gd
 # Author:
 # Created:  October 27, 2026
-# Modified: October 27, 2026
+# Modified: November 29, 2026
 # ==============================================================================
 
 @abstract
@@ -32,7 +32,8 @@ extends RefCounted
 enum MovementType {
 	## Most units on foot.
 	DEFAULT = 0,
-	## Armored units, slowed most in rough terrain.
+	## Armored units: held back by their MOV 2 and the tiles they can't enter (Mountain, River,
+	## Peak), not by terrain cost, which is 1 wherever they can go.
 	HEAVY = 1,
 	## Light, quick units.
 	MOBILE = 2,

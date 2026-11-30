@@ -106,7 +106,7 @@ script = ExtResource("1_entry")
 id = "movement"
 display_name = "Movement"
 colour_group = 1
-explanation = "How many tiles a unit can move each turn. Rough terrain costs more."
+explanation = "How many tiles a unit can move each turn."
 
 [sub_resource type="Resource" id="Resource_range"]
 script = ExtResource("1_entry")

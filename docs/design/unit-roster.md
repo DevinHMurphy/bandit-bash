@@ -25,24 +25,25 @@ starting point and have not been rebalanced for the new combat rules.
 Old stats from `Godot_FE/resources/definitions/unit_types/units/<key>/`, mapped to the new stat
 list ([game-vision.md](game-vision.md#units)). Might (MGT) is the old Strength, except for Mage,
 Shaman and Suncaster, where it is the old Magic, their attack stat. Old Skill, Luck and the other
-units' Magic are dropped.
+units' Magic are dropped. Movement (MOV) is not `Godot_FE`'s: it comes from the movement type
+([Movement and tags](#movement-and-tags)).
 
 | Role | Unit (`Godot_FE` key) | Weapons | Movement | Tags | Base HP/MGT/SPD/DEF/RES/MOV/CON | Growths % HP/MGT/SPD/DEF/RES |
 |------|-----------------------|---------|----------|------|---------------------------------|------------------------------|
-| Sword | Sellsword (`sellsword`) | Sword | Default | — | 22/5/7/4/1/5/11 | 110/42/34/18/20 |
-| Axe | Fighter (`fighter`) | Axe | Default | — | 22/6/4/3/2/5/12 | 85/55/35/32/15 |
-| Lance | Lancer (`lancer`) | Lance | Default | — | 19/3/6/3/2/5/8 | 85/42/55/15/17 |
-| Bow | Archer (`archer`) | Bow | Default | — | 21/5/8/0/0/5/6 | 55/38/58/8/17 |
-| Fist | Brawler (`brawler`) | Gauntlets | Default | — | 25/6/4/1/3/5/7 | 65/50/22/22/15 |
-| Dagger | Thief (`thief`) | Dagger | Mobile | — | 14/3/9/2/1/6/6 | 65/30/65/25/20 |
-| Support | Battle Medic (`field_medic`) | Dagger, staff | Mobile | — | 16/4/5/1/1/6/7 | 65/35/35/18/18 |
-| Mounted | Hakkapel (`hakkapel`) | Lance, sword | Mounted | Mounted | 36/4/5/4/0/7/10 | 70/30/40/20/12 |
-| Flier | Freewing (`freewing`) | Sword | Flier | Flier, Mounted | 17/3/7/2/2/7/5 | 60/40/48/9/27 |
-| Armored | Lance Armor (`lance_armor`) | Lance | Heavy | Armored | 23/7/2/7/1/4/14 | 75/47/15/48/20 |
-| Shover | Ward (`ward`) | Lance | Heavy | — | 25/2/2/7/1/5/14 | 70/25/28/45/10 |
-| Anima | Mage (`mage`) | Anima | Default | — | 16/3/7/1/3/5/5 | 55/45/45/8/30 |
-| Dark | Shaman (`shaman`) | Dark | Default | — | 17/8/3/3/4/5/12 | 75/65/22/18/30 |
-| Holy | Suncaster (`suncaster`) | Holy | Default | — | 18/1/7/1/4/5/6 | 55/37/55/10/35 |
+| Sword | Sellsword (`sellsword`) | Sword | Default | — | 22/5/7/4/1/3/11 | 110/42/34/18/20 |
+| Axe | Fighter (`fighter`) | Axe | Default | — | 22/6/4/3/2/3/12 | 85/55/35/32/15 |
+| Lance | Lancer (`lancer`) | Lance | Default | — | 19/3/6/3/2/3/8 | 85/42/55/15/17 |
+| Bow | Archer (`archer`) | Bow | Default | — | 21/5/8/0/0/3/6 | 55/38/58/8/17 |
+| Fist | Brawler (`brawler`) | Gauntlets | Default | — | 25/6/4/1/3/3/7 | 65/50/22/22/15 |
+| Dagger | Thief (`thief`) | Dagger | Mobile | — | 14/3/9/2/1/4/6 | 65/30/65/25/20 |
+| Support | Battle Medic (`field_medic`) | Dagger, staff | Mobile | — | 16/4/5/1/1/4/7 | 65/35/35/18/18 |
+| Mounted | Hakkapel (`hakkapel`) | Lance, sword | Mounted | Mounted | 36/4/5/4/0/4/10 | 70/30/40/20/12 |
+| Flier | Freewing (`freewing`) | Sword | Flier | Flier, Mounted | 17/3/7/2/2/4/5 | 60/40/48/9/27 |
+| Armored | Lance Armor (`lance_armor`) | Lance | Heavy | Armored | 23/7/2/7/1/2/14 | 75/47/15/48/20 |
+| Shover | Ward (`ward`) | Lance | Heavy | — | 25/2/2/7/1/2/14 | 70/25/28/45/10 |
+| Anima | Mage (`mage`) | Anima | Default | — | 16/3/7/1/3/3/5 | 55/45/45/8/30 |
+| Dark | Shaman (`shaman`) | Dark | Default | — | 17/8/3/3/4/3/12 | 75/65/22/18/30 |
+| Holy | Suncaster (`suncaster`) | Holy | Default | — | 18/1/7/1/4/3/6 | 55/37/55/10/35 |
 
 Movement types and tags are defined under [Movement and tags](#movement-and-tags).
 
@@ -65,7 +66,7 @@ and can't be replaced by a recruit.
 
 | Commander (`Godot_FE` key) | Weapons | Movement | Tags | Stance | Base HP/MGT/SPD/DEF/RES/MOV/CON | Growths % HP/MGT/SPD/DEF/RES |
 |----------------------------|---------|----------|------|--------|---------------------------------|------------------------------|
-| Drengr (`drengr`) | Axe, sword | Default | — | 3 | 40/5/6/3/2/5/13 | 85/55/40/35/15 |
+| Drengr (`drengr`) | Axe, sword | Default | — | 3 | 40/5/6/3/2/3/13 | 85/55/40/35/15 |
 
 - **Trait: Vanguard.** Phase Start: gain Block equal to 2 × this unit's current level, always
   (user, November 19, 2026; it was 3 Block while no ally stood closer to an enemy). It scales with
@@ -97,8 +98,9 @@ because "trait" now means a unit type's effect text.
 | Flier | Flies | Freewing |
 | Terror | Monstrous or undead (`Godot_FE`'s skeletons and monsters) | None; enemies only |
 
-**Movement types** say how a unit crosses terrain. Costs are carried over unchanged from
-`Godot_FE/resources/definitions/terrians/` (cost per movement type; "—" means it cannot enter).
+**Movement types** say which terrain a unit can enter. Every tile a movement type can enter costs
+it 1 Movement (user, November 25, 2026; RF-055); "—" means it cannot enter. Which tiles each type
+can enter is carried over from `Godot_FE/resources/definitions/terrians/`.
 Avoid, Defense and Resistance are the terrain's bonuses to a unit standing on it; avoid now
 comes only from terrain and effects, so these matter more than before.
 
@@ -108,18 +110,18 @@ comes only from terrain and effects, so these matter more than before.
 | Road, Floor, Bridge, Broken Wall | 1 | 1 | 1 | 1 | 1 | 0 | 0/0 | |
 | Stairs | 1 | 1 | 1 | 1 | 1 | 5 | 0/0 | |
 | Ruins | 1 | 1 | 1 | 1 | 1 | 15 | 0/0 | |
-| House | 1 | 1 | 1 | 2 | 1 | 10 | 0/0 | |
-| Forest | 2 | 2 | 2 | 2 | 1 | 20 | 1/1 | |
-| Thicket | 2 | 3 | 2 | 3 | 1 | 15 | 1/1 | |
-| Knoll | 2 | 3 | 1 | 2 | 1 | 15 | 1/1 | |
-| Wooded Knoll | 3 | 4 | 2 | 3 | 1 | 25 | 1/1 | |
-| Pillar | 2 | 2 | 2 | 3 | 1 | 20 | 1/1 | |
-| Camp | 2 | 2 | 3 | 3 | 1 | 15 | 1/1 | Heals 2 HP |
-| Fort | 2 | 2 | 2 | 2 | 2 | 20 | 2/2 | Heals 20% HP |
-| Castle Gate, Throne | 2 | 2 | 3 | 3 | 1 | 30 | 3/0 | Heals 4 HP |
-| Mountain | 4 | — | 3 | — | 1 | 30 | 1/1 | |
-| Peak | — | — | 4 | — | 1 | 40 | 2/2 | |
-| River | — | — | 2 | — | 1 | 15 | 0/0 | |
+| House | 1 | 1 | 1 | 1 | 1 | 10 | 0/0 | |
+| Forest | 1 | 1 | 1 | 1 | 1 | 20 | 1/1 | |
+| Thicket | 1 | 1 | 1 | 1 | 1 | 15 | 1/1 | |
+| Knoll | 1 | 1 | 1 | 1 | 1 | 15 | 1/1 | |
+| Wooded Knoll | 1 | 1 | 1 | 1 | 1 | 25 | 1/1 | |
+| Pillar | 1 | 1 | 1 | 1 | 1 | 20 | 1/1 | |
+| Camp | 1 | 1 | 1 | 1 | 1 | 15 | 1/1 | Heals 2 HP |
+| Fort | 1 | 1 | 1 | 1 | 1 | 20 | 2/2 | Heals 20% HP |
+| Castle Gate, Throne | 1 | 1 | 1 | 1 | 1 | 30 | 3/0 | Heals 4 HP |
+| Mountain | 1 | — | 1 | — | 1 | 30 | 1/1 | |
+| Peak | — | — | 1 | — | 1 | 40 | 2/2 | |
+| River | — | — | 1 | — | 1 | 15 | 0/0 | |
 | Ocean, Waterfall | — | — | — | — | 1 | 10 | 0/0 | |
 | Wall, Cracked Wall, Cliff, Debris, Barrel | — | — | — | — | 1 | 0 | 0/0 | |
 | Pit | — | — | — | — | 1 | −5 | 0/0 | |
@@ -127,14 +129,27 @@ comes only from terrain and effects, so these matter more than before.
 | Spiked wall (new) | — | — | — | — | — | 0 | 0/0 | Blocks every unit, fliers included; a unit shoved toward it takes 4 damage and stays put |
 | Spilled oil (new) | 1 | 1 | 1 | 1 | 1 | 0 | 0/0 | Slick: a unit shoved onto it slides on in the same direction until stopped |
 
-In short: **Mobile** units (thieves, medics) climb mountains and peaks and ford rivers; **Mounted**
-units are fast on open ground but slowed by rough terrain and stopped by mountains and rivers;
-**Heavy** units are slowed most in rough terrain; **Fliers** cross everything except doors.
+In short, terrain decides access, not speed: **Mobile** units (thieves, medics) are the only ground
+units onto Peak and River, and climb Mountain beside Default units; **Mounted** and **Heavy** units
+are stopped by mountains and rivers; **Fliers** cross everything except doors and spiked walls.
+
+**Movement (MOV) by movement type** (user, November 24, 2026; RF-054), for player units, the
+commander and enemies alike:
+
+| Movement type | MOV |
+|---------------|-----|
+| Heavy | 2 |
+| Default | 3 |
+| Mobile, Mounted, Flier | 4 |
+
+Mobile and Mounted units share 4, so only terrain access tells them apart. A unit whose upgrade
+changes its movement type takes the new type's MOV (Lancer+). Items, heirlooms and runes that
+grant Movement add to it; prefixes never change it.
 
 Bugs fixed from `Godot_FE`, not ported:
 
-- **Wooded Knoll** blocked Default units while letting Heavy units in at cost 4. Default now costs
-  3.
+- **Wooded Knoll** blocked Default units while letting Heavy units in at cost 4. Default units now
+  enter it.
 - **Mounted movement.** `Godot_FE` gave its cavaliers and the Hakkapel the Default movement type
   with the Mounted tag. Every ground unit with the Mounted tag uses Mounted movement.
 - **Thief tag.** `Godot_FE`'s Thief carried a tag value outside the tag list, meant for lockpicking.
@@ -161,7 +176,7 @@ Stance runs 1 (fragile or evasive), 2 (standard), 3 (bulky).
 | Brawler | 2 | Breaker | First Hit dealt this combat: the target loses 1 extra Stance | Doubles down on breaking Stance |
 | Thief | 1 | Opportunist | Always: +15 crit chance | Punishes Exposed foes |
 | Battle Medic | 1 | Triage | Used a staff on an ally: that ally gains 1 Stance, even above its maximum, until that ally's side's next Phase Start | Support that guards against crits |
-| Hakkapel | 2 | Charge | While this unit moved 4+ tiles this turn: +2 damage | Mounted aggression |
+| Hakkapel | 2 | Charge | Always: +1 damage per tile this unit moved this turn (up to +4 at Mounted MOV 4) | Mounted aggression |
 | Freewing | 1 | Skirmisher | After Combat: may use its remaining movement | Flier hit-and-run |
 | Lance Armor | 3 | Bulwark | Always: +1 Parry | Built-in bulk (the shield-role pattern) |
 | Ward | 3 | Shield Bash | Always: Shove distance +1 | Moves the battlefield: longer shoves into bumps, spikes, oil and kegs |
@@ -193,12 +208,12 @@ An upgraded unit is shown with a "+" ("Archer+"), like a Slay the Spire card. Ru
 |-------|--------|-----------|------------|
 | Sellsword+ | Professional+: Before Combat, while this unit has triangle Advantage: gain 5 Block | +1 MGT | Gains Axe and Sidearm (`Godot_FE`'s Man-at-Arms promotion was sword + axe), so it can pick its triangle matchup each turn |
 | Fighter+ | Momentum+: Missed: this unit's next attack this combat gains +25 Hit, and this unit gains +1 damage for the rest of the combat (stacks) | +2 MGT, +2 HP | — |
-| Lancer+ | Phalanx+: Unit Turn Start: gain 2 Block per adjacent ally | +1 DEF | Becomes Mounted: gains the Mounted tag and movement type, Movement 5 → 7 (Hakkapel's), to reach allies and hold the line |
+| Lancer+ | Phalanx+: Unit Turn Start: gain 2 Block per adjacent ally | +1 DEF | Becomes Mounted: gains the Mounted tag and movement type, Movement 3 → 4 (Hakkapel's), to reach allies and hold the line |
 | Archer+ | Volley+: Hit dealt while at maximum range: +4 damage | +2 MGT, +1 SPD | — |
 | Brawler+ | Breaker+: First Hit dealt this combat: the target loses 2 extra Stance | +4 HP, +1 MGT | — |
 | Thief+ | Opportunist+: Always: +25 crit chance | +1 SPD | Gains Sword and Sidearm (`Godot_FE`'s Cutthroat promoted to Bladehand, sword + dagger), for foes that aren't Exposed |
 | Battle Medic+ | Triage+: Used a staff on an ally: that ally gains 2 Stance, even above its maximum, until that ally's side's next Phase Start | +1 MGT, +1 DEF, +1 RES | — |
-| Hakkapel+ | Charge+: While this unit moved 4+ tiles this turn: +4 damage | +2 MGT, +1 DEF | — |
+| Hakkapel+ | Charge+: Always: +2 damage per tile this unit moved this turn | +2 MGT, +1 DEF | — |
 | Freewing+ | Skirmisher+: After Combat: may use its remaining movement, and gains 2 Block if it moves | +2 SPD, +1 RES | — |
 | Lance Armor+ | Bulwark+: Always: +1 Parry, +1 Stance | +4 HP, +1 DEF | — |
 | Ward+ | Shield Bash+: Always: Shove distance +1; Shoved a unit: this unit gains 2 Block | +4 HP, +1 DEF | — |

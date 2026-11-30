@@ -6,7 +6,7 @@
 # File:     unit_info_cases.gd
 # Author:
 # Created:  November 6, 2026
-# Modified: November 19, 2026
+# Modified: November 24, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -43,7 +43,7 @@ const UNIT_PANEL_SCENE: PackedScene = preload("res://ui/battle/unit/unit_panel.t
 
 # A fixed seed whose driven M1 battle has a missed strike, which the pop-up cases need; no case
 # compares golden numbers. Retuned units can change that, so pick another seed if one goes missing.
-const SEED: int = 0x0C0FFEF
+const SEED: int = 0x0C0FFF9
 
 # Player phases a battle may take: past what the M1 battle needs, so only a stall reaches it.
 const MAX_PHASES: int = 40
@@ -446,9 +446,9 @@ func _test_popups_synthetic() -> void:
 
 # The same driven M1 battle on three boards, played normally, with fast-forward held and with every
 # command's playback skipped: each board shows one Miss per Missed fact and one Critical per Crit
-# taken, on the right units in order. The driven battle has misses but, like every seed tried
-# (Stance refreshes each phase, so few units are Exposed when hit), no crit; so each mode also
-# plays a crit strike's facts as ExchangeResolver.attack records them, with a miss beside it.
+# taken, on the right units in order. [constant SEED]'s driven battle has a miss and a crit, but
+# a seed's crits come and go with tuning, so each mode also plays a crit strike's facts as
+# ExchangeResolver.attack records them, with a miss beside it.
 func _test_popups_by_mode() -> void:
 	var expected: Array[Array] = []
 	for mode: Mode in [Mode.NORMAL, Mode.FAST_FORWARD, Mode.SKIP]:

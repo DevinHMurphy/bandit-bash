@@ -6,7 +6,7 @@
 # File:     layout_cases.gd
 # Author:
 # Created:  October 27, 2026
-# Modified: November 19, 2026
+# Modified: November 25, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -31,19 +31,19 @@ const TABLE: Array[Array] = [
 	["broken_wall", [1, 1, 1, 1, 1], 0, 0, 0, 0, 0, 0, false],
 	["stairs", [1, 1, 1, 1, 1], 5, 0, 0, 0, 0, 0, false],
 	["ruins", [1, 1, 1, 1, 1], 15, 0, 0, 0, 0, 0, false],
-	["house", [1, 1, 1, 2, 1], 10, 0, 0, 0, 0, 0, false],
-	["forest", [2, 2, 2, 2, 1], 20, 1, 1, 0, 0, 0, false],
-	["thicket", [2, 3, 2, 3, 1], 15, 1, 1, 0, 0, 0, false],
-	["knoll", [2, 3, 1, 2, 1], 15, 1, 1, 0, 0, 0, false],
-	["wooded_knoll", [3, 4, 2, 3, 1], 25, 1, 1, 0, 0, 0, false],
-	["pillar", [2, 2, 2, 3, 1], 20, 1, 1, 0, 0, 0, false],
-	["camp", [2, 2, 3, 3, 1], 15, 1, 1, 2, 0, 0, false],
-	["fort", [2, 2, 2, 2, 2], 20, 2, 2, 0, 20, 0, false],
-	["castle_gate", [2, 2, 3, 3, 1], 30, 3, 0, 4, 0, 0, false],
-	["throne", [2, 2, 3, 3, 1], 30, 3, 0, 4, 0, 0, false],
-	["mountain", [4, 0, 3, 0, 1], 30, 1, 1, 0, 0, 0, false],
-	["peak", [0, 0, 4, 0, 1], 40, 2, 2, 0, 0, 0, false],
-	["river", [0, 0, 2, 0, 1], 15, 0, 0, 0, 0, 0, false],
+	["house", [1, 1, 1, 1, 1], 10, 0, 0, 0, 0, 0, false],
+	["forest", [1, 1, 1, 1, 1], 20, 1, 1, 0, 0, 0, false],
+	["thicket", [1, 1, 1, 1, 1], 15, 1, 1, 0, 0, 0, false],
+	["knoll", [1, 1, 1, 1, 1], 15, 1, 1, 0, 0, 0, false],
+	["wooded_knoll", [1, 1, 1, 1, 1], 25, 1, 1, 0, 0, 0, false],
+	["pillar", [1, 1, 1, 1, 1], 20, 1, 1, 0, 0, 0, false],
+	["camp", [1, 1, 1, 1, 1], 15, 1, 1, 2, 0, 0, false],
+	["fort", [1, 1, 1, 1, 1], 20, 2, 2, 0, 20, 0, false],
+	["castle_gate", [1, 1, 1, 1, 1], 30, 3, 0, 4, 0, 0, false],
+	["throne", [1, 1, 1, 1, 1], 30, 3, 0, 4, 0, 0, false],
+	["mountain", [1, 0, 1, 0, 1], 30, 1, 1, 0, 0, 0, false],
+	["peak", [0, 0, 1, 0, 1], 40, 2, 2, 0, 0, 0, false],
+	["river", [0, 0, 1, 0, 1], 15, 0, 0, 0, 0, 0, false],
 	["ocean", [0, 0, 0, 0, 1], 10, 0, 0, 0, 0, 0, false],
 	["waterfall", [0, 0, 0, 0, 1], 10, 0, 0, 0, 0, 0, false],
 	["wall", [0, 0, 0, 0, 1], 0, 0, 0, 0, 0, 0, false],
@@ -119,7 +119,7 @@ func _test_terrain_table() -> void:
 	var mountain: TerrainDefinition = MapLoader.load_terrain("mountain")
 	_ok(
 			"terrain: cost per movement type",
-			mountain.cost(CombatGrid.MovementType.DEFAULT) == 4
+			mountain.cost(CombatGrid.MovementType.DEFAULT) == 1
 			and mountain.cost(CombatGrid.MovementType.HEAVY) == TerrainDefinition.IMPASSABLE
 			and mountain.cost(CombatGrid.MovementType.FLIER) == 1
 	)

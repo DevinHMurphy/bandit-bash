@@ -42,10 +42,10 @@ const SEED: int = 0xC7_0003
 # unit-roster.md's MVP roster and Commander tables. Columns: HP, MGT, SPD, DEF, RES, MOV, CON,
 # Stance, then growths HP, MGT, SPD, DEF, RES.
 const ROSTER: Dictionary[String, Array] = {
-	"drengr": [40, 5, 6, 3, 2, 5, 13, 3, 85, 55, 40, 35, 15],
-	"archer": [21, 5, 8, 0, 0, 5, 6, 1, 55, 38, 58, 8, 17],
-	"battle_medic": [16, 4, 5, 1, 1, 6, 7, 1, 65, 35, 35, 18, 18],
-	"hakkapel": [36, 4, 5, 4, 0, 7, 10, 2, 70, 30, 40, 20, 12],
+	"drengr": [40, 5, 6, 3, 2, 3, 13, 3, 85, 55, 40, 35, 15],
+	"archer": [21, 5, 8, 0, 0, 3, 6, 1, 55, 38, 58, 8, 17],
+	"battle_medic": [16, 4, 5, 1, 1, 4, 7, 1, 65, 35, 35, 18, 18],
+	"hakkapel": [36, 4, 5, 4, 0, 4, 10, 2, 70, 30, 40, 20, 12],
 }
 
 # unit-roster.md's Upgrades table: stat gains as HP, MGT, SPD, DEF, RES.
@@ -115,8 +115,8 @@ const TEXT: Dictionary[String, Array] = {
 		"Whenever this unit uses a staff on an ally, give the other unit 2 Stance, even above its"
 		+ " maximum.",
 	],
-	"hakkapel": ["While this unit moved 4+ tiles this turn, +2 Attack."],
-	"hakkapel+": ["While this unit moved 4+ tiles this turn, +4 Attack."],
+	"hakkapel": ["+1 Attack × the tiles this unit moved this turn."],
+	"hakkapel+": ["+2 Attack × the tiles this unit moved this turn."],
 	"iron_heart": [
 		"Every 7th time one of your units attacks each combat, that attack gains lifesteal.",
 	],

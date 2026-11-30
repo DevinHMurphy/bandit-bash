@@ -6,9 +6,6 @@
 script = ExtResource("1_hpsfi")
 id = "knoll"
 display_name = "Knoll"
-cost_default = 2
-cost_heavy = 3
-cost_mounted = 2
 avoid = 15
 defense = 1
 resistance = 1

@@ -519,10 +519,16 @@ func _test_panel_confirms() -> void:
 	))
 
 	steps.clear()
-	var attack: Array = _find(h.session, ATTACK)
+	# The first player phase that offers an attack; with bows at 2, turn 1 may not.
+	var attack: Array = []
+	for _phase: int in MAX_PHASES:
+		attack = _find(h.session, ATTACK)
+		if not attack.is_empty() or h.session.is_finished:
+			break
+		_wait_phase(h)
 	var panel: ForecastPanel = null
 	if attack.is_empty():
-		steps.append("no attack on turn 1")
+		steps.append("no attack in %d player phases" % [MAX_PHASES])
 	else:
 		panel = _open_forecast(h, attack, steps)
 	if panel == null:
@@ -693,7 +699,10 @@ func _test_move_preview() -> void:
 	queue.wait()
 	h.controller.run_preview_frame()
 	var computed: int = queue.computed
+	# The burst never hovers the unit's own tile: its preview ran above, so a last hover there
+	# would start none.
 	var tiles: Array[Vector2i] = TurnInputModel.move_tiles(h.session, unit_id)
+	tiles.erase(h.session.state.tile_of(unit_id))
 	tiles.reverse()
 	var last: Vector2i = CombatFact.NO_TILE
 	for i: int in BURST:

@@ -6,9 +6,7 @@
 script = ExtResource("1_eqdol")
 id = "mountain"
 display_name = "Mountain"
-cost_default = 4
 cost_heavy = 0
-cost_mobile = 3
 cost_mounted = 0
 avoid = 30
 defense = 1
