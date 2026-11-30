@@ -294,7 +294,7 @@ static func _attacks(board: Board) -> Array[EnemyPlan]:
 	var targets: PackedStringArray = state.units_of(CombatFact.CombatSide.PLAYER)
 	var kegs: PackedStringArray = []
 	var is_saboteur: bool = board.behavior == EnemyClassDefinition.Behavior.SABOTEUR
-	# ASSUMPTION: no enemy but a Sapper attacks a keg to blow it (RF-043; P05 question 81).
+	# No enemy but a Sapper attacks a keg to blow it (RF-043).
 	if MapObjects.works_objects(board.engine, state, board.unit_id) and not is_saboteur:
 		kegs = _kegs(state)
 	targets.append_array(kegs)
@@ -1029,7 +1029,7 @@ static func _rate_target_rule(board: Board, options: Array[EnemyPlan]) -> void:
 	if board.rule == ContentIds.TARGET_OBJECTS_FIRST:
 		# The object that catches the most foes; a Passage by the object it reaches, or below, by
 		# the strike it reaches.
-		# ASSUMPTION: one count across kinds, keg, Brazier and lever alike (P05 question 79).
+		# One count across kinds, keg, Brazier and lever alike.
 		for plan: EnemyPlan in options:
 			if plan.kind != EnemyPlan.Kind.USE_OBJECT:
 				continue

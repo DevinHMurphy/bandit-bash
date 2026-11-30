@@ -77,7 +77,7 @@ the old Fangs' 3 damage folded into its 4, so each of its two bites deals what i
 | Brute | **Cleave:** Hit dealt: every other unit adjacent to the Brute, friend or foe, takes 2 splash damage | Aggressive | Nearest foe it can hit; swings even with its own allies beside it |
 | Goblin (all three) | **Flank:** While the target is adjacent to another ally of this unit: +2 damage | Aggressive | Nearest foe it can hit |
 | Armored Goblin | **Shield Up:** Before Combat, while it is the defender: gain 3 Block (the Duelist's Riposte) | Guard | Holds its ground; attacks only foes that come within reach |
-| Sapper | **Sabotage** *(name an assumption, P05 question 80)*: once per turn, using an object doesn't take its action; it can set off a powder keg beside it. The only enemy that works levers, Braziers, Passages and kegs | Saboteur | Objects that catch the most foes first, then the nearest foe *(wording an assumption, P05 question 79)*: kills first; then the object use that catches the most of your units (a keg's blast, a Brazier's light, a lever that lengthens your route to a Seize or Defend tile), and its attack after from that tile; then the nearest foe it can hit, a Passage taken if that reaches one. See [The Sapper](#the-sapper) |
+| Sapper | **Sabotage:** This unit can use an object once a turn, using an object does not take its action. The only enemy that works levers, Braziers, Passages and kegs; it sets off a powder keg from beside it as an object use (a rule of its turn, not in the text) | Saboteur | Objects that catch the most foes first, then the nearest foe: kills first; then the object use that catches the most of your units (a keg's blast, a Brazier's light, a lever that lengthens your route to a Seize or Defend tile), and its attack after from that tile; then the nearest foe it can hit, a Passage taken if that reaches one. See [The Sapper](#the-sapper) |
 | Crossbowman | **Steady Aim:** while it hasn't moved this turn: +10 Hit | Hold | Lowest Defense in range; moves only if nothing is in range |
 | Stonelet | **Bedrock**: +2 DEF and +1 damage per point of current Stance | Guard | Stays next to its pack's back-line ally |
 | Hedge Healer | **Field Dressing:** Healed an ally: that ally gains 1 Stance | Support | Heals the most wounded ally; keeps away from your units |
@@ -123,11 +123,10 @@ map objects, as the Cutthroat is the only one that loots, so a map with no Sappe
 
 - **Its turn:** move, use an object, then act from where the use left it: attack, or use a second
   object as its action (the far end of a Passage). It never attacks and then uses an object, and it
-  never moves after its use *(both assumptions, P05 question 77)*. Its first use each turn is free
-  (the Sabotage trait); a second takes its action.
+  never moves after its use. Its first use each turn is free (the Sabotage trait); a second takes
+  its action.
 - **What it works:** levers, Braziers, Passages and powder kegs. A keg is set off from beside it as
-  an object use, with no attack; the Sapper stands in its blast, so it takes the 5 splash too
-  *(P05 question 78)*.
+  an object use, with no attack; the Sapper stands in its blast, so it takes the 5 splash too.
 - **The Saboteur behavior:** kills first (its attack, a keg's blast, or the attack after a use);
   then objects: a keg whose blast catches any of your units (for damage alone, whatever its own side
   loses), a lit Brazier whose light holds one of your units, a lever whose pull lengthens one of
