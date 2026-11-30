@@ -6,7 +6,7 @@
 # File:     battle_controller.gd
 # Author:
 # Created:  November 4, 2026
-# Modified: November 29, 2026
+# Modified: November 30, 2026
 # ==============================================================================
 
 class_name BattleController
@@ -1003,6 +1003,23 @@ func get_selected_unit() -> String:
 ## The tile the cursor is on.
 func get_cursor_tile() -> Vector2i:
 	return _cursor
+
+
+## The seats this player's held fast-forward waits on, ascending: each other seat with units on
+## the bound map not holding there too. Empty while this player doesn't hold, when it has no units
+## there (it decides alone), and when nobody is waited on, so the board plays fast.
+func get_forward_waits() -> PackedInt32Array:
+	var waits: PackedInt32Array = []
+	if not _is_forward_held or _session == null:
+		return waits
+	var here: PackedInt32Array = PhaseRunner.seats_with_units(_session)
+	if not here.has(_seat):
+		return waits
+	for seat: int in here:
+		var held_on: int = _forward_holds.get(seat, _NO_MAP)
+		if seat != _seat and held_on != _session.session_id:
+			waits.append(seat)
+	return waits
 
 
 ## The walk the selected unit would be sent with: to the hovered tile in MOVE, to the picked tile
@@ -2430,18 +2447,12 @@ func _apply_fast_forward() -> void:
 
 
 # Whether the board plays fast: this player holds and, on a map other players have units on, so
-# does each of them. A player with no units here decides alone, for their own view.
+# does each of them (get_forward_waits() is the one rule). A player with no units here decides
+# alone, for their own view.
 func _is_fast_forward() -> bool:
 	if not _is_forward_held or _session == null:
 		return false
-	var here: PackedInt32Array = PhaseRunner.seats_with_units(_session)
-	if not here.has(_seat):
-		return true
-	for seat: int in here:
-		var held_on: int = _forward_holds.get(seat, _NO_MAP)
-		if seat != _seat and held_on != _session.session_id:
-			return false
-	return true
+	return get_forward_waits().is_empty()
 
 
 # Tells the other players this player's hold on the bound map. The relay sends nothing in solo.

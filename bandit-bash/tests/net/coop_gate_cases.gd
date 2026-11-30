@@ -6,7 +6,7 @@
 # File:     coop_gate_cases.gd
 # Author:
 # Created:  November 29, 2026
-# Modified: November 29, 2026
+# Modified: November 30, 2026
 # ==============================================================================
 
 extends "res://tests/net/net_case_base.gd"
@@ -357,7 +357,7 @@ func _test_starting_heirloom() -> void:
 	_client_ready(rig, true)
 	_check("coop gates heirloom: the pick is Ready, shown from the gate; the team goes on", (
 			waited
-			and lines == PackedStringArray(["Player 1 · Ready", "Player 2 · Choosing"])
+			and lines == PackedStringArray(["You · Ready", "Player 2 · Choosing"])
 			and _take_route() == SceneRouter.Screen.CAMPAIGN_MAP
 			and rig.recorder.routes == [SceneRouter.Screen.CAMPAIGN_MAP]
 	), "lines %s, waited %s, client %s" % [lines, waited, rig.recorder.routes])
@@ -416,9 +416,9 @@ func _test_loading() -> void:
 	_press(screen.call(&"get_continue_button") as Button)
 	_client_ready(rig, true)
 	_check("coop gates loading: each machine's bar from the gate, then both Ready go on", (
-			loading == PackedStringArray(["Player 1 · Done", "Player 2 · Loading"])
+			loading == PackedStringArray(["You · Done", "Player 2 · Loading"])
 			and fraction == 0.5
-			and done == PackedStringArray(["Player 1 · Done", "Player 2 · Done"])
+			and done == PackedStringArray(["You · Done", "Player 2 · Done"])
 			and _take_route() == SceneRouter.Screen.CAMPAIGN_MAP
 	), "%s at %s, then %s" % [loading, fraction, done])
 	_stop(rig)
