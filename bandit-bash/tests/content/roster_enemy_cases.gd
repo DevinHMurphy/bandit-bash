@@ -78,14 +78,16 @@ const FLANK_TEXT: String = (
 )
 
 # Reviewed effect text of each class's trait, one line per effect. The three Goblin loadouts share
-# Flank; the Sapper's trait comes with its object use (EN24), so it has none yet.
+# Flank; the Sapper's Sabotage is written text, since a permission reads as "works objects".
 const TEXT: Dictionary[String, Array] = {
 	"cutthroat": ["While the opponent is Exposed, +2 Attack."],
 	"goblin_axe": [FLANK_TEXT],
 	"goblin_sword": [FLANK_TEXT],
 	"goblin_lance": [FLANK_TEXT],
 	"armored_goblin": ["Before each exchange, while it is the defender, gain 3 Block."],
-	"sapper": [],
+	"sapper": [
+		"This unit can use an object once a turn, using an object does not take its action.",
+	],
 	"stonelet": [
 		"+2 DEF × this unit's current Stance and +1 Attack × this unit's current Stance.",
 	],
@@ -313,7 +315,7 @@ func _test_classes() -> void:
 		"goblin_sword sword DEFAULT [] simple_sword - Flank AGGRESSIVE",
 		"goblin_lance lance DEFAULT [] simple_lance - Flank AGGRESSIVE",
 		"armored_goblin sword HEAVY [armored] simple_sword - Shield Up GUARD",
-		"sapper axe DEFAULT [] sappers_wrench -  AGGRESSIVE",
+		"sapper axe DEFAULT [] sappers_wrench - Sabotage SABOTEUR",
 		"stonelet monster HEAVY [armored] stone_fists - Bedrock GUARD",
 		"hexer dark DEFAULT [] simple_dark - Curse SKIRMISHER",
 		"warcaller sword DEFAULT [] war_lute - Battle Songs AGGRESSIVE",
@@ -326,7 +328,7 @@ func _test_classes() -> void:
 		"goblin_sword nearest_foe \"Nearest foe it can hit\"",
 		"goblin_lance nearest_foe \"Nearest foe it can hit\"",
 		"armored_goblin holds_ground \"Holds its ground\"",
-		"sapper nearest_foe \"Nearest foe it can hit\"",
+		"sapper objects_first \"Objects that catch the most foes first, then the nearest foe\"",
 		"stonelet back_line_ally \"Stays next to its pack's back-line ally\"",
 		"hexer most_cursed \"The foe whose curse catches the most player units\"",
 		"warcaller most_allies_near \"Fights beside the most allies\"",

@@ -23,9 +23,10 @@ extends RefCounted
 ##
 ## @tutorial(Enemies and AI plan): docs/plans/2026-10-30-enemies-and-ai.md
 
-## What the plan does, which also orders plans of different kinds: a looter's loot first, then
-## attacks, staves, object uses, moves and a plain Wait ([constant Step.ACTION]). A kill is compared
-## before the kind, so only a kill beats looting. Append only.
+## What the plan does, which also orders plans of different kinds: a looter's loot (and a
+## Saboteur's object use, [method action_rank]) first, then attacks, staves, object uses, moves and
+## a plain Wait ([constant Step.ACTION]). A kill is compared before the kind, so only a kill beats
+## looting. Append only.
 enum Kind {
 	## Attacks [member target_id] from [member tile].
 	ATTACK = 0,
@@ -42,7 +43,8 @@ enum Kind {
 	## [member tile], denying its contents to the player ([method MapObjects.use]).
 	LOOT = 5,
 	## Uses the map object [member target_id] from [member tile]: pulls a lever to seal the
-	## objective's route, or douses a lit Brazier whose light covers a player unit.
+	## objective's route, douses a lit Brazier whose light covers a player unit, sets off a powder
+	## keg or takes a Passage; a Sapper's [member follow_up] then acts from where that leaves it.
 	USE_OBJECT = 6,
 }
 
@@ -97,7 +99,7 @@ var behavior: EnemyClassDefinition.Behavior = EnemyClassDefinition.Behavior.AGGR
 ## enemy class.
 var target_rule_id: String = ""
 
-## The unit it attacks, heals or advances on (a powder keg's object id when it blows one); the
+## The unit it attacks, heals or advances on (a powder keg's object id when it attacks one); the
 ## user itself for a range-0 staff; the object for [constant Kind.LOOT] and
 ## [constant Kind.USE_OBJECT]; empty for [constant Kind.REGROUP] and [constant Kind.WAIT].
 var target_id: String = ""
@@ -167,6 +169,21 @@ var forecast: CombatForecast.Forecast = null
 ## pending move.
 var is_second_move: bool = false
 
+## A Saboteur's object use: the player units it catches, its target rule's measure. A keg's blast
+## (chains included) the units it damages, a Brazier's light the units in it, a lever the units
+## whose route to the objective it lengthens; 0 for a Passage and every other plan.
+var caught: int = 0
+
+## Every unit an object use defeats, any side (a keg's blast, kegs included), in state order;
+## empty for every other plan. A plan with [member forecast] names its losses there.
+var object_defeats: PackedStringArray = []
+
+## The action a free object use leaves it ([method MapObjects.is_free_use]): an attack, or an object
+## used as its action after a Passage, decided from where the use leaves it on the board after it.
+## Null when it waits after, or the use isn't free. [member is_kill], [member kill_chance] and
+## [member value] count it.
+var follow_up: EnemyPlan = null
+
 
 ## The turn this plan takes, as the enemy side sends it: seat -1.
 func to_command() -> UnitTurnCommand:
@@ -216,8 +233,8 @@ func _compare(other: EnemyPlan) -> int:
 		return Step.KILL if is_kill else -Step.KILL
 	if kill_chance != other.kill_chance:
 		return Step.KILL_CHANCE if kill_chance > other.kill_chance else -Step.KILL_CHANCE
-	var rank: int = _kind_rank(kind)
-	var other_rank: int = _kind_rank(other.kind)
+	var rank: int = action_rank()
+	var other_rank: int = other.action_rank()
 	if rank != other_rank:
 		return Step.ACTION if rank < other_rank else -Step.ACTION
 	if actor_id == other.actor_id and target_rule_key != other.target_rule_key:
@@ -251,6 +268,19 @@ func _compare(other: EnemyPlan) -> int:
 	if actor_id != other.actor_id:
 		return Step.ACTOR_ORDER if actor_id < other.actor_id else -Step.ACTOR_ORDER
 	return 0
+
+
+## Its place in [constant Step.ACTION], lower first: by [member kind], except a Saboteur's object
+## use, which ranks with looting when it catches a player unit (objects first) and as its
+## [member follow_up] when it catches none (a Passage taken to reach a foe or an object).
+func action_rank() -> int:
+	var is_saboteur: bool = behavior == EnemyClassDefinition.Behavior.SABOTEUR
+	if kind == Kind.USE_OBJECT and is_saboteur:
+		if caught > 0:
+			return _kind_rank(Kind.LOOT)
+		if follow_up != null:
+			return follow_up.action_rank()
+	return _kind_rank(kind)
 
 
 ## The tile order of (e): row, then column.

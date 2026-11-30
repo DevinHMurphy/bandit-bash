@@ -6,7 +6,7 @@
 # File:     map_objects.gd
 # Author:
 # Created:  October 29, 2026
-# Modified: November 19, 2026
+# Modified: November 29, 2026
 # ==============================================================================
 
 class_name MapObjects
@@ -17,7 +17,9 @@ extends RefCounted
 ## Objects are neutral, in [member CombatState.map]; breakables are also side-NONE units holding
 ## their HP, broken through [method CombatState.defeat] ([method broken]). Using one is a unit's
 ## action ([method use]), recording [constant CombatFact.Kind.OBJECT_USED] and one
-## [constant CombatFact.Kind.OBJECT_STATE_CHANGED] per change, keyed by a [enum Change].
+## [constant CombatFact.Kind.OBJECT_STATE_CHANGED] per change, keyed by a [enum Change]. Among
+## enemies only a Sapper ([method works_objects]) works levers, Braziers, Passages and kegs, and
+## only Cutthroats loot; a Sapper's first use each turn is free ([method is_free_use]).
 ## [b]Powder kegs[/b] explode on any hit, splash, break, erosion or Spark (their own reactions,
 ## exempt from the caps): splash within 1 tile, breaking the breakables there, so kegs chain. The
 ## Powder Baron's are thrown mid-battle with a lit fuse ([method throw_keg], [method burn_fuses]).
@@ -120,6 +122,15 @@ const USED_FROM_NEXT_TO: Array[MapLayout.ObjectKind] = [
 	MapLayout.ObjectKind.BRAZIER,
 ]
 
+## The objects that, among enemies, only a unit that works objects uses ([method works_objects],
+## the Sapper; map-objects.md, Enemy AI). Powder kegs too, which only such a unit uses at all.
+## Player units use these freely.
+const WORKED_BY_SAPPERS: Array[MapLayout.ObjectKind] = [
+	MapLayout.ObjectKind.LEVER,
+	MapLayout.ObjectKind.BRAZIER,
+	MapLayout.ObjectKind.PASSAGE,
+]
+
 ## The [member EffectDefinition.id] of a key's use effect: any unit opens a chest or door with it,
 ## and it is used up (user decision, October 29, 2026).
 const KEY_EFFECT_ID: String = "key"
@@ -220,7 +231,8 @@ static func place_objects(
 
 ## Why [param unit_id] can't use [param object_id] now, with Pouch item [param item_id] (a key or
 ## lockpick; empty for none, which opens a lock only with its army's Burglar's Roll charge); empty
-## when it can. The caller checks that the unit hasn't acted.
+## when it can. A unit that works objects ([method works_objects]) sets off a powder keg from
+## beside it; every other breakable is attacked. The caller checks that the unit hasn't acted.
 static func check_use(
 		engine: EffectEngine,
 		state: CombatState,
@@ -233,8 +245,17 @@ static func check_use(
 	var used: MapState.ObjectState = state.map.object(object_id)
 	if used == null or used.is_destroyed:
 		return "no such object on the map"
+	var works: bool = works_objects(engine, state, unit_id)
+	if used.kind == MapLayout.ObjectKind.POWDER_KEG and works:
+		if not item_id.is_empty():
+			return "it takes no item"
+		var gap: int = state.grid.distance(state.tile_of(unit_id), used.tile)
+		return "" if gap == 1 else "not next to it"
 	if BREAKABLE_STATS.has(used.kind):
 		return "a breakable is attacked, not used"
+	var is_enemy: bool = state.side_of(unit_id) == CombatFact.CombatSide.ENEMY
+	if is_enemy and not works and WORKED_BY_SAPPERS.has(used.kind):
+		return "only Sappers work objects"
 	var distance: int = state.grid.distance(state.tile_of(unit_id), used.tile)
 	if USED_ON_TILE.has(used.kind) and distance != 0:
 		return "not standing on it"
@@ -276,10 +297,11 @@ static func check_use(
 	return "" if _may_loot(engine, state, unit_id) else "only player units and Cutthroats loot"
 
 
-## [param unit_id] uses [param object_id] as its action ([method check_use]): a key or a Burglar's
-## Roll charge is spent, Object used, then the object's changes (after a door or lever, the
-## darkness's new flow) and the drain. An illegal use records nothing. Returns why it was illegal;
-## empty when it resolved.
+## [param unit_id] uses [param object_id] as its action ([method check_use]), or for free
+## ([method is_free_use]): a key or a Burglar's Roll charge is spent, Object used, then the
+## object's changes (after a door or lever, the darkness's new flow; a keg breaks and explodes,
+## by the user) and the drain. An illegal use records nothing. Returns why it was illegal; empty
+## when it resolved.
 static func use(
 		engine: EffectEngine,
 		state: CombatState,
@@ -291,7 +313,10 @@ static func use(
 	if not reason.is_empty():
 		return reason
 	var user: CombatUnitState = state.unit(unit_id)
-	user.has_acted = true
+	if is_free_use(engine, state, unit_id):
+		user.has_used_free_object = true
+	else:
+		user.has_acted = true
 	var used: MapState.ObjectState = state.map.object(object_id)
 	if not item_id.is_empty():
 		_spend_key(engine, state, unit_id, item_id)
@@ -324,6 +349,9 @@ static func use(
 		MapLayout.ObjectKind.BRAZIER:
 			used.is_lit = not used.is_lit
 			_changed(engine, used, Change.LIT if used.is_lit else Change.DOUSED, unit_id)
+		MapLayout.ObjectKind.POWDER_KEG:
+			# The user beside it is in the blast like anyone.
+			state.defeat(engine, object_id, unit_id, _keg_effect_id(engine, object_id))
 		_:
 			loot(state, unit_id, used)
 			_changed(engine, used, Change.SEARCHED, unit_id)
@@ -621,6 +649,29 @@ static func is_looter(engine: EffectEngine, state: CombatState, unit_id: String)
 			state.side_of(unit_id) == CombatFact.CombatSide.ENEMY
 			and engine.stats(unit_id).is_allowed(CombatValue.Permission.CAN_LOOT)
 	)
+
+
+## Whether [param unit_id] works objects as the Sapper does: its
+## [constant CombatValue.Permission.WORKS_OBJECTS], which the Sapper's Sabotage grants. Among
+## enemies only such a unit uses the [constant WORKED_BY_SAPPERS] objects, and only it sets off a
+## powder keg by using it.
+static func works_objects(engine: EffectEngine, state: CombatState, unit_id: String) -> bool:
+	return (
+			state.has_unit(unit_id)
+			and engine.stats(unit_id).is_allowed(CombatValue.Permission.WORKS_OBJECTS)
+	)
+
+
+## Whether [param unit_id]'s next object use is free: it works objects ([method works_objects]),
+## hasn't acted and hasn't had this turn's free use
+## ([member CombatUnitState.has_used_free_object]). A free use leaves its action to take from where
+## it stands; the rest take the action as usual. The host's [method use] and a mirror's
+## [method CombatState.follow] both read it, before the use.
+static func is_free_use(engine: EffectEngine, state: CombatState, unit_id: String) -> bool:
+	if not works_objects(engine, state, unit_id):
+		return false
+	var user: CombatUnitState = state.unit(unit_id)
+	return not user.has_acted and not user.has_used_free_object
 
 
 ## Whether [param unit_id] may open a lock with a lockpick: its

@@ -181,6 +181,10 @@ const TARGET_BACK_LINE_FOES: String = "back_line_foes"
 ## Enemy target rule: the lowest HP, advancing with its pack (the Hound).
 const TARGET_PACK_LOWEST_HP: String = "pack_lowest_hp"
 
+## Enemy target rule: the object whose use catches the most player units (a keg's blast, a
+## Brazier's light, a sealed route), then the nearest foe it can hit (the Sapper).
+const TARGET_OBJECTS_FIRST: String = "objects_first"
+
 ## Weapon types (game-vision.md, Weapons and equipment). A staff is a weapon type, so the same
 ## list names the folders under [code]data/items/weapons/[/code] and, but for
 ## [constant WEAPON_MONSTER] (a Monster weapon carries no prefix),
@@ -292,6 +296,7 @@ const TARGET_RULES: PackedStringArray = [
 	TARGET_MOST_ALLIES_NEAR,
 	TARGET_BACK_LINE_FOES,
 	TARGET_PACK_LOWEST_HP,
+	TARGET_OBJECTS_FIRST,
 ]
 
 

@@ -699,7 +699,7 @@ func _test_id_lists_contents() -> void:
 	_check("ids: the enemy classes' target rules", ContentIds.TARGET_RULES == PackedStringArray([
 		"nearest_foe", "lowest_defense", "most_wounded_ally", "exposed_then_lowest_hp",
 		"holds_ground", "back_line_ally", "most_cursed", "most_allies_near", "back_line_foes",
-		"pack_lowest_hp",
+		"pack_lowest_hp", "objects_first",
 	]))
 	var item_kinds: PackedStringArray = [
 		WeaponDefinition.new().kind,

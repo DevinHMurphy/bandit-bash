@@ -444,7 +444,15 @@ func follow(
 		waiting.append(fact)
 		var actor: CombatUnitState = _units.get(fact.actor_id, null)
 		if actor != null and _ACTION_KINDS.has(fact.kind):
-			actor.has_acted = true
+			# The host's rule, read the same way: a Sapper's first object use each turn is free.
+			var is_free: bool = (
+					fact.kind == CombatFact.Kind.OBJECT_USED
+					and MapObjects.is_free_use(engine, self, fact.actor_id)
+			)
+			if is_free:
+				actor.has_used_free_object = true
+			else:
+				actor.has_acted = true
 		if actor != null and (fact.flags & CombatFact.Flag.SECOND_MOVE_PENDING) != 0:
 			actor.is_second_move_pending = true
 		match fact.kind:
@@ -468,6 +476,7 @@ func follow(
 					actor.movement_spent = 0
 					actor.is_second_move_pending = false
 					actor.has_used_sidearm = false
+					actor.has_used_free_object = false
 					actor.block = 0
 					actor.stance = engine.stats(actor.id).get_int(CombatValue.Key.STANCE_MAX)
 			CombatFact.Kind.UNIT_MOVED:

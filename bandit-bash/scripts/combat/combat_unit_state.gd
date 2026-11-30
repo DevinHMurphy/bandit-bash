@@ -6,7 +6,7 @@
 # File:     combat_unit_state.gd
 # Author:
 # Created:  October 27, 2026
-# Modified: November 19, 2026
+# Modified: November 29, 2026
 # ==============================================================================
 
 class_name CombatUnitState
@@ -89,6 +89,12 @@ var has_been_shoved: bool = false
 ## Whether its free Sidearm swap is spent this unit turn.
 var has_used_sidearm: bool = false
 
+## Whether its free object use is spent this turn ([method MapObjects.is_free_use]): it hasn't
+## acted, and it acts from where it stands. Copied to sandboxes, never captured: only enemies work
+## objects for free, and an enemy phase resolves inside one command, so no checkpoint or snapshot
+## falls between the use and the action (save-system.md, Battles). Phase Start clears it.
+var has_used_free_object: bool = false
+
 ## Instance id of the weapon in its Weapon slot; empty when it holds none.
 var equipped_weapon_id: String = ""
 
@@ -140,6 +146,7 @@ func copy() -> CombatUnitState:
 	unit.is_second_move_pending = is_second_move_pending
 	unit.has_been_shoved = has_been_shoved
 	unit.has_used_sidearm = has_used_sidearm
+	unit.has_used_free_object = has_used_free_object
 	unit.equipped_weapon_id = equipped_weapon_id
 	unit.stowed_weapon_id = stowed_weapon_id
 	unit.equipment_id = equipment_id
