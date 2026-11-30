@@ -666,7 +666,7 @@ class PairPeer:
 	# Offer mode: which side takes its starting heirloom first ("host" or "client"); empty for the
 	# battle.
 	var _offer_first: String = ""
-	# Offer mode: whether the host pressed Loading's Continue, this side took its heirloom and
+	# Offer mode: whether this side pressed Loading's Continue, took its heirloom and
 	# printed its screen's waiting line, and the seconds since the step began, since the first
 	# pick was seen, and since both settled on the map (-1 before).
 	var _has_continued: bool = false
@@ -857,12 +857,13 @@ class PairPeer:
 		SteamNetwork.leave_lobby()
 		return PASSED
 
-	# Offer mode, on the real screens: the host presses Loading's Continue once the client's
-	# mirror holds the run (its relay sends the seat's settings only then); only the host routes
-	# (P18 RC1), so the client presses nothing there. On the starting heirloom screen the first
-	# side takes its heirloom at once, the other OFFER_HOLD s after it saw that pick, and the
-	# first prints the waiting line its screen shows meanwhile; once this side is on the map with
-	# every offer taken, and OFFER_HOLD s later still is, it prints its screens and ends.
+	# Offer mode, on the real screens: each side presses Loading's Continue, its Ready at the
+	# gate, the host once the client's mirror holds the run (its relay sends the seat's settings
+	# only then); once both are through, the host routes everyone. On the starting heirloom
+	# screen the first side takes its heirloom at once, the other OFFER_HOLD s after it saw that
+	# pick, and the first prints the waiting line its screen shows meanwhile; once this side is on
+	# the map with every offer taken, and OFFER_HOLD s later still is, it prints its screens and
+	# ends.
 	func _tick_offer(delta: float) -> int:
 		_offer_clock += delta
 		if _offer_clock > OFFER_LIMIT:
@@ -874,7 +875,10 @@ class PairPeer:
 		var screen: int = SceneRouter.current_screen
 		var scene: Node = _tree.current_scene
 		if screen == SceneRouter.Screen.LOADING:
-			if _is_host and not _has_continued and _has_teammate_settings(session, seat):
+			# Each seat's Continue is its Ready at Loading's gate; the host's waits for its
+			# teammate's settings first, so the battle reads them.
+			var may_continue: bool = not _is_host or _has_teammate_settings(session, seat)
+			if not _has_continued and may_continue:
 				var button: Button = (
 						null if scene == null else scene.get_node_or_null(^"%ContinueButton")
 				)

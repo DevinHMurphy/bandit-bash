@@ -19,7 +19,8 @@ extends Node
 ## [signal SaveService.campaign_activated] and closed on run end, save file close and campaign
 ## clear. A client's is the host's [ClientMirror], built while the host's campaign replica is
 ## held (and kept through a reconnect), never saved; its commands go to the host, and a rejoin
-## takes it to the run's screen. While the run is paused every command settles "paused".
+## takes it to the run's screen. While the run is paused every command settles "paused". It
+## holds the co-op hand-offs' [LoadingOverlay], which outlives every screen.
 ## [b]Save sections,[/b] campaign before combat: [code]rng[/code], [code]instance_ids[/code], the
 ## run's ([RunSaveSections], [EventSaveSection]) and the battle's; a run with none is built by
 ## [RunStart] and saved at once.
@@ -48,6 +49,9 @@ const DEFAULT_FACTION_ID: String = "mercenary"
 
 # Why a command settled while the run is paused: NetRelay's word for its clients' commands.
 const _PAUSED: String = "paused"
+
+# The loading screen every co-op hand-off shows while a machine still loads.
+const _LOADING_OVERLAY_PATH: String = "res://ui/screens/loading_overlay.tscn"
 
 ## The run in progress on this machine; on a multiplayer client, the mirror of the host's
 ## ([member CampaignSession.is_mirror]) once its first capture arrived. Null outside a run.
@@ -117,6 +121,8 @@ func _ready() -> void:
 	SaveService.run_ended.connect(_on_save_service_run_ended)
 	SaveService.save_file_closed.connect(_on_save_service_save_file_closed)
 	SaveService.campaign_cleared.connect(_on_save_service_campaign_cleared)
+	# Deferred: NetRelay, which it follows, is the last autoload to be ready.
+	_add_loading_overlay.call_deferred()
 
 
 # A client mirrors the host's run while it holds the host's campaign (the replica SaveService
@@ -421,6 +427,17 @@ func _is_battle_losing_run(
 			and run.flow.stage == RunFlow.Stage.NODE
 			and run.floor_number == result.floor_number and run.node == result.node
 	)
+
+
+# The co-op hand-offs' loading screen, following NetRelay's gate; none if its scene won't load.
+func _add_loading_overlay() -> void:
+	var scene: PackedScene = load(_LOADING_OVERLAY_PATH) as PackedScene
+	var overlay: LoadingOverlay = scene.instantiate() as LoadingOverlay if scene != null else null
+	if overlay == null:
+		push_error("CampaignService: no loading overlay at %s" % [_LOADING_OVERLAY_PATH])
+		return
+	add_child(overlay)
+	overlay.follow(NetRelay)
 
 
 # A mirror of the run seeded run_seed on NetRelay, shown as the session once its first capture

@@ -21,8 +21,9 @@ extends Node2D
 ## snapshot built it, and again after a resync. It views one map, the seat's own first; in co-op
 ## [CoopBattle] views any other, played for the seat's units there. A viewed map that has ended
 ## stops input and shows its end banner. Once every map has, or the co-op run is lost, the host
-## waits [member end_banner_time] and saves: a won solo combat's [VictoryOverlay] opens, else
-## everyone goes where the run now is. The save debug panel hides during a battle.
+## waits [member end_banner_time] and, in co-op with the run going on, for every machine's board
+## to settle the end (the end's ready gate, each machine's Ready its own), and saves: a won solo
+## combat's [VictoryOverlay] opens, else everyone goes where the run now is.
 ##
 ## @tutorial(Combat UI plan): docs/plans/2026-11-04-combat-ui.md
 ## @tutorial(Campaign and run flow): docs/plans/2026-10-24-campaign-run-flow.md
@@ -65,6 +66,12 @@ var _mirror: CampaignSession = null
 # battle's gate, keyed so; NO_KEY when none was opened.
 var _is_begin_held: bool = false
 var _start_key: Vector2i = ReadyGate.NO_KEY
+
+# Co-op: the battle's end gate, joined once this machine's board settled the end; null before and
+# in solo. The host ends the battle once its hold is over and the gate let every seat through.
+var _end_gate: ScreenGate = null
+var _is_hold_over: bool = false
+var _is_end_released: bool = false
 
 @onready var _view: BattleView = %BattleView
 @onready var _controller: BattleController = %BattleController
@@ -117,6 +124,7 @@ func _exit_tree() -> void:
 		_release_begin()
 		if NetRelay.gate_state().key == _start_key:
 			NetRelay.close_gate()
+	_leave_end_gate()
 
 
 ## The board, for tests that drive its playback.
@@ -159,16 +167,27 @@ func is_end_held() -> bool:
 	return _is_end_held
 
 
-# Co-op host: opens the battle's ready gate and holds Begin (or a resume) until every machine has
-# loaded this screen, so no seat's first Phase Start comes while a teammate still loads. Returns
-# false, holding nothing, in solo or with no gate to open (Begin comes at once). Every machine
-# loaded already (one seat left) begins before this returns.
+# Co-op host: holds Begin (or a resume) at the battle's ready gate until every machine has loaded
+# this screen, so no seat's first Phase Start comes while a teammate still loads. The gate the
+# route here opened ([method RunScreen.open_arrival]) is kept, so loads already reported count;
+# else one opens. Returns false, holding nothing, in solo or with no gate (Begin comes at once).
 func _hold_begin() -> bool:
 	_is_begin_held = true
 	NetRelay.gate_loaded.connect(_on_net_relay_gate_loaded)
-	_start_key = NetRelay.open_gate(SceneRouter.Screen.GAMEPLAY)
-	if _start_key != ReadyGate.NO_KEY:
-		return true
+	var open: ReadyGate.GateState = NetRelay.gate_state()
+	var api: MultiplayerAPI = NetRelay.multiplayer
+	if (
+			NetGate.has_session(api) and api.is_server()
+			and open.is_open() and open.key.y == SceneRouter.Screen.GAMEPLAY
+	):
+		_start_key = open.key
+		if not open.is_all_loaded():
+			return true
+		NetRelay.close_gate()
+	else:
+		_start_key = NetRelay.open_gate(SceneRouter.Screen.GAMEPLAY)
+		if _start_key != ReadyGate.NO_KEY:
+			return true
 	_release_begin()
 	return false
 
@@ -269,6 +288,7 @@ func _let_go_of_battle() -> void:
 	_shown_end_of = -1
 	_is_end_held = false
 	_is_run_lost = false
+	_leave_end_gate()
 
 
 # The seat's army by instance id, for the unit detail's level, XP and growths; empty off a run.
@@ -309,20 +329,61 @@ func _show_end() -> void:
 
 
 # Once every map has ended (in solo, the one map) and the viewed map's playback has settled, or
-# once the co-op run is lost, ends the battle after end_banner_time, on the host; a client's
-# banner stays until the host moves everyone on. Runs once.
+# once the co-op run is lost, ends the battle after end_banner_time, on the host, and in co-op
+# once the end's gate let every seat through (_ready_at_end()); a client's banner stays until the
+# host moves everyone on. Runs once.
 func _hold_end() -> void:
+	_ready_at_end()
 	if _is_end_held or _mirror != null or _encounter == null:
 		return
 	if not _is_run_lost and not (_encounter.is_finished() and _view.is_settled()):
 		return
 	_is_end_held = true
 	if end_banner_time <= 0.0:
-		_end_battle()
+		_on_end_hold_timeout()
 		return
 	# Not processed while paused, so the pause menu holds the route too.
 	var hold: SceneTreeTimer = get_tree().create_timer(end_banner_time, false)
-	hold.timeout.connect(_end_battle)
+	hold.timeout.connect(_on_end_hold_timeout)
+
+
+# Co-op, the run going on: once every map has ended and this machine's board has settled, its
+# seat is Ready at the end's gate (the host's opens it). A lost run has no gate. Once a battle.
+func _ready_at_end() -> void:
+	if _end_gate != null or _encounter == null or _is_run_lost:
+		return
+	if not NetGate.has_session(NetRelay.multiplayer):
+		return
+	if not (_encounter.is_finished() and _view.is_settled()):
+		return
+	_end_gate = ScreenGate.new(SceneRouter.Screen.GAMEPLAY)
+	_end_gate.released.connect(_on_end_gate_released)
+	_end_gate.set_ready(true)
+
+
+func _leave_end_gate() -> void:
+	if _end_gate != null:
+		_end_gate.close()
+	_end_gate = null
+	_is_hold_over = false
+	_is_end_released = false
+
+
+# The battle ends once the hold is over and, with an end gate, it let every seat through.
+func _end_when_through() -> void:
+	if not _is_hold_over or (_end_gate != null and not _is_end_released):
+		return
+	_end_battle()
+
+
+func _on_end_hold_timeout() -> void:
+	_is_hold_over = true
+	_end_when_through()
+
+
+func _on_end_gate_released() -> void:
+	_is_end_released = true
+	_end_when_through()
 
 
 # Saves the battle's end, then shows a won solo combat's victory sequence over the board (the run
@@ -347,6 +408,8 @@ func _end_battle() -> void:
 		add_child(overlay)
 		overlay.open(CampaignService.local_seat(), false)
 		return
+	if next != SceneRouter.Screen.RESULTS:
+		RunScreen.open_arrival(next)
 	SceneRouter.goto_screen_for_everyone(next)
 
 

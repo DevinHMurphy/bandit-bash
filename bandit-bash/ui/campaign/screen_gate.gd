@@ -1,0 +1,189 @@
+# ==============================================================================
+# Bandit Bash
+# Copyright (c) 2026 Derc Development
+# Licensed under the MIT License. See LICENSE.
+#
+# File:     screen_gate.gd
+# Author:
+# Created:  November 29, 2026
+# Modified: November 29, 2026
+# ==============================================================================
+
+class_name ScreenGate
+extends RefCounted
+## One co-op screen's side of the host's ready gate ([code]NetRelay[/code]'s): this seat's Ready
+## from the screen, every state of [member screen]'s gate into its [TeamReadyStatus] unchanged,
+## and [signal released], after which the screen runs its hand-off with today's commands.[br]
+## [b]Solo[/b] (no session): no gate; a Ready emits [signal released] at once. [b]Co-op:[/b] the
+## host takes the gate open for [member screen] ([method RunScreen.open_arrival] opens it before
+## the route that brought it) or opens one; a client takes the key it hears. A Ready made before
+## the key is known goes once it comes, and again when the host opens the screen's gate afresh.
+## [signal released] comes on the host only, once a gate. Loaded is each machine's own
+## ([code]SceneRouter[/code]). Close it when the screen leaves the tree ([method close]).
+##
+## @tutorial(Co-op ready checks): docs/plans/2026-11-24-coop-ready-checks.md
+
+## Every seat is through: solo at once on a Ready; on the co-op host, once every seat is Ready
+## and Loaded. The screen performs its hand-off and routes. Never on a client.
+signal released()
+
+# The relay's script, for its type: the autoload has no class name.
+const NetRelayScript = preload("res://scripts/autoload/net_relay.gd")
+
+## The screen whose gate this follows.
+var screen: SceneRouter.Screen = SceneRouter.Screen.LOADING
+
+var _relay: NetRelayScript = null
+var _status: TeamReadyStatus = null
+
+# The key of the gate followed; NO_KEY in solo and before a client hears it.
+var _key: Vector2i = ReadyGate.NO_KEY
+
+# Whether this seat is Ready, as the screen last said.
+var _is_ready: bool = false
+
+# Host: whether the screen's hand-off runs after a release, which a refusal reopens.
+var _is_handing_off: bool = false
+
+
+## Follows the gate of [param gated] on [param relay] (null: the [code]NetRelay[/code] autoload),
+## showing its states on [param status] (null: none). On the co-op host it takes the gate open for
+## [param gated] or opens one.
+func _init(
+		gated: SceneRouter.Screen,
+		status: TeamReadyStatus = null,
+		relay: NetRelayScript = null,
+) -> void:
+	screen = gated
+	_status = status
+	_relay = relay if relay != null else NetRelay
+	_relay.gate_changed.connect(_on_relay_gate_changed)
+	_relay.gate_released.connect(_on_relay_gate_released)
+	if not is_gated():
+		return
+	var state: ReadyGate.GateState = _relay.gate_state()
+	if state.is_open() and state.key.y == screen:
+		_key = state.key
+	elif is_host():
+		_key = _relay.open_gate(screen)
+		state = _relay.gate_state()
+	if state.is_open() and state.key == _key:
+		_show(state)
+
+
+## Whether a session is on, so Ready waits at the host's gate.
+func is_gated() -> bool:
+	return is_instance_valid(_relay) and NetGate.has_session(_relay.multiplayer)
+
+
+## Whether this machine hosts the session: it alone hears [signal released].
+func is_host() -> bool:
+	return is_gated() and _relay.multiplayer.is_server()
+
+
+## Whether this machine moves the team on once the run has left the screen: solo and the co-op
+## host. A co-op client waits for the host's route instead.
+func routes_here() -> bool:
+	return not is_gated() or is_host()
+
+
+## The key of the gate followed; [constant ReadyGate.NO_KEY] in solo and before one is known.
+func get_key() -> Vector2i:
+	return _key
+
+
+## Whether this seat is Ready, as last set.
+func is_ready() -> bool:
+	return _is_ready
+
+
+## Makes this seat Ready ([param value] true) or takes it back. Solo: true emits
+## [signal released] at once. Co-op: sent to the gate, or held until its key is known. A co-op host
+## whose gate won't open (no run or seats) acts at once, with a warning.
+func set_ready(value: bool) -> void:
+	_is_ready = value
+	if not is_gated():
+		if value:
+			released.emit()
+		return
+	if _key == ReadyGate.NO_KEY and is_host():
+		_key = _relay.open_gate(screen)
+		if _key == ReadyGate.NO_KEY:
+			push_warning("ScreenGate: no gate opens for %s; going on at once." % [
+				SceneRouter.Screen.find_key(screen),
+			])
+			if value:
+				released.emit()
+			return
+	if _key == ReadyGate.NO_KEY:
+		return
+	_relay.send_seat_ready(_key, value)
+
+
+## The screen's hand-off after [signal released] was refused (the rules still wait on a seat).
+## The co-op host opens the gate again, so every client's Ready made goes again and the host's
+## own press retries; true then. False elsewhere, and with no hand-off under way.
+func hand_off_refused() -> bool:
+	if not _is_handing_off or not is_host():
+		return false
+	_is_handing_off = false
+	# The new gate has the old one's key (no fact since), and a client acknowledges a key once
+	# until it hears it closed: opened and closed first, every machine loads it again.
+	_relay.open_gate(screen)
+	_relay.close_gate()
+	_key = _relay.open_gate(screen)
+	return _key != ReadyGate.NO_KEY
+
+
+## Stops following the gate; nothing more is shown or emitted.
+func close() -> void:
+	if not is_instance_valid(_relay):
+		return
+	if _relay.gate_changed.is_connected(_on_relay_gate_changed):
+		_relay.gate_changed.disconnect(_on_relay_gate_changed)
+	if _relay.gate_released.is_connected(_on_relay_gate_released):
+		_relay.gate_released.disconnect(_on_relay_gate_released)
+	_relay = null
+	_status = null
+
+
+func _show(state: ReadyGate.GateState) -> void:
+	if is_instance_valid(_status):
+		_status.set_state(
+				state.ready_seats, state.loaded_seats, state.progress_by_seat, state.names
+		)
+
+
+# Only this screen's gate: a new key is taken, with a Ready made resent; a closed one clears the
+# status.
+func _on_relay_gate_changed(
+		key: Vector2i,
+		ready_seats: PackedInt32Array,
+		loaded_seats: PackedInt32Array,
+		progress_by_seat: Dictionary[int, float],
+		names: Dictionary[int, String],
+) -> void:
+	if key.y != screen:
+		return
+	if names.is_empty():
+		# Forgotten, so a gate opened again with the same key is taken afresh.
+		if key == _key:
+			_key = ReadyGate.NO_KEY
+			if is_instance_valid(_status):
+				_status.clear()
+		return
+	if key != _key:
+		_key = key
+		if _is_ready:
+			_relay.send_seat_ready(_key, true)
+	if is_instance_valid(_status):
+		_status.set_state(ready_seats, loaded_seats, progress_by_seat, names)
+
+
+func _on_relay_gate_released(key: Vector2i) -> void:
+	if key != _key or key == ReadyGate.NO_KEY:
+		return
+	_key = ReadyGate.NO_KEY
+	_is_ready = false
+	_is_handing_off = true
+	released.emit()

@@ -6,19 +6,19 @@
 # File:     loading_gate.gd
 # Author:
 # Created:  November 14, 2026
-# Modified: November 24, 2026
+# Modified: November 29, 2026
 # ==============================================================================
 
 extends Control
 ## Loading: the gate every run passes on its way in, with a bar per player ([TeamReadyStatus]):
 ## the player's name and Ready, Loading or Done, filled from that machine's load.
 ##
-## [method set_state] shows the ready gate's state as the host announces it. Until a state comes,
-## the screen shows what this machine knows: its own bar, full on arrival (Done), and Ready once
-## its co-op Ready is pressed. Continue ([ReadyToggle], Ready in co-op) sends everyone to the
-## screen the run belongs on ([method RunScreen.go]); with no run held, the battle screen. Only the
-## host routes: a client's press asks the host for the run and waits for its route. Continue has
-## focus from the start, so a pad can press it.
+## Its [ScreenGate] feeds the bars from the host's ready gate as it changes; until a state comes,
+## the screen shows what this machine knows: its own bar, full (Done), and Ready once pressed.
+## Continue ([ReadyToggle], Ready in co-op) is this seat's Ready; once the gate lets every seat
+## through (solo: at the press), the host sends everyone to the screen the run belongs on
+## ([method RunScreen.go]); with no run held, the battle screen. Continue has focus from the
+## start, so a pad can press it.
 ##
 ## @tutorial(Co-op ready checks): docs/plans/2026-11-24-coop-ready-checks.md
 
@@ -37,6 +37,7 @@ const HINT_COOP: StringName = &"LOADING_COOP"
 const LOCAL_NAME: String = "You"
 
 var _seat: int = CampaignData.HOST_SEAT
+var _gate: ScreenGate = null
 
 @onready var _status: TeamReadyStatus = %TeamReadyStatus
 @onready var _continue_button: ReadyToggle = %ContinueButton
@@ -51,9 +52,17 @@ func _ready() -> void:
 	_continue_button.is_coop = is_coop
 	_continue_button.hint_bar = _hint_bar
 	_continue_button.pressed.connect(_on_continue_button_pressed)
+	_continue_button.ready_changed.connect(_on_continue_button_ready_changed)
 	_hints.context = HINT_COOP if is_coop else HINT_SOLO
 	_show_local(false)
+	_gate = ScreenGate.new(SceneRouter.Screen.LOADING, _status)
+	_gate.released.connect(_on_gate_released)
 	_continue_button.grab_focus.call_deferred()
+
+
+func _exit_tree() -> void:
+	if _gate != null:
+		_gate.close()
 
 
 ## Shows the gate's state, as [method TeamReadyStatus.set_state] takes it: a bar per seat of
@@ -77,6 +86,11 @@ func get_continue_button() -> ReadyToggle:
 	return _continue_button
 
 
+## The screen's side of the ready gate, for tests.
+func get_gate() -> ScreenGate:
+	return _gate
+
+
 # This machine's bar alone: loaded on arrival, as nothing here loads in steps; Ready once pressed.
 func _show_local(is_ready: bool) -> void:
 	var ready_seats: PackedInt32Array = []
@@ -86,9 +100,23 @@ func _show_local(is_ready: bool) -> void:
 	set_state(ready_seats, PackedInt32Array([_seat]), {}, names)
 
 
+# The press into Ready (a take-back comes as ready_changed). Until the gate's state comes, this
+# machine's own bar follows the press.
 func _on_continue_button_pressed() -> void:
 	if _continue_button.is_taking_back():
-		_show_local(false)
 		return
-	_show_local(_continue_button.is_ready())
+	if _gate.get_key() == ReadyGate.NO_KEY:
+		_show_local(_continue_button.is_coop)
+	_gate.set_ready(true)
+
+
+func _on_continue_button_ready_changed(is_ready: bool) -> void:
+	if is_ready:
+		return
+	if _gate.get_key() == ReadyGate.NO_KEY:
+		_show_local(false)
+	_gate.set_ready(false)
+
+
+func _on_gate_released() -> void:
 	RunScreen.go()

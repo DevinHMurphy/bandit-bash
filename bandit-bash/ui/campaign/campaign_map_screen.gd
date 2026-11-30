@@ -6,24 +6,24 @@
 # File:     campaign_map_screen.gd
 # Author:
 # Created:  November 14, 2026
-# Modified: November 24, 2026
+# Modified: November 29, 2026
 # ==============================================================================
 
 extends Control
 ## The campaign map for the local seat: the whole run's map, the route taken, and the nodes it can
 ## enter next. Solo chooses one ([ChooseNodeCommand]); co-op votes ([RouteVoteCommand]), each
 ## vote on its node and in the [RouteVoteStatus]; the last vote shows the node it drew with
-## Continue (a [ReadyToggle]) before the screen follows; the [TeamReadyStatus] below stays hidden.
+## Continue (a [ReadyToggle]), the seat's Ready at the ready gate ([ScreenGate]), whose state the
+## [TeamReadyStatus] below shows; once every seat is through, the host enters the node.
 ##
-## Sends through a [CampaignLink]; once a batch the screen follows leaves the map it goes where
-## the run belongs ([method RunScreen.go]). No confirm step (Godot_FE's had none). A refusal shows
-## its reason. Army (its button, or unit_detail) opens the [ArmyView]; in co-op its Team button
-## opens the [TeamPanel] (each teammate's vote and swaps as notes) and Swaps the [SwapPanel]. The
-## [SwapStatus] shows the seat's open and agreed swaps. Every batch rebuilds the screen from the
-## run; the run's facts play ([CampaignPlayback]) as it opens and after each batch it follows.
+## Sends through a [CampaignLink]; once a batch the screen follows leaves the map with no draw to
+## show, solo and the host go where the run belongs ([method RunScreen.go]). A refusal shows
+## its reason. Army (its button, or unit_detail) opens the [ArmyView]; in co-op Team opens the
+## [TeamPanel] and Swaps the [SwapPanel]; the [SwapStatus] shows the seat's swaps. Every batch
+## rebuilds the screen from the run; the run's facts play ([CampaignPlayback]) as it opens and
+## after each batch it follows.
 ##
 ## @tutorial(Campaign and run flow): docs/plans/2026-10-24-campaign-run-flow.md
-## @todo: TOD-001 - The draw's TeamReadyStatus follows the ready gate (P18 RC4).
 
 # ============================================================
 # INPUT MAP SETUP (built-in ui_* actions; read through the GUI, not here):
@@ -59,6 +59,9 @@ const HINT_VOTE: StringName = &"VOTE"
 ## The hint context while the drawn node shows, waiting on Continue.
 const HINT_DRAWN: StringName = &"DRAWN"
 
+## The hint context while the drawn node shows in co-op, where Continue is the seat's Ready.
+const HINT_DRAWN_COOP: StringName = &"DRAWN_COOP"
+
 ## The hint context while the army view shows.
 const HINT_ARMY: StringName = &"ARMY"
 
@@ -73,6 +76,7 @@ var _is_revealed: bool = false
 # The control focused when the army view opened, given focus back when it closes.
 var _focus_before_army: Control = null
 var _link: CampaignLink = null
+var _gate: ScreenGate = null
 
 @onready var _header: RunHeader = %RunHeader
 @onready var _map_view: CampaignMapView = %CampaignMapView
@@ -113,11 +117,13 @@ func _ready() -> void:
 	_army_view.team_requested.connect(_on_army_view_team_requested)
 	_army_view.swaps_requested.connect(_on_army_view_swaps_requested)
 	_swap_panel.command_ready.connect(_on_swap_panel_command_ready)
+	_gate = ScreenGate.new(SceneRouter.Screen.CAMPAIGN_MAP, _ready_status)
+	_gate.released.connect(_on_gate_released)
 	_vote_status.continued.connect(_on_vote_status_continued)
-	# TODO(TOD-001): the ready gate feeds the draw's TeamReadyStatus (P18 RC4).
 	var draw_continue: ReadyToggle = _vote_status.get_continue_button() as ReadyToggle
 	if draw_continue != null:
 		draw_continue.hint_bar = _hint_bar
+		draw_continue.ready_changed.connect(_on_draw_continue_ready_changed)
 	var run: CampaignRunState = session.run
 	# The vote and swaps have their own column, so the legend's column keeps solo's layout.
 	_coop_side.visible = _link.is_coop()
@@ -137,6 +143,8 @@ func _ready() -> void:
 func _exit_tree() -> void:
 	if _link != null:
 		_link.close()
+	if _gate != null:
+		_gate.close()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -194,7 +202,7 @@ func get_vote_status() -> RouteVoteStatus:
 	return _vote_status
 
 
-## Who the team waits for after the draw, hidden until the ready gate feeds it; for tests and
+## Who the team waits for, from the ready gate's state, shown in a session; for tests and
 ## captures.
 func get_ready_status() -> TeamReadyStatus:
 	return _ready_status
@@ -278,7 +286,8 @@ func _on_link_batch_resolved(batch: CampaignBatch, is_answer: bool) -> void:
 			_show_draw(drawn)
 			return
 		_is_leaving = true
-		RunScreen.go()
+		if _gate.routes_here():
+			RunScreen.go()
 		return
 	if is_answer:
 		_status_label.text = ""
@@ -331,11 +340,24 @@ func _show_draw(drawn: int) -> void:
 	_show_seat()
 	_info_label.text = "The team's next node is drawn."
 	_status_label.text = ""
-	_hints.context = HINT_DRAWN
+	_hints.context = HINT_DRAWN_COOP if _gate.is_gated() else HINT_DRAWN
 	_vote_status.get_continue_button().grab_focus()
 
 
+# The draw's Continue is the seat's Ready.
 func _on_vote_status_continued() -> void:
+	if not _is_leaving and _is_drawing:
+		_gate.set_ready(true)
+
+
+# A second press of the draw's Continue takes the seat's Ready back.
+func _on_draw_continue_ready_changed(is_ready: bool) -> void:
+	if not _is_leaving and _is_drawing and not is_ready:
+		_gate.set_ready(false)
+
+
+# Every seat is through the draw: the host (solo: the press) enters the node and routes.
+func _on_gate_released() -> void:
 	if _is_leaving or not _is_drawing:
 		return
 	_is_leaving = true

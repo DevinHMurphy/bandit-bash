@@ -6,7 +6,7 @@
 # File:     lobby_screen.gd
 # Author:
 # Created:  October 9, 2026
-# Modified: November 23, 2026
+# Modified: November 29, 2026
 # ==============================================================================
 
 extends Control
@@ -196,6 +196,8 @@ func _on_start_button_pressed() -> void:
 		_error_text = "Couldn't start the campaign (%s)." % [error_string(err)]
 		_refresh()
 		return
+	# The loading screen's gate opens first, so every machine's load reports to it.
+	RunScreen.open_arrival(SceneRouter.Screen.LOADING)
 	SceneRouter.goto_screen_for_everyone(SceneRouter.Screen.LOADING)
 
 

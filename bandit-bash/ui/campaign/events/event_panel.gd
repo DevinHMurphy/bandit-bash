@@ -6,7 +6,7 @@
 # File:     event_panel.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: November 25, 2026
+# Modified: November 29, 2026
 # ==============================================================================
 
 class_name EventPanel
@@ -18,15 +18,14 @@ extends Control
 ## its items go from the [EventHandOverPanel]; where each new item goes from the
 ## [PlacementPanel]; a rune to discard), and last the [EventOutcomeSummary] and Leave or Fight (a
 ## [ReadyToggle], Ready in co-op, taken back by a problem shown), with Team in co-op
-## ([member offers_team]); the [TeamReadyStatus] stays hidden. While Leave, Fight or Team holds
-## key or pad focus, the summary's keywords show as a column of tooltips beside it.
+## ([member offers_team]); the [TeamReadyStatus] shows the ready gate the screen feeds it. While
+## Leave, Fight or Team holds key or pad focus, the summary's keywords show as tooltips beside it.
 ##
 ## Each step comes from the saved [EventView] ([method refresh]); unsaved picks start over.
 ## Commands are built with [EventNode] and emitted ([signal command_ready]); the screen sends them
 ## and calls [method refresh], [method refresh_team] (a teammate's) or [method show_problem].
 ##
 ## @tutorial(Events and curses plan): docs/plans/2026-11-12-events-and-curses.md
-## @todo: TOD-001 - Leave's Ready and the TeamReadyStatus follow the ready gate (P18 RC4).
 
 # ============================================================
 # INPUT MAP SETUP:
@@ -575,7 +574,6 @@ func _enter(step: Step) -> void:
 	if step != Step.OUTCOME:
 		_refresh_keywords()
 	_leave_button.visible = step == Step.OUTCOME or step == Step.CLOSED
-	# TODO(TOD-001): the ready gate drives Leave's Ready and the status (P18 RC4).
 	_leave_button.is_coop = offers_team
 	_team_button.visible = offers_team and _TEAM_STEPS.has(step)
 	if step == Step.CLOSED:

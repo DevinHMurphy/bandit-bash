@@ -6,26 +6,23 @@
 # File:     camp_screen.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: November 24, 2026
+# Modified: November 29, 2026
 # ==============================================================================
 
 extends Control
 ## A Camp for the local seat: choose one of Feast or Train ([CampChoiceCard]s), re-gear freely
 ## alongside ([ArmyView] in its re-gear mode), then Leave ([ReadyToggle]: Ready in co-op, taken
 ## back by a refusal), under the run's header and [HeirloomBar]. In co-op, each teammate's choice
-## shows ([CampTeamStatus]), Team opens the [TeamPanel], and the [TeamReadyStatus] stays hidden.
-##
-## Feast asks which ingredient to cook, or none ([IngredientPanel]), then sends [FeastCommand];
-## Train asks which unit ([UnitChoicePanel]) and sends [TrainCommand]. A choice that can't be made
-## says why on its card; once one is made both cards say so, and Leave ([LeaveNodeCommand]) opens
-## up. Every command goes through a [CampaignLink], which saves, so a quit and Continue returns
-## here with the choice as made; a refusal shows its reason (in co-op, a teammate still choosing).
-## Every batch rebuilds the screen, and once any seat's Leave resolves the run returns to the map.
-## The run's facts play ([CampaignPlayback]) after each batch. Opened at any other stage, it sends
-## the run on at once.
+## shows ([CampTeamStatus]) above the ready gate's [TeamReadyStatus], and Team opens the
+## [TeamPanel].[br]
+## Feast asks which ingredient to cook ([IngredientPanel]) and sends [FeastCommand]; Train asks
+## which unit ([UnitChoicePanel]) and sends [TrainCommand]. Once one is made, Leave opens up: the
+## seat's Ready at the gate ([ScreenGate]); once every seat is through (solo: at once)
+## [LeaveNodeCommand] goes and the run returns to the map. Every command goes through a
+## [CampaignLink], which saves; a refusal shows its reason. Every batch rebuilds the screen; the
+## run's facts play ([CampaignPlayback]) after each. Opened at another stage, it sends the run on.
 ##
 ## @tutorial(Campaign and run flow): docs/plans/2026-10-24-campaign-run-flow.md
-## @todo: TOD-001 - Leave's Ready and the TeamReadyStatus follow the ready gate (P18 RC4).
 
 # ============================================================
 # INPUT MAP SETUP (built-in ui_* actions, read through the GUI; the panels read their own
@@ -62,6 +59,7 @@ var _is_leaving: bool = false
 var _seat: int = 0
 var _context: StringName = HINT_CHOOSE
 var _link: CampaignLink = null
+var _gate: ScreenGate = null
 
 @onready var _header: RunHeader = %RunHeader
 @onready var _heirlooms: HeirloomBar = %HeirloomBar
@@ -101,10 +99,12 @@ func _ready() -> void:
 	_feast_card.pressed.connect(_on_feast_card_pressed)
 	_train_card.pressed.connect(_on_train_card_pressed)
 	_army_button.pressed.connect(_on_army_button_pressed)
-	# TODO(TOD-001): the ready gate drives Leave's Ready and the status (P18 RC4).
+	_gate = ScreenGate.new(SceneRouter.Screen.CAMP, _ready_status)
+	_gate.released.connect(_on_gate_released)
 	_leave_button.is_coop = _link.is_coop()
 	_leave_button.hint_bar = _hint_bar
 	_leave_button.pressed.connect(_on_leave_button_pressed)
+	_leave_button.ready_changed.connect(_on_leave_button_ready_changed)
 	_team_button.visible = _link.is_coop()
 	_team_button.pressed.connect(_on_team_button_pressed)
 	_ingredients.ingredient_chosen.connect(_on_ingredients_ingredient_chosen)
@@ -122,6 +122,8 @@ func _ready() -> void:
 func _exit_tree() -> void:
 	if _link != null:
 		_link.close()
+	if _gate != null:
+		_gate.close()
 
 
 func _input(event: InputEvent) -> void:
@@ -156,7 +158,8 @@ func get_team_button() -> Button:
 	return _team_button
 
 
-## Who the team waits for, hidden until the ready gate feeds it; for tests and captures.
+## Who the team waits for, from the ready gate's state, shown in a session; for tests and
+## captures.
 func get_ready_status() -> TeamReadyStatus:
 	return _ready_status
 
@@ -288,9 +291,21 @@ func _on_team_button_pressed() -> void:
 	_team_panel.open(_link.session, _seat, _team_notes())
 
 
-# A press that took Ready back sends nothing.
+# A second press takes the seat's Ready back.
+func _on_leave_button_ready_changed(is_ready: bool) -> void:
+	if not _is_leaving and not is_ready:
+		_gate.set_ready(false)
+
+
+# The press into Ready; a take-back comes as ready_changed.
 func _on_leave_button_pressed() -> void:
-	if _is_leaving or _leave_button.is_taking_back():
+	if not _is_leaving and not _leave_button.is_taking_back():
+		_gate.set_ready(true)
+
+
+# Every seat is through (solo: the press): the host's or solo's Leave.
+func _on_gate_released() -> void:
+	if _is_leaving:
 		return
 	_link.send(LeaveNodeCommand.new(_seat))
 
@@ -332,8 +347,9 @@ func _on_army_view_command_ready(command: CampaignCommand) -> void:
 
 
 # Any seat's batch: one the screen follows plays its facts and, once the run left the Camp, moves
-# the screen on; while the run is still here the screen shows it again, the army view only when
-# the batch changed this seat's part, so a teammate's choice never drops an item being moved.
+# the team on (the host and solo; a client waits for the route); while the run is still here the
+# screen shows it again, the army view only when the batch changed this seat's part, so a
+# teammate's choice never drops an item being moved.
 func _on_link_batch_resolved(batch: CampaignBatch, is_answer: bool) -> void:
 	if _is_leaving:
 		return
@@ -343,7 +359,8 @@ func _on_link_batch_resolved(batch: CampaignBatch, is_answer: bool) -> void:
 	if RunScreen.of(_link.session) != SceneRouter.Screen.CAMP:
 		if follows:
 			_is_leaving = true
-			RunScreen.go()
+			if _gate.routes_here():
+				RunScreen.go()
 		return
 	if _army_view.visible:
 		_header.show_run(_link.session.run, _seat)
@@ -355,9 +372,12 @@ func _on_link_batch_resolved(batch: CampaignBatch, is_answer: bool) -> void:
 	_team_panel.refresh(_team_notes())
 
 
-# A refusal says why where the player is looking.
+# A refusal says why where the player is looking, and Ready goes back; a refused Leave after the
+# gate let the team through opens it again (host).
 func _on_link_refused(reason: String) -> void:
 	_leave_button.set_ready(false)
+	if not _gate.hand_off_refused() and _gate.is_ready():
+		_gate.set_ready(false)
 	var shown: String = "Can't do that: %s." % [reason]
 	if _ingredients.visible:
 		_ingredients.show_problem(shown)
