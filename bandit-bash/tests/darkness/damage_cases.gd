@@ -6,7 +6,7 @@
 # File:     damage_cases.gd
 # Author:
 # Created:  November 4, 2026
-# Modified: November 19, 2026
+# Modified: November 30, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -793,7 +793,7 @@ func _begin_m1(run_session: CampaignSession) -> CombatSession:
 	if definition == null:
 		return null
 	var catalog: EffectCatalog.Index = EffectCatalog.index()
-	var mercenary: StartingArmy = StartingArmy.build(catalog, "mercenary", run_session.ids)
+	var mercenary: StartingArmy = StartingArmy.build(catalog, "mercenary", "", run_session.ids)
 	var army: CampaignSession.Army = CampaignSession.Army.new()
 	army.unit_instances = mercenary.units
 	army.item_instances = mercenary.items

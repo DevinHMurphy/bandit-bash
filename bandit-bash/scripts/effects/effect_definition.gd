@@ -6,7 +6,7 @@
 # File:     effect_definition.gd
 # Author:
 # Created:  October 26, 2026
-# Modified: November 21, 2026
+# Modified: November 30, 2026
 # ==============================================================================
 
 @tool
@@ -104,6 +104,8 @@ func describe(lead_in: String = "") -> String:
 func describe_marked(lead_in: String = "") -> String:
 	if not written_text.is_empty():
 		return written_text
+	if trigger == EffectTerms.Trigger.ALWAYS and _is_foe_held():
+		return EffectTerms.sentence(_describe_foe_held(lead_in))
 	var counter: CounterCondition = null
 	var clauses: PackedStringArray = []
 	for condition: EffectCondition in conditions:
@@ -167,6 +169,49 @@ func describe_actions() -> String:
 ## Whether [member tags] includes [param tag].
 func has_tag(tag: Tag) -> bool:
 	return tags & tag != 0
+
+
+# Whether every operation is a modifier held by the opponent (ModifyValue.holder), so the text
+# names the foes as its subject.
+func _is_foe_held() -> bool:
+	var found: bool = false
+	for operation: EffectOperation in operations:
+		var change: ModifyValue = operation as ModifyValue
+		if change == null or not change.is_held_by_opponent():
+			return false
+		found = true
+	return found
+
+
+# "Exposed foes have -20 Hit against your units": a test of the opponent's state that has an
+# adjective becomes the foes' adjective, the scope says whose foes, and any other condition
+# follows as a clause.
+func _describe_foe_held(lead_in: String) -> String:
+	var adjectives: PackedStringArray = []
+	var clauses: PackedStringArray = []
+	for condition: EffectCondition in conditions:
+		if condition == null:
+			continue
+		var state: WhileStateCondition = condition as WhileStateCondition
+		var adjective: String = "" if state == null else state.opponent_adjective()
+		if adjective.is_empty():
+			clauses.append(condition.describe())
+		else:
+			adjectives.append(adjective)
+	var changes: PackedStringArray = []
+	for operation: EffectOperation in operations:
+		changes.append((operation as ModifyValue).describe_change())
+	adjectives.append("foes")
+	# ASSUMPTION: the plan's sentence with the shared "-20" of every other effect text, not its
+	# "−20" (P03 question 63).
+	var text: String = "%s have %s against %s" % [
+		" ".join(adjectives),
+		EffectTerms.join_list(changes),
+		AllOfScope.SCOPE_TARGET_TEXT.get(scope, "this unit"),
+	]
+	if not clauses.is_empty():
+		text = "%s, %s" % [text, ", ".join(clauses)]
+	return text if lead_in.is_empty() else "%s, %s" % [lead_in, text]
 
 
 # The ChangeBaseStats from operations[start] on that change the same target's stats (not

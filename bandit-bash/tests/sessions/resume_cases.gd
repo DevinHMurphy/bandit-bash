@@ -6,7 +6,7 @@
 # File:     resume_cases.gd
 # Author:
 # Created:  November 9, 2026
-# Modified: November 22, 2026
+# Modified: November 30, 2026
 # ==============================================================================
 
 extends "res://tests/sessions/sessions_case_base.gd"
@@ -375,7 +375,7 @@ func _play_arrival_script(saves: Node, service: Node, quits: bool) -> ResumeRun:
 	saves.call(&"open_save_file", 1)
 	saves.call(&"start_new_solo_run", RUN_SEED)
 	var run: CampaignSession = service.get(&"session")
-	var built: StartingArmy = StartingArmy.build(EffectCatalog.index(), "mercenary", run.ids)
+	var built: StartingArmy = StartingArmy.build(EffectCatalog.index(), "mercenary", "", run.ids)
 	if service.call(&"begin_battle", _m1_request(run, built)) != OK:
 		result.errors.append("begin")
 		return result
@@ -516,7 +516,7 @@ func _play_resume_script(saves: Node, service: Node, quits: bool) -> ResumeRun:
 	saves.call(&"open_save_file", 1)
 	saves.call(&"start_new_solo_run", RUN_SEED)
 	var run: CampaignSession = service.get(&"session")
-	var built: StartingArmy = StartingArmy.build(EffectCatalog.index(), "mercenary", run.ids)
+	var built: StartingArmy = StartingArmy.build(EffectCatalog.index(), "mercenary", "", run.ids)
 	if service.call(&"begin_battle", _m1_request(run, built)) != OK:
 		result.errors.append("begin")
 		return result
@@ -628,7 +628,7 @@ func _wait_step(run: CampaignSession, index: int) -> UnitTurnCommand:
 func _m1_request(run: CampaignSession, built: StartingArmy) -> CampaignSession.BattleRequest:
 	var catalog: EffectCatalog.Index = PackCatalog.with_only(EffectCatalog.index(), "m1_pack")
 	var army_of: StartingArmy = (
-			built if built != null else StartingArmy.build(catalog, "mercenary", run.ids)
+			built if built != null else StartingArmy.build(catalog, "mercenary", "", run.ids)
 	)
 	var army: CampaignSession.Army = CampaignSession.Army.new()
 	army.unit_instances = army_of.units

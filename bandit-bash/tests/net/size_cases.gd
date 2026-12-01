@@ -6,7 +6,7 @@
 # File:     size_cases.gd
 # Author:
 # Created:  November 23, 2026
-# Modified: November 23, 2026
+# Modified: November 30, 2026
 # ==============================================================================
 
 extends "res://tests/net/net_case_base.gd"
@@ -305,7 +305,7 @@ func _begin_boss(made: CampaignSession, catalog: EffectCatalog.Index) -> CombatE
 	request.pool = [load(KEEP_PATH) as CombatMapDefinition]
 	request.catalog = catalog
 	for seat: int in SEATS:
-		var mercenary: StartingArmy = StartingArmy.build(catalog, "mercenary", made.ids)
+		var mercenary: StartingArmy = StartingArmy.build(catalog, "mercenary", "", made.ids)
 		var army: CampaignSession.Army = CampaignSession.Army.new()
 		army.unit_instances = mercenary.units
 		army.item_instances = mercenary.items

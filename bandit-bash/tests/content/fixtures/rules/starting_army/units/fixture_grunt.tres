@@ -4,5 +4,6 @@
 
 [resource]
 script = ExtResource("1_unit")
+starting_unit_type_ids = PackedStringArray("fixture_grunt")
 id = "fixture_grunt"
 display_name = "Fixture Grunt"

@@ -6,16 +6,17 @@
 # File:     459_event_hand_over.gd
 # Author:
 # Created:  November 23, 2026
-# Modified: November 23, 2026
+# Modified: November 30, 2026
 # ==============================================================================
 
 extends "res://tools/captures/capture_group.gd"
 ## The event screen's hand-over and the outcome's keyword column, over the game's events
 ## (data/events/). The Mirror of Doubt opens at the run's next node made an Unknown one; the shots
 ## are runs built in memory, shown on the same screen, so the throwaway run's roster is untouched:
-## the Mercenary Camp's volunteer replacing a soldier carrying a buckler, as the hand-over opens
-## and after Best fit; the Broken Shrine of Valor's revived unit taking the leaving archer's Pouch
-## item, its own noted for the convoy; then the volunteer's outcome with Leave focused as by a
+## the Mercenary Camp's volunteer replacing a soldier carrying a buckler and a Potion, as the
+## hand-over opens and after Best fit; the Broken Shrine of Valor's revived unit taking the leaving
+## archer's Guard Tonic, its own Potion noted for the convoy (starting units carry their weapon
+## only, so the shots give these); then the volunteer's outcome with Leave focused as by a
 ## pad, its curse's keywords as one column beside the summary. The mirror's Walk Away and Leave
 ## return to the map for the next group.[br]
 ## Needs: the map left by the co-op event shots (458_coop_events).
@@ -44,6 +45,10 @@ const FILL_SOURCE: String = "capture"
 # The Equipment item the leaving soldier carries, so the hand-over shows all three slots.
 const EQUIPMENT_ID: String = "buckler"
 
+# The Pouch items given for the shots: the leaving and the fallen soldier's, and the archer's.
+const SOLDIER_POUCH_ID: String = "potion"
+const ARCHER_POUCH_ID: String = "guard_tonic"
+
 
 func run() -> bool:
 	var events: EventPool = EventPool.load_default()
@@ -57,6 +62,7 @@ func run() -> bool:
 		var seat_run: SeatRun = hiring.run.seat_run(0)
 		var leaving: UnitInstance = _soldier(seat_run)
 		_give_equipment(hiring, leaving)
+		_give_pouch(hiring, leaving, SOLDIER_POUCH_ID)
 		panel.open(hiring, 0, events, catalog)
 		panel.get_cards()[VOLUNTEER].pressed.emit()
 		await frames(SETTLE_FRAMES)
@@ -94,6 +100,10 @@ func run() -> bool:
 	if praying != null:
 		var seat_run: SeatRun = praying.run.seat_run(0)
 		var leaving: UnitInstance = _first_of_type(seat_run, FILL_TYPE)
+		_give_pouch(praying, leaving, ARCHER_POUCH_ID)
+		_give_pouch(praying, seat_run.fallen[0] if not seat_run.fallen.is_empty() else null, (
+				SOLDIER_POUCH_ID
+		))
 		_fill_army(praying, seat_run)
 		praying.submit(EventNode.open_chooser(praying, 0, PRAYER, events, catalog))
 		panel.open(praying, 0, events, catalog)
@@ -229,6 +239,17 @@ func _give_equipment(made: CampaignSession, unit: UnitInstance) -> void:
 	var item: ItemInstance = ItemInstance.new(made.ids.next_item_id(EQUIPMENT_ID), EQUIPMENT_ID)
 	seat_run.items[item.instance_id] = item
 	ItemPlacement.put_item(unit, Loadout.Slot.EQUIPMENT, item.instance_id)
+
+
+# Gives unit a new item_id item in its Pouch; a NOTE for no unit.
+func _give_pouch(made: CampaignSession, unit: UnitInstance, item_id: String) -> void:
+	if unit == null:
+		note("no unit to give a %s, so the hand-over shows fewer rows" % [item_id])
+		return
+	var seat_run: SeatRun = made.run.seat_run(0)
+	var item: ItemInstance = ItemInstance.new(made.ids.next_item_id(item_id), item_id)
+	seat_run.items[item.instance_id] = item
+	ItemPlacement.put_item(unit, Loadout.Slot.POUCH, item.instance_id)
 
 
 # The seat's living unit that isn't the commander, first in roster order; null for none.
