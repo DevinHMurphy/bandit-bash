@@ -150,8 +150,16 @@ reaction-only: none has an inline window.
 
 Node entered, Item scrapped and Shop opened are left out until content needs them.
 
-**As built:** the three triggers exist and have their text, but nothing dispatches campaign facts
-to effects yet, and no content uses them ([event-bus.md](event-bus.md#triggers)).
+**As built:** the three triggers exist and have their text. **Combat ended** runs for heirlooms
+(and curses) at the campaign level: once per finished node battle, won or lost, for each seat still
+in the run, after the battle's HP has carried over to the run (`CampaignRunState.apply_battle`).
+The campaign runs one shape: a heal of a constant amount on every Your Unit (Blood Mead), through
+the Feast's path (`RunOperations.heal`), so healing received applies and each unit that gains HP
+records `HP_CHANGED` naming the heirloom and the HP healed. It reaches every living unit the seat
+controls, one sent to a teammate's map and a commander back at critical health included; fallen
+units and a teammate's units never. It is outside a combat, so no Healed trigger fires. Any other
+Combat ended effect (a condition or counter, charges, gold, Block) is reported and skipped. Gained
+and Leveled up dispatch nothing yet ([event-bus.md](event-bus.md#triggers)).
 
 **Steady numbers are values, not triggers.** Economy, XP and army-size effects modify a
 **campaign value** that the game reads when it needs the number:

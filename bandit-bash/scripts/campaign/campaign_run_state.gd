@@ -6,7 +6,7 @@
 # File:     campaign_run_state.gd
 # Author:
 # Created:  November 13, 2026
-# Modified: November 23, 2026
+# Modified: November 30, 2026
 # ==============================================================================
 
 class_name CampaignRunState
@@ -284,14 +284,13 @@ func battle_request(
 
 
 ## A copy of this run with [param result] applied, this run unchanged, so the caller swaps it in,
-## saves, and keeps this one if the save fails. First each seat that left the battle goes
-## ([method ForfeitCommand.drop_seat]); then each unit's HP, deltas and growth changes, falls to
-## [member SeatRun.fallen] (a fallen commander stays at critical HP), heirloom lanes, runes spent,
-## and the grants, minted from [param ids]. For the node's own finished battle: the map counts as
-## used, each seat's [code]COMBAT_ENDED[/code] records its own map, every swap ends, each seat whose
-## map was won is paid by [param rules] from [param rolls] with its map's loot, and the run moves to
-## its results: one map on a win, co-op always, but a Boss no map beat loses the run. Null for a
-## null result, missing rules or rolls, or a failed copy. [param catalog] null: loaded.
+## saves, and keeps this one if the save fails. Seats that left the battle go
+## ([method ForfeitCommand.drop_seat]); each unit's HP, deltas, growth and fall (a fallen commander
+## stays at critical HP), heirloom lanes, runes spent and grants (ids from [param ids]) apply. The
+## node's finished battle then uses its map, records each seat's [code]COMBAT_ENDED[/code], runs
+## its heirlooms' Combat ended effects, ends every swap, pays each won map by [param rules] from
+## [param rolls] with its loot, and reaches the results unless the run is lost. Null for a null
+## result, missing rules or rolls, or a failed copy. [param catalog] null: loaded.
 func apply_battle(
 		result: CampaignSession.BattleResult,
 		ids: InstanceIdAllocator,
@@ -332,8 +331,10 @@ func apply_battle(
 		# no field for it.
 		ended.amount = 1 if _is_map_won(result, seat) else 0
 		next.record(ended)
-	UnitSwap.end_all(next, UnitSwap.END_COMBAT_ENDED)
 	var contents: EffectCatalog.Index = catalog if catalog != null else EffectCatalog.index()
+	for seat: int in next.seat_numbers():
+		_run_combat_ended(next, next.seat_run(seat), contents)
+	UnitSwap.end_all(next, UnitSwap.END_COMBAT_ENDED)
 	for seat: int in next.seat_numbers():
 		_reward_seat(next, seat, result, hosts, ids, rolls, rules, contents)
 	if _reaches_results(next, result):
@@ -774,6 +775,53 @@ static func _apply_heirlooms(seat_run: SeatRun, result: CampaignSession.BattleRe
 				owned.charges = lane.charges.duplicate()
 				break
 			seen += 1
+
+
+# Runs the Combat ended effects of each of seat_run's heirloom and curse copies, in the order
+# owned, once the battle's HP has carried over. A GainResource HP on every Your Unit heals each
+# unit of the seat's army through RunOperations.heal, the Feast's path: a unit it sent to a
+# teammate's map and a commander back at critical HP included, a teammate's units and the fallen
+# never. Outside a combat, so no Healed trigger fires. Any other effect is reported and skipped.
+static func _run_combat_ended(
+		run: CampaignRunState, seat_run: SeatRun, catalog: EffectCatalog.Index
+) -> void:
+	for heirloom_id: String in seat_run.heirloom_ids():
+		var heirloom: HeirloomDefinition = catalog.heirloom(heirloom_id)
+		if heirloom == null:
+			continue
+		for effect: EffectDefinition in heirloom.effects:
+			if effect == null or effect.trigger != EffectTerms.Trigger.COMBAT_ENDED:
+				continue
+			var problem: String = _combat_ended_problem(effect)
+			if not problem.is_empty():
+				push_warning("CampaignRunState: %s's effect %s can't run on the campaign - %s" % [
+					heirloom_id, effect.id, problem,
+				])
+				continue
+			for operation: EffectOperation in effect.operations:
+				var amount: Constant = (operation as GainResource).amount as Constant
+				for unit: UnitInstance in seat_run.army:
+					# HP_CHANGED names the heirloom, not an effect: effect instance ids exist only
+					# in a battle. The victory recap reads the amount from it.
+					RunOperations.heal(run, seat_run, unit, amount.value, heirloom_id, catalog)
+
+
+# Why effect, a Combat ended effect, can't run on the campaign layer: only a heal of a constant
+# amount on every Your Unit can, with no condition or charge.
+static func _combat_ended_problem(effect: EffectDefinition) -> String:
+	if not effect.conditions.is_empty() or effect.charges > 0:
+		return "it has conditions or charges"
+	for operation: EffectOperation in effect.operations:
+		var gain: GainResource = operation as GainResource
+		if gain == null or gain.pool != GainResource.Pool.HP:
+			return "only an HP gain runs outside a combat"
+		var amount: Constant = gain.amount as Constant
+		if amount == null or amount.value < 0.0:
+			return "only a heal of a constant amount runs outside a combat"
+		var every: AllOfScope = gain.target as AllOfScope
+		if every == null or every.scope != EffectTerms.Scope.YOUR_UNIT or every.where != null:
+			return "only every one of your units can be healed outside a combat"
+	return ""
 
 
 # Empties each of the seat's rune slots whose rune isn't in left (the runes its map still holds):

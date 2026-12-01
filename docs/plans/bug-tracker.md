@@ -1014,7 +1014,10 @@ question 5; the results and unclaimed-chest cases).
   dev worktree with `run_tests.sh net` alone, always "the event's battle lost the run". So it
   isn't only full-run load; other builds running at the same time may be what matters.
 - **Seen again** in UL21's, CT17's and MP14's full runs (November 30, 2026); `net` alone passed each
-  time.
+  time. RN15's full run (`JOBS=8`, four builds running, November 30, 2026) hit a third symptom, the
+  client-first starting heirloom pair: `PAIR FAILED host: the offers didn't settle on the map in
+  45 s`, the client's session ending at step OFFER after 45.4 s; `net` alone then passed 542/542. RN15's merge run hit the first symptom on both pair
+  cases ("the event's battle lost the run", at step RUN); `net` alone passed again.
 - **Two symptoms:** (UL19) `PAIR FAILED host: the event's battle lost the run, so the route can't
   go on, at step RUN`; (merge) `PAIR FAILED host: nothing moved for 60 s, at step RUN after 72.7 s,
   maps s0#599 ended s1#208 ended`, the client then losing the host. The route had reached GAMEPLAY
