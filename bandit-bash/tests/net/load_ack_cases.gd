@@ -6,7 +6,7 @@
 # File:     load_ack_cases.gd
 # Author:
 # Created:  November 29, 2026
-# Modified: November 30, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 extends "res://tests/net/net_case_base.gd"
@@ -413,6 +413,7 @@ func _start_battle() -> Battle:
 			break
 	for seat: int in session.seats:
 		CampaignService.submit_command(RouteVoteCommand.for_session(session, seat, node))
+	CampaignService.submit_command(RouteDrawCommand.for_session(session))
 	battle.settle()
 	var is_ready: bool = node >= 0 and session.run.flow.stage == RunFlow.Stage.NODE
 	for mirror: ClientMirror in battle.mirrors:

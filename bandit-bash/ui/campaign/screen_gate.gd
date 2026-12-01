@@ -28,6 +28,10 @@ extends RefCounted
 ## and Loaded. The screen performs its hand-off and routes. Never on a client.
 signal released()
 
+## The Ready seats of [member screen]'s gate changed as this machine knows them, ascending; empty
+## once it closed. Co-op only. A screen whose choices lock while Ready redraws them.
+signal ready_seats_changed(ready_seats: PackedInt32Array)
+
 # The relay's script, for its type: the autoload has no class name.
 const NetRelayScript = preload("res://scripts/autoload/net_relay.gd")
 
@@ -101,6 +105,17 @@ func get_key() -> Vector2i:
 ## Whether this seat is Ready, as last set.
 func is_ready() -> bool:
 	return _is_ready
+
+
+## The seats Ready at the gate followed, ascending, as this machine last heard; empty in solo and
+## while no gate is known.
+func ready_seats() -> PackedInt32Array:
+	if not is_gated() or _key == ReadyGate.NO_KEY:
+		return PackedInt32Array()
+	var state: ReadyGate.GateState = _relay.gate_state()
+	if not state.is_open() or state.key != _key:
+		return PackedInt32Array()
+	return state.ready_seats
 
 
 ## Makes this seat Ready ([param value] true) or takes it back. Solo: true emits
@@ -184,6 +199,7 @@ func _on_relay_gate_changed(
 			_is_listed_ready = false
 			if is_instance_valid(_status):
 				_status.clear()
+			ready_seats_changed.emit(PackedInt32Array())
 		return
 	var is_listed: bool = ready_seats.has(_own_seat())
 	if key != _key:
@@ -195,6 +211,7 @@ func _on_relay_gate_changed(
 	_is_listed_ready = is_listed
 	if is_instance_valid(_status):
 		_status.set_state(ready_seats, loaded_seats, progress_by_seat, names)
+	ready_seats_changed.emit(ready_seats)
 
 
 func _on_relay_gate_released(key: Vector2i) -> void:

@@ -6,7 +6,7 @@
 # File:     coop_resume_cases.gd
 # Author:
 # Created:  November 23, 2026
-# Modified: November 23, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 extends "res://tests/sessions/sessions_case_base.gd"
@@ -376,6 +376,7 @@ func _start(saves: Node, service: Node, seat_count: int) -> CampaignSession:
 			continue
 		for seat: int in run.seats:
 			service.call(&"submit_command", RouteVoteCommand.for_session(run, seat, node))
+		service.call(&"submit_command", RouteDrawCommand.for_session(run))
 		break
 	if run.run.flow.stage != RunFlow.Stage.NODE:
 		return null

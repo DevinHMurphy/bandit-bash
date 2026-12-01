@@ -6,7 +6,7 @@
 # File:     coop_pause_menu_cases.gd
 # Author:
 # Created:  November 23, 2026
-# Modified: November 23, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -302,6 +302,7 @@ func _enter_battle(session: CampaignSession) -> Error:
 			continue
 		for seat: int in session.seats:
 			_service.call(&"submit_command", RouteVoteCommand.for_session(session, seat, node))
+		_service.call(&"submit_command", RouteDrawCommand.for_session(session))
 		break
 	if session.run.flow.stage != RunFlow.Stage.NODE:
 		return ERR_UNCONFIGURED

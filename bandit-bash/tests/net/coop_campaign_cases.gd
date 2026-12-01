@@ -6,7 +6,7 @@
 # File:     coop_campaign_cases.gd
 # Author:
 # Created:  November 23, 2026
-# Modified: November 23, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 extends "res://tests/net/net_case_base.gd"
@@ -112,7 +112,8 @@ func _test_run(client_count: int) -> void:
 	_stop(rig)
 
 
-# Floor 1: a split vote, a client's re-vote, the draw; then the chest, every seat's take, a Leave.
+# Floor 1: a split vote, a client's re-vote, the host's draw; then the chest, every seat's take,
+# a Leave.
 func _play_treasure(rig: Rig, tag: String) -> bool:
 	var next: PackedInt32Array = rig.session.run.next_nodes()
 	var other: int = next[next.size() - 1]
@@ -122,6 +123,7 @@ func _play_treasure(rig: Rig, tag: String) -> bool:
 	for seat: int in rig.seats():
 		if seat != 1:
 			_send(rig, RouteVoteCommand.new(seat, other if seat % 2 == 0 else next[0]))
+	_send(rig, RouteDrawCommand.new(HOST_SEAT))
 	var drawn: bool = _is_at(rig, CampaignGraph.NodeType.TREASURE)
 	for index: int in rig.clients():
 		var copy: CampaignRunState = rig.mirror(index).session.run
@@ -556,11 +558,12 @@ func _first_valid(rig: Rig, candidates: Array[CampaignCommand]) -> CampaignComma
 	return null
 
 
-# Every seat votes for the next floor's first node; the last vote draws it.
+# Every seat votes for the next floor's first node; the host's draw takes it.
 func _vote_every_seat(rig: Rig) -> void:
 	var node: int = rig.session.run.next_nodes()[0]
 	for seat: int in rig.seats():
 		_send(rig, RouteVoteCommand.new(seat, node))
+	_send(rig, RouteDrawCommand.new(HOST_SEAT))
 
 
 # The host opens event_id, alone in its pool, with its own command at the Unknown node.
