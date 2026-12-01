@@ -6,7 +6,7 @@
 # File:     combat_encounter.gd
 # Author:
 # Created:  October 28, 2026
-# Modified: November 23, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 class_name CombatEncounter
@@ -39,6 +39,14 @@ signal session_opened(session: CombatSession)
 ## [member CombatSession.FactBatch.session_id] is that map. A mirror applies it with
 ## [method apply_batch].
 signal batch_resolved(batch: CombatSession.FactBatch)
+
+# A client's screen hears applied encounter facts through a signal here, as it hears a
+# map's (CombatSession.batch_applied), not through the forfeit's campaign batch that follows them.
+## A host's batch of encounter facts was applied on this mirror ([method apply_batch]), its new
+## facts followed and queued for playback; never on the host. For presentation on a client, as
+## [signal batch_resolved] is on the host: a forfeit's facts are encounter facts alone and may end
+## the battle. Nothing connected may change rules state.
+signal batch_applied(batch: CombatSession.FactBatch)
 
 ## The battle-setup steps, run in this order whatever the order they were registered in (event
 ## bus plan, question 40). Saved as an int: [b]append only[/b].
@@ -735,12 +743,13 @@ func state_hash() -> int:
 
 
 ## Applies [param batch], the host's encounter facts, as this mirror (which follows every map too):
-## each new fact, in seq order, joins [member fact_log] and playback. A counter fact sets its
-## cross-map count; a send takes the unit from the won map onto its way, a return puts it back, a
-## call for aid sets the flag, a leave takes a seat or its unit out ([method forfeit]); a unit its
-## target's batch already placed has landed. Returns [constant OK];
-## [constant ERR_INVALID_PARAMETER] for null; [constant ERR_PARAMETER_RANGE_ERROR] when a seq is
-## missing (the facts before the gap apply); [constant ERR_INVALID_DATA] when hashes differ.
+## each new fact, in seq order, joins [member fact_log] and playback, then any is announced
+## ([signal batch_applied]). A counter fact sets its cross-map count; a send takes the unit from
+## the won map onto its way, a return puts it back, a call for aid sets the flag, a leave takes a
+## seat or its unit out ([method forfeit]); a unit its target's batch already placed has landed.
+## Returns [constant OK]; [constant ERR_INVALID_PARAMETER] for null;
+## [constant ERR_PARAMETER_RANGE_ERROR] when a seq is missing (the facts before the gap apply);
+## [constant ERR_INVALID_DATA] when hashes differ.
 func apply_batch(batch: CombatSession.FactBatch) -> Error:
 	if batch == null:
 		return ERR_INVALID_PARAMETER
@@ -759,6 +768,9 @@ func apply_batch(batch: CombatSession.FactBatch) -> Error:
 	_batched_up_to = fact_log.size()
 	playback.enqueue(applied)
 	_drop_landed()
+	# After the facts are followed and landings settled, so a listener reads the battle they left.
+	if not applied.is_empty():
+		batch_applied.emit(batch)
 	var net: NetLogScript = CombatSession.logger(
 			NetLogScript.Level.WARN, NetLogScript.Category.COMBAT
 	)
