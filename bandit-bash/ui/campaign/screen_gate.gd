@@ -6,7 +6,7 @@
 # File:     screen_gate.gd
 # Author:
 # Created:  November 29, 2026
-# Modified: November 29, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 class_name ScreenGate
@@ -17,7 +17,8 @@ extends RefCounted
 ## [b]Solo[/b] (no session): no gate; a Ready emits [signal released] at once. [b]Co-op:[/b] the
 ## host takes the gate open for [member screen] ([method RunScreen.open_arrival] opens it before
 ## the route that brought it) or opens one; a client takes the key it hears. A Ready made before
-## the key is known goes once it comes, and again when the host opens the screen's gate afresh.
+## the key is known goes once it comes; a client's goes again when the host opens the gate afresh
+## or its state for the key stops listing the seat as Ready (the same key opened again).
 ## [signal released] comes on the host only, once a gate. Loaded is each machine's own
 ## ([code]SceneRouter[/code]). Close it when the screen leaves the tree ([method close]).
 ##
@@ -41,6 +42,10 @@ var _key: Vector2i = ReadyGate.NO_KEY
 
 # Whether this seat is Ready, as the screen last said.
 var _is_ready: bool = false
+
+# Whether the last state heard for _key listed this seat as Ready; one that stops listing it while
+# it still is means the host forgot it, as NetRelay's _gate_state() reads a Loaded forgotten.
+var _is_listed_ready: bool = false
 
 # Host: whether the screen's hand-off runs after a release, which a refusal reopens.
 var _is_handing_off: bool = false
@@ -68,6 +73,7 @@ func _init(
 		_key = _relay.open_gate(screen)
 		state = _relay.gate_state()
 	if state.is_open() and state.key == _key:
+		_is_listed_ready = state.ready_seats.has(_own_seat())
 		_show(state)
 
 
@@ -121,16 +127,14 @@ func set_ready(value: bool) -> void:
 
 
 ## The screen's hand-off after [signal released] was refused (the rules still wait on a seat).
-## The co-op host opens the gate again, so every client's Ready made goes again and the host's
-## own press retries; true then. False elsewhere, and with no hand-off under way.
+## The co-op host opens the gate again, once, so every client's Ready made goes again and the
+## host's own press retries; true then. False elsewhere, and with no hand-off under way.
 func hand_off_refused() -> bool:
 	if not _is_handing_off or not is_host():
 		return false
 	_is_handing_off = false
-	# The new gate has the old one's key (no fact since), and a client acknowledges a key once
-	# until it hears it closed: opened and closed first, every machine loads it again.
-	_relay.open_gate(screen)
-	_relay.close_gate()
+	# The same key opens again (no fact since) with no close first: each client sends Loaded again
+	# (NetRelay) and its Ready (_on_relay_gate_changed()) once a state stops listing them.
 	_key = _relay.open_gate(screen)
 	return _key != ReadyGate.NO_KEY
 
@@ -154,8 +158,16 @@ func _show(state: ReadyGate.GateState) -> void:
 		)
 
 
-# Only this screen's gate: a new key is taken, with a Ready made resent; a closed one clears the
-# status.
+func _own_seat() -> int:
+	if _relay.seats == null:
+		return SeatDirectory.NO_SEAT
+	return _relay.seats.seat_of_peer(_relay.multiplayer.get_unique_id())
+
+
+# Only this screen's gate: a new key is taken, with a Ready made resent; a client's Ready also goes
+# again when the state stops listing it while it still is (only a reopen forgets it: the client's
+# own take-back clears _is_ready first). A Ready still on its way was never listed, so it isn't
+# sent twice. A closed gate clears the status.
 func _on_relay_gate_changed(
 		key: Vector2i,
 		ready_seats: PackedInt32Array,
@@ -169,13 +181,18 @@ func _on_relay_gate_changed(
 		# Forgotten, so a gate opened again with the same key is taken afresh.
 		if key == _key:
 			_key = ReadyGate.NO_KEY
+			_is_listed_ready = false
 			if is_instance_valid(_status):
 				_status.clear()
 		return
+	var is_listed: bool = ready_seats.has(_own_seat())
 	if key != _key:
 		_key = key
 		if _is_ready:
 			_relay.send_seat_ready(_key, true)
+	elif _is_listed_ready and not is_listed and _is_ready and not is_host():
+		_relay.send_seat_ready(_key, true)
+	_is_listed_ready = is_listed
 	if is_instance_valid(_status):
 		_status.set_state(ready_seats, loaded_seats, progress_by_seat, names)
 
@@ -185,5 +202,6 @@ func _on_relay_gate_released(key: Vector2i) -> void:
 		return
 	_key = ReadyGate.NO_KEY
 	_is_ready = false
+	_is_listed_ready = false
 	_is_handing_off = true
 	released.emit()
