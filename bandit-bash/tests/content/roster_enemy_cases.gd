@@ -84,7 +84,7 @@ const TEXT: Dictionary[String, Array] = {
 	"goblin_axe": [FLANK_TEXT],
 	"goblin_sword": [FLANK_TEXT],
 	"goblin_lance": [FLANK_TEXT],
-	"armored_goblin": ["Before each exchange, while it is the defender, gain 3 Block."],
+	"armored_goblin": ["While it is the defender, +3 armor."],
 	"sapper": [
 		"This unit can use an object once a turn, using an object does not take its action.",
 	],
@@ -496,9 +496,9 @@ func _test_backstab() -> void:
 	_same("backstab: +2 damage against an Exposed foe", str(gap), "2")
 
 
-# The Armored Goblin's Shield Up (Before Combat, while it defends: gain 3 Block) is 3 armor for
-# that exchange, since Block granted at Before Combat is armor: no lasting Block is gained, and
-# none of it when the Goblin attacks.
+# The Armored Goblin's Shield Up (while it defends: +3 armor): against the same Hakkapel lance, its
+# armor defending is 3 more than attacking, the breakdown names Shield Up, no Block granted at
+# Before Combat becomes it, and no lasting Block is gained.
 func _test_shield_up() -> void:
 	var session: CombatSession = _battle(_plain(3, 1), InstanceIdAllocator.new())
 	var guard: String = _place(session, "armored_goblin", ENEMY, -1, Vector2i(0, 0))
@@ -518,9 +518,15 @@ func _test_shield_up() -> void:
 	var attacking: CombatForecast.ExchangeForecast = CombatForecast.exchange(
 			other.engine, UnitTurnCommand.new(-1, attacker, ATTACK, target)
 	)
-	_same("shield up: 3 armor defending, none attacking, no Block gained", "%d, %d, %d" % [
-		defending.defender.armor_from_block, attacking.attacker.armor_from_block, as_defender,
+	_same("shield up: +3 armor defending, none from Block, no Block gained", "%d, %d, %d" % [
+		defending.defender.armor - attacking.attacker.armor,
+		defending.defender.armor_from_block,
+		as_defender,
 	], "3, 0, 0")
+	var read: ValueBreakdown = defending.defender.armor_read
+	_ok("shield up: the armor breakdown names it", (
+			read != null and read.to_text().contains("Shield Up")
+	), "" if read == null else read.to_text())
 
 
 # A Hakkapel's forecast against the Stonelet shows Bedrock's DEF falling 2 per Stance lost: the
@@ -806,8 +812,8 @@ func _test_stone_golem_base() -> void:
 # From 2 tiles, the Hexer's hit on a Hakkapel (which can't answer at that range) costs 1 Stance to
 # the Archer beside it and the Hexer's own Cutthroat beside it; the Hakkapel holds a Balance lance,
 # so Steadfast lets it lose only the hit's 1 in the exchange, and the curse takes none from it.
-# From beside a Battle Medic (whose staff never counters), the Hexer is spared its own curse; the
-# Medic's 1 Stance already went to the hit, so the curse finds none on it. The curse resolves at
+# From beside a Battle Medic (whose staff never counters), the Hexer is spared its own curse; of
+# the Medic's 2 Stance the hit takes 1 and the curse the other. The curse resolves at
 # the exchange's After Combat; on a target the hit defeats it catches nobody (reported with EN6).
 func _test_curse() -> void:
 	var lost: PackedStringArray = []
@@ -828,7 +834,7 @@ func _test_curse() -> void:
 			"archer -1, cutthroat -1"
 	))
 	_same("curse: never the Hexer, though it strikes from beside the target", lost[1], (
-			"cutthroat -1, hakkapel -1"
+			"battle_medic -1, cutthroat -1, hakkapel -1"
 	))
 
 

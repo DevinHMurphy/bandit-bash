@@ -144,7 +144,7 @@ const STAVES: Dictionary[String, Array] = {
 const TEXT: Dictionary[String, Array] = {
 	# weapons.md: "Hit dealt: heals the attacker for half the damage it deals to HP".
 	"dark_sword": ["Whenever this unit deals damage, heal for 50% of the damage dealt to HP."],
-	"kukri": ["Whenever this unit lands a crit, that hit skips Mitigation."],
+	"kukri": ["Whenever this unit lands a crit, that hit ignores armor and Block."],
 	"life_tap": ["Whenever this unit lands a hit, that hit gains lifesteal."],
 	"colossus": ["+20 HP, +5 DEF and +5 CON."],
 	"zweihander": ["+4 MGT and +2 SPD."],

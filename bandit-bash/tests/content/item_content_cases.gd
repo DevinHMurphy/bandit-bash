@@ -6,7 +6,7 @@
 # File:     item_content_cases.gd
 # Author:
 # Created:  November 12, 2026
-# Modified: November 29, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -117,6 +117,12 @@ const TRINKETS: Dictionary[String, ItemDefinition.Rarity] = {
 	"resonant_ore": UNIQUE,
 }
 
+# The trinkets whose one effect has a trigger, by id: the Jester Mask's crits ignore armor and Block
+# through "that hit" (items.md). Every other trinket's effect is always on.
+const TRIGGERED_TRINKETS: Dictionary[String, int] = {
+	"jester_mask": EffectTerms.Trigger.CRIT_DEALT,
+}
+
 # items.md's Consumables, Stat boosters and Ingredients tables, and the Key and Lockpick of P03
 # decisions 5 and 11. Columns: use kind, amount, uses (0: never used up), when they refill,
 # rarity. Stat boosters and ingredients are single-use.
@@ -225,15 +231,15 @@ const TEXT: Dictionary[String, Array] = {
 	# It replaces the damage type's base, so a fixed damage type still wins.
 	"spirit_coating": ["Attacks deal Magic damage."],
 	# A shield's Before Combat Block comes in every exchange, attacking or defending.
-	"iron_shield": ["+2 DEF.", "Before each exchange, gain 1 Block."],
+	"iron_shield": ["+2 DEF and +1 armor."],
 	"iron_greatshield": ["+2 DEF and +1 max Stance."],
-	"buckler": ["+1 DEF and +1 RES.", "Before each exchange, gain 1 Block."],
-	"steel_shield": ["+3 DEF.", "Before each exchange, gain 1 Block."],
+	"buckler": ["+1 DEF, +1 RES and +1 armor."],
+	"steel_shield": ["+3 DEF and +1 armor."],
 	"steel_greatshield": ["+3 DEF and +1 max Stance."],
-	"knight_shield": ["+2 DEF and +2 RES.", "Before each exchange, gain 1 Block."],
+	"knight_shield": ["+2 DEF, +2 RES and +1 armor."],
 	"silver_greatshield": ["+4 DEF, +1 RES and +1 max Stance."],
-	"silver_shield": ["+4 DEF.", "Before each exchange, gain 2 Block."],
-	"eye_shield": ["+4 HP, -3 SPD, +4 DEF, +2 RES and +1 Parry."],
+	"silver_shield": ["+4 DEF and +2 armor."],
+	"eye_shield": ["+4 HP, -3 SPD, +4 DEF, +2 RES and Steadfast."],
 	"lucky_coin": ["+10 Crit."],
 	"mystifying_incense": ["+5 Avoid."],
 	"old_pendant": ["+1 RES."],
@@ -243,11 +249,11 @@ const TEXT: Dictionary[String, Array] = {
 	"family_ring": ["+25% XP."],
 	"band_of_fortune": ["+5 Crit and +5 Hit."],
 	"knights_token": ["+1 MGT, +1 DEF and -1 SPD."],
-	"loaded_die": ["+30 Crit and -1 CritX."],
+	"loaded_die": ["+30 Crit and CritX always 1.5."],
 	"null_sigil": ["+1 max Stance."],
 	# "Crits ignore the target's Defense" is Kukri's permission, which skips the whole
 	# Mitigation stage (Resistance against magic too).
-	"jester_mask": ["Crits skip Mitigation."],
+	"jester_mask": ["Whenever this unit lands a crit, that hit ignores armor and Block."],
 	"royal_crest": ["At least 3 stats raised per level-up."],
 	"ring_of_favor": ["+2 HP, +1 DEF and +1 RES."],
 	"oak_wood_charm": ["+10 Avoid."],
@@ -390,11 +396,12 @@ func _test_trinkets() -> void:
 		if trinket == null:
 			_ok("%s: a trinket in the catalog" % [item_id], false)
 			continue
-		_ok("%s: items.md's rarity, weightless, one always-on effect" % [item_id], (
+		var trigger: int = TRIGGERED_TRINKETS.get(item_id, EffectTerms.Trigger.ALWAYS)
+		_ok("%s: items.md's rarity, weightless, one effect, always-on or its trigger" % [item_id], (
 				trinket.rarity == TRINKETS[item_id]
 				and trinket.weight == 0
 				and trinket.effects.size() == 1
-				and trinket.effects[0].trigger == EffectTerms.Trigger.ALWAYS
+				and trinket.effects[0].trigger == trigger
 				and trinket.effects[0].charges == 0
 		))
 

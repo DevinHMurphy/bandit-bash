@@ -6,7 +6,7 @@
 # File:     stance_row_cases.gd
 # Author:
 # Created:  November 30, 2026
-# Modified: November 30, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -30,7 +30,7 @@ const PLAYER: CombatFact.CombatSide = CombatFact.CombatSide.PLAYER
 const ENEMY: CombatFact.CombatSide = CombatFact.CombatSide.ENEMY
 
 # unit-roster.md and enemy-roster.md: each type's Stance, and the upgrade's gain.
-const ARCHER_STANCE: int = 1
+const ARCHER_STANCE: int = 2
 const FIGHTER_STANCE: int = 3
 const HOUND_STANCE: int = 1
 const UPGRADE_GAIN: int = 1
@@ -75,19 +75,19 @@ func _test_base() -> void:
 	var second: String = ""
 	if view != null and view.stat_rows.size() > 1:
 		second = view.stat_rows[1].label
-	_check.call("stance row: an Archer's sits after HP, Stance 1 with no sources", (
+	_check.call("stance row: an Archer's sits after HP, Stance 2 with no sources", (
 			row != null and second == UnitDetailViewModel.STANCE_LABEL
 			and row.value == ARCHER_STANCE and row.sources.is_empty()
 			and row.value == view.stance_max and row.growth == -1
 	), _describe(row) + "; second row " + second)
 
 
-# An upgraded Archer: 2, its sources the session's breakdown with the upgrade named.
+# An upgraded Archer: 3, its sources the session's breakdown with the upgrade named.
 func _test_upgraded() -> void:
 	var session: CombatSession = _battle()
 	var id: String = _place(session, "archer", PLAYER, true)
 	var row: UnitDetailViewModel.ValueRow = _stance_row(session, id)
-	_check.call("stance row: an upgraded Archer's is 2, naming Archer+ +1", (
+	_check.call("stance row: an upgraded Archer's is 3, naming Archer+ +1", (
 			row != null and row.value == ARCHER_STANCE + UPGRADE_GAIN
 			and " ".join(row.sources).contains("+%d Archer+" % [UPGRADE_GAIN])
 	), _describe(row))

@@ -15,9 +15,8 @@ extends RefCounted
 ## curse's tier against heirlooms.md and events.md, each folder holding exactly the listed files,
 ## effect text snapshots, a battle case for every combat-side effect (loaded through [Loadout] as
 ## an army's carriers, the way a campaign registers them), how copies stack, and golden fact logs
-## for a profile, a behavior, an economy and army value, and a curse; Tactician's Manual doubling
-## your units' triangle both ways (Hit and damage, through the forecast) and leaving enemies'
-## alone. Reports each case through the check callable it is given.
+## for a profile, a behavior, an economy and army value, and a curse. Reports each case through
+## the check callable it is given.
 ##
 ## The expected values are transcribed from the design docs, never read from the data, so a
 ## changed .tres fails here until the doc and this file agree.
@@ -37,9 +36,9 @@ const CURSE_DIR: String = "res://data/curses/"
 # Berserker's (heirlooms.md, Commander Heirlooms).
 const COMMANDER_HEIRLOOMS: PackedStringArray = ["iron_heart", "viper_clan_training", "blood_mead"]
 
-# The seven starting heirlooms in heirlooms/, outside the pool (heirlooms.md, Starting heirlooms).
+# The six starting heirlooms in heirlooms/, outside the pool (heirlooms.md, Starting heirlooms).
 const STARTING_HEIRLOOMS: PackedStringArray = [
-	"abundance", "ancestral_weapon", "family_relic", "mercenary_contract", "tacticians_manual",
+	"abundance", "ancestral_weapon", "family_relic", "mercenary_contract",
 	"veteran_company", "war_chest",
 ]
 
@@ -327,7 +326,6 @@ func run() -> void:
 	_test_haunted()
 	_test_shaken_footing()
 	_test_seat_values()
-	_test_tacticians_manual()
 	_test_value_readers()
 
 
@@ -1052,7 +1050,7 @@ func _haunted_pick(engine: EffectEngine, curse_id: String, start: int) -> String
 	return ""
 
 
-# On turn 1 Your Units start with 1 Stance less (a Thief's 1 leaves it Exposed); turn 2's refresh
+# On turn 1 Your Units start with 1 Stance less (a Thief's 2 leaves it 1); turn 2's refresh
 # restores it.
 func _test_shaken_footing() -> void:
 	var session: CombatSession = _session()
@@ -1068,7 +1066,7 @@ func _test_shaken_footing() -> void:
 	session.resolve_next()
 	_same("shaken_footing: Hakkapel and Thief Stance on turn 1, then turn 2", "%s | %d %d" % [
 		first, session.state.get_stance(hakkapel), session.state.get_stance(thief),
-	], "1 0 | 2 1")
+	], "1 1 | 2 2")
 
 
 # Each seat value heirloom and curse on the seat's sheet, one copy and two; Clouded Sight's
@@ -1139,48 +1137,6 @@ func _golden_whetstone() -> void:
 
 # The damage [param attacker_type] would deal per hit to [param defender_type] at
 # [param distance], owning [param heirloom_id] (empty for none), by the forecast.
-# Tactician's Manual (heirlooms.md, Starting heirlooms) doubled the triangle's changes; the
-# triangle is retired, so it changes nothing: a Fighter's Simple Axe on a Lance Armor, a Lancer's
-# Simple Lance on the Fighter and a Fighter on a Fighter read the same with it as without.
-func _test_tacticians_manual() -> void:
-	var rows: PackedStringArray = []
-	for row: Array in [["fighter", "lance_armor"], ["lancer", "fighter"], ["fighter", "fighter"]]:
-		var attacker: String = row[0]
-		var defender: String = row[1]
-		var plain: PackedInt32Array = _exchange_numbers("", attacker, defender)
-		var manual: PackedInt32Array = _exchange_numbers("tacticians_manual", attacker, defender)
-		var deltas: PackedStringArray = []
-		for index: int in plain.size():
-			deltas.append("%+d" % [manual[index] - plain[index]])
-		rows.append("%s on %s: %s" % [attacker, defender, " ".join(deltas)])
-	_same("tacticians_manual: attacker damage and Hit, defender damage and Hit", ", ".join(rows), (
-			"fighter on lance_armor: +0 +0 +0 +0, lancer on fighter: +0 +0 +0 +0,"
-			+ " fighter on fighter: +0 +0 +0 +0"
-	))
-
-
-# The forecast of a player unit of attacker_type attacking an adjacent enemy of defender_type,
-# seat 0 owning heirloom_id (empty: none): attacker damage and Hit, then the counter's.
-func _exchange_numbers(
-		heirloom_id: String, attacker_type: String, defender_type: String
-) -> PackedInt32Array:
-	var session: CombatSession = _session()
-	_own(session, heirloom_id)
-	var who: String = _place(session, attacker_type, PLAYER, 0, Vector2i(0, 0))
-	var foe: String = _place(session, defender_type, ENEMY, -1, Vector2i(1, 0))
-	if who.is_empty() or foe.is_empty() or session.open_battle().is_rejected():
-		_ok("%s: the battle loads" % [heirloom_id], false)
-		return PackedInt32Array([0, 0, 0, 0])
-	session.state.unit(who).has_acted = false
-	var forecast: CombatForecast.ExchangeForecast = CombatForecast.exchange(
-			session.engine, UnitTurnCommand.new(0, who, ATTACK, foe)
-	)
-	return PackedInt32Array([
-		forecast.attacker.damage, forecast.attacker.hit,
-		forecast.defender.damage, forecast.defender.hit,
-	])
-
-
 func _forecast_damage(
 		heirloom_id: String, attacker_type: String, defender_type: String, distance: int
 ) -> int:
