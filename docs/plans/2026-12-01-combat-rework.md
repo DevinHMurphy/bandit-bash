@@ -1,6 +1,6 @@
 # Plan: Combat rework (profiles and defense)
 **Date:** December 1, 2026
-**Status:** Draft — awaiting approval (P19; decisions in
+**Status:** Approved (user, December 1, 2026; P19; decisions in
 [P19-combat-rework.md](decisions/P19-combat-rework.md))
 
 ## Problem
