@@ -6,7 +6,7 @@
 # File:     object_cases.gd
 # Author:
 # Created:  October 29, 2026
-# Modified: November 30, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -807,7 +807,7 @@ class ObjectWorld:
 
 	# Weapon presets: damage, AtkX, profile, Hit, weight (game-vision.md's Simple weapons).
 	const WEAPONS: Dictionary[String, Array] = {
-		"sword": [5, 1, WeaponTriangle.Profile.NIMBLE, 80, 8],
+		"sword": [5, 1, WeaponProfile.Profile.NIMBLE, 80, 8],
 	}
 
 	# The loadout fixtures' Thief: its innate effects grant CAN_PICK_LOCKS. A fixture, not the real

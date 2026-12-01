@@ -6,7 +6,7 @@
 # File:     336_battle_profile_marks.gd
 # Author:
 # Created:  November 23, 2026
-# Modified: November 23, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 extends "res://tools/captures/capture_group.gd"
@@ -20,11 +20,11 @@ extends "res://tools/captures/capture_group.gd"
 ## Needs: the battle started (300_battle_start); runs after 335_battle_detail_keywords.
 
 # The profiles handed out to each side's tokens in turn.
-const PROFILES: Array[WeaponTriangle.Profile] = [
-	WeaponTriangle.Profile.POWER,
-	WeaponTriangle.Profile.BALANCE,
-	WeaponTriangle.Profile.NIMBLE,
-	WeaponTriangle.Profile.NONE,
+const PROFILES: Array[WeaponProfile.Profile] = [
+	WeaponProfile.Profile.POWER,
+	WeaponProfile.Profile.BALANCE,
+	WeaponProfile.Profile.NIMBLE,
+	WeaponProfile.Profile.NONE,
 ]
 
 # Above the pause menu's layer 10 and every other screen layer.

@@ -6,7 +6,7 @@
 # File:     value_cases.gd
 # Author:
 # Created:  November 9, 2026
-# Modified: November 29, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 extends "res://tests/effects/effects_case_base.gd"
@@ -348,11 +348,13 @@ func _test_value_keys_seeded_and_disjoint() -> void:
 		"ATTACK_SPEED", "NET_WEIGHT", "ATK_X", "PARRY", "HIT", "AVOID", "CRIT_CHANCE", "CRIT_X",
 		"STANCE_MAX", "SHOVE_DISTANCE", "RANGE_MIN", "RANGE_MAX", "DAMAGE_TYPE",
 		"EFFECTIVE_MODIFIER", "STAFF_AMOUNT", "MOVEMENT", "HP", "MGT", "SPD", "DEF", "RES", "CON",
+		"ARMOR", "STANCE_LOSS_CAP", "REFRESH_STANCE", "REFRESH_KEPT_BLOCK",
 	]
 	var expected_permissions: PackedStringArray = [
 		"CAN_COUNTER", "CAN_BE_SHOVED", "MAY_MOVE_AFTER_ACTING", "FREE_WEAPON_SWAP",
 		"SKIP_MITIGATION_ON_CRIT", "CAN_PICK_LOCKS", "CAN_GAIN_BLOCK", "CAN_LOOT", "HEX_STORM",
-		"WORKS_OBJECTS",
+		"WORKS_OBJECTS", "SMASH", "SLIP", "STEADFAST", "CAN_BE_SMASHED",
+		"CAN_COUNTER_WHILE_EXPOSED",
 	]
 	var expected_stages: PackedStringArray = [
 		"ATTACK", "MITIGATION", "CRITICAL", "MULTIPLIERS", "INCOMING_MULTIPLIERS",

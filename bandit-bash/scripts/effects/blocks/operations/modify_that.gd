@@ -6,7 +6,7 @@
 # File:     modify_that.gd
 # Author:
 # Created:  October 26, 2026
-# Modified: November 30, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 @tool
@@ -29,8 +29,8 @@ enum What {
 	AMOUNT = 1,
 	## A flag on that attack or hit.
 	FLAG = 2,
-	## Stance the hit's target loses beyond the usual 1, added at stage 8 (Breaker). Lost only
-	## when damage reached Block or HP.
+	## Stance the hit's target loses beyond the usual 1, added at stage 9 (Breaker). Lost on every
+	## landed hit, whether or not it reached HP.
 	EXTRA_STANCE_LOSS = 3,
 }
 
@@ -40,8 +40,8 @@ enum Flag {
 	LIFESTEAL = 0,
 	## That hit skips the Mitigation stage.
 	SKIP_MITIGATION = 1,
-	## That hit ignores the defender's Block: stage 6 absorbs nothing and the damage goes to HP.
-	## Stance still drops at stage 8, since damage reached HP.
+	## That hit ignores the defender's armor and Block: stages 6 and 7 absorb nothing, both stay,
+	## and the damage goes to HP. Stance still drops at stage 9, since damage reached HP.
 	SKIP_BLOCK = 2,
 }
 

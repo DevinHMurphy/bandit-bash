@@ -6,7 +6,7 @@
 # File:     weapon_definition.gd
 # Author:
 # Created:  October 29, 2026
-# Modified: November 19, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 @tool
@@ -25,8 +25,9 @@ extends ItemDefinition
 ## Weapon type, from [constant ContentIds.WEAPON_TYPES]: which units can wield it.
 @export var weapon_type: String = ""
 
-## Triangle profile. [b]None:[/b] takes no part in the triangle (bows, gauntlets, staves).
-@export var profile: WeaponTriangle.Profile = WeaponTriangle.Profile.NONE
+## Profile: the rule it gives its holder ([WeaponProfile]). [b]None:[/b] no rule (bows,
+## gauntlets, staves).
+@export var profile: WeaponProfile.Profile = WeaponProfile.Profile.NONE
 
 @export_group("Damage")
 

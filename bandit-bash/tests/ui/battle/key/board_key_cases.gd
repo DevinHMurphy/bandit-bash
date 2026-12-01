@@ -6,13 +6,14 @@
 # File:     board_key_cases.gd
 # Author:
 # Created:  November 23, 2026
-# Modified: November 23, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 extends RefCounted
 ## The board key's cases for the ui/display suite (RF-039, ui-lift.md UL11): its six rows, one per
-## [ProfileMark] shape in the triangle's order with what each beats, then filled for the player
-## side and hollow for the enemy; the pause menu with no key scene offering no Board Key, and with
+## [ProfileMark] shape, Power, Balance, Nimble and None, each naming its profile (the triangle is
+## retired, so none names what it beats), then filled for the player side and hollow for the
+## enemy; the pause menu with no key scene offering no Board Key, and with
 ## the battle's offering it under Resume; and the key's focus path, by keyboard and by pad events
 ## from the InputMap: Board Key opens it with Back focused, the d-pad and arrows keep focus on
 ## Back, and Back (accept) and Esc / B each show the buttons again with Board Key focused. The
@@ -28,9 +29,9 @@ const PAUSE_MENU_SCENE: String = "res://ui/common/pause_menu.tscn"
 
 # The rows as the key words them (P15 UL11 decisions), top to bottom.
 const LINES: PackedStringArray = [
-	"Power — beats Balance",
-	"Balance — beats Nimble",
-	"Nimble — beats Power",
+	"Power",
+	"Balance",
+	"Nimble",
 	"No profile — outside the triangle",
 	"Filled — your units",
 	"Hollow outline — enemies",

@@ -6,7 +6,7 @@
 # File:     exchange_cases.gd
 # Author:
 # Created:  October 27, 2026
-# Modified: November 24, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -59,26 +59,24 @@ const GOLDEN: Dictionary[String, Array] = {
 		"s0#1 BEFORE_COMBAT p1 -> e1",
 		"s0#2 BEFORE_COMBAT e1 -> p1",
 		"s0#3 ATTACK_MADE p1 -> e1",
-		"s0#4 HIT_DEALT p1 -> e1 amount 28 type magic",
-		"s0#5 HIT_TAKEN e1 <- p1 amount 28 type magic",
-		"s0#6 DAMAGE_DEALT p1 -> e1 amount 28 (hp 28, block 0) source attack type magic",
-		"s0#7 DAMAGE_TAKEN e1 <- p1 amount 28 (hp 28, block 0) source attack type magic",
+		"s0#4 HIT_DEALT p1 -> e1 amount 32 type magic",
+		"s0#5 HIT_TAKEN e1 <- p1 amount 32 type magic",
+		"s0#6 DAMAGE_DEALT p1 -> e1 amount 31 (hp 31, block 0) source attack type magic",
+		"s0#7 DAMAGE_TAKEN e1 <- p1 amount 31 (hp 31, block 0) source attack type magic",
 		"s0#8 STANCE_CHANGED e1 -> p1 amount -1",
 		"s0#9 ATTACK_MADE e1 -> p1",
-		"s0#10 HIT_DEALT e1 -> p1 amount 3 type physical",
-		"s0#11 HIT_TAKEN p1 <- e1 amount 3 type physical",
+		"s0#10 HIT_DEALT e1 -> p1 amount 5 type physical",
+		"s0#11 HIT_TAKEN p1 <- e1 amount 5 type physical",
 		"s0#12 DAMAGE_DEALT e1 -> p1 amount 3 (hp 3, block 0) source attack type physical",
 		"s0#13 DAMAGE_TAKEN p1 <- e1 amount 3 (hp 3, block 0) source attack type physical",
 		"s0#14 STANCE_CHANGED p1 -> e1 amount -1",
 		"s0#15 ATTACK_MADE e1 -> p1",
-		"s0#16 HIT_DEALT e1 -> p1 amount 3 type physical",
-		"s0#17 HIT_TAKEN p1 <- e1 amount 3 type physical",
-		"s0#18 DAMAGE_DEALT e1 -> p1 amount 3 (hp 3, block 0) source attack type physical",
-		"s0#19 DAMAGE_TAKEN p1 <- e1 amount 3 (hp 3, block 0) source attack type physical",
-		"s0#20 STANCE_CHANGED p1 -> e1 amount -1",
-		"s0#21 EXPOSED p1 -> e1",
-		"s0#22 AFTER_COMBAT p1 -> e1",
-		"s0#23 AFTER_COMBAT e1 -> p1",
+		"s0#16 HIT_DEALT e1 -> p1 amount 5 type physical",
+		"s0#17 HIT_TAKEN p1 <- e1 amount 5 type physical",
+		"s0#18 DAMAGE_DEALT e1 -> p1 amount 5 (hp 5, block 0) source attack type physical",
+		"s0#19 DAMAGE_TAKEN p1 <- e1 amount 5 (hp 5, block 0) source attack type physical",
+		"s0#20 AFTER_COMBAT p1 -> e1",
+		"s0#21 AFTER_COMBAT e1 -> p1",
 	],
 	"plain exchange": [
 		"s0#1 BEFORE_COMBAT p1 -> e1",
@@ -87,26 +85,26 @@ const GOLDEN: Dictionary[String, Array] = {
 		"s0#4 MISSED p1 -> e1",
 		"s0#5 DODGED e1 <- p1",
 		"s0#6 ATTACK_MADE e1 -> p1",
-		"s0#7 HIT_DEALT e1 -> p1 amount 6 type physical",
-		"s0#8 HIT_TAKEN p1 <- e1 amount 6 type physical",
+		"s0#7 HIT_DEALT e1 -> p1 amount 8 type physical",
+		"s0#8 HIT_TAKEN p1 <- e1 amount 8 type physical",
 		"s0#9 DAMAGE_DEALT e1 -> p1 amount 6 (hp 6, block 0) source attack type physical",
 		"s0#10 DAMAGE_TAKEN p1 <- e1 amount 6 (hp 6, block 0) source attack type physical",
 		"s0#11 STANCE_CHANGED p1 -> e1 amount -1",
 		"s0#12 AFTER_COMBAT p1 -> e1",
 		"s0#13 AFTER_COMBAT e1 -> p1",
 	],
-	"triangle advantage": [
+	"no triangle advantage": [
 		"s0#1 BEFORE_COMBAT p1 -> e1",
 		"s0#2 BEFORE_COMBAT e1 -> p1",
 		"s0#3 ATTACK_MADE p1 -> e1",
-		"s0#4 HIT_DEALT p1 -> e1 amount 10 type physical",
-		"s0#5 HIT_TAKEN e1 <- p1 amount 10 type physical",
-		"s0#6 DAMAGE_DEALT p1 -> e1 amount 10 (hp 10, block 0) source attack type physical",
-		"s0#7 DAMAGE_TAKEN e1 <- p1 amount 10 (hp 10, block 0) source attack type physical",
-		"s0#8 STANCE_CHANGED e1 -> p1 amount -1",
-		"s0#9 ATTACK_MADE e1 -> p1",
-		"s0#10 MISSED e1 -> p1",
-		"s0#11 DODGED p1 <- e1",
+		"s0#4 MISSED p1 -> e1",
+		"s0#5 DODGED e1 <- p1",
+		"s0#6 ATTACK_MADE e1 -> p1",
+		"s0#7 HIT_DEALT e1 -> p1 amount 8 type physical",
+		"s0#8 HIT_TAKEN p1 <- e1 amount 8 type physical",
+		"s0#9 DAMAGE_DEALT e1 -> p1 amount 6 (hp 6, block 0) source attack type physical",
+		"s0#10 DAMAGE_TAKEN p1 <- e1 amount 6 (hp 6, block 0) source attack type physical",
+		"s0#11 STANCE_CHANGED p1 -> e1 amount -1",
 		"s0#12 AFTER_COMBAT p1 -> e1",
 		"s0#13 AFTER_COMBAT e1 -> p1",
 	],
@@ -114,8 +112,8 @@ const GOLDEN: Dictionary[String, Array] = {
 		"s0#1 BEFORE_COMBAT p1 -> e1",
 		"s0#2 BEFORE_COMBAT e1 -> p1",
 		"s0#3 ATTACK_MADE p1 -> e1",
-		"s0#4 HIT_DEALT p1 -> e1 amount 19 type physical",
-		"s0#5 HIT_TAKEN e1 <- p1 amount 19 type physical",
+		"s0#4 HIT_DEALT p1 -> e1 amount 21 type physical",
+		"s0#5 HIT_TAKEN e1 <- p1 amount 21 type physical",
 		"s0#6 DAMAGE_DEALT p1 -> e1 amount 19 (hp 19, block 0) source attack type physical",
 		"s0#7 DAMAGE_TAKEN e1 <- p1 amount 19 (hp 19, block 0) source attack type physical",
 		"s0#8 STANCE_CHANGED e1 -> p1 amount -1",
@@ -126,22 +124,22 @@ const GOLDEN: Dictionary[String, Array] = {
 		"s0#1 BEFORE_COMBAT p1 -> e1",
 		"s0#2 BEFORE_COMBAT e1 -> p1",
 		"s0#3 ATTACK_MADE p1 -> e1",
-		"s0#4 HIT_DEALT p1 -> e1 amount 3 type physical",
-		"s0#5 HIT_TAKEN e1 <- p1 amount 3 type physical",
+		"s0#4 HIT_DEALT p1 -> e1 amount 5 type physical",
+		"s0#5 HIT_TAKEN e1 <- p1 amount 5 type physical",
 		"s0#6 DAMAGE_DEALT p1 -> e1 amount 3 (hp 3, block 0) source attack type physical",
 		"s0#7 DAMAGE_TAKEN e1 <- p1 amount 3 (hp 3, block 0) source attack type physical",
 		"s0#8 STANCE_CHANGED e1 -> p1 amount -1",
 		"s0#9 ATTACK_MADE e1 -> p1",
-		"s0#10 HIT_DEALT e1 -> p1 amount 3 type physical",
-		"s0#11 HIT_TAKEN p1 <- e1 amount 3 type physical",
+		"s0#10 HIT_DEALT e1 -> p1 amount 5 type physical",
+		"s0#11 HIT_TAKEN p1 <- e1 amount 5 type physical",
 		"s0#12 DAMAGE_DEALT e1 -> p1 amount 3 (hp 3, block 0) source attack type physical",
 		"s0#13 DAMAGE_TAKEN p1 <- e1 amount 3 (hp 3, block 0) source attack type physical",
 		"s0#14 STANCE_CHANGED p1 -> e1 amount -1",
 		"s0#15 ATTACK_MADE p1 -> e1",
-		"s0#16 HIT_DEALT p1 -> e1 amount 3 type physical",
-		"s0#17 HIT_TAKEN e1 <- p1 amount 3 type physical",
-		"s0#18 DAMAGE_DEALT p1 -> e1 amount 3 (hp 3, block 0) source attack type physical",
-		"s0#19 DAMAGE_TAKEN e1 <- p1 amount 3 (hp 3, block 0) source attack type physical",
+		"s0#16 HIT_DEALT p1 -> e1 amount 5 type physical",
+		"s0#17 HIT_TAKEN e1 <- p1 amount 5 type physical",
+		"s0#18 DAMAGE_DEALT p1 -> e1 amount 5 (hp 5, block 0) source attack type physical",
+		"s0#19 DAMAGE_TAKEN e1 <- p1 amount 5 (hp 5, block 0) source attack type physical",
 		"s0#20 STANCE_CHANGED e1 -> p1 amount -1",
 		"s0#21 EXPOSED e1 -> p1",
 		"s0#22 AFTER_COMBAT p1 -> e1",
@@ -151,29 +149,29 @@ const GOLDEN: Dictionary[String, Array] = {
 		"s0#1 BEFORE_COMBAT p1 -> e1",
 		"s0#2 BEFORE_COMBAT e1 -> p1",
 		"s0#3 ATTACK_MADE p1 -> e1",
-		"s0#4 HIT_DEALT p1 -> e1 amount 3 type physical",
-		"s0#5 HIT_TAKEN e1 <- p1 amount 3 type physical",
+		"s0#4 HIT_DEALT p1 -> e1 amount 5 type physical",
+		"s0#5 HIT_TAKEN e1 <- p1 amount 5 type physical",
 		"s0#6 DAMAGE_DEALT p1 -> e1 amount 3 (hp 3, block 0) source attack type physical",
 		"s0#7 DAMAGE_TAKEN e1 <- p1 amount 3 (hp 3, block 0) source attack type physical",
 		"s0#8 STANCE_CHANGED e1 -> p1 amount -1",
 		"s0#9 ATTACK_MADE e1 -> p1",
-		"s0#10 HIT_DEALT e1 -> p1 amount 3 type physical",
-		"s0#11 HIT_TAKEN p1 <- e1 amount 3 type physical",
+		"s0#10 HIT_DEALT e1 -> p1 amount 5 type physical",
+		"s0#11 HIT_TAKEN p1 <- e1 amount 5 type physical",
 		"s0#12 DAMAGE_DEALT e1 -> p1 amount 3 (hp 3, block 0) source attack type physical",
 		"s0#13 DAMAGE_TAKEN p1 <- e1 amount 3 (hp 3, block 0) source attack type physical",
 		"s0#14 STANCE_CHANGED p1 -> e1 amount -1",
 		"s0#15 ATTACK_MADE p1 -> e1",
-		"s0#16 HIT_DEALT p1 -> e1 amount 3 type physical",
-		"s0#17 HIT_TAKEN e1 <- p1 amount 3 type physical",
-		"s0#18 DAMAGE_DEALT p1 -> e1 amount 3 (hp 3, block 0) source attack type physical",
-		"s0#19 DAMAGE_TAKEN e1 <- p1 amount 3 (hp 3, block 0) source attack type physical",
+		"s0#16 HIT_DEALT p1 -> e1 amount 5 type physical",
+		"s0#17 HIT_TAKEN e1 <- p1 amount 5 type physical",
+		"s0#18 DAMAGE_DEALT p1 -> e1 amount 5 (hp 5, block 0) source attack type physical",
+		"s0#19 DAMAGE_TAKEN e1 <- p1 amount 5 (hp 5, block 0) source attack type physical",
 		"s0#20 STANCE_CHANGED e1 -> p1 amount -1",
 		"s0#21 EXPOSED e1 -> p1",
 		"s0#22 ATTACK_MADE p1 -> e1",
-		"s0#23 HIT_DEALT p1 -> e1 amount 3 type physical",
-		"s0#24 HIT_TAKEN e1 <- p1 amount 3 type physical",
-		"s0#25 DAMAGE_DEALT p1 -> e1 amount 3 (hp 3, block 0) source attack type physical",
-		"s0#26 DAMAGE_TAKEN e1 <- p1 amount 3 (hp 3, block 0) source attack type physical",
+		"s0#23 HIT_DEALT p1 -> e1 amount 5 type physical",
+		"s0#24 HIT_TAKEN e1 <- p1 amount 5 type physical",
+		"s0#25 DAMAGE_DEALT p1 -> e1 amount 5 (hp 5, block 0) source attack type physical",
+		"s0#26 DAMAGE_TAKEN e1 <- p1 amount 5 (hp 5, block 0) source attack type physical",
 		"s0#27 AFTER_COMBAT p1 -> e1",
 		"s0#28 AFTER_COMBAT e1 -> p1",
 	],
@@ -185,69 +183,70 @@ const GOLDEN: Dictionary[String, Array] = {
 		"s0#5 HIT_TAKEN e1 <- p1 amount 15 type physical",
 		"s0#6 CRIT_DEALT p1 -> e1 amount 15 type physical",
 		"s0#7 CRIT_TAKEN e1 <- p1 amount 15 type physical",
-		"s0#8 DAMAGE_DEALT p1 -> e1 amount 15 (hp 15, block 0) source attack type physical",
-		"s0#9 DAMAGE_TAKEN e1 <- p1 amount 15 (hp 15, block 0) source attack type physical",
-		"s0#10 ATTACK_MADE e1 -> p1",
-		"s0#11 HIT_DEALT e1 -> p1 amount 6 type physical",
-		"s0#12 HIT_TAKEN p1 <- e1 amount 6 type physical",
-		"s0#13 DAMAGE_DEALT e1 -> p1 amount 6 (hp 6, block 0) source attack type physical",
-		"s0#14 DAMAGE_TAKEN p1 <- e1 amount 6 (hp 6, block 0) source attack type physical",
-		"s0#15 STANCE_CHANGED p1 -> e1 amount -1",
-		"s0#16 AFTER_COMBAT p1 -> e1",
-		"s0#17 AFTER_COMBAT e1 -> p1",
+		"s0#8 DAMAGE_DEALT p1 -> e1 amount 13 (hp 13, block 0) source attack type physical",
+		"s0#9 DAMAGE_TAKEN e1 <- p1 amount 13 (hp 13, block 0) source attack type physical",
+		"s0#10 AFTER_COMBAT p1 -> e1",
+		"s0#11 AFTER_COMBAT e1 -> p1",
 	],
-	"parry cutting attacks": [
+	"parry cutting nothing": [
 		"s0#1 BEFORE_COMBAT p1 -> e1",
 		"s0#2 BEFORE_COMBAT e1 -> p1",
 		"s0#3 ATTACK_MADE p1 -> e1",
-		"s0#4 HIT_DEALT p1 -> e1 amount 3 type physical",
-		"s0#5 HIT_TAKEN e1 <- p1 amount 3 type physical",
+		"s0#4 HIT_DEALT p1 -> e1 amount 5 type physical",
+		"s0#5 HIT_TAKEN e1 <- p1 amount 5 type physical",
 		"s0#6 DAMAGE_DEALT p1 -> e1 amount 3 (hp 3, block 0) source attack type physical",
 		"s0#7 DAMAGE_TAKEN e1 <- p1 amount 3 (hp 3, block 0) source attack type physical",
 		"s0#8 STANCE_CHANGED e1 -> p1 amount -1",
-		"s0#9 ATTACK_MADE e1 -> p1",
-		"s0#10 HIT_DEALT e1 -> p1 amount 3 type physical",
-		"s0#11 HIT_TAKEN p1 <- e1 amount 3 type physical",
-		"s0#12 DAMAGE_DEALT e1 -> p1 amount 3 (hp 3, block 0) source attack type physical",
-		"s0#13 DAMAGE_TAKEN p1 <- e1 amount 3 (hp 3, block 0) source attack type physical",
-		"s0#14 STANCE_CHANGED p1 -> e1 amount -1",
+		"s0#9 ATTACK_MADE p1 -> e1",
+		"s0#10 HIT_DEALT p1 -> e1 amount 5 type physical",
+		"s0#11 HIT_TAKEN e1 <- p1 amount 5 type physical",
+		"s0#12 DAMAGE_DEALT p1 -> e1 amount 5 (hp 5, block 0) source attack type physical",
+		"s0#13 DAMAGE_TAKEN e1 <- p1 amount 5 (hp 5, block 0) source attack type physical",
+		"s0#14 STANCE_CHANGED e1 -> p1 amount -1",
 		"s0#15 ATTACK_MADE e1 -> p1",
-		"s0#16 HIT_DEALT e1 -> p1 amount 3 type physical",
-		"s0#17 HIT_TAKEN p1 <- e1 amount 3 type physical",
+		"s0#16 HIT_DEALT e1 -> p1 amount 5 type physical",
+		"s0#17 HIT_TAKEN p1 <- e1 amount 5 type physical",
 		"s0#18 DAMAGE_DEALT e1 -> p1 amount 3 (hp 3, block 0) source attack type physical",
 		"s0#19 DAMAGE_TAKEN p1 <- e1 amount 3 (hp 3, block 0) source attack type physical",
 		"s0#20 STANCE_CHANGED p1 -> e1 amount -1",
-		"s0#21 EXPOSED p1 -> e1",
-		"s0#22 AFTER_COMBAT p1 -> e1",
-		"s0#23 AFTER_COMBAT e1 -> p1",
+		"s0#21 ATTACK_MADE e1 -> p1",
+		"s0#22 HIT_DEALT e1 -> p1 amount 5 type physical",
+		"s0#23 HIT_TAKEN p1 <- e1 amount 5 type physical",
+		"s0#24 DAMAGE_DEALT e1 -> p1 amount 5 (hp 5, block 0) source attack type physical",
+		"s0#25 DAMAGE_TAKEN p1 <- e1 amount 5 (hp 5, block 0) source attack type physical",
+		"s0#26 STANCE_CHANGED p1 -> e1 amount -1",
+		"s0#27 EXPOSED p1 -> e1",
+		"s0#28 AFTER_COMBAT p1 -> e1",
+		"s0#29 AFTER_COMBAT e1 -> p1",
 	],
-	"full mitigation": [
+	"armor absorbing it all": [
 		"s0#1 BEFORE_COMBAT p1 -> e1",
 		"s0#2 BEFORE_COMBAT e1 -> p1",
 		"s0#3 ATTACK_MADE p1 -> e1",
-		"s0#4 HIT_DEALT p1 -> e1 type physical",
-		"s0#5 HIT_TAKEN e1 <- p1 type physical",
-		"s0#6 ATTACK_MADE e1 -> p1",
-		"s0#7 HIT_DEALT e1 -> p1 amount 3 type physical",
-		"s0#8 HIT_TAKEN p1 <- e1 amount 3 type physical",
-		"s0#9 DAMAGE_DEALT e1 -> p1 amount 3 (hp 3, block 0) source attack type physical",
-		"s0#10 DAMAGE_TAKEN p1 <- e1 amount 3 (hp 3, block 0) source attack type physical",
-		"s0#11 STANCE_CHANGED p1 -> e1 amount -1",
-		"s0#12 AFTER_COMBAT p1 -> e1",
-		"s0#13 AFTER_COMBAT e1 -> p1",
+		"s0#4 HIT_DEALT p1 -> e1 amount 5 type physical",
+		"s0#5 HIT_TAKEN e1 <- p1 amount 5 type physical",
+		"s0#6 STANCE_CHANGED e1 -> p1 amount -1",
+		"s0#7 ATTACK_MADE e1 -> p1",
+		"s0#8 HIT_DEALT e1 -> p1 amount 5 type physical",
+		"s0#9 HIT_TAKEN p1 <- e1 amount 5 type physical",
+		"s0#10 DAMAGE_DEALT e1 -> p1 amount 3 (hp 3, block 0) source attack type physical",
+		"s0#11 DAMAGE_TAKEN p1 <- e1 amount 3 (hp 3, block 0) source attack type physical",
+		"s0#12 STANCE_CHANGED p1 -> e1 amount -1",
+		"s0#13 AFTER_COMBAT p1 -> e1",
+		"s0#14 AFTER_COMBAT e1 -> p1",
 	],
 	"block absorbing": [
 		"s0#2 BEFORE_COMBAT p1 -> e1",
 		"s0#3 BEFORE_COMBAT e1 -> p1",
 		"s0#4 ATTACK_MADE p1 -> e1",
-		"s0#5 HIT_DEALT p1 -> e1 amount 5 type physical",
-		"s0#6 HIT_TAKEN e1 <- p1 amount 5 type physical",
+		"s0#5 HIT_DEALT p1 -> e1 amount 7 type physical",
+		"s0#6 HIT_TAKEN e1 <- p1 amount 7 type physical",
 		"s0#7 DAMAGE_DEALT p1 -> e1 amount 5 (hp 1, block 4) source attack type physical",
 		"s0#8 DAMAGE_TAKEN e1 <- p1 amount 5 (hp 1, block 4) source attack type physical",
 		"s0#9 STANCE_CHANGED e1 -> p1 amount -1",
 		"s0#10 ATTACK_MADE e1 -> p1",
-		"s0#11 HIT_DEALT e1 -> p1 amount 6 type physical",
-		"s0#12 HIT_TAKEN p1 <- e1 amount 6 type physical",
+		"s0#11 HIT_DEALT e1 -> p1 amount 8 type physical",
+		"s0#12 HIT_TAKEN p1 <- e1 amount 8 type physical",
 		"s0#13 DAMAGE_DEALT e1 -> p1 amount 6 (hp 6, block 0) source attack type physical",
 		"s0#14 DAMAGE_TAKEN p1 <- e1 amount 6 (hp 6, block 0) source attack type physical",
 		"s0#15 STANCE_CHANGED p1 -> e1 amount -1",
@@ -258,14 +257,14 @@ const GOLDEN: Dictionary[String, Array] = {
 		"s0#1 BEFORE_COMBAT p1 -> e1",
 		"s0#2 BEFORE_COMBAT e1 -> p1",
 		"s0#3 ATTACK_MADE p1 -> e1",
-		"s0#4 HIT_DEALT p1 -> e1 amount 4 type physical",
-		"s0#5 HIT_TAKEN e1 <- p1 amount 4 type physical",
+		"s0#4 HIT_DEALT p1 -> e1 amount 6 type physical",
+		"s0#5 HIT_TAKEN e1 <- p1 amount 6 type physical",
 		"s0#6 DAMAGE_DEALT p1 -> e1 amount 4 (hp 4, block 0) source attack type physical",
 		"s0#7 DAMAGE_TAKEN e1 <- p1 amount 4 (hp 4, block 0) source attack type physical",
 		"s0#8 STANCE_CHANGED e1 -> p1 amount -1",
 		"s0#9 ATTACK_MADE p1 -> e1",
-		"s0#10 HIT_DEALT p1 -> e1 amount 4 type physical",
-		"s0#11 HIT_TAKEN e1 <- p1 amount 4 type physical",
+		"s0#10 HIT_DEALT p1 -> e1 amount 6 type physical",
+		"s0#11 HIT_TAKEN e1 <- p1 amount 6 type physical",
 		"s0#12 DAMAGE_DEALT p1 -> e1 amount 1 (hp 1, block 0) source attack type physical",
 		"s0#13 DAMAGE_TAKEN e1 <- p1 amount 1 (hp 1, block 0) source attack type physical",
 		"s0#14 DEFEATED e1 <- p1",
@@ -279,8 +278,8 @@ const GOLDEN: Dictionary[String, Array] = {
 		"s0#4 MISSED p1 -> e1",
 		"s0#5 DODGED e1 <- p1",
 		"s0#6 ATTACK_MADE e1 -> p1",
-		"s0#7 HIT_DEALT e1 -> p1 amount 3 type physical",
-		"s0#8 HIT_TAKEN p1 <- e1 amount 3 type physical",
+		"s0#7 HIT_DEALT e1 -> p1 amount 5 type physical",
+		"s0#8 HIT_TAKEN p1 <- e1 amount 5 type physical",
 		"s0#9 DAMAGE_DEALT e1 -> p1 amount 3 (hp 3, block 0) source attack type physical",
 		"s0#10 DAMAGE_TAKEN p1 <- e1 amount 3 (hp 3, block 0) source attack type physical",
 		"s0#11 DEFEATED p1 <- e1",
@@ -300,8 +299,8 @@ const GOLDEN: Dictionary[String, Array] = {
 		"s0#1 BEFORE_COMBAT p1 -> e1",
 		"s0#2 BEFORE_COMBAT e1 -> p1",
 		"s0#3 ATTACK_MADE p1 -> e1",
-		"s0#4 HIT_DEALT p1 -> e1 amount 3 type physical",
-		"s0#5 HIT_TAKEN e1 <- p1 amount 3 type physical",
+		"s0#4 HIT_DEALT p1 -> e1 amount 5 type physical",
+		"s0#5 HIT_TAKEN e1 <- p1 amount 5 type physical",
 		"s0#6 DAMAGE_DEALT p1 -> e1 amount 3 (hp 3, block 0) source attack type physical",
 		"s0#7 DAMAGE_TAKEN e1 <- p1 amount 3 (hp 3, block 0) source attack type physical",
 		"s0#8 STANCE_CHANGED e1 -> p1 amount -1",
@@ -313,8 +312,8 @@ const GOLDEN: Dictionary[String, Array] = {
 		"s0#3 BEFORE_COMBAT e1 -> p1",
 		"s0#4 ATTACK_MADE p1 -> e1",
 		"s0#5 EFFECT_ACTIVATED p1 effect effect:iron_heart",
-		"s0#6 HIT_DEALT p1 -> e1 amount 5 type physical",
-		"s0#7 HIT_TAKEN e1 <- p1 amount 5 type physical",
+		"s0#6 HIT_DEALT p1 -> e1 amount 7 type physical",
+		"s0#7 HIT_TAKEN e1 <- p1 amount 7 type physical",
 		"s0#8 DAMAGE_DEALT p1 -> e1 amount 5 (hp 3, block 2) source attack type physical",
 		"s0#9 DAMAGE_TAKEN e1 <- p1 amount 5 (hp 3, block 2) source attack type physical",
 		"s0#10 STANCE_CHANGED e1 -> p1 amount -1",
@@ -326,36 +325,31 @@ const GOLDEN: Dictionary[String, Array] = {
 		"s0#1 BEFORE_COMBAT p1 -> e1",
 		"s0#2 BEFORE_COMBAT e1 -> p1",
 		"s0#3 ATTACK_MADE p1 -> e1",
-		"s0#4 HIT_DEALT p1 -> e1 amount 3 type physical",
-		"s0#5 HIT_TAKEN e1 <- p1 amount 3 type physical",
+		"s0#4 HIT_DEALT p1 -> e1 amount 5 type physical",
+		"s0#5 HIT_TAKEN e1 <- p1 amount 5 type physical",
 		"s0#6 DAMAGE_DEALT p1 -> e1 amount 3 (hp 3, block 0) source attack type physical",
 		"s0#7 DAMAGE_TAKEN e1 <- p1 amount 3 (hp 3, block 0) source attack type physical",
 		"s0#8 STANCE_CHANGED e1 -> p1 amount -1",
 		"s0#9 ATTACK_MADE e1 -> p1",
-		"s0#10 HIT_DEALT e1 -> p1 amount 6 type physical",
-		"s0#11 HIT_TAKEN p1 <- e1 amount 6 type physical",
+		"s0#10 HIT_DEALT e1 -> p1 amount 8 type physical",
+		"s0#11 HIT_TAKEN p1 <- e1 amount 8 type physical",
 		"s0#12 DAMAGE_DEALT e1 -> p1 amount 6 (hp 6, block 0) source attack type physical",
 		"s0#13 DAMAGE_TAKEN p1 <- e1 amount 6 (hp 6, block 0) source attack type physical",
 		"s0#14 STANCE_CHANGED p1 -> e1 amount -1",
 		"s0#15 AFTER_COMBAT p1 -> e1",
 		"s0#16 AFTER_COMBAT e1 -> p1",
 	],
-	"breaker on a fully countered hit": [
+	"breaker on an absorbed hit": [
 		"s0#1 BEFORE_COMBAT p1 -> e1",
 		"s0#2 BEFORE_COMBAT e1 -> p1",
 		"s0#3 ATTACK_MADE p1 -> e1",
-		"s0#4 HIT_DEALT p1 -> e1 type physical",
+		"s0#4 HIT_DEALT p1 -> e1 amount 9 type physical",
 		"s0#5 COUNTER_CHANGED p1 lane 0 amount 1 effect effect:breaker",
 		"s0#6 EFFECT_ACTIVATED p1 effect effect:breaker",
-		"s0#7 HIT_TAKEN e1 <- p1 type physical",
-		"s0#8 ATTACK_MADE e1 -> p1",
-		"s0#9 HIT_DEALT e1 -> p1 amount 6 type physical",
-		"s0#10 HIT_TAKEN p1 <- e1 amount 6 type physical",
-		"s0#11 DAMAGE_DEALT e1 -> p1 amount 6 (hp 6, block 0) source attack type physical",
-		"s0#12 DAMAGE_TAKEN p1 <- e1 amount 6 (hp 6, block 0) source attack type physical",
-		"s0#13 STANCE_CHANGED p1 -> e1 amount -1",
-		"s0#14 AFTER_COMBAT p1 -> e1",
-		"s0#15 AFTER_COMBAT e1 -> p1",
+		"s0#7 HIT_TAKEN e1 <- p1 amount 9 type physical",
+		"s0#8 STANCE_CHANGED e1 -> p1 amount -1",
+		"s0#9 AFTER_COMBAT p1 -> e1",
+		"s0#10 AFTER_COMBAT e1 -> p1",
 	],
 	"momentum and cleave at After Combat": [
 		"s0#1 BEFORE_COMBAT p1 -> e1",
@@ -365,18 +359,18 @@ const GOLDEN: Dictionary[String, Array] = {
 		"s0#5 EFFECT_ACTIVATED p1 effect effect:momentum",
 		"s0#6 DODGED e1 <- p1",
 		"s0#7 ATTACK_MADE e1 -> p1",
-		"s0#8 HIT_DEALT e1 -> p1 amount 3 type physical",
+		"s0#8 HIT_DEALT e1 -> p1 amount 5 type physical",
 		"s0#9 EFFECT_ACTIVATED e1 effect effect:cleave",
-		"s0#10 HIT_TAKEN p1 <- e1 amount 3 type physical",
+		"s0#10 HIT_TAKEN p1 <- e1 amount 5 type physical",
 		"s0#11 DAMAGE_DEALT e1 -> p1 amount 3 (hp 3, block 0) source attack type physical",
 		"s0#12 DAMAGE_TAKEN p1 <- e1 amount 3 (hp 3, block 0) source attack type physical",
 		"s0#13 STANCE_CHANGED p1 -> e1 amount -1",
 		"s0#14 ATTACK_MADE e1 -> p1",
-		"s0#15 HIT_DEALT e1 -> p1 amount 3 type physical",
+		"s0#15 HIT_DEALT e1 -> p1 amount 5 type physical",
 		"s0#16 EFFECT_ACTIVATED e1 effect effect:cleave",
-		"s0#17 HIT_TAKEN p1 <- e1 amount 3 type physical",
-		"s0#18 DAMAGE_DEALT e1 -> p1 amount 3 (hp 3, block 0) source attack type physical",
-		"s0#19 DAMAGE_TAKEN p1 <- e1 amount 3 (hp 3, block 0) source attack type physical",
+		"s0#17 HIT_TAKEN p1 <- e1 amount 5 type physical",
+		"s0#18 DAMAGE_DEALT e1 -> p1 amount 5 (hp 5, block 0) source attack type physical",
+		"s0#19 DAMAGE_TAKEN p1 <- e1 amount 5 (hp 5, block 0) source attack type physical",
 		"s0#20 STANCE_CHANGED p1 -> e1 amount -1",
 		"s0#21 EXPOSED p1 -> e1",
 		"s0#22 AFTER_COMBAT p1 -> e1",
@@ -389,21 +383,21 @@ const GOLDEN: Dictionary[String, Array] = {
 		"s0#1 BEFORE_COMBAT p1 -> e1",
 		"s0#2 BEFORE_COMBAT e1 -> p1",
 		"s0#3 ATTACK_MADE p1 -> e1",
-		"s0#4 HIT_DEALT p1 -> e1 amount 6 type physical",
-		"s0#5 HIT_TAKEN e1 <- p1 amount 6 type physical",
+		"s0#4 HIT_DEALT p1 -> e1 amount 8 type physical",
+		"s0#5 HIT_TAKEN e1 <- p1 amount 8 type physical",
 		"s0#6 DAMAGE_DEALT p1 -> e1 amount 6 (hp 6, block 0) source attack type physical",
 		"s0#7 DAMAGE_TAKEN e1 <- p1 amount 6 (hp 6, block 0) source attack type physical",
 		"s0#8 STANCE_CHANGED e1 -> p1 amount -1",
 		"s0#9 ATTACK_MADE e1 -> p1",
-		"s0#10 HIT_DEALT e1 -> p1 amount 3 type physical",
+		"s0#10 HIT_DEALT e1 -> p1 amount 5 type physical",
 		"s0#11 EFFECT_ACTIVATED e1 effect effect:cleave",
-		"s0#12 HIT_TAKEN p1 <- e1 amount 3 type physical",
+		"s0#12 HIT_TAKEN p1 <- e1 amount 5 type physical",
 		"s0#13 DAMAGE_DEALT e1 -> p1 amount 3 (hp 3, block 0) source attack type physical",
 		"s0#14 DAMAGE_TAKEN p1 <- e1 amount 3 (hp 3, block 0) source attack type physical",
 		"s0#15 STANCE_CHANGED p1 -> e1 amount -1",
 		"s0#16 ATTACK_MADE p1 -> e1",
-		"s0#17 HIT_DEALT p1 -> e1 amount 6 type physical",
-		"s0#18 HIT_TAKEN e1 <- p1 amount 6 type physical",
+		"s0#17 HIT_DEALT p1 -> e1 amount 8 type physical",
+		"s0#18 HIT_TAKEN e1 <- p1 amount 8 type physical",
 		"s0#19 DAMAGE_DEALT p1 -> e1 amount 6 (hp 6, block 0) source attack type physical",
 		"s0#20 DAMAGE_TAKEN e1 <- p1 amount 6 (hp 6, block 0) source attack type physical",
 		"s0#21 DEFEATED e1 <- p1",
@@ -464,26 +458,31 @@ func _test_plain_exchange() -> void:
 			result.is_legal and result.can_counter and result.turns == 2
 	)
 	var hit: DamagePipeline.HitDamage = _hit(world, "p1", "e1")
-	_ok("plain: 5 + 3 Might - 2 DEF = 6", hit.damage == 6 and hit.attack == 8.0)
+	_ok("plain: 5 + 3 Might = 8, DEF 2 is armor", hit.damage == 8 and hit.attack == 8.0)
 	_same("plain: both Hit 80", _shown_rolls(world), "80,80")
 	_golden("plain exchange", world)
 
 
+# The triangle is retired: a lance that had Advantage over a sword changes no Hit and no damage,
+# either way. The context still carries the old result for Professional's condition alone.
 func _test_triangle_advantage() -> void:
 	var world: CombatWorld = _duel("lance", "sword")
 	var ctx: EffectContext = _context(world, "p1", "e1", "p1", 0)
-	_ok("triangle: a lance has Advantage over a sword", ctx.matchup == ADVANTAGE)
-	_ok("triangle: +15 Hit", ExchangeResolver.hit_chance(world.engine, world.state, ctx) == 95)
-	_ok("triangle: +round(7 / 4) = +2 damage", _hit(world, "p1", "e1").damage == 7 + 3 + 2 - 2)
+	_ok("no triangle: the old Advantage stays for Professional", ctx.matchup == ADVANTAGE)
+	_ok(
+			"no triangle: weapon Hit only",
+			ExchangeResolver.hit_chance(world.engine, world.state, ctx) == 80
+	)
+	_ok("no triangle: 7 + 3 Might, no bonus", _hit(world, "p1", "e1").damage == 7 + 3)
 	var back: EffectContext = _context(world, "e1", "p1", "p1", 1)
 	_ok(
-			"triangle: -15 Hit back",
-			ExchangeResolver.hit_chance(world.engine, world.state, back) == 65
+			"no triangle: weapon Hit back",
+			ExchangeResolver.hit_chance(world.engine, world.state, back) == 80
 	)
-	_ok("triangle: -round(5 / 4) = -1 damage back", _hit(world, "e1", "p1").damage == 5 + 3 - 1 - 2)
+	_ok("no triangle: 5 + 3 back, no penalty", _hit(world, "e1", "p1").damage == 5 + 3)
 	_exchange(world)
-	_same("triangle: rolls shown", _shown_rolls(world), "95,65")
-	_golden("triangle advantage", world)
+	_same("no triangle: rolls shown", _shown_rolls(world), "80,80")
+	_golden("no triangle advantage", world)
 
 
 func _test_effectiveness() -> void:
@@ -491,12 +490,12 @@ func _test_effectiveness() -> void:
 	world.state.unit("e1").tags = PackedStringArray([ContentIds.TAG_FLIER])
 	var hit: DamagePipeline.HitDamage = _hit(world, "p1", "e1")
 	_ok("effective: a bow against a flier", hit.is_effective)
-	_ok("effective: weapon damage counts 3 times", hit.damage == 3 * 6 + 3 - 2)
+	_ok("effective: weapon damage counts 3 times", hit.damage == 3 * 6 + 3)
 	var result: ExchangeResolver.Result = _exchange(world)
 	_ok("effective: a sword can't reach 2 tiles", not result.can_counter and result.turns == 1)
-	_ok("effective: 19 damage", world.state.get_hp("e1") == 1)
+	_ok("effective: 21 less armor 2 is 19 damage", world.state.get_hp("e1") == 1)
 	world.state.unit("e1").tags = PackedStringArray()
-	_ok("effective: not without the tag", _hit(world, "p1", "e1").damage == 6 + 3 - 2)
+	_ok("effective: not without the tag", _hit(world, "p1", "e1").damage == 6 + 3)
 	_golden("effectiveness", world)
 
 
@@ -536,15 +535,18 @@ func _test_bonus_turns_at_ten() -> void:
 	)
 
 
+# A dagger's crit on an Exposed sword: sure, ×3 for the dagger type, then armor; Off-balance
+# keeps the Exposed sword from countering, so no third roll.
 func _test_crit_on_exposed() -> void:
 	var world: CombatWorld = _duel("dagger", "sword", 1)
+	world.state.weapon("w:p1").weapon_type = ContentIds.WEAPON_DAGGER
 	world.state.weapon("w:p1").crit = 75
 	world.state.load_bases(world.engine, "p1")
 	world.state.set_stance("e1", 0)
 	var result: ExchangeResolver.Result = _exchange(world)
 	_ok("crit: legal", result.is_legal)
-	_same("crit: 25 + 75 is a sure crit", _shown_rolls(world), "100,100,80")
-	_ok("crit: (2 + 3 - 2) x CritX 5 = 15", world.state.get_hp("e1") == 5)
+	_same("crit: 25 + 75 is a sure crit, and no counter", _shown_rolls(world), "100,100")
+	_ok("crit: (2 + 3) × 3 = 15, less armor 2", world.state.get_hp("e1") == 7)
 	_golden("crit on an Exposed target", world)
 
 	var guarded: CombatWorld = _duel("dagger", "sword", 1)
@@ -555,44 +557,49 @@ func _test_crit_on_exposed() -> void:
 	_quiet(guarded)
 
 
+# Parry is retired: a turn makes AtkX attacks whatever Parry the target holds. The key stays, read
+# by nothing, so old content that grants it changes nothing.
 func _test_parry_cuts_attacks() -> void:
-	var world: CombatWorld = _duel("gauntlets", "gauntlets")
+	# Stance 3, so p1's two hits leave e1 able to counter.
+	var world: CombatWorld = _duel(
+			"gauntlets", "gauntlets", 1, {}, {CombatValue.Key.STANCE_MAX: 3.0}
+	)
 	_ok(
-			"parry: AtkX 2 makes two attacks",
+			"no parry: AtkX 2 makes two attacks",
 			ExchangeResolver.attacks_per_turn(world.engine, world.state, "p1", "e1", "p1") == 2
 	)
 	world.add_effect("effect:shield", _always(CombatValue.Key.PARRY, 1.0), "e1")
-	_ok(
-			"parry: Parry 1 cuts it to one",
-			ExchangeResolver.attacks_per_turn(world.engine, world.state, "p1", "e1", "p1") == 1
-	)
 	world.add_effect("effect:wall", _always(CombatValue.Key.PARRY, 3.0), "e1")
 	_ok(
-			"parry: never below one",
-			ExchangeResolver.attacks_per_turn(world.engine, world.state, "p1", "e1", "p1") == 1
+			"no parry: Parry 4 cuts nothing",
+			ExchangeResolver.attacks_per_turn(world.engine, world.state, "p1", "e1", "p1") == 2
 	)
 	_exchange(world)
-	_ok("parry: three attacks in the exchange", _count(world, CombatFact.Kind.ATTACK_MADE) == 3)
-	_golden("parry cutting attacks", world)
+	_ok("no parry: four attacks in the exchange", _count(world, CombatFact.Kind.ATTACK_MADE) == 4)
+	_golden("parry cutting nothing", world)
 
 
+# DEF 20 is armor that absorbs the dagger's 5 whole: no damage recorded and none to Stance from
+# the hit, but the dagger is Nimble, so Slip still costs 1.
 func _test_full_mitigation() -> void:
 	var world: CombatWorld = _duel("dagger", "dagger", 1, {}, {CombatValue.Key.DEF: 20.0})
 	_exchange(world)
 	_ok("countered: no damage", world.state.get_hp("e1") == 20)
-	_ok("countered: no Stance lost", world.state.get_stance("e1") == 2)
+	_ok("countered: Slip's 1 Stance only", world.state.get_stance("e1") == 1)
 	_ok("countered: no Damage dealt", _count(world, CombatFact.Kind.DAMAGE_DEALT) == 1)
-	_golden("full mitigation", world)
+	_golden("armor absorbing it all", world)
 
 
+# The dagger's 7 (Might 5): armor 2 absorbs first, then Block 4, and 1 reaches HP, which costs
+# Stance.
 func _test_block_absorbs() -> void:
 	var world: CombatWorld = _duel("dagger", "sword", 1, {CombatValue.Key.MGT: 5.0})
 	world.engine.gain_block("e1", 4.0)
 	var start: int = world.engine.fact_log.size()
 	_exchange(world)
-	_ok("block: 5 damage, 4 absorbed", world.state.get_block("e1") == 0)
+	_ok("block: armor 2, then Block 4 absorbed", world.state.get_block("e1") == 0)
 	_ok("block: 1 to HP", world.state.get_hp("e1") == 19)
-	_ok("block: damage to Block still costs Stance", world.state.get_stance("e1") == 1)
+	_ok("block: reaching HP costs Stance", world.state.get_stance("e1") == 1)
 	_golden("block absorbing", world, start)
 
 
@@ -661,12 +668,14 @@ func _test_turn_one_full_stance() -> void:
 	_golden("enemy attacked before its first Phase Start", world)
 
 
+# Breaker's extra loss applies whether or not the hit reached HP: a bow at 2 (no Slip, no counter)
+# whose 9 armor 20 absorbs still costs 1.
 func _test_breaker_on_full_counter() -> void:
-	var world: CombatWorld = _duel("dagger", "sword", 1, {}, {CombatValue.Key.DEF: 20.0})
+	var world: CombatWorld = _duel("bow", "sword", 2, {}, {CombatValue.Key.DEF: 20.0})
 	world.add_effect("effect:breaker", _breaker(), "p1")
 	_exchange(world)
-	_ok("breaker: a fully countered hit costs no Stance", world.state.get_stance("e1") == 2)
-	_golden("breaker on a fully countered hit", world)
+	_ok("breaker: an absorbed hit still costs its extra 1", world.state.get_stance("e1") == 1)
+	_golden("breaker on an absorbed hit", world)
 
 	var through: CombatWorld = _duel("dagger", "sword", 1)
 	through.add_effect("effect:breaker", _breaker(), "p1")
@@ -743,26 +752,30 @@ func _test_magic_and_terrain() -> void:
 	world.grid.set_bonus(Vector2i(2, 1), forest)
 	var hit: DamagePipeline.HitDamage = _hit(world, "p1", "e1")
 	_ok(
-			"magic: 5 + 3 Might + 1 Advantage - (1 RES + 2 tile RES)",
-			hit.mitigation == 3.0 and hit.damage == 6
+			"magic: 5 + 3 Might, no triangle, RES not in Mitigation",
+			hit.mitigation == 0.0 and hit.damage == 8
 	)
 	_ok("magic: a magic hit", hit.damage_type == CombatFact.DamageType.MAGIC)
+	_ok("magic: armor is 1 RES + 2 tile RES", _armor_of(world, "e1") == 3)
 	var ctx: EffectContext = ExchangeResolver.context(
 			world.engine, world.state, "p1", "e1", "p1", 0
 	)
 	_ok(
-			"terrain: 80 Hit + 15 Advantage - 20 forest avoid",
-			ExchangeResolver.hit_chance(world.engine, world.state, ctx) == 75
+			"terrain: 80 Hit - 20 forest avoid",
+			ExchangeResolver.hit_chance(world.engine, world.state, ctx) == 60
 	)
 	world.state.weapon("w:p1").damage_type = CombatFact.DamageType.SPLIT
 	world.state.load_bases(world.engine, "p1")
 	_ok(
-			"split: half of DEF and RES, terrain too",
-			_hit(world, "p1", "e1").mitigation == (2.0 + 1.0 + 1.0 + 2.0) / 2.0
+			"split: armor is half of DEF and RES, terrain too",
+			_armor_of(world, "e1") == roundi((2.0 + 1.0 + 1.0 + 2.0) / 2.0)
 	)
 	world.state.weapon("w:p1").damage_type = CombatFact.DamageType.PURE
 	world.state.load_bases(world.engine, "p1")
-	_ok("pure: no mitigation", _hit(world, "p1", "e1").mitigation == 0.0)
+	_ok(
+			"pure: no Mitigation and no armor",
+			_hit(world, "p1", "e1").mitigation == 0.0 and _armor_of(world, "e1") == 0
+	)
 	_quiet(world)
 
 
@@ -773,10 +786,10 @@ func _test_multiplier_against_tag() -> void:
 	var world: CombatWorld = _duel("sword", "gauntlets")
 	world.add_effect("effect:bane", _armored_bane(), "p1")
 	_ok("armored: 1 outside an attack", _multipliers(world, "p1") == 1.0)
-	_ok("armored: not Armored, 6", _hit(world, "p1", "e1").damage == 6)
+	_ok("armored: not Armored, 8", _hit(world, "p1", "e1").damage == 8)
 	world.state.unit("e1").tags = PackedStringArray([ContentIds.TAG_ARMORED])
 	var hit: DamagePipeline.HitDamage = _hit(world, "p1", "e1")
-	_ok("armored: ×2 against an Armored unit, 12", hit.damage == 12 and hit.multipliers == 2.0)
+	_ok("armored: ×2 against an Armored unit, 16", hit.damage == 16 and hit.multipliers == 2.0)
 	_same("armored: its source", hit.outgoing.to_text(), "1 rule ×2 effect:bane = 2")
 	_ok("armored: not when attacked", _hit(world, "e1", "p1").multipliers == 1.0)
 	_ok("armored: still 1 outside an attack", _multipliers(world, "p1") == 1.0)
@@ -788,12 +801,12 @@ func _test_incoming_from_magic() -> void:
 	var world: CombatWorld = _duel("fire", "gauntlets")
 	world.add_effect("effect:frail", _magic_frailty(), "e1")
 	var hit: DamagePipeline.HitDamage = _hit(world, "p1", "e1")
-	_ok("magic: 5 + 3 - 1 RES = 7, ×2 = 14", hit.damage == 14)
+	_ok("magic: 5 + 3 = 8, ×2 = 16, before RES armor", hit.damage == 16)
 	_same("magic: its source", hit.incoming.to_text(), "1 rule ×2 effect:frail = 2")
 	_ok("magic: the attacker's side untouched", hit.outgoing.total == 1.0)
 	world.add_weapon("w:sword", "sword")
 	world.arm("p1", "w:sword")
-	_ok("magic: not from a sword", _hit(world, "p1", "e1").damage == 6)
+	_ok("magic: not from a sword", _hit(world, "p1", "e1").damage == 8)
 	_quiet(world)
 
 
@@ -808,15 +821,16 @@ func _test_incoming_while_adjacent() -> void:
 	beside.side = EffectTerms.UnitSide.ALLY
 	var wall: EffectDefinition = _triggered(EffectTerms.Trigger.ALWAYS, [beside], [half])
 	world.add_effect("effect:huddle", wall, "e1")
-	_ok("adjacent: 6 halved to 3", _hit(world, "p1", "e1").damage == 3)
+	_ok("adjacent: 8 halved to 4", _hit(world, "p1", "e1").damage == 4)
 	world.state.move_unit("e2", Vector2i(6, 6))
-	_ok("adjacent: alone, 6 again", _hit(world, "p1", "e1").damage == 6)
+	_ok("adjacent: alone, 8 again", _hit(world, "p1", "e1").damage == 8)
 	world.state.move_unit("e2", Vector2i(2, 2))
-	_ok("adjacent: back beside it, 3", _hit(world, "p1", "e1").damage == 3)
+	_ok("adjacent: back beside it, 4", _hit(world, "p1", "e1").damage == 4)
 	_quiet(world)
 
 
-# "Takes 2 more damage from bows": Mitigation -2, which goes below 0 when DEF can't cover it.
+# "Takes 2 more damage from bows": Mitigation -2, below 0, so it adds 2; DEF is armor, not
+# Mitigation, so DEF 0 changes nothing at stage 2.
 func _test_more_damage_from_bows() -> void:
 	var world: CombatWorld = _duel("bow", "gauntlets", 2)
 	world.state.weapon("w:p1").weapon_type = "bow"
@@ -829,10 +843,10 @@ func _test_more_damage_from_bows() -> void:
 			"effect:soft", _triggered(EffectTerms.Trigger.ALWAYS, [bows], [more]), "e1"
 	)
 	var hit: DamagePipeline.HitDamage = _hit(world, "p1", "e1")
-	_ok("bows: 6 + 3 - (2 - 2) = 9", hit.damage == 9 and hit.mitigation == 0.0)
+	_ok("bows: Mitigation -2 adds 2, 11", hit.damage == 11 and hit.mitigation == -2.0)
 	world.engine.set_base("e1", CombatValue.Key.DEF, 0.0)
 	hit = _hit(world, "p1", "e1")
-	_ok("bows: Mitigation -2 adds 2, 11", hit.mitigation == -2.0 and hit.damage == 11)
+	_ok("bows: DEF 0 changes no Mitigation, 11", hit.mitigation == -2.0 and hit.damage == 11)
 	world.state.weapon("w:p1").weapon_type = "sword"
 	_ok("bows: not from another weapon type, 9", _hit(world, "p1", "e1").damage == 9)
 	_quiet(world)
@@ -850,13 +864,13 @@ func _test_two_sided_multipliers() -> void:
 	world.add_effect("effect:frail", _magic_frailty(), "e1")
 	var ctx: EffectContext = _context(world, "p1", "e1", "p1", 0)
 	var hit: DamagePipeline.HitDamage = DamagePipeline.compute(world.engine, world.state, ctx)
-	_ok("stacking: 7 × 2 × 2 = 28", hit.damage == 28 and hit.multipliers == 4.0)
+	_ok("stacking: 8 × 2 × 2 = 32", hit.damage == 32 and hit.multipliers == 4.0)
 	ctx.add_that_modifier(Modifier.new(
 			DamageStage.Key.MULTIPLIERS, Modifier.Mode.MULTIPLY, 1.5,
 			Modifier.SourceKind.UNIT_TRAIT, "effect:fury", "Fury"
 	))
 	hit = DamagePipeline.compute(world.engine, world.state, ctx)
-	_ok("stacking: that hit's ×1.5 too, 42", hit.damage == 42 and hit.multipliers == 6.0)
+	_ok("stacking: that hit's ×1.5 too, 48", hit.damage == 48 and hit.multipliers == 6.0)
 	_same(
 			"stacking: attacker's sources",
 			hit.outgoing.to_text(),
@@ -869,7 +883,7 @@ func _test_two_sided_multipliers() -> void:
 			and world.engine.stats("e1").get_value(DamageStage.Key.INCOMING_MULTIPLIERS) == 1.0
 	)
 	_exchange(world)
-	_ok("stacking: 28 in the exchange", world.state.get_hp("e1") == 12)
+	_ok("stacking: 32 in the exchange, less RES 1 armor", world.state.get_hp("e1") == 9)
 	_golden("two-sided multipliers", world)
 
 
@@ -977,44 +991,37 @@ func _test_property_bonus_turns_never_fall() -> void:
 	_ok("bonus: the vision's table, no cap", table_ok)
 
 
+# Professional's matchup table, all that is left of the triangle: mirror images, the three old
+# wins, and None never taking part. No Hit or damage reads it.
 func _test_property_triangle_mirror() -> void:
 	var mirrored: bool = true
-	var profiles: Array = WeaponTriangle.Profile.values()
+	var profiles: Array = WeaponProfile.Profile.values()
 	for own: int in profiles:
 		for theirs: int in profiles:
-			var forward: WhileMatchupCondition.Matchup = WeaponTriangle.matchup(own, theirs)
-			var backward: WhileMatchupCondition.Matchup = WeaponTriangle.matchup(theirs, own)
-			mirrored = mirrored and forward == WeaponTriangle.mirror(backward)
-			mirrored = mirrored and (
-					WeaponTriangle.hit_change(forward) == -WeaponTriangle.hit_change(backward)
+			var forward: WhileMatchupCondition.Matchup = WhileMatchupCondition.of(own, theirs)
+			var backward: WhileMatchupCondition.Matchup = WhileMatchupCondition.of(theirs, own)
+			var swapped: bool = (
+					(forward == ADVANTAGE and backward == DISADVANTAGE)
+					or (forward == DISADVANTAGE and backward == ADVANTAGE)
+					or (forward == STANDOFF and backward == STANDOFF)
 			)
-			for damage: int in range(0, 21):
-				mirrored = mirrored and (
-						WeaponTriangle.damage_change(forward, damage)
-						== -WeaponTriangle.damage_change(backward, damage)
-				)
+			mirrored = mirrored and swapped
 	_ok("property: Advantage and Disadvantage are mirror images", mirrored)
 	_ok(
-			"triangle: the three wins",
-			WeaponTriangle.matchup(WeaponTriangle.Profile.BALANCE, WeaponTriangle.Profile.NIMBLE)
+			"matchup: the three old wins",
+			WhileMatchupCondition.of(WeaponProfile.Profile.BALANCE, WeaponProfile.Profile.NIMBLE)
 			== ADVANTAGE
-			and WeaponTriangle.matchup(WeaponTriangle.Profile.POWER, WeaponTriangle.Profile.BALANCE)
+			and WhileMatchupCondition.of(WeaponProfile.Profile.POWER, WeaponProfile.Profile.BALANCE)
 			== ADVANTAGE
-			and WeaponTriangle.matchup(WeaponTriangle.Profile.NIMBLE, WeaponTriangle.Profile.POWER)
+			and WhileMatchupCondition.of(WeaponProfile.Profile.NIMBLE, WeaponProfile.Profile.POWER)
 			== ADVANTAGE
 	)
 	_ok(
-			"triangle: profile None never takes part",
-			WeaponTriangle.matchup(WeaponTriangle.Profile.NONE, WeaponTriangle.Profile.POWER)
+			"matchup: profile None never takes part",
+			WhileMatchupCondition.of(WeaponProfile.Profile.NONE, WeaponProfile.Profile.POWER)
 			== STANDOFF
-			and WeaponTriangle.matchup(WeaponTriangle.Profile.NIMBLE, WeaponTriangle.Profile.NONE)
+			and WhileMatchupCondition.of(WeaponProfile.Profile.NIMBLE, WeaponProfile.Profile.NONE)
 			== STANDOFF
-	)
-	_ok(
-			"triangle: damage change at least 1, halves up",
-			WeaponTriangle.damage_change(ADVANTAGE, 2) == 1
-			and WeaponTriangle.damage_change(ADVANTAGE, 6) == 2
-			and WeaponTriangle.damage_change(DISADVANTAGE, 10) == -3
 	)
 
 
@@ -1264,3 +1271,8 @@ func _context(
 
 func _order(world: CombatWorld) -> PackedStringArray:
 	return ExchangeResolver.turn_order(world.engine, world.state, "p1", "e1")
+
+
+# unit_id's armor in its exchange with p1, as the exchange reads it at Before Combat.
+func _armor_of(world: CombatWorld, unit_id: String) -> int:
+	return ExchangeResolver.armor_of(world.engine, world.state, unit_id, "p1", "p1").get_int()

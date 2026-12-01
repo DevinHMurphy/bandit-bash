@@ -6,7 +6,7 @@
 # File:     forecast_view_model.gd
 # Author:
 # Created:  November 4, 2026
-# Modified: November 19, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 class_name ForecastViewModel
@@ -47,9 +47,6 @@ const RUNE_AFTER_HEADING: String = "After"
 
 ## The cell shown where a side has no value, such as the Hit of a defender that can't counter.
 const NONE_TEXT: String = "—"
-
-## Each [enum WhileMatchupCondition.Matchup]'s name in the Triangle row, by value.
-const MATCHUP_TEXT: Array[String] = ["Advantage", "Standoff", "Disadvantage"]
 
 ## Each [enum CombatState.WeaponStats.Staff]'s name in the Staff row, by value.
 const STAFF_TEXT: Array[String] = ["", "Block", "Heal", "Attack"]
@@ -246,8 +243,8 @@ func _fill_flashes() -> void:
 		flashes.append(added)
 
 
-# An exchange's rows: both sides' weapon, triangle, effectiveness, Hit, damage, crit per strike,
-# strikes, and HP, Block and Stance before and after. The target's damage, crit, effectiveness and
+# An exchange's rows: both sides' weapon, effectiveness, Hit, damage, crit per strike, strikes,
+# and HP, Block and Stance before and after. The target's damage, crit, effectiveness and
 # breakdown come from the counter line when the all-hits line defeats it first. A map object shows
 # no Stance and its DEF and RES in OBJECT_NOTE; the kegs it sets off fill tiles.
 func _fill_exchange(session: CombatSession, found: CombatForecast.ExchangeForecast) -> void:
@@ -266,17 +263,6 @@ func _fill_exchange(session: CombatSession, found: CombatForecast.ExchangeForeca
 			BattleText.item_icon(session, found.attacker.weapon_id),
 			BattleText.item_icon(session, found.defender.weapon_id)
 	)
-	if actor_weapon != null and target_weapon != null:
-		var result: WhileMatchupCondition.Matchup = WeaponTriangle.matchup(
-				actor_weapon.profile, target_weapon.profile
-		)
-		_add_row(
-				"Triangle",
-				MATCHUP_TEXT[result],
-				MATCHUP_TEXT[WeaponTriangle.mirror(result)]
-		)
-	else:
-		_add_row("Triangle", NONE_TEXT, NONE_TEXT)
 	var cells: Array[PackedStringArray] = []
 	for i: int in sides.size():
 		var side: CombatForecast.SideForecast = sides[i]
@@ -659,13 +645,13 @@ static func _choose(n: int, k: int) -> float:
 	return ways
 
 
-# A weapon's label and its triangle profile; a weapon outside the triangle (a staff) shows none.
+# A weapon's label and its profile; a weapon with no profile (a staff) shows none.
 static func _weapon_text(weapon: CombatState.WeaponStats) -> String:
 	if weapon == null:
 		return NONE_TEXT
-	if weapon.profile == WeaponTriangle.Profile.NONE:
+	if weapon.profile == WeaponProfile.Profile.NONE:
 		return weapon.label
-	var profile: String = (WeaponTriangle.Profile.find_key(weapon.profile) as String).capitalize()
+	var profile: String = (WeaponProfile.Profile.find_key(weapon.profile) as String).capitalize()
 	return "%s (%s)" % [weapon.label, profile]
 
 

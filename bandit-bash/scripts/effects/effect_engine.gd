@@ -6,7 +6,7 @@
 # File:     effect_engine.gd
 # Author:
 # Created:  October 26, 2026
-# Modified: November 30, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 class_name EffectEngine
@@ -133,6 +133,11 @@ var verify: bool = OS.is_debug_build()
 ## [constant CombatFact.Kind.UNIT_SPAWNED] when recorded and when followed, so a mirror adds them
 ## where the host did. Set by [CombatEncounter]; unset, a placed unit brings none.
 var carried_modifiers: Callable = Callable()
+
+## The exchange resolving now, with its armor, Steadfast and Slip state; null outside one.
+## [method ExchangeResolver.resolve] sets and clears it. Never captured or followed: no exchange
+## is in progress between commands.
+var exchange: ExchangeTracker = null
 
 var _instances: Dictionary[String, EffectInstance] = {}
 
@@ -579,6 +584,7 @@ func copy_for_sandbox(roll_source: RollSource) -> EffectEngine:
 	run.watch_ids = _run.watch_ids.duplicate()
 	run.watch_awake = _run.watch_awake.duplicate()
 	copy.verify = verify
+	copy.exchange = null if exchange == null else exchange.copy_for(copy)
 	return copy
 
 
@@ -818,7 +824,9 @@ func is_dormant(instance: EffectInstance) -> bool:
 
 ## The one path for every Block gain: opens the [constant CombatFact.Kind.BLOCK_GAINED] window,
 ## rounds the shaped amount half up, never below 0, and records the gain. A unit denied
-## [constant CombatValue.Permission.CAN_GAIN_BLOCK] gains nothing, and nothing is recorded.
+## [constant CombatValue.Permission.CAN_GAIN_BLOCK] gains nothing, and nothing is recorded. In an
+## exchange's Before Combat window ([member exchange]), Block lasts only for that exchange: its two
+## units gain it as armor, others gain nothing, with no window and no fact either way.
 ## [param giver_id]: the unit giving it, if another unit does. Returns the Block gained.
 func gain_block(
 		unit_id: String, amount: float, giver_id: String = "", source_effect_id: String = ""
@@ -826,6 +834,12 @@ func gain_block(
 	if not state.has_unit(unit_id):
 		return 0
 	if not stats(unit_id).is_allowed(CombatValue.Permission.CAN_GAIN_BLOCK):
+		return 0
+	if exchange != null and exchange.is_before_combat:
+		# ASSUMPTION: Block granted at Before Combat becomes the exchange's armor for its two units
+		# and is refused for any other unit, which has no armor in the exchange.
+		if exchange.has_unit(unit_id):
+			exchange.add_block_as_armor(unit_id, _half_up(amount))
 		return 0
 	var fact: CombatFact = _new_fact(
 			CombatFact.Kind.BLOCK_GAINED, unit_id, _other(giver_id, unit_id)
@@ -903,8 +917,9 @@ func heal(
 ## [constant CombatFact.Kind.STANCE_CHANGED], then [constant CombatFact.Kind.EXPOSED] when it
 ## reaches 0. Records nothing when Stance doesn't change. Returns the change.[br]
 ## A gain stops at the unit's maximum unless [param can_exceed_maximum] (Triage); a gain never
-## lowers Stance already above it, and a loss is never capped. Only the side's Phase Start refresh
-## brings Stance above the maximum back down to it ([PhaseRunner]).
+## lowers Stance already above it. Only the side's Phase Start refresh brings Stance above the
+## maximum back down to it ([PhaseRunner]). A loss by a unit in the [member exchange] goes through
+## Steadfast's cap ([method ExchangeTracker.limit_stance_loss]) and counts toward it.
 func change_stance(
 		unit_id: String,
 		delta: float,
@@ -916,11 +931,15 @@ func change_stance(
 		return 0
 	var old: int = state.get_stance(unit_id)
 	var step: int = _half_up(delta)
+	if step < 0 and exchange != null:
+		step = -exchange.limit_stance_loss(self, unit_id, -step)
 	var stance: int = maxi(old + step, 0)
 	if step > 0 and not can_exceed_maximum:
 		stance = maxi(mini(stance, stats(unit_id).get_int(CombatValue.Key.STANCE_MAX)), old)
 	if stance == old:
 		return 0
+	if stance < old and exchange != null:
+		exchange.note_stance_lost(unit_id, old - stance)
 	state.set_stance(unit_id, stance)
 	var fact: CombatFact = _new_fact(
 			CombatFact.Kind.STANCE_CHANGED, unit_id, _other(source_id, unit_id)

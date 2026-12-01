@@ -6,7 +6,7 @@
 # File:     wire_cases.gd
 # Author:
 # Created:  October 29, 2026
-# Modified: November 19, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -734,6 +734,9 @@ class Field:
 	# modifier outlives an exchange.
 	const FOCUS_USES: int = 9
 
+	# The foe's Stance: more than the hero's two hits a turn take, so it counters.
+	const FOE_STANCE: float = 3.0
+
 	var ids: InstanceIdAllocator = InstanceIdAllocator.new()
 	var session: CombatSession = null
 	var definitions: Dictionary[String, EffectDefinition] = {}
@@ -751,6 +754,9 @@ class Field:
 		session.batch_resolved.connect(_on_batch_resolved)
 		hero = add_unit("Brawler", PLAYER, 0, Vector2i(2, 2), "gauntlets")
 		foe = add_unit("Brute", ENEMY, -1, Vector2i(3, 2), "sword")
+		# Stance 3: the hero's two hits leave it 1, so it isn't Off-balance when it counters.
+		session.engine.set_base(foe, CombatValue.Key.STANCE_MAX, FOE_STANCE)
+		session.state.set_stance(foe, int(FOE_STANCE))
 		block_id = add_effect(hero, Kit.counted_block("bulwark", 3))
 		boost_id = add_effect(hero, Kit.boosting("tonic", 2))
 		add_effect(hero, Kit.focus("focus", FOCUS_USES))

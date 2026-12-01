@@ -6,7 +6,7 @@
 # File:     turn_cases.gd
 # Author:
 # Created:  October 28, 2026
-# Modified: November 23, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -901,9 +901,9 @@ class TurnWorld:
 	# Weapon presets: damage, AtkX, profile, range min, range max, Hit, weight, staff kind, amount,
 	# from game-vision.md's Simple weapon table and weapons.md (Everwall: 5 Block, range 0).
 	const WEAPONS: Dictionary[String, Array] = {
-		"sword": [5, 1, WeaponTriangle.Profile.NIMBLE, 1, 1, 80, 8, 0, 0],
-		"axe": [10, 1, WeaponTriangle.Profile.POWER, 1, 1, 65, 15, 0, 0],
-		"everwall": [0, 1, WeaponTriangle.Profile.NONE, 0, 0, 0, 0, 1, 5],
+		"sword": [5, 1, WeaponProfile.Profile.NIMBLE, 1, 1, 80, 8, 0, 0],
+		"axe": [10, 1, WeaponProfile.Profile.POWER, 1, 1, 65, 15, 0, 0],
+		"everwall": [0, 1, WeaponProfile.Profile.NONE, 0, 0, 0, 0, 1, 5],
 	}
 
 	var ids: InstanceIdAllocator = InstanceIdAllocator.new()

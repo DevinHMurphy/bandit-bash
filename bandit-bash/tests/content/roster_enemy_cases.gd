@@ -6,7 +6,7 @@
 # File:     roster_enemy_cases.gd
 # Author:
 # Created:  November 13, 2026
-# Modified: November 30, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -114,23 +114,23 @@ const TEXT: Dictionary[String, Array] = {
 # Sapper's Wrench are its enemy-only humanoid weapons.
 const NEW_WEAPONS: Dictionary[String, Array] = {
 	"javelin": [
-		5, 1, WeaponTriangle.Profile.BALANCE, 1, 2, 80, 0, 3.0, 9, "lance",
+		5, 1, WeaponProfile.Profile.BALANCE, 1, 2, 80, 0, 3.0, 9, "lance",
 		ItemDefinition.Rarity.COMMON,
 	],
 	"fangs": [
-		0, 2, WeaponTriangle.Profile.NIMBLE, 1, 1, 90, 0, 3.0, 0, "monster",
+		0, 2, WeaponProfile.Profile.NIMBLE, 1, 1, 90, 0, 3.0, 0, "monster",
 		ItemDefinition.Rarity.BASIC,
 	],
 	"stone_fists": [
-		0, 1, WeaponTriangle.Profile.NONE, 1, 1, 75, 0, 3.0, 0, "monster",
+		0, 1, WeaponProfile.Profile.NONE, 1, 1, 75, 0, 3.0, 0, "monster",
 		ItemDefinition.Rarity.BASIC,
 	],
 	"war_lute": [
-		5, 1, WeaponTriangle.Profile.NIMBLE, 1, 1, 80, 0, 3.0, 8, "sword",
+		5, 1, WeaponProfile.Profile.NIMBLE, 1, 1, 80, 0, 3.0, 8, "sword",
 		ItemDefinition.Rarity.BASIC,
 	],
 	"sappers_wrench": [
-		7, 1, WeaponTriangle.Profile.POWER, 1, 1, 80, 0, 3.0, 10, "axe",
+		7, 1, WeaponProfile.Profile.POWER, 1, 1, 80, 0, 3.0, 10, "axe",
 		ItemDefinition.Rarity.BASIC,
 	],
 }
@@ -149,8 +149,8 @@ const BEDROCK_DEF: String = "9, 7, 5, 3"
 # per point of current Stance.
 const BEDROCK_ATTACK: String = "8, 7, 6, 5"
 
-# The Hound's Fangs before they became a Monster weapon: Might 4 and Dmg 3. Each bite must deal
-# what this pair dealt, the triangle's change included.
+# The Hound's Fangs before they became a Monster weapon: Might 4 and Dmg 3. Each bite must attack
+# with what this pair did.
 const OLD_HOUND_MIGHT: int = 4
 const OLD_FANGS_DAMAGE: int = 3
 
@@ -495,12 +495,17 @@ func _test_backstab() -> void:
 	_same("backstab: +2 damage against an Exposed foe", str(gap), "2")
 
 
-# The Armored Goblin gains 3 Block before combat while it defends, and none when it attacks.
+# The Armored Goblin's Shield Up (Before Combat, while it defends: gain 3 Block) is 3 armor for
+# that exchange, since Block granted at Before Combat is armor: no lasting Block is gained, and
+# none of it when the Goblin attacks.
 func _test_shield_up() -> void:
 	var session: CombatSession = _battle(_plain(3, 1), InstanceIdAllocator.new())
 	var guard: String = _place(session, "armored_goblin", ENEMY, -1, Vector2i(0, 0))
 	var hakkapel: String = _place(session, "hakkapel", PLAYER, 0, Vector2i(1, 0))
 	session.open_battle()
+	var defending: CombatForecast.ExchangeForecast = CombatForecast.exchange(
+			session.engine, UnitTurnCommand.new(0, hakkapel, ATTACK, guard)
+	)
 	session.submit(UnitTurnCommand.new(0, hakkapel, ATTACK, guard))
 	var defended: CombatSession.FactBatch = session.resolve_next()
 	var as_defender: int = _block_from(session, defended.facts, "shield_up")
@@ -508,14 +513,17 @@ func _test_shield_up() -> void:
 	var other: CombatSession = _battle(_plain(3, 1), InstanceIdAllocator.new())
 	var attacker: String = _place(other, "armored_goblin", ENEMY, -1, Vector2i(0, 0))
 	var target: String = _place(other, "hakkapel", PLAYER, 0, Vector2i(1, 0))
-	var facts: Array[CombatFact] = _enemy_attack(other, attacker, target, [])
-	_same("shield up: 3 Block defending, none attacking", "%d, %d" % [
-		as_defender, _block_from(other, facts, "shield_up"),
-	], "3, 0")
+	other.open_battle()
+	var attacking: CombatForecast.ExchangeForecast = CombatForecast.exchange(
+			other.engine, UnitTurnCommand.new(-1, attacker, ATTACK, target)
+	)
+	_same("shield up: 3 armor defending, none attacking, no Block gained", "%d, %d, %d" % [
+		defending.defender.armor_from_block, attacking.attacker.armor_from_block, as_defender,
+	], "3, 0, 0")
 
 
 # A Hakkapel's forecast against the Stonelet shows Bedrock's DEF falling 2 per Stance lost: the
-# Mitigation stage of its first hit at Stance 3, 2, 1 and 0.
+# Stonelet's armor against the Hakkapel's physical hit at Stance 3, 2, 1 and 0.
 func _test_bedrock_forecast() -> void:
 	var session: CombatSession = _battle(_plain(2, 1), InstanceIdAllocator.new())
 	var hakkapel: String = _place(session, "hakkapel", PLAYER, 0, Vector2i(0, 0))
@@ -530,11 +538,8 @@ func _test_bedrock_forecast() -> void:
 		var found: CombatForecast.ExchangeForecast = CombatForecast.exchange(
 				session.engine, command, ForecastRolls.new()
 		)
-		var side: CombatForecast.SideForecast = null if found == null else found.attacker
-		var is_shown: bool = (
-				side != null and side.breakdown != null and side.breakdown.mitigation != null
-		)
-		shown.append(str(roundi(side.breakdown.mitigation.total)) if is_shown else "-")
+		var side: CombatForecast.SideForecast = null if found == null else found.defender
+		shown.append(str(side.armor) if side != null and side.armor_read != null else "-")
 	_same("bedrock: the forecast shows its DEF at Stance 3, 2, 1 and 0", ", ".join(shown), (
 			BEDROCK_DEF
 	))
@@ -646,8 +651,9 @@ func _test_bedrock_attack() -> void:
 	_same("bedrock: its hit deals +1 per Stance over its Might", ", ".join(over), "+3, +2, +1, +0")
 
 
-# A crit on an Exposed foe is CritX 3 on the Monster weapons: the Stonelet at full Stance (Attack
-# 8) and the Hound (Attack 7, one bite) against an Exposed Archer, every roll forced to land.
+# A crit on an Exposed foe doubles the Monster weapons' attack, as every weapon type's but the
+# dagger's: the Stonelet at full Stance (Attack 8) and the Hound (Attack 7, one bite) against an
+# Exposed Archer, every roll forced to land; armor comes after.
 func _test_bedrock_crit() -> void:
 	var rows: PackedStringArray = []
 	var no_walk: Array[Vector2i] = []
@@ -667,17 +673,16 @@ func _test_bedrock_crit() -> void:
 					at.engine, command, ForcedRolls.new(PackedInt32Array([1, 1]))
 			))
 		_enemy_attack(session, attacker, archer, no_walk, prepare)
-		var def: int = session.stats(archer).get_int(CombatValue.Key.DEF)
 		var first: CombatForecast.AttackForecast = null
 		if not foreseen.is_empty() and foreseen[0] != null and not foreseen[0].attacks.is_empty():
 			first = foreseen[0].attacks[0]
 		rows.append("-" if first == null else "%s crit %s, %s" % [
-			class_id, first.is_crit, "x3" if first.damage == 3 * (
-					(8 if class_id == "stonelet" else 7) - def
+			class_id, first.is_crit, "x2" if first.damage == 2 * (
+					8 if class_id == "stonelet" else 7
 			) else "dealt %d" % [first.damage],
 		])
-	_same("monster weapons: a crit on an Exposed foe deals CritX 3", "; ".join(rows), (
-			"stonelet crit true, x3; hound crit true, x3"
+	_same("monster weapons: a crit on an Exposed foe deals ×2", "; ".join(rows), (
+			"stonelet crit true, x2; hound crit true, x2"
 	))
 
 
@@ -738,8 +743,9 @@ func _test_bedrock_estimates_agree() -> void:
 			))
 
 
-# The Stone Fists sit outside the triangle: against a sword (Nimble), a lance (Balance) and an axe
-# (Power) both sides get a Standoff, in the triangle's rule and in the forecast's damage stages.
+# The Stone Fists have profile None, so against a sword (Nimble), a lance (Balance) and an axe
+# (Power) both sides get a Standoff in the matchup table Professional still reads. The triangle
+# itself is retired: no Hit or damage changes for it.
 func _test_stone_fists_standoff() -> void:
 	var fists: WeaponDefinition = _catalog.weapon("stone_fists")
 	if fists == null:
@@ -759,23 +765,17 @@ func _test_stone_fists_standoff() -> void:
 		if held == null:
 			rows.append("%s unarmed" % [attacker_type])
 			continue
-		var command: UnitTurnCommand = UnitTurnCommand.new(0, attacker, ATTACK, stonelet)
-		var found: CombatForecast.ExchangeForecast = CombatForecast.exchange(
-				session.engine, command, ForecastRolls.new()
-		)
-		rows.append("%s %s/%s, triangle %s/%s" % [
-			WeaponTriangle.Profile.find_key(held.profile),
-			_matchup_name(WeaponTriangle.matchup(held.profile, fists.profile)),
-			_matchup_name(WeaponTriangle.matchup(fists.profile, held.profile)),
-			_triangle_of(null if found == null else found.attacker),
-			_triangle_of(null if found == null else found.defender),
+		rows.append("%s %s/%s" % [
+			WeaponProfile.Profile.find_key(held.profile),
+			_matchup_name(WhileMatchupCondition.of(held.profile, fists.profile)),
+			_matchup_name(WhileMatchupCondition.of(fists.profile, held.profile)),
 		])
 	_same("stone fists: a Standoff against Nimble, Balance and Power, both ways", (
 			"; ".join(rows)
 	), "; ".join([
-		"NIMBLE STANDOFF/STANDOFF, triangle 0/0",
-		"BALANCE STANDOFF/STANDOFF, triangle 0/0",
-		"POWER STANDOFF/STANDOFF, triangle 0/0",
+		"NIMBLE STANDOFF/STANDOFF",
+		"BALANCE STANDOFF/STANDOFF",
+		"POWER STANDOFF/STANDOFF",
 	]))
 
 
@@ -803,10 +803,11 @@ func _test_stone_golem_base() -> void:
 
 
 # From 2 tiles, the Hexer's hit on a Hakkapel (which can't answer at that range) costs 1 Stance to
-# it, the Archer beside it and the Hexer's own Cutthroat beside it. From beside a Battle Medic
-# (whose staff never counters), the Hexer is spared its own curse; the Medic's 1 Stance already
-# went to the hit, so the curse finds none on it. The curse resolves after the exchange; on a
-# target the hit defeats it catches nobody (reported with EN6).
+# the Archer beside it and the Hexer's own Cutthroat beside it; the Hakkapel holds a Balance lance,
+# so Steadfast lets it lose only the hit's 1 in the exchange, and the curse takes none from it.
+# From beside a Battle Medic (whose staff never counters), the Hexer is spared its own curse; the
+# Medic's 1 Stance already went to the hit, so the curse finds none on it. The curse resolves at
+# the exchange's After Combat; on a target the hit defeats it catches nobody (reported with EN6).
 func _test_curse() -> void:
 	var lost: PackedStringArray = []
 	var boards: Array = [
@@ -822,8 +823,8 @@ func _test_curse() -> void:
 		_place(session, "cutthroat", ENEMY, -1, Vector2i(2, 0))
 		var facts: Array[CombatFact] = _enemy_attack(session, hexer, target, [])
 		lost.append(_gained(session, facts, "curse", CombatFact.Kind.STANCE_CHANGED))
-	_same("curse: the target and every unit beside it lose 1 Stance, friend or foe", lost[0], (
-			"archer -1, cutthroat -1, hakkapel -1"
+	_same("curse: every unit beside the target loses 1 Stance, friend or foe", lost[0], (
+			"archer -1, cutthroat -1"
 	))
 	_same("curse: never the Hexer, though it strikes from beside the target", lost[1], (
 			"cutthroat -1, hakkapel -1"
@@ -895,9 +896,9 @@ func _test_pack_trait() -> void:
 	_same("pack: read live, the bonus leaves with the ally", str(attack[0] - attack[1]), "2")
 
 
-# The Hound bites twice a turn, and each bite deals what the old Fangs dealt (Might 4 and Dmg 3,
-# the triangle's change taken from Dmg 3) against an Archer (None), a Fighter (Power, which the
-# Fangs beat) and a Hakkapel (Balance, which beats them).
+# The Hound bites twice a turn, each bite with the old Fangs' attack (Might 4 and Dmg 3, no
+# triangle any more), against an Archer, a Fighter and a Hakkapel: the first bite meets the
+# target's armor, the second what is left of it.
 func _test_hound_bites() -> void:
 	var rows: PackedStringArray = []
 	var expected: PackedStringArray = []
@@ -908,9 +909,6 @@ func _test_hound_bites() -> void:
 		var target: String = _place(session, target_type, PLAYER, 0, Vector2i(1, 0))
 		if hound.is_empty() or target.is_empty():
 			return
-		var held: CombatState.WeaponStats = session.state.weapon(
-				session.state.equipped_weapon_id(target)
-		)
 		var def: int = session.stats(target).get_int(CombatValue.Key.DEF)
 		var foreseen: Array[CombatForecast.ExchangeForecast] = []
 		var prepare: Callable = func(at: CombatSession) -> void:
@@ -930,16 +928,15 @@ func _test_hound_bites() -> void:
 				else foreseen[0].attacker.attacks_per_turn
 		)
 		rows.append("%s: %d a turn, %s" % [target_type, per_turn, ", ".join(bites)])
-		var profile: WeaponTriangle.Profile = (
-				WeaponTriangle.Profile.NONE if held == null else held.profile
-		)
-		var change: int = WeaponTriangle.damage_change(
-				WeaponTriangle.matchup(WeaponTriangle.Profile.NIMBLE, profile),
-				float(OLD_FANGS_DAMAGE)
-		)
-		var old_bite: int = OLD_HOUND_MIGHT + OLD_FANGS_DAMAGE + change - def
-		expected.append("%s: 2 a turn, %d, %d" % [target_type, old_bite, old_bite])
-	_same("hound: two bites a turn, each what the old Fangs dealt", "; ".join(rows), (
+		# The target's DEF is its armor for the exchange: the first bite meets it, the second
+		# meets what is left. A bite armor stops whole records no damage.
+		var attack: int = OLD_HOUND_MIGHT + OLD_FANGS_DAMAGE
+		var shown: PackedStringArray = []
+		for bite: int in [attack - mini(def, attack), attack - maxi(def - attack, 0)]:
+			if bite > 0:
+				shown.append(str(bite))
+		expected.append("%s: 2 a turn, %s" % [target_type, ", ".join(shown)])
+	_same("hound: two bites a turn of the old Fangs' attack, through armor", "; ".join(rows), (
 			"; ".join(expected)
 	))
 
@@ -1157,16 +1154,9 @@ static func _stance_and_def(session: CombatSession, unit_id: String) -> String:
 	return "Stance %d DEF %s" % [session.state.get_stance(unit_id), _def_of(session, unit_id)]
 
 
-# A triangle result's enum name.
+# A matchup result's enum name.
 static func _matchup_name(result: WhileMatchupCondition.Matchup) -> String:
 	return str(WhileMatchupCondition.Matchup.find_key(result))
-
-
-# The triangle damage change in side's first landed hit; "-" when none landed.
-static func _triangle_of(side: CombatForecast.SideForecast) -> String:
-	if side == null or side.breakdown == null:
-		return "-"
-	return str(roundi(side.breakdown.triangle))
 
 
 # What an enemy class shares with the class it is built on: base stats, growths, Stance, trait,

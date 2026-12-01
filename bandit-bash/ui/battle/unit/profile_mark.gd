@@ -6,7 +6,7 @@
 # File:     profile_mark.gd
 # Author:
 # Created:  November 23, 2026
-# Modified: November 23, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 class_name ProfileMark
@@ -94,7 +94,7 @@ const _CIRCLE_POINTS: int = 32
 var side: CombatFact.CombatSide = CombatFact.CombatSide.NONE
 
 ## The profile shown, set by [method show_mark] or [method show_profile]; picks the shape.
-var profile: WeaponTriangle.Profile = WeaponTriangle.Profile.NONE
+var profile: WeaponProfile.Profile = WeaponProfile.Profile.NONE
 
 
 func _ready() -> void:
@@ -122,7 +122,7 @@ func _draw() -> void:
 
 
 ## Shows [param of_side]'s style and [param of_profile]'s shape.
-func show_mark(of_side: CombatFact.CombatSide, of_profile: WeaponTriangle.Profile) -> void:
+func show_mark(of_side: CombatFact.CombatSide, of_profile: WeaponProfile.Profile) -> void:
 	side = of_side
 	profile = of_profile
 	queue_redraw()
@@ -134,7 +134,7 @@ func show_side(of_side: CombatFact.CombatSide) -> void:
 
 
 ## Shows [param of_profile]'s shape, keeping the style.
-func show_profile(of_profile: WeaponTriangle.Profile) -> void:
+func show_profile(of_profile: WeaponProfile.Profile) -> void:
 	show_mark(side, of_profile)
 
 
@@ -248,12 +248,12 @@ static func _inset(points: PackedVector2Array, depth: float) -> PackedVector2Arr
 
 ## The shape [param of_profile] is drawn with: Power a square, Balance a circle, Nimble an upward
 ## triangle, None (or any other value) a bar.
-static func shape_of(of_profile: WeaponTriangle.Profile) -> Shape:
+static func shape_of(of_profile: WeaponProfile.Profile) -> Shape:
 	match of_profile:
-		WeaponTriangle.Profile.POWER:
+		WeaponProfile.Profile.POWER:
 			return Shape.SQUARE
-		WeaponTriangle.Profile.BALANCE:
+		WeaponProfile.Profile.BALANCE:
 			return Shape.CIRCLE
-		WeaponTriangle.Profile.NIMBLE:
+		WeaponProfile.Profile.NIMBLE:
 			return Shape.TRIANGLE
 	return Shape.BAR

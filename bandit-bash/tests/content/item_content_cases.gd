@@ -527,9 +527,10 @@ func _test_training_weights() -> void:
 	], "5 5")
 
 
-# A Hakkapel's Simple Lance (7 + 4 MGT, Balance against Balance: no triangle change) against an
-# adjacent enemy Hakkapel (DEF 4, RES 0) on Plain: 11 - 4 DEF = 7 physical; with Spirit Coating
-# the hit is Magic, so 11 - 0 RES = 11. The enemy's counter is unchanged.
+# A Hakkapel's Simple Lance (7 + 4 MGT = 11) against an adjacent enemy Hakkapel (DEF 4, RES 0) on
+# Plain: the enemy's armor is its DEF 4 against the physical hit; with Spirit Coating the hit is
+# Magic, so its armor is RES 0, read from the damage type after the override. The enemy's counter
+# (11, physical) is unchanged.
 func _test_spirit_coating() -> void:
 	var results: PackedStringArray = []
 	for coating: String in ["", "spirit_coating"]:
@@ -545,8 +546,12 @@ func _test_spirit_coating() -> void:
 		if not forecast.is_legal:
 			_ok("spirit coating: the attack is legal", false, forecast.reason)
 			return
-		results.append("%d/%d" % [forecast.attacker.damage, forecast.defender.damage])
-	_same("spirit coating: damage dealt/taken, without and with", " ".join(results), "7/7 11/7")
+		results.append("%d/%d armor %d" % [
+			forecast.attacker.damage, forecast.defender.damage, forecast.defender.armor,
+		])
+	_same("spirit coating: damage dealt/taken and armor, without and with", " ".join(results), (
+			"11/11 armor 4 11/11 armor 0"
+	))
 
 
 # The real Elixir in a Hakkapel's Pouch at 3 HP: used on itself it heals to its full HP, and its
@@ -575,8 +580,9 @@ func _test_elixir() -> void:
 
 # The Simple Quiver's +1 damage on hits dealt at range 2 or more: an Archer's bow at 2 against an
 # enemy Archer, and a Hakkapel's lance at 1 against an enemy Hakkapel, which gains nothing. Each
-# row reads the damage dealt without the quiver, then with it: the Simple Bow's 6 + 5 MGT against
-# DEF 0 is 11, and 13 with Volley's +2, since 2 is the bow's maximum range.
+# row reads the damage dealt, before armor, without the quiver, then with it: the Simple Bow's
+# 6 + 5 MGT is 11, and 13 with Volley's +2, since 2 is the bow's maximum range; the lance's 7 + 4
+# is 11.
 func _test_simple_quiver() -> void:
 	var results: PackedStringArray = []
 	for row: Array in [["archer", 2], ["hakkapel", 1]]:
@@ -599,7 +605,7 @@ func _test_simple_quiver() -> void:
 			dealt.append(str(forecast.attacker.damage))
 		results.append("%s at %d: %s" % [type_id, distance, " ".join(dealt)])
 	_same("simple quiver: damage dealt without and with, by range", " | ".join(results), (
-			"archer at 2: 13 14 | hakkapel at 1: 7 7"
+			"archer at 2: 13 14 | hakkapel at 1: 11 11"
 	))
 
 

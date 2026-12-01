@@ -6,7 +6,7 @@
 # File:     objective_cases.gd
 # Author:
 # Created:  October 28, 2026
-# Modified: November 23, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -390,8 +390,8 @@ class ObjectiveWorld:
 	# Weapon presets: damage, AtkX, profile, Hit, weight, from game-vision.md's Simple weapon
 	# table; every one has range 1.
 	const WEAPONS: Dictionary[String, Array] = {
-		"sword": [5, 1, WeaponTriangle.Profile.NIMBLE, 80, 8],
-		"axe": [10, 1, WeaponTriangle.Profile.POWER, 65, 15],
+		"sword": [5, 1, WeaponProfile.Profile.NIMBLE, 80, 8],
+		"axe": [10, 1, WeaponProfile.Profile.POWER, 65, 15],
 	}
 
 	var ids: InstanceIdAllocator = InstanceIdAllocator.new()

@@ -6,7 +6,7 @@
 # File:     combat_state.gd
 # Author:
 # Created:  October 27, 2026
-# Modified: November 29, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 class_name CombatState
@@ -143,11 +143,12 @@ func equipped_weapon(unit_id: String) -> WeaponStats:
 
 
 ## Sets [param unit_id]'s base values in [param engine] that come from its weapon rather than its
-## unit type: the weapon's numbers (Hit, crit, CritX, AtkX, range, damage type, damage as the
-## Attack stage, staff amount) and its net weight (weapon plus Pouch items, before equipment and
-## effects). Called on placement and after every weapon swap; with no weapon, the weapon numbers
-## are 0. Rule bases aren't set here: [StatSheet] falls back to
-## [constant DamageStage.DEFAULT_BASES] and [constant CombatValue.DEFAULT_BASES].
+## unit type: the weapon's numbers (Hit, crit, AtkX, range, damage type, damage as the Attack
+## stage, staff amount), CritX from its type ([method DamagePipeline.crit_base]), and its net
+## weight (weapon plus Pouch items, before equipment and effects). Called on placement and after
+## every weapon swap; with no weapon, the weapon numbers are 0. Rule bases aren't set here:
+## [StatSheet] falls back to [constant DamageStage.DEFAULT_BASES] and
+## [constant CombatValue.DEFAULT_BASES].
 func load_bases(engine: EffectEngine, unit_id: String) -> void:
 	var holder: CombatUnitState = unit(unit_id)
 	if holder == null:
@@ -158,7 +159,9 @@ func load_bases(engine: EffectEngine, unit_id: String) -> void:
 	var label: String = held.label
 	engine.set_base(unit_id, CombatValue.Key.HIT, held.hit, label)
 	engine.set_base(unit_id, CombatValue.Key.CRIT_CHANCE, held.crit, label)
-	engine.set_base(unit_id, CombatValue.Key.CRIT_X, held.crit_x, label)
+	engine.set_base(
+			unit_id, CombatValue.Key.CRIT_X, DamagePipeline.crit_base(held.weapon_type), label
+	)
 	engine.set_base(unit_id, CombatValue.Key.ATK_X, held.atk_x, label)
 	engine.set_base(unit_id, CombatValue.Key.RANGE_MIN, held.range_min, label)
 	engine.set_base(unit_id, CombatValue.Key.RANGE_MAX, held.range_max, label)
@@ -492,8 +495,9 @@ func follow(
 					actor.is_second_move_pending = false
 					actor.has_used_sidearm = false
 					actor.has_used_free_object = false
-					actor.block = 0
-					actor.stance = engine.stats(actor.id).get_int(CombatValue.Key.STANCE_MAX)
+					var refreshed: Vector2i = PhaseRunner.refreshed(engine, self, actor.id)
+					actor.block = refreshed.x
+					actor.stance = refreshed.y
 			CombatFact.Kind.UNIT_MOVED:
 				_follow_move(fact.actor_id, fact.tile)
 				# Only a unit's own walk counts; after its action, that walk is its second move.
@@ -675,9 +679,9 @@ func weapon_type_of(weapon_id: String) -> String:
 	return "" if held == null else held.weapon_type
 
 
-func weapon_profile_of(weapon_id: String) -> WeaponTriangle.Profile:
+func weapon_profile_of(weapon_id: String) -> WeaponProfile.Profile:
 	var held: WeaponStats = weapon(weapon_id)
-	return WeaponTriangle.Profile.NONE if held == null else held.profile
+	return WeaponProfile.Profile.NONE if held == null else held.profile
 
 
 func commander_of(seat: int) -> String:
@@ -895,25 +899,26 @@ class WeaponStats:
 	## Weapon type, from [constant ContentIds.WEAPON_TYPES], such as [code]bow[/code]: which units
 	## can use it, and what conditions test.
 	var weapon_type: String = ""
-	## Weapon damage: the Attack stage's base, the triangle's and effectiveness's measure.
+	## Weapon damage: the Attack stage's base and effectiveness's measure.
 	var damage: int = 0
-	## Attacks per turn before the defender's Parry.
+	## Attacks per turn.
 	var atk_x: int = 1
-	## Triangle profile.
-	var profile: WeaponTriangle.Profile = WeaponTriangle.Profile.NONE
+	## Profile: the rule it gives its holder ([WeaponProfile]).
+	var profile: WeaponProfile.Profile = WeaponProfile.Profile.NONE
 	## Shortest range, in tiles.
 	var range_min: int = 1
 	## Longest range, in tiles.
 	var range_max: int = 1
-	## Hit before the triangle, effects and the defender's avoid.
+	## Hit before effects and the defender's avoid.
 	var hit: int = 0
 	## Crit chance added to the base 25, against an Exposed defender only.
 	var crit: int = 0
-	## The crit multiplier.
+	## The definition's own crit multiplier, kept in snapshots so their format doesn't change. No
+	## rule reads it: the weapon type sets the multiplier ([method DamagePipeline.crit_base]).
 	var crit_x: float = 3.0
 	## Weight against Constitution, for Attack Speed.
 	var weight: int = 0
-	## Which mitigation stat it meets.
+	## Which armor stat it meets.
 	var damage_type: CombatFact.DamageType = CombatFact.DamageType.PHYSICAL
 	## Unit tags it is effective against, from [constant ContentIds.TAGS], such as
 	## [code]flier[/code].
@@ -945,7 +950,7 @@ class WeaponStats:
 			"weapon_type": weapon_type,
 			"damage": damage,
 			"atk_x": atk_x,
-			"profile": WeaponTriangle.Profile.find_key(profile) as String,
+			"profile": WeaponProfile.Profile.find_key(profile) as String,
 			"range_min": range_min,
 			"range_max": range_max,
 			"hit": hit,
@@ -974,7 +979,7 @@ class WeaponStats:
 				not data.get("id", null) is String
 				or not data.get("label", null) is String
 				or not data.get("weapon_type", null) is String
-				or not WeaponTriangle.Profile.has(profile_name)
+				or not WeaponProfile.Profile.has(profile_name)
 				or not CombatFact.DamageType.has(type_name)
 				or not Staff.has(staff_name)
 				or not effective is Array
@@ -1000,8 +1005,8 @@ class WeaponStats:
 			if not tag is String:
 				return null
 			record.effective_against.append(tag as String)
-		var profile_value: int = WeaponTriangle.Profile[profile_name]
-		record.profile = profile_value as WeaponTriangle.Profile
+		var profile_value: int = WeaponProfile.Profile[profile_name]
+		record.profile = profile_value as WeaponProfile.Profile
 		var type_value: int = CombatFact.DamageType[type_name]
 		record.damage_type = type_value as CombatFact.DamageType
 		var staff_value: int = Staff[staff_name]

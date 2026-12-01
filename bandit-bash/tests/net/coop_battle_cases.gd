@@ -6,7 +6,7 @@
 # File:     coop_battle_cases.gd
 # Author:
 # Created:  November 23, 2026
-# Modified: November 23, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 extends "res://tests/net/net_case_base.gd"
@@ -566,10 +566,10 @@ func _check_board(rig: Rig, tag: String, session_id: int, unit_id: String) -> vo
 		_check("%s the visitor's owner has a board of it" % [tag], false)
 		return
 	var shown: UnitToken = owner_view.token_of(unit_id)
-	var held: WeaponTriangle.Profile = shown.profile
-	var other: WeaponTriangle.Profile = (
-			WeaponTriangle.Profile.POWER if held != WeaponTriangle.Profile.POWER
-			else WeaponTriangle.Profile.NIMBLE
+	var held: WeaponProfile.Profile = shown.profile
+	var other: WeaponProfile.Profile = (
+			WeaponProfile.Profile.POWER if held != WeaponProfile.Profile.POWER
+			else WeaponProfile.Profile.NIMBLE
 	)
 	shown.show_profile(other)
 	var on_token: PackedStringArray = owner_view.mismatches()

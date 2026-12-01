@@ -6,31 +6,25 @@
 # File:     exchange_resolver.gd
 # Author:
 # Created:  October 27, 2026
-# Modified: November 15, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 class_name ExchangeResolver
 extends RefCounted
-## One combat exchange, from Before Combat to After Combat (combat core plan, The exchange).
+## One combat exchange, from Before Combat to After Combat.
 ##
-## The attacker attacks with the weapon in its Weapon slot from the tile it stands on. Before
-## Combat fires for both units and the reaction queue drains, so Before Combat Block lands before
-## the first attack. The attacker takes the first turn, the defender the second if it can counter,
-## then the faster unit its [BonusTurns]. Each turn makes [code]max(1, AtkX - Parry)[/code]
-## attacks; each attack rolls Hit with 2RN, a hit on an Exposed defender rolls one d100 for a crit,
-## and [DamagePipeline] resolves the damage. The exchange stops at the first defeat. After Combat
-## fires for the survivors, "this exchange" modifiers expire, and the queue drains again: reactions
-## to anything inside the exchange (Cleave's splash, Momentum) land there, never between attacks,
-## and a reaction queued by a unit defeated later still resolves.[br]
-## [b]A map object as defender[/b] (a breakable, side [constant CombatFact.CombatSide.NONE]) goes
-## through the same flow and facts: any unit may attack it, every attack hits with no roll, there
-## is no crit, no counter and no Stance, and its Attack Speed sets the attacker's bonus turns.
-## Breaking it is [method MapObjects.broken] (combat map plan, question 7).[br]
-## Pure and static: the same code runs for real resolution, a forecast and an AI branch, with the
-## engine's roll source deciding. The caller starts the resolution step
-## ([method EffectEngine.begin_step]).
+## An [ExchangeTracker] holds the exchange's armor, Steadfast and Slip state as
+## [member EffectEngine.exchange]. Before Combat fires for both units and the queue drains (Block
+## granted there becomes armor); each unit's armor is then read against the other's damage type.
+## The attacker takes the first turn, the defender the second if it can counter, then the faster
+## unit its [BonusTurns]; a defender turn is skipped while it is Off-balance
+## ([method is_off_balance]). Each turn makes AtkX attacks: 2RN Hit, a crit roll against an Exposed
+## defender, then [DamagePipeline]. It stops at the first defeat. After Combat fires, "this
+## exchange" modifiers expire, the queue drains and the tracker goes. A map object as defender is
+## hit with no roll, never crit and never counters. Pure and static: the same code runs for real
+## resolution, a forecast and an AI branch; the caller starts the step.
 ##
-## @tutorial(Combat core plan): docs/plans/2026-10-26-combat-core.md
+## @tutorial(Profiles and defense): docs/design/profiles-and-defense.md
 
 ## The crit chance against an Exposed defender before bonuses: [code]ExposureConstant[/code]
 ## (game-vision.md, Stance and Exposure).
@@ -55,19 +49,34 @@ static func resolve(
 				engine, ItemUseResolver.use_effects(engine, weapon.id), defender_id
 		)
 
+	var tracker: ExchangeTracker = ExchangeTracker.new(attacker_id, defender_id)
+	for unit_id: String in [attacker_id, defender_id]:
+		var other: String = defender_id if unit_id == attacker_id else attacker_id
+		tracker.contexts[unit_id] = context(engine, state, unit_id, other, attacker_id, -1)
+	var outer: ExchangeTracker = engine.exchange
+	engine.exchange = tracker
+	tracker.is_before_combat = true
 	var before: EffectContext = context(engine, state, attacker_id, defender_id, attacker_id, -1)
 	engine.record(CombatFact.new(CombatFact.Kind.BEFORE_COMBAT, attacker_id, defender_id), before)
 	engine.record(CombatFact.new(CombatFact.Kind.BEFORE_COMBAT, defender_id, attacker_id), before)
 	engine.drain()
+	tracker.is_before_combat = false
+	for unit_id: String in [attacker_id, defender_id]:
+		var other: String = defender_id if unit_id == attacker_id else attacker_id
+		tracker.set_armor(unit_id, armor_of(engine, state, unit_id, other, attacker_id))
 
 	result.can_counter = can_counter(engine, state, defender_id, attacker_id)
 	var order: PackedStringArray = turn_order(engine, state, attacker_id, defender_id)
 	result.turns = order.size()
 	var index: int = 0
-	for turn_unit: String in order:
+	for turn: int in order.size():
+		var turn_unit: String = order[turn]
 		var target: String = defender_id if turn_unit == attacker_id else attacker_id
 		if not state.has_unit(turn_unit) or not state.has_unit(target):
 			break
+		if turn_unit == defender_id and is_off_balance(engine, state, defender_id, attacker_id):
+			tracker.cancelled_turns.append(turn)
+			continue
 		var count: int = attacks_per_turn(engine, state, turn_unit, target, attacker_id)
 		for i: int in count:
 			var ctx: EffectContext = context(
@@ -79,6 +88,7 @@ static func resolve(
 		if not state.has_unit(turn_unit) or not state.has_unit(target):
 			break
 	result.attacks = index
+	result.cancelled_turns = tracker.cancelled_turns.size()
 	result.attacker_defeated = not state.has_unit(attacker_id)
 	result.defender_defeated = not state.has_unit(defender_id)
 
@@ -89,6 +99,9 @@ static func resolve(
 			engine.record(CombatFact.new(CombatFact.Kind.AFTER_COMBAT, unit_id, other), after)
 	engine.reach_boundary(EffectEngine.Boundary.EXCHANGE_END)
 	engine.drain()
+	# ASSUMPTION: the exchange, and so Steadfast's cap, lasts through After Combat's reactions (the
+	# Hexer's Curse included); the tracker goes once they have resolved.
+	engine.exchange = outer
 	return result
 
 
@@ -121,7 +134,8 @@ static func check(
 
 ## Whether [param defender_id] can counter [param attacker_id]: it holds a weapon that isn't a
 ## staff, its range covers the distance, and nothing denies
-## [constant CombatValue.Permission.CAN_COUNTER].
+## [constant CombatValue.Permission.CAN_COUNTER]. Stance isn't read: an Off-balance defender's
+## turns stay in [method turn_order] and are skipped as they come ([method is_off_balance]).
 static func can_counter(
 		engine: EffectEngine, state: CombatState, defender_id: String, attacker_id: String
 ) -> bool:
@@ -136,6 +150,7 @@ static func can_counter(
 
 ## The units taking each turn, in order: the attacker, the defender if it can counter, then the
 ## faster unit's bonus turns from the Attack Speed gap. A unit that can't counter gets no turns.
+## Defender turns Off-balance will skip are listed, so the forecast can show them cancelled.
 static func turn_order(
 		engine: EffectEngine, state: CombatState, attacker_id: String, defender_id: String
 ) -> PackedStringArray:
@@ -173,8 +188,8 @@ static func attack_speed(
 	)
 
 
-## Attacks [param unit_id] makes in one turn against [param target_id]:
-## [code]max(1, AtkX - the target's Parry)[/code].
+## Attacks [param unit_id] makes in one turn against [param target_id]: its AtkX, read in that
+## exchange, at least 1.
 static func attacks_per_turn(
 		engine: EffectEngine,
 		state: CombatState,
@@ -183,16 +198,50 @@ static func attacks_per_turn(
 		initiator_id: String
 ) -> int:
 	var ctx: EffectContext = context(engine, state, unit_id, target_id, initiator_id, -1)
-	var atk_x: int = engine.stats(unit_id).get_int(CombatValue.Key.ATK_X, ctx)
-	var parry: int = engine.stats(target_id).get_int(CombatValue.Key.PARRY, ctx)
-	return maxi(1, atk_x - parry)
+	# ASSUMPTION: a turn still makes at least 1 attack, the floor the Parry formula had, should an
+	# effect lower AtkX below 1.
+	return maxi(1, engine.stats(unit_id).get_int(CombatValue.Key.ATK_X, ctx))
 
 
-## [param ctx]'s attacker's Hit against its defender: weapon Hit and effects, plus or minus 15 for
-## the triangle, minus the defender's avoid (terrain plus effects), clamped to 0 to 100.
+## Whether [param defender_id] is Off-balance against [param attacker_id] now, so its turn as the
+## defender is skipped: it is Exposed (Stance 0) and not allowed
+## [constant CombatValue.Permission.CAN_COUNTER_WHILE_EXPOSED] (the Berserker). Read at the start of
+## each of its turns. A map object never counters, so it is never Off-balance.
+static func is_off_balance(
+		engine: EffectEngine, state: CombatState, defender_id: String, attacker_id: String
+) -> bool:
+	if not state.has_unit(defender_id) or _is_object(state, defender_id):
+		return false
+	if state.get_stance(defender_id) > 0:
+		return false
+	var ctx: EffectContext = context(engine, state, defender_id, attacker_id, attacker_id, -1)
+	return not engine.stats(defender_id).is_allowed(
+			CombatValue.Permission.CAN_COUNTER_WHILE_EXPOSED, ctx
+	)
+
+
+## [param unit_id]'s armor in its exchange with [param other_id], which [param initiator_id]
+## started: [method DamagePipeline.armor] against [param other_id]'s damage type after overrides,
+## both read with [param other_id]'s attack context.
+static func armor_of(
+		engine: EffectEngine,
+		state: CombatState,
+		unit_id: String,
+		other_id: String,
+		initiator_id: String
+) -> ValueBreakdown:
+	var ctx: EffectContext = context(engine, state, other_id, unit_id, initiator_id, -1)
+	var incoming: CombatFact.DamageType = (
+			engine.stats(other_id).get_int(CombatValue.Key.DAMAGE_TYPE, ctx)
+			as CombatFact.DamageType
+	)
+	return DamagePipeline.armor(engine, state, unit_id, incoming, ctx)
+
+
+## [param ctx]'s attacker's Hit against its defender: weapon Hit and effects, minus the defender's
+## avoid (terrain plus effects), clamped to 0 to 100.
 static func hit_chance(engine: EffectEngine, state: CombatState, ctx: EffectContext) -> int:
 	var hit: float = engine.stats(ctx.attacker_id).get_value(CombatValue.Key.HIT, ctx)
-	hit += WeaponTriangle.hit_change(ctx.matchup)
 	var terrain: int = state.grid.tile_bonus(state.tile_of(ctx.defender_id)).avoid
 	var avoid: ValueBreakdown = DamagePipeline.value_with_base(
 			engine, ctx.defender_id, CombatValue.Key.AVOID, terrain, "terrain", ctx
@@ -254,7 +303,8 @@ static func attack(engine: EffectEngine, state: CombatState, ctx: EffectContext)
 
 
 ## A context for [param attacker_id]'s attack on [param defender_id] in the exchange
-## [param initiator_id] started: weapon, origin tile, distance and triangle result filled in.
+## [param initiator_id] started: weapon, origin tile, distance and the retired triangle's result
+## ([member EffectContext.matchup]) filled in.
 ## [param index]: the attack's position in the exchange, or -1 outside an attack.
 static func context(
 		engine: EffectEngine,
@@ -276,7 +326,7 @@ static func context(
 	var own: CombatState.WeaponStats = state.equipped_weapon(attacker_id)
 	var theirs: CombatState.WeaponStats = state.equipped_weapon(defender_id)
 	if own != null and theirs != null:
-		ctx.matchup = WeaponTriangle.matchup(own.profile, theirs.profile)
+		ctx.matchup = WhileMatchupCondition.of(own.profile, theirs.profile)
 	return ctx
 
 
@@ -333,10 +383,12 @@ class Result:
 	var is_legal: bool = false
 	## Why it wasn't; empty when it was.
 	var reason: String = ""
-	## Whether the defender could counter.
+	## Whether the defender could counter, Off-balance aside.
 	var can_counter: bool = false
 	## Turns in the order, bonus turns included, whether or not all were reached.
 	var turns: int = 0
+	## Defender turns Off-balance skipped.
+	var cancelled_turns: int = 0
 	## Attacks made.
 	var attacks: int = 0
 	## Whether the attacker was defeated.

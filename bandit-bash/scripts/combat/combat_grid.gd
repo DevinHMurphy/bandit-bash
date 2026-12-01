@@ -6,7 +6,7 @@
 # File:     combat_grid.gd
 # Author:
 # Created:  October 27, 2026
-# Modified: November 29, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 @abstract
@@ -137,9 +137,9 @@ class TileBonus:
 
 	## Added to a defender's avoid on this tile. [b]Units:[/b] Hit percent.
 	var avoid: int = 0
-	## Added to Physical mitigation on this tile (half of it for Split damage).
+	## Added to a unit's armor against Physical damage on this tile (half of it against Split).
 	var defense: int = 0
-	## Added to Magic mitigation on this tile (half of it for Split damage).
+	## Added to a unit's armor against Magic damage on this tile (half of it against Split).
 	var resistance: int = 0
 	## HP healed at its side's Phase Start on this tile.
 	var heal_flat: int = 0

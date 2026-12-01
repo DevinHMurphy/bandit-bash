@@ -6,18 +6,20 @@
 # File:     commander_trait_cases.gd
 # Author:
 # Created:  November 30, 2026
-# Modified: November 30, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 extends RefCounted
 ## The commanders' effects in combat, for tests/combat/run_all.gd, each read from the real
 ## [code]res://data/[/code] file and run on a test map (commanders plan, CT19 Cases): the Iron
-## Viper's Critical Precision (+20 Crit, an Exposed target's Block skipped and an unbroken one's
-## not, a crit's +2 before ×CritX, the forecast equal to the result), the Skip Block flag on its
-## own (Stance still drops), the Berserker's Reckless Abandon (AtkX 2 while Exposed, mid-exchange
-## once a counter breaks its Stance, on a counter) and Viper Clan Training (an Exposed foe's -20
-## Hit against the owner's unit, attacking and countering, in the forecast, the roll and the AI's
-## exchange summary; none for an unbroken foe, a teammate's unit or the unit panel).
+## Viper's Critical Precision (+20 Crit, an Exposed target's armor and Block skipped and an
+## unbroken one's not, a crit's +2 before the dagger's ×3, the forecast equal to the result), the
+## Skip Block flag on its own (armor and Block skipped, Stance still drops), the Berserker's
+## Reckless Abandon (AtkX 2 while Exposed, mid-exchange once a counter breaks its Stance, on a
+## counter with the permission to counter while Exposed) and Viper Clan Training (an Exposed foe's
+## -20 Hit against the owner's unit, attacking and, allowed to counter while Exposed, countering;
+## in the forecast, the roll and the AI's exchange summary; none for an unbroken foe, a teammate's
+## unit or the unit panel).
 ##
 ## Rolls are forced ([ForcedRolls]: 1 lands, 0 misses or fails), so each case picks its hits and
 ## crits. Every case also asserts that the engine reported no diagnostics.
@@ -58,9 +60,10 @@ const TARGET_BASES: Dictionary = {
 # The Block the target holds in the Block cases.
 const TARGET_BLOCK: int = 5
 
-# The Simple Dagger's 2 damage and CritX 5 with the Viper's MGT 5, against DEF 2.
+# The Simple Dagger's 2 damage and the dagger type's crit multiplier 3 with the Viper's MGT 5,
+# against DEF 2 armor.
 const DAGGER_DAMAGE: int = 2
-const DAGGER_CRIT_X: int = 5
+const DAGGER_CRIT_X: int = 3
 const VIPER_MGT: int = 5
 const TARGET_DEF: int = 2
 
@@ -122,7 +125,7 @@ func _test_precision_crit() -> void:
 	_clean("critical precision crit", world)
 
 
-# An Exposed target's Block stays; the hit goes to HP whole.
+# An Exposed target's armor and Block stay; the hit goes to HP whole.
 func _test_precision_block_skipped_when_exposed() -> void:
 	var world: CombatWorld = _viper_world([1, 0])
 	if world == null:
@@ -130,14 +133,14 @@ func _test_precision_block_skipped_when_exposed() -> void:
 	world.state.set_stance("e", 0)
 	world.state.set_block("e", TARGET_BLOCK)
 	ExchangeResolver.resolve(world.engine, world.state, "v", "e")
-	var damage: int = DAGGER_DAMAGE + VIPER_MGT - TARGET_DEF
-	_same("critical precision: an Exposed target's Block is skipped", "%d/%d %s" % [
+	var damage: int = DAGGER_DAMAGE + VIPER_MGT
+	_same("critical precision: an Exposed target's armor and Block are skipped", "%d/%d %s" % [
 		world.state.get_hp("e"), world.state.get_block("e"), _first_damage(world, "e"),
 	], "%d/%d hp %d block 0" % [40 - damage, TARGET_BLOCK, damage])
 	_clean("critical precision exposed", world)
 
 
-# An unbroken target's Block absorbs the hit as usual.
+# An unbroken target's armor and Block absorb the hit as usual: 7 less armor 2 into Block.
 func _test_precision_block_kept_when_unbroken() -> void:
 	var world: CombatWorld = _viper_world([1])
 	if world == null:
@@ -151,7 +154,8 @@ func _test_precision_block_kept_when_unbroken() -> void:
 	_clean("critical precision unbroken", world)
 
 
-# The flag on every hit, no condition: the Block stays, HP takes it all, and Stance still drops.
+# The flag on every hit, no condition: armor and Block stay, HP takes it all, and Stance still
+# drops.
 func _test_skip_block_flag_alone() -> void:
 	var world: CombatWorld = CombatWorld.new(ForcedRolls.new(PackedInt32Array([1])))
 	world.add_unit("v", PLAYER, 0, Vector2i(0, 0), VIPER_BASES)
@@ -168,8 +172,8 @@ func _test_skip_block_flag_alone() -> void:
 	world.add_effect("eff:skip", effect, "v")
 	world.state.set_block("e", TARGET_BLOCK)
 	ExchangeResolver.resolve(world.engine, world.state, "v", "e")
-	var damage: int = DAGGER_DAMAGE + VIPER_MGT - TARGET_DEF
-	_same("skip block: HP takes it, the Block stays, Stance drops by 1", "%d/%d stance %d" % [
+	var damage: int = DAGGER_DAMAGE + VIPER_MGT
+	_same("skip block: HP takes it, armor and Block stay, Stance drops by 1", "%d/%d stance %d" % [
 		world.state.get_hp("e"), world.state.get_block("e"), world.state.get_stance("e"),
 	], "%d/%d stance 1" % [40 - damage, TARGET_BLOCK])
 	_same("skip block: its text", effect.describe(), (
@@ -178,17 +182,16 @@ func _test_skip_block_flag_alone() -> void:
 	_clean("skip block", world)
 
 
-# A crit on an Exposed foe: (2 + 5 MGT + 2 - 2 DEF) × 5 = 35; without the +2 it would be 25.
+# A crit on an Exposed foe: (2 + 5 MGT + 2) × 3 = 27, its armor skipped; without the +2 it would
+# be 21.
 func _test_precision_crit_attack() -> void:
 	var world: CombatWorld = _viper_world([1, 1])
 	if world == null:
 		return
 	world.state.set_stance("e", 0)
 	ExchangeResolver.resolve(world.engine, world.state, "v", "e")
-	var damage: int = (
-			(DAGGER_DAMAGE + VIPER_MGT + PRECISION_CRIT_ATTACK - TARGET_DEF) * DAGGER_CRIT_X
-	)
-	_same("critical precision: a crit's +2 lands before ×CritX", _first_damage(world, "e"), (
+	var damage: int = (DAGGER_DAMAGE + VIPER_MGT + PRECISION_CRIT_ATTACK) * DAGGER_CRIT_X
+	_same("critical precision: a crit's +2 lands before ×3", _first_damage(world, "e"), (
 			"hp %d block 0" % [damage]
 	))
 	_clean("critical precision crit attack", world)
@@ -229,8 +232,8 @@ func _test_precision_forecast_equals_result() -> void:
 	_same("critical precision: the forecast equals the result", " | ".join(shown), (
 			" | ".join(done)
 	))
-	_same("critical precision: the forecast shows the Block skipped", " | ".join(shown), (
-			"35 hp 35 block 0 | 0 hp 0 block 0 | after 5/%d" % [TARGET_BLOCK]
+	_same("critical precision: the forecast shows armor and Block skipped", " | ".join(shown), (
+			"27 hp 27 block 0 | 0 hp 0 block 0 | after 13/%d" % [TARGET_BLOCK]
 	))
 	_clean("critical precision forecast", world)
 
@@ -262,15 +265,28 @@ func _test_reckless_mid_exchange() -> void:
 	_clean("reckless abandon mid-exchange", world)
 
 
-# Exposed before the foe attacks: its counter swings twice. Equal speed, so no bonus turns.
+# Exposed before the foe attacks: Off-balance skips its counter, unless it may counter while
+# Exposed (the Berserker's permission, granted here on its own); then the counter swings twice.
+# Equal speed, so no bonus turns.
 func _test_reckless_on_counter() -> void:
 	var world: CombatWorld = _berserker_world([0, 0, 0], 0.0, 0.0)
 	if world == null:
 		return
 	world.state.set_stance("b", 0)
 	ExchangeResolver.resolve(world.engine, world.state, "e", "b")
-	_same("reckless abandon: an Exposed Berserker counters twice", _attackers(world), "e b b")
-	_clean("reckless abandon counter", world)
+	_same("reckless abandon: Off-balance, no counter without the permission", (
+			_attackers(world)
+	), "e")
+	_clean("reckless abandon off-balance", world)
+
+	var allowed: CombatWorld = _berserker_world([0, 0, 0], 0.0, 0.0)
+	if allowed == null:
+		return
+	allowed.add_effect("eff:counters", _counters_while_exposed(), "b")
+	allowed.state.set_stance("b", 0)
+	ExchangeResolver.resolve(allowed.engine, allowed.state, "e", "b")
+	_same("reckless abandon: an Exposed Berserker counters twice", _attackers(allowed), "e b b")
+	_clean("reckless abandon counter", allowed)
 
 
 # The Exposed foe attacks the owner's unit: its Hit as read and as rolled is 80 - 20.
@@ -289,11 +305,13 @@ func _test_clan_hit_attacking() -> void:
 	_clean("viper clan training attacking", world)
 
 
-# The owner's unit attacks and misses; the Exposed foe's counter rolls at 80 - 20.
+# The owner's unit attacks and misses; the Exposed foe's counter rolls at 80 - 20. An Exposed foe
+# counters only when allowed to (Off-balance), so it is allowed here.
 func _test_clan_hit_countering() -> void:
 	var world: CombatWorld = _clan_world([0, 0])
 	if world == null:
 		return
+	world.add_effect("eff:counters", _counters_while_exposed(), "e")
 	world.state.set_stance("e", 0)
 	ExchangeResolver.resolve(world.engine, world.state, "u", "e")
 	var rolls: Array[RollRecord] = world.engine.rolls.records
@@ -397,11 +415,23 @@ func _viper_world(outcomes: Array[int]) -> CombatWorld:
 	var world: CombatWorld = CombatWorld.new(ForcedRolls.new(PackedInt32Array(outcomes)))
 	world.add_unit("v", PLAYER, 0, Vector2i(0, 0), VIPER_BASES)
 	world.add_unit("e", ENEMY, -1, Vector2i(1, 0), TARGET_BASES)
-	world.add_weapon("w:v", "dagger")
+	world.add_weapon("w:v", "dagger").weapon_type = ContentIds.WEAPON_DAGGER
 	world.arm("v", "w:v")
 	for index: int in viper.effects.size():
 		world.add_effect("eff:precision:%d" % [index], viper.effects[index], "v")
 	return world
+
+
+# Always on: the holder may counter while Exposed
+# (CombatValue.Permission.CAN_COUNTER_WHILE_EXPOSED).
+func _counters_while_exposed() -> EffectDefinition:
+	var permission: SetPermission = SetPermission.new()
+	permission.permission = CombatValue.Permission.CAN_COUNTER_WHILE_EXPOSED
+	permission.allow = true
+	var effect: EffectDefinition = EffectDefinition.new()
+	effect.id = "counters_while_exposed"
+	effect.operations = [permission]
+	return effect
 
 
 # A Berserker-like unit ("b", seat 0, the Simple Axe, Reckless Abandon from the data, SPD

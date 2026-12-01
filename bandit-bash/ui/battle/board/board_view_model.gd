@@ -6,7 +6,7 @@
 # File:     board_view_model.gd
 # Author:
 # Created:  November 4, 2026
-# Modified: November 30, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 class_name BoardViewModel
@@ -230,7 +230,7 @@ class UnitView:
 	## its token marks (RF-025). A leader's outline is the objective's, apart from this.
 	var is_elite: bool = false
 	## Its held weapon's triangle profile, which its [ProfileMark] shows; None when it holds none.
-	var profile: WeaponTriangle.Profile = WeaponTriangle.Profile.NONE
+	var profile: WeaponProfile.Profile = WeaponProfile.Profile.NONE
 	## A powder keg's tier, 1 to 3 ([method MapObjects.keg_tier_of]), which its token tints and
 	## its [KegTierMark] shows; 0 for anything else.
 	var keg_tier: int = 0

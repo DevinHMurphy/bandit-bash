@@ -6,15 +6,14 @@
 # File:     board_key.gd
 # Author:
 # Created:  November 23, 2026
-# Modified: November 23, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 class_name BoardKey
 extends VBoxContainer
 ## The battle board's key (RF-039; ui-style.md, Profile marks): a [BoardKeyRow] per
-## [ProfileMark] shape, Power, Balance, Nimble and None, each naming the profile it beats as
-## [method WeaponTriangle.matchup] says, so the two never disagree; then the side rule, filled for
-## the player side and hollow for the enemy. Opened from the [PauseMenu] when its
+## [ProfileMark] shape, Power, Balance, Nimble and None, each naming its profile; then the side
+## rule, filled for the player side and hollow for the enemy. Opened from the [PauseMenu] when its
 ## [member PauseMenu.board_key_scene] is set (the battle screen's), in the menu column's place.[br]
 ## [b]Focus:[/b] the rows take none; Back holds it, up and down kept on it, and pressing it asks
 ## to go back ([signal back_pressed]). Esc and B are the menu's to read.
@@ -28,11 +27,11 @@ const GROUP: StringName = &"board_key"
 const ROW_SCENE: PackedScene = preload("res://ui/battle/key/board_key_row.tscn")
 
 # The shape rows' order: the triangle round, then the profile outside it.
-const _PROFILES: Array[WeaponTriangle.Profile] = [
-	WeaponTriangle.Profile.POWER,
-	WeaponTriangle.Profile.BALANCE,
-	WeaponTriangle.Profile.NIMBLE,
-	WeaponTriangle.Profile.NONE,
+const _PROFILES: Array[WeaponProfile.Profile] = [
+	WeaponProfile.Profile.POWER,
+	WeaponProfile.Profile.BALANCE,
+	WeaponProfile.Profile.NIMBLE,
+	WeaponProfile.Profile.NONE,
 ]
 
 ## A triangle profile's row: [code]%s[/code] its name, then the name of the profile it beats.
@@ -57,10 +56,10 @@ const _PROFILES: Array[WeaponTriangle.Profile] = [
 
 func _ready() -> void:
 	add_to_group(GROUP)
-	for profile: WeaponTriangle.Profile in _PROFILES:
+	for profile: WeaponProfile.Profile in _PROFILES:
 		_add_row(CombatFact.CombatSide.PLAYER, profile, row_text(profile))
-	_add_row(CombatFact.CombatSide.PLAYER, WeaponTriangle.Profile.BALANCE, filled_text)
-	_add_row(CombatFact.CombatSide.ENEMY, WeaponTriangle.Profile.BALANCE, hollow_text)
+	_add_row(CombatFact.CombatSide.PLAYER, WeaponProfile.Profile.BALANCE, filled_text)
+	_add_row(CombatFact.CombatSide.ENEMY, WeaponProfile.Profile.BALANCE, hollow_text)
 	_back_button.pressed.connect(back_pressed.emit)
 	for neighbour: StringName in [
 		&"focus_neighbor_top", &"focus_neighbor_bottom", &"focus_neighbor_left",
@@ -74,12 +73,12 @@ func focus_first() -> void:
 	_back_button.grab_focus()
 
 
-## [param profile]'s row text: its name and the profile it beats, or [member none_text].
-func row_text(profile: WeaponTriangle.Profile) -> String:
-	for other: WeaponTriangle.Profile in _PROFILES:
-		if WeaponTriangle.matchup(profile, other) == WhileMatchupCondition.Matchup.ADVANTAGE:
-			return beats_format % [_name_of(profile), _name_of(other)]
-	return none_text
+## [param profile]'s row text: its name, or [member none_text] for None. The triangle is retired,
+## so no row names a profile it beats.
+func row_text(profile: WeaponProfile.Profile) -> String:
+	if profile == WeaponProfile.Profile.NONE:
+		return none_text
+	return _name_of(profile)
 
 
 ## Its rows, top to bottom.
@@ -105,7 +104,7 @@ func get_back_button() -> Button:
 
 
 func _add_row(
-		side: CombatFact.CombatSide, profile: WeaponTriangle.Profile, text: String
+		side: CombatFact.CombatSide, profile: WeaponProfile.Profile, text: String
 ) -> void:
 	var row: BoardKeyRow = ROW_SCENE.instantiate()
 	row.mark_size = mark_size
@@ -113,8 +112,8 @@ func _add_row(
 	row.show_row(side, profile, text)
 
 
-static func _name_of(profile: WeaponTriangle.Profile) -> String:
-	return (WeaponTriangle.Profile.find_key(profile) as String).capitalize()
+static func _name_of(profile: WeaponProfile.Profile) -> String:
+	return (WeaponProfile.Profile.find_key(profile) as String).capitalize()
 
 
 ## Whether a key in [param tree] is shown: the battle's hints show its Back while one is.

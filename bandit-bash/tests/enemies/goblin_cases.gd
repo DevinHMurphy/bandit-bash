@@ -6,7 +6,7 @@
 # File:     goblin_cases.gd
 # Author:
 # Created:  November 29, 2026
-# Modified: November 29, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -330,15 +330,11 @@ static func _attack_value(session: CombatSession, unit_id: String) -> int:
 	return session.stats(unit_id).get_int(DamageStage.Key.ATTACK)
 
 
-# The damage of the first hit target took in facts; -1 for none.
+# The damage of the first hit target took in facts, before its armor and Block (Hit taken, which
+# splash never records): what the forecast's damage shows; -1 for none.
 static func _first_hit(facts: Array[CombatFact], target: String) -> int:
 	for fact: CombatFact in facts:
-		var is_hit: bool = (
-				fact.kind == CombatFact.Kind.DAMAGE_TAKEN
-				and fact.actor_id == target
-				and fact.source != CombatFact.Source.SPLASH
-		)
-		if is_hit:
+		if fact.kind == CombatFact.Kind.HIT_TAKEN and fact.actor_id == target:
 			return fact.amount
 	return -1
 

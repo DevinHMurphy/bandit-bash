@@ -6,7 +6,7 @@
 # File:     unit_detail_cases.gd
 # Author:
 # Created:  November 7, 2026
-# Modified: November 19, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -597,7 +597,7 @@ static func _view_problems(
 			view.weapon == null
 			or view.weapon.damage != held.damage
 			or view.weapon.profile != (
-					WeaponTriangle.Profile.find_key(held.profile) as String
+					WeaponProfile.Profile.find_key(held.profile) as String
 			).capitalize()
 			or view.weapon.hit != sheet.get_int(CombatValue.Key.HIT)
 	):

@@ -6,7 +6,7 @@
 # File:     sandbox_state.gd
 # Author:
 # Created:  October 26, 2026
-# Modified: November 29, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 @abstract
@@ -101,9 +101,9 @@ extends RefCounted
 @abstract func weapon_type_of(weapon_id: String) -> String
 
 
-## The triangle profile of the weapon [param weapon_id];
-## [constant WeaponTriangle.Profile.NONE] when unknown.
-@abstract func weapon_profile_of(weapon_id: String) -> WeaponTriangle.Profile
+## The profile of the weapon [param weapon_id]; [constant WeaponProfile.Profile.NONE] when
+## unknown.
+@abstract func weapon_profile_of(weapon_id: String) -> WeaponProfile.Profile
 
 
 ## Instance id of [param seat]'s commander on this map, defeated or not; empty when the seat has

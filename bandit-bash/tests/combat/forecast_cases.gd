@@ -6,7 +6,7 @@
 # File:     forecast_cases.gd
 # Author:
 # Created:  October 29, 2026
-# Modified: November 24, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -83,17 +83,17 @@ const SHOVE_ROWS: Array[String] = [
 # Weapon presets, from game-vision.md's Simple weapons and weapons.md's staves. Columns: damage,
 # AtkX, profile, range min, range max, Hit, CritX, weight, staff kind, staff amount.
 const WEAPONS: Dictionary[String, Array] = {
-	"sword": [5, 1, WeaponTriangle.Profile.NIMBLE, 1, 1, 80, 3.0, 8, 0, 0],
-	"axe": [10, 1, WeaponTriangle.Profile.POWER, 1, 1, 65, 3.0, 15, 0, 0],
-	"lance": [7, 1, WeaponTriangle.Profile.BALANCE, 1, 1, 80, 3.0, 12, 0, 0],
-	"bow": [6, 1, WeaponTriangle.Profile.NONE, 2, 3, 100, 3.0, 5, 0, 0],
-	"gauntlets": [2, 2, WeaponTriangle.Profile.NONE, 1, 1, 100, 2.0, 1, 0, 0],
-	"dagger": [2, 1, WeaponTriangle.Profile.NIMBLE, 1, 2, 100, 5.0, 3, 0, 0],
-	"fire": [5, 1, WeaponTriangle.Profile.BALANCE, 1, 2, 80, 3.0, 1, 0, 0],
-	"harm": [15, 1, WeaponTriangle.Profile.NONE, 1, 2, 100, 3.0, 10, 3, 0],
-	"shelter": [0, 1, WeaponTriangle.Profile.NONE, 1, 1, 0, 3.0, 0, 1, 3],
-	"minor_heal": [0, 1, WeaponTriangle.Profile.NONE, 1, 1, 0, 3.0, 0, 2, 5],
-	"everwall": [0, 1, WeaponTriangle.Profile.NONE, 0, 0, 0, 3.0, 0, 1, 5],
+	"sword": [5, 1, WeaponProfile.Profile.NIMBLE, 1, 1, 80, 3.0, 8, 0, 0],
+	"axe": [10, 1, WeaponProfile.Profile.POWER, 1, 1, 65, 3.0, 15, 0, 0],
+	"lance": [7, 1, WeaponProfile.Profile.BALANCE, 1, 1, 80, 3.0, 12, 0, 0],
+	"bow": [6, 1, WeaponProfile.Profile.NONE, 2, 3, 100, 3.0, 5, 0, 0],
+	"gauntlets": [2, 2, WeaponProfile.Profile.NONE, 1, 1, 100, 2.0, 1, 0, 0],
+	"dagger": [2, 1, WeaponProfile.Profile.NIMBLE, 1, 2, 100, 5.0, 3, 0, 0],
+	"fire": [5, 1, WeaponProfile.Profile.BALANCE, 1, 2, 80, 3.0, 1, 0, 0],
+	"harm": [15, 1, WeaponProfile.Profile.NONE, 1, 2, 100, 3.0, 10, 3, 0],
+	"shelter": [0, 1, WeaponProfile.Profile.NONE, 1, 1, 0, 3.0, 0, 1, 3],
+	"minor_heal": [0, 1, WeaponProfile.Profile.NONE, 1, 1, 0, 3.0, 0, 2, 5],
+	"everwall": [0, 1, WeaponProfile.Profile.NONE, 0, 0, 0, 3.0, 0, 1, 5],
 }
 
 # What a seeded attacker may hold; the defender may also hold a Block staff, which never counters.
@@ -320,8 +320,9 @@ func _test_outcome_kill_odds() -> void:
 	_quiet("summary kill odds", field)
 
 
-# Each side's Hit (shown and true 2RN), crit chance, attacks per turn, turns and the turn order;
-# a bow at 2 that the sword can't counter.
+# Each side's Hit (shown and true 2RN), crit chance, attacks per turn, turns and the turn order:
+# p1's first turn Exposes e1, so Off-balance cancels its counter, still listed; a bow at 2 that the
+# sword can't counter.
 func _test_side_numbers() -> void:
 	var field: Field = Field.new(_grid, SEED)
 	field.add_weapon("w:p1", "gauntlets")
@@ -352,7 +353,9 @@ func _test_side_numbers() -> void:
 					and forecast.defender.attacks_per_turn == 1
 					and forecast.attacker.turns == 2
 					and forecast.defender.turns == 1
-					and forecast.attacks.size() == 5
+					and forecast.defender.cancelled_turns == 1
+					and forecast.cancelled_turns == PackedInt32Array([1])
+					and forecast.attacks.size() == 4
 					and forecast.can_counter
 			),
 			"%d %d %d %d %d" % [
@@ -383,13 +386,15 @@ func _test_side_numbers() -> void:
 	)
 	var p1_after: CombatForecast.UnitOutcome = forecast.attacker.outcome
 	var e1_after: CombatForecast.UnitOutcome = forecast.defender.outcome
+	# Four hits of 5 on e1, the first less its armor 2; e1 never hits back.
 	_ok(
 			"sides: predicted HP, Block and Stance after",
 			(
-					p1_after.hp_after == 30 - forecast.defender.damage
-					and e1_after.hp_after == 30 - 4 * forecast.attacker.damage
+					p1_after.hp_after == 30
+					and e1_after.hp_after
+					== 30 - (4 * forecast.attacker.damage - forecast.defender.armor)
 					and e1_after.stance_after == 0
-					and p1_after.stance_after == 1
+					and p1_after.stance_after == 2
 					and e1_after.block_after == 0
 			),
 			"p1 %d/%d e1 %d/%d" % [
@@ -427,7 +432,8 @@ func _test_side_numbers() -> void:
 	_quiet("sides: bow", archer)
 
 
-# A hit's stages: the Attack value, Might, the triangle, Mitigation and the damage, adding up.
+# A hit's stages: the Attack value, Might, Mitigation (effects only) and the damage, adding up;
+# no triangle term, and DEF is armor, absorbed after stage 5.
 func _test_breakdown() -> void:
 	var field: Field = Field.new(_grid, SEED)
 	field.add_weapon("w:p1", "sword")
@@ -442,19 +448,23 @@ func _test_breakdown() -> void:
 	var lance: CombatForecast.HitBreakdown = forecast.defender.breakdown
 	var sums: bool = true
 	for found: CombatForecast.HitBreakdown in [sword, lance]:
-		var stage_one: float = found.attack.total + found.might + found.triangle
+		var stage_one: float = found.attack.total + found.might
 		sums = sums and is_equal_approx(stage_one - found.mitigation.total, found.stages.exact)
 	_ok(
-			"breakdown: weapon damage, Might 3, the triangle each way, DEF 2",
+			"breakdown: weapon damage and Might 3, no triangle, no DEF in Mitigation",
 			(
 					sword.attack.total == 5.0
 					and sword.might == 3.0
-					and sword.triangle < 0.0
-					and lance.triangle > 0.0
-					and sword.mitigation.total == 2.0
+					and lance.attack.total == 7.0
+					and sword.mitigation.total == 0.0
 					and sword.critical == null
 			),
 			sword.to_text()
+	)
+	_ok(
+			"breakdown: DEF 2 is each side's armor",
+			forecast.attacker.armor == 2 and forecast.defender.armor == 2,
+			"%d / %d" % [forecast.attacker.armor, forecast.defender.armor]
 	)
 	_ok("breakdown: the stages add up to the exact damage", sums)
 	_ok(
@@ -499,15 +509,16 @@ func _test_inline_breakdown() -> void:
 	var shown: CombatForecast.HitBreakdown = forecast.attacks[0].breakdown
 	_ok("inline: the attack resolves", not batch.is_rejected(), batch.rejected_reason)
 	_same("inline: breakdown lines are the real hit's", [shown.to_text()], real)
-	# Dagger 2 + 3 that hit + Might 3, less DEF 2, doubled: 12.
+	# Dagger 2 + 3 that hit + Might 3, doubled: 16. DEF 2 is armor, absorbed after stage 5.
 	_ok(
 			"inline: both stages show the change and add up to the damage dealt",
 			(
 					shown.attack.total == 5.0
 					and shown.stages.multipliers == 2.0
-					and shown.stages.damage == 12
-					and dealt == [12]
-					and forecast.attacks[0].damage == 12
+					and shown.stages.damage == 16
+					and dealt == [16]
+					and forecast.attacks[0].damage == 16
+					and forecast.attacks[0].armor_damage == 2
 			),
 			"%s; dealt %s" % [shown.to_text(), dealt]
 	)
@@ -530,8 +541,11 @@ func _test_chance_lines() -> void:
 	var dealt: int = forecast.attacks[0].damage
 	_ok(
 			"chance: left out of the totals",
-			forecast.defender.outcome.hp_after == 30 - dealt and forecast.chances.size() == 1,
-			"%d chances" % [forecast.chances.size()]
+			(
+					forecast.defender.outcome.hp_after == 30 - (dealt - forecast.defender.armor)
+					and forecast.chances.size() == 1
+			),
+			"%d chances, HP %d" % [forecast.chances.size(), forecast.defender.outcome.hp_after]
 	)
 	if forecast.chances.size() != 1:
 		return

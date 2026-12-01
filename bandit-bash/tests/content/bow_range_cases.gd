@@ -92,8 +92,8 @@ func _test_lance_untouched() -> void:
 	), "(1, 1)")
 
 
-# Volley (+2 at maximum range) on an Archer's Simple Bow against an enemy Ward (DEF 7): 6 + 5 MGT
-# - 7 = 4, +2 at the maximum. Without the String the maximum is 2; with it, 3.
+# Volley (+2 at maximum range) on an Archer's Simple Bow against an enemy Ward: 6 + 5 MGT = 11
+# before the Ward's armor, +2 at the maximum. Without the String the maximum is 2; with it, 3.
 func _test_volley_moves() -> void:
 	var rows: PackedStringArray = []
 	for row: Array in [["", 2], [STRING_ID, 2], [STRING_ID, 3]]:
@@ -112,7 +112,7 @@ func _test_volley_moves() -> void:
 			str(forecast.attacker.damage) if forecast.is_legal else forecast.reason,
 		])
 	_same("volley: damage by range, without and with Bowyer's String", ", ".join(rows), (
-			"without at 2: 6, with at 2: 4, with at 3: 6"
+			"without at 2: 13, with at 2: 11, with at 3: 13"
 	))
 
 
