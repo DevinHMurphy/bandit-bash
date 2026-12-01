@@ -11,14 +11,14 @@
 
 class_name UnitInfo
 extends Control
-## One unit's bars, numbers and icons on the screen-space [UnitInfoLayer]: its [HpBar] with the
-## HP inside and its [ProfileMark] at the bar's end, its [StancePips], its [ModifierRow], its
-## [BlockBadge], the [BlockBanMark], the range-tracked icon (UI12), a lit keg's [FuseBadge] and an
-## elite's [EliteMark] in that corner, and a keg's [KegTierMark] in the range icon's corner.
+## One unit's bars, numbers and icons on the screen-space [UnitInfoLayer]: its [HpBar] with the HP
+## inside and its [ProfileMark] at the end, its [StancePips], [ModifierRow], [BlockBadge] and
+## [BlockBanMark], the range-tracked icon (UI12), a lit keg's [FuseBadge] or an elite's [EliteMark]
+## in that corner, a keg's [KegTierMark], and while shown its [ItemSlots] down the left (RF-074).
 ##
-## Its origin is the unit's centre on screen, laid out in screen pixels around a tile drawn about
-## 59 px wide. [UnitToken] gives it each value as the facts play and holds the values; this only
-## draws them. [UnitInfoLayer] places it over its token as the camera or the token moves.[br]
+## Its origin is the unit's centre on screen, in screen pixels around a tile about 59 px wide.
+## [UnitToken] gives it each value as the facts play, [UnitInfoLayer] its slots; this only draws
+## them. The layer places it over its token as the camera or the token moves.[br]
 ## [b]The pips and the modifier row[/b] are children of the HP bar, anchored along its bottom
 ## edge, the row just under the pips, so both span the bar's width however it is sized or moved.
 ##
@@ -37,6 +37,10 @@ extends Control
 @onready var _elite_mark: EliteMark = %EliteMark
 @onready var _profile_mark: ProfileMark = %ProfileMark
 @onready var _keg_tier_mark: KegTierMark = %KegTierMark
+# ASSUMPTION: the slots' size and place have no basis: 12-unit squares 1 apart, x -40 to -28 and
+# y -28 to 10, clear of the Block badge, ban mark, range icon and profile mark; about 10 units of
+# the column lie over the left neighbour's tile, under an elite's crown or a keg's fuse there.
+@onready var _item_slots: ItemSlots = %ItemSlots
 
 
 ## Shows [param current] HP of [param maximum] on the bar and in its number.
@@ -53,6 +57,18 @@ func show_stance(current: int, maximum: int) -> Tween:
 ## Shows [param views], the unit's active modifiers, on the [ModifierRow]; none hides it.
 func show_modifiers(views: Array[ModifierViewModel]) -> void:
 	_modifier_row.show_modifiers(views)
+
+
+## Shows [param views], the unit's three inventory slots, on its [ItemSlots] (only while
+## [method set_items_shown] shows them).
+func show_items(views: Array[ItemSlotViewModel]) -> void:
+	_item_slots.show_slots(views)
+
+
+## Shows the [ItemSlots] while [param is_shown] (the "Show inventory on units" setting); off, the
+## info is as it was without them.
+func set_items_shown(is_shown: bool) -> void:
+	_item_slots.visible = is_shown
 
 
 ## Flashes the HP bar from the HP shown to [param after] HP, the open forecast's
@@ -150,6 +166,11 @@ func get_stance_pips() -> StancePips:
 ## The modifier row.
 func get_modifier_row() -> ModifierRow:
 	return _modifier_row
+
+
+## The inventory slots.
+func get_item_slots() -> ItemSlots:
+	return _item_slots
 
 
 ## The Block badge.

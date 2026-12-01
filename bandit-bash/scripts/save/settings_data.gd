@@ -6,7 +6,7 @@
 # File:     settings_data.gd
 # Author:
 # Created:  October 14, 2026
-# Modified: November 19, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 class_name SettingsData
@@ -20,8 +20,8 @@ extends RefCounted
 ## ([code]Godot_FE/options/options_config.gd[/code]), except that SFX now reads
 ## [member sfx_volume]; the old build read the music volume for SFX. [method apply] sets them on
 ## the audio buses ([code]res://data/audio/bus_layout.tres[/code]); the UI bus follows SFX.[br]
-## [member is_opening_swap_on] is the opening-swap setting (combat core plan, question 17): a solo
-## battle reads it when it begins.
+## A battle reads [member is_opening_swap_on] (combat core plan, question 17) as it begins; the
+## board's [UnitInfoLayer] follows [member is_unit_inventory_shown] (RF-074) at each Apply.
 ##
 ## @tutorial(Save system design): docs/design/save-system.md
 
@@ -39,7 +39,7 @@ enum Channel {
 const FILE_NAME: String = "settings.json"
 
 ## Current schema version of this block. Raising it needs a step in [method _migration_steps].
-const SCHEMA_VERSION: int = 2
+const SCHEMA_VERSION: int = 3
 
 ## Lowest volume. [b]0 mutes[/b] the channel.
 const MIN_VOLUME: int = 0
@@ -60,6 +60,14 @@ const DEFAULT_OPENING_SWAP: bool = true
 ## The opening-swap setting's key in the file's [code]core[/code]. Never rename it without a
 ## migration: the saved value would silently become the default.
 const OPENING_SWAP_KEY: String = "opening_swap"
+
+## [member is_unit_inventory_shown] for a new save file, or for a missing or invalid value: off, so
+## the token stays as it is until a player asks for the slots (RF-074).
+const DEFAULT_UNIT_INVENTORY_SHOWN: bool = false
+
+## The unit inventory setting's key in the file's [code]core[/code]. Never rename it without a
+## migration: the saved value would silently become the default.
+const UNIT_INVENTORY_KEY: String = "unit_inventory_shown"
 
 # dB added to the 0-10 level, per channel (options_config.gd:25,29,33). Master at 10 is +5 dB,
 # above unity; carried over unchanged.
@@ -84,6 +92,9 @@ var sfx_volume: int = DEFAULT_VOLUME
 ## Whether a solo battle opens in the swap window before turn 1, closed by Start (on), or starts
 ## turn 1 at once (off): [member CampaignSession.BattleRequest.opening_swap] for the run's seat.
 var is_opening_swap_on: bool = DEFAULT_OPENING_SWAP
+## Whether each unit's three inventory slots show as small icons on its map token (on), or only in
+## its unit detail (off). Never sent to the host: it changes nothing but this machine's board.
+var is_unit_inventory_shown: bool = DEFAULT_UNIT_INVENTORY_SHOWN
 
 
 ## Returns the 0-10 volume of [param channel].
@@ -119,7 +130,7 @@ func get_volume_db(channel: Channel) -> float:
 
 ## Applies these settings to the game: each channel's [method get_volume_db] on its audio buses
 ## (Master, Music, and SFX with UI), a channel at 0 also muted. The opening swap is read when a
-## battle begins instead. A bus missing from the layout is reported.
+## battle begins and the unit inventory by the board instead. A missing bus is reported.
 func apply() -> void:
 	_apply_bus(AudioCue.MASTER_BUS_NAME, Channel.MASTER)
 	_apply_bus(AudioCue.MUSIC_BUS_NAME, Channel.MUSIC)
@@ -133,6 +144,7 @@ func copy() -> SettingsData:
 	for channel: Channel in _KEYS:
 		duplicate_settings.set_volume(channel, get_volume(channel))
 	duplicate_settings.is_opening_swap_on = is_opening_swap_on
+	duplicate_settings.is_unit_inventory_shown = is_unit_inventory_shown
 	return duplicate_settings
 
 
@@ -142,14 +154,15 @@ func to_envelope() -> Dictionary:
 	for channel: Channel in _KEYS:
 		core[_KEYS[channel]] = get_volume(channel)
 	core[OPENING_SWAP_KEY] = is_opening_swap_on
+	core[UNIT_INVENTORY_KEY] = is_unit_inventory_shown
 	return SaveFile.make_envelope(SCHEMA_VERSION, core)
 
 
 ## Fills these settings from [param envelope], migrating it to [constant SCHEMA_VERSION] first.
 ##
 ## Edits [param envelope] while migrating. Each volume is clamped to range; a missing value or one
-## that isn't a number becomes [constant DEFAULT_VOLUME]. A missing opening swap, or one that isn't
-## a JSON bool, becomes [constant DEFAULT_OPENING_SWAP]. On error the settings are unchanged.
+## that isn't a number becomes [constant DEFAULT_VOLUME]. A missing or non-bool opening swap or unit
+## inventory becomes its default. On error the settings are unchanged.
 ## Returns [constant OK] or the [method SaveMigrations.run] error.
 func load_envelope(envelope: Dictionary) -> Error:
 	var err: Error = SaveMigrations.run(envelope, SCHEMA_VERSION, _migration_steps())
@@ -160,6 +173,9 @@ func load_envelope(envelope: Dictionary) -> Error:
 	for channel: Channel in _KEYS:
 		set_volume(channel, _read_volume(core.get(_KEYS[channel])))
 	is_opening_swap_on = _read_bool(core.get(OPENING_SWAP_KEY), DEFAULT_OPENING_SWAP)
+	is_unit_inventory_shown = _read_bool(
+			core.get(UNIT_INVENTORY_KEY), DEFAULT_UNIT_INVENTORY_SHOWN
+	)
 	return OK
 
 
@@ -195,7 +211,7 @@ func _read_bool(value: Variant, fallback: bool) -> bool:
 
 # One step per schema version after 1, oldest first; see SaveMigrations.
 static func _migration_steps() -> Array[Callable]:
-	return [_add_opening_swap]
+	return [_add_opening_swap, _add_unit_inventory]
 
 
 # 1 -> 2: adds the opening-swap setting at its default. A value already there (a hand edit) is
@@ -207,4 +223,16 @@ static func _add_opening_swap(envelope: Dictionary) -> Error:
 	var fields: Dictionary = core
 	if not fields.has(OPENING_SWAP_KEY):
 		fields[OPENING_SWAP_KEY] = DEFAULT_OPENING_SWAP
+	return OK
+
+
+# 2 -> 3: adds the unit inventory setting off. A value already there (a hand edit) is kept for
+# load_envelope to read or repair.
+static func _add_unit_inventory(envelope: Dictionary) -> Error:
+	var core: Variant = envelope.get(SaveFile.KEY_CORE)
+	if not core is Dictionary:
+		return ERR_INVALID_DATA
+	var fields: Dictionary = core
+	if not fields.has(UNIT_INVENTORY_KEY):
+		fields[UNIT_INVENTORY_KEY] = DEFAULT_UNIT_INVENTORY_SHOWN
 	return OK
