@@ -6,7 +6,7 @@
 # File:     darkness.gd
 # Author:
 # Created:  November 4, 2026
-# Modified: November 23, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 class_name Darkness
@@ -58,13 +58,11 @@ const _HURT_ORDER: Array[CombatFact.CombatSide] = [
 
 
 ## Puts the darkness phase on [param session]'s [constant CombatHooks.Hook.AFTER_ENEMY_PHASE],
-## [method hurt] then [method step], and a [constant CombatHooks.Hook.TERRAIN_HEALING_ALLOWED]
-## check that stops terrain healing on a flooded tile (the-darkness.md, Terrain). Call once per
-## session, before [method Reinforcements.register], so the phase runs before arrivals.
+## [method hurt] then [method step]. Call once per session, before
+## [method Reinforcements.register], so the phase runs before arrivals.
 static func register(session: CombatSession) -> void:
 	session.hooks.add(CombatHooks.Hook.AFTER_ENEMY_PHASE, Darkness.hurt)
 	session.hooks.add(CombatHooks.Hook.AFTER_ENEMY_PHASE, Darkness.step)
-	session.hooks.add(CombatHooks.Hook.TERRAIN_HEALING_ALLOWED, _allows_terrain_healing)
 
 
 ## [constant CombatHooks.Hook.AFTER_ENEMY_PHASE]: the darkness phase's damage on [param session].
@@ -322,11 +320,6 @@ static func _is_touching(state: CombatState, tile: Vector2i) -> bool:
 		if state.map.darkness.layer_at(next) != WhileLayerCondition.Layer.DRY:
 			return true
 	return false
-
-
-# TERRAIN_HEALING_ALLOWED: no terrain heal for a unit on a flooded tile.
-static func _allows_terrain_healing(session: CombatSession, unit_id: String) -> bool:
-	return session.state.darkness_layer(unit_id) == WhileLayerCondition.Layer.DRY
 
 
 # Deals unit_id its darkness damage for layer through engine: the Darkness damage taken window,

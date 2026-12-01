@@ -3,7 +3,7 @@
 # Copyright (c) 2026 Derc Development
 # Licensed under the MIT License. See LICENSE.
 #
-# File:     499_z_rework_forecast.gd
+# File:     499_zzz_rework_forecast.gd
 # Author:
 # Created:  December 1, 2026
 # Modified: December 1, 2026
@@ -17,8 +17,8 @@ extends "res://tools/captures/capture_group.gd"
 ## counter at risk, a Slip into armor, and a counter cancelled for certain with the crit line; the
 ## unit detail; an enemy's profile mark tooltip; the tile info as a Camp's; the board key; the
 ## Off-balance beat from played facts; and the Armory compare of a dagger and a sword. The run comes
-## back after, so the next group starts on the map. Runs after 499_x_token_slots by name.[br]
-## Needs: the map, as 499_x_token_slots leaves it.
+## back after, so the next group starts on the map. Runs after 499_zz_rework_keywords by name.[br]
+## Needs: the map, as 499_zz_rework_keywords leaves it.
 
 const RULES_PATH: String = "res://data/campaign/campaign_map_rules.tres"
 const FACTION: String = "mercenary"

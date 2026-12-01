@@ -6,7 +6,7 @@
 # File:     layout_cases.gd
 # Author:
 # Created:  October 27, 2026
-# Modified: November 25, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -20,38 +20,38 @@ const SUITE: String = "map"
 const FIXTURE_SCENE: PackedScene = preload("res://tests/map/fixture_map.tscn")
 
 # unit-roster.md's terrain table, transcribed independently of data/terrain/: id, costs
-# (Default, Heavy, Mobile, Mounted, Flier; 0 = "—"), avoid, DEF, RES, heal flat, heal percent,
-# blocker, slick.
+# (Default, Heavy, Mobile, Mounted, Flier; 0 = "—"), avoid, DEF and RES (armor bonuses), blocker,
+# slick. No tile heals.
 const TABLE: Array[Array] = [
-	["plain", [1, 1, 1, 1, 1], 5, 0, 0, 0, 0, 0, false],
-	["short_grass", [1, 1, 1, 1, 1], 5, 0, 0, 0, 0, 0, false],
-	["road", [1, 1, 1, 1, 1], 0, 0, 0, 0, 0, 0, false],
-	["floor", [1, 1, 1, 1, 1], 0, 0, 0, 0, 0, 0, false],
-	["bridge", [1, 1, 1, 1, 1], 0, 0, 0, 0, 0, 0, false],
-	["broken_wall", [1, 1, 1, 1, 1], 0, 0, 0, 0, 0, 0, false],
-	["stairs", [1, 1, 1, 1, 1], 5, 0, 0, 0, 0, 0, false],
-	["ruins", [1, 1, 1, 1, 1], 15, 0, 0, 0, 0, 0, false],
-	["house", [1, 1, 1, 1, 1], 10, 0, 0, 0, 0, 0, false],
-	["forest", [1, 1, 1, 1, 1], 20, 1, 1, 0, 0, 0, false],
-	["thicket", [1, 1, 1, 1, 1], 15, 1, 1, 0, 0, 0, false],
-	["knoll", [1, 1, 1, 1, 1], 15, 1, 1, 0, 0, 0, false],
-	["wooded_knoll", [1, 1, 1, 1, 1], 25, 1, 1, 0, 0, 0, false],
-	["pillar", [1, 1, 1, 1, 1], 20, 1, 1, 0, 0, 0, false],
-	["camp", [1, 1, 1, 1, 1], 15, 1, 1, 2, 0, 0, false],
-	["fort", [1, 1, 1, 1, 1], 20, 2, 2, 0, 20, 0, false],
-	["castle_gate", [1, 1, 1, 1, 1], 30, 3, 0, 4, 0, 0, false],
-	["throne", [1, 1, 1, 1, 1], 30, 3, 0, 4, 0, 0, false],
-	["mountain", [1, 0, 1, 0, 1], 30, 1, 1, 0, 0, 0, false],
-	["peak", [0, 0, 1, 0, 1], 40, 2, 2, 0, 0, 0, false],
-	["river", [0, 0, 1, 0, 1], 15, 0, 0, 0, 0, 0, false],
-	["ocean", [0, 0, 0, 0, 1], 10, 0, 0, 0, 0, 0, false],
-	["waterfall", [0, 0, 0, 0, 1], 10, 0, 0, 0, 0, 0, false],
-	["wall", [0, 0, 0, 0, 1], 0, 0, 0, 0, 0, 0, false],
-	["cracked_wall", [0, 0, 0, 0, 1], 0, 0, 0, 0, 0, 0, false],
-	["cliff", [0, 0, 0, 0, 1], 0, 0, 0, 0, 0, 0, false],
-	["pit", [0, 0, 0, 0, 1], -5, 0, 0, 0, 0, 0, false],
-	["spiked_wall", [0, 0, 0, 0, 0], 0, 0, 0, 0, 0, CombatGrid.Blocker.SPIKED_WALL, false],
-	["spilled_oil", [1, 1, 1, 1, 1], 0, 0, 0, 0, 0, 0, true],
+	["plain", [1, 1, 1, 1, 1], 5, 0, 0, 0, false],
+	["short_grass", [1, 1, 1, 1, 1], 5, 0, 0, 0, false],
+	["road", [1, 1, 1, 1, 1], 0, 0, 0, 0, false],
+	["floor", [1, 1, 1, 1, 1], 0, 0, 0, 0, false],
+	["bridge", [1, 1, 1, 1, 1], 0, 0, 0, 0, false],
+	["broken_wall", [1, 1, 1, 1, 1], 0, 0, 0, 0, false],
+	["stairs", [1, 1, 1, 1, 1], 5, 0, 0, 0, false],
+	["ruins", [1, 1, 1, 1, 1], 15, 0, 0, 0, false],
+	["house", [1, 1, 1, 1, 1], 10, 0, 0, 0, false],
+	["forest", [1, 1, 1, 1, 1], 20, 1, 1, 0, false],
+	["thicket", [1, 1, 1, 1, 1], 15, 1, 1, 0, false],
+	["knoll", [1, 1, 1, 1, 1], 15, 1, 1, 0, false],
+	["wooded_knoll", [1, 1, 1, 1, 1], 25, 1, 1, 0, false],
+	["pillar", [1, 1, 1, 1, 1], 20, 1, 1, 0, false],
+	["camp", [1, 1, 1, 1, 1], 15, 1, 1, 0, false],
+	["fort", [1, 1, 1, 1, 1], 20, 2, 2, 0, false],
+	["castle_gate", [1, 1, 1, 1, 1], 30, 3, 0, 0, false],
+	["throne", [1, 1, 1, 1, 1], 30, 3, 0, 0, false],
+	["mountain", [1, 0, 1, 0, 1], 30, 1, 1, 0, false],
+	["peak", [0, 0, 1, 0, 1], 40, 2, 2, 0, false],
+	["river", [0, 0, 1, 0, 1], 15, 0, 0, 0, false],
+	["ocean", [0, 0, 0, 0, 1], 10, 0, 0, 0, false],
+	["waterfall", [0, 0, 0, 0, 1], 10, 0, 0, 0, false],
+	["wall", [0, 0, 0, 0, 1], 0, 0, 0, 0, false],
+	["cracked_wall", [0, 0, 0, 0, 1], 0, 0, 0, 0, false],
+	["cliff", [0, 0, 0, 0, 1], 0, 0, 0, 0, false],
+	["pit", [0, 0, 0, 0, 1], -5, 0, 0, 0, false],
+	["spiked_wall", [0, 0, 0, 0, 0], 0, 0, 0, CombatGrid.Blocker.SPIKED_WALL, false],
+	["spilled_oil", [1, 1, 1, 1, 1], 0, 0, 0, 0, true],
 ]
 
 # The fixture's terrain, row by row (tests/map/fixture_map.tscn).
@@ -106,11 +106,9 @@ func _test_terrain_table() -> void:
 		var bonus: CombatGrid.TileBonus = rules.bonus
 		var actual: Array = [
 				definition.id, definition.costs(), bonus.avoid, bonus.defense, bonus.resistance,
-				bonus.heal_flat, bonus.heal_percent, rules.blocker, rules.is_slick,
+				rules.blocker, rules.is_slick,
 		]
-		var expected: Array = [
-				id, costs, row[2], row[3], row[4], row[5], row[6], row[7], row[8],
-		]
+		var expected: Array = [id, costs, row[2], row[3], row[4], row[5], row[6]]
 		_ok("terrain: %s matches the table" % [id], actual == expected, str(actual))
 		_ok(
 				"terrain: %s has a name" % [id],
@@ -152,7 +150,7 @@ func _test_fixture_layout() -> void:
 	var fort: MapLayout.Terrain = layout.terrain_at(Vector2i(2, 2))
 	_ok(
 			"layout: the fort's bonuses",
-			fort.bonus.avoid == 20 and fort.bonus.defense == 2 and fort.bonus.heal_percent == 20
+			fort.bonus.avoid == 20 and fort.bonus.defense == 2 and fort.bonus.resistance == 2
 	)
 
 
