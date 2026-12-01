@@ -33,24 +33,24 @@ Magic for casters.
 
 | Class | Role | `Godot_FE` basis | Weapon (profile) | Movement | Tags | Stance | Base HP/MGT/SPD/DEF/RES/MOV/CON | Growths % HP/MGT/SPD/DEF/RES |
 |-------|------|------------------|------------------|----------|------|--------|---------------------------------|------------------------------|
-| Cutthroat | Striker | `cutthroat` | Simple Dagger (Nimble) | Mobile | — | 2 | 21/5/5/3/2/4/8 | 90/40/45/22/20 |
+| Cutthroat | Striker | `cutthroat` | Simple Dagger (Nimble) | Mobile | — | 1 | 21/5/5/3/2/4/8 | 90/40/45/22/20 |
 | Brute | Heavy hitter | `vandal` | Simple Axe (Power) | Default | — | 2 | 23/7/4/2/2/3/12 | 115/60/35/20/15 |
-| Goblin (axe) | Flanker | — (RF-059) | Simple Axe (Power) | Default | — | 2 | 18/6/3/2/1/3/8 | 80/40/35/18/15 |
-| Goblin (sword) | Flanker | — (RF-059) | Simple Sword (Nimble) | Default | — | 2 | 18/4/6/2/1/3/8 | 80/40/35/18/15 |
-| Goblin (lance) | Flanker | — (RF-059) | Simple Lance (Balance) | Default | — | 2 | 18/5/4/3/1/3/8 | 80/40/35/18/15 |
+| Goblin (axe) | Flanker | — (RF-059) | Simple Axe (Power) | Default | — | 1 | 18/6/3/2/1/3/8 | 80/40/35/18/15 |
+| Goblin (sword) | Flanker | — (RF-059) | Simple Sword (Nimble) | Default | — | 1 | 18/4/6/2/1/3/8 | 80/40/35/18/15 |
+| Goblin (lance) | Flanker | — (RF-059) | Simple Lance (Balance) | Default | — | 1 | 18/5/4/3/1/3/8 | 80/40/35/18/15 |
 | Armored Goblin | Counter-guard | — (RF-059, RF-060) | Simple Sword (Nimble) | Heavy | Armored | 2 | 22/5/2/6/1/2/12 | 80/40/20/35/15 |
-| Sapper | Saboteur | — (RF-043) | Sapper's Wrench (Power) | Default | — | 2 | 16/3/5/2/2/3/7 | 75/30/40/15/15 |
-| Crossbowman | Ranged | `crossbowman` | Simple Bow (None, range 2) | Default | — | 2 | 19/6/5/4/1/3/10 | 75/40/35/22/18 |
+| Sapper | Saboteur | — (RF-043) | Sapper's Wrench (Power) | Default | — | 1 | 16/3/5/2/2/3/7 | 75/30/40/15/15 |
+| Crossbowman | Ranged | `crossbowman` | Simple Bow (None, range 2) | Default | — | 1 | 19/6/5/4/1/3/10 | 75/40/35/22/18 |
 | Stonelet | Tank | `ward` | Stone Fists (None, Monster) | Heavy | Armored | 3 | 25/5/2/3/1/2/14 | 70/25/28/45/10 |
-| Hedge Healer | Healer | `healer` | Minor Heal staff (None) | Default | — | 2 | 12/8/5/1/7/3/5 | 50/40/30/8/35 |
-| Hexer | Debuffer | `shaman` | Dark (Shade) (Power, Magic) | Default | — | 2 | 17/8/3/3/4/3/12 | 75/65/22/18/30 |
+| Hedge Healer | Healer | `healer` | Minor Heal staff (None) | Default | — | 1 | 12/8/5/1/7/3/5 | 50/40/30/8/35 |
+| Hexer | Debuffer | `shaman` | Dark (Shade) (Power, Magic) | Default | — | 1 | 17/8/3/3/4/3/12 | 75/65/22/18/30 |
 | Warcaller | Battle bard | — (RF-061) | War Lute (Nimble) | Default | — | 2 | 24/6/5/4/3/3/10 | 80/45/35/25/20 |
 | Raider | Trampler | `axe_cavalier` | Javelin (Balance) | Mounted | Mounted | 2 | 21/6/4/5/1/4/12 | 85/40/27/25/10 |
-| Hound | Pack beast | `flesh_prowler` | Fangs (Nimble, Monster) | Mobile | — | 2 | 20/7/6/1/0/4/10 | 70/30/45/5/8 |
+| Hound | Pack beast | `flesh_prowler` | Fangs (Nimble, Monster) | Mobile | — | 1 | 20/7/6/1/0/4/10 | 70/30/45/5/8 |
 
-**Stance floor (December 1, 2026):** every class has at least 2 Stance, so the attacker's first
-hit can't Expose a target before its counter turn (game-vision.md, Off-balance). The classes that
-had 1 were raised to 2, and so were the Bloodhound and the Hex Matron built on them.
+**Stance floor (December 1, 2026):** the floor of 2 is for player units only (user, December 1,
+2026); enemy classes keep their Stance, 1 included, so an attacker's first damaging hit can still
+Expose a light enemy before its counter turn (game-vision.md, Off-balance).
 
 The Goblin is one class in three loadouts, three class files (`goblin_axe`, `goblin_sword`,
 `goblin_lance`) all shown as "Goblin" and sharing Flank. The goblin classes' stats are the user's

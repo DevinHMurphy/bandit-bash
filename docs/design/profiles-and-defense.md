@@ -19,7 +19,7 @@ The engineering hand-off is
   exchange ends.
 - **Stance only falls when a hit reaches HP.** While armor and Block hold, Stance holds.
 - **Exposed units can't counterattack** (Off-balance), on top of being crittable and shovable.
-  Every unit and enemy has at least 2 Stance.
+  Every player unit has at least 2 Stance; enemies keep theirs.
 - **A crit doubles the full attack** (daggers triple it), before armor and Block absorb.
 - **No tile heals.** Terrain adds armor instead.
 
@@ -105,9 +105,10 @@ On a hit, damage passes through these stages, in order:
   mitigated hits cost no Stance".
 - **Effects that make a unit lose Stance apply whether or not the hit reached HP:** Slip, Breaker,
   the Hexer's Curse, the Shatter rune.
-- **Every unit type and enemy class has at least 2 Stance.** The Berserker keeps 1, by design.
-  Without the floor, the attacker's first hit would Expose a Stance-1 target before its counter
-  turn, and most enemies would never counter.
+- **Every player unit type has at least 2 Stance** (user, December 1, 2026). The Berserker keeps
+  1, by design. Without the floor, an enemy's first hit would Expose a Stance-1 unit before its
+  counter turn. Enemy classes keep their Stance, 1 included: a light enemy's first damaging hit
+  can still Expose it before its counter, which the player can use.
 - A refresh always restores at least 1 Stance, and the crit gate is absolute (game-vision.md).
 
 ### Exposure (Stance 0)
@@ -171,7 +172,7 @@ Recorded in each system's doc on December 1, 2026.
 | Doc | Change |
 |-----|--------|
 | [unit-roster.md](unit-roster.md) | Stance floor (Archer, Thief, Battle Medic, Freewing, Suncaster 1 → 2). Professional: "After Combat, if the target was Exposed: gain 3 Block" (5 for Professional+). Bulwark: "Smash doesn't halve this unit's armor or Block" (Bulwark+ adds +1 Stance). Breaker: "the target loses 1 Stance" (Breaker+ 2), no longer "extra". Iron Viper: Exposed hits ignore armor and Block. Berserker: counters while Exposed. Sidearm and big-upgrade text: a swap changes the profile rule. Terrain table: armor bonus, no heals |
-| [enemy-roster.md](enemy-roster.md) | Stance floor (Cutthroat, the Goblins, Sapper, Crossbowman, Hedge Healer, Hexer, Hound 1 → 2; Bloodhound and Hex Matron 1 → 2). Shield Up: +3 armor while defending. Stone Golem's Fortify: 4 Block and Steadfast. Stone Fists and the profile paragraph lose the triangle |
+| [enemy-roster.md](enemy-roster.md) | Stance unchanged (the floor of 2 is for player units only; user, December 1, 2026). Shield Up: +3 armor while defending. Stone Golem's Fortify: 4 Block and Steadfast. Stone Fists and the profile paragraph lose the triangle |
 | [items.md](items.md) | Shields' Before Combat Block lines become armor. Eye Shield: Steadfast instead of Parry. Jester Mask: crits ignore armor and Block. Loaded Die: +30 crit chance, crits deal ×1.5. Parry leaves the premium stats |
 | [weapons.md](weapons.md) | Crit multiplier by type (×2, daggers ×3); the CritX column is retired. Kukri: crits ignore armor and Block. Daggers pick a profile for its rule, not to fill a triangle gap |
 | [heirlooms.md](heirlooms.md) | Tactician's Manual retired; the starting pool is 6 |

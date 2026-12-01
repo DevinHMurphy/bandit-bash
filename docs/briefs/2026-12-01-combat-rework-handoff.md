@@ -34,7 +34,7 @@ All by the user, December 1, 2026.
 | D4 | **Armor:** DEF and RES leave the Mitigation stage. At Before Combat both units gain armor for the incoming damage type (DEF Physical, RES Magic, ½ each Split rounded half up, 0 Pure), plus the tile's DEF/RES bonus and "+armor" effects. Armor absorbs first and is lost when the exchange ends |
 | D5 | **Damage stages:** Attack → Mitigation (effects only; Pure skips) → Critical → Multipliers → Floor → Armor → Block → HP → After hit |
 | D6 | **Stance falls by 1 only when a hit's damage reaches HP.** Stance-loss effects (Slip, Breaker, Curse, Shatter) apply regardless |
-| D7 | **Stance floor 2** for every unit type and enemy class; the Berserker keeps 1 |
+| D7 | **Stance floor 2** for every player unit type; the Berserker keeps 1. Enemy classes keep their Stance, 1 included (user, December 1, 2026, at the plan) |
 | D8 | **Off-balance:** an Exposed unit can't counterattack (its defender turns, bonus turns included, are skipped from the moment it is Exposed). The Berserker counters while Exposed, with +1 AtkX |
 | D9 | **Crits** multiply the full attack before armor and Block: ×2 for every weapon, ×3 for daggers, set by weapon type; effects may change it (Loaded Die ×1.5). One-shot crits accepted; no safety net |
 | D10 | **Anything gained at Before Combat lasts only for that exchange** (Block granted there is armor). Guardrail: nothing makes a unit stronger beyond the exchange for being attacked and not hit |
