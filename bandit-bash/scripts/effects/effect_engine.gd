@@ -6,7 +6,7 @@
 # File:     effect_engine.gd
 # Author:
 # Created:  October 26, 2026
-# Modified: November 23, 2026
+# Modified: November 30, 2026
 # ==============================================================================
 
 class_name EffectEngine
@@ -146,6 +146,10 @@ var _unconditional: Array[EffectInstance] = []
 # Always-on instances with conditions or a live operation (EffectOperation.is_live), per key they
 # modify: checked live on every query.
 var _conditional_by_key: Dictionary[int, Array] = {}
+
+# Always-on instances with an operation held by the opponent (ModifyValue.holder), per key it
+# modifies: checked live on the foe's queries in an exchange with a unit they reach, never cached.
+var _foe_held_by_key: Dictionary[int, Array] = {}
 
 # Inline windows opened but not yet recorded, by fact.
 var _windows: Dictionary[CombatFact, InlineWindow] = {}
@@ -296,7 +300,8 @@ func fresh_stats(subject_id: String) -> StatSheet:
 
 
 ## The live modifiers of [param key] for [param subject_id]: timed modifiers it holds, conditional
-## always-on effects whose conditions pass now, and the "that" modifiers of [param ctx]. Called by
+## always-on effects whose conditions pass now, opponent-held modifiers on it in [param ctx]'s
+## exchange ([member ModifyValue.holder]), and the "that" modifiers of [param ctx]. Called by
 ## [StatSheet].
 func live_modifiers(
 		subject_id: String, key: int, ctx: EffectContext, stat: int = Modifier.NO_STAT
@@ -315,6 +320,12 @@ func live_modifiers(
 			_querying[guard] = true
 			live.append_array(_conditional_modifiers(subject_id, key, ctx, stat))
 			_querying.erase(guard)
+	if ctx != null and ctx.in_exchange() and _foe_held_by_key.has(key):
+		var foe_guard: String = "foe|%s|%d|%d" % [subject_id, key, stat]
+		if not _querying.has(foe_guard):
+			_querying[foe_guard] = true
+			live.append_array(_foe_held_modifiers(subject_id, key, ctx, stat))
+			_querying.erase(foe_guard)
 	if ctx != null:
 		for modifier: Modifier in ctx.that_modifiers(key):
 			if modifier.stat == stat:
@@ -1300,7 +1311,7 @@ func _conditional_modifiers(
 		if not _passes(instance, query):
 			continue
 		for operation: EffectOperation in instance.definition.operations:
-			if operation == null:
+			if operation == null or _is_foe_held(operation):
 				continue
 			# Built with the query, so an amount that reads the board (Pack's count) is current.
 			var modifier: Modifier = operation.make_live_modifier(instance, query)
@@ -1312,11 +1323,50 @@ func _conditional_modifiers(
 	return found
 
 
-# The modifiers an always-on instance's operations give, sourced to it.
+# The opponent-held modifiers of key on subject_id in ctx's exchange: from each instance that
+# reaches the unit subject_id fights there, an enemy of it, whose conditions pass as they would for
+# that unit, so "the opponent" is subject_id. None for a unit outside the attack or exchange.
+func _foe_held_modifiers(
+		subject_id: String, key: int, ctx: EffectContext, stat: int
+) -> Array[Modifier]:
+	var found: Array[Modifier] = []
+	var reached: String = ctx.opponent_of(subject_id)
+	if reached.is_empty() or not matches_side(
+			state.side_of(reached), subject_id, EffectTerms.UnitSide.ENEMY
+	):
+		return found
+	var saved_instance: EffectInstance = ctx.instance
+	var saved_subject: String = ctx.subject_id
+	var saved_query: bool = ctx.is_query
+	ctx.engine = self
+	ctx.is_query = true
+	for instance: EffectInstance in _foe_held_by_key[key]:
+		if not applies_to(instance, reached):
+			continue
+		ctx.instance = instance
+		ctx.subject_id = _this_unit(instance, reached)
+		if not _passes(instance, ctx):
+			continue
+		for operation: EffectOperation in instance.definition.operations:
+			var change: ModifyValue = operation as ModifyValue
+			if change != null and change.is_held_by_opponent() and change.key == key:
+				var modifier: Modifier = change.make_live_modifier(instance, ctx)
+				if modifier.stat == stat:
+					found.append(modifier)
+	ctx.instance = saved_instance
+	ctx.subject_id = saved_subject
+	ctx.is_query = saved_query
+	return found
+
+
+# The modifiers an always-on instance's operations give its own unit or scope, sourced to it.
+# Opponent-held ones are left out: they sit on foes only (_foe_held_modifiers).
 func _modifiers_of(instance: EffectInstance) -> Array[Modifier]:
 	var modifiers: Array[Modifier] = []
 	for operation: EffectOperation in instance.definition.operations:
-		var modifier: Modifier = null if operation == null else operation.make_modifier(instance)
+		if operation == null or _is_foe_held(operation):
+			continue
+		var modifier: Modifier = operation.make_modifier(instance)
 		if modifier != null:
 			modifiers.append(modifier)
 	return modifiers
@@ -1330,6 +1380,15 @@ func _index(instance: EffectInstance) -> void:
 			_by_trigger[trigger] = list
 		_by_trigger[trigger].append(instance)
 		return
+	for operation: EffectOperation in instance.definition.operations:
+		if not _is_foe_held(operation):
+			continue
+		var foe_key: int = (operation as ModifyValue).key
+		if not _foe_held_by_key.has(foe_key):
+			var held: Array[EffectInstance] = []
+			_foe_held_by_key[foe_key] = held
+		if not _foe_held_by_key[foe_key].has(instance):
+			_foe_held_by_key[foe_key].append(instance)
 	if _modifiers_of(instance).is_empty():
 		return
 	if instance.definition.conditions.is_empty() and not _has_live_operation(instance):
@@ -1341,6 +1400,12 @@ func _index(instance: EffectInstance) -> void:
 			_conditional_by_key[modifier.key] = keyed
 		if not _conditional_by_key[modifier.key].has(instance):
 			_conditional_by_key[modifier.key].append(instance)
+
+
+# Whether operation is a modifier held by the opponent (ModifyValue.holder).
+static func _is_foe_held(operation: EffectOperation) -> bool:
+	var change: ModifyValue = operation as ModifyValue
+	return change != null and change.is_held_by_opponent()
 
 
 # Whether an always-on instance gives a modifier read from the board (EffectOperation.is_live):
@@ -1357,6 +1422,8 @@ func _unindex(instance: EffectInstance) -> void:
 		list.erase(instance)
 	_unconditional.erase(instance)
 	for list: Array in _conditional_by_key.values():
+		list.erase(instance)
+	for list: Array in _foe_held_by_key.values():
 		list.erase(instance)
 
 

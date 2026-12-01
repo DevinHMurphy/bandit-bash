@@ -6,7 +6,7 @@
 # File:     roster_battle_cases.gd
 # Author:
 # Created:  November 13, 2026
-# Modified: November 19, 2026
+# Modified: November 30, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -118,7 +118,7 @@ func _hounds(catalog: EffectCatalog.Index, map: CombatMapDefinition, run_seed: i
 	request.node = NODE
 	request.pool = [map]
 	request.catalog = catalog
-	var mercenary: StartingArmy = StartingArmy.build(catalog, "mercenary", run.ids)
+	var mercenary: StartingArmy = StartingArmy.build(catalog, "mercenary", "", run.ids)
 	var army: CampaignSession.Army = CampaignSession.Army.new()
 	army.unit_instances = mercenary.units
 	army.item_instances = mercenary.items

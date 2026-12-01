@@ -6,7 +6,7 @@
 # File:     targeting_cases.gd
 # Author:
 # Created:  November 5, 2026
-# Modified: November 29, 2026
+# Modified: November 30, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -499,7 +499,9 @@ func _test_enemy_flier_ends() -> void:
 func _harness() -> TurnInputCases.Harness:
 	var h: TurnInputCases.Harness = TurnInputCases.Harness.new()
 	h.run = CampaignSession.new(CampaignData.Mode.SOLO, SEED, PackedInt32Array([0]))
-	h.battle = BattleViewCases.begin_m1(_catalog, _map, h.run)
+	h.battle = BattleViewCases.begin_m1(
+			_catalog, _map, h.run, [], TurnInputCases.POUCH_ITEMS
+	)
 	if h.battle == null:
 		_check.call("targeting: the M1 battle begins", false, "begin_battle gave no battle")
 		h.run.close()

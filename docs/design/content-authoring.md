@@ -59,11 +59,11 @@ a commander goes in `data/units/commanders/` with `is_commander` on, and only th
 | `innate_effects` | Always-on effects that aren't trait text, such as the Thief's lock-picking permission |
 | `base_stats`, `growths` | The seven stats, and growth % for HP, MGT, SPD, DEF and RES |
 | `upgraded_effects`, `upgrade_stat_gains`, `upgrade_weapon_types`, `upgrade_movement_type`, `upgrade_tags` | The upgrade: the "+" trait replaces the trait, plus its stat gains and the big change |
-| `is_commander`, `commander_heirloom_id` | A commander keeps its stats every run, never rolls a prefix and is never upgraded |
+| `is_commander`, `commander_heirloom_id`, `starting_unit_type_ids` | A commander keeps its stats every run, never rolls a prefix and is never upgraded; it brings its Commander Heirloom and its starting army, whose units each carry their type's starting weapon only |
 
 A faction ([FactionDefinition](../../bandit-bash/scripts/content/faction_definition.gd),
-`data/factions/`) names its commander, its starting unit types with their gear, its max army size
-and its starting gold.
+`data/factions/`) names its commanders in the commander select's order (`commander_ids`, the
+first the default), its max army size and its starting gold.
 
 **Its sprite** is not a field. The board draws every unit type and enemy class from one table,
 `assets/sprites/units/unit_sprites.tres` ([UnitSpriteTable](../../bandit-bash/ui/battle/unit/unit_sprite_table.gd)),
@@ -227,7 +227,10 @@ it fails on:
 - a sellable item without a price, or a Basic, Legendary or Unique item with one; an item with
   uses that also has a charged use effect;
 - an `Area` that doesn't reuse a shape file;
-- a faction listing its commander among its units, or starting gear in the wrong slot;
+- a faction with no commander; a commander listing a commander among its starting units, or a
+  unit type that isn't a commander listing any;
+- a modifier held by the opponent (`ModifyValue.holder`) on an effect that isn't Always, or scoped
+  wider than Your Unit;
 - an enemy class outside `enemies/`, without target rule text, or with a role or as a commander;
   a pack outside `enemies/packs/`, naming a non-enemy, missing a class at a step, the wrong size,
   without its leader at every step, or a non-key pack naming a mini-boss; a mini-boss that doesn't

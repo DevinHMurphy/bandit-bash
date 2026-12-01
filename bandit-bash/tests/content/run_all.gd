@@ -6,7 +6,7 @@
 # File:     run_all.gd
 # Author:
 # Created:  October 29, 2026
-# Modified: November 29, 2026
+# Modified: November 30, 2026
 # ==============================================================================
 
 extends SceneTree
@@ -186,8 +186,9 @@ func _test_commander_fixture() -> void:
 	if commander == null:
 		return
 	_check_carrier("commander", commander, 1)
-	_check("fixture commander: commander flag and heirloom id", (
+	_check("fixture commander: commander flag, heirloom id and starting army", (
 			commander.is_commander and commander.commander_heirloom_id == "iron_heart"
+			and commander.starting_unit_type_ids.size() == 3
 	))
 	_check("fixture commander: no upgrade, so no Sidearm", (
 			commander.upgraded_effects.is_empty() and not commander.grants_sidearm()
@@ -225,15 +226,11 @@ func _test_faction_fixture() -> void:
 	if faction == null:
 		return
 	_check_carrier("faction", faction, 0)
-	_check("fixture faction: commander, army and size", (
-			faction.commander_id == "commander"
-			and faction.starting_unit_type_ids.size() == 3
+	_check("fixture faction: commanders and size", (
+			faction.commander_ids == PackedStringArray(["commander"])
+			and faction.default_commander_id() == "commander"
 			and faction.max_army_size == 4
-	))
-	_check("fixture faction: gear per starting unit", (
-			faction.starting_gear.size() == 2
-			and faction.starting_gear[1] == PackedStringArray(["simple_bow", "", "potion"])
-	), str(faction.starting_gear))
+	), str(faction.commander_ids))
 
 
 func _test_weapon_fixtures() -> void:

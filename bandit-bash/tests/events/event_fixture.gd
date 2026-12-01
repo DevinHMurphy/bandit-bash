@@ -6,7 +6,7 @@
 # File:     event_fixture.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: November 22, 2026
+# Modified: November 30, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -24,6 +24,13 @@ const NodeFixture = preload("res://tests/campaign/node_fixture.gd")
 const RULES_PATH: String = "res://data/campaign/campaign_map_rules.tres"
 const RUN_SEED: int = 0x5EA7C0DE
 const MERCENARY: String = "mercenary"
+
+## The Pouch items [method stage_pouches] gives, by unit type: a Potion on the Hakkapel and a Guard
+## Tonic on the Archer, the cases' own, since starting units carry their weapon only.
+const STAGED_POUCHES: Dictionary[String, String] = {
+	"hakkapel": "potion",
+	"archer": "guard_tonic",
+}
 const EVENT_ID: String = "test_event"
 const EVENT_TITLE: String = "Test Event"
 
@@ -335,6 +342,17 @@ func resume(made: CampaignSession) -> CampaignSession:
 	if resume_error == OK:
 		resume_error = loading.attach(resumed)
 	return resumed if resume_error == OK else null
+
+
+## Gives every seat's units of [constant STAGED_POUCHES]' types, living or fallen, their Pouch
+## item, minted from the run's allocator, for cases that hand over or move a Pouch item.
+func stage_pouches(made: CampaignSession) -> void:
+	for seat: int in made.run.seat_numbers():
+		var seat_run: SeatRun = made.run.seat_run(seat)
+		for unit: UnitInstance in seat_run.army + seat_run.fallen:
+			var item_id: String = STAGED_POUCHES.get(unit.unit_type_id, "")
+			if not item_id.is_empty() and unit.pouch_id.is_empty():
+				NodeFixture.give_pouch(seat_run, unit, item_id, made.ids)
 
 
 ## The seat's living unit that isn't the commander, first in roster order.

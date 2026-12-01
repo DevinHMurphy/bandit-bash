@@ -6,12 +6,12 @@
 # File:     m1_content_cases.gd
 # Author:
 # Created:  October 30, 2026
-# Modified: November 29, 2026
+# Modified: November 30, 2026
 # ==============================================================================
 
 extends RefCounted
 ## The M1 content cases for tests/content/run_all.gd, over the real [code]res://data/[/code]: the
-## Mercenary faction and the army [method StartingArmy.build] makes of it, each unit type's stats
+## Mercenary faction, the Drengr's army [method StartingArmy.build] makes, each unit type's stats
 ## against unit-roster.md, the Simple weapons, Shelter, Minor Heal, the Potion and the Guard Tonic
 ## against game-vision.md and items.md, the Potion used once per map over two battles, Triage
 ## taking an ally past its Stance maximum until its next Phase Start, effect text snapshots of
@@ -161,10 +161,15 @@ func _test_faction() -> void:
 	_ok("m1 faction: the Mercenary is in the catalog", faction != null)
 	if faction == null:
 		return
-	_ok("m1 faction: led by the Drengr", faction.commander_id == "drengr")
 	_same(
-			"m1 faction: starts with the Hakkapel, Archer and Battle Medic",
-			", ".join(faction.starting_unit_type_ids),
+			"m1 faction: the Drengr, the Iron Viper and the Berserker, the Drengr by default",
+			"%s / %s" % [", ".join(faction.commander_ids), faction.default_commander_id()],
+			"drengr, iron_viper, berserker / drengr"
+	)
+	var drengr: UnitTypeDefinition = _catalog.commander("drengr")
+	_same(
+			"m1 faction: the Drengr starts with the Hakkapel, Archer and Battle Medic",
+			"" if drengr == null else ", ".join(drengr.starting_unit_type_ids),
 			"hakkapel, archer, battle_medic"
 	)
 	_ok("m1 faction: max army size 4, starting at 100 gold", (
@@ -174,11 +179,13 @@ func _test_faction() -> void:
 
 func _test_starting_army() -> void:
 	var ids: InstanceIdAllocator = InstanceIdAllocator.new()
-	var army: StartingArmy = StartingArmy.build(_catalog, "mercenary", ids)
+	var army: StartingArmy = StartingArmy.build(_catalog, "mercenary", "", ids)
 	_ok("starting army: no problems", army.problems.is_empty(), str(army.problems))
-	_same("starting army: the commander first, then the faction's order", _describe(army), (
-			"drengr [simple_sword, -, -]; hakkapel [simple_lance, -, potion]; "
-			+ "archer [simple_bow, -, guard_tonic]; battle_medic [shelter, -, minor_heal]"
+	_same("starting army: the Drengr first, then its army, each with its weapon only", (
+			_describe(army)
+	), (
+			"drengr [simple_sword, -, -]; hakkapel [simple_lance, -, -]; "
+			+ "archer [simple_bow, -, -]; battle_medic [shelter, -, -]"
 	))
 	_ok("starting army: the commander's id and heirloom", (
 			not army.units.is_empty()
@@ -205,7 +212,7 @@ func _test_starting_army() -> void:
 
 func _test_starting_army_unknown_faction() -> void:
 	var army: StartingArmy = StartingArmy.build(
-			_catalog, "no_such_faction", InstanceIdAllocator.new()
+			_catalog, "no_such_faction", "", InstanceIdAllocator.new()
 	)
 	_ok("starting army: an unknown faction builds nothing and says so", (
 			army.units.is_empty() and army.items.is_empty() and army.problems.size() == 1
@@ -215,7 +222,7 @@ func _test_starting_army_unknown_faction() -> void:
 # Each starting unit through the loadout: no problems, its weapon records and its slots.
 func _test_starting_army_loads() -> void:
 	var ids: InstanceIdAllocator = InstanceIdAllocator.new()
-	var army: StartingArmy = StartingArmy.build(_catalog, "mercenary", ids)
+	var army: StartingArmy = StartingArmy.build(_catalog, "mercenary", "", ids)
 	var problems: PackedStringArray = []
 	var weapons: PackedStringArray = []
 	for unit: UnitInstance in army.units:
@@ -233,7 +240,7 @@ func _test_starting_army_loads() -> void:
 	_ok("starting army: every unit loads without problems", problems.is_empty(), str(problems))
 	_same("starting army: each unit's weapon records", "; ".join(weapons), (
 			"drengr: Simple Sword; hakkapel: Simple Lance; archer: Simple Bow; "
-			+ "battle_medic: Shelter, Minor Heal"
+			+ "battle_medic: Shelter"
 	))
 
 

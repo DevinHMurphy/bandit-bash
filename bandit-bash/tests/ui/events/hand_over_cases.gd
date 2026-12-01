@@ -6,7 +6,7 @@
 # File:     hand_over_cases.gd
 # Author:
 # Created:  November 22, 2026
-# Modified: November 22, 2026
+# Modified: November 30, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -62,6 +62,7 @@ func run() -> void:
 
 func _test_places(device: String) -> void:
 	var made: CampaignSession = _fx.session_with(Fixture.camp())
+	_fx.base.stage_pouches(made)
 	var seat_run: SeatRun = made.run.seat_run(0)
 	var leaving: UnitInstance = _fx.base.soldier(seat_run)
 	var lance: String = leaving.weapon_id
@@ -105,6 +106,7 @@ func _test_places(device: String) -> void:
 
 func _test_convoy_room() -> void:
 	var made: CampaignSession = _fx.session_with(Fixture.camp())
+	_fx.base.stage_pouches(made)
 	var seat_run: SeatRun = made.run.seat_run(0)
 	var leaving: UnitInstance = _fx.base.soldier(seat_run)
 	var capacity: int = ItemPlacement.convoy_capacity(seat_run, _fx.base.catalog)
@@ -131,6 +133,7 @@ func _test_convoy_room() -> void:
 
 func _test_best_fit() -> void:
 	var made: CampaignSession = _fx.session_with(Fixture.camp())
+	_fx.base.stage_pouches(made)
 	var seat_run: SeatRun = made.run.seat_run(0)
 	var leaving: UnitInstance = _fx.base.soldier(seat_run)
 	var panel: EventPanel = _to_hand_over(made, leaving)
@@ -148,6 +151,7 @@ func _test_best_fit() -> void:
 
 func _test_revive() -> void:
 	var made: CampaignSession = _fx.session_with(Fixture.shrine(), 1, true)
+	_fx.base.stage_pouches(made)
 	var seat_run: SeatRun = made.run.seat_run(0)
 	_fx.fill_army(made, seat_run)
 	var fallen: UnitInstance = seat_run.fallen[0]
@@ -183,6 +187,7 @@ func _test_revive() -> void:
 
 func _test_continue() -> void:
 	var made: CampaignSession = _fx.session_with(Fixture.camp())
+	_fx.base.stage_pouches(made)
 	var seat_run: SeatRun = made.run.seat_run(0)
 	var leaving: UnitInstance = _fx.base.soldier(seat_run)
 	var army: Array[UnitInstance] = seat_run.army.duplicate()
@@ -207,6 +212,7 @@ func _test_continue() -> void:
 
 func _test_coop() -> void:
 	var made: CampaignSession = _fx.session_with(Fixture.camp(), 2)
+	_fx.base.stage_pouches(made)
 	var own: SeatRun = made.run.seat_run(1)
 	var mate: SeatRun = made.run.seat_run(0)
 	var mate_army: Array[UnitInstance] = mate.army.duplicate()
@@ -230,6 +236,7 @@ func _test_coop() -> void:
 
 func _test_keyword_column(device: String) -> void:
 	var made: CampaignSession = _fx.session_with(Fixture.toll())
+	_fx.base.stage_pouches(made)
 	var panel: EventPanel = _fx.open_panel(made)
 	panel.get_cards()[Fixture.INTIMIDATE].pressed.emit()
 	var lines: EffectText = panel.get_summary().get_effect_text()

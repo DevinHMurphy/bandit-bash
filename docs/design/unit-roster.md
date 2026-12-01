@@ -18,7 +18,8 @@ starting point and have not been rebalanced for the new combat rules.
 - Each recruited unit rolls a **prefix**, Terraria-style ("Sturdy Lancer", "Frail Archer"), that
   shifts its stat spread. The prefix's tier tells the player at a glance whether a unit is good.
 - Commanders keep fixed stats and names across runs (game-vision.md), are not generated and are
-  never upgraded. The MVP commander is the Drengr ([Commander](#commander)).
+  never upgraded. The MVP commanders are the Drengr, the Iron Viper and the Berserker
+  ([Commander](#commander)).
 
 ## MVP roster
 
@@ -47,12 +48,13 @@ units' Magic are dropped. Movement (MOV) is not `Godot_FE`'s: it comes from the 
 
 Movement types and tags are defined under [Movement and tags](#movement-and-tags).
 
-- Archer, Battle Medic and Hakkapel are the Mercenary starting army in game-vision.md. Battle
-  Medic is the vision's name for `Godot_FE`'s Field Medic.
-- **The starting army's Pouch items** (first pass): a Potion on the Hakkapel, a Guard Tonic on the
-  Archer, and a Minor Heal staff stowed in the Battle Medic's Pouch. A starting relic offered at
-  the run's first node, before any combat (as in Slay the Spire), is to replace or join them
-  later.
+- Each commander brings its own starting army (game-vision.md): the Drengr's Hakkapel, Archer and
+  Battle Medic; the Iron Viper's Brawler, Lancer and Suncaster; the Berserker's Fighter, Ward and
+  Mage. No unit is in two armies. Battle Medic is the vision's name for `Godot_FE`'s Field Medic.
+- **Starting units carry their weapon only** (RF-071): each starts with its type's starting
+  weapon, no equipment and no Pouch item, in all three armies. Only the Drengr's army has a healer,
+  and the Battle Medic starts with Shelter alone. A starting relic offered at the run's first
+  node, before any combat (as in Slay the Spire), is still open.
 - The old Anima, Dark and Holy units used Nature, Dark and Light tomes.
 - Not ported: `Godot_FE`'s Lancer growths are identical to Lance Skeleton's (likely a copy-paste)
   and need fresh values. The Thief's broken tag is covered under
@@ -60,13 +62,19 @@ Movement types and tags are defined under [Movement and tags](#movement-and-tags
 
 ## Commander
 
-The Mercenary faction's commander, decided October 23, 2026. Commanders keep fixed stats and names
-across runs, never roll prefixes, are never upgraded (a Camp's Train always goes to another unit)
-and can't be replaced by a recruit.
+The Mercenary faction's commanders: the Drengr (decided October 23, 2026), and the Iron Viper and
+the Berserker (RF-071, November 30, 2026; the
+[commanders plan](../plans/2026-11-30-commanders.md)). The player picks one at run start.
+Commanders keep fixed stats and names across runs, never roll prefixes, are never upgraded (a
+Camp's Train always goes to another unit) and can't be replaced by a recruit.
 
 | Commander (`Godot_FE` key) | Weapons | Movement | Tags | Stance | Base HP/MGT/SPD/DEF/RES/MOV/CON | Growths % HP/MGT/SPD/DEF/RES |
 |----------------------------|---------|----------|------|--------|---------------------------------|------------------------------|
 | Drengr (`drengr`) | Axe, sword | Default | — | 3 | 40/5/6/3/2/3/13 | 85/55/40/35/15 |
+| Iron Viper (`iron_viper`) | Dagger | Default | — | 2 | 40/5/7/4/1/3/11 | 110/42/34/18/20 |
+| Berserker (`berserker`) | Axe | Default | — | 1 | 40/7/4/5/5/3/12 | 90/50/20/25/20 |
+
+**Drengr**
 
 - **Trait: Vanguard.** Phase Start: gain Block equal to 2 × this unit's current level, always
   (user, November 19, 2026; it was 3 Block while no ally stood closer to an enemy). It scales with
@@ -81,6 +89,36 @@ and can't be replaced by a recruit.
   overpowered; Resistance 2, which `Godot_FE` left unset (0). Its signature weapon, Dawnbreak (a
   lifesteal sword), is not ported; it may return later as a rare weapon. Iron Heart's lifesteal
   replaces it.
+- **Starting army:** Hakkapel (Simple Lance), Archer (Simple Bow), Battle Medic (Shelter).
+
+**Iron Viper** (Nimble and dodge: finishes what the army breaks)
+
+- **Trait: Critical Precision.** Always: +20 Crit. Hit dealt while the target is Exposed: that
+  hit ignores Block. Crit dealt: +2 Attack for that hit, so the dagger's CritX 5 makes it +10.
+  Crits land only on Exposed foes. Unlike the Thief's flat Opportunist, its edge is against an
+  Exposed foe: Block doesn't save it, and its crits hit harder.
+- **Commander Heirloom: Viper Clan Training.** Exposed foes have −20 Hit against your units: the
+  units its owner controls, wherever they fight, never a teammate's. A modifier held by the foe in
+  an exchange ([effects-system.md](effects-system.md)); the foe's own Hit elsewhere is unchanged.
+- **Starting weapon:** Simple Dagger. Dagger only, no Sidearm.
+- **Starting army:** Brawler (Simple Gauntlets), Lancer (Simple Lance), Suncaster (Simple Holy).
+- **Changes from `Godot_FE`:** reworked from a sword and bow duelist (HP 19, Speed 9, the Viper's
+  Bite katana) into a dagger commander with the Sellsword's stats and the commanders' HP 40.
+  Viper's Bite isn't ported; its crits-skip-defense rule is the Kukri's.
+
+**Berserker** (Power and bulk: fights best on the edge)
+
+- **Trait: Reckless Abandon.** Always, while this unit is Exposed: +1 AtkX. The condition is read
+  at each turn, so it switches on mid-exchange once a counter breaks its Stance, and on its
+  counters in the enemy phase; its own attack's first swing is never boosted (Stance refills at
+  its Phase Start). A foe's Parry can cancel it.
+- **Commander Heirloom: Blood Mead.** At the end of each combat, heal your units for 9 HP: every
+  living unit its owner controls, win or lose, capped at max HP. The one heal after a win.
+- **Starting weapon:** Simple Axe. Axe only.
+- **Starting army:** Fighter (Simple Axe), Ward (Simple Lance), Mage (Simple Anima).
+- **Changes from `Godot_FE`:** new, on the Destroyer's stats (MGT 7, SPD 4, DEF 5, RES 5 and its
+  growths) with the commanders' HP 40 and the Fighter's CON 12 (the Destroyer's 8 would leave the
+  Simple Axe at Attack Speed −3); axe only, where the Destroyer had an axe and a bow.
 
 ## Movement and tags
 

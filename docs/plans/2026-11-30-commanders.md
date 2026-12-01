@@ -456,6 +456,9 @@ out of CT19 as RN15 (Lane B), built beside it; the select screens are UL25 (UL24
 
 ### 1. CT19, the commanders and their armies (Lane D, Expected Effort high)
 
+- **Built** (merged November 30, 2026; P03 questions 61 to 64): `RunStart.build` takes the picks as a
+  trailing optional `commanders` argument, which RC9 fills from `CampaignService._build_new_run`.
+
 - **Files:** `data/units/commanders/iron_viper.tres`, `berserker.tres` (new);
   `data/heirlooms/viper_clan_training.tres`, `blood_mead.tres` (new);
   `data/factions/mercenary.tres`, `data/units/commanders/drengr.tres` (the army moves);

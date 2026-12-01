@@ -6,7 +6,7 @@
 # File:     exchange_feedback_cases.gd
 # Author:
 # Created:  November 7, 2026
-# Modified: November 19, 2026
+# Modified: November 30, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -705,7 +705,9 @@ static func _strikes(exchange: CombatForecast.ExchangeForecast, unit_id: String)
 func _harness() -> TurnInputCases.Harness:
 	var h: TurnInputCases.Harness = TurnInputCases.Harness.new()
 	h.run = CampaignSession.new(CampaignData.Mode.SOLO, SEED, PackedInt32Array([0]))
-	h.battle = BattleViewCases.begin_m1(_catalog, _map, h.run)
+	h.battle = BattleViewCases.begin_m1(
+			_catalog, _map, h.run, [], TurnInputCases.POUCH_ITEMS
+	)
 	if h.battle == null:
 		_check.call("exchange: the M1 battle begins", false, "begin_battle gave no battle")
 		h.run.close()
