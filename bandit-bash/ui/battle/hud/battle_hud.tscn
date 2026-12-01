@@ -33,7 +33,6 @@ offset_left = 8.0
 offset_top = 8.0
 offset_right = 240.0
 offset_bottom = -56.0
-grow_vertical = 2
 mouse_filter = 2
 
 [node name="TurnCounter" parent="LeftColumn" instance=ExtResource("3_turn")]
