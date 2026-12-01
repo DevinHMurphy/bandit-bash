@@ -6,7 +6,7 @@
 # File:     scene_router.gd
 # Author:
 # Created:  October 9, 2026
-# Modified: November 30, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 extends Node
@@ -133,6 +133,14 @@ const _RUN_SCREENS: Array[Screen] = [
 	Screen.GUILDHALL,
 ]
 
+## How long a route's threaded load may report the same progress before this machine logs one
+## warning naming the screen, its path, the loader's status and the progress. The load goes on:
+## a plain load of the same path would only join it.[br]
+## [b]Units:[/b] seconds. [b]0.0:[/b] never warns.
+# 15 s: over twice the slowest whole route load measured with 40 instances loading at
+# once (6.5 s); no basis in the vision or Godot_FE.
+@export_range(0.0, 120.0, 0.5, "suffix:s") var stall_warning_seconds: float = 15.0
+
 ## Screen this machine is showing. [constant Screen.START] until the first [method goto_screen].
 var current_screen: Screen = Screen.START
 ## Screen shown before [member current_screen], used by [method go_back].
@@ -161,6 +169,16 @@ var _abandoned_paths: PackedStringArray = []
 
 # Whether the screen showing has entered the tree (SceneTree.scene_changed) since the last switch.
 var _is_scene_entered: bool = false
+
+# The route load's progress as last read, since when it has stood at it, and whether the stall
+# was logged (_watch_stall()); reset by each route load.
+var _stall_progress: float = -1.0
+var _stall_since_msec: int = 0
+var _has_warned_stall: bool = false
+
+# Reads a route load's status, filling the progress array as
+# ResourceLoader.load_threaded_get_status() does; the cases swap in their own to stage a stall.
+var _read_load_status: Callable = Callable(ResourceLoader, &"load_threaded_get_status")
 
 
 func _ready() -> void:
@@ -374,6 +392,10 @@ func _report_shown() -> void:
 # Every peer's route for everyone: screen's scene loads on a thread, so this machine keeps talking
 # and tells NetRelay its progress; the screen showing stays, frozen so the team's old screen takes
 # no input, until the swap (_poll_route()). A request the loader refuses loads at once instead.
+# project.godot lets the worker pool run one low-priority task at a time. With more, a second pool
+# thread can take a scene preloaded by a script this load compiles, and 4.7.1 can deadlock the two
+# (godotengine/godot#120827): the load stalls for good, GDScript's cache stays locked, and a plain
+# load of the same path would freeze the main thread too. A stall is only logged (_watch_stall()).
 func _load_route(screen: Screen) -> void:
 	if not SCREEN_PATHS.has(screen):
 		push_error(
@@ -391,6 +413,9 @@ func _load_route(screen: Screen) -> void:
 		return
 	_loading_screen = screen
 	_loading_path = path
+	_stall_progress = -1.0
+	_stall_since_msec = Time.get_ticks_msec()
+	_has_warned_stall = false
 	# The host's route is the move a client out of step waited for.
 	_is_waiting_for_run = false
 	_freeze_shown()
@@ -399,17 +424,18 @@ func _load_route(screen: Screen) -> void:
 	set_process(true)
 
 
-# The route's load so far: its progress to NetRelay while it loads, then the swap to its scene,
-# the frozen screen going with the change. A failed load loads at once instead (goto_screen()).
+# The route's load so far: its progress to NetRelay while it loads, watched for a stall, then the
+# swap to its scene, the frozen screen going with the change. A failed load loads at once instead
+# (goto_screen()).
 func _poll_route() -> void:
 	var progress: Array = []
-	var status: ResourceLoader.ThreadLoadStatus = ResourceLoader.load_threaded_get_status(
-			_loading_path, progress
-	)
+	var status: ResourceLoader.ThreadLoadStatus = _read_load_status.call(_loading_path, progress)
 	if status == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+		var fraction: float = _stall_progress
 		if not progress.is_empty():
-			var fraction: float = progress[0]
+			fraction = progress[0]
 			NetRelay.report_load(_loading_screen, fraction)
+		_watch_stall(fraction, status)
 		return
 	var screen: Screen = _loading_screen
 	var path: String = _loading_path
@@ -435,6 +461,24 @@ func _poll_route() -> void:
 		return
 	_frozen = null
 	_enter(screen)
+
+
+# Once per route load: a warning when its progress has stood at fraction for stall_warning_seconds.
+# It doesn't route again: a plain load of the path would join the same stalled load (_load_route()).
+func _watch_stall(fraction: float, status: ResourceLoader.ThreadLoadStatus) -> void:
+	var now: int = Time.get_ticks_msec()
+	if fraction != _stall_progress:
+		_stall_progress = fraction
+		_stall_since_msec = now
+		return
+	var still: float = (now - _stall_since_msec) / 1000.0
+	if _has_warned_stall or stall_warning_seconds <= 0.0 or still < stall_warning_seconds:
+		return
+	_has_warned_stall = true
+	NetLog.warn(NetLog.Category.SCENE, (
+			"The route's load of %s (%s) has made no progress for %.1f s: status %d, progress %s."
+			+ " It goes on loading."
+	) % [Screen.find_key(_loading_screen), _loading_path, still, status, fraction])
 
 
 # Stops following a route's load, if one is under way, and thaws the screen it froze. A load still
