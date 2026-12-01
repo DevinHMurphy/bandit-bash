@@ -104,7 +104,7 @@ Not a bug.
 | [BUG-069](#bug-069-an-abandoned-threaded-route-load-is-never-collected) | When a newer co-op route wins mid-load, the abandoned threaded load is never collected with `load_threaded_get`, so it leaks a little until that path is requested again | P10 (routing) | S4 | Fixed (RC6, November 30, 2026) | November 29, 2026, RC3 report | — |
 | [BUG-070](#bug-070-a-client-sends-the-host-only-roll-command) | On a client, Treasure, Armory and Guildhall send the host-only roll command; the host refuses it ("already rolled") once per visit | P11 (co-op campaign) | S4 | New | November 30, 2026, RC6 report | Lane B follow-up |
 | [BUG-071](#bug-071-the-enet-real-screen-pair-sometimes-fails-under-full-run-load) | The ENet real-screen pair (RC6's two cases) sometimes fails in full runs, both cases at once: the event's battle is lost so the route can't go on, or both maps end and then nothing moves for 60 s at step RUN. Also fails with `net` alone (TL4: 3 of 3), though the orchestrator's `net` reruns passed 3 of 3 | P10 (tests, or a real stall) | S2 until shown to be the test | New | November 30, 2026, UL19 report and the UL19 merge | Lane E |
-| [BUG-072](#bug-072-the-content-fingerprint-differs-between-windows-and-macos) | Windows and Mac builds of the same commit refuse each other (BUILD_MISMATCH): the content digest lists files with `DirAccess.get_files_at`, which skips dotfiles as hidden on macOS but not on Windows, so Windows hashes the 37 `.gitkeep` files under `data/` and `maps/` and the Mac doesn't | P10 (net transport) | S1 (co-op between Windows and Mac can't start) | New | November 30, 2026, the user's live test (NT8b) | Lane E |
+| [BUG-072](#bug-072-the-content-fingerprint-differs-between-windows-and-macos) | Windows and Mac builds of the same commit refuse each other (BUILD_MISMATCH): the content digest lists files with `DirAccess.get_files_at`, which skips dotfiles as hidden on macOS but not on Windows, so Windows hashes the 37 `.gitkeep` files under `data/` and `maps/` and the Mac doesn't | P10 (net transport) | S1 (co-op between Windows and Mac can't start) | Fixed (BUG-072 merge, November 30, 2026) | November 30, 2026, the user's live test (NT8b) | Lane E |
 | [BUG-073](#bug-073-a-co-op-battle-hangs-at-its-end-gate-after-a-unit-is-sent) | Stub: a co-op battle seemed to hang at its end while the host viewed a teammate's map: both players waited for the rewards screen with the map showing and nothing happening, until the host viewed its own map again. Seen once; the order of events is uncertain | P11 (co-op battles) / P18 (ready gates) | S2 until seen again | Stub (user, November 30, 2026): revisit if a playtest repeats it | November 30, 2026, the user's live test (NT8b) | — |
 | [BUG-074](#bug-074-a-kegs-forecast-hp-after-isnt-0-when-its-own-blast-breaks-it) | `CombatForecast.UnitOutcome.hp_after` for a keg broken by its own reaction reads its HP after the hit (2 from a 5-damage hit on 10 HP), not 0, though `is_defeated` is true and its doc says "0 when defeated"; the forecast panel still shows "10 → 0 (defeated)" | P02 (forecast) | S4 (the panel is right; the field and its doc disagree) | New | November 30, 2026, MP14 report | Lane D |
 | [BUG-075](#bug-075-a-steam-name-could-be-read-as-bbcode) | A Steam name with "[" in it may be read as BBCode where `CampaignLink.name_seats` text reaches a rich-text label (an event option's refusal), so it could show wrongly or restyle the line; unconfirmed | P11 (co-op names) | S4 (unconfirmed; display only) | New | November 30, 2026, UL22 report | Lane E |
@@ -1020,6 +1020,9 @@ question 5; the results and unclaimed-chest cases).
   cases ("the event's battle lost the run", at step RUN); `net` alone passed again. MP16's merge
   run hit the same symptom on the same two cases, and `net` alone passed. Four full runs in a row
   have now failed on it, each with three or four builds running on the machine.
+  BUG-072's session saw both pair cases fail twice while exports ran beside the tests (the
+  offers not settling in 45 s; the event's battle lost the run); CT19's and BUG-072's merge runs passed. UL23's
+  first full run and one `net` rerun failed it too ("nothing moved for 60 s at step RUN"; offers not settling).
 - **Two symptoms:** (UL19) `PAIR FAILED host: the event's battle lost the run, so the route can't
   go on, at step RUN`; (merge) `PAIR FAILED host: nothing moved for 60 s, at step RUN after 72.7 s,
   maps s0#599 ended s1#208 ended`, the client then losing the host. The route had reached GAMEPLAY
@@ -1044,6 +1047,12 @@ question 5; the results and unclaimed-chest cases).
   `bandit-bash/maps` were marked hidden on the Windows machine (a file attribute; git doesn't
   see it), so both compute `ce78229…`. Undo with
   `attrib -h` on each, once the fix is in.
+- **Fixed in BUG-072** (merged November 30, 2026): the digest lists hidden entries and drops every name
+  starting with "." on every platform, and `project.godot` sets
+  `editor/export/convert_text_resources_to_binary=false` (P10 question 61), so an export hashes the
+  same text as an editor run; a net case guards the setting. Windows editor run and Windows export
+  agree at `03329ee6` (content `4bb85fe6…`, fingerprint `4255587163135189950`); a Mac export is
+  unverified (no macOS template on the Windows machine). The `.gitkeep` workaround no longer matters.
 - **Fix (Lane E):** the digest skips dotfiles on every platform and doesn't depend on what the
   OS calls hidden; a case that a dotfile changes no digest, and one that an exported build and
   an editor run agree. The fingerprint is computed, so no protocol bump.

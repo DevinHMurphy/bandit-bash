@@ -42,6 +42,10 @@ const WEAPON_ROWS: Array[Array] = [
 	["Crit", CombatValue.Key.CRIT_CHANCE],
 ]
 
+## The max Stance row's short name, in [member stat_rows] after HP; its value is
+## [constant CombatValue.Key.STANCE_MAX], as HP's is the maximum.
+const STANCE_LABEL: String = "Stance"
+
 ## Each [enum EnemyIntent.Kind]'s verb in the intent line, by value.
 const INTENT_TEXT: Array[String] = [
 	"Attack", "Heal", "Guard", "Advance", "Use an object", "Signature move",
@@ -96,7 +100,8 @@ var block: int = 0
 var stat_names: PackedStringArray = []
 ## The base stats' values, in the same order.
 var stat_values: PackedInt32Array = []
-## Maximum HP, then the base stats, each with its sources and, for a player unit, its growth.
+## Maximum HP, max Stance ([constant STANCE_LABEL]; left out at 0 with nothing changing it, as on
+## a map object), then the base stats, each with its sources and, for a player unit, its growth.
 var stat_rows: Array[ValueRow] = []
 ## Attack Speed with no exchange under way ([method ExchangeResolver.attack_speed]): SPD less the
 ## weight CON doesn't carry, effects included.
@@ -207,6 +212,11 @@ static func build(
 	)
 	view.prefix_name = prefix.display_name if prefix != null else ""
 	view.stat_rows.append(_value_row(sheet, "HP", CombatValue.Key.HP))
+	# The Stance row sits with the stat rows after HP, and only a max of 0 that nothing
+	# changes (a map object) hides it, so a curse taking a unit to 0 still shows why.
+	var stance_row: ValueRow = _value_row(sheet, STANCE_LABEL, CombatValue.Key.STANCE_MAX)
+	if stance_row.value > 0 or not stance_row.sources.is_empty():
+		view.stat_rows.append(stance_row)
 	for row: Array in HudViewModel.STAT_ROWS:
 		view.stat_names.append(row[0] as String)
 		view.stat_values.append(sheet.get_int(row[1] as int))

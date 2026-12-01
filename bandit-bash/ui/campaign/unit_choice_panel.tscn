@@ -1,11 +1,13 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://ui/campaign/unit_choice_panel.gd" id="1_panel"]
+[ext_resource type="PackedScene" path="res://ui/campaign/upgrade_preview_line.tscn" id="2_preview"]
 
 [node name="UnitChoicePanel" type="VBoxContainer"]
 mouse_filter = 2
 theme_override_constants/separation = 8
 script = ExtResource("1_panel")
+preview_line_scene = ExtResource("2_preview")
 
 [node name="Question" type="Label" parent="."]
 unique_name_in_owner = true

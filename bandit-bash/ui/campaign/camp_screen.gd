@@ -16,7 +16,8 @@ extends Control
 ## shows ([CampTeamStatus]) above the ready gate's [TeamReadyStatus], and Team opens the
 ## [TeamPanel].[br]
 ## Feast asks which ingredient to cook ([IngredientPanel]) and sends [FeastCommand]; Train asks
-## which unit ([UnitChoicePanel]) and sends [TrainCommand]. Once one is made, Leave opens up: the
+## which unit ([UnitChoicePanel], each with what its upgrade gives, [UpgradePreviewModel]) and
+## sends [TrainCommand]. Once one is made, Leave opens up: the
 ## seat's Ready at the gate ([ScreenGate]); once every seat is through (solo: at once)
 ## [LeaveNodeCommand] goes and the run returns to the map. Every command goes through a
 ## [CampaignLink], which saves; a refusal shows its reason. Every batch rebuilds the screen; the
@@ -276,10 +277,12 @@ func _on_feast_card_pressed() -> void:
 func _on_train_card_pressed() -> void:
 	var run: CampaignRunState = CampaignService.session.run
 	var catalog: EffectCatalog.Index = EffectCatalog.index()
+	var seat_run: SeatRun = run.seat_run(_seat)
+	var eligible: PackedStringArray = Camp.trainable_units(run, _seat, catalog)
 	_train_overlay.visible = true
 	_unit_choice.show_units(
-			"Upgrade which unit?", run.seat_run(_seat), catalog,
-			Camp.trainable_units(run, _seat, catalog), "Upgrade", "can't be upgraded"
+			"Upgrade which unit?", seat_run, catalog, eligible, "Upgrade", "can't be upgraded",
+			UpgradePreviewModel.lines_for(seat_run, catalog, eligible)
 	)
 	_set_context(HINT_ASK)
 
