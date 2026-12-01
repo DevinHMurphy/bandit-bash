@@ -6,14 +6,15 @@
 # File:     unit_info_bench.gd
 # Author:
 # Created:  November 6, 2026
-# Modified: November 9, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 extends Node
 ## Unit info layer benchmark (combat UI plan, UI7F row; question 29 (2)): the cost of one camera
 ## move with every M1 unit placed, which is what [BattleView] pays each frame the camera or a
 ## token moves: [method CameraRig.board_to_screen] and [method UnitInfoLayer.follow] over every
-## unit's [UnitInfo].
+## unit's [UnitInfo]; timed with the inventory slots off, then on (RF-074), with the slots' read
+## at playback's catch-up ([method UnitInfoLayer.refresh_items]).
 ##
 ## Run from the repo root:[br]
 ## [code]godot --headless --path bandit-bash res://tests/bench/unit_info_bench.tscn[/code][br]
@@ -80,7 +81,10 @@ func _run() -> void:
 	])
 	if units == 0 or units != session.state.unit_ids().size():
 		_failures.append("not one info per unit")
-	_bench_moves(view)
+	_bench_moves(view, "slots off")
+	view.get_info_layer().set_items_shown(true)
+	_bench_moves(view, "slots on")
+	_bench_item_reads(view)
 	await get_tree().process_frame
 	await get_tree().process_frame
 	_check_against_engine(view)
@@ -98,8 +102,8 @@ func _print_header() -> void:
 	print("Times in microseconds; one sample per camera move, %d warm-ups dropped." % [WARMUP])
 
 
-func _bench_moves(view: BattleView) -> void:
-	print("\n-- One camera move (every M1 unit placed) --")
+func _bench_moves(view: BattleView, label: String) -> void:
+	print("\n-- One camera move (every M1 unit placed), %s --" % [label])
 	var rig: CameraRig = view.get_camera_rig()
 	var layer: UnitInfoLayer = view.get_info_layer()
 	var camera: Camera2D = rig.get_node(^"%Camera")
@@ -128,6 +132,28 @@ func _bench_moves(view: BattleView) -> void:
 	_report("follow() over every info", follows)
 	_report("one camera move, total", both)
 	print("Per info: median %.2f us" % [_median(follows) / maxf(layer.info_count(), 1.0)])
+
+
+# The read every catch-up pays while the slots show: every unit's three, from the session.
+func _bench_item_reads(view: BattleView) -> void:
+	print("\n-- Reading every unit's inventory slots (playback caught up) --")
+	var layer: UnitInfoLayer = view.get_info_layer()
+	var reads: PackedInt64Array = []
+	for i: int in SAMPLES + WARMUP:
+		var started: int = Time.get_ticks_usec()
+		layer.refresh_items()
+		var done: int = Time.get_ticks_usec()
+		if i >= WARMUP:
+			reads.append(done - started)
+	_report("refresh_items() over every info", reads)
+	var filled: int = 0
+	for unit_id: String in view.token_ids():
+		for slot: ItemSlotViewModel in layer.items_of(unit_id):
+			if not slot.is_empty():
+				filled += 1
+	print("Slots filled: %d over %d units" % [filled, layer.info_count()])
+	if filled == 0:
+		_failures.append("no unit's slots were read")
 
 
 # After real frames the engine has applied the camera; each info must sit on its token.
