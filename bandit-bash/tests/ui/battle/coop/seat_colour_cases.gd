@@ -6,7 +6,7 @@
 # File:     seat_colour_cases.gd
 # Author:
 # Created:  November 30, 2026
-# Modified: November 30, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -15,8 +15,10 @@ extends RefCounted
 ## and a unit sent onto a teammate's map included, and enemies keep theirs; the unit panel and the
 ## unit detail name a unit's owner; a teammate's map gives the left column's panels and headings
 ## its owner's theme types and shows "Viewing <name>'s map", and the player's own map takes them
-## back; the Maps panel's rows, the co-op bar and the send panel show each seat's colour; and the
-## colour-blind check: every element that shows a seat's colour names that seat. Autoloads are
+## back; the Maps panel's rows, the co-op bar and the send panel show each seat's colour; the
+## colour-blind check: every element that shows a seat's colour names that seat; and a Steam name
+## arriving late (staged, then [code]SteamNetwork[/code]'s member_name_changed) redraws the Maps
+## rows, the co-op bar, the chip, the unit panel's owner line and the unit detail's. Autoloads are
 ## reached as nodes. Runs only with a test user folder, as it writes save files.
 
 # The suite that runs this file; tests/case_files.gd finds it by this line.
@@ -61,6 +63,7 @@ func run() -> void:
 	_test_viewing_a_teammate()
 	_test_sent_unit()
 	_test_rows_named()
+	_test_late_names()
 	CampaignLink.staged_names.clear()
 
 
@@ -263,6 +266,79 @@ func _test_rows_named() -> void:
 			and chip == "Viewing Rook's map"
 	), "'%s' (%d), '%s'" % [bar.text, bar_seat, chip])
 	_finish()
+
+
+# Seat 2's map viewed, the Maps panel open, a seat-2 unit in the unit panel and the detail: each
+# reads "Player 3" until Steam reports the name (staged, then the autoload's signal, as Steam's
+# persona change makes it), then the name, the next refresh() standing for a frame.
+func _test_late_names() -> void:
+	var tag: String = "seat names: late, in battle"
+	var run: CampaignSession = _start(4, false)
+	if run == null:
+		_check.call("%s: the battle begins" % [tag], false)
+		_finish()
+		return
+	var battle: CombatEncounter = run.encounter
+	var coop: CoopBattle = _screen.get_coop()
+	var hud: BattleHud = _screen.get_hud()
+	var mate: CombatSession = battle.session_of_seat(2)
+	CampaignLink.staged_names.clear()
+	_screen.view_map(mate.session_id)
+	BattleViewCases.settle(_screen.get_view())
+	coop.refresh()
+	var is_open: bool = coop.open_maps()
+	var unit_id: String = _unit_of_seat(mate, 2)
+	hud.get_unit_panel().show_unit(HudViewModel.unit_view(mate, unit_id))
+	var header: UnitDetailHeader = (
+			load(HEADER_SCENE) as PackedScene
+	).instantiate() as UnitDetailHeader
+	_root.add_child(header)
+	header.show_header(UnitDetailViewModel.build(mate, unit_id))
+	var first: PackedStringArray = _named_texts(coop, hud, header, mate)
+	CampaignLink.staged_names = {2: "Rook"}
+	_root.get_node(^"SteamNetwork").emit_signal(&"member_name_changed", STEAM_BASE + 2)
+	coop.refresh()
+	var late: PackedStringArray = _named_texts(coop, hud, header, mate)
+	CampaignLink.staged_names.clear()
+	_root.remove_child(header)
+	header.free()
+	_check.call("%s: each reads Player 3 before Steam names the seat" % [tag], (
+			is_open
+			and not unit_id.is_empty()
+			and first == PackedStringArray([
+				"Player 3's map", "Maps · Player 3", "Viewing Player 3's map",
+				"Player 3's unit", "Player 3's unit",
+			])
+	), "open %s; %s" % [is_open, first])
+	_check.call("%s: a late name redraws the Maps row, bar, chip, panel and detail" % [tag], (
+			late == PackedStringArray([
+				"Rook's map", "Maps · Rook", "Viewing Rook's map", "Rook's unit", "Rook's unit",
+			])
+	), str(late))
+	_finish()
+
+
+# What names seat 2 for the cases: the start of its map's Maps row (its title), the co-op bar, the
+# chip, the unit panel's owner line and the owner in the detail's summary ("?" for one missing).
+func _named_texts(
+		coop: CoopBattle, hud: BattleHud, header: UnitDetailHeader, mate: CombatSession
+) -> PackedStringArray:
+	var row_title: String = "?"
+	for row: MapStatusRow in coop.get_maps_panel().get_rows():
+		if row.session_id == mate.session_id:
+			row_title = row.get_button().text.get_slice(" · ", 0)
+	var summary: String = header.get_texts()[1]
+	var owner: String = "?"
+	for part: String in summary.split(" · "):
+		if part.ends_with("'s unit"):
+			owner = part
+	return PackedStringArray([
+		row_title,
+		coop.get_bar().get_maps_button().text,
+		hud.get_viewing_label().get_text(),
+		hud.get_unit_panel().get_owner_text(),
+		owner,
+	])
 
 
 # The HUD's look: the owner seat, the unit panel's type, the turn counter's and tile info's

@@ -6,7 +6,7 @@
 # File:     viewing_label.gd
 # Author:
 # Created:  November 30, 2026
-# Modified: November 30, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 class_name ViewingLabel
@@ -37,6 +37,7 @@ var owner_seat: int = -1
 
 func _ready() -> void:
 	visible = false
+	CampaignLink.follow_names(_on_steam_network_member_name_changed)
 
 
 ## Shows the chip for the map of [param seat], a teammate's; below 0 hides it (the player's own
@@ -75,3 +76,10 @@ func _fitted(shown_name: String) -> String:
 
 func _width_of(line: String, font: Font, font_size: int) -> float:
 	return font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size).x
+
+
+# Steam reported a name late: the owner's name again. The text only: BattleHud decides whether
+# the chip shows.
+func _on_steam_network_member_name_changed(_steam_id: int) -> void:
+	if owner_seat >= 0:
+		_text.text = _fitted(CampaignLink.seat_name(owner_seat))
