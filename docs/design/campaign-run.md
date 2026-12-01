@@ -121,7 +121,7 @@ session) has no gate: a press acts at once. A client never routes; it waits for 
 |---|---|---|
 | Loading | Continue | `go()` |
 | Starting heirloom | the seat's pick resolved (no toggle) | `go()` to the map |
-| Campaign map | the route vote, then the draw's Continue | `go()`: enters the node |
+| Campaign map | Ready under the vote, the seat's vote locked while Ready (the host's needs a vote) | `RouteDrawCommand` enters the node; after the drawn node's moment, `go()` |
 | Treasure | Leave; a closed chest asks "Skip your unclaimed rewards", then gives it up | `LeaveNodeCommand` |
 | Camp | Leave, once Feast or Train is chosen | `LeaveNodeCommand` |
 | Armory, Guildhall | Leave (done shopping), at any time | `LeaveNodeCommand` |
@@ -230,18 +230,30 @@ screen comes with the co-op plan (P11 CO13).
 
 **Route votes.** In co-op a seat's own `ChooseNodeCommand` is refused, with a reason. Each seat
 sends `RouteVoteCommand` for a node `ChooseNodeCommand` would accept; voting again replaces its
-vote, and a vote is never withdrawn. The last seat's vote draws the node from the next floor's
-`ROUTE_DRAW` stream, weighted by votes (2 votes against 1 is a 2-in-3 chance), and enters it:
-`ROUTE_VOTED` for each vote, then `NODE_CHOSEN` for no seat. The votes are saved in
-`campaign_map` and stay after the draw, so the tally still shows, until the next floor's first
-vote.
+vote, and a vote is never withdrawn. Votes stay open until every seat is Ready at the map's ready
+gate (one Ready per floor, RF-069): a Ready seat's vote is locked, the host refusing it ("seat N is
+Ready; take Ready back to change its vote", the gate's Ready seats filled into the command on the
+host), and taking Ready back unlocks it. No vote draws. The host's Ready needs a vote of its own;
+any other seat may be Ready without one and follows the host's. Once every seat is Ready and
+loaded, the host sends `RouteDrawCommand`: each seat with no vote records the host's node
+(`ROUTE_VOTED`), then one draw from the next floor's `ROUTE_DRAW` stream, weighted by votes
+(2 votes against 1 is a 2-in-3 chance), picks the node and enters it (`NODE_CHOSEN` for no seat).
+The same votes draw the same node as when the last vote drew. A seat that forfeits or is removed
+mid-vote leaves the tally and the gate, which may let the team through; a run left with one seat
+then chooses the host's vote as solo does. The votes are saved in `campaign_map` and stay after
+the draw, so the tally still shows, until the next floor's first vote. Ready isn't saved: a
+resumed run reopens the gate with nobody Ready.
 
 **The co-op map screen.** Pressing a node sends the local seat's vote; pressing the node it
-already voted for sends nothing. A `MapVoteBadge` beside each voted node shows who voted (seat
-numbers, the viewer's own in the accent colour), and the `RouteVoteStatus` in a co-op-only column
-names every seat's vote. When a batch the screen follows holds the draw (`NODE_CHOSEN` for no
-seat), the screen shows the drawn node and its votes with Continue, the run already inside it,
-and follows the run only on Continue. Swaps are agreed from the army view's Swaps button
+already voted for sends nothing, and a press while Ready says to take Ready back first. A
+`MapVoteBadge` beside each voted node shows who voted (seat numbers, the viewer's own in the
+accent colour, a Ready seat's outlined thicker as locked), and the `RouteVoteStatus` in a
+co-op-only column names every seat's vote and Ready ("Ready, locked"; "Ready, follows the host's
+vote"), above its Ready toggle, which down reaches from the nodes. The host's Ready reads "Ready
+(vote first)", disabled, until it votes. When a batch the screen follows holds the draw
+(`NODE_CHOSEN` for no seat), every machine shows the drawn node and its votes, followers marked,
+for the screen's `draw_moment` (1.5 s, an assumption until a playtest), the run already inside
+it; then the host routes everyone. Swaps are agreed from the army view's Swaps button
 (`SwapPanel`): propose (the seat's unit, then the teammate's), accept or decline a proposal made
 to the seat, withdraw its own or an accepted one. A refusal reads "Can't swap with Player N: …",
 units named by owner and type (`SwapText`). An accepted swap shows on the unit's army row and in a

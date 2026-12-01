@@ -6,7 +6,7 @@
 # File:     node_fixture.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: November 30, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -118,18 +118,17 @@ static func is_whole(seat_run: SeatRun) -> bool:
 
 
 ## Moves [param made]'s run to [param node] as its team does: a solo run's [ChooseNodeCommand], or
-## every seat's [RouteVoteCommand] for it, in seat order, so the last vote draws it for certain.
-## Returns the last batch; null with no run.
+## every seat's [RouteVoteCommand] for it, then the host's [RouteDrawCommand], which draws it for
+## certain. Returns the last batch; null with no run.
 static func choose(made: CampaignSession, node: int) -> CampaignBatch:
 	if made == null or made.run == null:
 		return null
 	var seats: PackedInt32Array = made.run.seat_numbers()
 	if seats.size() < 2:
 		return made.submit(ChooseNodeCommand.new(seats[0] if not seats.is_empty() else 0, node))
-	var batch: CampaignBatch = null
 	for seat: int in seats:
-		batch = made.submit(RouteVoteCommand.for_session(made, seat, node))
-	return batch
+		made.submit(RouteVoteCommand.for_session(made, seat, node))
+	return made.submit(RouteDrawCommand.for_session(made))
 
 
 ## A new item of [param definition_id] in [param seat_run]'s convoy, its id from [param ids].

@@ -6,7 +6,7 @@
 # File:     run_state_cases.gd
 # Author:
 # Created:  November 13, 2026
-# Modified: November 22, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -303,21 +303,23 @@ func _test_commands() -> void:
 	), own_choice.rejected_reason)
 
 	var voted: CampaignBatch = session.submit(RouteVoteCommand.for_session(session, 1, start_node))
-	var chosen: CampaignBatch = session.submit(
+	var host_voted: CampaignBatch = session.submit(
 			RouteVoteCommand.for_session(session, 0, start_node)
 	)
+	var chosen: CampaignBatch = session.submit(RouteDrawCommand.for_session(session))
 	var late: CampaignBatch = session.submit(
 			RouteVoteCommand.for_session(session, 0, first_floor[first_floor.size() - 1])
 	)
-	_check("commands: the votes for a node on floor 1 lock the floor and enter the node", (
+	_check("commands: the votes and the host's draw lock floor 1 and enter the node", (
 			not voted.is_rejected()
+			and host_voted.facts.size() == 1
+			and host_voted.facts[0].kind == CampaignFact.Kind.ROUTE_VOTED
+			and host_voted.facts[0].seat == 0
 			and not chosen.is_rejected()
-			and chosen.facts.size() == 2
-			and chosen.facts[0].kind == CampaignFact.Kind.ROUTE_VOTED
-			and chosen.facts[0].seat == 0
-			and chosen.facts[1].kind == CampaignFact.Kind.NODE_CHOSEN
-			and chosen.facts[1].seat == CampaignFact.NO_SEAT
-			and chosen.facts[1].amount == start_node
+			and chosen.facts.size() == 1
+			and chosen.facts[0].kind == CampaignFact.Kind.NODE_CHOSEN
+			and chosen.facts[0].seat == CampaignFact.NO_SEAT
+			and chosen.facts[0].amount == start_node
 			and run.floor_number == 1
 			and run.node == start_node
 			and run.visited == PackedInt32Array([start_node])
@@ -333,7 +335,8 @@ func _test_commands() -> void:
 	var off_route: CampaignBatch = session.submit(RouteVoteCommand.for_session(session, 0, stray))
 	var back: CampaignBatch = session.submit(RouteVoteCommand.for_session(session, 0, start_node))
 	session.submit(RouteVoteCommand.for_session(session, 0, children[0]))
-	var next: CampaignBatch = session.submit(RouteVoteCommand.for_session(session, 1, children[0]))
+	session.submit(RouteVoteCommand.for_session(session, 1, children[0]))
+	var next: CampaignBatch = session.submit(RouteDrawCommand.for_session(session))
 	_check("commands: leaving returns to the map; the route only follows children", (
 			not left.is_rejected()
 			and left.facts[0].kind == CampaignFact.Kind.NODE_LEFT
@@ -348,7 +351,7 @@ func _test_commands() -> void:
 	for fact: CampaignFact in run.fact_log:
 		seqs.append(fact.seq)
 	_check("commands: facts are numbered in order, every batch announced", (
-			seqs == [1, 2, 3, 4, 5, 6, 7, 8, 9] and resolved.size() == 13
+			seqs == [1, 2, 3, 4, 5, 6, 7, 8, 9] and resolved.size() == 15
 	), "%s, %d batches" % [seqs, resolved.size()])
 
 	session.close()
@@ -665,6 +668,7 @@ func _fill_every_part(session: CampaignSession) -> void:
 	run.flow.shop_stock = {"7": {"weapons": ["simple_bow"]}}
 	for seat: int in SEATS:
 		session.submit(RouteVoteCommand.for_session(session, seat, run.graph.nodes_on_floor(1)[0]))
+	session.submit(RouteDrawCommand.for_session(session))
 
 
 # The campaign block's sections and each seat's, as a registry writes them, after a JSON trip.

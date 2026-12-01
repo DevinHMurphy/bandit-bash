@@ -6,7 +6,7 @@
 # File:     campaign_wire_cases.gd
 # Author:
 # Created:  November 21, 2026
-# Modified: November 23, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 extends "res://tests/net/net_case_base.gd"
@@ -36,7 +36,7 @@ const BREAK_THE_ICE: int = 1
 const WEAPON_BLOCK: int = 0
 const FIGHT: int = 1
 # Every campaign and event command type built so far; a lower count means one went missing.
-const COMMAND_TYPES: int = 27
+const COMMAND_TYPES: int = 28
 # Seats of the route vote's round trip: two vote before the sent one, which draws.
 const ROUTE_SEATS: int = 3
 # Classes whose values are plain picks, which travel; any other object is host state.
@@ -422,6 +422,10 @@ func _scenarios() -> Array[Scenario]:
 				RouteVoteCommand.WIRE_TYPE, _with_first_route_vote, _route_vote,
 				_refill_route_vote
 		),
+		Scenario.new(
+				RouteDrawCommand.WIRE_TYPE, _with_first_route_vote, _route_draw,
+				_refill_route_draw
+		),
 		Scenario.new(ProposeSwapCommand.WIRE_TYPE, _on_team_map, _propose_swap),
 		Scenario.new(AnswerSwapCommand.WIRE_TYPE, _with_swap_proposal, _answer_swap),
 		Scenario.new(WithdrawSwapCommand.WIRE_TYPE, _with_swap_proposal, _withdraw_swap),
@@ -765,8 +769,8 @@ func _refill_event_option(fresh: CampaignSession, decoded: CampaignCommand) -> C
 	)
 
 
-# Seat 2's vote for the last floor-1 node, after seat 1's for the first: it completes the set and
-# draws the team's node from the floor's stream.
+# Seat 2's vote for the last floor-1 node, after seat 1's for the first: it completes the set, and
+# draws nothing.
 func _route_vote(session: CampaignSession) -> CampaignCommand:
 	var next: PackedInt32Array = session.run.next_nodes()
 	session.submit(RouteVoteCommand.for_session(session, 1, next[0]))
@@ -778,6 +782,28 @@ func _refill_route_vote(fresh: CampaignSession, decoded: CampaignCommand) -> Cam
 	var voting: RouteVoteCommand = decoded as RouteVoteCommand
 	fresh.submit(RouteVoteCommand.for_session(fresh, 1, fresh.run.next_nodes()[0]))
 	return RouteVoteCommand.for_session(fresh, voting.seat, voting.node_id)
+
+
+# The host's draw once every seat voted (_vote_before_draw()).
+func _route_draw(session: CampaignSession) -> CampaignCommand:
+	_vote_before_draw(session)
+	return RouteDrawCommand.for_session(session)
+
+
+# The fresh session gets the same votes, so the decoded draw meets the same tally.
+func _refill_route_draw(fresh: CampaignSession, decoded: CampaignCommand) -> CampaignCommand:
+	_vote_before_draw(fresh)
+	var drawing: RouteDrawCommand = RouteDrawCommand.for_session(fresh)
+	drawing.seat = decoded.seat
+	return drawing
+
+
+# After the host's vote (_with_first_route_vote()), seat 1 votes for the first floor-1 node and
+# seat 2 for the last.
+func _vote_before_draw(session: CampaignSession) -> void:
+	var next: PackedInt32Array = session.run.next_nodes()
+	session.submit(RouteVoteCommand.for_session(session, 1, next[0]))
+	session.submit(RouteVoteCommand.for_session(session, 2, next[next.size() - 1]))
 
 
 func _propose_swap(session: CampaignSession) -> CampaignCommand:

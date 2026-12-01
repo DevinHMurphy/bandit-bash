@@ -535,8 +535,9 @@ func _test_starting_heirloom() -> void:
 	_stop(rig)
 
 
-# The map: the votes draw a node; the draw's Continue is Ready; once both are, the host enters
-# the node and routes to the battle, its gate opened first.
+# The map: both seats vote, which draws nothing; Ready is each seat's Ready at the map's gate; once
+# both are, the host draws, the drawn node shows for its moment with no route yet, and the
+# moment's end enters the node's battle, its gate opened first.
 func _test_map_draw() -> void:
 	var rig: Rig = _start()
 	if rig == null:
@@ -548,23 +549,29 @@ func _test_map_draw() -> void:
 	for next: int in session.run.next_nodes():
 		if session.run.graph.type_of(next) == CampaignGraph.NodeType.STANDARD:
 			node = next
-	# The client's vote last: the host's own, sent outside its screen's link, moves nothing.
 	for seat: int in [HOST, CLIENT]:
 		CampaignService.submit_command(RouteVoteCommand.for_session(session, seat, node))
 	rig.settle()
-	var drawing: bool = screen.call(&"is_drawing")
+	var voting: bool = not screen.call(&"is_drawing") and session.run.is_on_map()
 	var status: RouteVoteStatus = screen.call(&"get_vote_status")
 	_press(status.get_continue_button())
 	var waited: bool = (
 			_ready_seats() == PackedInt32Array([HOST]) and not SceneRouter.is_route_loading()
+			and session.run.is_on_map()
 	)
 	_client_ready(rig, true)
-	_check("coop gates draw: the draw's Continue is each seat's Ready; the host routes once", (
-			node >= 0 and drawing and waited
+	var drawing: bool = screen.call(&"is_drawing") and session.run.node == node
+	var held: bool = not SceneRouter.is_route_loading()
+	screen.call(&"end_draw_moment")
+	rig.settle()
+	_check("coop gates draw: Ready is each seat's at the vote; the host draws, then routes once", (
+			node >= 0 and voting and waited and drawing and held
 			and _take_route() == SceneRouter.Screen.GAMEPLAY
 			and rig.recorder.routes == [SceneRouter.Screen.GAMEPLAY]
 			and NetRelay.gate_state().key.y == SceneRouter.Screen.GAMEPLAY
-	), "drawing %s, waited %s, client %s" % [drawing, waited, rig.recorder.routes])
+	), "voting %s, waited %s, drawing %s, held %s, client %s" % [
+		voting, waited, drawing, held, rig.recorder.routes,
+	])
 	_stop(rig)
 
 
