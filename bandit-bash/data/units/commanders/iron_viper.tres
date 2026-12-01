@@ -1,0 +1,73 @@
+[gd_resource type="Resource" script_class="UnitTypeDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/effects/effect_definition.gd" id="1_eff"]
+[ext_resource type="Script" path="res://scripts/effects/blocks/conditions/effect_condition.gd" id="2_cond"]
+[ext_resource type="Script" path="res://scripts/effects/blocks/operations/effect_operation.gd" id="3_ops"]
+[ext_resource type="Script" path="res://scripts/effects/blocks/operations/modify_value.gd" id="4_mod"]
+[ext_resource type="Script" path="res://scripts/effects/blocks/operations/modify_that.gd" id="5_that"]
+[ext_resource type="Script" path="res://scripts/effects/blocks/conditions/while_state_condition.gd" id="6_state"]
+[ext_resource type="Script" path="res://scripts/content/unit_type_definition.gd" id="9_def"]
+
+[sub_resource type="Resource" id="Resource_crit"]
+script = ExtResource("4_mod")
+key = 6
+mode = 1
+value = 20.0
+
+[sub_resource type="Resource" id="Resource_precision"]
+script = ExtResource("1_eff")
+id = "critical_precision"
+operations = Array[ExtResource("3_ops")]([SubResource("Resource_crit")])
+
+[sub_resource type="Resource" id="Resource_foe_exposed"]
+script = ExtResource("6_state")
+state = 0
+subject = 1
+
+[sub_resource type="Resource" id="Resource_skip_block"]
+script = ExtResource("5_that")
+what = 2
+flag = 2
+
+[sub_resource type="Resource" id="Resource_ignores_block"]
+script = ExtResource("1_eff")
+id = "critical_precision_block"
+trigger = 8
+conditions = Array[ExtResource("2_cond")]([SubResource("Resource_foe_exposed")])
+operations = Array[ExtResource("3_ops")]([SubResource("Resource_skip_block")])
+
+[sub_resource type="Resource" id="Resource_crit_attack"]
+script = ExtResource("5_that")
+what = 0
+key = 1000
+mode = 1
+value = 2.0
+
+[sub_resource type="Resource" id="Resource_crit_damage"]
+script = ExtResource("1_eff")
+id = "critical_precision_crit"
+trigger = 14
+operations = Array[ExtResource("3_ops")]([SubResource("Resource_crit_attack")])
+
+[resource]
+script = ExtResource("9_def")
+trait_name = "Critical Precision"
+role = ""
+weapon_types = PackedStringArray("dagger")
+movement_type = 0
+tags = PackedStringArray()
+stance = 2
+starting_weapon_id = "simple_dagger"
+innate_effects = Array[ExtResource("1_eff")]([])
+base_stats = Dictionary[int, int]({0: 40, 1: 5, 2: 7, 3: 4, 4: 1, 5: 11, 6: 3})
+growths = Dictionary[int, int]({0: 110, 1: 42, 2: 34, 3: 18, 4: 20})
+upgraded_effects = Array[ExtResource("1_eff")]([])
+upgrade_stat_gains = Dictionary[int, int]({})
+upgrade_weapon_types = PackedStringArray()
+upgrade_tags = PackedStringArray()
+is_commander = true
+commander_heirloom_id = "viper_clan_training"
+starting_unit_type_ids = PackedStringArray("brawler", "lancer", "suncaster")
+id = "iron_viper"
+display_name = "Iron Viper"
+effects = Array[ExtResource("1_eff")]([SubResource("Resource_precision"), SubResource("Resource_ignores_block"), SubResource("Resource_crit_damage")])

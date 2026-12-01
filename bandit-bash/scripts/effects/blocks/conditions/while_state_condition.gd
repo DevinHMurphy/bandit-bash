@@ -6,7 +6,7 @@
 # File:     while_state_condition.gd
 # Author:
 # Created:  October 26, 2026
-# Modified: November 21, 2026
+# Modified: November 30, 2026
 # ==============================================================================
 
 @tool
@@ -110,6 +110,15 @@ func describe() -> String:
 	if is_opponent:
 		return "while the opponent is %s" % [state_name]
 	return "while %s" % [state_name]
+
+
+## The opponent's state as an adjective for "foes", marked: "Exposed" for an Exposed opponent, as
+## in "Exposed foes have -20 Hit". Empty when the test is of this unit or the state has no
+## adjective; the text then keeps [method describe]'s clause.
+func opponent_adjective() -> String:
+	if subject != Subject.OPPONENT or state != State.EXPOSED:
+		return ""
+	return EffectTerms.mark("Exposed")
 
 
 func test(ctx: EffectContext) -> bool:

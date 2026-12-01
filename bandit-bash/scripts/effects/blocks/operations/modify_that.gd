@@ -6,7 +6,7 @@
 # File:     modify_that.gd
 # Author:
 # Created:  October 26, 2026
-# Modified: November 21, 2026
+# Modified: November 30, 2026
 # ==============================================================================
 
 @tool
@@ -40,6 +40,9 @@ enum Flag {
 	LIFESTEAL = 0,
 	## That hit skips the Mitigation stage.
 	SKIP_MITIGATION = 1,
+	## That hit ignores the defender's Block: stage 6 absorbs nothing and the damage goes to HP.
+	## Stance still drops at stage 8, since damage reached HP.
+	SKIP_BLOCK = 2,
 }
 
 ## What "that" names in effect text, per trigger with an inline window.
@@ -90,8 +93,11 @@ func describe_for_trigger(trigger: EffectTerms.Trigger) -> String:
 		What.AMOUNT:
 			return "%s to %s" % [_amount_change(), noun]
 		What.FLAG:
-			if flag == Flag.LIFESTEAL:
-				return "%s gains lifesteal" % [noun]
+			match flag:
+				Flag.LIFESTEAL:
+					return "%s gains lifesteal" % [noun]
+				Flag.SKIP_BLOCK:
+					return "%s ignores [kw=block]Block[/kw]" % [noun]
 			return "%s skips [kw=mitigation]Mitigation[/kw]" % [noun]
 		What.EXTRA_STANCE_LOSS:
 			return _stance_text(trigger, noun)

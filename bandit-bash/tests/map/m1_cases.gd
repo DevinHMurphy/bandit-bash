@@ -6,7 +6,7 @@
 # File:     m1_cases.gd
 # Author:
 # Created:  October 28, 2026
-# Modified: November 19, 2026
+# Modified: November 30, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -245,7 +245,7 @@ func _test_battle_opens(definition: CombatMapDefinition) -> void:
 	_ok("battle: a fixture enemy in every slot", placed == 5, "%d placed" % [placed])
 
 	var catalog: EffectCatalog.Index = EffectCatalog.index()
-	var mercenary: StartingArmy = StartingArmy.build(catalog, "mercenary", ids)
+	var mercenary: StartingArmy = StartingArmy.build(catalog, "mercenary", "", ids)
 	_ok("battle: the Mercenary army builds from data", (
 			mercenary.problems.is_empty() and mercenary.units.size() == 4
 	), str(mercenary.problems))

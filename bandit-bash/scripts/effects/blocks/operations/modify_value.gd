@@ -6,7 +6,7 @@
 # File:     modify_value.gd
 # Author:
 # Created:  October 26, 2026
-# Modified: November 21, 2026
+# Modified: November 30, 2026
 # ==============================================================================
 
 @tool
@@ -18,9 +18,21 @@ extends EffectOperation
 ## Used by effects with trigger Always. Without conditions or [member per] it is part of the
 ## owner's cached stat sheet; with While conditions or [member per] it is checked live on every
 ## query. Becomes a [Modifier] sourced to the carrier at runtime ([method make_modifier];
-## [method make_live_modifier] scales it by [member per]).
+## [method make_live_modifier] scales it by [member per]).[br]
+## Held by the opponent ([member holder]), it sits on the foe of a unit in its scope instead,
+## only in that exchange's queries: "Exposed foes have -20 Hit against your units".
 ##
 ## @tutorial(Event bus plan): docs/plans/2026-10-23-event-bus-and-effects.md
+## @tutorial(Commanders plan): docs/plans/2026-11-30-commanders.md
+
+## Whose values the modifier changes. Saved as an int: [b]append only[/b].
+enum Holder {
+	## The unit the effect reaches: its own unit, or each unit in its scope.
+	UNIT = 0,
+	## The opponent of a unit the effect reaches, in an exchange between the two, for value
+	## queries made with that exchange's context only ([EffectEngine]).
+	OPPONENT = 1,
+}
 
 ## The value key changed: a [CombatValue], [DamageStage] or [CampaignValue] key.
 @export var key: int = 0
@@ -42,6 +54,12 @@ extends EffectOperation
 ## [b]Null:[/b] [member value] as it is, cached with the sheet when the effect has no conditions.
 @export var per: ValueSource = null
 
+## Who the modifier sits on. [b]Unit:[/b] the units the effect reaches, as always.
+## [b]Opponent:[/b] the foe each of them is in an exchange with, and only in that exchange: its
+## Hit on the unit panel stays its own. Needs an Always effect scoped This unit or Your Unit; its
+## conditions read as for the reached unit, so "the opponent" is the foe.
+@export var holder: Holder = Holder.UNIT
+
 
 func _validate_property(property: Dictionary) -> void:
 	if property["name"] == "key":
@@ -53,10 +71,22 @@ func _validate_property(property: Dictionary) -> void:
 
 
 func describe() -> String:
+	if is_held_by_opponent():
+		return "foes have %s" % [describe_change()]
+	return describe_change()
+
+
+## The change alone, with no holder: "-20 Hit", "+2 damage × the number of adjacent allies".
+func describe_change() -> String:
 	var change: String = EffectTerms.describe_modifier_marked(key, mode, value, stat)
 	if per == null:
 		return change
 	return "%s × %s" % [change, per.describe()]
+
+
+## Whether the modifier sits on the opponent ([member holder]).
+func is_held_by_opponent() -> bool:
+	return holder == Holder.OPPONENT
 
 
 ## Always-on modifiers are read by value queries, not applied: this only reports a content error.

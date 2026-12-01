@@ -1,0 +1,37 @@
+[gd_resource type="Resource" script_class="HeirloomDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/effects/effect_definition.gd" id="1_eff"]
+[ext_resource type="Script" path="res://scripts/effects/blocks/conditions/effect_condition.gd" id="2_cond"]
+[ext_resource type="Script" path="res://scripts/effects/blocks/operations/effect_operation.gd" id="3_ops"]
+[ext_resource type="Script" path="res://scripts/effects/blocks/operations/modify_value.gd" id="4_value"]
+[ext_resource type="Script" path="res://scripts/effects/blocks/conditions/while_state_condition.gd" id="5_state"]
+[ext_resource type="Script" path="res://scripts/content/heirloom_definition.gd" id="9_def"]
+[ext_resource type="Texture2D" path="res://assets/sprites/heirlooms/heirloom_commander.svg" id="20_icon"]
+
+[sub_resource type="Resource" id="Resource_foe_exposed"]
+script = ExtResource("5_state")
+state = 0
+subject = 1
+
+[sub_resource type="Resource" id="Resource_foe_hit"]
+script = ExtResource("4_value")
+key = 4
+mode = 1
+value = -20.0
+holder = 1
+
+[sub_resource type="Resource" id="Resource_effect"]
+script = ExtResource("1_eff")
+id = "exposed_foes_hit"
+scope = 1
+conditions = Array[ExtResource("2_cond")]([SubResource("Resource_foe_exposed")])
+operations = Array[ExtResource("3_ops")]([SubResource("Resource_foe_hit")])
+
+[resource]
+script = ExtResource("9_def")
+tier = "commander"
+kind = ""
+id = "viper_clan_training"
+display_name = "Viper Clan Training"
+effects = Array[ExtResource("1_eff")]([SubResource("Resource_effect")])
+icon = ExtResource("20_icon")

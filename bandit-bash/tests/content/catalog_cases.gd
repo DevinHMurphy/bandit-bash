@@ -6,7 +6,7 @@
 # File:     catalog_cases.gd
 # Author:
 # Created:  October 29, 2026
-# Modified: November 25, 2026
+# Modified: November 30, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -63,7 +63,8 @@ const BAD_TREES: Dictionary[String, String] = {
 	"unknown_curse_tier": ContentRules.UNKNOWN_ID,
 	"no_operations": ContentRules.NO_OPERATIONS,
 	"commander_starting": ContentRules.COMMANDER_STARTING,
-	"gear_slot": ContentRules.GEAR_SLOT,
+	"starting_army": ContentRules.STARTING_ARMY,
+	"foe_held": ContentRules.FOE_HELD,
 	"pack_missing_class": ContentRules.DANGLING_REFERENCE,
 	"pack_not_enemy": ContentRules.DANGLING_REFERENCE,
 	"pack_count": ContentRules.PACK_COUNT,

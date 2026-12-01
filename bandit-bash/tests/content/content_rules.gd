@@ -6,7 +6,7 @@
 # File:     content_rules.gd
 # Author:
 # Created:  October 29, 2026
-# Modified: November 25, 2026
+# Modified: November 30, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -25,8 +25,9 @@ extends RefCounted
 ## no Basic, Legendary or Unique item has one, and an item with uses has no charged use effect of
 ## its own (enemies and AI plan, question 18 (d)), every [Area] reuses a shape file from
 ## [code]shapes/[/code] (question 17); and (event bus plan, question 50) no effect lacks
-## operations but an opener (a key's or lockpick's use effect, Burglar's Roll), no faction lists
-## its commander among its starting units, and starting gear fits its slots. P05's rules (enemies
+## operations but an opener (a key's or lockpick's use effect, Burglar's Roll), only a commander
+## brings a starting army, never naming a commander, and a modifier held by the opponent sits on
+## an Always effect scoped This unit or Your Unit (commanders plan). P05's rules (enemies
 ## and AI plan, EN1): enemy classes live in enemies/ and packs in enemies/packs/, a pack names
 ## only enemy classes, each at least once at every step, and an enemy class has target rule text
 ## and is never a commander or given a role; and (EN17) a drawn pack fields its step's size at
@@ -70,11 +71,13 @@ const UNPRICED: String = "unpriced"
 const UNSELLABLE_PRICED: String = "unsellable_priced"
 ## An effect with no operations: it can never do anything.
 const NO_OPERATIONS: String = "no_operations"
-## A commander among a faction's starting unit types; the commander is its own field.
+## A commander among a commander's starting unit types; the commander is its own unit.
 const COMMANDER_STARTING: String = "commander_starting"
-## A faction's starting gear in the wrong slot: a non-weapon in the Weapon slot, a non-equipment
-## in the Equipment slot, equipment in the Pouch, or more than three slots.
-const GEAR_SLOT: String = "gear_slot"
+## Starting unit types on a unit type that isn't a commander: only a commander brings an army.
+const STARTING_ARMY: String = "starting_army"
+## A modifier held by the opponent ([member ModifyValue.holder]) on an effect that isn't Always, or
+## scoped wider than Your Unit: it would reach a teammate's foes or none at all.
+const FOE_HELD: String = "foe_held"
 ## A pack that lists no enemy class at a step, a class count below 1, or a drawn pack
 ## ([method PackDefinition.is_drawn]) whose units at a step aren't that step's
 ## [constant PackDefinition.STEP_SIZES].
@@ -119,7 +122,8 @@ const FAILURE_RULES: PackedStringArray = [
 	UNSELLABLE_PRICED,
 	NO_OPERATIONS,
 	COMMANDER_STARTING,
-	GEAR_SLOT,
+	STARTING_ARMY,
+	FOE_HELD,
 	PACK_COUNT,
 	PACK_ROLE,
 	ENEMY_CLASS,
@@ -129,11 +133,6 @@ const FAILURE_RULES: PackedStringArray = [
 	MINI_BOSS,
 	MONSTER_WEAPON,
 ]
-
-# A faction's starting gear slots in order (FactionDefinition.starting_gear).
-const WEAPON_SLOT: int = 0
-const EQUIPMENT_SLOT: int = 1
-const SLOT_COUNT: int = 3
 
 # The one folder of each kind whose folder doesn't depend on its data, relative to the root.
 const KIND_FOLDERS: Dictionary[EffectCatalog.Kind, String] = {
@@ -268,6 +267,7 @@ func _check_references(path: String, resource: Resource) -> void:
 				path, "commander_heirloom_id", unit.commander_heirloom_id,
 				EffectCatalog.Kind.HEIRLOOM
 		)
+		_check_starting_army(path, unit)
 		if resource is EnemyClassDefinition:
 			var enemy: EnemyClassDefinition = resource
 			_reference(
@@ -276,18 +276,11 @@ func _check_references(path: String, resource: Resource) -> void:
 			)
 	elif resource is FactionDefinition:
 		var faction: FactionDefinition = resource
-		# ASSUMPTION: a faction must name a commander and unit types; empty ids there are dangling.
-		_reference(path, "commander_id", faction.commander_id, EffectCatalog.Kind.COMMANDER, true)
-		for type_id: String in faction.starting_unit_type_ids:
-			_reference(path, "starting_unit_type_ids", type_id, EffectCatalog.Kind.UNIT_TYPE, true)
-			if _index.kind_of(type_id) == EffectCatalog.Kind.COMMANDER:
-				_fail(COMMANDER_STARTING, path, "starting_unit_type_ids names commander \"%s\"" % [
-					type_id,
-				])
-		for gear: PackedStringArray in faction.starting_gear:
-			for item_id: String in gear:
-				_item_reference(path, item_id)
-			_check_gear_slots(path, gear)
+		# A faction must name a commander; an empty list or an empty id there is dangling.
+		if faction.commander_ids.is_empty():
+			_fail(DANGLING_REFERENCE, path, "commander_ids is empty")
+		for commander_id: String in faction.commander_ids:
+			_reference(path, "commander_ids", commander_id, EffectCatalog.Kind.COMMANDER, true)
 	elif resource is PackDefinition:
 		var pack: PackDefinition = resource
 		for class_id: String in pack.class_ids():
@@ -306,25 +299,18 @@ func _check_references(path: String, resource: Resource) -> void:
 				_grant_reference(path, grant)
 
 
-# One starting unit's gear, Weapon, Equipment then Pouch: each item that resolves must fit its slot.
+# A commander's starting army: unit types, none of them a commander, and only on a commander.
 # Ids that don't resolve are the dangling rule's.
-func _check_gear_slots(path: String, gear: PackedStringArray) -> void:
-	if gear.size() > SLOT_COUNT:
-		_fail(GEAR_SLOT, path, "starting_gear lists %d slots; a unit has %d" % [
-			gear.size(), SLOT_COUNT,
+func _check_starting_army(path: String, unit: UnitTypeDefinition) -> void:
+	if not unit.is_commander and not unit.starting_unit_type_ids.is_empty():
+		_fail(STARTING_ARMY, path, "starting_unit_type_ids lists %d types; not a commander" % [
+			unit.starting_unit_type_ids.size(),
 		])
-	for slot: int in mini(gear.size(), SLOT_COUNT):
-		var item: ItemDefinition = _index.item(gear[slot])
-		if item == null:
-			continue
-		var fits: bool = not item is EquipmentDefinition
-		if slot == WEAPON_SLOT:
-			fits = item is WeaponDefinition
-		elif slot == EQUIPMENT_SLOT:
-			fits = item is EquipmentDefinition
-		if not fits:
-			_fail(GEAR_SLOT, path, "starting_gear puts \"%s\", a %s, in the %s slot" % [
-				gear[slot], item.kind, ["Weapon", "Equipment", "Pouch"][slot],
+	for type_id: String in unit.starting_unit_type_ids:
+		_reference(path, "starting_unit_type_ids", type_id, EffectCatalog.Kind.UNIT_TYPE, true)
+		if _index.kind_of(type_id) == EffectCatalog.Kind.COMMANDER:
+			_fail(COMMANDER_STARTING, path, "starting_unit_type_ids names commander \"%s\"" % [
+				type_id,
 			])
 
 
@@ -354,17 +340,6 @@ func _reference(
 	elif not _index.is_of(id, kind):
 		_fail(DANGLING_REFERENCE, path, "%s names \"%s\", a %s, not a %s" % [
 			field, id, _kind_name(_index.kind_of(id)), _kind_name(kind),
-		])
-
-
-func _item_reference(path: String, id: String) -> void:
-	if id.is_empty():
-		return
-	if not _index.has(id):
-		_fail(DANGLING_REFERENCE, path, "starting_gear names \"%s\", not in the catalog" % [id])
-	elif _index.item(id) == null:
-		_fail(DANGLING_REFERENCE, path, "starting_gear names \"%s\", a %s, not an item" % [
-			id, _kind_name(_index.kind_of(id)),
 		])
 
 
@@ -455,6 +430,7 @@ func _check_effects(path: String, resource: Resource) -> void:
 			_fail(NO_OPERATIONS, path, "%s has no operations" % [where])
 		if is_heirloom:
 			_check_heirloom_scope(path, where, effect)
+		_check_foe_held(path, where, effect)
 		if not EffectEngine.INLINE_TRIGGERS.has(effect.trigger):
 			for operation: EffectOperation in effect.operations:
 				if operation != null and operation.is_inline():
@@ -574,6 +550,23 @@ func _check_area_shape(path: String, where: String, area: Area) -> void:
 		])
 
 
+# A modifier on the opponent is read only by value queries in an exchange, and reaches the foes of
+# the units the effect reaches: an Always effect scoped This unit or Your Unit.
+func _check_foe_held(path: String, where: String, effect: EffectDefinition) -> void:
+	for operation: EffectOperation in effect.operations:
+		var change: ModifyValue = operation as ModifyValue
+		if change == null or not change.is_held_by_opponent():
+			continue
+		if effect.trigger != EffectTerms.Trigger.ALWAYS:
+			_fail(FOE_HELD, path, "%s holds a modifier on the opponent on %s, not Always" % [
+				where, EffectTerms.TRIGGER_TEXT[effect.trigger],
+			])
+		if effect.scope > EffectTerms.Scope.YOUR_UNIT:
+			_fail(FOE_HELD, path, "%s holds a modifier on the opponent scoped %s" % [
+				where, EffectTerms.SCOPE_TEXT[effect.scope],
+			])
+
+
 func _check_heirloom_scope(path: String, where: String, effect: EffectDefinition) -> void:
 	if effect.scope == EffectTerms.Scope.THIS_UNIT:
 		_fail(HEIRLOOM_THIS_UNIT, path, "%s is scoped This unit" % [where])
@@ -634,12 +627,6 @@ func _check_monster_holders(path: String, resource: Resource) -> void:
 			named.append("upgrade_weapon_types")
 		if _is_monster_weapon(unit.starting_weapon_id):
 			named.append("starting_weapon_id \"%s\"" % [unit.starting_weapon_id])
-	elif resource is FactionDefinition:
-		var faction: FactionDefinition = resource
-		for gear: PackedStringArray in faction.starting_gear:
-			for item_id: String in gear:
-				if _is_monster_weapon(item_id):
-					named.append("starting_gear \"%s\"" % [item_id])
 	elif resource is WeaponPrefixDefinition:
 		var prefix: WeaponPrefixDefinition = resource
 		if prefix.weapon_types.has(ContentIds.WEAPON_MONSTER):

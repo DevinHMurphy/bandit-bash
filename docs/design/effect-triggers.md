@@ -32,6 +32,9 @@ question 61). Every effect reads the same way:
   combat, that attack gains lifesteal." Phases: "At the first Phase Start each combat".
 - **Campaign triggers:** "Upon pickup" (Gained), "At the end of each combat" (Combat ended),
   "Whenever one of your units levels up".
+- **Foes as the subject:** an always-on modifier held by the opponent names the foes it sits on,
+  folding a test of the opponent's state into them: "Exposed foes have -20 Hit against your
+  units." ([effects-system.md](effects-system.md#anatomy-of-an-effect)).
 - **Charges** close the sentence: "(once per combat)", "(twice per run)", "(3 times per combat)".
 - **Lead-ins** come from the carrier: an ingredient's eat effect opens "**When eaten**" (it can
   also be cooked); a starting heirloom's bonus "**At the start of the run**". A Pouch item reads
@@ -239,3 +242,11 @@ fires Damage taken.
 chance, remove extra Stance, a temporary damage bonus "until Phase End", and "may use its remaining
 movement" (move again after acting). Heirlooms add **lifesteal**: "that attack heals the attacker
 for the damage it deals to HP" (Block absorbed doesn't count).
+
+**Hit flags** an inline operation turns on for that hit (they only turn on, never off):
+
+| Flag | Effect text | What it does |
+|------|-------------|--------------|
+| Lifesteal | "that attack gains lifesteal" | Heals the attacker for the damage that reached HP |
+| Skip Mitigation | "that hit skips Mitigation" | Stage 2 is 0 (the Kukri's crits) |
+| Skip Block | "that hit ignores Block" | Stage 6 absorbs nothing: the damage goes to HP and the Block stays. Stance still drops at stage 8, since damage reached HP (the Iron Viper's Critical Precision) |

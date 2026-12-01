@@ -60,8 +60,8 @@ once (cognitive-burden pillar). The rest unlocks over the first runs, then post-
 
 | Kind | Open from the start | Locked |
 |------|---------------------|--------|
-| Commanders | Drengr | The 4 post-MVP Mercenary commanders ([milestones](#commander-milestones)) |
-| Unit types | Sellsword, Fighter, Lancer, Archer, Battle Medic, Hakkapel, Thief, Mage (the plainest identities) | Brawler, Freewing, Lance Armor, Ward, Shaman, Suncaster |
+| Commanders | Drengr, Iron Viper, Berserker (RF-071) | The 3 post-MVP Mercenary commanders ([milestones](#commander-milestones)) |
+| Unit types | Sellsword, Fighter, Lancer, Archer, Battle Medic, Hakkapel, Thief, Mage (the plainest identities); Brawler, Suncaster and Ward, which start in the Iron Viper's and the Berserker's armies | Freewing, Lance Armor, Shaman |
 | Heirlooms | Every Common and Uncommon; Rares **Ancestral Mail**, **Champion's Belt** and **Commander's Standard** | The other Rares (Muster Roll, Warhorse Lineage, Bloodhound's Collar, Gilded Purse) and the 4 Shop-tier heirlooms |
 | Weapons and items | Every Basic, Common and Uncommon; Rare weapons **Spear**, **Twin Fang** and **Steppe Hornbow**; the Legendary **Eye Greatshield** (equipment any unit can use) | The other Rare weapons, Rare equipment and trinkets, and the other Legendaries |
 | Events | The 8 reworked from `Godot_FE` | The 5 new ones: Broken Shrine of Valor (the revive shrine), Bandit Toll, Cursed Hoard, Mercenary Camp, Black Altar |
@@ -110,9 +110,10 @@ each player sees their own.
 ### Commander milestones
 
 Commanders unlock from milestones, not the track. Each is a real achievement and points at the
-next thing to master. The first post-MVP wave is the four `Godot_FE` Mercenary commanders
-(Destroyer, Iron Viper, Line Breaker, War Maiden); which commander goes with which milestone is
-decided when they are designed. The Kingdom commanders (Centurion, Weapon Master, Mage Knight) wait
+next thing to master. Milestones are set aside until meta progression ships: the MVP's three
+commanders (Drengr, Iron Viper, Berserker) are all open from the start (RF-071). The first
+post-MVP wave is the other `Godot_FE` Mercenary commanders (Destroyer, Line Breaker, War Maiden);
+which commander goes with which milestone is decided when they are designed. The Kingdom commanders (Centurion, Weapon Master, Mage Knight) wait
 for their faction; the Night Blade waits too.
 
 | Commander | Milestone |
@@ -231,7 +232,7 @@ completions and a handful of feats (e.g. win with no unit lost). Stored in the p
   statistics record their own play.
 - **Ladder and commanders:** the host chooses the ladder level from those open to the host's
   commander. Every player picks any commander they've unlocked; duplicates are allowed (the MVP has
-  only the Drengr). A ladder win opens the next level for each player's own commander.
+  three, all open). A ladder win opens the next level for each player's own commander.
 
 ## Save impact
 
@@ -265,8 +266,8 @@ each system is built.
 None block building statistics recording or the war table. Decided when their systems are built:
 
 - **The track's order:** the exact sequence of the ~50 unlocks.
-- **Commanders:** stats, traits and Commander Heirlooms for the four Mercenary commanders, and
-  which milestone unlocks which.
+- **Commanders:** stats, traits and Commander Heirlooms for the three post-MVP Mercenary
+  commanders, and which milestone unlocks which.
 - **Achievements:** the exact list.
 - **Tutorials:** their content (a separate design).
 - **Lore:** almanac flavour text.

@@ -6,7 +6,7 @@
 # File:     m1_battle_cases.gd
 # Author:
 # Created:  November 4, 2026
-# Modified: November 29, 2026
+# Modified: November 30, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -131,7 +131,7 @@ func play(
 	var run: CampaignSession = CampaignSession.new(
 			CampaignData.Mode.SOLO, SEED, PackedInt32Array([0])
 	)
-	var mercenary: StartingArmy = StartingArmy.build(_catalog, "mercenary", run.ids)
+	var mercenary: StartingArmy = StartingArmy.build(_catalog, "mercenary", "", run.ids)
 	played.problems.append_array(mercenary.problems)
 	var level_ups: RngStream = RngStreams.new(SEED).stream(
 			RngKey.new(RngKey.RngPurpose.LEVEL_UPS, floor_number, NODE, 0, -1)

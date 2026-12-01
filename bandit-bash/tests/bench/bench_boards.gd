@@ -6,7 +6,7 @@
 # File:     bench_boards.gd
 # Author:
 # Created:  November 21, 2026
-# Modified: November 21, 2026
+# Modified: November 30, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -138,7 +138,7 @@ func close() -> void:
 # A battle on map at floor_number for seat 0's six units, turn 1 at once (no opening swap).
 func _begin(map: CombatMapDefinition, floor_number: int) -> CombatEncounter:
 	var run: CampaignSession = _new_run(RUN_SEED)
-	var mercenary: StartingArmy = StartingArmy.build(_catalog, "mercenary", run.ids)
+	var mercenary: StartingArmy = StartingArmy.build(_catalog, "mercenary", "", run.ids)
 	var army: CampaignSession.Army = CampaignSession.Army.new()
 	army.unit_instances = mercenary.units
 	army.item_instances = mercenary.items
