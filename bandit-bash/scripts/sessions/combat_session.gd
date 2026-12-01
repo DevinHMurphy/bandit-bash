@@ -6,7 +6,7 @@
 # File:     combat_session.gd
 # Author:
 # Created:  October 28, 2026
-# Modified: November 30, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 class_name CombatSession
@@ -46,6 +46,11 @@ signal command_rejected(seat: int, arrival: int, reason: String)
 ## A batch of facts is ready to send: a resolved or rejected command's, or facts recorded outside
 ## any command (deployment, arrivals).
 signal batch_resolved(batch: FactBatch)
+
+## A host's batch was applied on this mirror ([method apply_batch]), its new facts queued for
+## playback; never on the host. For presentation on a client, as [signal batch_resolved] is on the
+## host; nothing connected may change rules state.
+signal batch_applied(batch: FactBatch)
 
 ## A fact was recorded, at resolve time on the host. For host-side observers such as the encounter,
 ## which mirrors cross-map counters; nothing connected here may change rules state. Presentation
@@ -476,16 +481,13 @@ func state_hash() -> int:
 
 
 ## Applies [param batch], the host's, as this session's mirror: each fact not yet applied, in seq
-## order, through [method CombatState.follow] (which has the engine follow too), then queued for
-## playback. A fact already applied is skipped, so a resent batch changes nothing. A unit placed on
-## the host comes with the batch ([member FactBatch.spawned]): its weapons, bases and effects join
-## first, and it is placed at its [constant CombatFact.Kind.UNIT_SPAWNED]. In debug builds, a
-## mirror that ends at the batch's last seq compares [method state_hash] with the host's and
-## reports a difference at WARN.
-## Returns [constant OK]; [constant ERR_INVALID_PARAMETER] for another map's batch;
-## [constant ERR_PARAMETER_RANGE_ERROR] when a seq is missing (the facts before the gap are
-## applied, and the client needs [method facts_since] or a snapshot); [constant ERR_INVALID_DATA]
-## when applied but the hashes differ.
+## order, through [method CombatState.follow] (a unit the host placed joins from
+## [member FactBatch.spawned]), queued for playback, then announced ([signal batch_applied]); a
+## resent batch changes nothing. A debug build at the batch's last seq compares
+## [method state_hash] with the host's. Returns [constant OK]; [constant ERR_INVALID_PARAMETER] for
+## another map's batch; [constant ERR_PARAMETER_RANGE_ERROR] at a missing seq (the facts before it
+## apply; the client needs [method facts_since] or a snapshot); [constant ERR_INVALID_DATA] when
+## the hashes differ.
 func apply_batch(batch: FactBatch) -> Error:
 	if batch == null or batch.session_id != session_id:
 		return ERR_INVALID_PARAMETER
@@ -508,6 +510,9 @@ func apply_batch(batch: FactBatch) -> Error:
 			is_finished = true
 			is_won = fact.side == CombatFact.CombatSide.PLAYER
 	playback.enqueue(applied)
+	# After the queue, so a viewed board counts these facts as unplayed (BattleView.is_settled()).
+	if not applied.is_empty():
+		batch_applied.emit(batch)
 
 	if gap_at >= 0:
 		var gap_log: NetLogScript = _logger(NetLogScript.Level.WARN, NetLogScript.Category.COMBAT)

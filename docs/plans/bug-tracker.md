@@ -105,11 +105,12 @@ Not a bug.
 | [BUG-070](#bug-070-a-client-sends-the-host-only-roll-command) | On a client, Treasure, Armory and Guildhall send the host-only roll command; the host refuses it ("already rolled") once per visit | P11 (co-op campaign) | S4 | Fixed (BF23 merge, December 1, 2026) | November 30, 2026, RC6 report | Lane B follow-up |
 | [BUG-071](#bug-071-the-enet-real-screen-pair-sometimes-fails-under-full-run-load) | The ENet real-screen pair (RC6's two cases) sometimes fails in full runs, both cases at once: the event's battle is lost so the route can't go on, or both maps end and then nothing moves for 60 s at step RUN. Also fails with `net` alone (TL4: 3 of 3), though the orchestrator's `net` reruns passed 3 of 3 | P10 (tests, or a real stall) | S2 | Fixed (BUG-071 merge, December 1, 2026): the test's random seed; its two stalls are BUG-073 and BUG-076 | November 30, 2026, UL19 report and the UL19 merge | Lane E |
 | [BUG-072](#bug-072-the-content-fingerprint-differs-between-windows-and-macos) | Windows and Mac builds of the same commit refuse each other (BUILD_MISMATCH): the content digest lists files with `DirAccess.get_files_at`, which skips dotfiles as hidden on macOS but not on Windows, so Windows hashes the 37 `.gitkeep` files under `data/` and `maps/` and the Mac doesn't | P10 (net transport) | S1 (co-op between Windows and Mac can't start) | Fixed (BUG-072 merge, November 30, 2026) | November 30, 2026, the user's live test (NT8b) | Lane E |
-| [BUG-073](#bug-073-a-co-op-battle-hangs-at-its-end-gate-after-a-unit-is-sent) | A co-op client never sends Ready at a battle's end gate when the battle ends on a map it isn't viewing (its copy fires no `batch_resolved`), so every seat waits; the live hang (seen once, the host viewing a teammate's map) and the ENet pair's "nothing moved for 60 s" | P11 (co-op battles) / P18 (ready gates) | S2 (a co-op soft-lock) | Cause found (BUG-071, December 1, 2026); fix BF24 | November 30, 2026, the user's live test (NT8b) | Lane E (BF24) |
+| [BUG-073](#bug-073-a-co-op-battle-hangs-at-its-end-gate-after-a-unit-is-sent) | A co-op client never sends Ready at a battle's end gate when the battle ends on a map it isn't viewing (its copy fires no `batch_resolved`), so every seat waits; the live hang (seen once, the host viewing a teammate's map) and the ENet pair's "nothing moved for 60 s" | P11 (co-op battles) / P18 (ready gates) | S2 (a co-op soft-lock) | Fixed (BF24 merge, December 1, 2026) | November 30, 2026, the user's live test (NT8b) | Lane E (BF24) |
 | [BUG-074](#bug-074-a-kegs-forecast-hp-after-isnt-0-when-its-own-blast-breaks-it) | `CombatForecast.UnitOutcome.hp_after` for a keg broken by its own reaction reads its HP after the hit (2 from a 5-damage hit on 10 HP), not 0, though `is_defeated` is true and its doc says "0 when defeated"; the forecast panel showed "10 → 2 (defeated)" and the board's HP flash drained to 2 | P02 (forecast) | S4 (display only; players saw it) | Fixed (BUG-074 merge, November 30, 2026) | November 30, 2026, MP14 report | Lane D |
 | [BUG-075](#bug-075-a-steam-name-could-be-read-as-bbcode) | A Steam name with "[" in it may be read as BBCode where `CampaignLink.name_seats` text reaches a rich-text label (an event option's refusal), so it could show wrongly or restyle the line; unconfirmed | P11 (co-op names) | S4 (unconfirmed; display only) | New | November 30, 2026, UL22 report | Lane E |
 | [BUG-076](#bug-076-a-routes-background-scene-load-can-hang-forever) | A route's background scene load sometimes stays in progress forever with its progress frozen (0.4 on STARTING_HEIRLOOM, 0.4375 on GAMEPLAY) while the game runs, so that machine stays on the old screen and its gate never loads; seen only with many instances running | P14 (SceneRouter) | S2 (a soft-lock) | New | December 1, 2026, BUG-071 report | Lane B (BF25) |
 | [BUG-077](#bug-077-the-huds-left-column-overflows-a-720-high-window-on-a-key-battle) | The battle HUD's left column runs above the top of a 720-high window on a Key battle with a reinforcement point (the Gatehouse, the Hall) with the cursor on a player unit, cutting off the turn counter; the Gatehouse also at 1920x1080 | P15 (HUD) | S3 (layout; the turn counter hidden) | New | December 1, 2026, MP15 report | Lane A |
+| [BUG-078](#bug-078-a-forfeit-that-ends-the-battle-may-not-reach-the-end-gate) | When a player forfeits and that ends the last map still being fought, the battle screen may never re-check the battle's end: a forfeit sends only an encounter batch, and the screen checks the end on map batches and when its board settles; found by reading, not reproduced | P18 (end gate) | S2 if real (a co-op soft-lock) | New | December 1, 2026, BF24 report | Lane E (BF26) |
 
 ### BUG-001 No Block at the start of combat
 
@@ -1105,6 +1106,11 @@ question 5; the results and unclaimed-chest cases).
 - **If it recurs:** note which map each machine was viewing when the last map ended, and save
   both machines' logs.
 
+- **Fixed in BF24** (merged December 1, 2026): a client's map copy emits `CombatSession.batch_applied`
+  after `apply_batch()` queues a host batch, and `BattleScreen` re-checks the end on it for every
+  map (still after the viewed board settles). `coop_end_gate_cases.gd` covers the orders; the ENet
+  pair now plays the host's map last; `net` alone passed 5 of 5. The next live test checks it by
+  hand: the Mac wins its map first and stays on it while the host is still fighting.
 ### BUG-074 A keg's forecast HP after isn't 0 when its own blast breaks it
 
 - **Found** by P04 MP14 (November 30, 2026): forecast a 5-damage sword attack on a 10 HP powder
@@ -1150,3 +1156,16 @@ question 5; the results and unclaimed-chest cases).
 - **Cause:** the objective panel's reinforcement lines, the tile panel and the unit panel together.
 - **Lives in** `ui/battle/hud/` (Lane A). The capture group now rests the cursor on an empty tile
   for its Key and boss shots, so the captures don't show it; a fix needs its own shot.
+
+### BUG-078 A forfeit that ends the battle may not reach the end gate
+
+- **Found** by BF24, by reading only (December 1, 2026): `CombatEncounter.forfeit()` sends only an
+  encounter batch when the leaving seat has no units on a teammate's map still in play.
+  `BattleScreen` checks the battle's end on map batches (the host's `batch_resolved`, a client's
+  `batch_applied`) and when its board settles. If the forfeited map was the last one still being
+  fought, neither machine may check again unless it was viewing that map (CoopBattle then moves
+  the view).
+- **Expected:** the battle ends and every seat reaches the end gate. **Possible actual:** a stall
+  like BUG-073.
+- **Fix:** BF26 (Lane E): reproduce it with a case first; then also re-check the end on the
+  encounter's batches (`ui/battle/battle_screen.gd`). S2 if real.
