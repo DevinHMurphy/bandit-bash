@@ -6,7 +6,7 @@
 # File:     battle_hud.gd
 # Author:
 # Created:  November 5, 2026
-# Modified: November 30, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 class_name BattleHud
@@ -15,14 +15,14 @@ extends Control
 ## [DarknessCounter], [TileInfo] and [UnitPanel] down the left over the hidden debug [FactLog]; the
 ## [EventLog] on the right; [PhaseBanner], [HeirloomBar], co-op [FastForwardWait] and
 ## [ViewingLabel] in the top strip; [code]%MapArea[/code] left free for the camera to frame the map
-## in ([member BattleView.map_area]), uncovered at 1280×720 and wider.[br]
+## in ([member BattleView.map_area]), uncovered at 1280×720 and wider. The left column grows only
+## down, its tile info giving way while it can't hold it, so its top stays on screen.[br]
 ## [b]Reading only:[/b] [HudViewModel] views; it never changes combat state or input. Widgets
 ## redraw when the board settles ([signal BattleView.settled]), never during playback, so no panel
 ## runs ahead of the board; the tile info and unit panel follow the cursor and selection. Phase
 ## Start facts move the banner and turn as they play; each batch adds a fact log line; each frame
-## shows who a held fast-forward waits for, below the swap window while it shows. On a teammate's
-## map in co-op the left column's panels and headings and the event log's frame take the owner's
-## seat colour (theme type variations); the [ViewingLabel] names the owner.
+## shows a held fast-forward's waits, below the swap window while it shows. On a teammate's co-op
+## map the left column and event log frame take its owner's colour, named by the [ViewingLabel].
 ## @tutorial(Combat UI plan): docs/plans/2026-11-04-combat-ui.md
 
 ## The left column's panels' theme type on a teammate's map, then the owner's seat (0 to 3): the
@@ -67,6 +67,7 @@ var _owner_seat: int = -1
 var _accent_panels: Dictionary[Control, StringName] = {}
 var _accent_headings: Array[Label] = []
 
+@onready var _left_column: VBoxContainer = $LeftColumn
 @onready var _turn_counter: TurnCounter = %TurnCounter
 @onready var _objective: ObjectivePanel = %ObjectivePanel
 @onready var _darkness: DarknessCounter = %DarknessCounter
@@ -86,6 +87,7 @@ var _accent_headings: Array[Label] = []
 func _ready() -> void:
 	_wait_top = _fast_forward_wait.offset_top
 	_viewing_top = _viewing.offset_top
+	_left_column.sort_children.connect(_on_left_column_sort_children)
 	for panel: Control in [_turn_counter, _objective, _darkness, _tile_info, _unit_panel]:
 		_accent_panels[panel] = panel.theme_type_variation
 		for found: Node in panel.find_children("*", "Label", true, false):
@@ -347,6 +349,50 @@ func _draw_cursor() -> void:
 	_unit_panel.show_unit(HudViewModel.unit_view(_session, _shown_unit))
 
 
+# Hides the tile info while the left column can't hold it in its room, and shows it again once it
+# can, so the column never grows over the hint bar below: at 1280×720 a Key map's objective with a
+# reinforcement point, the tile info and a tall unit panel don't fit together. The tile info is
+# the panel that gives way: the unit panel names its occupant, and the forecast counts its terrain.
+# Run on the column's sort, which sizes the panels; their own sorts, which size their lines, come
+# later in the frame, so it lays them out first.
+func _fit_left_column() -> void:
+	var view: HudViewModel.TileView = _tile_info.get_view()
+	if _session == null or view == null or not view.is_on_map:
+		return
+	_lay_out_panels()
+	# ASSUMPTION: the tile info gives way, and only while the column can't hold it, rather than
+	# whenever the unit panel shows the unit on the cursor's tile; the decision row asks.
+	var needed: float = _left_column.get_combined_minimum_size().y
+	if not _tile_info.visible:
+		needed += (
+				_tile_info.get_combined_minimum_size().y
+				+ _left_column.get_theme_constant(&"separation")
+		)
+	var fits: bool = needed <= _left_column_room()
+	if _tile_info.visible != fits:
+		_tile_info.visible = fits
+		# The column's sort is still under way, which drops the one this change asks for.
+		_left_column.queue_sort.call_deferred()
+
+
+# Sorts the left column's panels, parents first, and drops each control's measured size, so a
+# wrapped label is next measured at the width its panel gives it. Without it a line shown for the
+# first time measures as if one glyph wide, and a hidden tile info, never sorted, keeps that height
+# and never shows again.
+func _lay_out_panels() -> void:
+	for found: Node in _left_column.find_children("*", "Control", true, false):
+		var control: Control = found as Control
+		if control is Container:
+			control.notification(Container.NOTIFICATION_SORT_CHILDREN)
+		control.update_minimum_size()
+
+
+# The left column's height as its anchors and offsets place it in the HUD, before any growth.
+func _left_column_room() -> float:
+	var anchored: float = size.y * (_left_column.anchor_bottom - _left_column.anchor_top)
+	return anchored + _left_column.offset_bottom - _left_column.offset_top
+
+
 func _cursor_tile() -> Vector2i:
 	if not is_instance_valid(_controller):
 		return CombatFact.NO_TILE
@@ -382,6 +428,11 @@ func _show_widgets(is_shown: bool) -> void:
 
 func _on_view_settled() -> void:
 	refresh()
+
+
+# A redraw, a panel's new height or a resize: the fit's measures are fresh only now.
+func _on_left_column_sort_children() -> void:
+	_fit_left_column()
 
 
 func _on_view_darkness_phase_started(_turn: int) -> void:
