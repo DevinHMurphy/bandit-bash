@@ -6,7 +6,7 @@
 # File:     starting_offer_view.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: November 29, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 class_name StartingOfferView
@@ -302,6 +302,7 @@ func _enter(step: Step, has_back: bool) -> void:
 	_units.visible = step == Step.UNIT
 	if is_row:
 		_link_row()
+		_avoid_other_choices()
 		focus_first.call_deferred()
 	step_changed.emit(step)
 
@@ -336,6 +337,22 @@ func _open_tags_below(card: Button) -> void:
 			# ASSUMPTION: under the card, else over it; the playtest note asks only that no tag
 			# covers another choice.
 			text.tooltip_placement = EffectText.TooltipPlacement.BELOW
+
+
+# Every text on each card in the row keeps its keyword column off the row's other cards and off
+# Back and Skip: where under or over its card would cover one (a tall column), it takes another
+# side.
+func _avoid_other_choices() -> void:
+	var cards: Array[Button] = get_cards()
+	for card: Button in cards:
+		var others: Array[Control] = [_back_button, _skip_button]
+		for other: Button in cards:
+			if other != card:
+				others.append(other)
+		for node: Node in card.find_children("*", "RichTextLabel", true, false):
+			var text: EffectText = node as EffectText
+			if text != null:
+				text.tooltip_avoid = others
 
 
 func _clear_cards() -> void:
