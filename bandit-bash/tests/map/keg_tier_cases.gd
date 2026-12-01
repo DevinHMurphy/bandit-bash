@@ -13,7 +13,8 @@ extends RefCounted
 ## Powder keg tier cases for tests/map/run_all.gd (RF-065): each tier's splash and a mixed-tier
 ## chain; a [MapMarker] keg's tier through [MapLoader], a plain marker tile at tier 1, a tier out of
 ## range a problem, and [MapCheck]'s keg limit over every tier; a thrown keg at tier 2; a snapshot
-## carrying no tier field, an old one loading at tier 1 and each tier surviving a round trip; the
+## carrying a keg's tier, an old one without it loading at tier 1 and each tier surviving a round
+## trip; the
 ## forecast's numbers and blast tiles for a tier 3 keg; and a Sapper's kill that only tier 3 gives.
 ##
 ## Boards are small and plain. Units caught by a blast have [constant TOUGH_HP], so each splash's
@@ -44,7 +45,7 @@ const TILE_SET: TileSet = preload("res://maps/greybox_tile_set.tres")
 # HP for a unit that takes a tier 3 splash whole: a damage fact's amount stops at the HP left.
 const TOUGH_HP: int = 40
 
-# The fields a captured map object has carried since thrown kegs: a keg's tier adds none.
+# The fields a captured map object has carried since thrown kegs; a keg adds "keg_tier".
 const OBJECT_FIELDS: Array[String] = [
 	"container_index", "fuse", "group_id", "id", "index", "is_destroyed", "is_lit", "is_open",
 	"is_thrown", "is_used", "kind", "pair_id", "tile",
@@ -211,9 +212,9 @@ func _test_thrown_tier() -> void:
 	_same("thrown: it splashes 20", _splashes(world, start), "p1<%s 20" % [keg_id])
 
 
-# A snapshot holds no tier: its objects keep the fields they had before tiers. One taken from a
-# map of plain kegs (as every save before tiers was) loads at tier 1; tiers 1, 2 and 3 and a
-# thrown keg come back from a JSON round trip into a fresh session on the same map.
+# A snapshot's keg holds its tier beside the fields it had before. One without it (as every save
+# before tiers were held) loads at tier 1 on a map of plain kegs; tiers 1, 2 and 3 and a thrown
+# keg come back from a JSON round trip into a fresh session on the same map.
 func _test_snapshot_tiers() -> void:
 	var plain: ObjectCases.ObjectWorld = ObjectCases.ObjectWorld.new(PLAIN_ROWS, [
 		[Vector2i(1, 1), KEG],
@@ -222,13 +223,17 @@ func _test_snapshot_tiers() -> void:
 	plain.open()
 	var old_save: Dictionary = _through_json(plain.session.snapshot())
 	var fields: Array[String] = []
+	var expected: Array[String] = OBJECT_FIELDS.duplicate()
+	expected.append("keg_tier")
+	expected.sort()
 	for entry: Variant in old_save["map"]["entities"]["objects"]:
 		fields.assign((entry as Dictionary).keys())
 		fields.sort()
-	_ok("snapshot: an object carries no tier field", fields == OBJECT_FIELDS, str(fields))
+		(entry as Dictionary).erase("keg_tier")
+	_ok("snapshot: a keg carries its tier", fields == expected, str(fields))
 	var loaded_old: CombatSession = _fresh_session(plain.session.layout)
 	var old_err: Error = loaded_old.load_snapshot(old_save)
-	_ok("snapshot: an old save's keg loads at tier 1", (
+	_ok("snapshot: an old save's keg, with no tier, loads at tier 1", (
 			old_err == OK and MapObjects.keg_tier_of(loaded_old.state, "object:0") == 1
 	), error_string(old_err))
 
