@@ -5,6 +5,7 @@
 [ext_resource type="PackedScene" path="res://ui/battle/input/input_device_adapter.tscn" id="3_device"]
 [ext_resource type="Script" path="res://ui/common/screen_hints.gd" id="4_hints"]
 [ext_resource type="PackedScene" path="res://ui/battle/hud/control_hint_bar.tscn" id="5_bar"]
+[ext_resource type="PackedScene" path="res://ui/run_setup/commander_picker.tscn" id="6_picker"]
 
 [sub_resource type="InputEventAction" id="InputEventAction_back"]
 action = &"ui_cancel"
@@ -142,6 +143,33 @@ text = "Back"
 script = ExtResource("2_nav")
 target_screen = 5
 
+[node name="CommanderOverlay" type="Control" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Center" type="CenterContainer" parent="CommanderOverlay"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Panel" type="PanelContainer" parent="CommanderOverlay/Center"]
+layout_mode = 2
+theme_type_variation = &"FloatingPanel"
+
+[node name="CommanderPicker" parent="CommanderOverlay/Center/Panel" instance=ExtResource("6_picker")]
+unique_name_in_owner = true
+layout_mode = 2
+confirm_text = "Choose"
+
 [node name="InputDeviceAdapter" parent="." instance=ExtResource("3_device")]
 
 [node name="ScreenHints" type="Node" parent="."]
@@ -149,6 +177,7 @@ unique_name_in_owner = true
 script = ExtResource("4_hints")
 context = &"MENU"
 actions = Dictionary[StringName, PackedStringArray]({
+&"COMMANDER": PackedStringArray("ui_left", "ui_right", "ui_accept", "ui_cancel"),
 &"MENU": PackedStringArray("ui_up", "ui_down", "ui_left", "ui_right", "ui_accept", "ui_cancel")
 })
 
@@ -158,3 +187,15 @@ layout_mode = 1
 controller = NodePath("../ScreenHints")
 device = NodePath("../InputDeviceAdapter")
 right_margin = 8.0
+labels = Dictionary[String, String]({
+"COMMANDER/ui_accept": "Choose",
+"COMMANDER/ui_cancel": "Back",
+"COMMANDER/ui_left": "Commander",
+"COMMANDER/ui_right": "Commander",
+"ui_accept": "Select",
+"ui_cancel": "Back",
+"ui_down": "Move",
+"ui_left": "Move",
+"ui_right": "Move",
+"ui_up": "Move"
+})

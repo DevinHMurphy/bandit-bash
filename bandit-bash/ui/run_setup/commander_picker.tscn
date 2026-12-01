@@ -1,0 +1,66 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/run_setup/commander_picker.gd" id="1_picker"]
+[ext_resource type="PackedScene" path="res://ui/run_setup/commander_detail.tscn" id="2_detail"]
+[ext_resource type="PackedScene" path="res://ui/run_setup/commander_carousel.tscn" id="3_carousel"]
+
+[sub_resource type="InputEventAction" id="InputEventAction_back"]
+action = &"ui_cancel"
+
+[sub_resource type="Shortcut" id="Shortcut_back"]
+events = [SubResource("InputEventAction_back")]
+
+[node name="CommanderPicker" type="VBoxContainer"]
+theme_override_constants/separation = 16
+script = ExtResource("1_picker")
+
+[node name="FactionHeader" type="PanelContainer" parent="."]
+layout_mode = 2
+
+[node name="Row" type="HBoxContainer" parent="FactionHeader"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="FactionCaption" type="Label" parent="FactionHeader/Row"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+theme_type_variation = &"MutedLabel"
+text = "Faction"
+
+[node name="FactionName" type="Label" parent="FactionHeader/Row"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"HeaderLabel"
+text = "Faction"
+
+[node name="CommanderDetail" parent="." instance=ExtResource("2_detail")]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="CommanderCarousel" parent="." instance=ExtResource("3_carousel")]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 4
+
+[node name="Buttons" type="HBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 16
+alignment = 1
+
+[node name="BackButton" type="Button" parent="Buttons" groups=["ui_sound_back"]]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(120, 32)
+layout_mode = 2
+focus_mode = 0
+shortcut = SubResource("Shortcut_back")
+shortcut_in_tooltip = false
+text = "Back"
+
+[node name="ConfirmButton" type="Button" parent="Buttons"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(160, 32)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"PrimaryButton"
+text = "Start run"

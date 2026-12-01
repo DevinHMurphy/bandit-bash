@@ -1,0 +1,88 @@
+# ==============================================================================
+# Bandit Bash
+# Copyright (c) 2026 Derc Development
+# Licensed under the MIT License. See LICENSE.
+#
+# File:     lobby_commander_chip.gd
+# Author:
+# Created:  November 30, 2026
+# Modified: November 30, 2026
+# ==============================================================================
+
+class_name LobbyCommanderChip
+extends HBoxContainer
+## A lobby member's commander in its row: the commander's map sprite and name. On this machine's
+## own row it is the Commander button instead, which reports a press ([signal pick_pressed]) for
+## the lobby to open the picker; while the pick is locked the button is disabled and the reason
+## shows beside it, so a pad user, who can't focus a disabled button, still reads it. Shows what
+## the lobby gives it and holds no rules. Reads no input action.
+
+## The own row's Commander button was pressed.
+signal pick_pressed()
+
+## The unit sprites by unit type, as the board's tokens draw them.[br]
+## [b]Unset:[/b] the chip shows the name only.
+@export var sprites: UnitSpriteTable = null
+
+# ASSUMPTION: the own row's chip is the Commander button itself, named "Commander: <name>", with
+# the lock reason as muted text beside it.
+## The own row's button text: [code]%s[/code] the commander's name.
+@export var pick_format: String = "Commander: %s"
+
+var _type_id: String = ""
+
+@onready var _sprite: TextureRect = %Sprite
+@onready var _name: Label = %NameLabel
+@onready var _pick_button: Button = %PickButton
+@onready var _reason: Label = %Reason
+
+
+func _ready() -> void:
+	_pick_button.pressed.connect(_on_pick_button_pressed)
+
+
+## Shows the commander [param type_id]. [param is_own]: this machine's row, which shows the
+## Commander button. [param lock_reason]: why the own pick can't change now, which disables the
+## button; empty when it can.
+func show_commander(type_id: String, is_own: bool, lock_reason: String = "") -> void:
+	_type_id = type_id
+	var definition: UnitTypeDefinition = EffectCatalog.index().unit_type(type_id)
+	var commander_name: String = definition.display_name if definition != null else type_id
+	_sprite.texture = sprites.sprite_for(type_id) if sprites != null else null
+	_name.text = commander_name
+	_name.visible = not is_own
+	_pick_button.visible = is_own
+	_pick_button.text = pick_format % [commander_name]
+	_pick_button.disabled = not lock_reason.is_empty()
+	_pick_button.tooltip_text = lock_reason
+	_reason.text = lock_reason
+	_reason.visible = is_own and not lock_reason.is_empty()
+
+
+## The commander shown, a unit type id.
+func get_type_id() -> String:
+	return _type_id
+
+
+## The commander's name as shown, on the label or the button.
+func get_commander_name() -> String:
+	return _name.text
+
+
+## The own row's Commander button, hidden on another member's row.
+func get_pick_button() -> Button:
+	return _pick_button
+
+
+## Why the own pick is locked, as shown; empty when it isn't.
+func get_reason_text() -> String:
+	return _reason.text if _reason.visible else ""
+
+
+## The sprite shown; null when the table has none for the commander.
+func get_sprite() -> Texture2D:
+	return _sprite.texture
+
+
+func _on_pick_button_pressed() -> void:
+	pick_pressed.emit()

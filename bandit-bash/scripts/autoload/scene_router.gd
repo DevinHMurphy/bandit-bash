@@ -35,8 +35,8 @@ signal invite_confirmation_requested()
 #   START       -> SAVE_SELECT, quit
 #   SAVE_SELECT -> MAIN_MENU (only after a save file opens; save_select_screen.gd), START
 #   MAIN_MENU   -> LOADING (Continue Run), NEW_RUN, LOBBY (multiplayer), OPTIONS, SAVE_SELECT
-#   NEW_RUN     -> LOADING (after the run's first save; new_run_screen.gd), MAIN_MENU. The
-#                  faction and commander pickers are skipped: the MVP has one of each.
+#   NEW_RUN     -> LOADING (after the run's first save with the commander picked there;
+#                  new_run_screen.gd), MAIN_MENU. The faction picker is skipped: the MVP has one.
 #   OPTIONS     -> back to whichever screen opened it (only MAIN_MENU links to it)
 #   LOBBY       -> LOADING (everyone, host's Start or Resume), MAIN_MENU
 #   LOADING     -> the run's screen by its stage (RunScreen.of), on the host's or solo's Continue:
