@@ -1,0 +1,8 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/campaign/victory/lost_map_heals.gd" id="1_heals"]
+
+[node name="LostMapHeals" type="VBoxContainer"]
+visible = false
+mouse_filter = 2
+script = ExtResource("1_heals")

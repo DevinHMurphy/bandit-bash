@@ -31,10 +31,18 @@ extends RefCounted
 
 ## The key of a seat's combat report in [member SeatRun.pending_offers], from a won combat until
 ## the run leaves its node: [code]{"grades": CombatGrades.capture(), "xp": [XpAward.capture()],
-## "level_ups": [LevelUp.capture()], "stats": {unit_id: BattleStats.capture_unit()}}[/code], the
-## units in roster order; [code]stats[/code] covers every seat unit that fought, fallen ones too,
-## and is missing from a report saved before it.
+## "level_ups": [LevelUp.capture()], "stats": {unit_id: BattleStats.capture_unit()},
+## "heals": {heirloom_id: {unit_id: HP}}}[/code], the units in roster order; [code]stats[/code]
+## covers every seat unit that fought, fallen ones too; [code]heals[/code] what each Combat ended
+## heal gave, only units that gained HP. Either may be missing: [code]heals[/code] when no heal
+## gave HP, both from an older report.
 const COMBAT_REPORT_KEY: String = "combat"
+
+# A key of its own beside the report, not a stub report, which would read as a win.
+## The key in [member SeatRun.pending_offers] of the Combat ended heals of a seat whose co-op map
+## was lost while the run reached its results, so it has no combat report: the shape of the
+## report's [code]heals[/code]. Cleared, as the report is, when the run leaves the node.
+const LOST_MAP_HEALS_KEY: String = "combat_heals"
 
 # capture_map()'s keys. Never change them: saved runs are read by these names.
 const _KEY_GRAPH: String = "graph"
@@ -48,6 +56,8 @@ const _KEY_GRADES: String = "grades"
 const _KEY_XP: String = "xp"
 const _KEY_LEVEL_UPS: String = "level_ups"
 const _KEY_STATS: String = "stats"
+# Heals by heirloom, then by unit; only units that gained HP and heirlooms that healed.
+const _KEY_HEALS: String = "heals"
 
 const _PERCENT: float = 100.0
 
@@ -289,8 +299,9 @@ func battle_request(
 ## stays at critical HP), heirloom lanes, runes spent and grants (ids from [param ids]) apply. The
 ## node's finished battle then uses its map, records each seat's [code]COMBAT_ENDED[/code], runs
 ## its heirlooms' Combat ended effects, ends every swap, pays each won map by [param rules] from
-## [param rolls] with its loot, and reaches the results unless the run is lost. Null for a null
-## result, missing rules or rolls, or a failed copy. [param catalog] null: loaded.
+## [param rolls] with its loot, and reaches the results unless the run is lost. Each seat's heals
+## are saved for its results: in its combat report, else under [constant LOST_MAP_HEALS_KEY].
+## Null for a null result, missing rules or rolls, or a failed copy. [param catalog] null: loaded.
 func apply_battle(
 		result: CampaignSession.BattleResult,
 		ids: InstanceIdAllocator,
@@ -332,13 +343,15 @@ func apply_battle(
 		ended.amount = 1 if _is_map_won(result, seat) else 0
 		next.record(ended)
 	var contents: EffectCatalog.Index = catalog if catalog != null else EffectCatalog.index()
+	var heals: Dictionary[int, Dictionary] = {}
 	for seat: int in next.seat_numbers():
-		_run_combat_ended(next, next.seat_run(seat), contents)
+		heals[seat] = _run_combat_ended(next, next.seat_run(seat), contents)
 	UnitSwap.end_all(next, UnitSwap.END_COMBAT_ENDED)
 	for seat: int in next.seat_numbers():
-		_reward_seat(next, seat, result, hosts, ids, rolls, rules, contents)
+		_reward_seat(next, seat, result, hosts, ids, rolls, rules, contents, heals[seat])
 	if _reaches_results(next, result):
 		next.flow.stage = RunFlow.Stage.RESULTS
+		_keep_lost_map_heals(next, heals)
 	return next
 
 
@@ -450,6 +463,20 @@ static func read_combat_report(seat_run: SeatRun, rules: CombatRewardRules) -> C
 			seat_run.seat, data,
 		])
 	return report
+
+
+## [param seat_run]'s Combat ended heals saved under [constant LOST_MAP_HEALS_KEY] (its map was
+## lost), by heirloom id, each [code]{unit_id: HP}[/code]; empty when it has none, or its data is
+## unusable (reported).
+static func read_lost_map_heals(seat_run: SeatRun) -> Dictionary[String, Dictionary]:
+	var heals: Dictionary[String, Dictionary] = {}
+	var data: Variant = seat_run.pending_offers.get(LOST_MAP_HEALS_KEY, null)
+	if data != null and not CombatReport.read_heals(data, heals):
+		push_error("CampaignRunState: seat %d's lost map heals are unusable - %s" % [
+			seat_run.seat, data,
+		])
+		heals.clear()
+	return heals
 
 
 ## [param value] as an int when it is one or a whole float (JSON gives every number back as a
@@ -595,9 +622,9 @@ static func _visitor_hosts(flow_state: RunFlow) -> Dictionary[String, int]:
 # The seat's rewards from a won map of result: grades and gold, XP for each unit still standing on
 # any map, their level-ups in roster order (one LEVELED_UP each), the item pick (none after a
 # Boss), a Key combat's heirloom from the same stream after it, and the combat report under
-# COMBAT_REPORT_KEY, with every seat unit's battle stats, then its map's loot. A visitor on a
-# partner's map that failed (hosts: visitor id to that map's seat) earns no shared XP. A seat whose
-# map was lost gets nothing.
+# COMBAT_REPORT_KEY, with every seat unit's battle stats and heals (_run_combat_ended's, kept only
+# when not empty), then its map's loot. A visitor on a partner's map that failed (hosts: visitor id
+# to that map's seat) earns no shared XP. A seat whose map was lost gets nothing.
 static func _reward_seat(
 		run: CampaignRunState,
 		seat: int,
@@ -606,7 +633,8 @@ static func _reward_seat(
 		ids: InstanceIdAllocator,
 		rolls: CampaignSession.RewardRolls,
 		rules: CombatRewardRules,
-		catalog: EffectCatalog.Index
+		catalog: EffectCatalog.Index,
+		heals: Dictionary
 ) -> void:
 	var outcome: CampaignSession.SeatOutcome = result.seats.get(seat, null)
 	var seat_run: SeatRun = run.seat_run(seat)
@@ -665,12 +693,15 @@ static func _reward_seat(
 		)
 		if heirloom != null:
 			heirloom.store(seat_run)
-	seat_run.pending_offers[COMBAT_REPORT_KEY] = {
+	var report: Dictionary = {
 		_KEY_GRADES: grades.capture(),
 		_KEY_XP: xp_data,
 		_KEY_LEVEL_UPS: level_data,
 		_KEY_STATS: stats_data,
 	}
+	if not heals.is_empty():
+		report[_KEY_HEALS] = heals.duplicate(true)
+	seat_run.pending_offers[COMBAT_REPORT_KEY] = report
 	var loot: Array = []
 	if result.loot.has(seat):
 		loot = result.loot[seat]
@@ -782,9 +813,12 @@ static func _apply_heirlooms(seat_run: SeatRun, result: CampaignSession.BattleRe
 # unit of the seat's army through RunOperations.heal, the Feast's path: a unit it sent to a
 # teammate's map and a commander back at critical HP included, a teammate's units and the fallen
 # never. Outside a combat, so no Healed trigger fires. Any other effect is reported and skipped.
+# Returns the HP each heirloom gave, as JSON: {heirloom_id: {unit_id: HP}}, a copy's or a second
+# effect's added to the same entry, only units that gained HP.
 static func _run_combat_ended(
 		run: CampaignRunState, seat_run: SeatRun, catalog: EffectCatalog.Index
-) -> void:
+) -> Dictionary:
+	var healed: Dictionary = {}
 	for heirloom_id: String in seat_run.heirloom_ids():
 		var heirloom: HeirloomDefinition = catalog.heirloom(heirloom_id)
 		if heirloom == null:
@@ -802,8 +836,31 @@ static func _run_combat_ended(
 				var amount: Constant = (operation as GainResource).amount as Constant
 				for unit: UnitInstance in seat_run.army:
 					# HP_CHANGED names the heirloom, not an effect: effect instance ids exist only
-					# in a battle. The victory recap reads the amount from it.
-					RunOperations.heal(run, seat_run, unit, amount.value, heirloom_id, catalog)
+					# in a battle. The recap reads the saved amounts, not the facts, which a resume
+					# loses.
+					var gain: int = RunOperations.heal(
+							run, seat_run, unit, amount.value, heirloom_id, catalog
+					)
+					if gain <= 0:
+						continue
+					var by_unit: Dictionary = healed.get_or_add(heirloom_id, {})
+					by_unit[unit.instance_id] = (by_unit.get(unit.instance_id, 0) as int) + gain
+	return healed
+
+
+# Saves each seat's heals in heals (by seat, _run_combat_ended's) under LOST_MAP_HEALS_KEY when the
+# seat has no combat report at run's results (its co-op map was lost), so its screen shows them
+# after a resume. A seat that healed nothing gets no key.
+static func _keep_lost_map_heals(
+		run: CampaignRunState, heals: Dictionary[int, Dictionary]
+) -> void:
+	for seat: int in heals:
+		var seat_run: SeatRun = run.seat_run(seat)
+		if (
+				seat_run != null and not heals[seat].is_empty()
+				and not seat_run.pending_offers.has(COMBAT_REPORT_KEY)
+		):
+			seat_run.pending_offers[LOST_MAP_HEALS_KEY] = heals[seat].duplicate(true)
 
 
 # Why effect, a Combat ended effect, can't run on the campaign layer: only a heal of a constant
@@ -912,10 +969,14 @@ class CombatReport:
 	## Each seat unit's battle stats by unit id, indexed by [enum BattleStats.Stat]: every unit
 	## that fought, fallen ones too, in roster order. Empty for a report saved before stats.
 	var stats: Dictionary[String, PackedInt32Array] = {}
+	## What each Combat ended heal gave, by heirloom id in the order owned, each a
+	## [code]Dictionary[String, int][/code] of unit id to HP gained, only units that gained any.
+	## Empty when none healed, or for a report saved before heals.
+	var heals: Dictionary[String, Dictionary] = {}
 
 	## The report [param data] describes, in the shape
 	## [constant CampaignRunState.COMBAT_REPORT_KEY] gives; null for a missing or unusable part.
-	## Stats may be missing (an older report); present, they must be usable.
+	## Stats and heals may be missing (an older report); present, they must be usable.
 	static func restore(data: Dictionary, rules: CombatRewardRules) -> CombatReport:
 		var grade_data: Variant = data.get(_KEY_GRADES)
 		var xp_data: Variant = data.get(_KEY_XP)
@@ -926,6 +987,8 @@ class CombatReport:
 		if not stats_data is Dictionary:
 			return null
 		var report: CombatReport = CombatReport.new()
+		if not read_heals(data.get(_KEY_HEALS, {}), report.heals):
+			return null
 		report.grades = CombatGrades.restore(grade_data as Dictionary)
 		if report.grades == null:
 			return null
@@ -952,6 +1015,28 @@ class CombatReport:
 				return null
 			report.stats[unit_id as String] = values
 		return report
+
+	## Reads [param data], heals in the report's [code]heals[/code] shape, into [param into]: each
+	## heirloom id to a [code]Dictionary[String, int][/code] of unit id to HP above 0 (JSON's
+	## floats read back as ints). False, [param into] partly filled, for any other shape.
+	static func read_heals(data: Variant, into: Dictionary[String, Dictionary]) -> bool:
+		if not data is Dictionary:
+			return false
+		for heirloom_id: Variant in data as Dictionary:
+			var by_unit: Variant = (data as Dictionary)[heirloom_id]
+			if not heirloom_id is String or (heirloom_id as String).is_empty():
+				return false
+			if not by_unit is Dictionary:
+				return false
+			var amounts: Dictionary[String, int] = {}
+			for unit_id: Variant in by_unit as Dictionary:
+				var entry: Variant = (by_unit as Dictionary)[unit_id]
+				var amount: Variant = CampaignRunState.whole_number(entry)
+				if not unit_id is String or amount == null or (amount as int) <= 0:
+					return false
+				amounts[unit_id as String] = amount as int
+			into[heirloom_id as String] = amounts
+		return true
 
 	## The Standout's award; null when nobody was.
 	func standout() -> XpAward:

@@ -10,6 +10,7 @@
 [ext_resource type="PackedScene" path="res://ui/battle/hud/control_hint_bar.tscn" id="8_bar"]
 [ext_resource type="PackedScene" path="res://ui/common/ready_toggle.tscn" id="9_toggle"]
 [ext_resource type="PackedScene" path="res://ui/common/team_ready_status.tscn" id="10_ready_status"]
+[ext_resource type="PackedScene" path="res://ui/campaign/victory/lost_map_heals.tscn" id="11_lost_heals"]
 
 [node name="VictoryOverlay" type="CanvasLayer"]
 layer = 5
@@ -65,6 +66,10 @@ layout_mode = 2
 theme_type_variation = &"RibbonLabel"
 text = "Victory"
 horizontal_alignment = 1
+
+[node name="LostMapHeals" parent="Root/Layout/Column" instance=ExtResource("11_lost_heals")]
+unique_name_in_owner = true
+layout_mode = 2
 
 [node name="Stages" type="Control" parent="Root/Layout/Column"]
 layout_mode = 2

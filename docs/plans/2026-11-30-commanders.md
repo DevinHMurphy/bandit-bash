@@ -539,6 +539,12 @@ out of CT19 as RN15 (Lane B), built beside it; the select screens are UL25 (UL24
 
 ### 4. UL26, Blood Mead's heal shown (Lane B, Expected Effort low)
 
+- **Built** (merged November 30, 2026; P15 questions 60 to 64): heals saved as
+  `{heirloom_id: {unit_id: HP}}`, under `heals` in a won seat's combat report and under
+  `pending_offers["combat_heals"]` for a lost co-op map; each recap row shows "+N HP · name" with
+  the heirloom's icon pulsing once; a lost map reads "Blood Mead: your units heal, N HP in all";
+  nothing on a solo loss. The `{unit_id: HP}` shape below is superseded.
+
 - **Needs:** RN15.
 - **What** (P15 question 46): each living unit's victory recap row adds "+N HP · Blood Mead", N
   the amount healed; the heirloom bar's Blood Mead icon pulses as the recap opens; a loss screen
