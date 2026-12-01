@@ -1,0 +1,38 @@
+[gd_resource type="Resource" script_class="ModifierGlyphTable" format=3]
+
+[ext_resource type="Script" path="res://ui/battle/unit/modifier_glyph_table.gd" id="1_table"]
+
+[resource]
+script = ExtResource("1_table")
+glyphs = Dictionary[String, String]({
+"backstab": "F04E5",
+"blade_ward": "F18BE",
+"blood_scent": "F08C9",
+"bloodied_banner": "F0240",
+"braced": "F0780",
+"charge": "F186E",
+"charge_plus": "F186E",
+"clarity": "F0208",
+"flank": "F0849",
+"fortify": "F0ADA",
+"haste": "F046E",
+"haunting": "F02A0",
+"hex_storm": "F0AC9",
+"initiator_hit": "F0DB4",
+"kill_move": "F0A44",
+"kill_stack": "F0787",
+"momentum": "F0737",
+"momentum_plus": "F0737",
+"opening_movement": "F018B",
+"overwhelm": "F140B",
+"overwhelm_plus": "F140B",
+"pack": "F03E9",
+"reckless_abandon": "F0238",
+"shaken_commander": "F068C",
+"shield_up": "F0498",
+"skirmisher": "F06D3",
+"skirmisher_plus": "F06D3",
+"steady_aim": "F04FE",
+"war_song": "F075A"
+})
+generic_glyph = "F0AE2"

@@ -1,4 +1,4 @@
-[gd_scene load_steps=11 format=3]
+[gd_scene load_steps=12 format=3]
 
 [ext_resource type="Script" path="res://ui/battle/unit/unit_info.gd" id="1_info"]
 [ext_resource type="Theme" uid="uid://bi25fbqd4wl3o" path="res://ui/theme/battle_theme.tres" id="2_theme"]
@@ -10,6 +10,7 @@
 [ext_resource type="PackedScene" path="res://ui/battle/unit/elite_mark.tscn" id="8_elite"]
 [ext_resource type="PackedScene" path="res://ui/battle/unit/profile_mark.tscn" id="9_mark"]
 [ext_resource type="PackedScene" path="res://ui/battle/unit/keg_tier_mark.tscn" id="10_tier"]
+[ext_resource type="PackedScene" path="res://ui/battle/unit/modifier_row.tscn" id="11_modifiers"]
 
 [node name="UnitInfo" type="Control"]
 layout_mode = 3
@@ -45,6 +46,18 @@ anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
 offset_bottom = 5.0
+grow_horizontal = 2
+grow_vertical = 0
+
+[node name="ModifierRow" parent="HpBar" instance=ExtResource("11_modifiers")]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = 7.0
+offset_bottom = 23.0
 grow_horizontal = 2
 grow_vertical = 0
 
