@@ -6,28 +6,29 @@
 # File:     unit_info.gd
 # Author:
 # Created:  November 6, 2026
-# Modified: November 30, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 class_name UnitInfo
 extends Control
 ## One unit's bars, numbers and icons on the screen-space [UnitInfoLayer]: its [HpBar] with the
-## HP inside and its [ProfileMark] at the bar's end, its [StancePips], its [BlockBadge], the
-## [BlockBanMark] while it can't gain Block, the range-tracked icon (combat UI plan, question
-## 29 (2); UI12), a lit keg's [FuseBadge] and an elite's [EliteMark] in that same corner, and a
-## powder keg's [KegTierMark] in the range icon's corner (a keg is never range-tracked).
+## HP inside and its [ProfileMark] at the bar's end, its [StancePips], its [ModifierRow], its
+## [BlockBadge], the [BlockBanMark], the range-tracked icon (UI12), a lit keg's [FuseBadge] and an
+## elite's [EliteMark] in that corner, and a keg's [KegTierMark] in the range icon's corner.
 ##
-## Its origin is the unit's centre on screen; the layout is authored in screen pixels, around a
-## tile drawn about 59 px wide (M1 at the 1280 × 720 base draws about 71). [UnitToken] gives it
-## each value as the facts play and holds the values; this only draws them and holds no rules.
-## [UnitInfoLayer] places it over its token whenever the camera or the token moves.[br]
-## [b]The pips[/b] are a child of the HP bar, anchored along its bottom edge, so they span the
-## bar's width however the bar is sized or moved; set their height in the scene.
+## Its origin is the unit's centre on screen, laid out in screen pixels around a tile drawn about
+## 59 px wide. [UnitToken] gives it each value as the facts play and holds the values; this only
+## draws them. [UnitInfoLayer] places it over its token as the camera or the token moves.[br]
+## [b]The pips and the modifier row[/b] are children of the HP bar, anchored along its bottom
+## edge, the row just under the pips, so both span the bar's width however it is sized or moved.
 ##
 ## @tutorial(Combat UI plan): docs/plans/2026-11-04-combat-ui.md
 
 @onready var _hp_bar: HpBar = %HpBar
 @onready var _stance_pips: StancePips = %StancePips
+# ASSUMPTION: the scene leaves 2 units between the pips and the row (no basis); its icons' 16-unit
+# circles then reach 23 units below the bar.
+@onready var _modifier_row: ModifierRow = %ModifierRow
 @onready var _block_badge: BlockBadge = %BlockBadge
 @onready var _block_ban: BlockBanMark = %BlockBanMark
 @onready var _range_icon: Control = %RangeTrackedIcon
@@ -47,6 +48,11 @@ func show_hp(current: int, maximum: int) -> void:
 ## drop, paused for the caller to step, else null ([method StancePips.show_stance]).
 func show_stance(current: int, maximum: int) -> Tween:
 	return _stance_pips.show_stance(current, maximum)
+
+
+## Shows [param views], the unit's active modifiers, on the [ModifierRow]; none hides it.
+func show_modifiers(views: Array[ModifierViewModel]) -> void:
+	_modifier_row.show_modifiers(views)
 
 
 ## Flashes the HP bar from the HP shown to [param after] HP, the open forecast's
@@ -139,6 +145,11 @@ func get_hp_bar() -> HpBar:
 ## The Stance pips.
 func get_stance_pips() -> StancePips:
 	return _stance_pips
+
+
+## The modifier row.
+func get_modifier_row() -> ModifierRow:
+	return _modifier_row
 
 
 ## The Block badge.

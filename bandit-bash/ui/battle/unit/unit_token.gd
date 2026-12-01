@@ -6,14 +6,14 @@
 # File:     unit_token.gd
 # Author:
 # Created:  November 4, 2026
-# Modified: November 30, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 class_name UnitToken
 extends Node2D
 ## One unit on the battle board: its sprite, or its type's letters when it has none, in the world;
-## its HP, Stance, Block, range-tracked icon, a lit keg's fuse, its held weapon's [ProfileMark]
-## and an elite's mark on its [UnitInfo] (combat UI plan, questions 22, 23 and 29; RF-025, RF-039).
+## its HP, Stance, Block, range-tracked icon, a lit keg's fuse, its held weapon's [ProfileMark],
+## an elite's mark and its active modifiers on its [UnitInfo] (combat UI plan; RF-025, RF-063).
 ##
 ## [BattleView] places one per unit, moves it and gives it each value as the facts play; the token
 ## keeps the values shown and passes them to [member info], which the [UnitInfoLayer] keeps over
@@ -167,6 +167,10 @@ var profile: WeaponTriangle.Profile = WeaponTriangle.Profile.NONE
 ## [KegTierMark]; 0 for anything else.
 var keg_tier: int = 0
 
+## The active modifiers its [ModifierRow] shows, one per source; follows the facts as they play
+## ([UnitInfoLayer] sets them through [method show_modifiers]).
+var modifiers: Array[ModifierViewModel] = []
+
 ## Its bars, numbers and icons on the [UnitInfoLayer], which sets this; null draws none of them.
 var info: UnitInfo = null
 
@@ -236,6 +240,13 @@ func show_keg_tier(value: int) -> void:
 		info.show_keg_tier(keg_tier)
 	_apply_tint()
 	_apply_flash()
+
+
+## Shows [param views], the unit's active modifiers, on its [ModifierRow]; none hides the row.
+func show_modifiers(views: Array[ModifierViewModel]) -> void:
+	modifiers = views.duplicate()
+	if is_instance_valid(info):
+		info.show_modifiers(modifiers)
 
 
 ## The tint drawn for the keg tier shown: its [member keg_tier_tints] entry; white for no tier or

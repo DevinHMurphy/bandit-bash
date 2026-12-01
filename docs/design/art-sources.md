@@ -262,3 +262,13 @@ scene, so no art: the event screen shows its placeholder.
 | `ghastly_library` | `whispering_library_background.png` | Godot_FE event's file |
 | `mirror_of_doubt` | `mirror_of_doubt_background.png` | name |
 | `whispering_oak` | `whispering_oak_background.png` | name |
+
+## Icon font
+
+`bandit-bash/assets/fonts/material_design_icons/` (RF-063, P15 UL20). Vector glyphs beside pixel
+art: a placeholder until the art pass (RF-008). Which glyph each modifier shows is data in
+`ui/battle/unit/modifier_glyphs.tres` (MDI codepoints), so the art pass can swap them.
+
+| Use | File | Source | Licence |
+|-----|------|--------|---------|
+| Modifier icons under the HP bar, their tooltips and the unit detail's list (theme type `ModifierGlyph`) | `material_design_icons.ttf` (1,307,660 bytes) | Material Design Icons 7.4.47: `fonts/materialdesignicons-webfont.ttf` from the `@mdi/font` 7.4.47 package (cdn.jsdelivr.net/npm/@mdi/font@7.4.47/), renamed | Pictogrammers Free License, the font under Apache 2.0; the package's `LICENSE` beside it; credited in `bandit-bash/CREDITS.md`, both shipped by the export's include filter |

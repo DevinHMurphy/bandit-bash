@@ -6,16 +6,16 @@
 # File:     unit_detail_panel.gd
 # Author:
 # Created:  November 7, 2026
-# Modified: November 23, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 class_name UnitDetailPanel
 extends BattlePanel
 ## One unit's detail, player or enemy, as a centred pop-up over the dimmed board (ui-lift.md, Unit
 ## detail pop-up; Godot_FE's [code]unit_detailed_info[/code] layout): the [UnitDetailHeader], each
-## stat and combat value with its sources ([DetailStatRow]), the gear ([DetailGearRow]), traits and
-## heirlooms as effect text ([DetailEffectRow]), an enemy's intent and signature move
-## ([DetailEnemySection]), movement type and tags.[br]
+## stat and combat value with its sources ([DetailStatRow]), the gear ([DetailGearRow]), an
+## enemy's intent and signature move ([DetailEnemySection]), its active modifiers
+## ([DetailModifierRow], RF-063), traits and heirlooms ([DetailEffectRow]), movement and tags.[br]
 ## Opened on [PanelHost] by [BattleController] with a [UnitDetailViewModel], on its own canvas
 ## layer so it centres over the screen; it holds no rules. Up and down step focus from Close
 ## through the rows with text ([method get_focus_rows]), each showing its keywords on key or pad
@@ -91,6 +91,10 @@ signal step_requested(forward: bool)
 ## [b]Unset:[/b] no effect rows show and an error is reported.
 @export var effect_row_scene: PackedScene = null
 
+## The row placed for each active modifier: a [DetailModifierRow] scene.[br]
+## [b]Unset:[/b] no modifier rows show and an error is reported for a unit with any.
+@export var modifier_row_scene: PackedScene = null
+
 var _view: UnitDetailViewModel = null
 
 # The lines get_texts() reports, in its order, as the panel last drew them.
@@ -112,6 +116,8 @@ var _last_row_scroll: int = 0
 @onready var _equipment: DetailGearRow = %EquipmentRow
 @onready var _pouch: DetailGearRow = %PouchRow
 @onready var _enemy: DetailEnemySection = %EnemySection
+@onready var _modifiers: VBoxContainer = %Modifiers
+@onready var _modifier_rows: VBoxContainer = %ModifierRows
 @onready var _effect_rows: VBoxContainer = %EffectRows
 @onready var _no_effects: Label = %NoEffects
 @onready var _tags: Label = %Tags
@@ -182,6 +188,7 @@ func show_detail(view: UnitDetailViewModel) -> void:
 	)
 	_pouch.show_gear("Pouch", view.pouch_name, _lines_text(view.pouch_effects), view.pouch_icon)
 	_enemy.show_enemy(view)
+	_show_modifiers(view)
 	_show_effects(view)
 	var tags: String = ", ".join(view.tags) if not view.tags.is_empty() else empty_slot_text
 	_tags.text = "Movement: %s · Tags: %s" % [view.movement_name, tags]
@@ -240,12 +247,24 @@ func get_enemy_section() -> DetailEnemySection:
 	return _enemy
 
 
+## The modifier rows shown, for tests.
+func get_modifier_rows() -> Array[DetailModifierRow]:
+	var rows: Array[DetailModifierRow] = []
+	for child: Node in _modifier_rows.get_children():
+		var row: DetailModifierRow = child as DetailModifierRow
+		if row != null and row.visible:
+			rows.append(row)
+	return rows
+
+
 ## The rows up and down step focus through, top to bottom: each shown gear row with text under its
-## name, the enemy section while it shows a signature move's text, then each trait, heirloom and
-## curse row. Empty before [method show_detail].
+## name, the enemy section while it shows a signature move's text, each active modifier, then each
+## trait, heirloom and curse row. Empty before [method show_detail].
 func get_focus_rows() -> Array[Control]:
 	var rows: Array[Control] = []
 	var candidates: Array[Control] = [_weapon, _stowed, _equipment, _pouch, _enemy]
+	for child: Node in _modifier_rows.get_children():
+		candidates.append(child as Control)
 	for child: Node in _effect_rows.get_children():
 		candidates.append(child as Control)
 	for row: Control in candidates:
@@ -260,7 +279,8 @@ func get_popup_rect() -> Rect2:
 
 
 ## Every line shown, in order, for tests and the report: name, summary, vitals, stats, combat,
-## weapon, stowed, equipment, pouch, traits, heirlooms, tags (a hidden one as empty).
+## weapon, stowed, equipment, pouch, traits, heirlooms, tags, active modifiers (a hidden one as
+## empty).
 func get_texts() -> PackedStringArray:
 	return _texts.duplicate()
 
@@ -320,6 +340,24 @@ func _show_values(box: VBoxContainer, values: Array[UnitDetailViewModel.ValueRow
 			row.show_row(values[i])
 
 
+# One reused row per active modifier; the section hides with none.
+func _show_modifiers(view: UnitDetailViewModel) -> void:
+	_modifiers.visible = not view.modifiers.is_empty()
+	if modifier_row_scene == null:
+		if not view.modifiers.is_empty():
+			push_error("UnitDetailPanel: no modifier row scene set")
+		return
+	while _modifier_rows.get_child_count() < view.modifiers.size():
+		_modifier_rows.add_child(modifier_row_scene.instantiate())
+	for i: int in _modifier_rows.get_child_count():
+		var row: DetailModifierRow = _modifier_rows.get_child(i) as DetailModifierRow
+		if row == null:
+			continue
+		row.visible = i < view.modifiers.size()
+		if row.visible:
+			row.show_modifier(view.modifiers[i])
+
+
 # One reused row per trait, then per heirloom and curse; "—" with none.
 func _show_effects(view: UnitDetailViewModel) -> void:
 	if effect_row_scene == null:
@@ -363,7 +401,22 @@ func _report_texts(view: UnitDetailViewModel) -> PackedStringArray:
 		_list_text("Traits", view.traits),
 		_list_text("Heirlooms", view.heirlooms) if is_player else "",
 		_tags.text,
+		_modifiers_text(view.modifiers),
 	])
+
+
+# The active modifiers as get_texts() reports them, one per line under a heading; empty for none,
+# as the section hides.
+func _modifiers_text(modifiers: Array[ModifierViewModel]) -> String:
+	if modifiers.is_empty():
+		return ""
+	var lines: PackedStringArray = ["Active modifiers:"]
+	for modifier: ModifierViewModel in modifiers:
+		var line: String = "  %s: %s" % [modifier.name, modifier.text]
+		if not modifier.change_text().is_empty():
+			line += " (%s)" % [modifier.change_text()]
+		lines.append(line)
+	return "\n".join(lines)
 
 
 func _item_name(line: UnitDetailViewModel.WeaponLine) -> String:
