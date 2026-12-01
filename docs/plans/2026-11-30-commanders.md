@@ -1,7 +1,7 @@
 # Plan: Commanders (the Iron Viper, the Berserker and the commander select)
 **Date:** November 30, 2026
 **Status:** Draft — awaiting approval (design pass CT18, P03; decisions in
-[P03 questions 43–58](decisions/P03-content-catalog.md))
+[P03 questions 43–59](decisions/P03-content-catalog.md))
 
 ## Problem
 
@@ -22,9 +22,9 @@ here.
 
 ## Open Questions
 
-None open: every question was answered in this session (P03 43–58). Rows 47, 52 and 58 and part
-of 46 record values the design pass chose and the user saw without asking for a change; the report
-asks the user to confirm them.
+None open: every question was answered in this session (P03 43–59). Rows 47, 52 and 58 record
+values the design pass chose and the user saw without asking for a change; the report asks the
+user to confirm them.
 
 ## Scope
 
@@ -37,7 +37,7 @@ build steps, sized for prompts.
 **Out of scope:** meta progression and commander milestones (set aside, RF-071); other factions;
 the other Godot_FE Mercenary commanders (Destroyer, Line Breaker, War Maiden), which stay post-MVP;
 cutting Parry (the user's intent, raised in this session: a separate entry, below); any change to
-the Drengr.
+the Drengr; commander-specific heirlooms obtained later in the run (P03 59: a separate entry).
 
 ## Design Basis
 
@@ -85,6 +85,24 @@ growths 90/50/20/25/20 from `destroyer_growth_stats.tres`; the sprite `iron_vipe
 
 ## Approach
 
+### Three approaches to the game (P03 59)
+
+The user, November 30, 2026: the three commanders are three distinct ways to play, and
+**commander-specific heirlooms obtained later in the run** are to be scoped around them.
+
+| Approach | Commander | Its kit |
+|----------|-----------|---------|
+| **Nimble and dodge** | Iron Viper | A Nimble dagger, crits on Exposed foes, foes' Hit cut (dodging) |
+| **Balance and block** | Drengr | Vanguard's Block every Phase Start, Stance 3, the even all-rounder |
+| **Power and bulk** | Berserker | A Power axe, high DEF and RES, double swings, healing after combat |
+
+- "Balance" here is the Drengr's even, Block-led style; its weapons are a sword (Nimble) and an
+  axe (Power), not a Balance lance. If later commander heirlooms reward the Balance profile, the
+  Drengr's weapon list is the place to look (not changed here).
+- Commander-specific heirlooms later in the run are **out of this plan's scope**: a proposed
+  entry for the orchestrator, to design with the user, each one pushing its commander's approach.
+  The foe-held modifier this plan builds (Effects 2) is meant to serve them too.
+
 ### The three commanders
 
 All three belong to the Mercenary faction (max army 4, 100 gold, unchanged). The Drengr row is
@@ -129,13 +147,17 @@ today's, for comparison.
     +10 on a crit. The user asked for "extra attack damage on crits"; the alternative, crits skip
     Mitigation (Viper's Bite's rule), was rejected as far stronger against armor.
 - **Commander Heirloom: Viper Clan Training** (P03 46). *Rarity: Commander (never offered, never
-  sold; outside the pool).* Effect: **Exposed enemies have −20 Hit.**
-  - It reaches every Exposed enemy on any map where its owner has units, so a teammate's units on
-    that map benefit too. Each player's copy applies (two Vipers whose units share a map give −40;
-    that happens only when one sends units to the other's map).
+  sold; outside the pool).* Effect: **Exposed foes have −20 Hit against Your Units.**
+  - **Your Units only** (user, November 30, 2026): the units its owner controls, wherever they
+    fight (a unit sent to a teammate's map keeps it), never a teammate's units. An Exposed foe
+    attacking or countering one of your units has −20 Hit in that exchange; against a teammate's
+    unit it has its full Hit. Two Vipers never stack on one exchange, since each covers only their
+    own units.
   - The user chose the literal −20 Hit over the equivalent "+20 Avoid against Exposed foes"
-    because it reads better on the forecast (the foe's Hit drops), accepting an engine addition
-    ([Effects](#effects-terms-and-what-the-engine-must-add)).
+    because it reads better on the forecast (the foe's Hit drops), accepting an engine addition:
+    a Your Units effect that changes **the foe** in an exchange
+    ([Effects](#effects-terms-and-what-the-engine-must-add)). The user wants it built as a general
+    piece, as future heirlooms will reuse "your units' foes have …".
 - **Changes from `Godot_FE`:** reworked from a sword and bow duelist (19 HP, Speed 9, Thief-shaped
   stats, the Viper's Bite katana) into a dagger commander with the Sellsword's stats and the
   Drengr's commander HP. Viper's Bite isn't ported; its crits-skip-defense rule is the Kukri's in
@@ -159,8 +181,9 @@ today's, for comparison.
     its Stance. The user accepted this as the edge it plays on (P03 51).
 - **Commander Heirloom: Blood Mead** (P03 53). *Rarity: Commander.* Effect: **At the end of each
   combat, heal your units for 9 HP.**
-  - Every living unit of the owner's army, win or lose, after the combat's HP carries over to the
-    run, so a co-op commander that returned at critical health (10% of max HP) gains the 9 too.
+  - Your Units only, the same reach as Viper Clan Training: every living unit its owner controls
+    (a unit that was sent to a teammate's map included, a teammate's units never), win or lose,
+    after the combat's HP carries over to the run, so a co-op commander that returned at critical health (10% of max HP) gains the 9 too.
     Fallen units stay fallen. Capped at max HP. Outside a combat, so no Healed trigger fires
     (Overflowing Cup gains nothing from it).
 - **Name:** Berserker (P03 48), Norse like the Drengr.
@@ -202,7 +225,7 @@ overrides (two places to read).
 | Critical Precision: +20 Crit | Always | This unit | — | `ModifyValue` `CRIT_CHANCE` +20 | Yes (Opportunist's shape) |
 | Critical Precision: ignores Block | Hit dealt (8) | This unit | `WhileStateCondition` EXPOSED, subject OPPONENT | `ModifyThat` FLAG **`SKIP_BLOCK`** | **New flag** |
 | Critical Precision: crits +2 | Crit dealt (14) | This unit | — | `ModifyThat` VALUE `DamageStage.ATTACK` +2 | Yes (needs the crit's inline window to come before stage 1 is summed; the Kukri's Crit-dealt flag uses the same window) |
-| Viper Clan Training | Always | **Enemy Unit (new)** | `WhileStateCondition` EXPOSED, subject THIS_UNIT (the enemy) | `ModifyValue` `HIT` −20 | **New scope** |
+| Viper Clan Training | Always | Your Unit | `WhileStateCondition` EXPOSED, subject OPPONENT | `ModifyValue` `HIT` −20, **held by the opponent** | **New: a modifier placed on the foe** |
 | Reckless Abandon | Always | This unit | `WhileStateCondition` EXPOSED, subject THIS_UNIT | `ModifyValue` `ATK_X` +1 | Yes |
 | Blood Mead | Combat ended (101) | Your Unit | — | `GainResource` HP, `Constant` 9, target `AllOfScope` Your Units | Terms yes; **no runtime fires campaign triggers today** |
 
@@ -212,12 +235,18 @@ What the content build must add (this sets its size):
    in the resolver and `CombatForecast` skip the defender's Block for a flagged hit; Stance still
    drops at stage 8 because damage reached HP. The forecast must equal what executes
    (FR-MATH-12). Effect text: "that hit ignores [kw=block]Block[/kw]".
-2. **`EffectTerms.Scope.ENEMY_UNIT = 4`** (append only), for Always effects only: its modifiers sit
-   on the stat sheet of every enemy unit (side opposite the owner's units) on each map where the
-   owner's seat has units; conditions are tested with that enemy as "this unit". Text tables gain
-   it (`SUBJECT_TEXT` "an enemy", `SCOPE_TEXT` "Enemy Unit"); the content test allows it on
-   heirlooms (heirlooms.md: "Your Unit or wider"). The AI, intents, danger zone and forecast read
-   stat sheets, so they follow. Generated text to aim for: "Exposed enemies have −20 Hit."
+2. **Foe-held modifiers for Your Units effects** (user, November 30, 2026: built as a general
+   piece, to be reused by later heirlooms). A `ModifyValue` gains who holds it: **the unit**
+   (today's behaviour, the default) or **its opponent** (a new `holder` field, an enum saved as an
+   int, append only). An opponent-held modifier on an Always effect of scope Your Unit sits on the
+   foe's stat sheet only during an exchange with one of the owner's units, and only for queries in
+   that exchange's context; conditions read as for the Your Unit (`subject OPPONENT` is the foe).
+   No new scope: the reach stays "the units you control", and nothing reaches a teammate's units
+   or every unit on a map. The forecast, the AI's exchange scoring and intents query stat sheets
+   with the exchange's context, so they follow; anything that reads a foe's Hit outside an
+   exchange (the unit panel) shows its own Hit, unchanged. Generated text to aim for: "Exposed
+   foes have −20 Hit against your units." Content rule: an opponent-held modifier needs scope Your
+   Unit or This unit and an Always trigger.
 3. **Campaign triggers fire for Combat ended.** `CampaignRunState.apply_battle` (after
    `_apply_units`, when the node's battle is finished, once per seat that is still in the run) runs
    each owned heirloom's `COMBAT_ENDED` effects: `GainResource` HP on Your Units heals each living
@@ -241,7 +270,7 @@ true hit chances use 2RN (about: 100 → 100%, 80 → 92%, 65 → 76%, 60 → 68
 | Hit on an unbroken Goblin | 8 | 5 | 15 at 65 Hit |
 | Average per hit on an Exposed Goblin | 12 (8, or 24 on a 25% crit) | **18.5** (5, or 35 on a 45% crit) | 15 per hit; **2 hits per turn while it is Exposed** |
 | Its own defense | Stance 3, Vanguard 2 × level Block every Phase Start | Stance 2, DEF 4 | Stance 1, DEF 5, RES 5, no Block source |
-| Heirloom | Iron Heart: every 7th army attack heals the attacker its damage (about 2–3 heals a combat) | −20 Hit for Exposed enemies | 9 HP to every living unit after each combat |
+| Heirloom | Iron Heart: every 7th army attack heals the attacker its damage (about 2–3 heals a combat) | Exposed foes −20 Hit against your units | 9 HP to every living unit you control after each combat |
 
 **Iron Viper.**
 - *Strength:* most Goblins have Stance 1, so one damaging hit from anyone exposes them, and the
@@ -251,7 +280,7 @@ true hit chances use 2RN (about: 100 → 100%, 80 → 92%, 65 → 76%, 60 → 68
 - *Risk and counterplay:* alone against unbroken foes she does 5 a hit; Stance 2–3 enemies (Brute,
   Armored Goblin, Warcaller, the Stone Golem's 3) need the army first; her own Stance 2 and DEF 4
   leave her open to crits once broken. Dagger only, so she can't switch to a sword.
-- *Heirloom:* Exposed enemies are usually exposed by your attacks, so −20 Hit mostly lands on
+- *Heirloom:* foes are usually exposed by your attacks, so −20 Hit mostly lands on
   their counters in your phase and on their later attacks in an exchange where your counter broke
   them; their opening enemy-phase attacks come at full Stance. Against a sword it turns 92% into
   68%, an axe 76% into 41%, a dagger or bow 100% into 92%. Useful and readable, never decisive.
@@ -379,8 +408,9 @@ step does.
 Made by the builds below, not by this pass.
 
 - **game-vision.md:** Run structure: the faction table becomes a faction row (Mercenary, max army
-  4, 100 G) plus a commander table (Drengr, Iron Viper, Berserker: weapons, Commander Heirloom,
-  starting army); "The player picks a faction and commander" stays, and the starting army is the
+  4, 100 G) plus a commander table (Drengr, Iron Viper, Berserker: approach, weapons, Commander
+  Heirloom, starting army), with the three approaches (Nimble and dodge, Balance and block, Power
+  and bulk) as the design intent; "The player picks a faction and commander" stays, and the starting army is the
   commander's; the Commander Heirloom bullet names all three. Army: "There is no heal after a win"
   gains "except the Berserker's Blood Mead". A decision-log row for RF-071 (with what it
   supersedes: one commander per faction, the starter core's Drengr-only commanders). The co-op
@@ -393,14 +423,15 @@ Made by the builds below, not by this pass.
   armies; the short version's "The MVP commander is the Drengr".
 - **heirlooms.md:** a Commander Heirlooms section (Iron Heart, Viper Clan Training, Blood Mead,
   tier Commander, never offered); the design note "No extra lives" unchanged; a note that Blood
-  Mead is the one after-combat heal; scopes: "Enemy Unit" allowed for heirlooms.
+  Mead is the one after-combat heal; a Your Units heirloom may change the foe in an exchange
+  ("your units' foes have …").
 - **meta-progression.md:** starter core: Commanders "Drengr, Iron Viper, Berserker (RF-071)";
   Brawler, Suncaster and Ward move to open (they start in armies); Commander milestones: a note
   that milestones are set aside until meta progression ships, and the first post-MVP wave becomes
   the Destroyer, Line Breaker and War Maiden (the Iron Viper is in the MVP; the Berserker is new);
   Open questions: "stats, traits and Commander Heirlooms for the four Mercenary commanders" narrows
   to three.
-- **effect-triggers.md / effects-system.md:** the Enemy Unit scope; Combat ended now fires for
+- **effect-triggers.md / effects-system.md:** foe-held modifiers (`ModifyValue`'s holder); Combat ended now fires for
   heirlooms; the Skip Block flag.
 - **art-sources.md:** `iron_viper` (`iron_viper.png`, Godot_FE
   `resources/definitions/unit_types/commanders/iron_viper/iron_viper.png`, Exact) and `berserker`
@@ -419,8 +450,8 @@ Proposed IDs; the orchestrator assigns the real ones and lanes.
   `data/factions/mercenary.tres`, `data/units/commanders/drengr.tres` (the army moves);
   `scripts/content/faction_definition.gd`, `unit_type_definition.gd`, `starting_army.gd`;
   `scripts/campaign/run_start.gd`, `campaign_run_state.gd` (Blood Mead);
-  `scripts/effects/blocks/operations/modify_that.gd`, `effect_terms.gd`, `effect_engine.gd` (or
-  wherever Always scopes are gathered); `scripts/combat/damage_pipeline.gd` or the resolver's
+  `scripts/effects/blocks/operations/modify_that.gd`, `modify_value.gd` (its holder),
+  `effect_engine.gd` and `stat_sheet.gd` (or wherever an exchange's modifiers are gathered); `scripts/combat/damage_pipeline.gd` or the resolver's
   Block stage, `combat_forecast.gd`; `assets/sprites/units/iron_viper.png` (copied from Godot_FE),
   `unit_sprites.tres` (two entries; `berserker.png` is the user's file, committed with their
   word); the docs above except save-system.md.
@@ -433,10 +464,12 @@ Proposed IDs; the orchestrator assigns the real ones and lanes.
   Critical Precision (+20 Crit; an Exposed target's Block is skipped and an unbroken one's isn't;
   a crit's +2 before ×CritX; the forecast equals the result); Reckless Abandon (AtkX 1 → 2 when
   Exposed, mid-exchange after a counter breaks it, on a counter); Viper Clan Training (an Exposed
-  enemy's Hit −20 in the forecast and the roll, an unbroken one's unchanged, a teammate's unit on
-  the map benefits, two copies stack); Blood Mead (every living unit +9 capped, win and loss, a
-  co-op commander at critical HP, fallen units untouched, once per finished node battle); the
-  generated text of all four.
+  foe's Hit −20 against your unit, attacking and countering, in the forecast and the roll; an
+  unbroken foe's unchanged; the same foe against a teammate's unit unchanged; your unit sent to a
+  teammate's map keeps it; the foe's own unit panel Hit unchanged); Blood Mead (every living unit
+  you control +9 capped, win and loss, a co-op commander at critical HP, a unit sent to a
+  teammate's map, a teammate's units and fallen units untouched, once per finished node battle);
+  the generated text of all four.
 - **Risk:** 🔴 (`FactionDefinition`'s fields, an appended enum value in `ModifyThat.Flag` and
   `EffectTerms.Scope`, a stage-6 change). **Breaking changes** below.
 - **Lane note:** `campaign_run_state.gd` is Lane B's folder; schedule CT19 when Lane B isn't
@@ -482,7 +515,7 @@ Proposed IDs; the orchestrator assigns the real ones and lanes.
 | `StartingArmy.build` | Re-signatured public method | `(catalog, faction_id, ids)` | `(catalog, faction_id, commander_id, ids)` | Proposed (CT19) | `run_start.gd`, tests | 🟡 |
 | `RunStart.build` | Re-signatured public method | seat → faction | seat → faction and commander | Proposed (CT19) | `campaign_service.gd:585`, run tests | 🟡 |
 | `ModifyThat.Flag` | Appended enum value | ends at `SKIP_MITIGATION = 1` | `SKIP_BLOCK = 2` | Proposed (CT19) | resolver, forecast, content saved as int | 🟡 |
-| `EffectTerms.Scope` | Appended enum value | ends at `ANY_UNIT = 3` | `ENEMY_UNIT = 4` | Proposed (CT19) | engine scope gathering, text tables, content test | 🟡 |
+| `ModifyValue.holder` | New `@export` (an enum saved as an int, append only) | every modifier sits on its unit | the unit (default) or its opponent in an exchange | Proposed (CT19) | `modify_value.gd`, the engine's modifier gathering, the forecast, the AI's exchange scoring, the content test | 🟡 |
 | `CampaignData` core | Save format | schema 1 | schema 2, `players[].commander_id` | Proposed (RC9) | `campaign_data.gd`, save-system.md, save tests | 🔴 |
 | `SaveService.start_new_*_run` | Re-signatured public methods | no commander | a commander per seat | Proposed (RC9) | `new_run_screen.gd`, `lobby_screen.gd`, `save_debug_panel.gd:187`, `capture_group.gd:120` | 🟡 |
 | Lobby messages | Network contract | Ready flags only | + each seat's commander; picks locked while Ready | Proposed (RC9); `PROTOCOL_REVISION` 4 → 5 | `steam_network.gd`, `net_contract.gd` | 🔴 |
