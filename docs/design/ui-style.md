@@ -161,7 +161,8 @@ playback speed and skip.
 ## Profile marks
 
 Every unit's HP bar ends in a `ProfileMark` (RF-039; P15 UL11 decisions, questions 29 to 35). Its
-shape gives the held weapon's triangle profile, and its style gives the unit's side, so both read
+shape gives the held weapon's profile (and so its profile rule: Smash, Slip or Steadfast), and its
+style gives the unit's side, so both read
 in greyscale and for a colour-blind player. It replaces UL6's side shape (a circle for the player
 side, a diamond for the enemy).
 

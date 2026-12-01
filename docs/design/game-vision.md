@@ -87,9 +87,9 @@ The Mercenary's three commanders are three ways to play (RF-071):
   starts with its type's starting weapon only, no equipment and no Pouch item, so starting
   heirlooms and the first item picks matter more.
 - **Starting heirlooms** are only offered at run start and add variety without forcing a build. The
-  player picks 1 of 3, drawn from a pool of 7 by the run seed, e.g. Abundance (+1 max army size and
-  a recruit), Ancestral Weapon (1 of 3 Rare weapons the army can use) and Tactician's Manual
-  (doubles the weapon profile triangle). The pool is in [heirlooms.md](heirlooms.md#starting-heirlooms).
+  player picks 1 of 3, drawn from a pool of 6 by the run seed, e.g. Abundance (+1 max army size and
+  a recruit), Ancestral Weapon (1 of 3 Rare weapons the army can use) and War Chest (+100 gold).
+  The pool is in [heirlooms.md](heirlooms.md#starting-heirlooms).
 
 **Difficulty and scaling.** Challenge rises in three steps through a run, like Balatro's Antes.
 Steps change at the fixed key-combat rows, so the jump is visible on the map.
@@ -274,8 +274,8 @@ routing choice.
   co-op it returns at critical health (see [Combat maps](#combat-maps)). Losses compound (a weaker
   army is likelier to lose again); that negative feedback loop is accepted as part of the design.
 - **HP carries over** between combats. There is no heal after a win (`Godot_FE`'s `heal_on_win` is
-  dropped), except the Berserker's Blood Mead; HP comes back through Feasts, heal staves, potions,
-  healing terrain and events. Block,
+  dropped), except the Berserker's Blood Mead; HP comes back through Feasts, heal staves, potions
+  and events (no tile heals; terrain gives armor instead). Block,
   per-map uses and durability reset every combat.
 
 ## Units
@@ -283,8 +283,9 @@ routing choice.
 **Stats.** Seven: HP, Might (MGT), Speed (SPD), Defense (DEF), Resistance (RES), Movement (MOV)
 and Constitution (CON). Might is the single offensive stat; every weapon, magic included, scales
 with it unless the weapon names another scaling stat. Skill, Luck and Magic are cut. Stance (a
-unit-type stat), Block (base 0) and Parry (from equipment) are combat values on top. Unit
-archetypes come from traits and weapon restrictions, not from extra stats.
+unit-type stat, at least 2), Block (base 0) and armor (DEF or RES, gained each exchange; see
+[Combat](#combat)) are combat values on top. Unit archetypes come from traits and weapon
+restrictions, not from extra stats.
 
 **Attack Speed** sets how many turns a unit gets in a combat exchange.
 
@@ -357,7 +358,8 @@ points. Upgraded units gain +1 Stance (per unit type, a rule of thumb for playte
 the stat points. Some unit types may also gain something bigger, Fire Emblem promotion style: access to
 another weapon type, or a new movement type (e.g. becoming mounted). A unit that gains a weapon type
 also gains **Sidearm**: any unit can stow a weapon in its Pouch and swap it in as its action, but
-Sidearm makes the swap free once per turn, so it can change its triangle matchup mid-combat.
+Sidearm makes the swap free once per turn, so it can change its profile rule mid-combat (for
+example from a sword's Slip to an axe's Smash).
 
 **Inventory.** Three slots. There is no off-hand and no main-hand/two-handed distinction.
 
@@ -383,22 +385,23 @@ Movement types and tags (Armored, Mounted, Flier, Terror) are defined in [unit-r
 ## Weapons and equipment
 
 A weapon's data falls into five groups: **equippability** (weapon type, which units can use it),
-**combat exchange** (hit, profile, damage, damage type, scaling type and modifier, crit, CritX,
-AtkX, weight, effectiveness vs a unit tag, weapon type or profile), **targeting** (range, target
+**combat exchange** (hit, profile, damage, damage type, scaling type and modifier, crit, AtkX,
+weight, effectiveness vs a unit tag, weapon type or profile; the crit multiplier comes from the
+weapon type), **targeting** (range, target
 faction), **block** (superseded by the Block redesign under [Combat](#combat)) and **skills**
 (charges, skill).
 
-| Simple weapon | Dmg | AtkX | Profile | Range | Hit | Crit | CritX | Weight | Identity |
+| Simple weapon | Dmg | AtkX | Profile | Range | Hit | Crit | Crit × | Weight | Identity |
 |---------------|-----|------|---------|-------|-----|------|-------|--------|----------|
-| Sword | 5 | 1 | Nimble | 1 | 80 | 0 | 3 | 8 | Control: consistent, low variance |
-| Axe | 10 | 1 | Power | 1 | 65 | 0 | 3 | 15 | Commitment: high damage, misses expose you |
-| Lance | 7 | 1 | Balance | 1 | 80 | 0 | 3 | 12 | Solid in every situation |
-| Bow | 6 | 1 | None | 2 | 100 | 0 | 3 | 5 | Damage from range, little defense |
-| Gauntlets | 2 | 2 | None | 1 | 100 | 0 | 2 | 1 | Many fast hits to break Stance |
-| Dagger | 2 | 1 | Nimble | 1–2 | 100 | 0 | 5 | 3 | Hybrid; punishes Exposed foes |
-| Anima (Fire) | 5 | 1 | Balance | 1–2 | 80 | 0 | 3 | 1 | Steady magic (`Godot_FE` Fire) |
-| Holy (Smite) | 4 | 1 | Nimble | 1–2 | 100 | 0 | 3 | 6 | Reliable magic (`Godot_FE` Smite) |
-| Dark (Shade) | 7 | 1 | Power | 1–2 | 80 | 0 | 3 | 8 | Heavy magic (`Godot_FE` Shade) |
+| Sword | 5 | 1 | Nimble | 1 | 80 | 0 | 2 | 8 | Control: consistent, low variance |
+| Axe | 10 | 1 | Power | 1 | 65 | 0 | 2 | 15 | Commitment: high damage, misses expose you |
+| Lance | 7 | 1 | Balance | 1 | 80 | 0 | 2 | 12 | Solid in every situation |
+| Bow | 6 | 1 | None | 2 | 100 | 0 | 2 | 5 | Damage from range, little defense |
+| Gauntlets | 2 | 2 | None | 1 | 100 | 0 | 2 | 1 | Two hits a turn to break Stance |
+| Dagger | 2 | 1 | Nimble | 1–2 | 100 | 0 | 3 | 3 | Hybrid; punishes Exposed foes |
+| Anima (Fire) | 5 | 1 | Balance | 1–2 | 80 | 0 | 2 | 1 | Steady magic (`Godot_FE` Fire) |
+| Holy (Smite) | 4 | 1 | Nimble | 1–2 | 100 | 0 | 2 | 6 | Reliable magic (`Godot_FE` Smite) |
+| Dark (Shade) | 7 | 1 | Power | 1–2 | 80 | 0 | 2 | 8 | Heavy magic (`Godot_FE` Shade) |
 | Shelter (staff) | Target ally gains 3 + Might Block | — | None | 1 | — | — | — | 0 | Unlimited uses: the everyday support tool (new) |
 
 The source's equip-type column (Versatile, Main Hand, TwoHanded, Two) is dropped with the off-hand.
@@ -420,8 +423,9 @@ sources, e.g. an event turning a Standard Sword into a Heavy one (+2 weight, +2 
 budgets, stacking and price effect are still open.
 
 - A weapon's profile follows its flavor, not its type: a Zweihander is Power, a long sword Nimble,
-  a claymore Balance. Every weapon card and the combat forecast show the exact profile. Most types
-  have a typical profile; daggers have none, so each dagger is chosen to fill a triangle gap.
+  a claymore Balance. Every weapon card and the combat forecast show the exact profile, and with it
+  the holder's profile rule (Smash, Slip or Steadfast; see [Combat](#combat)). Most types have a
+  typical profile; daggers have none, so each dagger's profile picks its rule.
 - **Magic** comes in three weapon types, each with a typical profile: Anima (Balance), Holy, the
   old Light (Nimble), and Dark (Power). A specific tome can differ, as with daggers. Magic scales
   with Might and deals Magic damage, mitigated by Resistance.
@@ -493,7 +497,9 @@ End effects fire in it, and "until Phase End" modifiers have already expired
 ([the-darkness.md](the-darkness.md)).
 
 **Exchange.** The initiator takes the first turn, the defender the second; extra turns earned
-from Attack Speed are added at the end. The exchange ends as soon as either unit is defeated.
+from Attack Speed are added at the end. The exchange ends as soon as either unit is defeated. An
+Exposed defender takes none of its turns (**Off-balance**, under Stance and Exposure below), so
+breaking a target's Stance first lets the next attacker strike without a counter.
 
 The faster unit (initiator or defender) gets bonus turns from the Attack Speed gap. The first
 threshold is `ExtraTurnConstant = 4` (a gap of 4 **or more**, Fire Emblem's rule), and each later
@@ -508,22 +514,19 @@ one is 2 further apart than the last, the spacing `Godot_FE/` used. There is **n
 | 28–39 | 4 |
 | 40+ | 5, and so on (54, 70, …) |
 
-**Each turn** the attacker makes a number of attacks:
+**Each turn** the attacker makes AtkX attacks:
 
 ```
-Attacker.AtkX     = Weapon.AtkX + Equipment.AtkX + Heirloom.AtkX + Status.AtkX
-Turn.AttackCount  = max(1, Attacker.AtkX - Defender.Parry)
+Turn.AttackCount  = Weapon.AtkX + Equipment.AtkX + Heirloom.AtkX + Status.AtkX
 ```
 
-**Parry** is the defender's attack reduction. It comes from equipment such as
-shields, and from heirlooms and statuses: a shield with Parry 1 means each of the attacker's turns
-lands one fewer attack, but never fewer than one. This is the source's `AtkX − Mitigation` term,
-which belongs to the defender and is unrelated to damage mitigation.
+Parry, the defender's attack reduction, is retired (December 1, 2026): Steadfast (below) protects
+Stance from multi-hit attackers instead.
 
 For each attack, roll to hit (2RN, carried over from `Godot_FE/`):
 
 ```
-Hit% = clamp(Weapon.hit + Triangle (±15) + effects - Defender.avoid, 0, 100)
+Hit% = clamp(Weapon.hit + effects - Defender.avoid, 0, 100)
 Avoid = Terrain.avoid + effects
 ```
 
@@ -536,14 +539,15 @@ On a hit, damage passes through fixed stages, in this order:
 
 | # | Stage | What happens |
 |---|-------|--------------|
-| 1 | Attack | Weapon damage + scaling + flat attack bonuses, effectiveness and the triangle |
-| 2 | Mitigation | Subtract the defender's mitigation (below). Pure damage skips this stage only |
-| 3 | Critical | × CritX, only if the defender's Stance was 0 before this hit |
+| 1 | Attack | Weapon damage + scaling + flat attack bonuses and effectiveness |
+| 2 | Mitigation | Subtract flat reductions from effects ("take 5 less damage"). DEF and RES are armor, not here. Pure damage skips this stage |
+| 3 | Critical | × the crit multiplier (×2; daggers ×3), only if the defender's Stance was 0 before this hit |
 | 4 | Multipliers | × every percent modifier, multiplied together (×0.5 and ×0.75 give ×0.375) |
 | 5 | Floor | Round, and never below 0. A hit reduced to 0 is fully countered |
-| 6 | Block | The defender's Block absorbs what it can |
-| 7 | HP | HP takes the rest |
-| 8 | After hit | If real damage got through (to Block or HP), Stance −1; after-hit effects resolve |
+| 6 | Armor | The defender's armor for this exchange absorbs what it can |
+| 7 | Block | The defender's Block absorbs what it can |
+| 8 | HP | HP takes the rest |
+| 9 | After hit | If damage reached HP, Stance −1; after-hit effects resolve |
 
 Flat changes come before percent ones, so "take 5 less damage" is worth the same whether or not a
 halving effect is active. Multipliers never stack to immunity, so they need no cap. Every effect
@@ -555,22 +559,28 @@ that changes damage is a modifier on one of these stages; see
 ```
 Attack     = Weapon.attack + Weapon.scaling_modifier * Unit.scaling_stat + Status.attack + Equipment.attack
              (scaling_stat is Might unless the weapon names another)
-Damage     = Attacker.attack - Defender.mitigation
-Mitigation = Unit.source_stat + Terrain (DEF or RES bonus) + Equipment + Heirloom + Status
+Damage     = (Attacker.attack - Mitigation) * Critical * Multipliers, then armor, then Block
+Mitigation = flat reductions from equipment, heirlooms and statuses ("take 5 less damage")
+Armor      = Unit.source_stat + Terrain (DEF or RES bonus) + armor effects, gained at Before Combat
 Effective  = (EffectiveModifier * Weapon.attack) + scaling + status + equipment,
              EffectiveModifier = 3 + status + equipment + heirloom bonuses
 ```
 
-Mitigation comes from the unit's own stat for the incoming damage type (table below), plus the
-DEF or RES bonus of the terrain it stands on ([unit-roster.md](unit-roster.md#movement-and-tags);
-Split takes half of each), plus flat reductions from equipment, heirlooms and status effects
-("take 5 less damage"). The defender's weapon does not add mitigation.
+**Armor.** At Before Combat, both units in an exchange gain armor against the other's damage
+type: their own stat for that type (table below), plus the DEF or RES bonus of the tile they stand
+on ([unit-roster.md](unit-roster.md#movement-and-tags)), plus "+armor" effects. The damage type is
+the attacker's after any override (Spirit Coating). Armor absorbs damage first, before Block, and
+lasts only for that exchange: leftover armor is lost when the exchange ends, so being attacked and
+not hit never banks protection. A single-hit exchange plays as a per-hit DEF did; a bonus turn or a
+second attack in the same exchange meets no fresh armor, so speed and multi-hit weapons get through
+armor. The defender's weapon adds no armor. The full model, with the numbers behind it, is in
+[profiles-and-defense.md](profiles-and-defense.md).
 
-| Damage type | Source stat |
-|-------------|--------------|
+| Damage type | Armor from |
+|-------------|------------|
 | Physical | Defense |
 | Magic | Resistance |
-| Split | ½ (Defense + Resistance) |
+| Split | ½ (Defense + Resistance), rounded half up |
 | Pure | Nothing |
 
 **Block.** Block absorbs damage before HP. It lets players trade HP as a resource and removes the
@@ -581,43 +591,71 @@ already give units a soft innate Block identity, so no separate unit stat is nee
 with Stance at its side's Phase Start: a refresh clears it to 0, then Phase Start effects apply.
 This replaces the source's four timed Block phases and the weapon "block data" fields. Refreshing
 at your own Phase Start means Block gained there absorbs counters during your attacks, rewarding
-proactive play; whatever is left protects you on the enemy phase.
+proactive play; whatever is left protects you on the enemy phase. Block absorbs after armor, so
+small hits that armor stops leave it untouched. **Anything a unit gains at Before Combat lasts only
+for that exchange:** Block granted there is armor. As a guardrail for every effect and status,
+nothing makes a unit stronger beyond the exchange for being attacked and not hit.
 
 **Stance and Exposure.** Stance is a per-unit stat: hits of margin before the unit is Exposed. Its
-base value comes from the unit type; equipment such as shields, heirlooms and statuses add to it.
-It refreshes with Block at its side's Phase Start. Only Exposed units can be crit. Fully mitigated hits
-(0 net damage) don't reduce Stance, so high-Defense tanks still beat many weak hits.
+base value comes from the unit type, **at least 2 for every unit type and enemy class** (the
+Berserker keeps 1, by design); equipment such as shields, heirlooms and statuses add to it.
+It refreshes with Block at its side's Phase Start, and a refresh always restores at least 1 Stance,
+whatever lowers it. **Stance falls by 1 only when a hit's damage reaches HP:** a hit that armor and
+Block fully absorb costs no Stance, so high-Defense tanks still beat many weak attackers, and Block
+protects Stance as well as HP. Effects that make a unit lose Stance (Slip, Breaker, the Hexer's
+Curse, the Shatter rune) apply whether or not the hit reached HP.
+
+An **Exposed** unit (Stance 0) can be crit, can be shoved, and **can't counterattack
+(Off-balance)**: its turns as the defender, bonus turns included, are skipped from the moment it is
+Exposed. Exposure ends at its own Phase Start, so an Exposed unit never takes its own turn Exposed;
+the counter is the one thing it loses. The Berserker is the exception: it counters while Exposed,
+with +1 AtkX.
+
+Only Exposed units can be crit, and that gate is absolute: no effect lets a unit with Stance be
+crit; effects may only raise the crit chance against Exposed units.
 `Crit chance = 25 (ExposureConstant) + weapon + equipment + rune + status effect + unit trait`. A crit
-multiplies the attack by the weapon's CritX.
+multiplies the full attack before armor and Block absorb: **×2 for every weapon, ×3 for daggers.**
+The multiplier comes from the weapon type, not from each weapon; effects may change it (Loaded Die:
+×1.5). One-shot crits are accepted; there is no safety net.
 
-**Weapon Profile Triangle.** Balance beats Nimble, Power beats Balance, Nimble beats Power; the same
-profile is a Standoff.
+**Weapon profiles.** A weapon's profile gives its holder one rule; the rule follows the weapon in
+hand, and enemies follow the same rules. The Weapon Profile Triangle (Advantage, Disadvantage,
+±15 Hit, ±¼ weapon damage) is retired (December 1, 2026).
 
-| Outcome | Damage | Hit |
-|---------|--------|-----|
-| Advantage | + WPTAE | +15 |
-| Disadvantage | − WPTAE | −15 |
-| Standoff | 0 | 0 |
+| Profile | Rule |
+|---------|------|
+| **Power: Smash** | Block and armor count half against this unit's hits: each absorbs at most half its value (rounded down) and spends 2 per point it absorbs. |
+| **Nimble: Slip** | This unit's hit costs the target 1 Stance even when it doesn't reach HP. Once per exchange. |
+| **Balance: Steadfast** | This unit loses at most 1 Stance per exchange. |
+| **None** | No rule. Bows win through range, Gauntlets through two hits a turn, the Stonelet's Stone Fists through its Bedrock defense, staves through support. |
 
-`WPTAE = round(Weapon.attack × 1/4)`, at least 1. The soft cap is about 10 (the strongest weapon's
-damage × ¼).
-
-Weapons with profile **None** (Bow, Gauntlets, and the enemy-only Stone Fists) never take part in
-the triangle: they get no advantage and suffer no disadvantage, and their opponent's triangle
-result against them is a Standoff. This is part of their identity: bows win through range,
-gauntlets through breaking Stance, and the Stonelet's Stone Fists through its Bedrock defense.
+The old matchups come back from the rules and the board, not from a table: Power beats Balance
+(Smash halves the armor and Block that keep its Stance), Balance beats Nimble (small hits stall on
+armor, and Steadfast caps what Slip strips), and Nimble beats Power (Slip and speed Expose
+low-Defense Power units, which then can't counter). Power's miss drawback ("Missed: this unit loses
+1 Stance") is held for the playtest. Details, numbers and the content each change touched are in
+[profiles-and-defense.md](profiles-and-defense.md).
 
 **Status effects (after the MVP).** None ship in the MVP: debuffs work through Stance and Block,
 and no MVP trait, enemy or item applies a status. When they arrive, they stack by duration, by
 effect weight, or both. Examples: Bleed (weight;
 cleansed after it deals damage at Phase End), Garrison (duration; while it lasts, a refresh keeps
 leftover Block instead of clearing it), Poison (both; deals its stack count each
-Phase End, then loses a stack).
+Phase End, then loses a stack). Rules for when they arrive:
+
+- **Damage over time passes through Block first,** like any other damage, so Block engines answer
+  attrition.
+- **A weapon profile's signature status comes only from named weapons,** never Simple ones.
+- **Every combat rule a status may change is built as a combat value or permission,** so a status
+  is effect data, not a new rule: how much Stance a refresh restores, how much Block it keeps, how
+  much Stance a unit can lose in one exchange, whether it can counter, and its mitigation.
+- **Statuses that change Attack Speed** reopen the uncapped bonus-turn ladder; it is decided with
+  the status effects plan.
 
 **Shove (first pass).** Carried over from `Godot_FE/`: a unit pushes an adjacent unit, ally or enemy,
 directly away from itself by its **Shove distance**: 1 tile by default, more with some traits. The
 pushed unit moves tile by tile and stops early at anything in the way (below). It makes [map objects](map-objects.md), the darkness and
-chokepoints tactical: push a foe next to a powder keg, out of a chokepoint, or off a healing tile.
+chokepoints tactical: push a foe next to a powder keg, out of a chokepoint, or off a Fort.
 Fairness rules stop it from becoming a spam tool:
 
 | Rule | What it prevents |
@@ -798,8 +836,9 @@ Partly designed. Already decided elsewhere in this file:
 ### Decided so far
 
 - **Every enemy attack has a profile.** Whatever form enemy attacks take, each one carries a weapon
-  profile (Nimble, Balance, Power or None), a damage type and a range, so enemies take part in the
-  Weapon Profile Triangle, effectiveness and the damage stages exactly as player units do.
+  profile (Nimble, Balance, Power or None), a damage type and a range, so enemies carry the
+  profile rules (Smash, Slip, Steadfast), effectiveness and the damage stages exactly as player
+  units do.
   Otherwise those systems would be useless against half the units on the map. The only exceptions
   are deliberate: a specific enemy whose gimmick is to break this rule (e.g. a profile-less horror),
   written into that enemy's design.
@@ -854,8 +893,8 @@ the player's unit types, but built the same way and fighting by exactly the same
   weight. Humanoid enemies carry generic weapons (a Crossbowman's Simple Bow); enemy-only weapons
   can exist alongside the player's (the Stonelet's Stone Fists). Enemy weapons and staves never
   run out, while unique traits and signature moves have limited uses.
-- **Combat:** identical to player units: the same forecast, damage stages, Attack Speed, Block,
-  Stance, Parry, effects and darkness. Player knowledge transfers: an enemy with an axe is an axe.
+- **Combat:** identical to player units: the same forecast, damage stages, Attack Speed, armor,
+  Block, Stance, profile rules, effects and darkness. Player knowledge transfers: an enemy with an axe is an axe.
 - **Behavior:** each class has an AI behavior (aggressive, guard, support, skirmisher) that sets its
   intent icon and target rule.
 - **Spice:** enemies stand out through what sits on top of the shared rules:
@@ -917,8 +956,9 @@ relying on an old value.
 | Deployment | Choose units up to the map's spawn tiles | The whole army deploys every combat |
 | Inventory | 4 slots; slot 0 is the equipped weapon | Weapon, Equipment, Pouch; no off-hand, no stash |
 | Convoy | Capacity 100 | 1 slot per max army size |
-| Weapon triangle | By weapon type; ±20 hit, ±2 damage | By profile (Nimble/Balance/Power); ±15 hit, ±¼ weapon attack (min 1) |
-| Crits | `crit − crit_avoid`, any time | Only when Exposed (Stance 0); base 25; no crit avoid |
+| Weapon triangle | By weapon type; ±20 hit, ±2 damage | None: each profile gives its holder one rule (Power Smash, Nimble Slip, Balance Steadfast) |
+| Crits | `crit − crit_avoid`, any time; × CritX after DEF | Only when Exposed (Stance 0); base 25; no crit avoid; the full attack ×2 (daggers ×3), before armor and Block |
+| Defense | DEF and RES subtract from every hit | DEF and RES are armor, gained each exchange and absorbed first |
 | Block, Stance | None | Core defensive systems; both are unit stats that refresh each turn |
 | Damage types | Physical, Magic, True | Physical, Magic, Split, Pure |
 | Extra strikes | At AS gaps strictly above 4, 10, 18 (5, 11, 19, …), uncapped (`combat_exchange.gd:470`; read as an off-by-one bug) | Bonus turns at gaps of 4 or more, 10 or more, 18 or more, 28 or more, …, uncapped |
@@ -960,6 +1000,11 @@ playtesting** is a first pass that is safe to build as written.
   Spire). Starting gear itself is settled: starting units carry their weapon only (RF-071).
 - **Multiplayer arrivals:** where sent units land on a map with no free tile at all.
 - **Map content:** each map's turn par value and reinforcement timers, set when maps are authored.
+- **Bonus turns:** the ladder is uncapped; revisit it when statuses that change Attack Speed are
+  designed (the status effects plan).
+- **Profiles and defense** ([profiles-and-defense.md](profiles-and-defense.md#open)): armor bonuses
+  for Camp, Fort, Castle Gate and Throne now that they don't heal; a new effect for Viper Clan
+  Training; the starting-heirloom slot Tactician's Manual left; Mandate's crit chance.
 
 **Tune in playtesting**
 
@@ -972,6 +1017,10 @@ playtesting** is a first pass that is safe to build as written.
   (carried over from `Godot_FE`, not yet rebalanced).
 - **Content values:** heirlooms, weapons, items, runes, events, curses, mini-bosses and the Powder
   Baron.
+- **Profiles and defense:** the Stance floor of 2, the crit multipliers, Slip once per exchange,
+  Smash's half and Shelter's amount. Measure HP lost per combat, whether a full-HP front-liner
+  survives one bad swarm, and how often units (Sheltered ones especially) are Exposed. Power's miss
+  drawback is held for this playtest ([profiles-and-defense.md](profiles-and-defense.md)).
 - **Watch list:** turtling in Block formations (Block lasts through the enemy phase); Constitution
   against weapon weight; run length against the 60–80 minute target; item rarities ported from
   `Godot_FE` that sit above or below their rarity's budget.
@@ -1020,17 +1069,12 @@ are moved to [Superseded decisions](#superseded-decisions), so every row here is
 | October 14, 2026 | Refresh timing | Each side refreshes Block and Stance at its own Phase Start. | Stance refreshing at the player turn only |
 | October 14, 2026 | Leftover Block | A refresh resets Block to its stat value; Garrison keeps leftover Block while it lasts. | Block expiring at the next player phase |
 | October 14, 2026 | Turn phases | Six named phases: Phase Start, Unit Turn Start, Before Combat, After Combat, Unit Turn End, Phase End. | Unnamed timings |
-| October 15, 2026 | Attack count | `max(1, AtkX − Defender.Parry)`; Parry comes from equipment such as shields, heirlooms and statuses. | `AtkX − Mitigation` |
 | October 15, 2026 | Inventory | Three slots: Weapon, Equipment, Pouch (one trinket or one consumable). No off-hand. | Main-Hand, Equipment, Pouch, Stash |
 | October 15, 2026 | Stash | Removed; reserve items live in the convoy. Some special units can access the convoy. | 2-slot per-unit stash |
-| October 15, 2026 | Parry | Name of the defender's attack-reduction stat. | "Mitigation" in the attack-count formula |
 | October 15, 2026 | Base Block | 0 for every unit; unit-type traits can grant Block through effect text. A refresh clears Block to 0. | Undecided base value |
 | October 15, 2026 | Equip types | Dropped (Versatile, Main Hand, TwoHanded). One- and two-handed weapons are a future idea, not v0. | Per-weapon equip type |
-| October 15, 2026 | Mitigation sources | Unit stat for the damage type + equipment + heirlooms + statuses. The defender's weapon adds none. | `Weapon.MitigationSource` term |
-| October 15, 2026 | Profile None | Never takes part in the triangle; always a Standoff. | Unstated |
 | October 15, 2026 | Pouch weight | Pouch items are weightless; slowing effects subtract Attack Speed instead. | Unstated |
 | October 15, 2026 | Dagger profile | Profile is per dagger; daggers have no typical profile. Simple Dagger is Nimble. | "Any" |
-| October 15, 2026 | Damage stages | Attack → Mitigation → Critical → Multipliers → Floor → Block → HP → After hit. Pure skips Mitigation only. | Six-step attack list |
 | October 15, 2026 | Percent stacking | Percent modifiers multiply together; no cap. | Unstated |
 | October 15, 2026 | Effect counters | Two lanes, "this combat" and "this campaign", stated in effect text; one effect can have a counter in each. | Counters lasting the whole run |
 | October 15, 2026 | Trigger scopes | This unit, Your Unit, Any Ally Unit (includes co-op partners), Any Unit. See effect-triggers.md. | Unscoped triggers |
@@ -1164,6 +1208,15 @@ are moved to [Superseded decisions](#superseded-decisions), so every row here is
 | November 19, 2026 | Vanguard (Drengr) | Phase Start: gain Block equal to 2 × the Drengr's current level, always (unit-roster.md). First pass, to tune (RF-030) | 3 Block at Phase Start while no ally stood closer to an enemy |
 | November 30, 2026 | Upgrade Stance | Upgraded units gain +1 Stance (per unit type, a rule of thumb for playtests), on top of the upgrade's stat points; a trait's own Stance stacks, so Lance Armor+ reaches 5 (RF-064). | Stance unchanged by an upgrade, except Lance Armor+'s Bulwark+ |
 | November 30, 2026 | Commanders (RF-071) | A commander select at run start with three Mercenary commanders, all open, duplicates allowed in co-op: the Drengr, a reworked Iron Viper (dagger, Critical Precision, Viper Clan Training) and the Berserker (axe, Reckless Abandon, Blood Mead). Each commander brings its own starting army; every starting unit carries its type's starting weapon only. Blood Mead is the one heal after a win. Commander Heirlooms are per seat. See unit-roster.md and the commanders plan. | One commander per faction with a faction-wide starting army; the starting Pouch items (October 30, 2026, Starting Pouch and Triage); meta-progression's Drengr-only starter core |
+| December 1, 2026 | Crit gate and Stance refresh | The crit gate is absolute: no effect lets a unit with Stance be crit; effects may only raise the crit chance against Exposed units. A refresh always restores at least 1 Stance, whatever lowers it. | Unstated |
+| December 1, 2026 | Status effects scope | Damage over time passes through Block first; a weapon profile's signature status comes only from named weapons; every rule a status may change is built as a combat value or permission; statuses that change Attack Speed reopen the uncapped bonus-turn ladder. | Unstated |
+| December 1, 2026 | Profiles and defense | The Weapon Profile Triangle and Parry are retired. Profile rules: Power Smash (Block and armor count half against its hits), Nimble Slip (a hit costs Stance even when it doesn't reach HP, once per exchange), Balance Steadfast (loses at most 1 Stance per exchange), None no rule. A turn makes AtkX attacks; Hit is weapon Hit + effects − avoid. See profiles-and-defense.md. | The triangle (±15 Hit, ±¼ weapon damage), Parry, the October 15 Hit row's triangle term |
+| December 1, 2026 | Armor | DEF and RES leave the Mitigation stage and become armor: at Before Combat each unit gains armor for the incoming damage type (DEF, RES, half of each for Split, none for Pure) plus the tile's bonus; armor absorbs first and is lost when the exchange ends. Stages: Attack → Mitigation (effects only) → Critical → Multipliers → Floor → Armor → Block → HP → After hit. | DEF and RES subtracted from every hit |
+| December 1, 2026 | Stance and Off-balance | Stance falls by 1 only when a hit's damage reaches HP; Stance-loss effects apply regardless. Every unit type and enemy class has at least 2 Stance (the Berserker keeps 1). An Exposed unit can't counterattack; the Berserker can, with +1 AtkX. | Real damage to Block or HP costing Stance; fully mitigated hits costing none; Stance 1–3 |
+| December 1, 2026 | Crits | Crits multiply the full attack before armor and Block: ×2 for every weapon, ×3 for daggers, set by weapon type; Loaded Die makes it ×1.5. Kukri and Jester Mask crits ignore armor and Block. One-shot crits are accepted. | (Attack − DEF) × each weapon's CritX |
+| December 1, 2026 | Before Combat and Block | Anything gained at Before Combat lasts only for that exchange (Block granted there is armor). Nothing makes a unit stronger beyond the exchange for being attacked and not hit. Block absorbs after armor. | Lasting Block from Before Combat effects |
+| December 1, 2026 | Terrain | No tile heals; the terrain DEF/RES bonus is an armor bonus. Camp, Fort, Castle Gate and Throne get a bigger armor bonus instead of their heals (values open). | Healing tiles (Camp, Fort, Castle Gate, Throne) |
+| December 1, 2026 | Content for profiles and defense | Professional: After Combat, if the target was Exposed, gain 3 Block. Bulwark: Smash doesn't halve this unit's armor or Block. Breaker loses "extra". Iron Viper's Exposed hits ignore armor and Block. Eye Shield and the Stone Golem's Fortify give Steadfast. Shield Up is armor. Tactician's Manual is retired (starting pool of 6). HP unchanged for the first playtest. | Triangle- and Parry-based text |
 
 ### Superseded decisions
 
@@ -1182,3 +1235,8 @@ column replaced them.
 | October 22, 2026 | Events | First-pass pool of 12 (8 reworked from `Godot_FE`, 4 new, revive shrine included; shrine appears only once a unit has fallen); no repeats per run; guaranteed stat changes only. Curses are negative heirlooms, removed at the Guildhall (50, +25 per removal). Co-op: same event, own choice. See events.md. | October 22, 2026, Curses and team events: curses are permanent; some events are team choices; Black Altar makes 13. The rest still stands |
 | October 26, 2026 | Phase End order | At Phase End, Phase End and Unit Turn End effects (heals, Block) resolve before darkness damage, so a Phase End heal can save a unit from that phase's darkness. | November 18, 2026, Darkness phase: darkness damage has a phase of its own, after both sides' Phase End |
 | October 15, 2026 | Lockpicks | Pouch consumables any unit can carry; no lockpicking tag or unit type. | October 29, 2026, Keys and lockpicks: a Key for any unit and a Lockpick for lock pickers (the Thief) |
+| October 15, 2026 | Attack count | `max(1, AtkX − Defender.Parry)`; Parry comes from equipment such as shields, heirlooms and statuses. | December 1, 2026, Profiles and defense: a turn makes AtkX attacks |
+| October 15, 2026 | Parry | Name of the defender's attack-reduction stat. | December 1, 2026, Profiles and defense: Parry retired; Steadfast protects Stance |
+| October 15, 2026 | Mitigation sources | Unit stat for the damage type + equipment + heirlooms + statuses. The defender's weapon adds none. | December 1, 2026, Armor: the unit's stat is armor; Mitigation keeps effects only |
+| October 15, 2026 | Profile None | Never takes part in the triangle; always a Standoff. | December 1, 2026, Profiles and defense: None has no profile rule |
+| October 15, 2026 | Damage stages | Attack → Mitigation → Critical → Multipliers → Floor → Block → HP → After hit. Pure skips Mitigation only. | December 1, 2026, Armor: an Armor stage before Block |

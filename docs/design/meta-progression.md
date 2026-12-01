@@ -41,7 +41,7 @@ Dungeon's Hamlet, not a walkable space.
 | War table | Start a run: faction, commander, difficulty and ladder level |
 | Library | The almanac: everything discovered |
 | Trophy hall | Hall of Heroes, run history (the archive) and statistics |
-| Training yard | Replayable tutorials first (Block, Stance, the triangle, the darkness); later a sandbox fight with any unlocked units and gear against chosen enemies, with nothing saved. Tutorial content is a separate design |
+| Training yard | Replayable tutorials first (armor and Block, Stance and Exposure, the profile rules, the darkness); later a sandbox fight with any unlocked units and gear against chosen enemies, with nothing saved. Tutorial content is a separate design |
 
 - **MVP:** the Waystation is a static hub with only the **war table**: it is where a run starts.
   The other stations appear when their systems ship.
@@ -65,7 +65,7 @@ once (cognitive-burden pillar). The rest unlocks over the first runs, then post-
 | Heirlooms | Every Common and Uncommon; Rares **Ancestral Mail**, **Champion's Belt** and **Commander's Standard** | The other Rares (Muster Roll, Warhorse Lineage, Bloodhound's Collar, Gilded Purse) and the 4 Shop-tier heirlooms |
 | Weapons and items | Every Basic, Common and Uncommon; Rare weapons **Spear**, **Twin Fang** and **Steppe Hornbow**; the Legendary **Eye Greatshield** (equipment any unit can use) | The other Rare weapons, Rare equipment and trinkets, and the other Legendaries |
 | Events | The 8 reworked from `Godot_FE` | The 5 new ones: Broken Shrine of Valor (the revive shrine), Bandit Toll, Cursed Hoard, Mercenary Camp, Black Altar |
-| Starting heirlooms | All 7 | — |
+| Starting heirlooms | All 6 (Tactician's Manual was retired, December 1, 2026) | — |
 | Runes | All 7 | — |
 
 The starter Rares and the Legendary are chosen to be easy to read, so a new player sees what a

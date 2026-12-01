@@ -33,20 +33,24 @@ Magic for casters.
 
 | Class | Role | `Godot_FE` basis | Weapon (profile) | Movement | Tags | Stance | Base HP/MGT/SPD/DEF/RES/MOV/CON | Growths % HP/MGT/SPD/DEF/RES |
 |-------|------|------------------|------------------|----------|------|--------|---------------------------------|------------------------------|
-| Cutthroat | Striker | `cutthroat` | Simple Dagger (Nimble) | Mobile | — | 1 | 21/5/5/3/2/4/8 | 90/40/45/22/20 |
+| Cutthroat | Striker | `cutthroat` | Simple Dagger (Nimble) | Mobile | — | 2 | 21/5/5/3/2/4/8 | 90/40/45/22/20 |
 | Brute | Heavy hitter | `vandal` | Simple Axe (Power) | Default | — | 2 | 23/7/4/2/2/3/12 | 115/60/35/20/15 |
-| Goblin (axe) | Flanker | — (RF-059) | Simple Axe (Power) | Default | — | 1 | 18/6/3/2/1/3/8 | 80/40/35/18/15 |
-| Goblin (sword) | Flanker | — (RF-059) | Simple Sword (Nimble) | Default | — | 1 | 18/4/6/2/1/3/8 | 80/40/35/18/15 |
-| Goblin (lance) | Flanker | — (RF-059) | Simple Lance (Balance) | Default | — | 1 | 18/5/4/3/1/3/8 | 80/40/35/18/15 |
+| Goblin (axe) | Flanker | — (RF-059) | Simple Axe (Power) | Default | — | 2 | 18/6/3/2/1/3/8 | 80/40/35/18/15 |
+| Goblin (sword) | Flanker | — (RF-059) | Simple Sword (Nimble) | Default | — | 2 | 18/4/6/2/1/3/8 | 80/40/35/18/15 |
+| Goblin (lance) | Flanker | — (RF-059) | Simple Lance (Balance) | Default | — | 2 | 18/5/4/3/1/3/8 | 80/40/35/18/15 |
 | Armored Goblin | Counter-guard | — (RF-059, RF-060) | Simple Sword (Nimble) | Heavy | Armored | 2 | 22/5/2/6/1/2/12 | 80/40/20/35/15 |
-| Sapper | Saboteur | — (RF-043) | Sapper's Wrench (Power) | Default | — | 1 | 16/3/5/2/2/3/7 | 75/30/40/15/15 |
-| Crossbowman | Ranged | `crossbowman` | Simple Bow (None, range 2) | Default | — | 1 | 19/6/5/4/1/3/10 | 75/40/35/22/18 |
+| Sapper | Saboteur | — (RF-043) | Sapper's Wrench (Power) | Default | — | 2 | 16/3/5/2/2/3/7 | 75/30/40/15/15 |
+| Crossbowman | Ranged | `crossbowman` | Simple Bow (None, range 2) | Default | — | 2 | 19/6/5/4/1/3/10 | 75/40/35/22/18 |
 | Stonelet | Tank | `ward` | Stone Fists (None, Monster) | Heavy | Armored | 3 | 25/5/2/3/1/2/14 | 70/25/28/45/10 |
-| Hedge Healer | Healer | `healer` | Minor Heal staff (None) | Default | — | 1 | 12/8/5/1/7/3/5 | 50/40/30/8/35 |
-| Hexer | Debuffer | `shaman` | Dark (Shade) (Power, Magic) | Default | — | 1 | 17/8/3/3/4/3/12 | 75/65/22/18/30 |
+| Hedge Healer | Healer | `healer` | Minor Heal staff (None) | Default | — | 2 | 12/8/5/1/7/3/5 | 50/40/30/8/35 |
+| Hexer | Debuffer | `shaman` | Dark (Shade) (Power, Magic) | Default | — | 2 | 17/8/3/3/4/3/12 | 75/65/22/18/30 |
 | Warcaller | Battle bard | — (RF-061) | War Lute (Nimble) | Default | — | 2 | 24/6/5/4/3/3/10 | 80/45/35/25/20 |
 | Raider | Trampler | `axe_cavalier` | Javelin (Balance) | Mounted | Mounted | 2 | 21/6/4/5/1/4/12 | 85/40/27/25/10 |
-| Hound | Pack beast | `flesh_prowler` | Fangs (Nimble, Monster) | Mobile | — | 1 | 20/7/6/1/0/4/10 | 70/30/45/5/8 |
+| Hound | Pack beast | `flesh_prowler` | Fangs (Nimble, Monster) | Mobile | — | 2 | 20/7/6/1/0/4/10 | 70/30/45/5/8 |
+
+**Stance floor (December 1, 2026):** every class has at least 2 Stance, so the attacker's first
+hit can't Expose a target before its counter turn (game-vision.md, Off-balance). The classes that
+had 1 were raised to 2, and so were the Bloodhound and the Hex Matron built on them.
 
 The Goblin is one class in three loadouts, three class files (`goblin_axe`, `goblin_sword`,
 `goblin_lance`) all shown as "Goblin" and sharing Flank. The goblin classes' stats are the user's
@@ -56,11 +60,11 @@ the Armored Goblin's and the Sapper's growths were the build's proposals, confir
 movement type, as for every class (Heavy 2, Default 3, Mobile and Mounted 4; RF-054). The Duelist is retired: the Armored Goblin takes every slot it
 had (RF-060).
 
-Profiles across the triangle: Nimble 5, Balance 2, Power 4, None 3 (the healer, whose staff never
-attacks; the Crossbowman, whose Simple Bow is None like every player bow and reaches only 2
-([weapons.md](weapons.md#bow-reach)); and the Stonelet,
-whose Stone Fists are a Standoff against every profile: its DEF, not its weapon, is what the player
-has to read).
+Profiles and their rules ([profiles-and-defense.md](profiles-and-defense.md)): Nimble 5 (Slip),
+Balance 2 (Steadfast), Power 4 (Smash), None 3 (the healer, whose staff never attacks; the
+Crossbowman, whose Simple Bow is None like every player bow and reaches only 2
+([weapons.md](weapons.md#bow-reach)); and the Stonelet, whose Stone Fists carry no profile rule:
+its DEF, which is its armor, not its weapon, is what the player has to read).
 
 The Stonelet and the Hound are [non-humanoid](#non-humanoid-enemies): their Monster weapons deal no
 damage of their own, so their Might is their damage. The Stonelet's DEF and damage come mostly from
@@ -76,7 +80,7 @@ the old Fangs' 3 damage folded into its 4, so each of its two bites deals what i
 | Cutthroat | **Backstab:** +2 damage against Exposed foes | Aggressive | Exposed foes first, then lowest HP. The only enemy that loots: with no attack worth taking, it opens a chest or searches a searchable to deny it, and drops what it took when defeated ([map-objects.md](map-objects.md#enemy-ai)) |
 | Brute | **Cleave:** Hit dealt: every other unit adjacent to the Brute, friend or foe, takes 2 splash damage | Aggressive | Nearest foe it can hit; swings even with its own allies beside it |
 | Goblin (all three) | **Flank:** While the target is adjacent to another ally of this unit: +2 damage | Aggressive | Nearest foe it can hit |
-| Armored Goblin | **Shield Up:** Before Combat, while it is the defender: gain 3 Block (the Duelist's Riposte) | Guard | Holds its ground; attacks only foes that come within reach |
+| Armored Goblin | **Shield Up:** Before Combat, while it is the defender: gain 3 armor for that exchange (the Duelist's Riposte; anything gained at Before Combat lasts only for that exchange) | Guard | Holds its ground; attacks only foes that come within reach |
 | Sapper | **Sabotage:** This unit can use an object once a turn, using an object does not take its action. The only enemy that works levers, Braziers, Passages and kegs; it sets off a powder keg from beside it as an object use (a rule of its turn, not in the text) | Saboteur | Objects that catch the most foes first, then the nearest foe: kills first; then the object use that catches the most of your units (a keg's blast, a Brazier's light, a lever that lengthens your route to a Seize or Defend tile), and its attack after from that tile; then the nearest foe it can hit, a Passage taken if that reaches one. See [The Sapper](#the-sapper) |
 | Crossbowman | **Steady Aim:** while it hasn't moved this turn: +10 Hit | Hold | Lowest Defense in range; moves only if nothing is in range |
 | Stonelet | **Bedrock**: +2 DEF and +1 damage per point of current Stance | Guard | Stays next to its pack's back-line ally |
@@ -104,7 +108,7 @@ else is caught, so a player who reads the board can turn them around:
 | Trait | What the enemy wants | How the player outplays it |
 |-------|----------------------|----------------------------|
 | Brute's **Cleave** | Splash every unit around the Brute | Fight the Brute where its own allies stand next to it; they take the splash |
-| Stonelet's **Bedrock** | A wall of DEF in front of its back line that hits harder the more Stance it holds; a hit it fully mitigates costs it no Stance | Strip its Stance without damage (the Shatter rune, or its own Hexer's Curse on a foe beside it) or with a hit strong enough to get through; each Stance lost takes 2 DEF and 1 damage until its next Phase Start |
+| Stonelet's **Bedrock** | A wall of DEF (armor) in front of its back line that hits harder the more Stance it holds; a hit its armor fully absorbs costs it no Stance | Strip its Stance without reaching HP (a Nimble hit's Slip, the Shatter rune, or its own Hexer's Curse on a foe beside it), smash its armor with Power, or land a hit strong enough to get through; each Stance lost takes 2 DEF and 1 damage until its next Phase Start |
 | Hexer's **Curse** | Strip Stance from a clump of your units | Keep its allies next to your target, so the curse makes them Exposed for your crits |
 | Raider's **Trample** | Splash around its target after a charge | Make it charge a target with its own allies beside it |
 
@@ -160,23 +164,24 @@ creature, now and later:
 
 - **Its weapon is as simple as a weapon gets.** A creature carries a
   [Monster](weapons.md#monster) weapon with only Hit, profile (Nimble, Balance, Power or None),
-  range, AtkX, Crit and CritX. Dmg is 0; there is no weight, no effect and no effectiveness.
+  range, AtkX and Crit (its crit multiplier is ×2, by weapon type). Dmg is 0; there is no weight,
+  no effect and no effectiveness.
 - **Its combat numbers come from its stats, not its gear.** Its Might is its damage (through the
   weapon's scaling, Might × 1), its DEF and RES are its own, and it carries no equipment. What makes
   it different is its stats and its trait.
-- **Normal values:** one attack, Crit 0, CritX 3, as the Simple weapons. Edge cases may differ: the
+- **Normal values:** one attack, Crit 0, crits ×2, as the Simple weapons. Edge cases may differ: the
   Hound's Fangs bite twice.
 - **Enemies only.** No player unit type, starting army or weapon prefix names a Monster weapon or
   the type; the content test fails any that does.
 
 ## Enemy-only weapons
 
-| Weapon | Type | Dmg | AtkX | Profile | Range | Hit | Crit | CritX | Weight | Note |
-|--------|------|-----|------|---------|-------|-----|------|-------|--------|------|
-| Fangs | Monster | 0 | 2 | Nimble | 1 | 90 | 0 | 3 | 0 | The Hound's and the Bloodhound's: two bites a turn |
-| Stone Fists | Monster | 0 | 1 | None | 1 | 75 | 0 | 3 | 0 | The Stonelet's and the Stone Golem's. Outside the triangle: a Standoff against Nimble, Balance and Power, for both sides |
-| War Lute | Sword | 5 | 1 | Nimble | 1 | 80 | 0 | 3 | 8 | The Warcaller's: the Simple Sword's numbers (RF-061; the user's art is a guitar). Its songs are the Warcaller's trait, not the lute's |
-| Sapper's Wrench | Axe | 7 | 1 | Power | 1 | 80 | 0 | 3 | 10 | The Sapper's (RF-043): effective (×3 weapon damage) against breakable objects, powder kegs and debris, never against a unit |
+| Weapon | Type | Dmg | AtkX | Profile | Range | Hit | Crit | Crit × | Weight | Note |
+|--------|------|-----|------|---------|-------|-----|------|--------|--------|------|
+| Fangs | Monster | 0 | 2 | Nimble | 1 | 90 | 0 | 2 | 0 | The Hound's and the Bloodhound's: two bites a turn |
+| Stone Fists | Monster | 0 | 1 | None | 1 | 75 | 0 | 2 | 0 | The Stonelet's and the Stone Golem's. No profile, so no profile rule |
+| War Lute | Sword | 5 | 1 | Nimble | 1 | 80 | 0 | 2 | 8 | The Warcaller's: the Simple Sword's numbers (RF-061; the user's art is a guitar). Its songs are the Warcaller's trait, not the lute's |
+| Sapper's Wrench | Axe | 7 | 1 | Power | 1 | 80 | 0 | 2 | 10 | The Sapper's (RF-043): effective (×3 weapon damage) against breakable objects, powder kegs and debris, never against a unit |
 
 No `Godot_FE` basis. The Fangs were a gauntlet-like weapon with Dmg 3 and CritX 2; on the Monster
 type their 3 damage moved into the Hound's Might (4 → 7), so each bite deals what it did. The Stone
@@ -236,7 +241,7 @@ Duelist stood (RF-060).
 | Brigand Captain | Brute | Every 3rd Phase Start this combat: Command, every ally gains 1 Stance, even above its maximum | Command comes after the refresh, so its pack holds one Stance over its maximum until their next Phase Start: every break takes an extra hit. Strike between Commands, or take the Captain first |
 | Bloodhound | Hound | Defeated an enemy: may move again | Never leave a wounded unit in its reach |
 | Hex Matron | Hexer | Every 3rd Phase Start this combat: Hex Storm, every unit within 2 tiles of its target, friend or foe, but the Hex Matron itself, loses 1 Stance | Bait it into catching its own pack, then crit them |
-| Stone Golem | Stonelet (a big one: keeps Bedrock, the Stone Fists and the Stonelet's stats, gear folded in) | Every 2nd Phase Start this combat: Fortify, adjacent units, friend or foe, gain 4 Block and +1 Parry until Phase End | Strip its Stance to open up its DEF, then break the formation, or stand in the wall and share it |
+| Stone Golem | Stonelet (a big one: keeps Bedrock, the Stone Fists and the Stonelet's stats, gear folded in) | Every 2nd Phase Start this combat: Fortify, adjacent units, friend or foe, gain 4 Block and Steadfast until Phase End | Strip its Stance to open up its DEF, then break the formation, or stand in the wall and share it |
 
 **The boss: the Powder Baron.** The MVP's one boss. The boss map is fully scripted (fixed enemies, placement
 and scripted beats), a developed level of 15–20 minutes; key maps field the key pack built around

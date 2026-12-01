@@ -64,8 +64,8 @@ Speed, Defense or Resistance = 2 HP = 10 Hit = 10 crit chance = 10 avoid.
 
 Each tier above Common adds 1 point (Uncommon +1, Rare +2). Basic gear is starting kit only.
 Legendary items have no budget: they are meant to be close to unbalanced. Unique items are budgeted
-like Rare. Movement, Stance and Parry are premium: worth more than one point each, so they appear
-alone or with a cost.
+like Rare. Movement, Stance and Steadfast are premium: worth more than one point each, so they
+appear alone or with a cost. (Parry was premium until it was retired, December 1, 2026.)
 
 ## Equipment
 
@@ -91,7 +91,7 @@ Speed once it passes the unit's Constitution. Most pieces weigh 0–2; heavy arm
 | Quiver | Simple Quiver | Common (new) | — | Hit dealt at range 2 or more: +1 damage | 1 |
 | Quiver | Short Quiver | Uncommon (new) | — | This unit's bows reach 1–2 instead of 2, so it can strike and counter at close range (1–3 with [Bowyer's String](heirlooms.md#uncommon-11)) | 1 |
 | Coating | Simple Coating | Common (new) | — | +2 damage against Exposed foes | 0 |
-| Coating | Spirit Coating | Uncommon (new) | — | This unit's attacks deal Magic damage, mitigated by Resistance instead of Defense | 0 |
+| Coating | Spirit Coating | Uncommon (new) | — | This unit's attacks deal Magic damage, so the target's armor comes from Resistance instead of Defense | 0 |
 
 **Shields.** `Godot_FE`'s 9 shield *weapons* become shield Equipment: they lose their damage and
 durability, keep their defensive identity, and gain the Stance and Block the vision gives shields.
@@ -100,18 +100,22 @@ replacing it.
 
 | Shield | Rarity | `Godot_FE` (as a weapon) | New effect | Weight (`Godot_FE`) |
 |--------|--------|--------------------------|------------|---------------------|
-| Iron Shield | Common | +2 DEF, unbreakable | +2 DEF; Before Combat: gain 1 Block | 4 (8) |
+| Iron Shield | Common | +2 DEF, unbreakable | +2 DEF, +1 armor | 4 (8) |
 | Iron Greatshield | Common | +3 DEF | +2 DEF, +1 Stance | 6 (12) |
-| Buckler | Uncommon | +2 SPD, +2 DEF, +2 RES | +1 DEF, +1 RES; Before Combat: gain 1 Block | 4 (8) |
-| Steel Shield | Uncommon | +4 DEF | +3 DEF; Before Combat: gain 1 Block | 5 (10) |
+| Buckler | Uncommon | +2 SPD, +2 DEF, +2 RES | +1 DEF, +1 RES, +1 armor | 4 (8) |
+| Steel Shield | Uncommon | +4 DEF | +3 DEF, +1 armor | 5 (10) |
 | Steel Greatshield | Uncommon | +6 DEF | +3 DEF, +1 Stance | 9 (18) |
-| Knight Shield | Rare | +3 SPD, +3 DEF, +3 RES | +2 DEF, +2 RES; Before Combat: gain 1 Block | 7 (14) |
+| Knight Shield | Rare | +3 SPD, +3 DEF, +3 RES | +2 DEF, +2 RES, +1 armor | 7 (14) |
 | Silver Greatshield | Rare | +7 DEF, +2 RES | +4 DEF, +1 RES, +1 Stance | 8 (16) |
-| Silver Shield | Rare | +5 DEF, +1 RES | +4 DEF; Before Combat: gain 2 Block | 10 (20) |
-| Eye Shield | Legendary | +10 HP, −3 SPD, +5 DEF, +3 RES; foes can attack only once | +4 HP, −3 SPD, +4 DEF, +2 RES, +1 Parry | 12 (25) |
+| Silver Shield | Rare | +5 DEF, +1 RES | +4 DEF, +2 armor | 10 (20) |
+| Eye Shield | Legendary | +10 HP, −3 SPD, +5 DEF, +3 RES; foes can attack only once | +4 HP, −3 SPD, +4 DEF, +2 RES; Steadfast | 12 (25) |
 
-The Eye Shield's "foes can attack only once" becomes Parry, its direct equivalent in the new rules.
-It is the Eye Greatshield of weapons.md and meta-progression.md.
+The shields' "Before Combat: gain N Block" became **+N armor** (December 1, 2026): anything gained
+at Before Combat lasts only for that exchange, which is what armor is. Unlike +DEF, +armor counts
+against magic too. The Eye Shield's "foes can attack only once" became Parry, and Parry, when it was
+retired, became **Steadfast** ("loses at most 1 Stance per exchange"): the same protection of
+Stance against multi-hit attackers ([profiles-and-defense.md](profiles-and-defense.md)). It is the
+Eye Greatshield of weapons.md and meta-progression.md.
 
 ## Trinkets
 
@@ -127,9 +131,9 @@ It is the Eye Greatshield of weapons.md and meta-progression.md.
 | Family Ring | Common | +4% all growths (+8% HP) | This unit earns +25% XP (about one extra level a run) |
 | Band of Fortune | Uncommon | +10 crit, +1 Skl, +2 Lck | +5 crit, +5 Hit |
 | Knight's Token | Uncommon | +2 HP, +2 Str, −3 SPD, +2 DEF | +1 MGT, +1 DEF, −1 SPD |
-| Loaded Die | Rare | +40 crit, −1 CritX | +30 crit, −1 CritX |
+| Loaded Die | Rare | +40 crit, −1 CritX | +30 crit; this unit's crits always deal ×1.5, whatever its weapon (a dagger's ×3 too) |
 | Null Sigil | Rare | Cannot be crit | +1 Stance |
-| Jester Mask | Rare (`Godot_FE` Mythical) | Crits ignore the target's Defense | Crits ignore the target's mitigation (Defense, or Resistance against magic) |
+| Jester Mask | Rare (`Godot_FE` Mythical) | Crits ignore the target's Defense | Crits ignore the target's armor and Block |
 | Royal Crest | Rare (`Godot_FE` Mythical) | +15% all growths | Every level-up gains at least 3 stats |
 | Ring of Favor | Legendary | +12 HP, +2 Str, Mag, DEF, RES, +1 Skl, SPD, +2 CON | +2 HP, +1 DEF, +1 RES |
 | Oak Wood Charm | Unique (Whispering Oak event) | +10 avoid | +10 avoid |

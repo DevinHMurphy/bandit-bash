@@ -94,12 +94,15 @@ Camp's Train always goes to another unit) and can't be replaced by a recruit.
 **Iron Viper** (Nimble and dodge: finishes what the army breaks)
 
 - **Trait: Critical Precision.** Always: +20 Crit. Hit dealt while the target is Exposed: that
-  hit ignores Block. Crit dealt: +2 Attack for that hit, so the dagger's CritX 5 makes it +10.
-  Crits land only on Exposed foes. Unlike the Thief's flat Opportunist, its edge is against an
-  Exposed foe: Block doesn't save it, and its crits hit harder.
+  hit ignores armor and Block. Crit dealt: +2 Attack for that hit, so the dagger's ×3 crit makes it
+  +6. Crits land only on Exposed foes. Unlike the Thief's flat Opportunist, its edge is against an
+  Exposed foe: armor and Block don't save it, and its crits hit harder (December 1, 2026,
+  [profiles-and-defense.md](profiles-and-defense.md); watch it in the playtest).
 - **Commander Heirloom: Viper Clan Training.** Exposed foes have −20 Hit against your units: the
   units its owner controls, wherever they fight, never a teammate's. A modifier held by the foe in
   an exchange ([effects-system.md](effects-system.md)); the foe's own Hit elsewhere is unchanged.
+  **Open:** Exposed foes can't counter (Off-balance), so this rarely fires now; it needs a new
+  effect ([profiles-and-defense.md](profiles-and-defense.md#open)).
 - **Starting weapon:** Simple Dagger. Dagger only, no Sidearm.
 - **Starting army:** Brawler (Simple Gauntlets), Lancer (Simple Lance), Suncaster (Simple Holy).
 - **Changes from `Godot_FE`:** reworked from a sword and bow duelist (HP 19, Speed 9, the Viper's
@@ -108,10 +111,11 @@ Camp's Train always goes to another unit) and can't be replaced by a recruit.
 
 **Berserker** (Power and bulk: fights best on the edge)
 
-- **Trait: Reckless Abandon.** Always, while this unit is Exposed: +1 AtkX. The condition is read
-  at each turn, so it switches on mid-exchange once a counter breaks its Stance, and on its
-  counters in the enemy phase; its own attack's first swing is never boosted (Stance refills at
-  its Phase Start). A foe's Parry can cancel it.
+- **Trait: Reckless Abandon.** Always, while this unit is Exposed: +1 AtkX, and it can still
+  counterattack. The condition is read at each turn, so it switches on mid-exchange once a counter
+  breaks its Stance, and on its counters in the enemy phase; its own attack's first swing is never
+  boosted (Stance refills at its Phase Start). It is the one unit that counters while Exposed
+  (game-vision.md, Off-balance), and the one that keeps Stance 1 below the floor of 2.
 - **Commander Heirloom: Blood Mead.** At the end of each combat, heal your units for 9 HP: every
   living unit its owner controls, win or lose, capped at max HP. The one heal after a win.
 - **Starting weapon:** Simple Axe. Axe only.
@@ -139,10 +143,14 @@ because "trait" now means a unit type's effect text.
 **Movement types** say which terrain a unit can enter. Every tile a movement type can enter costs
 it 1 Movement (user, November 25, 2026; RF-055); "—" means it cannot enter. Which tiles each type
 can enter is carried over from `Godot_FE/resources/definitions/terrians/`.
-Avoid, Defense and Resistance are the terrain's bonuses to a unit standing on it; avoid now
-comes only from terrain and effects, so these matter more than before.
+Avoid is the terrain's bonus to a unit standing on it; avoid now comes only from terrain and
+effects, so it matters more than before. The DEF/RES column is the tile's **armor bonus**, added
+to the unit's armor at Before Combat (DEF against physical damage, RES against magic;
+[profiles-and-defense.md](profiles-and-defense.md#terrain)). **No tile heals** (December 1, 2026):
+Camp, Fort, Castle Gate and Throne get a bigger armor bonus in place of their heals; the values
+below are their old DEF/RES until those are set (open).
 
-| Terrain | Default | Heavy | Mobile | Mounted | Flier | Avoid | DEF/RES | Other |
+| Terrain | Default | Heavy | Mobile | Mounted | Flier | Avoid | Armor (DEF/RES) | Other |
 |---------|---------|-------|--------|---------|-------|-------|---------|-------|
 | Plain, Short Grass | 1 | 1 | 1 | 1 | 1 | 5 | 0/0 | |
 | Road, Floor, Bridge, Broken Wall | 1 | 1 | 1 | 1 | 1 | 0 | 0/0 | |
@@ -154,9 +162,9 @@ comes only from terrain and effects, so these matter more than before.
 | Knoll | 1 | 1 | 1 | 1 | 1 | 15 | 1/1 | |
 | Wooded Knoll | 1 | 1 | 1 | 1 | 1 | 25 | 1/1 | |
 | Pillar | 1 | 1 | 1 | 1 | 1 | 20 | 1/1 | |
-| Camp | 1 | 1 | 1 | 1 | 1 | 15 | 1/1 | Heals 2 HP |
-| Fort | 1 | 1 | 1 | 1 | 1 | 20 | 2/2 | Heals 20% HP |
-| Castle Gate, Throne | 1 | 1 | 1 | 1 | 1 | 30 | 3/0 | Heals 4 HP |
+| Camp | 1 | 1 | 1 | 1 | 1 | 15 | 1/1, raise (open) | No longer heals (was 2 HP) |
+| Fort | 1 | 1 | 1 | 1 | 1 | 20 | 2/2, raise (open) | No longer heals (was 20% HP) |
+| Castle Gate, Throne | 1 | 1 | 1 | 1 | 1 | 30 | 3/0, raise (open) | No longer heals (was 4 HP) |
 | Mountain | 1 | — | 1 | — | 1 | 30 | 1/1 | |
 | Peak | — | — | 1 | — | 1 | 40 | 2/2 | |
 | River | — | — | 1 | — | 1 | 15 | 0/0 | |
@@ -205,24 +213,26 @@ It is the type's identity, separate from the random prefix on each unit. MVP tra
 effects for now.
 
 **MVP traits and Stance.** First pass; every number is a starting point to tune in playtesting.
-Stance runs 1 (fragile or evasive), 2 (standard), 3 (bulky).
+Stance runs 2 (fragile, evasive or standard) and 3 (bulky); no unit type goes below 2, the floor
+that Off-balance needs (December 1, 2026; game-vision.md, Stance and Exposure). The five types
+that had Stance 1 (Archer, Thief, Battle Medic, Freewing, Suncaster) were raised to 2.
 
 | Unit | Stance | Trait | Effect text | Identity |
 |------|--------|-------|-------------|----------|
-| Sellsword | 2 | Professional | Before Combat, while this unit has triangle Advantage: gain 3 Block | Picks good matchups |
+| Sellsword | 2 | Professional | After Combat, if the target was Exposed: gain 3 Block | Follows up on openings, then holds through the enemy phase |
 | Fighter | 3 | Momentum | Missed: this unit's next attack this combat gains +15 Hit | Softens, but keeps, the axe's miss risk |
 | Lancer | 2 | Phalanx | Unit Turn Start: gain 1 Block per adjacent ally | Holds a line with friends |
-| Archer | 1 | Volley | Hit dealt while at maximum range: +2 damage | Rewards positioning |
-| Brawler | 2 | Breaker | First Hit dealt this combat: the target loses 1 extra Stance | Doubles down on breaking Stance |
-| Thief | 1 | Opportunist | Always: +15 crit chance | Punishes Exposed foes |
-| Battle Medic | 1 | Triage | Used a staff on an ally: that ally gains 1 Stance, even above its maximum, until that ally's side's next Phase Start | Support that guards against crits |
+| Archer | 2 | Volley | Hit dealt while at maximum range: +2 damage | Rewards positioning |
+| Brawler | 2 | Breaker | First Hit dealt this combat: the target loses 1 Stance | Doubles down on breaking Stance; works even when armor absorbs the punch |
+| Thief | 2 | Opportunist | Always: +15 crit chance | Punishes Exposed foes |
+| Battle Medic | 2 | Triage | Used a staff on an ally: that ally gains 1 Stance, even above its maximum, until that ally's side's next Phase Start | Support that guards against crits |
 | Hakkapel | 2 | Charge | Always: +1 damage per tile this unit moved this turn (up to +4 at Mounted MOV 4) | Mounted aggression |
-| Freewing | 1 | Skirmisher | After Combat: may use its remaining movement | Flier hit-and-run |
-| Lance Armor | 3 | Bulwark | Always: +1 Parry | Built-in bulk (the shield-role pattern) |
+| Freewing | 2 | Skirmisher | After Combat: may use its remaining movement | Flier hit-and-run |
+| Lance Armor | 3 | Bulwark | Always: Smash doesn't halve this unit's armor or Block | Built-in bulk (the shield-role pattern); the answer to Power |
 | Ward | 3 | Shield Bash | Always: Shove distance +1 | Moves the battlefield: longer shoves into bumps, spikes, oil and kegs |
 | Mage | 2 | Flow | Every 3rd Attack made this combat: +3 damage | Steady Balance caster |
 | Shaman | 2 | Overwhelm | While this unit's AS is higher than its opponent's: +2 damage | Glass cannon |
-| Suncaster | 1 | Radiance | Unit Turn End: adjacent allies gain 1 Block | Nimble support caster |
+| Suncaster | 2 | Radiance | Unit Turn End: adjacent allies gain 1 Block | Nimble support caster |
 
 **Shaman.** Overwhelm starts mostly off: Shaman is slow (Speed 3, growth 22%) and Dark tomes are
 typically Power-profile, so the player turns it on by choosing speed over bulk (a speed prefix,
@@ -250,26 +260,26 @@ An upgraded unit is shown with a "+" ("Archer+"), like a Slay the Spire card. Ru
 
 | Unit+ | Trait+ | Stat gains | Big change |
 |-------|--------|-----------|------------|
-| Sellsword+ | Professional+: Before Combat, while this unit has triangle Advantage: gain 5 Block | +1 MGT | Gains Axe and Sidearm (`Godot_FE`'s Man-at-Arms promotion was sword + axe), so it can pick its triangle matchup each turn |
+| Sellsword+ | Professional+: After Combat, if the target was Exposed: gain 5 Block | +1 MGT | Gains Axe and Sidearm (`Godot_FE`'s Man-at-Arms promotion was sword + axe), so it can switch between the sword's Slip and the axe's Smash each turn |
 | Fighter+ | Momentum+: Missed: this unit's next attack this combat gains +25 Hit, and this unit gains +1 damage for the rest of the combat (stacks) | +2 MGT, +2 HP | — |
 | Lancer+ | Phalanx+: Unit Turn Start: gain 2 Block per adjacent ally | +1 DEF | Becomes Mounted: gains the Mounted tag and movement type, Movement 3 → 4 (Hakkapel's), to reach allies and hold the line |
 | Archer+ | Volley+: Hit dealt while at maximum range: +4 damage | +2 MGT, +1 SPD | — |
-| Brawler+ | Breaker+: First Hit dealt this combat: the target loses 2 extra Stance | +4 HP, +1 MGT | — |
+| Brawler+ | Breaker+: First Hit dealt this combat: the target loses 2 Stance | +4 HP, +1 MGT | — |
 | Thief+ | Opportunist+: Always: +25 crit chance | +1 SPD | Gains Sword and Sidearm (`Godot_FE`'s Cutthroat promoted to Bladehand, sword + dagger), for foes that aren't Exposed |
 | Battle Medic+ | Triage+: Used a staff on an ally: that ally gains 2 Stance, even above its maximum, until that ally's side's next Phase Start | +1 MGT, +1 DEF, +1 RES | — |
 | Hakkapel+ | Charge+: Always: +2 damage per tile this unit moved this turn | +2 MGT, +1 DEF | — |
 | Freewing+ | Skirmisher+: After Combat: may use its remaining movement, and gains 2 Block if it moves | +2 SPD, +1 RES | — |
-| Lance Armor+ | Bulwark+: Always: +1 Parry, +1 Stance | +4 HP, +1 DEF | — |
+| Lance Armor+ | Bulwark+: Always: Smash doesn't halve this unit's armor or Block; +1 Stance | +4 HP, +1 DEF | — |
 | Ward+ | Shield Bash+: Always: Shove distance +1; Shoved a unit: this unit gains 2 Block | +4 HP, +1 DEF | — |
-| Mage+ | Flow+: Every 3rd Attack made this combat: +5 damage | +1 MGT | Gains Dark and Sidearm (`Godot_FE`'s Sea Witch promotion used all magic), so it can switch between Balance and Power each turn |
+| Mage+ | Flow+: Every 3rd Attack made this combat: +5 damage | +1 MGT | Gains Dark and Sidearm (`Godot_FE`'s Sea Witch promotion used all magic), so it can switch between Anima's Steadfast and Dark's Smash each turn |
 | Shaman+ | Overwhelm+: While this unit's AS is higher than its opponent's: +3 damage | +2 MGT, +1 SPD | — |
 | Suncaster+ | Radiance+: Unit Turn End: adjacent allies gain 2 Block | +1 MGT, +1 SPD, +1 RES | — |
 
 - **Fighter+** stacks flat damage, not Might, so the forecast shows exactly what each miss added.
   It is self-limiting: after a miss, the next attack has +25 Hit, so stacks build slowly
   (typically +1 or +2 a combat) and reset every combat. Uncapped for now; cap it if it overperforms.
-- **Lance Armor+** keeps Parry at 1 and adds Stance, rather than Parry 2, which would cut every
-  AtkX-2 weapon to one attack and hard-counter the Brawler.
+- **Lance Armor+** keeps Bulwark's rule and adds Stance. Lance Armor is Balance, so Steadfast
+  already caps its Stance loss; Bulwark covers the profile's weakness to Power.
 - **Shaman+** gets Speed on purpose, nudging it toward turning Overwhelm on.
 
 **Stowed weapons and Sidearm.**
@@ -297,7 +307,7 @@ from traits instead. Three patterns, all expressed as effect text:
 
 | Pattern | Example trait |
 |---------|---------------|
-| Reward defensive builds | "Unit Turn Start: +1 Block for each point of Parry" |
+| Reward defensive builds | "Unit Turn Start: gain Block equal to this unit's Stance" |
 | Reward carrying a shield | "While Equipment is a shield: +2 Defense, +1 Stance" |
 | Built-in bulk | "Always: +3 Defense" |
 

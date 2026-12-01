@@ -65,7 +65,7 @@ playtesting.
 | Heirloom | Kind | Effect |
 |----------|------|--------|
 | Executioner's Brand | Behavior | Hit dealt by Your Unit while the target is Exposed: +3 damage |
-| Breaker's Maul | Behavior | Every 5th Hit dealt by Your Unit this combat: the target loses 1 extra Stance |
+| Breaker's Maul | Behavior | Every 5th Hit dealt by Your Unit this combat: the target loses 1 Stance (even if the hit doesn't reach HP) |
 | War Ledger | Behavior | Every 10th Attack made by Your Unit this campaign: that attack deals double damage |
 | Overflowing Cup | Behavior | Healed, Your Unit: healing beyond max HP becomes Block |
 | Tactical Map | Behavior | First Phase Start this combat: Your Units gain +1 Movement until Phase End |
@@ -100,17 +100,20 @@ playtesting.
 ## Starting heirlooms
 
 Offered only at run start, after the faction and commander. The player picks **1 of 3**, drawn
-from this pool of 7 by the run seed. They add variety without forcing a build.
+from this pool of 6 by the run seed. They add variety without forcing a build.
 
 | Starting heirloom | Effect |
 |-------------------|--------|
 | Abundance | +1 max army size (Mercenary: 4 → 5), and recruit 1 of 2 offered units with no prefix |
 | Ancestral Weapon | Pick 1 of 3 Rare weapons. Each offered weapon is usable by at least one unit in the army, and the three are of different weapon types where the army allows |
-| Tactician's Manual | In every exchange involving Your Unit, the weapon profile triangle is doubled in both directions: Advantage +30 Hit and +2 × WPTAE damage, Disadvantage the reverse |
 | War Chest | +100 gold |
 | Veteran Company | Upgrade one starting unit (not the commander) for free, as a Camp's Train |
 | Family Relic | Gain a random Uncommon heirloom |
 | Mercenary Contract | Recruit 1 of 3 units with a guaranteed +1 or +2 prefix. The army starts full, so the recruit replaces a starting unit (not the commander) |
+
+**Tactician's Manual** (doubled the weapon profile triangle) was retired with the triangle
+(December 1, 2026, [profiles-and-defense.md](profiles-and-defense.md)). Whether the pool stays at 6
+or gains a new seventh heirloom is open.
 
 ## Commander Heirlooms
 

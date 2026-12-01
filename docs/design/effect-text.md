@@ -13,6 +13,14 @@ rest in `EffectTerms.KEYWORDS`) spelled and capitalized as they are: TX3 colours
 each a tooltip. The intended rules are in [items.md](items.md) and [heirlooms.md](heirlooms.md);
 where this text and those docs disagree, the docs say what the item should do.
 
+**Combat rework (December 1, 2026):** [profiles-and-defense.md](profiles-and-defense.md) changes
+these rows' rules, and the text here still shows the old ones until the rework lands and this file
+is dumped again: Kukri and Jester Mask (crits ignore armor and Block), Loaded Die (+30 Crit; crits
+always ×1.5), Buckler, Iron, Knight, Silver and Steel Shield ("Before each exchange, gain N Block"
+becomes +N armor), Eye Shield (Steadfast instead of +1 Parry), Shield Up (3 armor), Breaker's Maul
+(loses 1 Stance, not "extra") and Tactician's Manual (retired). Hold wording for those rows until
+the re-dump.
+
 
 ## Weapon
 

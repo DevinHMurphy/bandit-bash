@@ -197,7 +197,7 @@ The opponent is the other unit in the current combat exchange, so comparisons on
 Before Combat to After Combat.
 
 - **Values that can be compared:** any stat (HP, Might, Speed, Defense, Resistance, Movement,
-  Constitution) and any combat value (Attack Speed, current HP, HP %, Block, Stance, Parry).
+  Constitution) and any combat value (Attack Speed, current HP, HP %, Block, Stance, armor).
 - **Comparisons are strict:** "higher than" and "lower than" fail on a tie, so an evenly matched
   opponent never triggers them.
 - **Checked live:** the condition is re-checked at each attack, so it switches off the moment the
@@ -248,5 +248,5 @@ for the damage it deals to HP" (Block absorbed doesn't count).
 | Flag | Effect text | What it does |
 |------|-------------|--------------|
 | Lifesteal | "that attack gains lifesteal" | Heals the attacker for the damage that reached HP |
-| Skip Mitigation | "that hit skips Mitigation" | Stage 2 is 0 (the Kukri's crits) |
-| Skip Block | "that hit ignores Block" | Stage 6 absorbs nothing: the damage goes to HP and the Block stays. Stance still drops at stage 8, since damage reached HP (the Iron Viper's Critical Precision) |
+| Skip Mitigation | "that hit skips Mitigation" | Stage 2 is 0: effects' flat reductions don't apply. DEF and RES are armor, not Mitigation (December 1, 2026) |
+| Skip armor and Block | "that hit ignores armor and Block" | Stages 6 and 7 absorb nothing: the damage goes to HP and the armor and Block stay. Stance drops at stage 9, since damage reached HP (the Iron Viper's Critical Precision on Exposed targets; the Kukri's and Jester Mask's crits) |
