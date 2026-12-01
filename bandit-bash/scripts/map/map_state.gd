@@ -156,8 +156,8 @@ func copy() -> MapState:
 
 
 ## This state as plain JSON values in three parts: [code]entities[/code] (every object by spot
-## index with its state, kind by name, tile as [code][x, y][/code], whether it was thrown and its
-## fuse; contents by container index;
+## index with its state, kind by name, tile as [code][x, y][/code], whether it was thrown, its fuse
+## and, for a keg that holds one, its tier; contents by container index;
 ## the loot found, by seat; the loot carried, by unit id), [code]combat_map[/code] (every point by
 ## index with its waves, how many arrived and its waiting units; the flags; [member leader_ids])
 ## and [code]darkness[/code] ([method DarknessState.capture]). Keys are written in order, so equal
@@ -206,9 +206,10 @@ func capture() -> Dictionary:
 
 ## Replaces everything [method capture] holds with [param data], also after a trip through JSON,
 ## where whole numbers in loot and waves come back as ints. What each object blocks is rebuilt
-## from its state: a closed door every unit, an unbroken breakable every unit but fliers. Returns
-## [constant OK], or [constant ERR_INVALID_DATA], changing nothing, when a part is missing or
-## malformed or an object, point or container repeats.
+## from its state: a closed door every unit, an unbroken breakable every unit but fliers. A keg's
+## tier missing reads as none held; one out of range is clamped. Returns [constant OK], or
+## [constant ERR_INVALID_DATA], changing nothing, when a part is missing or malformed or an object,
+## point or container repeats.
 func restore(data: Dictionary) -> Error:
 	var entities: Variant = data.get("entities", null)
 	var map_part: Variant = data.get("combat_map", null)
@@ -369,7 +370,7 @@ static func _tile_from(value: Variant) -> Vector2i:
 # NOTE: A reference back from an inner class to its outer script makes a script cycle, which 4.7.1
 # leaks at exit (godotengine/godot#117975; see combat_state_section.gd).
 static func _capture_object(placed: ObjectState) -> Dictionary:
-	return {
+	var entry: Dictionary = {
 		"id": placed.id,
 		"index": placed.index,
 		"kind": MapLayout.ObjectKind.find_key(placed.kind) as String,
@@ -384,9 +385,14 @@ static func _capture_object(placed: ObjectState) -> Dictionary:
 		"is_thrown": placed.is_thrown,
 		"fuse": placed.fuse,
 	}
+	# Only a keg that holds a tier writes one, so every other entry keeps its shape.
+	if placed.keg_tier > 0:
+		entry["keg_tier"] = placed.keg_tier
+	return entry
 
 
-# An object from _capture_object(); null when malformed.
+# An object from _capture_object(); null when malformed. A missing "keg_tier" holds none (a save
+# from before tiers were held), so MapObjects.keg_tier derives it.
 static func _object_from(data: Dictionary) -> ObjectState:
 	var id: Variant = data.get("id", null)
 	var kind_name: String = str(data.get("kind", ""))
@@ -406,6 +412,9 @@ static func _object_from(data: Dictionary) -> ObjectState:
 	for flag: String in ["is_open", "is_lit", "is_used", "is_destroyed", "is_thrown"]:
 		if not data.get(flag, null) is bool:
 			return null
+	var tier: Variant = _whole(data.get("keg_tier", 0))
+	if tier == null:
+		return null
 	var placed: ObjectState = ObjectState.new()
 	placed.is_open = data["is_open"]
 	placed.is_lit = data["is_lit"]
@@ -421,6 +430,10 @@ static func _object_from(data: Dictionary) -> ObjectState:
 	placed.group_id = numbers[1]
 	placed.pair_id = numbers[2]
 	placed.container_index = numbers[3]
+	# ASSUMPTION: a saved tier out of 1 to 3 is clamped silently, as the rules clamp a map's, and
+	# one on an object that isn't a keg is dropped, so neither refuses the load.
+	if placed.kind == MapLayout.ObjectKind.POWDER_KEG and data.has("keg_tier"):
+		placed.keg_tier = clampi(tier as int, 1, MapObjects.KEG_SPLASH_BY_TIER.size())
 	return placed
 
 
@@ -476,9 +489,8 @@ static func _point_from(data: Dictionary) -> PointState:
 
 
 ## One map object's state. Breakables (debris, powder kegs) are also units of side
-## [constant CombatFact.CombatSide.NONE] in [CombatState], which holds their HP. A keg's tier is
-## not held here: [method MapObjects.keg_tier] derives it from its spot [member index] or
-## [member is_thrown], so a save or snapshot needs no field for it.
+## [constant CombatFact.CombatSide.NONE] in [CombatState], which holds their HP. A keg holds its
+## tier from placement, so a saved battle keeps it whatever the map says later.
 class ObjectState:
 	extends RefCounted
 
@@ -510,6 +522,10 @@ class ObjectState:
 	## A thrown keg's lit fuse: the enemy Phase Ends left until it explodes, the one of the phase
 	## it landed in included ([method MapObjects.burn_fuses]); -1 for no fuse.
 	var fuse: int = -1
+	## A powder keg's tier, 1 to 3, set when it is placed or thrown; read it through
+	## [method MapObjects.keg_tier]. 0 for any other object, and for a keg loaded from a save
+	## without one, whose tier is then derived from its spot or throw.
+	var keg_tier: int = 0
 
 	## A copy sharing nothing mutable.
 	func copy() -> ObjectState:
@@ -527,6 +543,7 @@ class ObjectState:
 		state_copy.is_destroyed = is_destroyed
 		state_copy.is_thrown = is_thrown
 		state_copy.fuse = fuse
+		state_copy.keg_tier = keg_tier
 		return state_copy
 
 

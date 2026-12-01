@@ -6,7 +6,7 @@
 # File:     resume_cases.gd
 # Author:
 # Created:  November 9, 2026
-# Modified: November 22, 2026
+# Modified: November 30, 2026
 # ==============================================================================
 
 extends "res://tests/sessions/sessions_case_base.gd"
@@ -211,7 +211,7 @@ func _test_service_combat_map() -> bool:
 	_check("service combat map: a checkpoint writes both sections", (
 			begun == OK
 			and saved == OK
-			and versions == [1, 2]
+			and versions == [1, 3]
 			and house.is_used
 			and (session.state.map.found.get(0, []) as Array).size() == 1
 	), "%s, versions %s" % [error_string(saved), versions])

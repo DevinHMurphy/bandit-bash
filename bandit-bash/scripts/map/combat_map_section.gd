@@ -6,13 +6,13 @@
 # File:     combat_map_section.gd
 # Author:
 # Created:  November 3, 2026
-# Modified: November 18, 2026
+# Modified: November 30, 2026
 # ==============================================================================
 
 class_name CombatMapSection
 extends SaveSection
 ## The battle's maps in the combat block: the [code]combat_map[/code] section at version 1, with its
-## partner [member entities], the [code]entities[/code] section at version 2.
+## partner [member entities], the [code]entities[/code] section at version 3.
 ##
 ## [code]CampaignService[/code] registers this section, then [member entities], after
 ## [CombatStateSection]'s pair, and attaches both to the run's [CampaignSession]. Each capture
@@ -145,14 +145,12 @@ func is_holding() -> bool:
 	return (_held["sessions"] as Array).size() == entities.held_sessions().size()
 
 
-## Replaces each map's [member CombatState.map] in [param battle], rebuilt the way it was set up
-## (same node, seats and setup, sessions open, nothing loaded yet), with the held one, its
-## [member MapState.darkness] left as rebuilt, and drops the held data. Call it before
-## [method DarknessSaveSection.load_into] and [method CombatStateSection.load_into]. Returns
-## [constant OK]; [constant ERR_UNCONFIGURED] when [method is_holding] is false (a file from
-## before these sections, or with one of them only: restart the battle from Begin);
-## [constant ERR_INVALID_PARAMETER] for null; [constant ERR_INVALID_DATA], changing nothing, for
-## another number of maps, another map or other object spots.
+## Replaces each map of [param battle], rebuilt as Begin set it up, with the held one (darkness
+## as rebuilt; a keg saved without a tier takes the rebuilt map's) and drops the held data. Call
+## it before [method DarknessSaveSection.load_into] and [method CombatStateSection.load_into].
+## Returns [constant OK]; [constant ERR_UNCONFIGURED] when [method is_holding] is false (restart
+## from Begin); [constant ERR_INVALID_PARAMETER] for null; [constant ERR_INVALID_DATA], changing
+## nothing, for another number of maps, another map or other object spots.
 func load_into(battle: CombatEncounter) -> Error:
 	if battle == null:
 		return ERR_INVALID_PARAMETER
@@ -187,6 +185,11 @@ func load_into(battle: CombatEncounter) -> Error:
 			"combat_map": held_maps[index],
 			"darkness": map.darkness.capture(),
 		})
+		# ASSUMPTION: a keg saved without a tier takes the one it derives on the rebuilt map now,
+		# as every read would, so the battle matches one never saved and the next save holds it.
+		for keg: MapState.ObjectState in map.objects_of(MapLayout.ObjectKind.POWDER_KEG):
+			if keg.keg_tier <= 0:
+				keg.keg_tier = MapObjects.keg_tier(sessions[index].state, keg)
 	reset()
 	entities.reset()
 	return OK
@@ -239,7 +242,8 @@ class EntitiesSection:
 	# Never change it: it is how saved data finds this section (save-system.md).
 	const _KEY: String = "entities"
 	# 2: every object has "is_thrown" and "fuse" (the Powder Baron's thrown kegs).
-	const _VERSION: int = 2
+	# 3: a keg may hold "keg_tier"; one without it derives its tier as before.
+	const _VERSION: int = 3
 
 	var _session: CampaignSession = null
 	var _held: Dictionary = {}
@@ -251,10 +255,13 @@ class EntitiesSection:
 	func get_version() -> int:
 		return _VERSION
 
-	## Version 1 to 2: each object gains [code]"is_thrown": false[/code] and
-	## [code]"fuse": -1[/code], since no version 1 battle could hold a thrown keg. Edits
-	## [param data] in place.
+	## From version 1, each object gains [code]"is_thrown": false[/code] and
+	## [code]"fuse": -1[/code], since no version 1 battle could hold a thrown keg. From 2,
+	## nothing: a keg without [code]"keg_tier"[/code] derives its tier
+	## ([method MapObjects.keg_tier]). Edits [param data] in place.
 	func migrate(data: Dictionary, from_version: int) -> Error:
+		if from_version == 2:
+			return OK
 		if from_version != 1:
 			return super(data, from_version)
 		# Untyped: the parts come from JSON; restore() checks them after.
