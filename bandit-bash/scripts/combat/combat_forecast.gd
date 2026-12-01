@@ -6,7 +6,7 @@
 # File:     combat_forecast.gd
 # Author:
 # Created:  October 28, 2026
-# Modified: November 15, 2026
+# Modified: November 30, 2026
 # ==============================================================================
 
 class_name CombatForecast
@@ -762,10 +762,12 @@ class UnitOutcome:
 		found.tile_before = state.tile_of(of_id)
 		return found
 
-	## Fills the "after" half from [param state].
+	## Fills the "after" half from [param state]. A defeated unit's HP after is 0: a map object
+	## breaks with HP left (a keg's own reaction, a blast, a lever), and [method CombatState.defeat]
+	## keeps the HP it was taken off the map with.
 	func finish(state: CombatState) -> void:
 		is_defeated = not state.has_unit(unit_id)
-		hp_after = state.get_hp(unit_id)
+		hp_after = 0 if is_defeated else state.get_hp(unit_id)
 		block_after = state.get_block(unit_id)
 		stance_after = state.get_stance(unit_id)
 		tile_after = state.tile_of(unit_id)
