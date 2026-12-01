@@ -6,7 +6,7 @@
 # File:     host_fill.gd
 # Author:
 # Created:  November 22, 2026
-# Modified: November 23, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 class_name HostFill
@@ -32,6 +32,7 @@ const FILLED: PackedStringArray = [
 	PrefixRerollCommand.WIRE_TYPE,
 	ResolveUnknownCommand.WIRE_TYPE,
 	RouteVoteCommand.WIRE_TYPE,
+	RouteDrawCommand.WIRE_TYPE,
 	OpenEventCommand.WIRE_TYPE,
 	EventChooserCommand.WIRE_TYPE,
 	EventVoteCommand.WIRE_TYPE,
@@ -103,6 +104,8 @@ static func _rebuilt(command: CampaignCommand, session: CampaignSession) -> Camp
 	if command is RouteVoteCommand:
 		var vote: RouteVoteCommand = command
 		return RouteVoteCommand.for_session(session, vote.seat, vote.node_id)
+	if command is RouteDrawCommand:
+		return RouteDrawCommand.for_session(session)
 	if command is OpenEventCommand:
 		return EventNode.open(session)
 	if command is EventChooserCommand:

@@ -6,7 +6,7 @@
 # File:     490_coop_map.gd
 # Author:
 # Created:  November 23, 2026
-# Modified: November 23, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 extends "res://tools/captures/capture_group.gd"
@@ -14,7 +14,7 @@ extends "res://tools/captures/capture_group.gd"
 ## teammates' votes, the host's vote and re-vote; the army view's Swaps, the swap panel with no
 ## swap, each picker step, a proposal made, one made to the host, an accepted swap, a refusal
 ## naming the teammate; the army view and Team panel showing the swap, the side panel's status;
-## then the last vote's draw with Continue.[br]
+## then the host's draw after the last vote, its moment held for the shot.[br]
 ## A seeded session per seat count stands in for the solo run in CampaignService, as 485's does;
 ## every vote and swap is staged on it directly, which saves nothing, and only refused presses go
 ## through the service. The solo session then comes back and the group ends on its map, as it
@@ -76,9 +76,12 @@ func _shoot(count: int) -> void:
 	await capture(prefix + "vote_moved")
 	await _swaps(prefix, count)
 	_vote(count - 1, nodes[0])
+	# No vote draws: the host's draw does, once every seat is Ready; its moment is held to shoot.
+	scene().set(&"draw_moment", 60.0)
+	_coop.submit(RouteDrawCommand.for_session(_coop))
 	await frames(SETTLE_FRAMES)
 	if scene().call(&"is_drawing") != true:
-		fail("the last vote didn't show the draw")
+		fail("the host's draw didn't show")
 	await capture(prefix + "draw")
 
 

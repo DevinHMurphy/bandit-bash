@@ -6,14 +6,15 @@
 # File:     map_vote_badge.gd
 # Author:
 # Created:  November 23, 2026
-# Modified: November 23, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 class_name MapVoteBadge
 extends Control
 ## Who voted for one node of the co-op campaign map: a pip per voting seat, numbered as its
 ## player (seat + 1), in a grid of [member columns] beside the node. The viewer's own pip is
-## filled with [member own_color]; hovering names every voter. Sizes itself to its pips; placed
+## filled with [member own_color]; a Ready seat's vote is locked, its pip outlined thicker in
+## [member locked_color]; hovering names every voter and who is Ready. Sizes itself; placed
 ## by [CampaignMapView]. Reads no input. Drawn, not built from labels, so its pips fit a map row
 ## (about 36 base units tall at 1280×720) with no theme override.
 
@@ -57,6 +58,14 @@ extends Control
 ## Every pip's outline. Defaults to the [code]border[/code] token.
 @export var outline_color: Color = UiTokens.color(UiTokens.BORDER)
 
+## The outline of a Ready seat's pip, whose vote is locked. Defaults to the [code]text[/code]
+## token.
+@export var locked_color: Color = UiTokens.color(UiTokens.TEXT)
+
+## How thick a Ready seat's outline is drawn.[br]
+## [b]Units:[/b] base units. [b]1:[/b] as thin as any pip's.
+@export_range(1.0, 4.0, 0.5) var locked_width: float = 2.0
+
 ## The number on a teammate's pip. Defaults to the [code]text[/code] token.
 @export var text_color: Color = UiTokens.color(UiTokens.TEXT)
 
@@ -65,6 +74,7 @@ extends Control
 @export var own_text_color: Color = UiTokens.color(UiTokens.BG)
 
 var _seats: PackedInt32Array = []
+var _locked: PackedInt32Array = []
 var _viewer: int = CampaignData.HOST_SEAT
 
 
@@ -80,7 +90,11 @@ func _draw() -> void:
 		var is_own: bool = seat == _viewer
 		var box: Rect2 = Rect2(_pip_origin(i), pip_size)
 		draw_rect(box, own_color if is_own else teammate_color, true)
-		draw_rect(box, outline_color, false, 1.0)
+		if _locked.has(seat):
+			var inset: float = locked_width * 0.5
+			draw_rect(box.grow(-inset), locked_color, false, locked_width)
+		else:
+			draw_rect(box, outline_color, false, 1.0)
 		var number: String = str(seat + 1)
 		var width: float = font.get_string_size(
 				number, HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size
@@ -96,15 +110,24 @@ func _draw() -> void:
 		)
 
 
-## Shows [param seats] (ascending) as the voters, [param viewer] being the one who reads it.
-func show_seats(seats: PackedInt32Array, viewer: int) -> void:
+## Shows [param seats] (ascending) as the voters, [param viewer] being the one who reads it; those
+## of [param locked] are Ready, their votes locked.
+func show_seats(
+		seats: PackedInt32Array,
+		viewer: int,
+		locked: PackedInt32Array = PackedInt32Array(),
+) -> void:
 	_seats = seats.duplicate()
 	_seats.sort()
+	_locked = locked.duplicate()
 	_viewer = viewer
 	var names: PackedStringArray = []
 	for seat: int in _seats:
 		var shown_name: String = CampaignLink.seat_name(seat)
-		names.append(shown_name + (" (you)" if seat == viewer else ""))
+		names.append(
+				shown_name + (" (you)" if seat == viewer else "")
+				+ (", Ready" if _locked.has(seat) else "")
+		)
 	tooltip_text = "Voted for it: %s" % [", ".join(names)]
 	_resize()
 	queue_redraw()
@@ -113,6 +136,11 @@ func show_seats(seats: PackedInt32Array, viewer: int) -> void:
 ## The seats shown, ascending, for tests.
 func get_seats() -> PackedInt32Array:
 	return _seats.duplicate()
+
+
+## Whether [param seat]'s pip shows its vote locked (the seat is Ready), for tests.
+func is_locked(seat: int) -> bool:
+	return _seats.has(seat) and _locked.has(seat)
 
 
 # The top-left of pip index i.

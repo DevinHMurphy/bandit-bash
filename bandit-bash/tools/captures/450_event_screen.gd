@@ -6,7 +6,7 @@
 # File:     450_event_screen.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: November 22, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 extends "res://tools/captures/capture_group.gd"
@@ -144,6 +144,7 @@ func _session_with(event: EventDefinition, seat_count: int) -> CampaignSession:
 	else:
 		for seat: int in seats:
 			made.submit(RouteVoteCommand.for_session(made, seat, first))
+		made.submit(RouteDrawCommand.for_session(made))
 	var batch: CampaignBatch = made.submit(EventNode.open(
 			made, EventPool.new([event]), EffectCatalog.index(), CombatRewardRules.load_default()
 	))

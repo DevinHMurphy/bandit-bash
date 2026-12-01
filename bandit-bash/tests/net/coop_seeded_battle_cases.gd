@@ -6,7 +6,7 @@
 # File:     coop_seeded_battle_cases.gd
 # Author:
 # Created:  November 23, 2026
-# Modified: November 29, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 extends "res://tests/net/net_case_base.gd"
@@ -207,6 +207,7 @@ func _start(run_seed: int) -> Rig:
 		return null
 	for seat: int in session.run.seat_numbers():
 		CampaignService.submit_command(RouteVoteCommand.for_session(session, seat, route[0]))
+	CampaignService.submit_command(RouteDrawCommand.for_session(session))
 	var rig: Rig = Rig.new()
 	rig.session = session
 	rig.harness = NetHarness.new(_root)

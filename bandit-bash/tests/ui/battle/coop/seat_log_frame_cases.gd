@@ -6,7 +6,7 @@
 # File:     seat_log_frame_cases.gd
 # Author:
 # Created:  November 30, 2026
-# Modified: November 30, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -252,6 +252,7 @@ func _start(seat_count: int, viewer: int) -> CampaignSession:
 			continue
 		for seat: int in run.seats:
 			_service.call(&"submit_command", RouteVoteCommand.for_session(run, seat, node))
+		_service.call(&"submit_command", RouteDrawCommand.for_session(run))
 		break
 	if run.run.flow.stage != RunFlow.Stage.NODE:
 		return null
