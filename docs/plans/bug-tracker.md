@@ -1021,7 +1021,8 @@ question 5; the results and unclaimed-chest cases).
   run hit the same symptom on the same two cases, and `net` alone passed. Four full runs in a row
   have now failed on it, each with three or four builds running on the machine.
   BUG-072's session saw both pair cases fail twice while exports ran beside the tests (the
-  offers not settling in 45 s; the event's battle lost the run); CT19's and BUG-072's merge runs passed.
+  offers not settling in 45 s; the event's battle lost the run); CT19's and BUG-072's merge runs passed. UL23's
+  first full run and one `net` rerun failed it too ("nothing moved for 60 s at step RUN"; offers not settling).
 - **Two symptoms:** (UL19) `PAIR FAILED host: the event's battle lost the run, so the route can't
   go on, at step RUN`; (merge) `PAIR FAILED host: nothing moved for 60 s, at step RUN after 72.7 s,
   maps s0#599 ended s1#208 ended`, the client then losing the host. The route had reached GAMEPLAY
