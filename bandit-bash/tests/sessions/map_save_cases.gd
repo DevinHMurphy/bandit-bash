@@ -6,7 +6,7 @@
 # File:     map_save_cases.gd
 # Author:
 # Created:  November 3, 2026
-# Modified: November 19, 2026
+# Modified: November 30, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -344,9 +344,9 @@ func _test_section_versions_and_pairing() -> void:
 	var map_entry: Dictionary = saved["combat_map"]
 	var map_data: Dictionary = map_entry["data"]
 	var first_map: Dictionary = (map_data["sessions"] as Array)[0]
-	_check.call("section: combat_map at version 1, entities at 2, the map id and its spots", (
+	_check.call("section: combat_map at version 1, entities at 3, the map id and its spots", (
 			WireCases.Kit.as_int(map_entry["version"]) == 1
-			and WireCases.Kit.as_int((saved["entities"] as Dictionary)["version"]) == 2
+			and WireCases.Kit.as_int((saved["entities"] as Dictionary)["version"]) == 3
 			and first_map["map_id"] == Outpost.MAP_ID
 			and (first_map["object_spots"] as Array).size() == 6
 			and not JSON.stringify(saved["entities"]).contains("\"hp\"")
@@ -355,7 +355,7 @@ func _test_section_versions_and_pairing() -> void:
 	var newer_map: Dictionary = saved.duplicate(true)
 	(newer_map["combat_map"] as Dictionary)["version"] = 2
 	var newer_entities: Dictionary = saved.duplicate(true)
-	(newer_entities["entities"] as Dictionary)["version"] = 3
+	(newer_entities["entities"] as Dictionary)["version"] = 4
 	var zero_map: Dictionary = saved.duplicate(true)
 	(zero_map["combat_map"] as Dictionary)["version"] = 0
 	var zero_entities: Dictionary = saved.duplicate(true)

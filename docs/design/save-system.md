@@ -560,11 +560,11 @@ Each map's objects and reinforcement points are two more `COMBAT` sections, one
 | Block | Key | Version | Holds |
 |-------|-----|---------|-------|
 | `COMBAT` | `combat_map` | 1 | Each map's id and active object spots (checked against the rebuilt battle), its reinforcement points (waves with their drawn groups, how many arrived, closed, the units waiting for room), whether the waves are cancelled and the darkness has arrived, whether the opening swap window is open, and the enemies marked as leaders |
-| `COMBAT` | `entities` | 1 | Each map's objects by stable id (`object:N`) with their state (open, lit, searched or opened, destroyed), each container's contents, the loot each seat found and each Cutthroat carries |
+| `COMBAT` | `entities` | 3 | Each map's objects by stable id (`object:N`) with their state (open, lit, searched or opened, destroyed; a thrown keg's `is_thrown` and `fuse`; a powder keg's `keg_tier`, 1 to 3), each container's contents, the loot each seat found and each Cutthroat carries |
 
 ```json
 "combat_map": { "version": 1, "data": { "sessions": [ { "map_id": "m1_greybox", "object_spots": [0, 3], "points": [ ], "leader_ids": [ ], "opening_swap_open": false } ] } },
-"entities": { "version": 1, "data": { "sessions": [ { "objects": [ ], "contents": { "0": { } }, "found": { }, "carried": { } } ] } }
+"entities": { "version": 3, "data": { "sessions": [ { "objects": [ ], "contents": { "0": { } }, "found": { }, "carried": { } } ] } }
 ```
 
 - **Built from snapshots.** Each capture takes the battle's `CombatEncounter.snapshot()` and keeps
@@ -600,6 +600,13 @@ Each map's objects and reinforcement points are two more `COMBAT` sections, one
   refused, like any section; either stops the load and gives `BATTLE_RETRY`.
 - **Mirrors** follow the objects and the points' closing and waves sent; the units waiting for
   room are in no fact, so a mirror's points are left out of `CombatSession.state_hash()`.
+- **Versions.** `combat_map` is at 1. `entities` is at 3: version 2 added every object's
+  `is_thrown` and `fuse` (the Powder Baron's thrown kegs); its migration from 1 writes `false` and
+  -1. Version 3 added a powder keg's `keg_tier`, written only for a keg, so a map edit can't change
+  a keg in a battle already under way (RF-065); its migration from 2 changes nothing. A keg loaded
+  without it derives its tier as before (its spot's, or 2 if thrown), and `load_into()` writes that
+  tier onto it, so the next save holds it. A saved tier out of 1 to 3 is clamped; one that isn't a
+  whole number is malformed; one on another object is dropped.
 - **Loot found** (`entities`' `found`) reaches the run at the battle's end (BUG-039): each map's
   loot, whoever's unit took it, goes to that map's owner when its map was won (a failed or forfeited
   map's goes to nobody), as gold, a rune in the first empty slot, or an item in the convoy while it

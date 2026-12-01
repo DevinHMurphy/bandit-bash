@@ -81,7 +81,7 @@ const ATTACK_SPEED: int = 5
 const KEG_SPLASH_BY_TIER: Array[int] = [10, 20, 30]
 
 ## The tier of every keg thrown during a battle: the Powder Baron's Keg Barrage throws tier 2
-## (RF-065). Not saved: [method keg_tier] derives it from [member MapState.ObjectState.is_thrown].
+## (RF-065). [method thrown_keg] sets it on the keg, so a save holds it.
 const THROWN_KEG_TIER: int = 2
 
 ## The tiles a keg's blast covers around the keg: within 1 tile by grid distance (map-objects.md).
@@ -212,9 +212,9 @@ static func place(session: CombatSession) -> void:
 
 ## Places the objects of [param layout]'s object spots on [param state]: every spot's state in
 ## [member MapState.objects]; closed doors and breakables blocking their tiles; breakables as units
-## with their stats in [param engine], kegs with their reactions. Records no fact: objects are part
-## of the map. A breakable whose tile is taken is placed destroyed. [param ids] mints the keg
-## reactions' instance ids and names the objects.
+## with their stats in [param engine], kegs with their reactions and their spot's tier. Records no
+## fact: objects are part of the map. A breakable whose tile is taken is placed destroyed.
+## [param ids] mints the keg reactions' instance ids and names the objects.
 static func place_objects(
 		engine: EffectEngine, state: CombatState, layout: MapLayout, ids: InstanceIdAllocator
 ) -> void:
@@ -227,6 +227,8 @@ static func place_objects(
 		placed.group_id = marker.group_id
 		placed.pair_id = marker.pair_id
 		placed.container_index = marker.container_index
+		if placed.kind == MapLayout.ObjectKind.POWDER_KEG:
+			placed.keg_tier = clampi(marker.keg_tier, 1, KEG_SPLASH_BY_TIER.size())
 		state.map.objects[placed.id] = placed
 		var label: String = (MapLayout.ObjectKind.find_key(placed.kind) as String).capitalize()
 		ids.set_label(placed.id, label)
@@ -440,11 +442,13 @@ static func explode(engine: EffectEngine, state: CombatState, keg: MapState.Obje
 		state.defeat(engine, object_id, keg.id, effect_id)
 
 
-## The tier, 1 to 3, of powder keg [param keg] on [param state]'s map: a thrown keg's
-## [constant THROWN_KEG_TIER]; an authored one's [member MapLayout.Marker.keg_tier], read from the
-## layout's spot by its index. Derived, never held, so saves and snapshots carry nothing new and
-## every co-op copy agrees. 1 for a grid with no layout (a test's [CombatGrid]).
+## The tier, 1 to 3, of powder keg [param keg] on [param state]'s map: the one it holds
+## ([member MapState.ObjectState.keg_tier]), which a save keeps. One holding none (loaded from a
+## save without it) derives it as placing does: [constant THROWN_KEG_TIER] if thrown, else its
+## layout spot's [member MapLayout.Marker.keg_tier]; 1 for a grid with no layout (a [CombatGrid]).
 static func keg_tier(state: CombatState, keg: MapState.ObjectState) -> int:
+	if keg.keg_tier > 0:
+		return clampi(keg.keg_tier, 1, KEG_SPLASH_BY_TIER.size())
 	if keg.is_thrown:
 		return THROWN_KEG_TIER
 	var grid: MapGrid = state.grid as MapGrid
@@ -548,9 +552,9 @@ static func throw_keg(session: CombatSession, tile: Vector2i, by_id: String) -> 
 	return keg.id
 
 
-## The state of a keg thrown onto [param tile], lit, with id [param object_id] on spot
-## [param index]: what [method throw_keg] places and what a mirror makes from its
-## [constant Change.LANDED].
+## The state of a keg thrown onto [param tile], lit and at [constant THROWN_KEG_TIER], with id
+## [param object_id] on spot [param index]: what [method throw_keg] places and what a mirror makes
+## from its [constant Change.LANDED].
 static func thrown_keg(object_id: String, index: int, tile: Vector2i) -> MapState.ObjectState:
 	var keg: MapState.ObjectState = MapState.ObjectState.new()
 	keg.id = object_id
@@ -559,6 +563,7 @@ static func thrown_keg(object_id: String, index: int, tile: Vector2i) -> MapStat
 	keg.tile = tile
 	keg.is_thrown = true
 	keg.fuse = FUSE_PHASES + 1
+	keg.keg_tier = THROWN_KEG_TIER
 	return keg
 
 
