@@ -6,7 +6,7 @@
 # File:     enet_dev_cases.gd
 # Author:
 # Created:  November 23, 2026
-# Modified: November 30, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 extends "res://tests/net/net_case_base.gd"
@@ -868,7 +868,7 @@ class Pair:
 ## or the run is lost, each prints its maps and the host ends the battle. [b]Offer[/b]
 ## ([constant OFFER_ARG]): both take their starting heirlooms on the real screens
 ## ([method _tick_offer]). [b]Run[/b] ([constant RUN_ARG]): then the staged route, Ready at every
-## hand-off ([method _tick_run]); the client plays its event-battle map after the host's.
+## hand-off ([method _tick_run]); the host plays its event-battle map after the client's.
 ## [b]Commanders[/b] ([constant COMMANDERS_ARG]): each side picks in the lobby first. Each prints
 ## its steps, and fails saying where it was when nothing moves for [constant STALL_LIMIT] s or past
 ## its time limit; the client leaves first.
@@ -1287,9 +1287,9 @@ class PairPeer:
 				if battle.is_finished() or battle.is_run_lost():
 					_print_maps(battle)
 					return
-				# The client's own map ends last, never the host's, which a client's end
-				# gate misses today (BUG-073); flip it once that fix lands.
-				if not _is_host and _is_host_map_fought(battle):
+				# The host's own map ends last: the client's ends first and the battle's last
+				# batch lands on a map the client isn't viewing, the order BUG-073 stalled.
+				if _is_host and _is_teammate_map_fought(battle):
 					return
 				_act(battle)
 			SceneRouter.Screen.COMBAT_RESULTS:
@@ -1361,11 +1361,11 @@ class PairPeer:
 				var stage: StringName = StringName("stage %d" % [overlay.get_stage()])
 				_press_once(stage, overlay.get_primary_button(), PRESS_GAP)
 
-	# Run mode, client: whether a map other than this seat's own is still fought (neither ended nor
-	# frozen), so the client waits and plays its own map after the host's. Cross-map effects count
+	# Run mode, host: whether a map other than this seat's own is still fought (neither ended nor
+	# frozen), so the host waits and plays its own map after the client's. Cross-map effects count
 	# facts in the host's arrival order, so the two machines' timing would otherwise change both
-	# maps' battles. The client's own map ends last, as it does when the host's machine is quicker.
-	func _is_host_map_fought(battle: CombatEncounter) -> bool:
+	# maps' battles. The host's own map ends last, as it does when the client's machine is quicker.
+	func _is_teammate_map_fought(battle: CombatEncounter) -> bool:
 		var own: CombatSession = battle.session_of_seat(CampaignService.local_seat())
 		for map: CombatSession in battle.get_sessions():
 			if map != own and not map.is_finished and not battle.is_frozen(map.session_id):

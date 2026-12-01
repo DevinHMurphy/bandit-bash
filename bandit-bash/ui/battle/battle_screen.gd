@@ -6,7 +6,7 @@
 # File:     battle_screen.gd
 # Author:
 # Created:  November 4, 2026
-# Modified: November 30, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 class_name BattleScreen
@@ -245,6 +245,7 @@ func _open(encounter: CombatEncounter, seat: int) -> void:
 	_seat = seat
 	for map: CombatSession in encounter.get_sessions():
 		map.batch_resolved.connect(_on_session_batch_resolved)
+		map.batch_applied.connect(_on_session_batch_applied)
 	_controller.run_units = _run_units_of(seat)
 	# The unit panel's Details button is the mouse's way to unit detail; the controller decides.
 	_hud.get_unit_panel().details_pressed.connect(_on_unit_panel_details_pressed)
@@ -281,6 +282,8 @@ func _let_go_of_battle() -> void:
 	for map: CombatSession in _encounter.get_sessions():
 		if map.batch_resolved.is_connected(_on_session_batch_resolved):
 			map.batch_resolved.disconnect(_on_session_batch_resolved)
+		if map.batch_applied.is_connected(_on_session_batch_applied):
+			map.batch_applied.disconnect(_on_session_batch_applied)
 	if _view.settled.is_connected(_on_battle_view_settled):
 		_view.settled.disconnect(_on_battle_view_settled)
 	var panel: UnitPanel = _hud.get_unit_panel()
@@ -446,6 +449,13 @@ func _on_session_batch_resolved(batch: CombatSession.FactBatch) -> void:
 	var err: Error = SaveService.save_checkpoint()
 	if err != OK:
 		push_error("BattleScreen: the end-of-phase save failed - %s" % [error_string(err)])
+
+
+# A client's mirror applied a host's batch on any map, viewed or not, so the battle's end is
+# checked again: the last map to end may be one this machine isn't viewing, whose facts never
+# settle the board. _ready_at_end() still waits for the viewed board to settle.
+func _on_session_batch_applied(_batch: CombatSession.FactBatch) -> void:
+	_hold_end()
 
 
 # The mirror's battle was built, or built again by a resync; its snapshot loads in the same call,
