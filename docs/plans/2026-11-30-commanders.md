@@ -505,6 +505,13 @@ out of CT19 as RN15 (Lane B), built beside it; the select screens are UL25 (UL24
 
 ### 2. RC9, the pick through the save, run start and lobby (Lane B with Lane E, Expected Effort medium)
 
+- **Built** (merged November 30, 2026; P03 questions 83 to 87): `players[].commander_type_id`
+  (CampaignData schema 2), `SaveService.start_new_*_run` with trailing optional picks,
+  `SteamNetwork.set_commander` / `member_commander` / `_request_commander` and picks in
+  `_sync_members`, a Ready seat's pick locked, a resume lobby takes no picks, PROTOCOL_REVISION 5.
+  For UL25: disable the Commander button in a resume lobby; read `member_commander()` for the chips;
+  a client's `set_commander` returning true means "sent", the chip updates on `lobby_state_changed`.
+
 - **Needs:** CT19 (`commander_ids`, the new `StartingArmy.build`) and RN15.
 - **Files:** `scripts/save/campaign_data.gd` (`PlayerRun.commander_id`, schema 2, the migration);
   `scripts/autoload/save_service.gd` (`start_new_solo_run(commander_id)`,

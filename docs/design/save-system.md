@@ -467,6 +467,20 @@ shop or an offer key changes no version, and an optional key read as missing cha
   rolls the same. Taking or skipping the pick and leaving the node are commands, each saved.
 - **The core follows:** every save `CampaignService` makes sets `CampaignData.floors_climbed`, which
   Save Select and the archive show, to the run's `floor`.
+- **Each seat's commander pick is in the core (RC9, P03 questions 56 and 83).** Every `players[]`
+  entry holds `commander_type_id`: the commander that seat picked, a unit type content id such as
+  `"berserker"`; empty means the faction's first commander (the Drengr). It isn't named
+  `commander_id`, which in `roster` is the commander's instance id. It is set when the run starts
+  (`SaveService.start_new_solo_run(seed, commander_type_id)`,
+  `start_new_multiplayer_run(steam_ids, commander_type_ids)`) and is in the first save, which
+  holds no run, so a crash before the run sections rebuilds the same commanders from the seed.
+  `RunStart` reads it only then; once the run exists the `roster` and `heirlooms` sections hold
+  the commander, its army and its Commander Heirloom. A pick the faction doesn't list is refused
+  before anything is written. A non-string pick refuses the file.
+- **`CampaignData` is at schema 2.** Version 2 added `players[].commander_type_id`. Its migration
+  from 1 writes `""` into every player entry that lacks it, so a schema 1 save, whose runs all
+  started as the Drengr, rebuilds as before; a malformed player list is left for the load to
+  refuse, as at schema 1.
 
 ## Events
 
@@ -729,7 +743,7 @@ and [UL5 plan](../plans/2026-11-19-ul5-victory-sequence.md), Save Impact):
   `CampaignService.forfeit_seat()` (a forfeit, or with `is_removed` the host's removal after a
   drop): its `players` entry goes from `CampaignData` at once and the checkpoint is saved, so a
   resume needs and builds only the seats left; seats are never renumbered, so they can have gaps.
-  `CampaignData` stays at schema 1. On the map or in a node its per-seat sections (`roster`,
+  The forfeit didn't change `CampaignData`'s schema. On the map or in a node its per-seat sections (`roster`,
   `heirlooms`, `runes`, `economy`) go with the entry, and the shared sections drop its route vote,
   its part of the open event and its vote there, and its swaps; a vote it completes draws. In a
   battle its map stays in `combat_state`, its seat in the encounter's `forfeited` list, until the

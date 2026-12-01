@@ -6,7 +6,7 @@
 # File:     lobby_screen.gd
 # Author:
 # Created:  October 9, 2026
-# Modified: November 29, 2026
+# Modified: November 30, 2026
 # ==============================================================================
 
 extends Control
@@ -189,9 +189,11 @@ func _on_start_button_pressed() -> void:
 		err = SaveService.resume_multiplayer_run()
 	else:
 		var steam_ids: PackedInt64Array = []
+		var commanders: PackedStringArray = []
 		for member: SteamNetwork.LobbyMember in SteamNetwork.get_members():
 			steam_ids.append(member.steam_id)
-		err = SaveService.start_new_multiplayer_run(steam_ids)
+			commanders.append(SteamNetwork.member_commander(member.steam_id))
+		err = SaveService.start_new_multiplayer_run(steam_ids, commanders)
 	if err != OK:
 		_error_text = "Couldn't start the campaign (%s)." % [error_string(err)]
 		_refresh()

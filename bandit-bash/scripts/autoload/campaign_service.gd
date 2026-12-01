@@ -6,7 +6,7 @@
 # File:     campaign_service.gd
 # Author:
 # Created:  October 28, 2026
-# Modified: November 29, 2026
+# Modified: November 30, 2026
 # ==============================================================================
 
 extends Node
@@ -404,6 +404,25 @@ func end_won_run() -> Error:
 	return SaveService.end_run(true)
 
 
+## The commander a seat with no pick takes: the first of [constant DEFAULT_FACTION_ID]'s
+## [member FactionDefinition.commander_ids]. Empty when the faction isn't in the catalog or lists
+## none (the catalog's problems say why).
+func default_commander_type_id() -> String:
+	# The "listed commander" rule and its default live here, beside the faction id,
+	# for SaveService and SteamNetwork to share.
+	var faction: FactionDefinition = EffectCatalog.index().faction(DEFAULT_FACTION_ID)
+	return "" if faction == null else faction.default_commander_id()
+
+
+## Whether a seat may pick [param type_id] as its commander: one of the commanders
+## [constant DEFAULT_FACTION_ID] lists. Empty is never listed; it stands for no pick.
+func is_commander_listed(type_id: String) -> bool:
+	if type_id.is_empty():
+		return false
+	var faction: FactionDefinition = EffectCatalog.index().faction(DEFAULT_FACTION_ID)
+	return faction != null and faction.commander_ids.has(type_id)
+
+
 # Whether this machine is a multiplayer client, whose commands only the host resolves. Asked of
 # NetRelay's API, the one its RPCs travel on.
 func _is_client() -> bool:
@@ -571,8 +590,11 @@ func _attach_run_sections(built: CampaignSession) -> void:
 		push_error("CampaignService: the saved run can't load - %s" % [error_string(err)])
 
 
-# A new run for every seat of the session, each with DEFAULT_FACTION_ID: the map from the run's
-# MAP_GENERATION stream, the armies minted from its allocator. Null, reported, without map rules.
+# A new run for every seat of the session, each with DEFAULT_FACTION_ID and the commander its
+# campaign entry picked (an empty pick takes the faction's first): the map from the run's
+# MAP_GENERATION stream, the armies minted from its allocator. The picks are read from the
+# campaign's first save, so a crash before the run sections rebuilds the same commanders. Null,
+# reported, without map rules.
 func _build_new_run(built: CampaignSession) -> CampaignRunState:
 	var rules: CampaignMapRules = load(MAP_RULES_PATH) as CampaignMapRules
 	if rules == null:
@@ -581,10 +603,15 @@ func _build_new_run(built: CampaignSession) -> CampaignRunState:
 	var factions: Dictionary[int, String] = {}
 	for seat: int in built.seats:
 		factions[seat] = DEFAULT_FACTION_ID
+	var commanders: Dictionary[int, String] = {}
+	var campaign: CampaignData = SaveService.campaign
+	if campaign != null:
+		for player: CampaignData.PlayerRun in campaign.players + campaign.departed:
+			commanders[player.seat] = player.commander_type_id
 	var map_stream: RngStream = built.rng.stream(RngKey.new(RngKey.RngPurpose.MAP_GENERATION))
 	var start: RunStart = RunStart.build(
 			rules, map_stream, EffectCatalog.index(), factions, built.ids,
-			built.starting_offer_streams()
+			built.starting_offer_streams(), commanders
 	)
 	for problem: String in start.problems:
 		push_error("CampaignService: new run - %s" % [problem])
