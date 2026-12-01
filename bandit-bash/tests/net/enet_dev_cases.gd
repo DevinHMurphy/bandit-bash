@@ -19,7 +19,9 @@ extends "res://tests/net/net_case_base.gd"
 ## folder, driven over ENet through the real autoloads by [PairPeer] (from
 ## [code]harness/enet_pair_peer.gd[/code]), all pairs at once: one plays a battle to its end, every
 ## map's hash matching on both and every relay message arriving; two take their starting
-## heirlooms on the real screens, the host first and the client first: the first picker waits by
+## heirlooms on the real screens, the host first and the client first (the client-first pair
+## after each side picked a commander in the lobby, both runs holding the picks, the other on the
+## default): the first picker waits by
 ## name, the host routes Loading, the offer and the map once each, each side enters each screen
 ## once, and the client sends no notice and never reads the start as a rejoin. The host-first pair
 ## then plays on through the real screens ([constant RUN_SCREENS]), pressing Ready on both seats
@@ -47,6 +49,15 @@ const OFFER_ORDERS: PackedStringArray = ["host", "client"]
 # on, so the suite runs one long pair, not two.
 const RUN_ARG: String = "--pair-run"
 const RUN_ORDER: String = "host"
+# PairPeer's commander mode: in the lobby, before the run starts, the host picks HOST_PICK and the
+# client CLIENT_PICK. Only the order named takes it; the other pairs start on the default.
+const COMMANDERS_ARG: String = "--pair-commanders"
+const COMMANDERS_ORDER: String = "client"
+const HOST_PICK: String = "iron_viper"
+const CLIENT_PICK: String = "berserker"
+const DEFAULT_COMMANDER: String = "drengr"
+# What an offer pair prints on the map: each seat's commander type, in seat order.
+const COMMANDERS_LINE: String = "PAIR COMMANDERS "
 
 # What the instances print: the host's listening line (SteamNetwork's), each instance's end, a
 # failure, one line per map with its state hash, and an offer pair's screens entered.
@@ -343,6 +354,7 @@ func _test_two_instances() -> void:
 		var pair: Pair = Pair.new()
 		pair.offer_first = order
 		pair.is_run = order == RUN_ORDER
+		pair.has_commanders = order == COMMANDERS_ORDER
 		pair.role = "" if order.is_empty() else "offer_%s_first_" % [order]
 		if pair.is_run:
 			pair.role = "run_%s_first_" % [order]
@@ -467,6 +479,12 @@ func _check_offer(pair: Pair, ended: bool) -> void:
 	var waited_for: String = "Player 2" if pair.offer_first == "host" else "Player 1"
 	var is_waiting: bool = first.contains("%sWaiting for %s." % [WAITING_LINE, waited_for])
 	var is_rejoin: bool = client_text.contains(REJOIN_LINE)
+	var commanders: String = "%s,%s" % (
+			[HOST_PICK, CLIENT_PICK] if pair.has_commanders
+			else [DEFAULT_COMMANDER, DEFAULT_COMMANDER]
+	)
+	var host_commanders: String = _after_last(host_text, COMMANDERS_LINE + "host ")
+	var client_commanders: String = _after_last(client_text, COMMANDERS_LINE + "client ")
 	print("      enet offer pair, %s first: routes %s; screens %s / %s; logs: %s, %s" % [
 		pair.offer_first, routes, host_screens, client_screens, pair.host.log_path,
 		"(no client)" if pair.client == null else pair.client.log_path,
@@ -486,14 +504,18 @@ func _check_offer(pair: Pair, ended: bool) -> void:
 			and picks
 			and is_waiting
 			and not is_rejoin
+			and host_commanders == commanders
+			and client_commanders == commanders
 	), (
 			"listening %s, ended %s; screens: host %s, client %s; routes %s; notices sent %d,"
-			+ " heard %d; picks %s; first picker's wait: %s; rejoin read %s; steps reached: %s"
-			+ " / %s; host's last lines: %s; client's last lines: %s"
+			+ " heard %d; picks %s; first picker's wait: %s; rejoin read %s; commanders: host"
+			+ " %s, client %s (expected %s); steps reached: %s / %s; host's last lines: %s;"
+			+ " client's last lines: %s"
 	) % [
 		pair.is_listening, ended, host_screens, client_screens, routes, sent, heard, picks,
-		_after_last(first, WAITING_LINE), is_rejoin, _after_last(host_text, STEP_LINE),
-		_after_last(client_text, STEP_LINE), _tail(host_text), _tail(client_text),
+		_after_last(first, WAITING_LINE), is_rejoin, host_commanders, client_commanders,
+		commanders, _after_last(host_text, STEP_LINE), _after_last(client_text, STEP_LINE),
+		_tail(host_text), _tail(client_text),
 	])
 
 
@@ -799,6 +821,7 @@ class Pair:
 	var role: String = ""
 	var offer_first: String = ""
 	var is_run: bool = false
+	var has_commanders: bool = false
 	var port: int = 0
 	var host: Instance = null
 	var client: Instance = null
@@ -814,6 +837,8 @@ class Pair:
 			given.append(OFFER_ARG + offer_first)
 		if is_run:
 			given.append(RUN_ARG)
+		if has_commanders:
+			given.append(COMMANDERS_ARG)
 		return given
 
 	## Whether every instance it launched has stopped.
@@ -836,7 +861,9 @@ class Pair:
 ## hashes and the host ends the battle. [b]Offer[/b] ([constant OFFER_ARG]): both take their
 ## starting heirlooms on the real screens, one seat first ([method _tick_offer]). [b]Run[/b]
 ## ([constant RUN_ARG]): then on through the staged route on the real screens, Ready on every
-## hand-off ([method _tick_run]). Each prints its steps and fails when nothing moves for
+## hand-off ([method _tick_run]). [b]Commanders[/b] ([constant COMMANDERS_ARG]): each side picks
+## its commander in the lobby, and the host starts once both picks are in. Each prints its steps
+## and fails when nothing moves for
 ## [constant STALL_LIMIT] s or past its time limit; the client leaves first.
 class PairPeer:
 	extends RefCounted
@@ -883,6 +910,9 @@ class PairPeer:
 	# battle. Run mode: whether it plays on after the offers.
 	var _offer_first: String = ""
 	var _is_run: bool = false
+	# Commander mode: whether this side picks its commander in the lobby, and whether it has.
+	var _has_commanders: bool = false
+	var _has_picked_commander: bool = false
 	# Run mode: each screen entered, in order (_visits); a gate's overlay seen before its screen
 	# showed, by screen; when each press was last made, by its name, this screen; how many presses
 	# in all; the clock since the route was walked (-1 before); the loading overlay followed.
@@ -930,6 +960,7 @@ class PairPeer:
 		for arg: String in OS.get_cmdline_user_args():
 			_is_host = _is_host or arg.begins_with(HOST_ARG)
 			_is_run = _is_run or arg == RUN_ARG
+			_has_commanders = _has_commanders or arg == COMMANDERS_ARG
 			if arg.begins_with(OFFER_ARG):
 				_offer_first = arg.substr(OFFER_ARG.length())
 		_driver = M1BattleCases.new(PairPeer._ignore)
@@ -984,9 +1015,17 @@ class PairPeer:
 		if not SteamNetwork.has_active_session() or SteamNetwork.get_members().size() < 2:
 			return RUNNING
 		var steam_ids: PackedInt64Array = []
+		var commanders: PackedStringArray = []
 		for member: SteamNetwork.LobbyMember in SteamNetwork.get_members():
 			steam_ids.append(member.steam_id)
-		if SaveService.start_new_multiplayer_run(steam_ids) != OK:
+			commanders.append(SteamNetwork.member_commander(member.steam_id))
+		if _has_commanders:
+			# Commander mode: the host's pick, then the start waits for the client's to arrive.
+			if not _has_picked_commander:
+				_has_picked_commander = SteamNetwork.set_commander(HOST_PICK)
+			if commanders != PackedStringArray([HOST_PICK, CLIENT_PICK]):
+				return RUNNING
+		if SaveService.start_new_multiplayer_run(steam_ids, commanders) != OK:
 			return _fail("the run didn't start")
 		var session: CampaignSession = CampaignService.session
 		if not _offer_first.is_empty():
@@ -1003,8 +1042,11 @@ class PairPeer:
 		_step = Step.SEATED
 		return RUNNING
 
-	# Client: once its mirror holds the run and its seat, its vote.
+	# Client: in commander mode, its pick once admitted. Once its mirror holds the run and its
+	# seat, its vote.
 	func _tick_client_lobby() -> int:
+		if _has_commanders and not _has_picked_commander:
+			_has_picked_commander = SteamNetwork.set_commander(CLIENT_PICK)
 		var session: CampaignSession = CampaignService.session
 		if session == null or session.run == null or CampaignService.local_seat() <= 0:
 			return RUNNING
@@ -1137,6 +1179,7 @@ class PairPeer:
 			if _settled_at < 0.0:
 				_settled_at = _offer_clock
 			elif _offer_clock - _settled_at >= OFFER_HOLD:
+				print("%s%s %s" % [COMMANDERS_LINE, _side(), _commanders_text(session)])
 				print("%s%s %s" % [SCREENS_LINE, _side(), _screens_text()])
 				_step = Step.RUN if _is_run else Step.END
 			return RUNNING
@@ -1539,6 +1582,16 @@ class PairPeer:
 		for screen: int in _screen_order:
 			parts.append("%s %d" % [SceneRouter.Screen.find_key(screen), _screen_entries[screen]])
 		return ", ".join(parts)
+
+	# Each seat's commander type in session's run, in seat order: "iron_viper,berserker". On a
+	# client the run is its mirror, so the host's picks arrived inside its campaign.
+	func _commanders_text(session: CampaignSession) -> String:
+		var types: PackedStringArray = []
+		for seat: int in session.run.seat_numbers():
+			var seat_run: SeatRun = session.run.seat_run(seat)
+			var commander: UnitInstance = seat_run.unit(seat_run.commander_id)
+			types.append("?" if commander == null else commander.unit_type_id)
+		return ",".join(types)
 
 	# Each screen entered: counted, and a visit begun, with the overlay seen for its gate before it
 	# showed; this screen's presses start afresh.

@@ -6,7 +6,7 @@
 # File:     save_service.gd
 # Author:
 # Created:  October 14, 2026
-# Modified: November 23, 2026
+# Modified: November 30, 2026
 # ==============================================================================
 
 extends Node
@@ -357,18 +357,17 @@ func clear_campaign() -> void:
 	campaign_cleared.emit()
 
 
-## Starts a new solo run in the open save file, writes its first save, then emits
-## [signal campaign_activated].
-##
-## The run becomes [member campaign] and play time starts counting. Its seed is
-## [param typed_seed] when given, else the debug command line's ([constant _RUN_SEED_ARG]), else
-## a new [method RunSeed.generate].
-## [param typed_seed]: a seed typed into a debug entry, or [constant RunSeed.NO_SEED].
-## Returns [constant OK], [constant ERR_UNCONFIGURED] with no save file open,
-## [constant ERR_ALREADY_EXISTS] when a solo run is already in progress,
-## [constant ERR_INVALID_PARAMETER] for a [param typed_seed] outside 0 to
-## [constant RunSeed.MAX_SEED], or the write error; on error no campaign is active.
-func start_new_solo_run(typed_seed: int = RunSeed.NO_SEED) -> Error:
+## Starts a new solo run in the open save file as [member campaign], writes its first save (with
+## [param commander_type_id], the picked unit type; [b]empty:[/b] the faction's first, from which
+## the run is built), starts play time and emits [signal campaign_activated]. The seed is
+## [param typed_seed] (or [constant RunSeed.NO_SEED]), else [constant _RUN_SEED_ARG]'s, else new.
+## Returns [constant OK]; [constant ERR_UNCONFIGURED] with no save file open;
+## [constant ERR_ALREADY_EXISTS] with a solo run in progress; [constant ERR_INVALID_PARAMETER] for
+## a seed outside 0 to [constant RunSeed.MAX_SEED] or a commander the faction doesn't list; or the
+## write error. On error no campaign is active, and a refused argument writes nothing.
+func start_new_solo_run(
+		typed_seed: int = RunSeed.NO_SEED, commander_type_id: String = ""
+) -> Error:
 	if not has_open_save_file():
 		push_error("SaveService: can't start a run with no save file open.")
 		return ERR_UNCONFIGURED
@@ -378,9 +377,11 @@ func start_new_solo_run(typed_seed: int = RunSeed.NO_SEED) -> Error:
 	if typed_seed != RunSeed.NO_SEED and (typed_seed < 0 or typed_seed > RunSeed.MAX_SEED):
 		push_error("SaveService: not a run seed - %d" % [typed_seed])
 		return ERR_INVALID_PARAMETER
+	if not _are_commanders_listed(PackedStringArray([commander_type_id])):
+		return ERR_INVALID_PARAMETER
 
 	_ended_run = null
-	campaign = CampaignData.create_solo(_choose_run_seed(typed_seed))
+	campaign = CampaignData.create_solo(_choose_run_seed(typed_seed), commander_type_id)
 	_sections.reset(SaveSection.Block.CAMPAIGN)
 	_sections.reset_players(campaign.players)
 	_start_play_clock()
@@ -409,17 +410,17 @@ func continue_solo_run() -> Error:
 	return err
 
 
-## Starts a new multiplayer campaign as the host, one seat per admitted lobby member, and writes
-## its first save. Then tells every client the run started and emits [signal campaign_activated].
-##
-## Its seed is the debug command line's ([constant _RUN_SEED_ARG]), else a new
-## [method RunSeed.generate].
-## [param steam_ids]: the members' Steam ids in seat order, the host first. The player count is
-## fixed from here on (plan, row 21).
-## Returns [constant OK], [constant ERR_UNCONFIGURED] with no save file open,
-## [constant ERR_ALREADY_EXISTS] when the multiplayer slot already holds a campaign,
-## [constant ERR_INVALID_PARAMETER] for an empty or repeated id, or the write error.
-func start_new_multiplayer_run(steam_ids: PackedInt64Array) -> Error:
+## Starts a new multiplayer campaign as the host, a seat per Steam id of [param steam_ids] (seat
+## order, the host first; the count is fixed from here on), writes its first save, tells every
+## client and emits [signal campaign_activated]. The seed is [constant _RUN_SEED_ARG]'s, else new.
+## [param commander_type_ids]: each seat's commander by the same index, saved in the first save;
+## one missing or empty takes the faction's first. Returns [constant OK], or the write error;
+## [constant ERR_UNCONFIGURED] with no save file open; [constant ERR_ALREADY_EXISTS] when the slot
+## holds a campaign; [constant ERR_INVALID_PARAMETER], writing nothing, for an empty or repeated
+## id, more picks than ids or an unlisted commander.
+func start_new_multiplayer_run(
+		steam_ids: PackedInt64Array, commander_type_ids: PackedStringArray = PackedStringArray()
+) -> Error:
 	if not has_open_save_file():
 		push_error("SaveService: can't start a run with no save file open.")
 		return ERR_UNCONFIGURED
@@ -435,9 +436,18 @@ func start_new_multiplayer_run(steam_ids: PackedInt64Array) -> Error:
 		id_strings.append(str(steam_id))
 	if id_strings.is_empty():
 		return ERR_INVALID_PARAMETER
+	if commander_type_ids.size() > id_strings.size():
+		push_error("SaveService: %d commander picks for %d players." % [
+			commander_type_ids.size(), id_strings.size(),
+		])
+		return ERR_INVALID_PARAMETER
+	if not _are_commanders_listed(commander_type_ids):
+		return ERR_INVALID_PARAMETER
 
 	_ended_run = null
-	campaign = CampaignData.create_multiplayer(_choose_run_seed(RunSeed.NO_SEED), id_strings)
+	campaign = CampaignData.create_multiplayer(
+			_choose_run_seed(RunSeed.NO_SEED), id_strings, commander_type_ids
+	)
 	_sections.reset(SaveSection.Block.CAMPAIGN)
 	_sections.reset_players(campaign.players)
 	_start_play_clock()
@@ -886,6 +896,17 @@ func _choose_run_seed(typed_seed: int) -> int:
 			return parsed
 		push_warning("SaveService: ignoring %s'%s', not a run seed." % [_RUN_SEED_ARG, seed_text])
 	return RunSeed.generate()
+
+
+# Whether every pick of type_ids is empty (the faction's first) or a commander the faction lists,
+# each other one reported: a stale or bad pick never starts a run as another commander.
+func _are_commanders_listed(type_ids: PackedStringArray) -> bool:
+	var is_listed: bool = true
+	for type_id: String in type_ids:
+		if not type_id.is_empty() and not CampaignService.is_commander_listed(type_id):
+			push_error("SaveService: the faction lists no commander \"%s\"." % [type_id])
+			is_listed = false
+	return is_listed
 
 
 # Reads and loads one campaign file into target. Returns ERR_FILE_NOT_FOUND for an empty slot.

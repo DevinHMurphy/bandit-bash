@@ -6,7 +6,7 @@
 # File:     campaign_data.gd
 # Author:
 # Created:  October 14, 2026
-# Modified: November 23, 2026
+# Modified: November 30, 2026
 # ==============================================================================
 
 class_name CampaignData
@@ -33,7 +33,7 @@ enum Mode {
 }
 
 ## Current schema version of this block. Raising it needs a step in [method _migration_steps].
-const SCHEMA_VERSION: int = 1
+const SCHEMA_VERSION: int = 2
 
 ## Seat of the host, and of the only player in solo.
 const HOST_SEAT: int = 0
@@ -256,8 +256,9 @@ func _make_envelope(entries: Array[PlayerRun]) -> Dictionary:
 
 
 ## Returns a new solo campaign: seat 0 only, started now.
-## [param new_seed]: the run seed.
-static func create_solo(new_seed: int) -> CampaignData:
+## [param new_seed]: the run seed. [param commander_type_id]: the seat's picked commander
+## ([member PlayerRun.commander_type_id]); [b]empty:[/b] the faction's first.
+static func create_solo(new_seed: int, commander_type_id: String = "") -> CampaignData:
 	var campaign: CampaignData = CampaignData.new()
 	var now: int = int(Time.get_unix_time_from_system())
 	campaign.mode = Mode.SOLO
@@ -267,6 +268,7 @@ static func create_solo(new_seed: int) -> CampaignData:
 
 	var host: PlayerRun = PlayerRun.new()
 	host.seat = HOST_SEAT
+	host.commander_type_id = commander_type_id
 	campaign.players.append(host)
 	return campaign
 
@@ -274,8 +276,13 @@ static func create_solo(new_seed: int) -> CampaignData:
 ## Returns a new multiplayer campaign: one seat per Steam id, in order, started now.
 ##
 ## [param steam_ids]: decimal Steam id strings; the first is the host (seat 0). No seat joins
-## later; one can only leave ([method remove_player]).
-static func create_multiplayer(new_seed: int, steam_ids: PackedStringArray) -> CampaignData:
+## later; one can only leave ([method remove_player]). [param commander_type_ids]: each seat's
+## picked commander, by the same index; one missing or empty takes the faction's first.
+static func create_multiplayer(
+		new_seed: int,
+		steam_ids: PackedStringArray,
+		commander_type_ids: PackedStringArray = PackedStringArray()
+) -> CampaignData:
 	var campaign: CampaignData = create_solo(new_seed)
 	campaign.mode = Mode.MULTIPLAYER
 	campaign.players.clear()
@@ -283,6 +290,8 @@ static func create_multiplayer(new_seed: int, steam_ids: PackedStringArray) -> C
 		var player: PlayerRun = PlayerRun.new()
 		player.seat = seat
 		player.steam_id = steam_ids[seat]
+		if seat < commander_type_ids.size():
+			player.commander_type_id = commander_type_ids[seat]
 		campaign.players.append(player)
 	return campaign
 
@@ -348,12 +357,34 @@ static func _read_strings(value: Variant) -> PackedStringArray:
 
 # One step per schema version after 1, oldest first; see SaveMigrations.
 static func _migration_steps() -> Array[Callable]:
-	return []
+	return [_add_commander_picks]
 
 
-## One player's part of a campaign: the seat and the data owned per player.
+# 1 -> 2: gives every player an empty commander pick, which means the faction's first commander:
+# the one every run took before picks existed, so an old save rebuilds as before. A pick already
+# there (a hand edit) is kept for load_envelope to read or refuse. A malformed player list or
+# entry is left for load_envelope to refuse, as without the step.
+static func _add_commander_picks(envelope: Dictionary) -> Error:
+	var core: Variant = envelope.get(SaveFile.KEY_CORE)
+	if not core is Dictionary:
+		return ERR_INVALID_DATA
+	var entries: Variant = (core as Dictionary).get(_KEY_PLAYERS)
+	if not entries is Array:
+		return OK
+	for entry: Variant in entries as Array:
+		if entry is Dictionary and not (entry as Dictionary).has(PlayerRun.KEY_COMMANDER_TYPE_ID):
+			(entry as Dictionary)[PlayerRun.KEY_COMMANDER_TYPE_ID] = ""
+	return OK
+
+
+## One player's part of a campaign: the seat, the commander it picked and the data owned per
+## player.
 class PlayerRun:
 	extends RefCounted
+
+	## The key [member commander_type_id] is saved under. Not [code]commander_id[/code]: the
+	## roster's [member SeatRun.commander_id] is the commander's instance id.
+	const KEY_COMMANDER_TYPE_ID: String = "commander_type_id"
 
 	const _KEY_SEAT: String = "seat"
 	const _KEY_STEAM_ID: String = "steam_id"
@@ -363,6 +394,10 @@ class PlayerRun:
 	var seat: int = 0
 	## Steam id as a decimal string (too large for a JSON number). Empty in solo.
 	var steam_id: String = ""
+	## The commander this seat picked, a unit type content id such as [code]"berserker"[/code].
+	## [b]Empty:[/b] the faction's first. Read only when the run is built from the seed, so it is
+	## in the first save; once the run exists its roster holds the commander.
+	var commander_type_id: String = ""
 	## Per-player section key (roster, inventory, convoy, economy) to
 	## [code]{"version": int, "data": Dictionary}[/code], as stored on disk. Moved to and from the
 	## registered [PlayerSaveSection]s by [SaveSectionRegistry].
@@ -373,10 +408,12 @@ class PlayerRun:
 		return {
 			_KEY_SEAT: seat,
 			_KEY_STEAM_ID: steam_id,
+			KEY_COMMANDER_TYPE_ID: commander_type_id,
 			_KEY_SECTIONS: sections.duplicate(true),
 		}
 
-	## Returns a player read from [param value], or null when it isn't a well-formed entry.
+	## Returns a player read from [param value], or null when it isn't a well-formed entry. A
+	## missing pick reads as empty; one that isn't a string is malformed.
 	static func from_dict(value: Variant) -> PlayerRun:
 		if typeof(value) != TYPE_DICTIONARY:
 			return null
@@ -386,9 +423,12 @@ class PlayerRun:
 			return null
 		if typeof(entry.get(_KEY_SECTIONS, {})) != TYPE_DICTIONARY:
 			return null
+		if typeof(entry.get(KEY_COMMANDER_TYPE_ID, "")) != TYPE_STRING:
+			return null
 
 		var player: PlayerRun = PlayerRun.new()
 		player.seat = entry[_KEY_SEAT] as int
 		player.steam_id = str(entry.get(_KEY_STEAM_ID, ""))
+		player.commander_type_id = entry.get(KEY_COMMANDER_TYPE_ID, "") as String
 		player.sections = entry.get(_KEY_SECTIONS, {})
 		return player

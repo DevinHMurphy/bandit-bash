@@ -6,7 +6,7 @@
 # File:     combat_session.gd
 # Author:
 # Created:  October 28, 2026
-# Modified: November 23, 2026
+# Modified: November 30, 2026
 # ==============================================================================
 
 class_name CombatSession
@@ -74,9 +74,11 @@ const NO_HASH: int = 0
 ## Where [method debug_dump] writes, next to Godot's own log file.
 const DUMP_DIR: String = "user://logs"
 
-# The shape of snapshot() and debug_dump() output, the wire arrays of a dump's commands included;
-# raised when any changes. Snapshots are never saved as they are (CombatStateSection saves their
-# parts), so an older format is refused.
+# The shape of snapshot() and debug_dump() output, the wire arrays of a dump's commands included.
+# Raised when a reader of the other format would misread or lose part of it: a key removed,
+# renamed or given a new meaning or type. A new optional key that an older reader can ignore, and
+# that a newer one reads as its default when absent, doesn't raise it. Snapshots are never saved
+# as they are (CombatStateSection saves their parts), so another format is refused.
 const _SNAPSHOT_FORMAT: int = 6
 
 # The NetLog autoload's script, used as a type and for its enums. The autoload is reached by node

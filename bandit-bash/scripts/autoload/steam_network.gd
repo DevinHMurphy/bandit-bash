@@ -6,7 +6,7 @@
 # File:     steam_network.gd
 # Author:
 # Created:  October 9, 2026
-# Modified: November 24, 2026
+# Modified: November 30, 2026
 # ==============================================================================
 
 extends Node
@@ -16,7 +16,8 @@ extends Node
 ## ([NetGate]); no "am I host" flag, which could disagree with [code]is_server()[/code].[br]
 ## [b]Admission:[/b] the host checks a client's version, build fingerprint ([NetContract]) and
 ## connection's Steam id ([LobbyAdmission]); only admitted machines are members, a list it
-## broadcasts (kit P15). [b]Invites[/b] wait in [member pending_invite_lobby_id] for SceneRouter.
+## broadcasts with each one's Ready flag and commander pick (kit P15; [method set_commander]).
+## [b]Invites[/b] wait in [member pending_invite_lobby_id] for SceneRouter.
 ## [b]A lost host mid-run:[/b] a client holding its replica keeps it and its screen, and rejoins
 ## the lobby every [constant RECONNECT_INTERVAL] s until it is gone, has another owner or refuses.
 ## [b]ENet dev transport[/b] (debug builds): with [code]-- --enet-host=<port>[/code] or
@@ -50,7 +51,8 @@ signal session_ended()
 ## This machine left its lobby, by choice or because the session ended. Fires once per lobby.
 signal lobby_left()
 
-## The admitted members or their Ready flags changed. Built on the host, broadcast to clients.
+## The admitted members, their Ready flags or their commander picks changed. Built on the host,
+## broadcast to clients.
 signal lobby_state_changed()
 
 ## The host refused this machine's join; the lobby was already left.
@@ -128,10 +130,17 @@ var last_join_refusal: int = -1
 var _peer: MultiplayerPeer = null
 
 # Admitted members, in admission order (the host first), as parallel arrays so the whole list goes
-# out in one RPC. Built on the host; a copy on clients.
+# out in one RPC. Built on the host; a copy on clients. A commander pick is a unit type id, empty
+# for none.
 var _member_peer_ids: PackedInt64Array = []
 var _member_steam_ids: PackedInt64Array = []
 var _member_ready: PackedByteArray = []
+var _member_commanders: PackedStringArray = []
+
+# Host only: each Steam id's last commander pick in this lobby, kept after its member leaves, so
+# a member who drops and is admitted again keeps it. Forgotten on leaving the lobby. On the ENet
+# dev transport a rejoin has a new peer id, so a new stand-in id, and starts with no pick.
+var _picks_by_steam_id: Dictionary[int, String] = {}
 
 # Host only: Steam ids allowed in when resuming a campaign. Empty admits anyone.
 var _required_steam_ids: PackedInt64Array = []
@@ -280,6 +289,7 @@ func leave_lobby() -> void:
 		)
 	_drop_connection()
 	_required_steam_ids = PackedInt64Array()
+	_picks_by_steam_id.clear()
 	_host_steam_id = 0
 	_rejoin_lobby_id = 0
 	_rejoin_host_id = 0
@@ -354,6 +364,7 @@ func get_members() -> Array[LobbyMember]:
 		member.peer_id = _member_peer_ids[i]
 		member.steam_id = _member_steam_ids[i]
 		member.is_ready = _member_ready[i] == 1
+		member.commander_type_id = _member_commanders[i]
 		members.append(member)
 	return members
 
@@ -374,6 +385,35 @@ func set_local_ready(is_ready: bool) -> void:
 		_set_member_ready(local_peer_id(), is_ready)
 	else:
 		_request_ready.rpc_id(1, is_ready)
+
+
+## Picks [param type_id] as this machine's commander for the run the lobby starts: the host
+## applies it as it applies a client's request, a client asks the host, and the change shows on
+## every machine once the host broadcasts it ([signal lobby_state_changed]). Locked while this
+## member is Ready; taking Ready back unlocks it. Returns false when it can't be made: not an
+## admitted member of a lobby, Ready, or a commander the faction doesn't list (and, on the host, a
+## resume lobby); true when applied, unchanged or sent, though the host may refuse a sent pick.
+func set_commander(type_id: String) -> bool:
+	if not has_active_session():
+		return false
+	var index: int = _member_peer_ids.find(local_peer_id())
+	if index == -1 or _member_ready[index] == 1:
+		return false
+	if not CampaignService.is_commander_listed(type_id):
+		return false
+	if multiplayer.is_server():
+		return _set_member_commander(local_peer_id(), type_id)
+	_request_commander.rpc_id(1, type_id)
+	return true
+
+
+## The commander the admitted member [param steam_id] picked, a unit type id; the faction's first
+## when it picked none, or isn't a member.
+func member_commander(steam_id: int) -> String:
+	var index: int = _member_steam_ids.find(steam_id)
+	if index != -1 and not _member_commanders[index].is_empty():
+		return _member_commanders[index]
+	return CampaignService.default_commander_type_id()
 
 
 ## Host only: limits admission to [param steam_ids] (resuming a campaign). Empty admits anyone.
@@ -510,9 +550,7 @@ func _start_dev_host(port: int) -> void:
 	current_lobby_id = _DEV_LOBBY_ID
 	_peer = peer
 	multiplayer.multiplayer_peer = _peer
-	_member_peer_ids = PackedInt64Array([local_peer_id()])
-	_member_steam_ids = PackedInt64Array([get_peer_steam_id(local_peer_id())])
-	_member_ready = PackedByteArray([0])
+	_seat_host_member(get_peer_steam_id(local_peer_id()))
 	NetLog.info(
 			NetLog.Category.LOBBY,
 			"Hosting on ENet %s:%d (dev transport), unique_id=%d is_server=%s"
@@ -562,7 +600,18 @@ func _clear_members() -> void:
 	_member_peer_ids = PackedInt64Array()
 	_member_steam_ids = PackedInt64Array()
 	_member_ready = PackedByteArray()
+	_member_commanders = PackedStringArray()
 	lobby_state_changed.emit()
+
+
+# Host only: the member list as it starts, this machine its only member, Ready unset and its
+# commander as it last picked in this lobby.
+func _seat_host_member(steam_id: int) -> void:
+	_member_peer_ids = PackedInt64Array([local_peer_id()])
+	_member_steam_ids = PackedInt64Array([steam_id])
+	_member_ready = PackedByteArray([0])
+	var pick: String = _picks_by_steam_id.get(steam_id, "")
+	_member_commanders = PackedStringArray([pick])
 
 
 func _set_member_ready(peer_id: int, is_ready: bool) -> void:
@@ -573,10 +622,39 @@ func _set_member_ready(peer_id: int, is_ready: bool) -> void:
 	_broadcast_members()
 
 
+# Host only: the member peer_id picks type_id, for itself or from its request, and the list goes
+# out when that changed it. False, logged, when refused: not a member, Ready (a Ready seat's pick
+# is locked), a commander the faction doesn't list, or a resume lobby.
+func _set_member_commander(peer_id: int, type_id: String) -> bool:
+	var index: int = _member_peer_ids.find(peer_id)
+	var refusal: String = ""
+	if index == -1:
+		refusal = "not a member"
+	elif _member_ready[index] == 1:
+		refusal = "Ready"
+	elif not CampaignService.is_commander_listed(type_id):
+		refusal = "not a listed commander"
+	elif not _required_steam_ids.is_empty():
+		# ASSUMPTION: a resume lobby, or a run under way, takes no picks: the run already has its
+		# commanders, and only a new lobby's Start reads the picks.
+		refusal = "the run already has its commanders"
+	if not refusal.is_empty():
+		# The pick isn't echoed: it is untrusted and may be of any length.
+		NetLog.warn(
+				NetLog.Category.LOBBY, "Refusing peer %d's commander pick: %s." % [peer_id, refusal]
+		)
+		return false
+	_picks_by_steam_id[_member_steam_ids[index]] = type_id
+	if _member_commanders[index] != type_id:
+		_member_commanders[index] = type_id
+		_broadcast_members()
+	return true
+
+
 # Host only. Sends the whole admitted list; clients replace theirs (kit P15).
 func _broadcast_members() -> void:
 	if has_active_session():
-		_sync_members.rpc(_member_peer_ids, _member_steam_ids, _member_ready)
+		_sync_members.rpc(_member_peer_ids, _member_steam_ids, _member_ready, _member_commanders)
 	else:
 		lobby_state_changed.emit()
 
@@ -625,6 +703,8 @@ func _request_admission(game_version: String, contract: int) -> void:
 	_member_peer_ids.append(sender)
 	_member_steam_ids.append(steam_id)
 	_member_ready.append(0)
+	var pick: String = _picks_by_steam_id.get(steam_id, "")
+	_member_commanders.append(pick)
 	NetLog.info(NetLog.Category.LOBBY, "Admitted peer %d (Steam %d)." % [sender, steam_id])
 	_broadcast_members()
 
@@ -636,16 +716,32 @@ func _request_ready(is_ready: bool) -> void:
 	_set_member_ready(multiplayer.get_remote_sender_id(), is_ready)
 
 
+# A client asks to pick type_id as its commander. Untrusted: the host checks the sender and the
+# pick as it checks its own (_set_member_commander()).
+@rpc("any_peer", "reliable", "call_remote")
+func _request_commander(type_id: String) -> void:
+	if not multiplayer.is_server():
+		return
+	_set_member_commander(multiplayer.get_remote_sender_id(), type_id)
+
+
+# Every member with its Ready flag and commander pick (empty for none), in one message so the list
+# is never half updated.
 @rpc("authority", "reliable", "call_local")
 func _sync_members(
-		peer_ids: PackedInt64Array, steam_ids: PackedInt64Array, ready_flags: PackedByteArray
+		peer_ids: PackedInt64Array,
+		steam_ids: PackedInt64Array,
+		ready_flags: PackedByteArray,
+		commanders: PackedStringArray
 ) -> void:
-	if peer_ids.size() != steam_ids.size() or peer_ids.size() != ready_flags.size():
+	var count: int = peer_ids.size()
+	if steam_ids.size() != count or ready_flags.size() != count or commanders.size() != count:
 		NetLog.warn(NetLog.Category.LOBBY, "Ignoring a malformed member list.")
 		return
 	_member_peer_ids = peer_ids
 	_member_steam_ids = steam_ids
 	_member_ready = ready_flags
+	_member_commanders = commanders
 	if is_reconnecting() and peer_ids.has(multiplayer.get_unique_id()):
 		NetLog.info(NetLog.Category.LOBBY, "Back in lobby %d." % [current_lobby_id])
 		_rejoin_lobby_id = 0
@@ -678,10 +774,7 @@ func _on_steam_lobby_created(connect_result: int, lobby_id: int) -> void:
 	_peer = peer
 	multiplayer.multiplayer_peer = _peer
 	Steam.setLobbyData(lobby_id, LOBBY_DATA_VERSION_KEY, SaveFile.get_running_version())
-
-	_member_peer_ids = PackedInt64Array([local_peer_id()])
-	_member_steam_ids = PackedInt64Array([Steam.getSteamID()])
-	_member_ready = PackedByteArray([0])
+	_seat_host_member(Steam.getSteamID())
 
 	NetLog.info(
 			NetLog.Category.LOBBY,
@@ -788,6 +881,7 @@ func _on_multiplayer_peer_disconnected(peer_id: int) -> void:
 			_member_peer_ids.remove_at(index)
 			_member_steam_ids.remove_at(index)
 			_member_ready.remove_at(index)
+			_member_commanders.remove_at(index)
 			_broadcast_members()
 	peer_disconnected.emit(peer_id)
 
@@ -893,6 +987,9 @@ class LobbyMember:
 	var steam_id: int = 0
 	## The member pressed Ready.
 	var is_ready: bool = false
+	## The commander the member picked, a unit type id. [b]Empty:[/b] none, so the faction's first
+	## ([method SteamNetwork.member_commander] answers with it).
+	var commander_type_id: String = ""
 
 
 ## A friend currently in a Bandit Bash lobby.
