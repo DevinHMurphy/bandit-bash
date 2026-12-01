@@ -1,7 +1,7 @@
 # Plan: Commanders (the Iron Viper, the Berserker and the commander select)
 **Date:** November 30, 2026
 **Status:** Draft — awaiting approval (design pass CT18, P03; decisions in
-[P03 questions 43–59](decisions/P03-content-catalog.md))
+[P03 questions 43–60](decisions/P03-content-catalog.md))
 
 ## Problem
 
@@ -22,9 +22,9 @@ here.
 
 ## Open Questions
 
-None open: every question was answered in this session (P03 43–59). Rows 47, 52 and 58 record
-values the design pass chose and the user saw without asking for a change; the report asks the
-user to confirm them.
+None open: every question was answered in this session (P03 43–60). Row 58 (the starter core
+while meta progression is set aside) records the design pass's choice, to confirm with the plan;
+the stat lines (47, 52) were confirmed by the user.
 
 ## Scope
 
@@ -37,7 +37,7 @@ build steps, sized for prompts.
 **Out of scope:** meta progression and commander milestones (set aside, RF-071); other factions;
 the other Godot_FE Mercenary commanders (Destroyer, Line Breaker, War Maiden), which stay post-MVP;
 cutting Parry (the user's intent, raised in this session: a separate entry, below); any change to
-the Drengr; commander-specific heirlooms obtained later in the run (P03 59: a separate entry).
+the Drengr itself (its army loses its starting Pouch items with every army's, P03 60); commander-specific heirlooms obtained later in the run (P03 59: a separate entry).
 
 ## Design Basis
 
@@ -193,26 +193,36 @@ today's, for comparison.
 ### Starting armies (P03 54)
 
 The army moves from the faction to the commander: each commander brings its own three starting
-units, with no unit shared between armies. Each unit carries its type's starting weapon; the Pouch
-items are one Potion and one Guard Tonic per army, plus a third Pouch item.
+units, with no unit shared between armies.
 
-| Commander | Starting units (weapon, Pouch) | Why |
-|-----------|--------------------------------|-----|
-| Drengr | Hakkapel (Simple Lance, Potion), Archer (Simple Bow, Guard Tonic), Battle Medic (Shelter, Minor Heal stowed) | Today's army, unchanged |
-| Iron Viper | Brawler (Simple Gauntlets, Potion), Lancer (Simple Lance, Potion), Suncaster (Simple Holy, Guard Tonic) | The Brawler breaks Stance for her to finish; the Lancer holds a line; the Suncaster gives Block and magic against high-DEF foes |
-| Berserker | Fighter (Simple Axe, Potion), Ward (Simple Lance, Potion), Mage (Simple Anima, Guard Tonic) | The Fighter brawls beside it; the Ward bumps and shoves foes into place; the Mage hits from range |
+**Weapons only, every army, the commander's included** (user, November 30, 2026; P03 60): each
+unit starts with its type's starting weapon and **no equipment and no Pouch item**, so starting
+heirlooms, the starting relic the vision plans for the first node, and the first item picks matter
+more. This replaces the first-pass Pouch items on today's army (a Potion on the Hakkapel, a Guard
+Tonic on the Archer, Minor Heal stowed by the Battle Medic) and settles the vision's open item
+"Starting gear".
 
-- The user approved the items per army; which unit holds which is the design pass's choice
-  (P03 54): the Guard Tonic to the Stance 1 or least armored unit, as on the Drengr's Archer, the
-  Potions to the front line.
+| Commander | Starting units (starting weapon) | Why |
+|-----------|----------------------------------|-----|
+| Drengr | Hakkapel (Simple Lance), Archer (Simple Bow), Battle Medic (Shelter) | Today's units, unchanged |
+| Iron Viper | Brawler (Simple Gauntlets), Lancer (Simple Lance), Suncaster (Simple Holy) | The Brawler breaks Stance for her to finish; the Lancer holds a line; the Suncaster gives Block and magic against high-DEF foes |
+| Berserker | Fighter (Simple Axe), Ward (Simple Lance), Mage (Simple Anima) | The Fighter brawls beside it; the Ward bumps and shoves foes into place; the Mage hits from range |
+
+- **What the Drengr's army loses:** its only heal staff (Minor Heal, 3 per map); the Battle Medic
+  starts with Shelter (Block) alone. No army can restore HP in a combat until it finds a heal
+  staff, a potion or healing terrain; the Berserker's Blood Mead heals between combats. Watch
+  early-run attrition in the playtest.
 - Only the Drengr's army has a healer (the Battle Medic is the only staff user); the Berserker has
   Blood Mead instead, the Viper has none. Accepted with the "no overlap" answer.
 - The Brawler, Suncaster and Ward are locked in meta-progression's starter core; meta progression
   is set aside (RF-071), and a starting unit must be open, so the starter-core note lists them as
   open while their commander is (P03 58).
 
-**Data model.** `FactionDefinition` loses `starting_unit_type_ids` and `starting_gear` to the
-commander's `UnitTypeDefinition` (its Commander group, beside `commander_heirloom_id`), and its
+**Data model.** `FactionDefinition` loses `starting_unit_type_ids` to the commander's
+`UnitTypeDefinition` (its Commander group, beside `commander_heirloom_id`). `starting_gear` is
+**removed**, not moved: with weapons only, every unit takes its type's starting weapon, which
+`StartingArmy` already does for a unit with no gear entry (each army's weapons above are their
+types' `starting_weapon_id`s, the Battle Medic's `shelter` included). The faction's
 `commander_id` becomes `commander_ids` (a list, in carousel order; the first is the default pick:
 `drengr`, `iron_viper`, `berserker`). Rejected: a separate starting-army resource per commander
 (one more file kind for three entries); keeping the army on the faction with per-commander
@@ -415,11 +425,13 @@ Made by the builds below, not by this pass.
   gains "except the Berserker's Blood Mead". A decision-log row for RF-071 (with what it
   supersedes: one commander per faction, the starter core's Drengr-only commanders). The co-op
   ownership note: Commander Heirlooms are per seat, duplicates allowed. Out of MVP scope: the
-  remaining Godot_FE commanders.
+  remaining Godot_FE commanders. Open and unfinished: "Starting gear" is settled (starting units
+  carry their weapon only, P03 60); the starting relic at the first node stays open.
 - **unit-roster.md:** Commander: the intro ("The Mercenary faction's commanders"), two new rows in
   the commander table, a bullet block per commander in the Drengr's format (trait, Commander
   Heirloom, starting weapon, changes from Godot_FE); the MVP roster note "Archer, Battle Medic and
-  Hakkapel are the Mercenary starting army" and the starting Pouch items bullet become the three
+  Hakkapel are the Mercenary starting army" becomes the three armies, and the starting Pouch items
+bullet becomes "starting units carry their weapon only" (P03 60), for the three
   armies; the short version's "The MVP commander is the Drengr".
 - **heirlooms.md:** a Commander Heirlooms section (Iron Heart, Viper Clan Training, Blood Mead,
   tier Commander, never offered); the design note "No extra lives" unchanged; a note that Blood
@@ -460,7 +472,7 @@ Proposed IDs; the orchestrator assigns the real ones and lanes.
   faction's army or `commander_id` (`tests/content/m1_content_cases.gd:164`,
   `tests/map/m1_cases.gd:273-295`, `tests/content/content_rules.gd:280`) move to the Drengr's
   army.
-- **Cases:** each commander's stats, Stance, weapons and heirloom id; each army's units and gear;
+- **Cases:** each commander's stats, Stance, weapons and heirloom id; each army's units, each with its type's starting weapon and no equipment or Pouch item;
   Critical Precision (+20 Crit; an Exposed target's Block is skipped and an unbroken one's isn't;
   a crit's +2 before ×CritX; the forecast equals the result); Reckless Abandon (AtkX 1 → 2 when
   Exposed, mid-exchange after a counter breaks it, on a counter); Viper Clan Training (an Exposed
@@ -511,7 +523,7 @@ Proposed IDs; the orchestrator assigns the real ones and lanes.
 | Change | Kind | Current | Proposed | Status | Places to check | Risk |
 |--------|------|---------|----------|--------|-----------------|------|
 | Faction's commander | Renamed and retyped `@export` | `FactionDefinition.commander_id: String` | `commander_ids: PackedStringArray` (first is the default) | Proposed (CT19) | `starting_army.gd`, `content_rules.gd:280`, `mercenary.tres`, tests | 🔴 |
-| Starting army fields | Moved `@export`s | `FactionDefinition.starting_unit_type_ids`, `starting_gear` | `UnitTypeDefinition.starting_unit_type_ids`, `starting_gear` (commanders only) | Proposed (CT19) | `starting_army.gd`, `mercenary.tres`, `drengr.tres`, content tests, `m1_content_cases.gd:164` | 🔴 |
+| Starting army fields | Moved and removed `@export`s | `FactionDefinition.starting_unit_type_ids`, `starting_gear` | `UnitTypeDefinition.starting_unit_type_ids` (commanders only); `starting_gear` removed (weapons only, P03 60) | Proposed (CT19) | `starting_army.gd`, `mercenary.tres`, `drengr.tres`, content tests, `m1_content_cases.gd:164`, any test or capture that expects the starting Potion, Guard Tonic or Minor Heal | 🔴 |
 | `StartingArmy.build` | Re-signatured public method | `(catalog, faction_id, ids)` | `(catalog, faction_id, commander_id, ids)` | Proposed (CT19) | `run_start.gd`, tests | 🟡 |
 | `RunStart.build` | Re-signatured public method | seat → faction | seat → faction and commander | Proposed (CT19) | `campaign_service.gd:585`, run tests | 🟡 |
 | `ModifyThat.Flag` | Appended enum value | ends at `SKIP_MITIGATION = 1` | `SKIP_BLOCK = 2` | Proposed (CT19) | resolver, forecast, content saved as int | 🟡 |
