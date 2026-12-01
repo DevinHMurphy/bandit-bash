@@ -17,8 +17,9 @@ extends RefCounted
 ## and darkness chip fills (the ratios are in the case names); every colour in the project and
 ## battle themes a token at some alpha, white or clear (tints and outlines drawn white), or one of
 ## the listed placeholders; no font size under 14 base units; the fonts and weights of the type
-## scale, with their licence files; the row looks (rest, hover, focus, primary, disabled). No
-## autoload is named or needed.
+## scale, with their licence files; the row looks (rest, hover, focus, primary, disabled); each
+## seat's event log frame, EventLogPanel with a 2-unit border in the seat's colour. No autoload is
+## named or needed.
 
 # The suite that runs this file; tests/case_files.gd finds it by this line.
 const SUITE: String = "ui/theme"
@@ -49,6 +50,13 @@ const MIN_CONTRAST: float = 4.5
 
 ## The guide's floor for text, in base units.
 const MIN_FONT_SIZE: int = 14
+
+## The event log frame's own type, and its seat types' prefix (then the seat, 0 to 3).
+const LOG_FRAME_TYPE: StringName = &"EventLogPanel"
+const LOG_FRAME_SEAT_TYPE: String = "EventLogPanelSeat"
+
+## A seat type's border width, in base units (the HUD's HudPanelSeatN too).
+const SEAT_BORDER_WIDTH: int = 2
 
 # Colours in the themes that are no token, each with why (rebalance-and-features.md RF-008 lists
 # the placeholders): "<theme file>:<type>/<item>".
@@ -88,6 +96,7 @@ func run() -> void:
 	_test_font_sizes()
 	_test_fonts()
 	_test_rows()
+	_test_log_seat_frames()
 
 
 # The Palette holds the guide's tokens and nothing else; UiTokens reads the same values.
@@ -261,6 +270,56 @@ func _test_rows() -> void:
 			and Color(muted, 1.0).is_equal_approx(UiTokens.color(UiTokens.TEXT_MUTED))
 			and is_equal_approx(muted.a, UiTokens.DISABLED_ALPHA)
 	))
+
+
+# EventLogPanelSeat0 to 3: each a PanelContainer type drawing EventLogPanel's box (fill, margins,
+# corners, shadow) with a 2-unit border in its seat's colour.
+func _test_log_seat_frames() -> void:
+	var own: StyleBoxFlat = _battle.get_stylebox(&"panel", LOG_FRAME_TYPE) as StyleBoxFlat
+	if own == null:
+		_check.call("seat frames: EventLogPanel draws a flat box", false, "")
+		return
+	for seat: int in UiTokens.SEATS.size():
+		var type: StringName = StringName(LOG_FRAME_SEAT_TYPE + str(seat))
+		var box: StyleBoxFlat = null
+		if _battle.has_stylebox(&"panel", type):
+			box = _battle.get_stylebox(&"panel", type) as StyleBoxFlat
+		var wrong: PackedStringArray = []
+		if _battle.get_type_variation_base(type) != &"PanelContainer":
+			wrong.append("base %s" % [_battle.get_type_variation_base(type)])
+		if box == null:
+			wrong.append("no flat panel box")
+		else:
+			wrong.append_array(_frame_differences(own, box, UiTokens.seat_color(seat)))
+		_check.call("seat frames: %s is EventLogPanel with a %d-unit %s border" % [
+			type, SEAT_BORDER_WIDTH, UiTokens.SEATS[seat],
+		], wrong.is_empty(), "; ".join(wrong))
+
+
+# How box differs from own, the frame's own look, past a 2-unit border in border.
+func _frame_differences(own: StyleBoxFlat, box: StyleBoxFlat, border: Color) -> PackedStringArray:
+	var wrong: PackedStringArray = []
+	for side: Side in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
+		if box.get_border_width(side) != SEAT_BORDER_WIDTH:
+			wrong.append("border %d on side %d" % [box.get_border_width(side), side])
+		if box.get_content_margin(side) != own.get_content_margin(side):
+			wrong.append("margin %.1f on side %d" % [box.get_content_margin(side), side])
+	for corner: Corner in [
+		CORNER_TOP_LEFT, CORNER_TOP_RIGHT, CORNER_BOTTOM_RIGHT, CORNER_BOTTOM_LEFT,
+	]:
+		if box.get_corner_radius(corner) != own.get_corner_radius(corner):
+			wrong.append("corner %d on %d" % [box.get_corner_radius(corner), corner])
+	if not box.border_color.is_equal_approx(border):
+		wrong.append("border colour %s" % [box.border_color])
+	if not box.bg_color.is_equal_approx(own.bg_color) or box.draw_center != own.draw_center:
+		wrong.append("fill %s" % [box.bg_color])
+	if (
+			box.shadow_size != own.shadow_size
+			or not box.shadow_color.is_equal_approx(own.shadow_color)
+			or box.shadow_offset != own.shadow_offset
+	):
+		wrong.append("shadow %d %s" % [box.shadow_size, box.shadow_offset])
+	return wrong
 
 
 func _note_colour(

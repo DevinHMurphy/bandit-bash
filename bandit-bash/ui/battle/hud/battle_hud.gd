@@ -13,17 +13,16 @@ class_name BattleHud
 extends Control
 ## The battle screen's HUD (Godot_FE FR-UI-3 minus XP): [TurnCounter], [ObjectivePanel],
 ## [DarknessCounter], [TileInfo] and [UnitPanel] down the left over the hidden debug [FactLog]; the
-## [EventLog] in the right column; the [PhaseBanner], [HeirloomBar], and co-op [FastForwardWait]
-## and [ViewingLabel] in the top strip; the [code]%MapArea[/code] left free
-## ([member BattleView.map_area]), which the camera frames the map in, so nothing here covers it
-## at 1280×720 and wider.[br]
+## [EventLog] on the right; [PhaseBanner], [HeirloomBar], co-op [FastForwardWait] and
+## [ViewingLabel] in the top strip; [code]%MapArea[/code] left free for the camera to frame the map
+## in ([member BattleView.map_area]), uncovered at 1280×720 and wider.[br]
 ## [b]Reading only:[/b] [HudViewModel] views; it never changes combat state or input. Widgets
-## redraw from state when the board settles ([signal BattleView.settled]), never during playback,
-## so no panel runs ahead of the board; the tile info and unit panel follow the cursor and
-## selection. Phase Start facts move the banner and turn as they play; each batch adds a fact log
-## line; each frame shows who a held fast-forward waits for, under the swap window while it shows.
-## On a teammate's map in co-op the left column's panels and headings take the owner's seat colour
-## (theme type variations) and the [ViewingLabel] names the owner.
+## redraw when the board settles ([signal BattleView.settled]), never during playback, so no panel
+## runs ahead of the board; the tile info and unit panel follow the cursor and selection. Phase
+## Start facts move the banner and turn as they play; each batch adds a fact log line; each frame
+## shows who a held fast-forward waits for, below the swap window while it shows. On a teammate's
+## map in co-op the left column's panels and headings and the event log's frame take the owner's
+## seat colour (theme type variations); the [ViewingLabel] names the owner.
 ## @tutorial(Combat UI plan): docs/plans/2026-11-04-combat-ui.md
 
 ## The left column's panels' theme type on a teammate's map, then the owner's seat (0 to 3): the
@@ -305,10 +304,14 @@ func _owner_of_viewed() -> int:
 	return CoopViewModel.owner_of(_session)
 
 
-# Shows seat's colours (a teammate's map) or the HUD's own (-1): the chip, the panels, headings.
+# Shows seat's colours (a teammate's map) or the HUD's own (-1): the chip, the panels, headings and
+# the event log's frame, which the log draws itself.
 func _show_owner(seat: int) -> void:
 	_owner_seat = seat
 	_viewing.show_owner(seat)
+	# ASSUMPTION: the HUD reaches the log's frame through EventLog.show_seat, never the log's
+	# nodes (P11 question 207).
+	_event_log.show_seat(seat)
 	_apply_owner_colours()
 
 
