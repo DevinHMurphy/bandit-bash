@@ -6,7 +6,7 @@
 # File:     effect_terms.gd
 # Author:
 # Created:  October 29, 2026
-# Modified: November 29, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 @tool
@@ -375,6 +375,10 @@ const KEYWORD_OPEN: String = "[kw="
 ## How a keyword tag closes.
 const KEYWORD_CLOSE: String = "[/kw]"
 
+## How marked text writes a "[" that shows as itself ([method escape]): BBCode's spelling, which
+## [method split_marked] reads back as "[", so no tag can open inside it.
+const LITERAL_BRACKET: String = "[lb]"
+
 ## Effect-text names of the damage stage keys, as players read a change to them ("+2 Attack for
 ## that hit", "×0.5 damage taken"); [method key_name] keeps the stage names for the inspector.
 const STAGE_TEXT: Dictionary[int, String] = {
@@ -636,11 +640,19 @@ static func mark_if_keyword(word: String) -> String:
 	return mark(word) if KEYWORD_IDS.has(word) else word
 
 
+## [param text] as marked text that shows word for word: each "[" written
+## [constant LITERAL_BRACKET], so text a player wrote (a Steam name) can't open a keyword tag.
+## Escape text already cut to length, so an escape is never cut in half.
+static func escape(text: String) -> String:
+	return text.replace("[", LITERAL_BRACKET)
+
+
 ## [param text] with its keyword tags removed and their words kept: "gain 2 Block". Text no
-## [EffectText] shows (logs, plain labels, tests of the words) reads this.
+## [EffectText] shows (logs, plain labels, tests of the words) reads this. An escaped "["
+## ([method escape]) reads as itself.
 static func plain_text(text: String) -> String:
 	if not text.contains(KEYWORD_OPEN):
-		return text
+		return text.replace(LITERAL_BRACKET, "[")
 	var words: PackedStringArray = []
 	for piece: PackedStringArray in split_marked(text):
 		words.append(piece[1])
@@ -648,37 +660,23 @@ static func plain_text(text: String) -> String:
 
 
 ## [param text] split into pieces in order, each [code][id, words][/code]: a keyword's id and its
-## shown word, or an empty id for plain text. A tag with no id, no "]" or no close ends the
-## split: the rest is one plain piece, tags and all, which [method markup_problems] reports.
+## shown word, or an empty id for plain text; words read an escaped "[" ([method escape]) as
+## itself. A tag with no id, no "]" or no close ends the split: the rest is one plain piece, tags
+## and all, which [method markup_problems] reports.
 static func split_marked(text: String) -> Array[PackedStringArray]:
 	var pieces: Array[PackedStringArray] = []
-	var at: int = 0
-	while at < text.length():
-		var open: int = text.find(KEYWORD_OPEN, at)
-		if open < 0:
-			pieces.append(PackedStringArray(["", text.substr(at)]))
-			break
-		if open > at:
-			pieces.append(PackedStringArray(["", text.substr(at, open - at)]))
-		var id_start: int = open + KEYWORD_OPEN.length()
-		var id_end: int = text.find("]", id_start)
-		var close: int = -1 if id_end < 0 else text.find(KEYWORD_CLOSE, id_end)
-		if id_end <= id_start or close < 0:
-			pieces.append(PackedStringArray(["", text.substr(open)]))
-			break
-		pieces.append(PackedStringArray([
-			text.substr(id_start, id_end - id_start), text.substr(id_end + 1, close - id_end - 1),
-		]))
-		at = close + KEYWORD_CLOSE.length()
+	for piece: PackedStringArray in _split_written(text):
+		pieces.append(PackedStringArray([piece[0], piece[1].replace(LITERAL_BRACKET, "[")]))
 	return pieces
 
 
 ## What is wrong with [param text]'s keyword tags, one line each; empty when every tag names a
-## known id ([constant KEYWORD_IDS]), shows a word, and closes, with none nested or left over.
+## known id ([constant KEYWORD_IDS]), shows a word, and closes, with none nested or left over. An
+## escaped "[" ([method escape]) is no tag.
 static func markup_problems(text: String) -> PackedStringArray:
 	var problems: PackedStringArray = []
 	var ids: Array[String] = KEYWORD_IDS.values()
-	for piece: PackedStringArray in split_marked(text):
+	for piece: PackedStringArray in _split_written(text):
 		var id: String = piece[0]
 		var words: String = piece[1]
 		if id.is_empty():
@@ -713,3 +711,29 @@ static func ordinal(number: int) -> String:
 			3:
 				suffix = "rd"
 	return "%d%s" % [number, suffix]
+
+
+# split_marked()'s pieces with their words as written, escapes kept, so markup_problems() never
+# reads an escaped "[" as a tag. Since escape() turns every "[" into LITERAL_BRACKET, reading
+# them back left to right restores the text exactly.
+static func _split_written(text: String) -> Array[PackedStringArray]:
+	var pieces: Array[PackedStringArray] = []
+	var at: int = 0
+	while at < text.length():
+		var open: int = text.find(KEYWORD_OPEN, at)
+		if open < 0:
+			pieces.append(PackedStringArray(["", text.substr(at)]))
+			break
+		if open > at:
+			pieces.append(PackedStringArray(["", text.substr(at, open - at)]))
+		var id_start: int = open + KEYWORD_OPEN.length()
+		var id_end: int = text.find("]", id_start)
+		var close: int = -1 if id_end < 0 else text.find(KEYWORD_CLOSE, id_end)
+		if id_end <= id_start or close < 0:
+			pieces.append(PackedStringArray(["", text.substr(open)]))
+			break
+		pieces.append(PackedStringArray([
+			text.substr(id_start, id_end - id_start), text.substr(id_end + 1, close - id_end - 1),
+		]))
+		at = close + KEYWORD_CLOSE.length()
+	return pieces

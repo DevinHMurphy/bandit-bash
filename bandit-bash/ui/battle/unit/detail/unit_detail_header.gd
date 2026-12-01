@@ -6,7 +6,7 @@
 # File:     unit_detail_header.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: November 30, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 class_name UnitDetailHeader
@@ -59,6 +59,9 @@ signal close_pressed()
 
 var _summary_text: String = ""
 
+# The view last drawn, so a name Steam reports late redraws the owner in the summary.
+var _view: UnitDetailViewModel = null
+
 @onready var _sprite: TextureRect = %Sprite
 @onready var _name: Label = %UnitName
 @onready var _summary: Label = %Summary
@@ -75,12 +78,14 @@ func _ready() -> void:
 	_previous.pressed.connect(_on_previous_button_pressed)
 	_next.pressed.connect(_on_next_button_pressed)
 	_close.pressed.connect(_on_close_button_pressed)
+	CampaignLink.follow_names(_on_steam_network_member_name_changed)
 
 
 ## Draws [param view]'s header.
 func show_header(view: UnitDetailViewModel) -> void:
 	if view == null:
 		return
+	_view = view
 	var texture: Texture2D = sprites.sprite_for(view.type_id) if sprites != null else null
 	_sprite.texture = texture
 	_sprite.visible = texture != null
@@ -140,3 +145,9 @@ func _on_next_button_pressed() -> void:
 
 func _on_close_button_pressed() -> void:
 	close_pressed.emit()
+
+
+# Steam reported a name late: the header again, for the owner in its summary.
+func _on_steam_network_member_name_changed(_steam_id: int) -> void:
+	if _view != null:
+		show_header(_view)

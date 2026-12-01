@@ -6,7 +6,7 @@
 # File:     team_ready_status.gd
 # Author:
 # Created:  November 24, 2026
-# Modified: November 30, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 class_name TeamReadyStatus
@@ -18,8 +18,9 @@ extends VBoxContainer
 ## [method set_state] takes the ready gate's state as the host announces it, so a screen feeds it
 ## unchanged. The names given are the seats shown: a seat left out (forfeited, removed) loses its
 ## row, and one in the other arguments with no name is ignored. This machine's seat
-## ([method local_seat]) shows as [member local_name], as the route vote names it; teammates keep
-## the gate's names. Hidden below [member min_seats] seats. Reading only; takes no input.
+## ([method local_seat]) shows as [member local_name], as the route vote names it; teammates as
+## this machine names them ([method CampaignLink.seat_name]), redrawn when Steam reports a name
+## late. Hidden below [member min_seats] seats. Reading only; takes no input.
 ##
 ## @tutorial(Co-op ready checks): docs/plans/2026-11-24-coop-ready-checks.md
 
@@ -68,8 +69,8 @@ const ROW_SCENE_PATH: String = "res://ui/common/team_ready_row.tscn"
 ## row, as the loading screen does.
 @export_range(1, 4, 1) var min_seats: int = 2
 
-## The name this machine's seat shows by, in place of the gate's ("Player 1").
-## [b]Empty:[/b] every seat as the gate names it.
+## The name this machine's seat shows by, in place of its player's ("Player 1").
+## [b]Empty:[/b] every seat by its player's name ([method CampaignLink.seat_name]).
 @export var local_name: String = "You"
 
 # The row of each seat shown, by seat.
@@ -84,13 +85,14 @@ var _progress: Dictionary[int, float] = {}
 
 func _ready() -> void:
 	visible = false
+	CampaignLink.follow_names(_on_steam_network_member_name_changed)
 
 
-## Shows the gate's state: a row per seat of [param seat_names] (seat to the name shown), ascending,
-## each beside its seat's colour, this machine's as [member local_name]. [param ready_seats]
-## pressed Ready; [param loaded_seats]
-## have loaded the step; [param progress_by_seat] is each loading machine's load, 0.0 to 1.0
-## (missing: 0.0).
+## Shows the gate's state: a row per seat of [param seat_names], ascending, each beside its seat's
+## colour and named on this machine ([method CampaignLink.seat_name]; this machine's seat as
+## [member local_name]): the names given, the host's, aren't shown. [param ready_seats] pressed
+## Ready; [param loaded_seats] have loaded the step; [param progress_by_seat] is each loading
+## machine's load, 0.0 to 1.0 (missing: 0.0).
 func set_state(
 		ready_seats: PackedInt32Array,
 		loaded_seats: PackedInt32Array,
@@ -100,7 +102,7 @@ func set_state(
 	var seats: Array[int] = []
 	seats.assign(seat_names.keys())
 	seats.sort()
-	var own_seat: int = local_seat() if not local_name.is_empty() else SeatDirectory.NO_SEAT
+	var own_seat: int = _own_seat()
 	var shown_seats: Array[int] = []
 	shown_seats.assign(_rows.keys())
 	for seat: int in shown_seats:
@@ -122,7 +124,7 @@ func set_state(
 			continue
 		move_child(row, i)
 		row.shows_bar = shows_bars
-		row.show_seat(local_name if seat == own_seat else seat_names[seat], state, shown, seat)
+		row.show_seat(_name_of(seat, own_seat), state, shown, seat)
 	visible = seats.size() >= min_seats
 
 
@@ -219,6 +221,28 @@ func _drop_row(seat: int) -> void:
 		return
 	remove_child(row)
 	row.queue_free()
+
+
+# The seat shown as local_name; NO_SEAT when local_name is empty.
+func _own_seat() -> int:
+	return local_seat() if not local_name.is_empty() else SeatDirectory.NO_SEAT
+
+
+# The name seat's row shows: local_name for own_seat, else this machine's name for it. The gate's
+# names are the host's and fixed when it opened, so a name the host lacked then would stay
+# "Player N" through every later announce.
+func _name_of(seat: int, own_seat: int) -> String:
+	# ASSUMPTION: teammates by this machine's Steam, not the gate's names (P11 question 211).
+	return local_name if seat == own_seat else CampaignLink.seat_name(seat)
+
+
+# Steam reported a name late: every row's name again, its state and load as last set.
+func _on_steam_network_member_name_changed(_steam_id: int) -> void:
+	var own_seat: int = _own_seat()
+	for seat: int in _states:
+		var row: TeamReadyRow = get_row(seat)
+		if row != null:
+			row.show_seat(_name_of(seat, own_seat), _states[seat], _progress[seat], seat)
 
 
 ## What [param seat] shows given the gate's [param ready_seats] and [param loaded_seats]: Ready

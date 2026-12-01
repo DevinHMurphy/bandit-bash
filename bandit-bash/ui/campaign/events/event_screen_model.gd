@@ -6,7 +6,7 @@
 # File:     event_screen_model.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: November 22, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 class_name EventScreenModel
@@ -360,7 +360,8 @@ static func rune_entries(seat_run: SeatRun, catalog: EffectCatalog.Index) -> Arr
 
 ## The summary of [param view]'s chosen option for its seat: its text, what it gave by name (its
 ## curse with tier and effect, keywords marked), the team's draw, a surprise combat, or the seats
-## still choosing by name ([method seat_names]). Empty with none chosen.
+## still choosing by name ([method seat_names], escaped, so a Steam name shows as written). Empty
+## with none chosen.
 static func summary_lines(
 		view: EventView, seat_run: SeatRun, catalog: EffectCatalog.Index
 ) -> PackedStringArray:
@@ -378,7 +379,10 @@ static func summary_lines(
 	if view.is_combat_pending:
 		lines.append("A surprise combat begins: a Standard combat, with its full rewards.")
 	elif not view.is_finished:
-		lines.append("Waiting for %s to choose." % [seat_names(view.seats_still_choosing())])
+		# ASSUMPTION: the escape lives at this one marked-text caller (P11 question 209).
+		lines.append("Waiting for %s to choose." % [
+			EffectTerms.escape(seat_names(view.seats_still_choosing())),
+		])
 	return lines
 
 

@@ -6,7 +6,7 @@
 # File:     steam_network.gd
 # Author:
 # Created:  October 9, 2026
-# Modified: November 30, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 extends Node
@@ -64,6 +64,12 @@ signal invite_received(lobby_id: int)
 
 ## Steam delivered lobby data (such as the game version) for [param lobby_id].
 signal lobby_data_updated(lobby_id: int)
+
+## Steam reported a persona change for [param steam_id], a member of this machine's lobby (in
+## Steam's list or admitted): [method get_member_name] may read differently, so a node showing a
+## seat's name redraws ([method CampaignLink.follow_names]). Names a join's first moments lacked
+## arrive so. Never on the ENet dev transport, whose names are fixed.
+signal member_name_changed(steam_id: int)
 
 # What a reconnecting client does with Steam's answer to a rejoin attempt (_rejoin_verdict()).
 # Never sent, so not append-only.
@@ -166,6 +172,7 @@ func _ready() -> void:
 	Steam.lobby_chat_update.connect(_on_steam_lobby_chat_update)
 	Steam.join_requested.connect(_on_steam_join_requested)
 	Steam.lobby_data_update.connect(_on_steam_lobby_data_update)
+	Steam.persona_state_change.connect(_on_steam_persona_state_change)
 
 	multiplayer.peer_connected.connect(_on_multiplayer_peer_connected)
 	multiplayer.peer_disconnected.connect(_on_multiplayer_peer_disconnected)
@@ -330,7 +337,8 @@ func get_lobby_owner() -> int:
 
 
 ## Display name for [param steam_id]: "Player <id>" on the ENet dev transport, which has no
-## Steam names. Remote names come from Steam's cache and may lag a join briefly.
+## Steam names. Remote names come from Steam's cache and may lag a join briefly ("" or
+## "[unknown]" meanwhile); [signal member_name_changed] reports when one arrives.
 func get_member_name(steam_id: int) -> String:
 	if _is_dev_session:
 		return "Player %d" % [steam_id]
@@ -850,6 +858,22 @@ func _on_steam_join_requested(lobby_id: int, _friend_steam_id: int) -> void:
 
 func _on_steam_lobby_data_update(_success: int, lobby_id: int, _member_id: int) -> void:
 	lobby_data_updated.emit(lobby_id)
+
+
+# Steam fires this for every friend and lobby member it learns anything of (on startup, for every
+# friend). Only a member's matters. Its flags don't decide, as Valve doesn't say which a name
+# learned for the first time carries and a redraw is a few labels; the log keeps them.
+func _on_steam_persona_state_change(steam_id: int, flags: int) -> void:
+	# ASSUMPTION: any persona change of a lobby or admitted member redraws (P11 question 210).
+	if _is_dev_session or current_lobby_id == 0:
+		return
+	if not _member_steam_ids.has(steam_id) and not get_lobby_members().has(steam_id):
+		return
+	NetLog.info(
+			NetLog.Category.LOBBY,
+			"Steam persona change for member %d (flags %d); seat names redraw." % [steam_id, flags]
+	)
+	member_name_changed.emit(steam_id)
 
 
 # The command line's ENet dev transport opens with the lobby, where a player hosts or joins, since
