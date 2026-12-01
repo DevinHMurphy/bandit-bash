@@ -17,9 +17,10 @@ extends "res://tests/net/net_case_base.gd"
 ## viewed when its own ends last; the viewed map ending last, only once its board played the end.
 ## A forfeit that ends the last map being fought sends only encounter facts, and still brings the
 ## host's board (two seats) and a staying client's (three) to the end gate (BUG-078); a forfeiter
-## with a unit on a teammate's map still in play leaves the battle going on. Each won case ends at
-## COMBAT_RESULTS; a lost run opens no end gate and goes to RESULTS. Skipped without a test user
-## folder.
+## with a unit on a teammate's map still in play leaves the battle going on, also when a mirror
+## hears its landing and the forfeit with no frame between (BUG-079); no forfeit makes a mirror's
+## hash differ. Each won case ends at COMBAT_RESULTS; a lost run opens no end gate and goes to
+## RESULTS. Skipped without a test user folder.
 
 # The suite that runs this file; tests/case_files.gd finds it by this line.
 const SUITE: String = "net"
@@ -48,6 +49,10 @@ const FORFEIT_SEAT_COUNT: int = 3
 # The host screen's end banner time, in seconds: its hold never ends inside a case, so the screen
 # never routes; the case ends the battle itself.
 const LONG_HOLD: float = 600.0
+
+# What CombatEncounter.apply_batch() logs, as a warning, when a mirror's battle differs from the
+# host's; the resync that follows repairs it, so a case reads the log.
+const MISMATCH_TEXT: String = "mirror hash mismatch"
 
 # The campaign's Steam ids are this plus the seat.
 const FIRST_STEAM_ID: int = 76561198000000701
@@ -93,6 +98,11 @@ func run() -> void:
 			+ " COMBAT_RESULTS",
 			true
 	)
+	_test_forfeit_on_host(
+			"coop end gate forfeit: the client forfeits with its unit's landing not yet read on its"
+			+ " mirror: no hash differs; the battle goes on, the host to COMBAT_RESULTS (BUG-079)",
+			true, false
+	)
 	_test_forfeit_on_client(
 			"coop end gate forfeit, three seats: the host's and the client's maps won, the third"
 			+ " seat forfeits on the last map being fought: the client's Ready goes, both through,"
@@ -104,6 +114,12 @@ func run() -> void:
 			+ " host's map still in play: no Ready yet; the host's map won, the client's Ready"
 			+ " goes, both through, everyone to COMBAT_RESULTS",
 			true
+	)
+	_test_forfeit_on_client(
+			"coop end gate forfeit, three seats: the client hears the third seat's landing and"
+			+ " forfeit with no frame between: no hash differs, the landing kept; then both"
+			+ " through, everyone to COMBAT_RESULTS (BUG-079)",
+			true, false
 	)
 
 
@@ -222,8 +238,12 @@ func _test_lost_run() -> void:
 # client's map was won first and one of its units landed on the host's map, so the battle goes on
 # until the host's map is won; else the host's map was won first and the forfeit ends the battle,
 # its only batch the encounter's. Either way the host's board holds the end, its end gate lets it
-# through, the forfeiter hears its record, and the host's end goes to COMBAT_RESULTS.
-func _test_forfeit_on_host(case_name: String, has_unit_away: bool) -> void:
+# through, the forfeiter hears its record, and the host's end goes to COMBAT_RESULTS. Without
+# is_settled, nothing reads the client's mirror between the landing and the forfeit. No mirror
+# logs a hash mismatch.
+func _test_forfeit_on_host(
+		case_name: String, has_unit_away: bool, is_settled: bool = true
+) -> void:
 	var rig: Rig = _start_on_host(WON_SEED)
 	if rig == null:
 		_check(case_name, false, "the rig didn't start")
@@ -231,16 +251,20 @@ func _test_forfeit_on_host(case_name: String, has_unit_away: bool) -> void:
 	var battle: CombatEncounter = rig.host.encounter
 	var own: CombatSession = battle.session_of_seat(HOST)
 	var view: BattleView = rig.screen.get_view()
+	var catcher: ErrorCatcher = ErrorCatcher.new()
+	OS.add_logger(catcher)
 	var visitor: String = ""
 	if has_unit_away:
 		_end_map(rig, battle.session_of_seat(CLIENT), PLAYER)
-		visitor = _land_visitor(rig, battle, battle.session_of_seat(CLIENT), own)
+		visitor = _land_visitor(rig, battle, battle.session_of_seat(CLIENT), own, is_settled)
 	else:
 		_end_map(rig, own, PLAYER)
 	BattleViewCases.settle(view)
 	var was_held: bool = rig.screen.is_end_held()
 	rig.mirrors[CLIENT].submit_campaign(ForfeitCommand.new(CLIENT))
 	rig.settle()
+	OS.remove_logger(catcher)
+	var mismatches: PackedStringArray = _mismatches(catcher)
 	var is_let_go: bool = (
 			battle.forfeited_seats() == PackedInt32Array([CLIENT])
 			and NetRelay.seats.state_of(CLIENT) == SeatDirectory.State.REMOVED
@@ -264,10 +288,11 @@ func _test_forfeit_on_host(case_name: String, has_unit_away: bool) -> void:
 			not was_held and is_let_go and is_going_on and is_held and is_through
 			and ended != null
 			and host_next == SceneRouter.Screen.COMBAT_RESULTS
+			and mismatches.is_empty()
 	), "held before %s; forfeited %s, let go %s, record heard by %s; visitor %s, going on %s;"
 			% [was_held, battle.forfeited_seats(), is_let_go, rig.left, visitor, is_going_on]
-			+ " held %s, through %s; host to %s" % [
-				is_held, rig.released, SceneRouter.Screen.find_key(host_next),
+			+ " held %s, through %s; host to %s; mismatches %s" % [
+				is_held, rig.released, SceneRouter.Screen.find_key(host_next), mismatches,
 			])
 	_stop(rig)
 
@@ -277,8 +302,13 @@ func _test_forfeit_on_host(case_name: String, has_unit_away: bool) -> void:
 # the third seat's map was won first and one of its units landed on the host's map, so the battle
 # goes on until the host's map is won; else the host's map was won first and the forfeit ends the
 # battle, its only batch the encounter's. Then the client's Ready reaches the host's gate, both go
-# through, and the host's end takes everyone to COMBAT_RESULTS.
-func _test_forfeit_on_client(case_name: String, has_unit_away: bool) -> void:
+# through, and the host's end takes everyone to COMBAT_RESULTS. Without is_settled, the client's
+# mirror hears the landing and the forfeit with nothing reading it between, its own map's end
+# heard after the forfeit; the leaver stays a sender to the host's map, as on the host. No mirror
+# logs a hash mismatch.
+func _test_forfeit_on_client(
+		case_name: String, has_unit_away: bool, is_settled: bool = true
+) -> void:
 	# The client's side of a forfeit needs three seats: only a client forfeits
 	# (ForfeitCommand), so a two-seat battle has no client left to reach the end gate.
 	var rig: Rig = _start(WON_SEED, FORFEIT_SEAT_COUNT)
@@ -288,18 +318,35 @@ func _test_forfeit_on_client(case_name: String, has_unit_away: bool) -> void:
 	var battle: CombatEncounter = rig.host.encounter
 	var host_map: CombatSession = battle.session_of_seat(HOST)
 	var view: BattleView = rig.screen.get_view()
+	var catcher: ErrorCatcher = ErrorCatcher.new()
+	OS.add_logger(catcher)
 	var visitor: String = ""
 	if has_unit_away:
 		_end_map(rig, battle.session_of_seat(LEAVER), PLAYER)
-		visitor = _land_visitor(rig, battle, battle.session_of_seat(LEAVER), host_map)
+		visitor = _land_visitor(
+				rig, battle, battle.session_of_seat(LEAVER), host_map, is_settled
+		)
 	else:
 		_end_map(rig, host_map, PLAYER)
-	_end_map(rig, battle.session_of_seat(CLIENT), PLAYER)
-	BattleViewCases.settle(view)
-	rig.settle()
-	var was_ready: bool = rig.screen._end_gate != null
+	var was_ready: bool = false
+	if is_settled:
+		_end_map(rig, battle.session_of_seat(CLIENT), PLAYER)
+		BattleViewCases.settle(view)
+		rig.settle()
+		was_ready = rig.screen._end_gate != null
 	var is_forfeited: bool = _forfeit_on_host(rig, LEAVER)
+	OS.remove_logger(catcher)
+	var mismatches: PackedStringArray = _mismatches(catcher)
 	var copy: CombatEncounter = rig.mirror.session.encounter
+	var is_kept: bool = (
+			copy.senders_of(host_map.session_id) == battle.senders_of(host_map.session_id)
+			and copy.senders_of(host_map.session_id) == PackedInt32Array([LEAVER])
+			and copy.state_hash() == battle.state_hash()
+	)
+	if not is_settled:
+		_end_map(rig, battle.session_of_seat(CLIENT), PLAYER)
+		BattleViewCases.settle(view)
+		rig.settle()
 	var is_let_go: bool = (
 			is_forfeited
 			and copy.forfeited_seats() == PackedInt32Array([LEAVER])
@@ -309,7 +356,7 @@ func _test_forfeit_on_client(case_name: String, has_unit_away: bool) -> void:
 	var is_going_on: bool = true
 	if has_unit_away:
 		is_going_on = (
-				not visitor.is_empty()
+				not visitor.is_empty() and is_kept
 				and not copy.get_session(host_map.session_id).state.has_unit(visitor)
 				and not copy.is_finished() and rig.screen._end_gate == null
 		)
@@ -333,8 +380,10 @@ func _test_forfeit_on_client(case_name: String, has_unit_away: bool) -> void:
 			and ended != null
 			and host_next == SceneRouter.Screen.COMBAT_RESULTS
 			and client_next == SceneRouter.Screen.COMBAT_RESULTS
+			and mismatches.is_empty()
 	), "Ready before %s; forfeited %s, let go %s, record heard by %s; visitor %s, going on %s;"
 			% [was_ready, copy.forfeited_seats(), is_let_go, rig.left, visitor, is_going_on]
+			+ " kept %s, mismatches %s;" % [is_kept, mismatches]
 			+ " client Ready %s; gate ready %s loaded %s, through %s; host to %s, client to %s" % [
 				is_ready, gate.ready_seats, gate.loaded_seats, rig.released,
 				SceneRouter.Screen.find_key(host_next), SceneRouter.Screen.find_key(client_next),
@@ -556,9 +605,14 @@ func _end_map(rig: Rig, map: CombatSession, winner: CombatFact.CombatSide) -> vo
 
 # On the host, sends a unit of the won map from's own seat to the map to and lands it there now,
 # the battle clock waived, as tools may (CombatEncounter.send_unit(), deliver_arrivals()); its
-# batches are sent and delivered. Returns its id; empty when none landed.
+# batches are sent and delivered, then, when is_settled, every mirror stands for a frame. Returns
+# its id; empty when none landed.
 func _land_visitor(
-		rig: Rig, battle: CombatEncounter, from: CombatSession, to: CombatSession
+		rig: Rig,
+		battle: CombatEncounter,
+		from: CombatSession,
+		to: CombatSession,
+		is_settled: bool,
 ) -> String:
 	var unit_id: String = ""
 	for candidate: String in from.state.units_of(PLAYER):
@@ -573,14 +627,14 @@ func _land_visitor(
 		return ""
 	to.flush("test landing")
 	rig.settle()
-	_stand_for_a_frame(rig)
+	if is_settled:
+		_stand_for_a_frame(rig)
 	return unit_id
 
 
 # Stands for a frame on every client mirror: a client's co-op parts read its battle each frame
-# (CoopBattle.refresh()), which settles a landing its map's batch brought. Left unsettled, a
-# forfeit heard next drops the landed unit's way first, and the mirror's battle no longer matches
-# the host's (it resyncs).
+# (CoopBattle.refresh()), which settles a landing its map's batch brought. An encounter batch heard
+# first settles it too (CombatEncounter.apply_batch()).
 func _stand_for_a_frame(rig: Rig) -> void:
 	var mirrors: Array[ClientMirror] = []
 	mirrors.assign(rig.mirrors.values())
@@ -603,6 +657,15 @@ func _forfeit_on_host(rig: Rig, seat: int) -> bool:
 	rig.host_relay._let_go(seat, rig.host_relay.seats.peer_of_seat(seat))
 	rig.settle()
 	return true
+
+
+# The lines catcher kept from a mirror whose battle no longer matched the host's.
+func _mismatches(catcher: ErrorCatcher) -> PackedStringArray:
+	var found: PackedStringArray = []
+	for line: String in catcher.get_errors():
+		if line.contains(MISMATCH_TEXT):
+			found.append(line)
+	return found
 
 
 func _end_run() -> void:
