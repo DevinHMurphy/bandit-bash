@@ -6,7 +6,7 @@
 # File:     terrain_definition.gd
 # Author:
 # Created:  October 27, 2026
-# Modified: October 27, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 class_name TerrainDefinition
@@ -60,19 +60,15 @@ const IMPASSABLE: int = 0
 ## [b]Units:[/b] Hit percent. Negative values (a pit) make the defender easier to hit.
 @export_range(-100, 100) var avoid: int = 0
 
-## Added to Physical mitigation for a unit standing here (half of it against Split damage).
+## Added to the armor of a unit standing here against Physical damage, in each exchange (half of it
+## against Split). No tile heals; this is how terrain protects.[br]
+## [b]Units:[/b] armor points. [b]0:[/b] no bonus.
 @export_range(0, 20) var defense: int = 0
 
-## Added to Magic mitigation for a unit standing here (half of it against Split damage).
+## Added to the armor of a unit standing here against Magic damage, in each exchange (half of it
+## against Split).[br]
+## [b]Units:[/b] armor points. [b]0:[/b] no bonus.
 @export_range(0, 20) var resistance: int = 0
-
-## HP healed at its side's Phase Start for a unit standing here.[br]
-## [b]0:[/b] no flat healing. Adds to [member heal_percent] if both are set.
-@export_range(0, 99) var heal_flat: int = 0
-
-## Percent of maximum HP healed at its side's Phase Start for a unit standing here.[br]
-## [b]0:[/b] no percent healing.
-@export_range(0, 100) var heal_percent: int = 0
 
 @export_group("Shove")
 

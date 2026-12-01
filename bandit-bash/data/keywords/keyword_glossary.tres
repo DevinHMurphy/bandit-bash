@@ -8,28 +8,56 @@ script = ExtResource("1_entry")
 id = "block"
 display_name = "Block"
 colour_group = 1
-explanation = "Absorbs damage before HP. Clears when its side's phase starts."
+explanation = "Absorbs damage after armor, before HP. Clears when its side's phase starts."
+
+[sub_resource type="Resource" id="Resource_armor"]
+script = ExtResource("1_entry")
+id = "armor"
+display_name = "Armor"
+colour_group = 1
+explanation = "Gained at the start of each exchange: DEF against Physical, RES against Magic, plus terrain. Absorbs damage first; gone when the exchange ends."
 
 [sub_resource type="Resource" id="Resource_stance"]
 script = ExtResource("1_entry")
 id = "stance"
 display_name = "Stance"
 colour_group = 3
-explanation = "Each hit that deals damage removes 1; at 0 the unit is Exposed. Refills at Phase Start."
+explanation = "Each hit whose damage reaches HP removes 1; at 0 the unit is Exposed. Refills at Phase Start."
 
 [sub_resource type="Resource" id="Resource_exposed"]
 script = ExtResource("1_entry")
 id = "exposed"
 display_name = "Exposed"
 colour_group = 0
-explanation = "Has no Stance left, so it can be crit and shoved."
+explanation = "Has no Stance left: it can be crit and shoved, and it can't counterattack."
+
+[sub_resource type="Resource" id="Resource_smash"]
+script = ExtResource("1_entry")
+id = "smash"
+display_name = "Smash"
+colour_group = 0
+explanation = "Power weapons: Block and armor count half against this unit's hits."
+
+[sub_resource type="Resource" id="Resource_slip"]
+script = ExtResource("1_entry")
+id = "slip"
+display_name = "Slip"
+colour_group = 0
+explanation = "Nimble weapons: once per exchange, a hit costs Stance even when it doesn't reach HP."
+
+[sub_resource type="Resource" id="Resource_steadfast"]
+script = ExtResource("1_entry")
+id = "steadfast"
+display_name = "Steadfast"
+colour_group = 1
+explanation = "Loses at most 1 Stance per exchange. Balance weapons give it."
 
 [sub_resource type="Resource" id="Resource_mitigation"]
 script = ExtResource("1_entry")
 id = "mitigation"
 display_name = "Mitigation"
 colour_group = 1
-explanation = "Subtracted from each hit's damage: DEF against Physical, RES against Magic."
+explanation = "Subtracted from each hit's damage by effects (\"take 5 less damage\"). DEF and RES are armor."
 
 [sub_resource type="Resource" id="Resource_phase_start"]
 script = ExtResource("1_entry")
@@ -66,13 +94,6 @@ display_name = "AtkX"
 colour_group = 0
 explanation = "How many attacks the unit makes each turn of an exchange."
 
-[sub_resource type="Resource" id="Resource_parry"]
-script = ExtResource("1_entry")
-id = "parry"
-display_name = "Parry"
-colour_group = 1
-explanation = "Removes attacks from each enemy turn of an exchange, but never the last one."
-
 [sub_resource type="Resource" id="Resource_hit"]
 script = ExtResource("1_entry")
 id = "hit"
@@ -99,7 +120,7 @@ script = ExtResource("1_entry")
 id = "crit_x"
 display_name = "CritX"
 colour_group = 0
-explanation = "How much a critical hit multiplies its damage."
+explanation = "How much a critical hit multiplies the attack: ×2, or ×3 with a dagger."
 
 [sub_resource type="Resource" id="Resource_movement"]
 script = ExtResource("1_entry")
@@ -141,14 +162,14 @@ script = ExtResource("1_entry")
 id = "def"
 display_name = "DEF"
 colour_group = 1
-explanation = "Reduces Physical damage taken."
+explanation = "The unit's armor against Physical damage in each exchange."
 
 [sub_resource type="Resource" id="Resource_res"]
 script = ExtResource("1_entry")
 id = "res"
 display_name = "RES"
 colour_group = 1
-explanation = "Reduces Magic damage taken."
+explanation = "The unit's armor against Magic damage in each exchange."
 
 [sub_resource type="Resource" id="Resource_con"]
 script = ExtResource("1_entry")
@@ -197,21 +218,21 @@ script = ExtResource("1_entry")
 id = "magic"
 display_name = "Magic"
 colour_group = 3
-explanation = "A damage type, reduced by RES."
+explanation = "A damage type, met by armor from RES."
 
 [sub_resource type="Resource" id="Resource_physical"]
 script = ExtResource("1_entry")
 id = "physical"
 display_name = "Physical"
 colour_group = 3
-explanation = "A damage type, reduced by DEF."
+explanation = "A damage type, met by armor from DEF."
 
 [sub_resource type="Resource" id="Resource_damage"]
 script = ExtResource("1_entry")
 id = "damage"
 display_name = "Damage"
 colour_group = 0
-explanation = "Lowers Block first, then HP."
+explanation = "Lowers armor first (in an exchange), then Block, then HP."
 
 [sub_resource type="Resource" id="Resource_heal"]
 script = ExtResource("1_entry")
@@ -229,4 +250,4 @@ explanation = "Spreads across the map as turns pass. Units in it lose HP each tu
 
 [resource]
 script = ExtResource("2_glossary")
-entries = Array[ExtResource("1_entry")]([SubResource("Resource_block"), SubResource("Resource_stance"), SubResource("Resource_exposed"), SubResource("Resource_mitigation"), SubResource("Resource_phase_start"), SubResource("Resource_phase_end"), SubResource("Resource_attack"), SubResource("Resource_attack_speed"), SubResource("Resource_atk_x"), SubResource("Resource_parry"), SubResource("Resource_hit"), SubResource("Resource_avoid"), SubResource("Resource_crit"), SubResource("Resource_crit_x"), SubResource("Resource_movement"), SubResource("Resource_range"), SubResource("Resource_hp"), SubResource("Resource_mgt"), SubResource("Resource_spd"), SubResource("Resource_def"), SubResource("Resource_res"), SubResource("Resource_con"), SubResource("Resource_gold"), SubResource("Resource_xp"), SubResource("Resource_pouch"), SubResource("Resource_armory"), SubResource("Resource_guildhall"), SubResource("Resource_magic"), SubResource("Resource_physical"), SubResource("Resource_damage"), SubResource("Resource_heal"), SubResource("Resource_darkness")])
+entries = Array[ExtResource("1_entry")]([SubResource("Resource_block"), SubResource("Resource_armor"), SubResource("Resource_stance"), SubResource("Resource_exposed"), SubResource("Resource_smash"), SubResource("Resource_slip"), SubResource("Resource_steadfast"), SubResource("Resource_mitigation"), SubResource("Resource_phase_start"), SubResource("Resource_phase_end"), SubResource("Resource_attack"), SubResource("Resource_attack_speed"), SubResource("Resource_atk_x"), SubResource("Resource_hit"), SubResource("Resource_avoid"), SubResource("Resource_crit"), SubResource("Resource_crit_x"), SubResource("Resource_movement"), SubResource("Resource_range"), SubResource("Resource_hp"), SubResource("Resource_mgt"), SubResource("Resource_spd"), SubResource("Resource_def"), SubResource("Resource_res"), SubResource("Resource_con"), SubResource("Resource_gold"), SubResource("Resource_xp"), SubResource("Resource_pouch"), SubResource("Resource_armory"), SubResource("Resource_guildhall"), SubResource("Resource_magic"), SubResource("Resource_physical"), SubResource("Resource_damage"), SubResource("Resource_heal"), SubResource("Resource_darkness")])

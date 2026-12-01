@@ -8,4 +8,3 @@ id = "throne"
 display_name = "Throne"
 avoid = 30
 defense = 3
-heal_flat = 4

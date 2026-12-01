@@ -6,7 +6,7 @@
 # File:     combat_hooks.gd
 # Author:
 # Created:  October 28, 2026
-# Modified: November 18, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 class_name CombatHooks
@@ -19,12 +19,10 @@ extends RefCounted
 ## registration is a pure rules function on the session (gdscript.md, Event bus and effects): it
 ## never awaits, and it records any change as a fact through [member CombatSession.engine]. Each
 ## hook's doc gives its call signature.[br]
-## [b]Sandboxed runs:[/b] [constant Hook.TERRAIN_HEALING_ALLOWED],
-## [constant Hook.PHASE_END_EFFECTS], [constant Hook.PHASE_START_EFFECTS] and
-## [constant Hook.AFTER_STEP] also run on a sandbox's
-## stand-in session when [Intents] foresees the enemy phase
-## ([method PhaseRunner.cross_to_enemy_phase]). A registration there reads and changes only the
-## session it is handed, never one it holds, so nothing reaches the real map.
+## [b]Sandboxed runs:[/b] [constant Hook.PHASE_END_EFFECTS], [constant Hook.PHASE_START_EFFECTS]
+## and [constant Hook.AFTER_STEP] also run on a sandbox's stand-in session when [Intents] foresees
+## the enemy phase ([method PhaseRunner.cross_to_enemy_phase]). A registration there reads and
+## changes only the session it is handed, never one it holds, so nothing reaches the real map.
 ##
 ## @tutorial(Combat core plan): docs/plans/2026-10-26-combat-core.md
 
@@ -34,10 +32,8 @@ enum Hook {
 	## At the player Phase Start, before the Block and Stance refresh: units sent from another map
 	## arrive ([method CombatEncounter.deliver_arrivals]). [code]func(session) -> void[/code].
 	ARRIVALS = 0,
-	## During Phase Start terrain healing, for each unit on a healing tile: false stops its heal
-	## (P06: flooded tiles). Every registration must allow it.
-	## [code]func(session, unit_id: String) -> bool[/code].
-	TERRAIN_HEALING_ALLOWED = 1,
+	# ASSUMPTION: 1 (terrain healing's permission, retired with healing tiles) is removed, not
+	# reserved: hooks are never saved or sent, so nothing can read an old 1. Never renumber the rest.
 	## At each side's Phase End, after Unit Turn End and the drain (P04:
 	## [method Reinforcements.close_points], a player unit ending its turn on an open point closes
 	## it, at the player Phase End only).
