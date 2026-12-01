@@ -103,11 +103,12 @@ Not a bug.
 | [BUG-068](#bug-068-the-hint-bar-cuts-its-glyphs) | Every hint bar cuts its key glyphs top and bottom: its text box is 16 px tall (40 px bar, 12 px margins) against 20 px glyphs, 5 px too tall at every size (TL3's scan; shot 04, the Enter glyph's top edge missing) | P15 (UI) | S3 | Fixed (UL17, November 29, 2026) | November 29, 2026, TL3 report | — |
 | [BUG-069](#bug-069-an-abandoned-threaded-route-load-is-never-collected) | When a newer co-op route wins mid-load, the abandoned threaded load is never collected with `load_threaded_get`, so it leaks a little until that path is requested again | P10 (routing) | S4 | Fixed (RC6, November 30, 2026) | November 29, 2026, RC3 report | — |
 | [BUG-070](#bug-070-a-client-sends-the-host-only-roll-command) | On a client, Treasure, Armory and Guildhall send the host-only roll command; the host refuses it ("already rolled") once per visit | P11 (co-op campaign) | S4 | New | November 30, 2026, RC6 report | Lane B follow-up |
-| [BUG-071](#bug-071-the-enet-real-screen-pair-sometimes-fails-under-full-run-load) | The ENet real-screen pair (RC6's two cases) sometimes fails in full runs, both cases at once: the event's battle is lost so the route can't go on, or both maps end and then nothing moves for 60 s at step RUN. Also fails with `net` alone (TL4: 3 of 3), though the orchestrator's `net` reruns passed 3 of 3 | P10 (tests, or a real stall) | S2 (fails most `net` runs since November 30, 2026, `net` alone included; hides real failures) | New | November 30, 2026, UL19 report and the UL19 merge | Lane E |
+| [BUG-071](#bug-071-the-enet-real-screen-pair-sometimes-fails-under-full-run-load) | The ENet real-screen pair (RC6's two cases) sometimes fails in full runs, both cases at once: the event's battle is lost so the route can't go on, or both maps end and then nothing moves for 60 s at step RUN. Also fails with `net` alone (TL4: 3 of 3), though the orchestrator's `net` reruns passed 3 of 3 | P10 (tests, or a real stall) | S2 | Fixed (BUG-071 merge, December 1, 2026): the test's random seed; its two stalls are BUG-073 and BUG-076 | November 30, 2026, UL19 report and the UL19 merge | Lane E |
 | [BUG-072](#bug-072-the-content-fingerprint-differs-between-windows-and-macos) | Windows and Mac builds of the same commit refuse each other (BUILD_MISMATCH): the content digest lists files with `DirAccess.get_files_at`, which skips dotfiles as hidden on macOS but not on Windows, so Windows hashes the 37 `.gitkeep` files under `data/` and `maps/` and the Mac doesn't | P10 (net transport) | S1 (co-op between Windows and Mac can't start) | Fixed (BUG-072 merge, November 30, 2026) | November 30, 2026, the user's live test (NT8b) | Lane E |
-| [BUG-073](#bug-073-a-co-op-battle-hangs-at-its-end-gate-after-a-unit-is-sent) | Stub: a co-op battle seemed to hang at its end while the host viewed a teammate's map: both players waited for the rewards screen with the map showing and nothing happening, until the host viewed its own map again. Seen once; the order of events is uncertain | P11 (co-op battles) / P18 (ready gates) | S2 until seen again | Stub (user, November 30, 2026): revisit if a playtest repeats it | November 30, 2026, the user's live test (NT8b) | — |
+| [BUG-073](#bug-073-a-co-op-battle-hangs-at-its-end-gate-after-a-unit-is-sent) | A co-op client never sends Ready at a battle's end gate when the battle ends on a map it isn't viewing (its copy fires no `batch_resolved`), so every seat waits; the live hang (seen once, the host viewing a teammate's map) and the ENet pair's "nothing moved for 60 s" | P11 (co-op battles) / P18 (ready gates) | S2 (a co-op soft-lock) | Cause found (BUG-071, December 1, 2026); fix BF24 | November 30, 2026, the user's live test (NT8b) | Lane E (BF24) |
 | [BUG-074](#bug-074-a-kegs-forecast-hp-after-isnt-0-when-its-own-blast-breaks-it) | `CombatForecast.UnitOutcome.hp_after` for a keg broken by its own reaction reads its HP after the hit (2 from a 5-damage hit on 10 HP), not 0, though `is_defeated` is true and its doc says "0 when defeated"; the forecast panel showed "10 → 2 (defeated)" and the board's HP flash drained to 2 | P02 (forecast) | S4 (display only; players saw it) | Fixed (BUG-074 merge, November 30, 2026) | November 30, 2026, MP14 report | Lane D |
 | [BUG-075](#bug-075-a-steam-name-could-be-read-as-bbcode) | A Steam name with "[" in it may be read as BBCode where `CampaignLink.name_seats` text reaches a rich-text label (an event option's refusal), so it could show wrongly or restyle the line; unconfirmed | P11 (co-op names) | S4 (unconfirmed; display only) | New | November 30, 2026, UL22 report | Lane E |
+| [BUG-076](#bug-076-a-routes-background-scene-load-can-hang-forever) | A route's background scene load sometimes stays in progress forever with its progress frozen (0.4 on STARTING_HEIRLOOM, 0.4375 on GAMEPLAY) while the game runs, so that machine stays on the old screen and its gate never loads; seen only with many instances running | P14 (SceneRouter) | S2 (a soft-lock) | New | December 1, 2026, BUG-071 report | Lane B (BF25) |
 
 ### BUG-001 No Block at the start of combat
 
@@ -1024,6 +1025,10 @@ question 5; the results and unclaimed-chest cases).
   offers not settling in 45 s; the event's battle lost the run); CT19's and BUG-072's merge runs passed. UL23's
   first full run and one `net` rerun failed it too ("nothing moved for 60 s at step RUN"; offers not settling). UL24's
   full run failed both pair cases again ("the event's battle lost the run"); `net` alone passed.
+- **Fixed** (BUG-071, merged December 1, 2026): symptom 1 was the test, whose every run drew a new
+  random seed (11 of 57 seeds lost the floor-5 event fight; CT19 changed nothing, the driver uses
+  no items); the pair now runs on a pinned seed with the client's map played after the host's, and
+  `net` alone went from 8 of 10 to 10 of 10. Symptom 2 is BUG-073's cause; symptom 3 is BUG-076.
 - **Worse after CT19 and RC9 (November 30, 2026):** at UL24's merge `net` alone failed too, and on dev
   at `89e16267` (RC9, before UL24) in a clean scratch worktree it failed twice more with nothing else
   running: both pair cases each time ("the event's battle lost the run", at step RUN), once also the
@@ -1067,6 +1072,15 @@ question 5; the results and unclaimed-chest cases).
 
 ### BUG-073 A co-op battle hangs at its end gate after a unit is sent
 
+- **Cause found** by BUG-071 (December 1, 2026): a client's copy of the battle emits no
+  `batch_resolved` when a batch arrives (`scripts/sessions/combat_session.gd:489`), so the client
+  re-runs `BattleScreen._ready_at_end()` (`ui/battle/battle_screen.gd:356`) only when the map it
+  views settles. If the client's own map ends first and the last batch lands on a map it isn't
+  viewing, it sends `seat_loaded` but never `seat_ready`, and the host's gate waits forever
+  (`GAMEPLAY #33 ready [0]`). Reproduced 2 of 2 with the ENet pair on its pinned seed with the
+  host's map played last; it matches the live host log. S2. **Fix:** BF24 (Lane E), with a focused
+  case; then the pair's map order (`enet_dev_cases.gd`, the client's map last) can flip back.
+
 - **Stub** (user, November 30, 2026): seen once in the live test, Windows host against a Mac, on
   dev `45b0ff91`, map `bandit_camp`, run seed `0F87-8DA4-45AE-3`; the user isn't sure of the order
   of events or that it can be repeated. Revisit it if a playtest shows it again; no step is queued.
@@ -1108,3 +1122,16 @@ question 5; the results and unclaimed-chest cases).
   name such as "[b]Sam" or "[url=...]" would be parsed as markup.
 - **Fix:** escape the name (`[` as `[lb]`) wherever seat names enter BBCode text, with a case using
   a staged name (`CampaignLink.staged_names`). First confirm which labels parse BBCode.
+
+### BUG-076 A route's background scene load can hang forever
+
+- **Found** by BUG-071 (December 1, 2026): `SceneRouter._load_route()` and `_poll_route()`
+  (`scripts/autoload/scene_router.gd:377`, `404`) stay at `THREAD_LOAD_IN_PROGRESS` with the
+  progress frozen (0.4 on STARTING_HEIRLOOM, 0.4375 on GAMEPLAY) while the main loop runs; the
+  machine stays on the old screen and its gate never loads. Seen on hosts and clients for
+  STARTING_HEIRLOOM, CAMPAIGN_MAP and GAMEPLAY, only with many instances running: 1 load in 16 and
+  1 in 40 in two experiments, stuck over 360 s while the other 671 loads took at most 3.6 s.
+- **Not found:** whether it is SceneRouter or Godot 4.7.1's threaded loader. Options: a watchdog
+  that falls back to a plain scene change after no progress; the engine's threaded-load issues.
+- **Fix:** BF25 (Lane B), investigation first. The ENet pairs keep their 45 s and 60 s limits and
+  name a stuck load's status and progress when they fail (P10 question 64).
