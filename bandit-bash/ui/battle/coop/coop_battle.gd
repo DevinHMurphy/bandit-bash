@@ -6,7 +6,7 @@
 # File:     coop_battle.gd
 # Author:
 # Created:  November 23, 2026
-# Modified: November 30, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 class_name CoopBattle
@@ -117,6 +117,7 @@ func _ready() -> void:
 	_maps_panel.closed.connect(_on_panel_closed)
 	_send_panel.send_confirmed.connect(_on_send_panel_send_confirmed)
 	_send_panel.closed.connect(_on_send_panel_closed)
+	CampaignLink.follow_names(_on_steam_network_member_name_changed)
 
 
 func _exit_tree() -> void:
@@ -558,6 +559,12 @@ func _on_send_panel_closed() -> void:
 	if _encounter != null:
 		_dismissed_offer = _offer_key()
 	close_panels()
+
+
+# Steam reported a name late: the strip, the banners and an open panel draw again on the next
+# refresh(), as the battle moving makes them.
+func _on_steam_network_member_name_changed(_steam_id: int) -> void:
+	_drawn = ""
 
 
 func _on_send_panel_send_confirmed(

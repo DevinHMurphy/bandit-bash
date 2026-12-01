@@ -107,13 +107,15 @@ Not a bug.
 | [BUG-072](#bug-072-the-content-fingerprint-differs-between-windows-and-macos) | Windows and Mac builds of the same commit refuse each other (BUILD_MISMATCH): the content digest lists files with `DirAccess.get_files_at`, which skips dotfiles as hidden on macOS but not on Windows, so Windows hashes the 37 `.gitkeep` files under `data/` and `maps/` and the Mac doesn't | P10 (net transport) | S1 (co-op between Windows and Mac can't start) | Fixed (BUG-072 merge, November 30, 2026) | November 30, 2026, the user's live test (NT8b) | Lane E |
 | [BUG-073](#bug-073-a-co-op-battle-hangs-at-its-end-gate-after-a-unit-is-sent) | A co-op client never sends Ready at a battle's end gate when the battle ends on a map it isn't viewing (its copy fires no `batch_resolved`), so every seat waits; the live hang (seen once, the host viewing a teammate's map) and the ENet pair's "nothing moved for 60 s" | P11 (co-op battles) / P18 (ready gates) | S2 (a co-op soft-lock) | Fixed (BF24 merge, December 1, 2026) | November 30, 2026, the user's live test (NT8b) | Lane E (BF24) |
 | [BUG-074](#bug-074-a-kegs-forecast-hp-after-isnt-0-when-its-own-blast-breaks-it) | `CombatForecast.UnitOutcome.hp_after` for a keg broken by its own reaction reads its HP after the hit (2 from a 5-damage hit on 10 HP), not 0, though `is_defeated` is true and its doc says "0 when defeated"; the forecast panel showed "10 → 2 (defeated)" and the board's HP flash drained to 2 | P02 (forecast) | S4 (display only; players saw it) | Fixed (BUG-074 merge, November 30, 2026) | November 30, 2026, MP14 report | Lane D |
-| [BUG-075](#bug-075-a-steam-name-could-be-read-as-bbcode) | A Steam name with "[" in it may be read as BBCode where `CampaignLink.name_seats` text reaches a rich-text label (an event option's refusal), so it could show wrongly or restyle the line; unconfirmed | P11 (co-op names) | S4 (unconfirmed; display only) | Assigned (BF28) | November 30, 2026, UL22 report | Lane E (BF28) |
-| [BUG-076](#bug-076-a-routes-background-scene-load-can-hang-forever) | A route's background scene load sometimes stays in progress forever with its progress frozen (0.4 on STARTING_HEIRLOOM, 0.4375 on GAMEPLAY) while the game runs, so that machine stays on the old screen and its gate never loads; seen only with many instances running | P14 (SceneRouter) | S2 (a soft-lock) | New | December 1, 2026, BUG-071 report | Lane B (BF25) |
+| [BUG-075](#bug-075-a-steam-name-could-be-read-as-bbcode) | A Steam name with "[" in it may be read as BBCode where `CampaignLink.name_seats` text reaches a rich-text label (an event option's refusal), so it could show wrongly or restyle the line; unconfirmed | P11 (co-op names) | S4 (display only) | Fixed (BF28 merge, December 1, 2026) | November 30, 2026, UL22 report | Lane E (BF28) |
+| [BUG-076](#bug-076-a-routes-background-scene-load-can-hang-forever) | A route's background scene load sometimes stays in progress forever with its progress frozen (0.4 on STARTING_HEIRLOOM, 0.4375 on GAMEPLAY) while the game runs, so that machine stays on the old screen and its gate never loads; seen only with many instances running | P14 (SceneRouter) | S2 (a soft-lock) | Fixed (BF25 merge, December 1, 2026: an engine deadlock, godotengine/godot#120827; one low-priority pool slot) | December 1, 2026, BUG-071 report | Lane B (BF25) |
 | [BUG-077](#bug-077-the-huds-left-column-overflows-a-720-high-window-on-a-key-battle) | The battle HUD's left column runs above the top of a 720-high window on a Key battle with a reinforcement point (the Gatehouse, the Hall) with the cursor on a player unit, cutting off the turn counter; the Gatehouse also at 1920x1080 | P15 (HUD) | S3 (layout; the turn counter hidden) | Fixed (BF27 merge, December 1, 2026) | December 1, 2026, MP15 report | Lane A (BF27) |
 | [BUG-078](#bug-078-a-forfeit-that-ends-the-battle-may-not-reach-the-end-gate) | When a player forfeits and that ends the last map still being fought, the battle screen may never re-check the battle's end: a forfeit sends only an encounter batch, and the screen checks the end on map batches and when its board settles; found by reading, not reproduced | P18 (end gate) | S2 (a co-op soft-lock; reproduced by BF26) | Fixed (BF26 merge, December 1, 2026) | December 1, 2026, BF24 report | Lane E (BF26) |
 | [BUG-079](#bug-079-a-mirror-loses-a-landing-when-a-forfeit-arrives-with-it) | A client's mirror loses a unit's landing on a teammate's map when that seat's forfeit arrives in the same frame: `apply_batch()` follows the seat's `UNIT_LEFT` first, and `_leave_battle()` drops the landed unit's way before `_drop_landed()` records the landing | P11 (co-op battles on mirrors) | S3 (a debug build resyncs; a release build keeps a wrong senders list until the next snapshot) | New | December 1, 2026, BF26 report | Lane E, after BF28 |
 | [BUG-080](#bug-080-a-clients-run-restore-warns-after-a-forfeit) | At every 3- or 4-seat battle end after a forfeit, a client's `ClientMirror._restore_run()` logs "RunSaveSections: the save holds N of the run's M parts; the run can't load"; the cases still pass | P11 / P00 (mirrors, run saves) | S4 (until checked) | New | December 1, 2026, BF26 report | Lane E, a look later |
 | [BUG-081](#bug-081-haunteds-block-line-pushed-the-huds-left-column-over-the-map) | With Haunted's ban the unit panel's Block line (" · Can't gain Block") was 262 units wide, so the HUD's left column covered the map area's left 46 units at every size | P15 (HUD) | S3 (layout) | Fixed (BF27 merge, December 1, 2026) | December 1, 2026, BF27 report | Lane A (BF27) |
+| [BUG-082](#bug-082-a-failed-route-load-cant-recover) | When a route's threaded load fails outright, `SceneRouter._poll_route()`'s plain load joins the failed load (a FAILED task stays registered while its request is uncollected), and `_stop_route_load()` never collects a FAILED request | P14 (SceneRouter) | S4 (found by reading the engine source; not seen in a run) | New | December 1, 2026, BF25 report | Lane B, after RC8 |
+| [BUG-083](#bug-083-the-lobby-list-shows-unknown-for-a-late-steam-name) | The lobby member list shows Steam's "[unknown]" or a blank for a joiner whose name hasn't arrived, until the member list or a Ready flag changes (`ui/screens/lobby_screen.gd` `_rebuild_member_list`) | P10 / P11 (co-op names) | S4 (display only) | New | December 1, 2026, BF28 report | Lane E, the late-names follow-up after BUG-079 |
 
 ### BUG-001 No Block at the start of combat
 
@@ -1137,6 +1139,13 @@ question 5; the results and unclaimed-chest cases).
   name such as "[b]Sam" or "[url=...]" would be parsed as markup.
 - **Fix:** escape the name (`[` as `[lb]`) wherever seat names enter BBCode text, with a case using
   a staged name (`CampaignLink.staged_names`). First confirm which labels parse BBCode.
+- **Fixed** in BF28 (merged December 1, 2026; P11 questions 209 to 213). Every seat-name label is
+  plain text except the event outcome summary's "Waiting for <names> to choose." line, an
+  `EffectText`, which already escaped BBCode; the gap was its keyword markup ("[kw=xp]Sam[/kw]"
+  drew as the XP keyword). `EffectTerms.escape()` writes "[" as `[lb]` there and the marked-text
+  readers read it back. BF28 also redraws late Steam names (`SteamNetwork.member_name_changed`,
+  `CampaignLink.follow_names`) on the ready rows, the co-op bar, Maps rows, send panel, the
+  "Viewing" chip, the unit panel and the unit detail; the rest is BUG-083's follow-up.
 
 ### BUG-076 A route's background scene load can hang forever
 
@@ -1153,6 +1162,18 @@ question 5; the results and unclaimed-chest cases).
 - **Seen again** (BF26 report, December 1, 2026): the ENet pair's two cases failed once with
   `screens: host (none)` in a `net` run without BF26's fix; they didn't recur in five later runs.
   Possibly this load.
+- **Fixed** in BF25 (merged December 1, 2026; P14 questions 8 to 10). **Cause:** Godot 4.7.1's
+  loader, open issue godotengine/godot#120827. A route's threaded load compiles a screen's script
+  holding GDScript's cache lock; a `preload()` of a scene in that script (33 such lines in UI
+  scripts) becomes a new pool task, and under CPU contention a second pool thread can start it and
+  wait on the same lock forever. A 40-instance stress stalled 48 of 200 instances with BUG-076's
+  frozen progress; a synchronous fallback froze the main loop in 12 of 12. **Fix:**
+  `project.godot` `[threading] worker_pool/low_priority_thread_ratio=0.0` (one low-priority slot,
+  the engine's default on 6 threads or fewer): 0 stalls in 240 instances, loads no slower. A load
+  with no progress for 15 s logs one warning (`SceneRouter.stall_warning_seconds`) and goes on.
+  Four cases in `tests/net/route_stall_cases.gd`. **Revisit** the setting at the Godot upgrade
+  that fixes #120827; work moved onto the pool later (EN20's intents, P05 question 17) runs at
+  high priority or revisits it.
 
 ### BUG-077 The HUD's left column overflows a 720-high window on a Key battle
 
@@ -1224,3 +1245,22 @@ question 5; the results and unclaimed-chest cases).
   area at every size.
 - **Fixed** in BF27 (merged December 1, 2026; P15 question 75): the line wraps; the fit cases check
   the column stays left of the map area.
+
+### BUG-082 A failed route load can't recover
+
+- **Found** by BF25 (December 1, 2026) reading Godot 4.7.1's source, not seen in a run: a FAILED
+  threaded load stays registered while its request is uncollected (`resource_loader.cpp:769-777`,
+  `226-248`), so `SceneRouter._poll_route()`'s "a failed load loads at once" path, which calls
+  `goto_screen()`, joins the failed load. The request is never collected either:
+  `_stop_route_load()` only gives up loads that are IN_PROGRESS or LOADED.
+- **Expected:** a failed route load is collected and the plain load really starts again (or the
+  failure is shown).
+- **Fix:** Lane B after RC8; S4.
+
+### BUG-083 The lobby list shows "[unknown]" for a late Steam name
+
+- **Found** by BF28 (December 1, 2026): the lobby member list (`ui/screens/lobby_screen.gd`
+  `_rebuild_member_list`) draws Steam's "[unknown]" or a blank for a joiner whose name hasn't
+  arrived, and redraws only when the member list or a Ready flag changes.
+- **Fix:** the late-names follow-up (P11 question 213): the lobby list and the other screens BF28
+  didn't reach call `CampaignLink.follow_names`. Lane E after BUG-079; S4.
