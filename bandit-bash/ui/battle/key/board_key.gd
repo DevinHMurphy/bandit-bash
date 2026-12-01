@@ -12,8 +12,9 @@
 class_name BoardKey
 extends VBoxContainer
 ## The battle board's key (RF-039; ui-style.md, Profile marks): a [BoardKeyRow] per
-## [ProfileMark] shape, Power, Balance, Nimble and None, each naming its profile; then the side
-## rule, filled for the player side and hollow for the enemy. Opened from the [PauseMenu] when its
+## [ProfileMark] shape, Power, Balance, Nimble and None, each naming its profile and the rule it
+## gives ([method ProfileMark.rule_text]); then the side rule, filled for the player side and
+## hollow for the enemy. Opened from the [PauseMenu] when its
 ## [member PauseMenu.board_key_scene] is set (the battle screen's), in the menu column's place.[br]
 ## [b]Focus:[/b] the rows take none; Back holds it, up and down kept on it, and pressing it asks
 ## to go back ([signal back_pressed]). Esc and B are the menu's to read.
@@ -26,7 +27,7 @@ const GROUP: StringName = &"board_key"
 
 const ROW_SCENE: PackedScene = preload("res://ui/battle/key/board_key_row.tscn")
 
-# The shape rows' order: the triangle round, then the profile outside it.
+# The shape rows' order: the three profiles with a rule, then None.
 const _PROFILES: Array[WeaponProfile.Profile] = [
 	WeaponProfile.Profile.POWER,
 	WeaponProfile.Profile.BALANCE,
@@ -34,11 +35,13 @@ const _PROFILES: Array[WeaponProfile.Profile] = [
 	WeaponProfile.Profile.NONE,
 ]
 
-## A triangle profile's row: [code]%s[/code] its name, then the name of the profile it beats.
-@export var beats_format: String = "%s — beats %s"
+# The row's layout; ui-style.md asks only that each row name the profile's rule.
+## A profile's row: [code]%s[/code] its name, its rule's name, then the rule
+## ([method ProfileMark.rule_text]), such as "Power · Smash: Block and armor count half…".
+@export var rule_format: String = "%s · %s: %s"
 
-## The None row's text.
-@export var none_text: String = "No profile — outside the triangle"
+## The None row's text: no profile rule.
+@export var none_text: String = "None · no rule"
 
 ## The player side's row, drawn filled.
 @export var filled_text: String = "Filled — your units"
@@ -73,12 +76,15 @@ func focus_first() -> void:
 	_back_button.grab_focus()
 
 
-## [param profile]'s row text: its name, or [member none_text] for None. The triangle is retired,
-## so no row names a profile it beats.
+## [param profile]'s row text: its name and rule ([member rule_format]), or [member none_text]
+## for None.
 func row_text(profile: WeaponProfile.Profile) -> String:
 	if profile == WeaponProfile.Profile.NONE:
 		return none_text
-	return _name_of(profile)
+	return rule_format % [
+		WeaponProfile.name_of(profile), ProfileMark.rule_name(profile),
+		ProfileMark.rule_text(profile),
+	]
 
 
 ## Its rows, top to bottom.
@@ -110,10 +116,6 @@ func _add_row(
 	row.mark_size = mark_size
 	_rows.add_child(row)
 	row.show_row(side, profile, text)
-
-
-static func _name_of(profile: WeaponProfile.Profile) -> String:
-	return (WeaponProfile.Profile.find_key(profile) as String).capitalize()
 
 
 ## Whether a key in [param tree] is shown: the battle's hints show its Back while one is.
