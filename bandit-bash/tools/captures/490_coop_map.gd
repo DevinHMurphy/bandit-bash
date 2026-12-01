@@ -76,9 +76,10 @@ func _shoot(count: int) -> void:
 	await capture(prefix + "vote_moved")
 	await _swaps(prefix, count)
 	_vote(count - 1, nodes[0])
-	# No vote draws: the host's draw does, once every seat is Ready; its moment is held to shoot.
+	# No vote draws: the host's Ready does here, with no session to wait on; held to shoot.
 	scene().set(&"draw_moment", 60.0)
-	_coop.submit(RouteDrawCommand.for_session(_coop))
+	var status: RouteVoteStatus = scene().call(&"get_vote_status")
+	status.get_continue_button().pressed.emit()
 	await frames(SETTLE_FRAMES)
 	if scene().call(&"is_drawing") != true:
 		fail("the host's draw didn't show")
