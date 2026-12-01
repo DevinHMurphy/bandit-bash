@@ -15,9 +15,9 @@ extends "res://tests/net/net_case_base.gd"
 ## driver that keeps the co-op rules. On the freeze seeds one map is won while the other's last
 ## player unit falls, so that map freezes and waits for help: the winner sends every unit it has
 ## left there, and every seat acts on every map it has units on. Both maps then end won. On the
-## lost seeds every map freezes, or is won with no unit left, and none is sent; on the sent-and-lost
-## seeds the winner's units fall on the frozen map, which freezes again. Either way the run is
-## lost, never stalled, and the host's end ends it. The client's battle always equals the host's. The seat's own moves come from
+## lost seeds both maps freeze with no unit to send; on the sent-and-lost seeds the winner's units
+## fall on the frozen map, which freezes again. Either way the run is lost, never stalled, and the
+## host's end ends it. The client's battle always equals the host's. The seat's own moves come from
 ## [M1BattleCases]'s driver, which never works levers or doors. Needs a test user folder.
 
 # What one seat did in a round.
@@ -46,16 +46,14 @@ const CLIENT: int = 1
 const SEEDS: Array[String] = ["0000-0000-0000-0", "0000-0000-0001-B"]
 # Seeds on which both maps freeze with none to send, as BUG-050's (4EC9-C868-1610-B) did with the
 # two-instance ENet case's driver, which never took a lost run for an end; it now wins both maps.
-# The first is the first small seed that loses both off watch_post (crossroads, both frozen on
-# turn 7). The second is BUG-064's: both maps are watch_post, whose last enemy waits behind a door
-# the driver never opens; with no tile heals, s0 is won on turn 16 with no unit left and s1 freezes
-# on turn 20, so a lost seed may also end with a map won and none to send.
-# ASSUMPTION: BUG-064's seed stays with that wider outcome, rather than a new seed replacing it.
-const LOST_SEEDS: Array[String] = ["0000-0000-0001-0", "0000-0000-0000-C"]
+# The first small seed that loses both off watch_post (crossroads, both frozen on turn 7).
+const LOST_SEEDS: Array[String] = ["0000-0000-0001-0"]
 # Seeds on which one map is won, its seat sends every unit to the frozen map, and they fall there,
-# so it freezes again with none to send: crossroads, s0 won on turn 6 and s1 frozen on turn 9.
+# so it freezes again with none to send: crossroads, s0 won on turn 6 and s1 frozen on turn 9; and
+# BUG-064's, both maps watch_post, whose last enemy waits behind a door the driver never opens: with
+# no tile heals, s0 is won on turn 16 and s1 freezes again on turn 20.
 # Retuned content can change any lost seed: pick another with the same outcome then.
-const SENT_LOST_SEEDS: Array[String] = ["0000-0000-0000-A"]
+const SENT_LOST_SEEDS: Array[String] = ["0000-0000-0000-A", "0000-0000-0000-C"]
 
 # Every relay's name under its branch: the same on each, so RPC paths match.
 const RELAY_NAME: StringName = &"NetRelay"
@@ -125,8 +123,8 @@ func _test_lost_seed(seed_text: String, is_sent: bool) -> void:
 		frozen += 1 if battle.is_frozen(map.session_id) else 0
 		won += 1 if map.is_finished and map.is_won else 0
 	var maps: int = battle.get_sessions().size()
-	var outcome: String = "every map frozen or won, none to send"
-	var is_outcome: bool = not play.sent and frozen > 0 and frozen + won == maps
+	var outcome: String = "both maps freeze with none to send"
+	var is_outcome: bool = not play.sent and frozen == maps
 	if is_sent:
 		outcome = "the winner sends, its units fall, the map freezes again"
 		is_outcome = play.sent and frozen > 0 and won > 0 and frozen + won == maps
