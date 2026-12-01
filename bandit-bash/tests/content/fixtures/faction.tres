@@ -5,8 +5,6 @@
 
 [resource]
 script = ExtResource("2_nkth7")
-commander_id = "commander"
-starting_unit_type_ids = PackedStringArray("hakkapel", "archer", "battle_medic")
-starting_gear = Array[PackedStringArray]([PackedStringArray("simple_lance", "", ""), PackedStringArray("simple_bow", "", "potion")])
+commander_ids = PackedStringArray("commander")
 id = "faction"
 display_name = "Fixture Mercenary"

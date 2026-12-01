@@ -6,7 +6,7 @@
 # File:     camp_cases.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: November 19, 2026
+# Modified: November 30, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -29,6 +29,7 @@ const RUN_SEED: int = 4242
 const HEARTBEET: String = "heartbeet"
 const HAWKWEED: String = "hawkweed"
 const POTION: String = "potion"
+const GUARD_TONIC: String = "guard_tonic"
 const SIMPLE_BOW: String = "simple_bow"
 const SIMPLE_SWORD: String = "simple_sword"
 const IRON_SHIELD: String = "iron_shield"
@@ -247,7 +248,8 @@ func _test_regear() -> void:
 	_check("regear: a weapon the unit can't wield and equipment in the Pouch are refused", (
 			wrong_type.is_rejected() and shield_in_pouch.is_rejected()
 	), "%s / %s" % [wrong_type.rejected_reason, shield_in_pouch.rejected_reason])
-	var old_pouch: String = archer.pouch_id
+	# The Archer's Guard Tonic, which no starting unit carries any more.
+	var old_pouch: String = Fixture.give_pouch(seat_run, archer, GUARD_TONIC, session.ids)
 	var stow: CampaignBatch = session.submit(
 			RegearCommand.new(0, old_bow, archer.instance_id, Loadout.Slot.POUCH)
 	)

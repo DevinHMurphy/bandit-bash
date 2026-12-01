@@ -6,7 +6,7 @@
 # File:     movement_cases.gd
 # Author:
 # Created:  November 24, 2026
-# Modified: November 29, 2026
+# Modified: November 30, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -40,10 +40,10 @@ const HEAVY_MOVEMENT: int = 2
 # The tag RF-054 sets at the Heavy value.
 const ARMORED_TAG: String = "armored"
 
-# unit-roster.md's 14 types and the Drengr; enemy-roster.md's 14 class files (the Goblin's three
-# loadouts each one), their 4 elites and mini-bosses, and the boss. Every one is checked, so a
-# missing file fails here.
-const UNIT_TYPE_COUNT: int = 15
+# unit-roster.md's 14 types and its 3 commanders; enemy-roster.md's 14 class files (the Goblin's
+# three loadouts each one), their 4 elites and mini-bosses, and the boss. Every one is checked, so
+# a missing file fails here.
+const UNIT_TYPE_COUNT: int = 17
 const ENEMY_CLASS_COUNT: int = 19
 
 # A level well past the first, so an enemy's level growths are counted: MOV never grows.
@@ -79,7 +79,7 @@ func _definitions() -> Array[UnitTypeDefinition]:
 	return found
 
 
-# The roster's unit types, the Drengr and every enemy class are all there to check.
+# The roster's unit types, the commanders and every enemy class are all there to check.
 func _test_counts(definitions: Array[UnitTypeDefinition]) -> void:
 	var units: int = 0
 	var enemies: int = 0
@@ -88,7 +88,7 @@ func _test_counts(definitions: Array[UnitTypeDefinition]) -> void:
 			enemies += 1
 		else:
 			units += 1
-	_check.call("movement: every unit type, the Drengr and every enemy class are checked", (
+	_check.call("movement: every unit type, the commanders and every enemy class are checked", (
 			units == UNIT_TYPE_COUNT
 			and enemies == ENEMY_CLASS_COUNT
 			and _catalog.commander("drengr") != null

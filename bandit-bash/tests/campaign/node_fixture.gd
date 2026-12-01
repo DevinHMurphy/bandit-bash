@@ -6,7 +6,7 @@
 # File:     node_fixture.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: November 22, 2026
+# Modified: November 30, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -139,4 +139,16 @@ static func add_to_convoy(
 	var item_id: String = ids.next_item_id(definition_id)
 	seat_run.items[item_id] = ItemInstance.new(item_id, definition_id)
 	seat_run.convoy.append(item_id)
+	return item_id
+
+
+## A new item of [param definition_id] in [param unit]'s Pouch and [param seat_run]'s items, its id
+## from [param ids]. Starting units carry their weapon only, so a case that needs a Pouch item
+## gives one. Returns the item's id.
+static func give_pouch(
+		seat_run: SeatRun, unit: UnitInstance, definition_id: String, ids: InstanceIdAllocator
+) -> String:
+	var item_id: String = ids.next_item_id(definition_id)
+	seat_run.items[item_id] = ItemInstance.new(item_id, definition_id)
+	unit.pouch_id = item_id
 	return item_id

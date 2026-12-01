@@ -6,7 +6,7 @@
 # File:     heirloom_content_cases.gd
 # Author:
 # Created:  November 14, 2026
-# Modified: November 29, 2026
+# Modified: November 30, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -33,8 +33,9 @@ const SHOVE: UnitTurnCommand.Action = UnitTurnCommand.Action.SHOVE
 const HEIRLOOM_DIR: String = "res://data/heirlooms/"
 const CURSE_DIR: String = "res://data/curses/"
 
-# The Commander Heirloom already in heirlooms/, outside the pool (CT13's Drengr).
-const COMMANDER_HEIRLOOMS: PackedStringArray = ["iron_heart"]
+# The Commander Heirlooms in heirlooms/, outside the pool: the Drengr's, the Iron Viper's and the
+# Berserker's (heirlooms.md, Commander Heirlooms).
+const COMMANDER_HEIRLOOMS: PackedStringArray = ["iron_heart", "viper_clan_training", "blood_mead"]
 
 # The seven starting heirlooms in heirlooms/, outside the pool (heirlooms.md, Starting heirlooms).
 const STARTING_HEIRLOOMS: PackedStringArray = [

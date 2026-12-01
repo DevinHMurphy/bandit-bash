@@ -6,14 +6,14 @@
 # File:     run_start.gd
 # Author:
 # Created:  November 13, 2026
-# Modified: November 19, 2026
+# Modified: November 30, 2026
 # ==============================================================================
 
 class_name RunStart
 extends RefCounted
 ## Builds a new run's [CampaignRunState]: the map from [CampaignMapGenerator], and per seat, in seat
-## order, the faction's starting army ([StartingArmy]), its starting gold, its Commander Heirloom,
-## three empty rune slots and the rare offset at its start.
+## order, its commander's starting army ([StartingArmy]), the faction's starting gold, the
+## Commander Heirloom, three empty rune slots and the rare offset at its start.
 ##
 ## Pure: it draws only from the streams and mints only from the allocator it is given, so the
 ## same seed and the same counter give the same run (the run's [code]MAP_GENERATION[/code] and
@@ -36,13 +36,16 @@ var problems: PackedStringArray = []
 ## [param factions] (seat to faction content id), from [param catalog], ids from [param ids]. Each
 ## seat in [param offer_streams] (its [code]STARTING_OFFER[/code] stream) gets its starting
 ## heirloom offer; [b]empty:[/b] none, so the run can choose its first node at once.
+## [param commanders]: seat to the commander's unit type id; a seat missing or empty takes its
+## faction's first commander ([method FactionDefinition.default_commander_id]).
 static func build(
 		rules: CampaignMapRules,
 		map_stream: RngStream,
 		catalog: EffectCatalog.Index,
 		factions: Dictionary[int, String],
 		ids: InstanceIdAllocator,
-		offer_streams: Dictionary[int, RngStream] = {}
+		offer_streams: Dictionary[int, RngStream] = {},
+		commanders: Dictionary[int, String] = {}
 ) -> RunStart:
 	var start: RunStart = RunStart.new()
 	var graph: CampaignGraph = CampaignMapGenerator.generate(rules, map_stream)
@@ -55,7 +58,8 @@ static func build(
 	seat_order.assign(factions.keys())
 	seat_order.sort()
 	for seat: int in seat_order:
-		built.seats[seat] = _seat_run(start, catalog, seat, factions[seat], ids)
+		var commander_id: String = commanders.get(seat, "")
+		built.seats[seat] = _seat_run(start, catalog, seat, factions[seat], commander_id, ids)
 		var started: CampaignFact = CampaignFact.new(CampaignFact.Kind.RUN_STARTED, seat)
 		started.definition_id = factions[seat]
 		built.record(started)
@@ -69,18 +73,20 @@ static func build(
 	return start
 
 
-# One seat's start: the faction's army and gold, its heirlooms (the Commander Heirloom), empty
-# rune slots and the rare offset at its start.
+# One seat's start: its commander's army, the faction's gold, its heirlooms (the Commander
+# Heirloom), empty rune slots and the rare offset at its start. An empty commander_id takes the
+# faction's first.
 static func _seat_run(
 		start: RunStart,
 		catalog: EffectCatalog.Index,
 		seat: int,
 		faction_id: String,
+		commander_id: String,
 		ids: InstanceIdAllocator
 ) -> SeatRun:
 	var seat_run: SeatRun = SeatRun.new(seat)
 	seat_run.faction_id = faction_id
-	var army: StartingArmy = StartingArmy.build(catalog, faction_id, ids)
+	var army: StartingArmy = StartingArmy.build(catalog, faction_id, commander_id, ids)
 	for problem: String in army.problems:
 		start.problems.append("seat %d: %s" % [seat, problem])
 	seat_run.army = army.units

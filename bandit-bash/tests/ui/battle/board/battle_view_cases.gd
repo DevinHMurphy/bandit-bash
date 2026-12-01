@@ -6,7 +6,7 @@
 # File:     battle_view_cases.gd
 # Author:
 # Created:  November 4, 2026
-# Modified: November 19, 2026
+# Modified: November 30, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -84,14 +84,22 @@ func run() -> void:
 
 ## Begins the M1 battle for a new solo run, on [param catalog] with the M1 pack its only pack;
 ## null, with the problem reported, when it can't. [param extra_heirlooms]: heirloom ids the army
-## holds after the faction's own.
+## holds after the faction's own. [param pouches]: a Pouch item for each unit of a type, unit type
+## id to item content id; starting units carry their weapon only, so a case that needs one asks.
 static func begin_m1(
 		catalog: EffectCatalog.Index,
 		map: CombatMapDefinition,
 		run: CampaignSession,
 		extra_heirlooms: PackedStringArray = [],
+		pouches: Dictionary[String, String] = {},
 ) -> CombatEncounter:
-	var mercenary: StartingArmy = StartingArmy.build(catalog, "mercenary", run.ids)
+	var mercenary: StartingArmy = StartingArmy.build(catalog, "mercenary", "", run.ids)
+	for unit: UnitInstance in mercenary.units:
+		var pouch_item: String = pouches.get(unit.unit_type_id, "")
+		if not pouch_item.is_empty():
+			var item: ItemInstance = ItemInstance.new(run.ids.next_item_id(pouch_item), pouch_item)
+			mercenary.items[item.instance_id] = item
+			unit.pouch_id = item.instance_id
 	var army: CampaignSession.Army = CampaignSession.Army.new()
 	army.unit_instances = mercenary.units
 	army.item_instances = mercenary.items

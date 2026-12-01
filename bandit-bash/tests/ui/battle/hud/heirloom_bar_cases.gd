@@ -6,7 +6,7 @@
 # File:     heirloom_bar_cases.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: November 22, 2026
+# Modified: November 30, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -443,7 +443,7 @@ func _rig() -> Rig:
 	var seat_run: SeatRun = SeatRun.new(0)
 	state.seats[0] = seat_run
 	h.run.run = state
-	var mercenary: StartingArmy = StartingArmy.build(_catalog, "mercenary", h.run.ids)
+	var mercenary: StartingArmy = StartingArmy.build(_catalog, "mercenary", "", h.run.ids)
 	for heirloom_id: String in mercenary.heirloom_ids:
 		seat_run.add_heirloom(heirloom_id)
 	for heirloom_id: String in STAGED:

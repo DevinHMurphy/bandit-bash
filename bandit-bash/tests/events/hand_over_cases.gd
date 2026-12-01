@@ -6,7 +6,7 @@
 # File:     hand_over_cases.gd
 # Author:
 # Created:  November 22, 2026
-# Modified: November 22, 2026
+# Modified: November 30, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -57,7 +57,7 @@ func run() -> void:
 
 
 func _test_places() -> void:
-	var made: CampaignSession = _fx.session()
+	var made: CampaignSession = _session()
 	var seat_run: SeatRun = made.run.seat_run(0)
 	var leaving: UnitInstance = _fx.soldier(seat_run)
 	var buckler: ItemInstance = _equip_buckler(made, leaving)
@@ -98,7 +98,7 @@ func _test_places() -> void:
 
 
 func _test_displaced() -> void:
-	var made: CampaignSession = _fx.session()
+	var made: CampaignSession = _session()
 	var seat_run: SeatRun = made.run.seat_run(0)
 	var leaving: UnitInstance = _fx.unit_of_type(seat_run, ARCHER)
 	var bow: String = leaving.weapon_id
@@ -112,7 +112,7 @@ func _test_displaced() -> void:
 			and own != bow and _fx.is_whole(seat_run)
 	), result.rejected_reason)
 
-	var full: CampaignSession = _fx.session()
+	var full: CampaignSession = _session()
 	var full_run: SeatRun = full.run.seat_run(0)
 	var archer: UnitInstance = _fx.unit_of_type(full_run, ARCHER)
 	_fill_convoy(full, 0)
@@ -129,7 +129,7 @@ func _test_displaced() -> void:
 
 
 func _test_revive() -> void:
-	var made: CampaignSession = _fx.session()
+	var made: CampaignSession = _session()
 	var seat_run: SeatRun = made.run.seat_run(0)
 	var lost: UnitInstance = _fx.soldier(seat_run)
 	_fx.fell(seat_run, lost)
@@ -151,7 +151,7 @@ func _test_revive() -> void:
 					< _fx.kinds(result.facts).rfind(CampaignFact.Kind.ITEM_EQUIPPED)
 	), "%s; convoy %s; %s" % [result.rejected_reason, seat_run.convoy, _fx.kinds(result.facts)])
 
-	var bow_made: CampaignSession = _fx.session()
+	var bow_made: CampaignSession = _session()
 	var bow_run: SeatRun = bow_made.run.seat_run(0)
 	var fallen: UnitInstance = _fx.soldier(bow_run)
 	_fx.fell(bow_run, fallen)
@@ -169,7 +169,7 @@ func _test_revive() -> void:
 
 
 func _test_refusals() -> void:
-	var made: CampaignSession = _fx.session()
+	var made: CampaignSession = _session()
 	var seat_run: SeatRun = made.run.seat_run(0)
 	var leaving: UnitInstance = _fx.soldier(seat_run)
 	var army: Array[UnitInstance] = seat_run.army.duplicate()
@@ -209,7 +209,7 @@ func _test_refusals() -> void:
 			)).is_empty()
 	))
 
-	var roomy: CampaignSession = _fx.session()
+	var roomy: CampaignSession = _session()
 	var roomy_run: SeatRun = roomy.run.seat_run(0)
 	_fx.fell(roomy_run, roomy_run.army[-1])
 	var handed: EventChoice = EventChoice.new()
@@ -230,7 +230,7 @@ func _test_refusals() -> void:
 
 
 func _test_unchanged_refusals() -> void:
-	var made: CampaignSession = _fx.session()
+	var made: CampaignSession = _session()
 	var seat_run: SeatRun = made.run.seat_run(0)
 	var leaving: UnitInstance = _fx.soldier(seat_run)
 	_fill_convoy(made, leaving.item_ids().size() - 1)
@@ -249,7 +249,7 @@ func _test_unchanged_refusals() -> void:
 			and unnamed.rejected_reason.contains("choose a unit to dismiss")
 	), "%s | %s | %s" % [none.rejected_reason, commander.rejected_reason, unnamed.rejected_reason])
 
-	var roomy: CampaignSession = _fx.session()
+	var roomy: CampaignSession = _session()
 	var roomy_run: SeatRun = roomy.run.seat_run(0)
 	_fx.fell(roomy_run, roomy_run.army[-1])
 	var named: EventResult = _resolve(roomy, [_archer()], _replacing(_fx.soldier(roomy_run), {}))
@@ -259,7 +259,7 @@ func _test_unchanged_refusals() -> void:
 
 
 func _test_best_fit() -> void:
-	var made: CampaignSession = _fx.session()
+	var made: CampaignSession = _session()
 	var seat_run: SeatRun = made.run.seat_run(0)
 	var leaving: UnitInstance = _fx.soldier(seat_run)
 	var buckler: ItemInstance = _equip_buckler(made, leaving)
@@ -326,7 +326,7 @@ func _test_wire() -> void:
 
 
 func _test_teammate() -> void:
-	var made: CampaignSession = _fx.unknown_session(2)
+	var made: CampaignSession = _unknown_session(2)
 	var events: EventPool = _fx.pool([_fx.event_of([_archer()])])
 	_fx.open(made, events)
 	var own: SeatRun = made.run.seat_run(0)
@@ -341,7 +341,7 @@ func _test_teammate() -> void:
 
 
 func _test_coop() -> void:
-	var made: CampaignSession = _fx.unknown_session(2)
+	var made: CampaignSession = _unknown_session(2)
 	var events: EventPool = _fx.pool([_fx.event_of([_archer()])])
 	_fx.open(made, events)
 	var results: PackedStringArray = []
@@ -368,7 +368,7 @@ func _test_coop() -> void:
 
 
 func _test_rolled_recruit() -> void:
-	var made: CampaignSession = _fx.unknown_session()
+	var made: CampaignSession = _unknown_session()
 	var hire: RecruitOutcome = _random_recruit()
 	var event: EventDefinition = _fx.event_of([hire])
 	var events: EventPool = _fx.pool([event])
@@ -407,7 +407,7 @@ func _test_rolled_recruit() -> void:
 
 
 func _test_unrolled_recruit() -> void:
-	var made: CampaignSession = _fx.session()
+	var made: CampaignSession = _session()
 	var seat_run: SeatRun = made.run.seat_run(0)
 	_fx.fell(seat_run, seat_run.army[-1])
 	var hire: RecruitOutcome = _random_recruit()
@@ -422,7 +422,7 @@ func _test_unrolled_recruit() -> void:
 			and prefix != null and prefix.tier > 0
 	), result.rejected_reason)
 
-	var full: CampaignSession = _fx.session()
+	var full: CampaignSession = _session()
 	var full_run: SeatRun = full.run.seat_run(0)
 	var leaving: UnitInstance = _fx.soldier(full_run)
 	var choice: EventChoice = _replacing(leaving, {leaving.pouch_id: Guildhall.HandOver.RECRUIT})
@@ -462,6 +462,20 @@ func _test_rolls_capture() -> void:
 
 
 # --- Helpers -----------------------------------------------------------------------------------
+
+
+# A new solo run with the cases' Pouch items ([method EventFixture.stage_pouches]).
+func _session() -> CampaignSession:
+	var made: CampaignSession = _fx.session()
+	_fx.stage_pouches(made)
+	return made
+
+
+# A run of seat_count seats in an Unknown node, with the cases' Pouch items.
+func _unknown_session(seat_count: int = 1) -> CampaignSession:
+	var made: CampaignSession = _fx.unknown_session(seat_count)
+	_fx.stage_pouches(made)
+	return made
 
 
 func _resolve(

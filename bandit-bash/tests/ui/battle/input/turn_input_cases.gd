@@ -6,7 +6,7 @@
 # File:     turn_input_cases.gd
 # Author:
 # Created:  November 4, 2026
-# Modified: November 24, 2026
+# Modified: November 30, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -44,6 +44,15 @@ const CONFIRM_SCENE: PackedScene = preload("res://ui/battle/menus/confirm_dialog
 
 # Any fixed seed: no case compares golden numbers, and the twin uses the same one.
 const SEED: int = 0x0C0FFEE
+
+## Pouch items the M1 harnesses stage by unit type ([method BattleViewCases.begin_m1]): a Potion on
+## the Hakkapel, a Guard Tonic on the Archer and a Minor Heal stowed by the Battle Medic, so the
+## Item action and a stowed staff are on the board, since starting units carry their weapon only.
+const POUCH_ITEMS: Dictionary[String, String] = {
+	"hakkapel": "potion",
+	"archer": "guard_tonic",
+	"battle_medic": "minor_heal",
+}
 
 # Player phases a case may drive forward to find what it needs (an enemy in reach, an attack).
 const MAX_PHASES: int = 8
