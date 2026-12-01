@@ -6,7 +6,7 @@
 # File:     net_relay.gd
 # Author:
 # Created:  November 22, 2026
-# Modified: November 30, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 extends Node
@@ -989,7 +989,7 @@ func _route_combat(command: Command, session_id: int) -> String:
 
 # Fills and resolves command on the run; returns its rejection, empty when it resolved. A forfeit
 # runs as the host's own does (CampaignService.forfeit_seat()), so its record is built and its
-# seat leaves the campaign.
+# seat leaves the campaign. A route vote takes the map gate's Ready seats as locked.
 func _route_campaign(command: CampaignCommand) -> String:
 	var run_session: CampaignSession = CampaignService.session
 	if run_session == null or run_session.run == null:
@@ -1000,6 +1000,8 @@ func _route_campaign(command: CampaignCommand) -> String:
 	var filled: CampaignCommand = HostFill.complete(command, run_session)
 	if filled == null:
 		return _MALFORMED
+	if filled is RouteVoteCommand:
+		(filled as RouteVoteCommand).locked_seats = _locked_votes()
 	var batch: CampaignBatch = CampaignService.submit_command(filled)
 	return _NO_RUN if batch == null else batch.rejected_reason
 
@@ -1336,6 +1338,14 @@ func _gate_follow_seat(seat: int, state: int) -> void:
 					seat, _describe_gate(_gate.get_key()),
 				])
 				_after_gate_change()
+
+
+# Host: the seats Ready at the open campaign map gate, whose route votes are locked; empty with no
+# such gate.
+func _locked_votes() -> PackedInt32Array:
+	if not _gate.is_open() or _gate.get_key().y != SceneRouter.Screen.CAMPAIGN_MAP:
+		return PackedInt32Array()
+	return _gate.state().ready_seats
 
 
 # Host: the name of each seat still in the run (the session's, not removed), by seat.

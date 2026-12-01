@@ -6,15 +6,16 @@
 # File:     coop_map_cases.gd
 # Author:
 # Created:  November 23, 2026
-# Modified: November 23, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 extends RefCounted
 ## The co-op campaign map, for tests/ui/campaign: 2- and 4-seat host runs through the real
 ## SaveService and CampaignService, acting for seat 0 and for seat 1 (set_local_seat), at
 ## 1280×720. Route votes by keys and pad: a vote on its node and in the side panel, a
-## re-vote moving it, the same node sending nothing, and the last vote's draw (a teammate's and
-## the seat's own) showing the drawn node with Continue while the run is already inside it. The
+## re-vote moving it, the same node sending nothing, no vote drawing (a teammate's last or the
+## seat's own), then the seat's Ready reached by down and pressed, which with no session lets the
+## host draw at once: the drawn node and its votes show, no Ready, the run already inside it. The
 ## swap flow: a proposal made, declined, withdrawn and accepted, shown on both seats' units until
 ## it ends, in the side panel and the Team panel's notes; each refusal named for the teammate,
 ## made by staging the run under a panel that still shows what it saw. Solo still chooses with
@@ -92,7 +93,7 @@ func _test_votes(count: int, local: int) -> void:
 		none_voted = none_voted and line.ends_with(": hasn't voted")
 	_check.call("votes (%s): the map asks for a vote, every seat yet to vote" % [tag], (
 			status.visible and none_voted and hints.context == &"VOTE"
-			and screen.call(&"get_info_text") == "Vote for the next node."
+			and screen.call(&"get_info_text") == "Vote for the next node, then press Ready."
 			and status.get_detail().begins_with("0 of %d voted ·" % [count])
 	), "%s; %s; %s" % [screen.call(&"get_info_text"), lines, hints.context])
 	var reachable: PackedInt32Array = map_view.get_reachable()
@@ -139,6 +140,11 @@ func _test_votes(count: int, local: int) -> void:
 	_test_team_votes(screen, run, others)
 	_batches.clear()
 	_submit(RouteVoteCommand.for_session(session, others[others.size() - 1], first))
+	_check.call("votes (%s): the last vote draws nothing" % [tag], (
+			run.is_on_map() and not screen.call(&"is_drawing")
+	), str(run.node))
+	_press_ready(screen, KEY_DOWN, KEY_ENTER)
+	_draw_for_host(session, local)
 	_check_draw(screen, run, tag + ", a teammate's vote last", PackedInt32Array([first, second]))
 	_remove(screen)
 
@@ -165,8 +171,8 @@ func _test_team_votes(screen: Control, run: CampaignRunState, others: PackedInt3
 	army.close()
 
 
-# The run already inside the node its votes drew: the drawn node and its votes shown, Continue
-# focused, no node to choose.
+# The run already inside the node its votes drew: the drawn node and its votes shown, no Ready,
+# no node to choose.
 func _check_draw(
 		screen: Control, run: CampaignRunState, tag: String, voted: PackedInt32Array
 ) -> void:
@@ -184,14 +190,14 @@ func _check_draw(
 				fact.kind == CampaignFact.Kind.NODE_CHOSEN and fact.seat == CampaignFact.NO_SEAT
 				and fact.amount == drawn
 		)
-	_check.call("draw (%s): the run enters the drawn node; the map shows it with Continue" % [
+	_check.call("draw (%s): Ready lets the host draw; the map shows the node, moving on" % [
 		tag,
 	], (
 			not run.is_on_map() and voted.has(drawn) and chosen
 			and screen.call(&"is_drawing") == true and status.is_drawing()
 			and status.get_heading() == "The team drew %s" % [_node_text(run, drawn)]
-			and status.get_continue_button().visible
-			and status.get_continue_button().has_focus()
+			and status.get_detail().ends_with("Moving on.")
+			and not status.get_continue_button().visible
 			and map_view.get_reachable().is_empty()
 			and shown_votes == run.seats.size()
 			and hints.context == &"DRAWN"
@@ -205,9 +211,10 @@ func _check_draw(
 	), "army %s" % [army.visible])
 
 
-# Every teammate votes first; the seat's own vote by pad completes the set and its answer shows
-# the draw. (The map isn't clicked here: with no frame, its autowrapped side labels lay the
-# screen out taller than the window, so floor 1 falls outside it; run_all's map clicks a node.)
+# Every teammate votes first; the seat's own vote by pad completes the set and draws nothing; its
+# Ready by pad (down, then A) lets the host draw. (The map isn't clicked here: with no frame, its
+# autowrapped side labels lay the screen out taller than the window, so floor 1 falls outside it;
+# run_all's map clicks a node.)
 func _test_own_vote_draws(count: int, local: int) -> void:
 	var session: CampaignSession = _start(count, local)
 	if session == null:
@@ -224,7 +231,9 @@ func _test_own_vote_draws(count: int, local: int) -> void:
 	_press_pad(JOY_BUTTON_A)
 	_check.call("draw (%d seats, seat %d): the seat's own vote by pad casts the last vote" % [
 		count, local,
-	], _only_batch(local, false), str(_batches))
+	], _only_batch(local, false) and run.is_on_map(), str(_batches))
+	_press_ready(screen, JOY_BUTTON_DPAD_DOWN, JOY_BUTTON_A)
+	_draw_for_host(session, local)
 	_check_draw(
 			screen, run, "%d seats, seat %d, own vote last" % [count, local],
 			PackedInt32Array([reachable[0], last])
@@ -516,12 +525,14 @@ func _test_continue() -> void:
 	var reports: Array[int] = []
 	status.continued.connect(func() -> void: reports.append(1))
 	status.show_vote(run, 0)
-	var hidden_while_open: bool = not status.get_continue_button().visible
-	status.show_draw(run, 0, run.next_nodes()[0])
+	var shown_while_open: bool = status.get_continue_button().visible
 	status.get_continue_button().grab_focus()
 	_press_key(KEY_ENTER)
-	_check.call("draw: Continue shows only once a node is drawn, and Enter reports it", (
-			hidden_while_open and reports.size() == 1
+	_press_key(KEY_ENTER)
+	var pressed: int = reports.size()
+	status.show_draw(run, 0, run.next_nodes()[0])
+	_check.call("vote: Ready shows while the vote is open, Enter reports it, a take-back doesn't", (
+			shown_while_open and pressed == 1 and not status.get_continue_button().visible
 	), "%d reports" % [reports.size()])
 	_root.remove_child(status)
 	status.free()
@@ -763,6 +774,37 @@ func _click(control: Control) -> void:
 		click.button_index = MOUSE_BUTTON_LEFT
 		click.pressed = is_down
 		_root.push_input(click, true)
+
+
+# Moves focus from a focused node down to the vote's Ready with move_key, then presses it with
+# press_key: Keys for the keyboard, JoyButtons for the pad (is_pad).
+func _press_ready(screen: Control, move_key: int, press_key: int) -> void:
+	var status: RouteVoteStatus = screen.call(&"get_vote_status")
+	var map_view: CampaignMapView = screen.call(&"get_map_view")
+	if not _root.gui_get_focus_owner() is MapNodeButton:
+		map_view.focus_first_reachable()
+	var is_pad: bool = move_key == JOY_BUTTON_DPAD_DOWN
+	if is_pad:
+		_press_pad(move_key as JoyButton)
+	else:
+		_press_key(move_key as Key)
+	var reached: bool = status.get_continue_button().has_focus()
+	var hints: ScreenHints = screen.get_node(^"ScreenHints")
+	var context: StringName = hints.context
+	if is_pad:
+		_press_pad(press_key as JoyButton)
+	else:
+		_press_key(press_key as Key)
+	_check.call("ready: down from a node reaches Ready, with Ready's hints (%s)" % [
+		"pad" if is_pad else "keys",
+	], reached and context == &"VOTE_READY", "reached %s, %s" % [reached, context])
+
+
+# Acting for a teammate, the screen's Ready draws nothing (only the host's seat draws): the host's
+# draw is sent for it, as the host's screen would once every seat is Ready.
+func _draw_for_host(session: CampaignSession, local: int) -> void:
+	if local != CampaignData.HOST_SEAT:
+		_submit(RouteDrawCommand.for_session(session))
 
 
 func _press_key(key: Key) -> void:

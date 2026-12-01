@@ -6,16 +6,16 @@
 # File:     forfeit_cases.gd
 # Author:
 # Created:  November 23, 2026
-# Modified: November 23, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 extends RefCounted
 ## Co-op forfeits on the campaign layer for tests/campaign/run_all.gd ([ForfeitCommand]), on real
 ## 2- and 3-seat runs from the real map rules and catalog: at the map the seat leaves the run and
 ## the session, SEAT_FORFEITED first, seats keep their numbers and every section still validates;
-## a route vote it completes draws; in a shop the shared stock stays as rolled; in a team choice a
-## vote it completes draws, and a drawn combat everyone left applied becomes pending; its swaps and
-## proposals end; a unique heirloom only it held can be offered again; a host's removal is marked;
+## its route vote leaves the tally and draws nothing; in a shop the shared stock stays as rolled;
+## in a team choice a vote it completes draws, and a drawn combat everyone left applied becomes
+## pending; its swaps and proposals end; a unique heirloom only it held can be offered again; a host's removal is marked;
 ## solo, the host and an outsider are refused; the wire form round-trips and the host fills it.
 
 # The suite that runs this file; tests/case_files.gd finds it by this line.
@@ -102,33 +102,40 @@ func _test_at_the_map(seat_count: int) -> void:
 	made.close()
 
 
-# Every seat but the leaving one has voted: its forfeit completes the vote, which draws a node
-# among the votes, NODE_CHOSEN for no seat, and its own vote goes.
+# Every seat has voted: a forfeit mid-vote takes the leaver's vote out of the tally and draws
+# nothing (the draw waits for the map's ready gate); the host's draw then picks among the votes
+# left, never the leaver's own node.
 func _test_route_vote_draws(seat_count: int) -> void:
-	var label: String = "forfeit completes a route vote, %d seats" % [seat_count]
+	var label: String = "forfeit mid-vote, %d seats" % [seat_count]
 	var made: CampaignSession = Fixture.session(RUN_SEED, seat_count)
 	var next: PackedInt32Array = made.run.next_nodes()
 	var leaving: int = seat_count - 1
 	var voted: PackedInt32Array = []
 	for seat: int in seat_count:
-		var node: int = next[seat % next.size()]
+		var node: int = next[0] if seat != leaving else next[next.size() - 1]
 		made.submit(RouteVoteCommand.for_session(made, seat, node))
 		if seat != leaving:
 			voted.append(node)
-		if seat == seat_count - 2:
-			break
-	var before: int = made.run.node
 	var batch: CampaignBatch = made.forfeit_seat(leaving)
-	_check("%s: the remaining votes draw the node" % [label], (
-			before == CampaignGraph.NO_NODE
-			and Fixture.kinds(batch) == [
-				CampaignFact.Kind.SEAT_FORFEITED, CampaignFact.Kind.NODE_CHOSEN,
-			]
-			and batch.facts[1].seat == CampaignFact.NO_SEAT
+	var tally: PackedInt32Array = RouteVoteCommand.tally(made.run)
+	_check("%s: the leaver's vote leaves the tally and nothing is drawn" % [label], (
+			Fixture.kinds(batch) == [CampaignFact.Kind.SEAT_FORFEITED]
+			and made.run.is_on_map()
+			and made.run.node == CampaignGraph.NO_NODE
+			and not made.run.route_votes.has(leaving)
+			and tally[0] == seat_count - 1
+			and tally[tally.size() - 1] == (0 if next.size() > 1 else seat_count - 1)
+	), "tally %s, votes %s" % [tally, made.run.route_votes])
+	# A run left with one seat chooses as a solo run does, as the host's screen does then.
+	var drawn: CampaignBatch = (
+			made.submit(RouteDrawCommand.for_session(made)) if made.run.seats.size() > 1
+			else made.submit(ChooseNodeCommand.new(CampaignData.HOST_SEAT, voted[0]))
+	)
+	_check("%s: the host's draw picks among the votes left" % [label], (
+			Fixture.kinds(drawn) == [CampaignFact.Kind.NODE_CHOSEN]
 			and voted.has(made.run.node)
 			and made.run.flow.stage == RunFlow.Stage.NODE
-			and not made.run.route_votes.has(leaving)
-	), "node %d, votes %s" % [made.run.node, voted])
+	), "node %d, votes %s, %s" % [made.run.node, voted, drawn.rejected_reason])
 	made.close()
 
 
@@ -270,7 +277,6 @@ func _test_wire() -> void:
 			and back.seat == 1
 			and not (back as ForfeitCommand).is_removed
 			and forfeit != null
-			and forfeit.route_stream != null
 			and HostFill.FILLED.has(ForfeitCommand.WIRE_TYPE)
 			and batch != null and not batch.is_rejected()
 			and made.run.seat_numbers() == PackedInt32Array([0])

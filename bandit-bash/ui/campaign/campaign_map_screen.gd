@@ -6,34 +6,36 @@
 # File:     campaign_map_screen.gd
 # Author:
 # Created:  November 14, 2026
-# Modified: November 29, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 extends Control
 ## The campaign map for the local seat: the whole run's map, the route taken, and the nodes it can
-## enter next. Solo chooses one ([ChooseNodeCommand]); co-op votes ([RouteVoteCommand]), each
-## vote on its node and in the [RouteVoteStatus]; the last vote shows the node it drew with
-## Continue (a [ReadyToggle]), the seat's Ready at the ready gate ([ScreenGate]), whose state the
-## [TeamReadyStatus] below shows; once every seat is through, the host enters the node.
+## enter next. Solo chooses one ([ChooseNodeCommand]). Co-op votes ([RouteVoteCommand]) on the
+## nodes and in the [RouteVoteStatus], whose Ready (a [ReadyToggle]) is the seat's Ready at the
+## ready gate ([ScreenGate], shown by the [TeamReadyStatus]); a Ready seat's vote is locked, and
+## the host's Ready needs a vote. Once every seat is through, the host draws ([RouteDrawCommand]);
+## every machine shows the drawn node for [member draw_moment], then the host routes.
 ##
 ## Sends through a [CampaignLink]; once a batch the screen follows leaves the map with no draw to
-## show, solo and the host go where the run belongs ([method RunScreen.go]). A refusal shows
-## its reason. Army (its button, or unit_detail) opens the [ArmyView]; in co-op Team opens the
+## show, solo and the host go where the run belongs ([method RunScreen.go]). A refusal shows its
+## reason. Army (its button, or unit_detail) opens the [ArmyView]; in co-op Team opens the
 ## [TeamPanel] and Swaps the [SwapPanel]; the [SwapStatus] shows the seat's swaps. Every batch
-## rebuilds the screen from the run; the run's facts play ([CampaignPlayback]) as it opens and
-## after each batch it follows.
+## rebuilds the screen; the run's facts play ([CampaignPlayback]) as it opens and after each batch.
 ##
-## @tutorial(Campaign and run flow): docs/plans/2026-10-24-campaign-run-flow.md
+## @tutorial(Campaign and run flow, Co-op): docs/design/campaign-run.md
 
 # ============================================================
 # INPUT MAP SETUP (built-in ui_* actions; read through the GUI, not here):
 #   "ui_left" / "ui_right" -> Left / Right arrows; d-pad, left stick    (move focus between the
 #                             reachable nodes, in column order; the ends stop. On the heirloom
 #                             bar: between its icons, wrapping)
-#   "ui_up" / "ui_down"    -> deliberately inert: focus stays on the node; the map scrolls only
-#                             to follow focus (MapScroll) and by the mouse wheel
+#   "ui_up" / "ui_down"    -> Up / Down arrows; d-pad, left stick      (solo: deliberately inert,
+#                             focus stays on the node; the map scrolls only to follow focus
+#                             (MapScroll) and by the mouse wheel. Co-op: down from a node goes to
+#                             the vote's Ready; up, left or right from Ready back to the nodes)
 #   "ui_accept"            -> Enter, Space; pad A [Cross]               (choose the focused node;
-#                             in co-op vote for it; after the draw press Continue)
+#                             in co-op vote for it, or on Ready press or take back Ready)
 #   "ui_cancel"            -> Esc; pad B [Circle], Menu [Options]       (the pause menu, which
 #                             reads it; on the heirloom bar the bar reads it, closing itself)
 #   "heirloom_bar_focus"   -> H; RS pushed left [R stick]               (read by the HeirloomBar:
@@ -46,8 +48,8 @@ extends Control
 #                             its Scrap buttons and, in co-op, Team and Swaps, which open the team
 #                             and swap panels; each reads its own ui_cancel, back to the view)
 #   Mouse: a click on a reachable node chooses or votes for it, on Army opens the army view, on
-#   Continue moves on after the draw; hovering any node describes it, a vote badge names its
-#   voters, and any heirloom shows its tooltip; the wheel scrolls the map.
+#   Ready presses or takes back the seat's Ready; hovering any node describes it, a vote badge
+#   names its voters, and any heirloom shows its tooltip; the wheel scrolls the map.
 # ============================================================
 
 ## The hint context while choosing a node, solo.
@@ -56,10 +58,13 @@ const HINT_CONTEXT: StringName = &"MAP"
 ## The hint context while voting for a node, co-op.
 const HINT_VOTE: StringName = &"VOTE"
 
-## The hint context while the drawn node shows, waiting on Continue.
+## The hint context while the vote's Ready has focus, co-op.
+const HINT_VOTE_READY: StringName = &"VOTE_READY"
+
+## The hint context while the drawn node shows, with no session (tests): the team moves on.
 const HINT_DRAWN: StringName = &"DRAWN"
 
-## The hint context while the drawn node shows in co-op, where Continue is the seat's Ready.
+## The hint context while the drawn node shows in co-op: the team moves on.
 const HINT_DRAWN_COOP: StringName = &"DRAWN_COOP"
 
 ## The hint context while the army view shows.
@@ -68,9 +73,16 @@ const HINT_ARMY: StringName = &"ARMY"
 ## The input action that opens the army view.
 const ARMY_ACTION: StringName = &"unit_detail"
 
+## How long every machine shows the drawn node and its votes before the host moves the team on.
+## [br][b]Units:[/b] seconds. [b]0:[/b] at once, with no moment ([method end_draw_moment]).
+# 1.5 s: the battle's phase banner hold (PhaseBanner.hold_time); RF-069 has no value.
+@export_range(0.0, 5.0, 0.05) var draw_moment: float = 1.5
+
 var _is_leaving: bool = false
-# Whether the drawn node shows, waiting on Continue; the run is already inside it.
+# Whether the drawn node shows; the run is already inside it and the team is moving on.
 var _is_drawing: bool = false
+# Host: whether the draw was sent after the gate let every seat through, its batch not yet back.
+var _is_draw_sent: bool = false
 # Whether the choices have been scrolled into view since the screen opened.
 var _is_revealed: bool = false
 # The control focused when the army view opened, given focus back when it closes.
@@ -119,19 +131,25 @@ func _ready() -> void:
 	_swap_panel.command_ready.connect(_on_swap_panel_command_ready)
 	_gate = ScreenGate.new(SceneRouter.Screen.CAMPAIGN_MAP, _ready_status)
 	_gate.released.connect(_on_gate_released)
+	_gate.ready_seats_changed.connect(_on_gate_ready_seats_changed)
 	_vote_status.continued.connect(_on_vote_status_continued)
-	var draw_continue: ReadyToggle = _vote_status.get_continue_button() as ReadyToggle
-	if draw_continue != null:
-		draw_continue.hint_bar = _hint_bar
-		draw_continue.ready_changed.connect(_on_draw_continue_ready_changed)
+	var ready_toggle: ReadyToggle = _ready_toggle()
+	ready_toggle.hint_bar = _hint_bar
+	ready_toggle.ready_changed.connect(_on_ready_toggle_ready_changed)
+	ready_toggle.focus_entered.connect(_on_ready_toggle_focus_entered)
+	ready_toggle.focus_exited.connect(_on_ready_toggle_focus_exited)
 	var run: CampaignRunState = session.run
 	# The vote and swaps have their own column, so the legend's column keeps solo's layout.
 	_coop_side.visible = _link.is_coop()
+	_map_view.focus_below = ready_toggle if _link.is_coop() else null
 	_show_seat()
 	_map_view.show_run(run)
 	_show_coop()
 	_status_label.text = "" if not _map_view.get_reachable().is_empty() else "No node is reachable."
-	_info_label.text = "Vote for the next node." if _link.is_coop() else "Choose the next node."
+	_info_label.text = (
+			"Vote for the next node, then press Ready." if _link.is_coop()
+			else "Choose the next node."
+	)
 	_hints.context = _map_context()
 	_map_view.focus_first_reachable.call_deferred()
 	# Follow-focus scrolls before the map's height is laid out, so each layout pass scrolls the
@@ -213,9 +231,19 @@ func get_swap_status() -> SwapStatus:
 	return _swap_status
 
 
-## Whether the drawn node shows, waiting on Continue, for tests and captures.
+## Whether the drawn node shows while the team moves on, for tests and captures.
 func is_drawing() -> bool:
 	return _is_drawing
+
+
+## Ends the drawn node's moment now: solo and the host go where the run belongs
+## ([method RunScreen.go]). Its timer calls it after [member draw_moment]; tests and captures may
+## call it sooner. Nothing on a client, before a draw shows, or once the screen is leaving.
+func end_draw_moment() -> void:
+	if _is_leaving or not _is_drawing or not _gate.routes_here() or not is_inside_tree():
+		return
+	_is_leaving = true
+	RunScreen.go()
 
 
 # The header and heirloom bar for the local seat, as the run saved them.
@@ -225,14 +253,45 @@ func _show_seat() -> void:
 	_heirlooms.show_views(HeirloomViewModel.for_run(run.seat_run(_link.seat)))
 
 
-# In co-op, the open vote on the nodes and in the side panel, and the seat's swaps.
+# In co-op, the open vote on the nodes and in the side panel, each Ready seat's vote locked, the
+# seat's Ready (disabled with its reason while it can't be pressed) and the seat's swaps.
 func _show_coop() -> void:
-	if not _link.is_coop():
-		return
 	var run: CampaignRunState = _link.session.run
-	_map_view.show_votes(run.open_route_votes(), _link.seat)
-	_vote_status.show_vote(run, _link.seat)
+	if not _link.is_coop():
+		# Solo, or a run the forfeits left with one seat: no vote shows, and down stays put.
+		var no_votes: Dictionary[int, int] = {}
+		_vote_status.show_vote(run, _link.seat)
+		_map_view.show_votes(no_votes, _link.seat)
+		_map_view.focus_below = null
+		return
+	var ready_seats: PackedInt32Array = _gate.ready_seats()
+	_map_view.show_votes(run.open_route_votes(), _link.seat, ready_seats)
+	_vote_status.show_vote(run, _link.seat, ready_seats)
+	var problem: String = RouteVoteCommand.ready_problem(run, _link.seat)
+	var ready_toggle: ReadyToggle = _ready_toggle()
+	_vote_status.set_ready_problem(
+			"vote first" if not problem.is_empty() and not ready_toggle.is_ready() else ""
+	)
+	# Up, left and right from Ready go back to the seat's vote, else to the first choice.
+	var reachable: PackedInt32Array = _map_view.get_reachable()
+	var back: int = run.open_route_votes().get(
+			_link.seat, reachable[0] if not reachable.is_empty() else CampaignGraph.NO_NODE
+	)
+	var back_button: MapNodeButton = _map_view.get_node_button(back)
+	var back_path: NodePath = (
+			ready_toggle.get_path_to(back_button) if back_button != null
+			else ready_toggle.get_path_to(ready_toggle)
+	)
+	ready_toggle.focus_neighbor_top = back_path
+	ready_toggle.focus_neighbor_left = back_path
+	ready_toggle.focus_neighbor_right = back_path
+	ready_toggle.focus_neighbor_bottom = ready_toggle.get_path_to(ready_toggle)
 	_swap_status.show_swaps(run, _link.seat)
+
+
+# The vote's Ready, a ReadyToggle in the vote status.
+func _ready_toggle() -> ReadyToggle:
+	return _vote_status.get_continue_button() as ReadyToggle
 
 
 # The hint context while the nodes have focus.
@@ -265,7 +324,12 @@ func _on_map_view_node_chosen(node_id: int) -> void:
 	var run: CampaignRunState = _link.session.run
 	if run.open_route_votes().get(_link.seat, CampaignGraph.NO_NODE) == node_id:
 		return
-	var vote: RouteVoteCommand = RouteVoteCommand.for_session(_link.session, _link.seat, node_id)
+	if _ready_toggle().is_ready():
+		_status_label.text = "You're Ready: take Ready back to change your vote."
+		return
+	var vote: RouteVoteCommand = RouteVoteCommand.for_session(
+			_link.session, _link.seat, node_id, _gate.ready_seats()
+	)
 	if vote != null:
 		_link.send(vote)
 
@@ -283,7 +347,7 @@ func _on_link_batch_resolved(batch: CampaignBatch, is_answer: bool) -> void:
 			return
 		var drawn: int = _drawn_node(batch)
 		if drawn != CampaignGraph.NO_NODE:
-			_show_draw(drawn)
+			_show_draw(drawn, RouteDrawCommand.followers_in(batch))
 			return
 		_is_leaving = true
 		if _gate.routes_here():
@@ -323,9 +387,11 @@ func _names_seat_in_swap(batch: CampaignBatch) -> bool:
 
 
 # Shows the node the votes drew, the run already inside it: every panel closed, no node
-# focusable, the draw's votes on their nodes, and Continue focused.
-func _show_draw(drawn: int) -> void:
+# focusable, the draw's votes on their nodes (followers marked in the status). Solo and the host
+# move the team on after draw_moment; a client waits for the host's route.
+func _show_draw(drawn: int, followers: PackedInt32Array) -> void:
 	_is_drawing = true
+	_is_draw_sent = false
 	_swap_panel.close()
 	_team_panel.close()
 	_army_view.close()
@@ -335,36 +401,86 @@ func _show_draw(drawn: int) -> void:
 	_map_view.show_run(run, false)
 	_map_view.show_votes(run.route_votes, _link.seat)
 	_map_scroll.set_deferred(&"scroll_vertical", kept_scroll)
-	_vote_status.show_draw(run, _link.seat, drawn)
+	_vote_status.show_draw(run, _link.seat, drawn, followers)
 	_swap_status.show_swaps(run, _link.seat)
 	_show_seat()
 	_info_label.text = "The team's next node is drawn."
 	_status_label.text = ""
 	_hints.context = HINT_DRAWN_COOP if _gate.is_gated() else HINT_DRAWN
-	_vote_status.get_continue_button().grab_focus()
-
-
-# The draw's Continue is the seat's Ready.
-func _on_vote_status_continued() -> void:
-	if not _is_leaving and _is_drawing:
-		_gate.set_ready(true)
-
-
-# A second press of the draw's Continue takes the seat's Ready back.
-func _on_draw_continue_ready_changed(is_ready: bool) -> void:
-	if not _is_leaving and _is_drawing and not is_ready:
-		_gate.set_ready(false)
-
-
-# Every seat is through the draw: the host (solo: the press) enters the node and routes.
-func _on_gate_released() -> void:
-	if _is_leaving or not _is_drawing:
+	if not _gate.routes_here():
 		return
-	_is_leaving = true
-	RunScreen.go()
+	if draw_moment <= 0.0:
+		end_draw_moment()
+		return
+	get_tree().create_timer(draw_moment).timeout.connect(end_draw_moment)
+
+
+# Ready pressed while the vote is open: the seat's Ready, unless it can't be Ready yet.
+func _on_vote_status_continued() -> void:
+	if _is_leaving or _is_drawing:
+		return
+	var problem: String = RouteVoteCommand.ready_problem(_link.session.run, _link.seat)
+	if not problem.is_empty():
+		_vote_status.set_ready(false)
+		_status_label.text = "Vote for a node before you're Ready."
+		return
+	_status_label.text = ""
+	_gate.set_ready(true)
+
+
+# A press that takes Ready back unlocks the seat's vote.
+func _on_ready_toggle_ready_changed(is_ready: bool) -> void:
+	if _is_leaving or _is_drawing or is_ready:
+		return
+	_gate.set_ready(false)
+	_show_coop()
+
+
+# Every seat is Ready and loaded: the host (no session: the press) draws the team's node; its
+# batch shows the draw. A run the forfeits left with one seat chooses that seat's vote instead,
+# as a solo run does, and moves on with no draw to show. Only the host's seat draws: with no
+# session, a screen acting for a teammate (tests) draws nothing.
+func _on_gate_released() -> void:
+	if _is_leaving or _is_drawing or _is_draw_sent or _link.seat != CampaignData.HOST_SEAT:
+		return
+	var run: CampaignRunState = _link.session.run
+	if not _link.is_coop():
+		var vote: int = run.open_route_votes().get(_link.seat, CampaignGraph.NO_NODE)
+		if vote != CampaignGraph.NO_NODE:
+			_link.send(ChooseNodeCommand.new(_link.seat, vote))
+		return
+	var draw: RouteDrawCommand = RouteDrawCommand.for_session(_link.session)
+	if draw == null:
+		return
+	_is_draw_sent = true
+	_link.send(draw)
+
+
+# Another seat's Ready changed: the locks on the votes and the status show it.
+func _on_gate_ready_seats_changed(_ready_seats: PackedInt32Array) -> void:
+	if not _is_leaving and not _is_drawing:
+		_show_coop()
+
+
+func _on_ready_toggle_focus_entered() -> void:
+	if not _is_drawing:
+		_hints.context = HINT_VOTE_READY
+
+
+func _on_ready_toggle_focus_exited() -> void:
+	if not _is_drawing and _hints.context == HINT_VOTE_READY:
+		_hints.context = _map_context()
 
 
 func _on_link_refused(reason: String) -> void:
+	if _is_draw_sent:
+		# The rules refused the draw (a seat's last change raced it): every seat readies again.
+		_is_draw_sent = false
+		_vote_status.set_ready(false)
+		_gate.hand_off_refused()
+		_status_label.text = "Can't draw the route: %s." % [reason]
+		_show_coop()
+		return
 	if _swap_panel.visible:
 		_swap_panel.show_refusal(reason)
 	elif _army_view.visible:

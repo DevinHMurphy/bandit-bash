@@ -6,7 +6,7 @@
 # File:     forfeit_resume_cases.gd
 # Author:
 # Created:  November 23, 2026
-# Modified: November 23, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 extends "res://tests/net/net_case_base.gd"
@@ -175,6 +175,7 @@ func _start_run(seat_count: int) -> CampaignSession:
 			continue
 		for seat: int in session.run.seat_numbers():
 			CampaignService.submit_command(RouteVoteCommand.for_session(session, seat, node))
+		CampaignService.submit_command(RouteDrawCommand.for_session(session))
 		break
 	return session if session.run.flow.stage == RunFlow.Stage.NODE else null
 

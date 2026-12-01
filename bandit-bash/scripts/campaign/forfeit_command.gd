@@ -6,16 +6,17 @@
 # File:     forfeit_command.gd
 # Author:
 # Created:  November 23, 2026
-# Modified: November 23, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 class_name ForfeitCommand
 extends CampaignCommand
 ## In co-op, a non-host seat leaves the run for good: it forfeits, or the host removes it after a
 ## drop ([member is_removed]). Records [constant CampaignFact.Kind.SEAT_FORFEITED], then
-## [method drop_seat], then any draw its leaving completes: a route vote ([RouteVoteCommand]'s
-## draw and [constant CampaignFact.Kind.NODE_CHOSEN]) or a team choice's vote
-## ([constant CampaignFact.Kind.TEAM_OPTION_DRAWN]). Seats are never renumbered. A unique heirloom
+## [method drop_seat], then any team choice's draw its leaving completes
+## ([constant CampaignFact.Kind.TEAM_OPTION_DRAWN]). Its route vote leaves the tally and draws
+## nothing: the route is drawn at the map's ready gate ([RouteDrawCommand]), which the seat leaves
+## too. Seats are never renumbered. A unique heirloom
 ## only it held can be offered again, since [method ArmoryStock.unique_owner] reads the run's
 ## seats; a shop's shared stock stays as rolled. The host abandons a run instead.[br]
 ## [b]In a battle[/b] [method CampaignSession.submit] records only the fact and marks the seat's map
@@ -31,10 +32,6 @@ const WIRE_TYPE: String = "forfeit"
 ## Whether the host removed the seat after a drop, rather than the seat forfeiting itself. The
 ## host's own act, so never on the wire. Recorded as the fact's [member CampaignFact.amount].
 var is_removed: bool = false
-
-## The next floor's shared [code]ROUTE_DRAW[/code] stream, for a route vote the leaving seat
-## completes. Null when the run isn't on the map.
-var route_stream: RngStream = null
 
 ## The node's shared [code]TEAM_CHOICE[/code] stream, for a team vote the leaving seat completes.
 ## Null when no event is open at the run's node.
@@ -63,7 +60,6 @@ func validate(run: CampaignRunState) -> String:
 func resolve(run: CampaignRunState) -> void:
 	run.record(fact_for(seat, is_removed))
 	ForfeitCommand.drop_seat(run, seat)
-	_draw_route(run)
 	_draw_team_choice(run)
 
 
@@ -71,19 +67,15 @@ func get_wire_type() -> String:
 	return WIRE_TYPE
 
 
-## The forfeit of seat [param sender] on [param session]'s run, with the streams and events its
-## leaving may draw from: the route's only on the map, the team choice's only with an event open at
-## the node, so no stream is made that nothing draws from. Null, reported, with no run.
+## The forfeit of seat [param sender] on [param session]'s run, with the stream and events its
+## leaving may draw from: the team choice's, only with an event open at the node, so no stream is
+## made that nothing draws from. Null, reported, with no run.
 static func for_session(session: CampaignSession, sender: int) -> ForfeitCommand:
 	if session == null or session.run == null:
 		push_error("ForfeitCommand: no run to forfeit")
 		return null
 	var run: CampaignRunState = session.run
 	var command: ForfeitCommand = ForfeitCommand.new(sender)
-	if run.is_on_map():
-		command.route_stream = session.rng.stream(RngKey.new(
-				RngKey.RngPurpose.ROUTE_DRAW, run.floor_number + 1
-		))
 	if run.events.is_open_at(run.floor_number, run.node):
 		command.pool = EventPool.load_default()
 		command.team_stream = session.rng.stream(RngKey.new(
@@ -113,29 +105,6 @@ static func drop_seat(run: CampaignRunState, leaving: int) -> void:
 	run.events.votes.erase(leaving)
 	# ASSUMPTION: a forfeiter's swaps end as "unit_left" (its units left with it); no new reason.
 	UnitSwap.end_broken(run)
-
-
-# On the map, a route vote every seat left has now cast draws the team's node, as the last vote
-# does.
-func _draw_route(run: CampaignRunState) -> void:
-	if not run.is_on_map():
-		return
-	var open: Dictionary[int, int] = run.open_route_votes()
-	if open.is_empty():
-		return
-	for seat_number: int in run.seat_numbers():
-		if not open.has(seat_number):
-			return
-	if route_stream == null:
-		push_error("ForfeitCommand: the route vote is complete, but no stream to draw from")
-		return
-	var drawn: int = RouteVoteCommand.draw(run, route_stream)
-	if drawn == CampaignGraph.NO_NODE:
-		return
-	run.enter_node(drawn)
-	var chosen: CampaignFact = CampaignFact.new(CampaignFact.Kind.NODE_CHOSEN)
-	chosen.amount = drawn
-	run.record(chosen)
 
 
 # In an open team choice, a vote every seat left has now cast draws the team's option, as the last
