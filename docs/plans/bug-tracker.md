@@ -45,7 +45,7 @@ Not a bug.
 | [BUG-005](#bug-005-unit-detail-shows-the-type-id-not-its-name) | Unit detail shows the type id, not its name | P07 | S4 | Fixed (UL3 merge, November 19, 2026) | November 7, 2026, UI11 report | UL3 |
 | [BUG-006](#bug-006-netlog-raises-an-engine-error-once-the-peer-is-cleared) | NetLog raises an engine error once the peer is cleared | P00 / P10 | S3 | Fixed (BF1 merge, November 19, 2026) | November 9, 2026, O3 report | BF1 |
 | [BUG-008](#bug-008-a-mirror-keeps-a-used-up-consumable) | A mirror keeps a used-up consumable, so its hash differs from the host's | P02 / P11 | S2 | Fixed (BF1 merge, November 19, 2026) | November 13, 2026, CT5 report | BF1 |
-| [BUG-012](#bug-012-loading-the-map-pools-in-a-test-leaks-resources) | Loading `CombatMapPools.load_default()` inside the board suite's route case leaves 74 objects and 58 resources in use at exit | P04 (map pools) / tests | S4 | Assigned (BF29) | November 16, 2026, MP10a report | BF29 (Lane C; worked around in the test until then) |
+| [BUG-012](#bug-012-loading-the-map-pools-in-a-test-leaks-resources) | Loading `CombatMapPools.load_default()` inside the board suite's route case leaves 74 objects and 58 resources in use at exit | P04 (map pools) / tests | S4 | Fixed (BF29 merge, December 1, 2026: the engine leaks compiling the suite's script; the test's pool check restored) | November 16, 2026, MP10a report | BF29 (Lane C) |
 | [BUG-014](#bug-014-a-runs-runes-never-reach-the-battle) | A run's runes never reach the battle, and a cast or discard never reaches the run | P08 (battle bridge) | S2 (latent: no run grants runes yet) | Fixed (RN9 merge, November 20, 2026) | November 18, 2026, UI14 report | RN9 |
 | [BUG-015](#bug-015-the-unit-panels-details-button-cant-be-clicked) | The unit panel's Details button can't be clicked: the panel follows the hovered unit, so moving the mouse to it changes or hides the panel | P07 (unit panel) | S2 | Fixed (UL3 merge, November 19, 2026) | November 18, 2026, user playtest | UL3 (ui-lift.md) |
 | [BUG-016](#bug-016-steamnetworklocal_peer_id-errors-once-the-peer-is-cleared) | `SteamNetwork.local_peer_id()` errors once the peer is cleared | P10 | S4 | Fixed (NT1 merge, November 19, 2026) | November 19, 2026, BF1 report | P10 NT1 |
@@ -305,6 +305,14 @@ Not a bug.
 - **Cause:** not investigated. MP10a worked around it in the test.
 - **Expected:** loading the pools from a test frees everything at exit, as the battle screen does.
 - **Harm seen:** an exit warning only; no wrong result.
+- **Fixed** in BF29 (merged December 1, 2026; P04 question 48). **Cause:** Godot leaks while
+  compiling `tests/ui/board/run_all.gd`, not while loading the pools: `--check-only` on the suite,
+  with no case run, leaked the same 74/58 (about 57 combat-core class scripts and one preloaded
+  shape; nothing from the pools). One line naming `CombatMapPools.load_default()` in a function that
+  never runs set it off, depending on the rest of the file's text; UL8's suite edit (9d471a56)
+  ended it on dev. Possibly godotengine/godot#123883 (unconfirmed). `CombatMapPools` holds nothing.
+  The route case checks the battle's map against floor 1's Standard pool again; the runner fails
+  any suite whose log shows an exit leak, so a return shows as a FAIL. No upstream report for now.
 
 ### BUG-013 A map can need a door no one can open
 
@@ -1052,6 +1060,9 @@ question 5; the results and unclaimed-chest cases).
 - **Expected:** the staged route goes on to Results in every run. Like BUG-050, find whether the
   driver loses the battle or misses a hand-off under load, or the game stalls after both maps end
   (the second symptom would be a real co-op stall).
+- **Seen again** (BF29's full run, December 1, 2026, five builds running, on a branch without
+  BF25's fix): the client-first pair, "the offers didn't settle on the map in 45 s"; `net` alone
+  passed. Consistent with BUG-076, which BF25 fixed; watch for it on runs after BF25.
 
 ### BUG-072 The content fingerprint differs between Windows and macOS
 
