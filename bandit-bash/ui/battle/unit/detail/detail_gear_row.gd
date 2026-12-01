@@ -6,7 +6,7 @@
 # File:     detail_gear_row.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: November 23, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 class_name DetailGearRow
@@ -61,7 +61,7 @@ func show_gear(
 		detail: String,
 		item_icon: Texture2D = null,
 		side: CombatFact.CombatSide = CombatFact.CombatSide.NONE,
-		profile: WeaponTriangle.Profile = WeaponTriangle.Profile.NONE,
+		profile: WeaponProfile.Profile = WeaponProfile.Profile.NONE,
 ) -> void:
 	_heading.text = heading
 	_item.text = item_name if not item_name.is_empty() else empty_text

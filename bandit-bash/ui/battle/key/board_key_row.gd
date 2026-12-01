@@ -6,7 +6,7 @@
 # File:     board_key_row.gd
 # Author:
 # Created:  November 23, 2026
-# Modified: November 23, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 class_name BoardKeyRow
@@ -34,7 +34,7 @@ func _ready() -> void:
 
 ## Shows [param profile]'s shape in [param side]'s style, then [param text].
 func show_row(
-		side: CombatFact.CombatSide, profile: WeaponTriangle.Profile, text: String
+		side: CombatFact.CombatSide, profile: WeaponProfile.Profile, text: String
 ) -> void:
 	_mark.show_mark(side, profile)
 	_label.text = text

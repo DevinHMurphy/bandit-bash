@@ -6,7 +6,7 @@
 # File:     armory_model.gd
 # Author:
 # Created:  November 20, 2026
-# Modified: November 22, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 class_name ArmoryModel
@@ -184,7 +184,7 @@ static func _delta(item: ItemInstance, key: int) -> float:
 static func _weapon_type(weapon: WeaponDefinition) -> String:
 	if weapon == null:
 		return NONE
-	var profile: Variant = WeaponTriangle.Profile.find_key(weapon.profile)
+	var profile: Variant = WeaponProfile.Profile.find_key(weapon.profile)
 	var profile_name: String = NONE if profile == null else (profile as String).capitalize()
 	return "%s, %s" % [weapon.weapon_type, profile_name]
 

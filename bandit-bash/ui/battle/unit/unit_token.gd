@@ -161,7 +161,7 @@ var fuse: int = -1
 var is_elite: bool = false
 
 ## The held weapon's profile its [ProfileMark] shows; follows the swaps as they play.
-var profile: WeaponTriangle.Profile = WeaponTriangle.Profile.NONE
+var profile: WeaponProfile.Profile = WeaponProfile.Profile.NONE
 
 ## A powder keg's tier as shown, 1 to 3: its [member keg_tier_tints] entry and its
 ## [KegTierMark]; 0 for anything else.
@@ -219,7 +219,7 @@ func show_unit(view: BoardViewModel.UnitView) -> void:
 
 
 ## Shows [param value], the held weapon's profile, as its [ProfileMark]'s shape.
-func show_profile(value: WeaponTriangle.Profile) -> void:
+func show_profile(value: WeaponProfile.Profile) -> void:
 	profile = value
 	if is_instance_valid(info):
 		info.show_profile(profile)

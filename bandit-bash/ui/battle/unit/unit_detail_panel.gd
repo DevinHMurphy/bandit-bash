@@ -434,8 +434,8 @@ func _mark_side(
 	return CombatFact.CombatSide.NONE if line == null else view.side
 
 
-func _profile_of(line: UnitDetailViewModel.WeaponLine) -> WeaponTriangle.Profile:
-	return WeaponTriangle.Profile.NONE if line == null else line.triangle_profile
+func _profile_of(line: UnitDetailViewModel.WeaponLine) -> WeaponProfile.Profile:
+	return WeaponProfile.Profile.NONE if line == null else line.triangle_profile
 
 
 # A weapon's profile and its effects, keywords marked, without its name, for its gear row.

@@ -6,7 +6,7 @@
 # File:     coop_seeded_battle_cases.gd
 # Author:
 # Created:  November 23, 2026
-# Modified: November 29, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 extends "res://tests/net/net_case_base.gd"
@@ -40,10 +40,10 @@ const HOST_SEAT: int = CampaignData.HOST_SEAT
 const CLIENT: int = 1
 
 # Seeds on which one map freezes and the winner sends: s1 freezes on the first, s0 on the second,
-# each the first small seed to do so (ruined_chapel, crossroads). They replace the seeds BUG-046
-# was seen on (9456-F0E2-B5D2-6, B072-5FA4-D5CB-1). Retuned content can win or lose both maps
-# instead: pick another seed with the same seat frozen then.
-const SEEDS: Array[String] = ["0000-0000-0006-9", "0000-0000-0000-5"]
+# each the first small seed to do so under the profiles-and-defense rules. They replace the seeds
+# BUG-046 was seen on (9456-F0E2-B5D2-6, B072-5FA4-D5CB-1). Retuned content or rules can win or
+# lose both maps instead: pick another seed with the same seat frozen then.
+const SEEDS: Array[String] = ["0000-0000-0000-0", "0000-0000-0001-B"]
 # Seeds on which both maps freeze with none to send, as BUG-050's (4EC9-C868-1610-B) did with the
 # two-instance ENet case's driver, which never took a lost run for an end; it now wins both maps.
 # The first is the first small seed that loses both off watch_post (crossroads, both frozen on

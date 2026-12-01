@@ -6,7 +6,7 @@
 # File:     forecast_cases.gd
 # Author:
 # Created:  November 4, 2026
-# Modified: November 29, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -483,7 +483,7 @@ func _test_staff_label() -> void:
 	var cell: String = model.row("Staff").actor
 	_check.call("staff label: the Staff row names the staff without a \"(None)\" profile", (
 			held != null
-			and held.profile == WeaponTriangle.Profile.NONE
+			and held.profile == WeaponProfile.Profile.NONE
 			and cell.begins_with(held.label + ": ")
 			and not cell.contains("(None)")
 	), cell)
@@ -1225,7 +1225,7 @@ func _give_sidearm(session: CombatSession, unit_id: String) -> void:
 	sword.weapon_type = "sword"
 	sword.damage = 5
 	sword.atk_x = 1
-	sword.profile = WeaponTriangle.Profile.NIMBLE
+	sword.profile = WeaponProfile.Profile.NIMBLE
 	sword.range_min = 1
 	sword.range_max = 1
 	sword.hit = 80
@@ -1331,16 +1331,6 @@ static func _row_problems(
 		expect["Crit"] = crits
 		expect["Strikes"] = strikes
 		expect["Effective"] = effective
-		var own: CombatState.WeaponStats = session.state.weapon(exchange.attacker.weapon_id)
-		var theirs: CombatState.WeaponStats = session.state.weapon(exchange.defender.weapon_id)
-		if own != null and theirs != null:
-			var result: WhileMatchupCondition.Matchup = WeaponTriangle.matchup(
-					own.profile, theirs.profile
-			)
-			expect["Triangle"] = [
-				ForecastViewModel.MATCHUP_TEXT[result],
-				ForecastViewModel.MATCHUP_TEXT[WeaponTriangle.mirror(result)],
-			]
 	elif direct is CombatForecast.StaffForecast:
 		var staff: CombatForecast.StaffForecast = direct
 		var given: PackedStringArray = []

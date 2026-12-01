@@ -6,7 +6,7 @@
 # File:     combat_world.gd
 # Author:
 # Created:  October 27, 2026
-# Modified: November 15, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -23,16 +23,16 @@ const StubCombatGrid = preload("res://tests/combat/stub_combat_grid.gd")
 # game-vision.md's Simple weapon table and weapons.md's staves (Harm: 15 damage, 100 Hit, 1-2,
 # weight 10).
 const PRESETS: Dictionary[String, Array] = {
-	"sword": [5, 1, WeaponTriangle.Profile.NIMBLE, 1, 1, 80, 0, 3.0, 8],
-	"axe": [10, 1, WeaponTriangle.Profile.POWER, 1, 1, 65, 0, 3.0, 15],
-	"lance": [7, 1, WeaponTriangle.Profile.BALANCE, 1, 1, 80, 0, 3.0, 12],
-	"bow": [6, 1, WeaponTriangle.Profile.NONE, 2, 3, 100, 0, 3.0, 5],
-	"gauntlets": [2, 2, WeaponTriangle.Profile.NONE, 1, 1, 100, 0, 2.0, 1],
-	"dagger": [2, 1, WeaponTriangle.Profile.NIMBLE, 1, 2, 100, 0, 5.0, 3],
-	"fire": [5, 1, WeaponTriangle.Profile.BALANCE, 1, 2, 80, 0, 3.0, 1],
-	"shelter": [0, 1, WeaponTriangle.Profile.NONE, 1, 1, 0, 0, 3.0, 0],
-	"minor_heal": [0, 1, WeaponTriangle.Profile.NONE, 1, 1, 0, 0, 3.0, 0],
-	"harm": [15, 1, WeaponTriangle.Profile.NONE, 1, 2, 100, 0, 3.0, 10],
+	"sword": [5, 1, WeaponProfile.Profile.NIMBLE, 1, 1, 80, 0, 3.0, 8],
+	"axe": [10, 1, WeaponProfile.Profile.POWER, 1, 1, 65, 0, 3.0, 15],
+	"lance": [7, 1, WeaponProfile.Profile.BALANCE, 1, 1, 80, 0, 3.0, 12],
+	"bow": [6, 1, WeaponProfile.Profile.NONE, 2, 3, 100, 0, 3.0, 5],
+	"gauntlets": [2, 2, WeaponProfile.Profile.NONE, 1, 1, 100, 0, 2.0, 1],
+	"dagger": [2, 1, WeaponProfile.Profile.NIMBLE, 1, 2, 100, 0, 5.0, 3],
+	"fire": [5, 1, WeaponProfile.Profile.BALANCE, 1, 2, 80, 0, 3.0, 1],
+	"shelter": [0, 1, WeaponProfile.Profile.NONE, 1, 1, 0, 0, 3.0, 0],
+	"minor_heal": [0, 1, WeaponProfile.Profile.NONE, 1, 1, 0, 0, 3.0, 0],
+	"harm": [15, 1, WeaponProfile.Profile.NONE, 1, 2, 100, 0, 3.0, 10],
 }
 
 ## The map's terrain.

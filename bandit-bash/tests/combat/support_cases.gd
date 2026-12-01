@@ -6,7 +6,7 @@
 # File:     support_cases.gd
 # Author:
 # Created:  October 27, 2026
-# Modified: November 19, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -124,10 +124,10 @@ const GOLDEN: Dictionary[String, Array] = {
 		"s0#2 BEFORE_COMBAT p2 -> e1",
 		"s0#3 BEFORE_COMBAT e1 -> p2",
 		"s0#4 ATTACK_MADE p2 -> e1",
-		"s0#5 HIT_DEALT p2 -> e1 amount 11 type physical",
-		"s0#6 HIT_TAKEN e1 <- p2 amount 11 type physical",
-		"s0#7 DAMAGE_DEALT p2 -> e1 amount 11 (hp 11, block 0) source attack type physical",
-		"s0#8 DAMAGE_TAKEN e1 <- p2 amount 11 (hp 11, block 0) source attack type physical",
+		"s0#5 HIT_DEALT p2 -> e1 amount 13 type physical",
+		"s0#6 HIT_TAKEN e1 <- p2 amount 13 type physical",
+		"s0#7 DAMAGE_DEALT p2 -> e1 amount 12 (hp 12, block 0) source attack type physical",
+		"s0#8 DAMAGE_TAKEN e1 <- p2 amount 12 (hp 12, block 0) source attack type physical",
 		"s0#9 STANCE_CHANGED e1 -> p2 amount -1",
 		"s0#10 AFTER_COMBAT p2 -> e1",
 		"s0#11 AFTER_COMBAT e1 -> p2",
@@ -434,7 +434,8 @@ func _test_sidearm_swap() -> void:
 	# A sure hit, so the attack shows the axe's damage.
 	world.add_effect("effect:sure", _always_item(CombatValue.Key.HIT, 35.0), "p2")
 	_attack(world, "p2", "e1")
-	_ok("sidearm: then attacks with the axe", _last_attack_amount(world) == 10 + 3 - 2)
+	# The hit before armor: axe 10 and Might 3; DEF 2 is armor, absorbed after.
+	_ok("sidearm: then attacks with the axe", _last_attack_amount(world) == 10 + 3)
 	_golden("sidearm swap", world)
 
 
@@ -529,7 +530,7 @@ func _test_shatter() -> void:
 
 
 # Clarity's +20 Hit and +2 damage last for p1's next attack only: e1 is hit for sword 5 + Might 3
-# + 2 - DEF 2 = 8, and the Hit is back to the sword's after it.
+# + 2 = 10 before its armor, and the Hit is back to the sword's after it.
 func _test_clarity() -> void:
 	var world: CombatWorld = _team()
 	world.arm("p1", world.add_weapon("w:sword", "sword").id)
@@ -545,7 +546,7 @@ func _test_clarity() -> void:
 	# A sure hit, so the attack shows the damage.
 	world.add_effect("effect:sure", _always_item(CombatValue.Key.HIT, 100.0), "p1")
 	_attack(world, "p1", "e1")
-	_ok("clarity: +2 damage on that attack", _last_attack_amount(world) == 5 + 3 + 2 - 2)
+	_ok("clarity: +2 damage on that attack", _last_attack_amount(world) == 5 + 3 + 2)
 	_ok(
 			"clarity: spent by it",
 			world.engine.stats("p1").get_int(CombatValue.Key.HIT) == hit + 100

@@ -218,18 +218,16 @@ const GOLDEN: Dictionary[String, Array] = {
 		"s0#8 ATTACK_MADE unit:2 -> enemy:5",
 		"s0#9 HIT_DEALT unit:2 -> enemy:5 amount 18 type physical",
 		"s0#10 HIT_TAKEN enemy:5 <- unit:2 amount 18 type physical",
-		"s0#11 DAMAGE_DEALT unit:2 -> enemy:5 amount 18 (hp 18, block 0) source attack"
-		+ " type physical",
-		"s0#12 DAMAGE_TAKEN enemy:5 <- unit:2 amount 18 (hp 18, block 0) source attack"
-		+ " type physical",
+		"s0#11 DAMAGE_DEALT unit:2 -> enemy:5 amount 17 (hp 17, block 0) source attack type"
+		+ " physical",
+		"s0#12 DAMAGE_TAKEN enemy:5 <- unit:2 amount 17 (hp 17, block 0) source attack type"
+		+ " physical",
 		"s0#13 STANCE_CHANGED enemy:5 -> unit:2 amount -1",
 		"s0#14 ATTACK_MADE enemy:5 -> unit:2",
-		"s0#15 HIT_DEALT enemy:5 -> unit:2 amount 5 type physical",
-		"s0#16 HIT_TAKEN unit:2 <- enemy:5 amount 5 type physical",
-		"s0#17 DAMAGE_DEALT enemy:5 -> unit:2 amount 5 (hp 5, block 0) source attack"
-		+ " type physical",
-		"s0#18 DAMAGE_TAKEN unit:2 <- enemy:5 amount 5 (hp 5, block 0) source attack"
-		+ " type physical",
+		"s0#15 HIT_DEALT enemy:5 -> unit:2 amount 10 type physical",
+		"s0#16 HIT_TAKEN unit:2 <- enemy:5 amount 10 type physical",
+		"s0#17 DAMAGE_DEALT enemy:5 -> unit:2 amount 7 (hp 7, block 0) source attack type physical",
+		"s0#18 DAMAGE_TAKEN unit:2 <- enemy:5 amount 7 (hp 7, block 0) source attack type physical",
 		"s0#19 STANCE_CHANGED unit:2 -> enemy:5 amount -1",
 		"s0#20 AFTER_COMBAT unit:2 -> enemy:5",
 		"s0#21 AFTER_COMBAT enemy:5 -> unit:2",
@@ -240,12 +238,10 @@ const GOLDEN: Dictionary[String, Array] = {
 		"s0#8 BEFORE_COMBAT unit:2 -> enemy:5",
 		"s0#9 BEFORE_COMBAT enemy:5 -> unit:2",
 		"s0#10 ATTACK_MADE unit:2 -> enemy:5",
-		"s0#11 HIT_DEALT unit:2 -> enemy:5 amount 7 type physical",
-		"s0#12 HIT_TAKEN enemy:5 <- unit:2 amount 7 type physical",
-		"s0#13 DAMAGE_DEALT unit:2 -> enemy:5 amount 1 (hp 1, block 0) source attack"
-		+ " type physical",
-		"s0#14 DAMAGE_TAKEN enemy:5 <- unit:2 amount 1 (hp 1, block 0) source attack"
-		+ " type physical",
+		"s0#11 HIT_DEALT unit:2 -> enemy:5 amount 11 type physical",
+		"s0#12 HIT_TAKEN enemy:5 <- unit:2 amount 11 type physical",
+		"s0#13 DAMAGE_DEALT unit:2 -> enemy:5 amount 1 (hp 1, block 0) source attack type physical",
+		"s0#14 DAMAGE_TAKEN enemy:5 <- unit:2 amount 1 (hp 1, block 0) source attack type physical",
 		"s0#15 DEFEATED enemy:5 <- unit:2",
 		"s0#16 DEFEATED_AN_ENEMY unit:2 -> enemy:5",
 		"s0#17 EFFECT_ACTIVATED seat:0 effect effect:1",
@@ -686,13 +682,14 @@ func _test_executioners_brand() -> void:
 	))
 
 
-# Every 5th hit Your Unit deals this combat takes 1 extra Stance. The defender's Stance, HP and
-# both units' action are reset between exchanges: a test shortcut, never a rule.
+# Every 5th hit Your Unit deals this combat takes 1 extra Stance, from a Fighter: its axe gives no
+# Steadfast to cap the extra loss. The defender's Stance, HP and both units' action are reset
+# between exchanges: a test shortcut, never a rule.
 func _test_breakers_maul() -> void:
 	var session: CombatSession = _session()
 	_own(session, "breakers_maul")
 	var who: String = _place(session, "hakkapel", PLAYER, 0, Vector2i(0, 0))
-	var foe: String = _place(session, "lance_armor", ENEMY, -1, Vector2i(1, 0))
+	var foe: String = _place(session, "fighter", ENEMY, -1, Vector2i(1, 0))
 	session.open_battle()
 	_sure_hit(session, who)
 	var losses: PackedStringArray = []
@@ -1142,11 +1139,9 @@ func _golden_whetstone() -> void:
 
 # The damage [param attacker_type] would deal per hit to [param defender_type] at
 # [param distance], owning [param heirloom_id] (empty for none), by the forecast.
-# Tactician's Manual (heirlooms.md, Starting heirlooms): a Fighter's Simple Axe (Power, 10) has
-# Advantage on a Lance Armor's Simple Lance (Balance; it survives, so it counters): +15 Hit more
-# and its change of 3 again; a Lancer's Simple Lance (7) attacking the Fighter loses 15 Hit more
-# and its change of 2 again. The enemy's counter keeps the normal triangle either way, and a
-# Standoff changes nothing.
+# Tactician's Manual (heirlooms.md, Starting heirlooms) doubled the triangle's changes; the
+# triangle is retired, so it changes nothing: a Fighter's Simple Axe on a Lance Armor, a Lancer's
+# Simple Lance on the Fighter and a Fighter on a Fighter read the same with it as without.
 func _test_tacticians_manual() -> void:
 	var rows: PackedStringArray = []
 	for row: Array in [["fighter", "lance_armor"], ["lancer", "fighter"], ["fighter", "fighter"]]:
@@ -1159,7 +1154,7 @@ func _test_tacticians_manual() -> void:
 			deltas.append("%+d" % [manual[index] - plain[index]])
 		rows.append("%s on %s: %s" % [attacker, defender, " ".join(deltas)])
 	_same("tacticians_manual: attacker damage and Hit, defender damage and Hit", ", ".join(rows), (
-			"fighter on lance_armor: +3 +15 +0 +0, lancer on fighter: -2 -15 +0 +0,"
+			"fighter on lance_armor: +0 +0 +0 +0, lancer on fighter: +0 +0 +0 +0,"
 			+ " fighter on fighter: +0 +0 +0 +0"
 	))
 

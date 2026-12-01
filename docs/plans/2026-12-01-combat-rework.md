@@ -37,9 +37,9 @@ today's value.
 | # | Question | Options | Recommendation | Answer |
 |---|----------|---------|----------------|--------|
 | 11 | Armor bonus for Camp, Fort, Castle Gate and Throne, now that no tile heals | Today's DEF/RES / higher values | Keep today's DEF/RES for the prototype; set values after the playtest | — (blocks only CR4's terrain values) |
-| 12 | Viper Clan Training's new effect (Exposed foes rarely counter now) | e.g. "While Your Unit is at full Stance: +10 Avoid" / another | Decide before CR2; the Iron Viper keeps today's heirloom until then | — (blocks only CR2's Viper change) |
+| 12 | Viper Clan Training's new effect (Exposed foes rarely counter now) | e.g. "While Your Unit is at full Stance: +10 Avoid" / another | Decide before CR2; the Iron Viper keeps today's heirloom until then | **Answered** (user, December 1, 2026): "While Your Unit is at full Stance: +10 Avoid" (decisions row 12) |
 | 13 | The starting-heirloom slot Tactician's Manual leaves | Stay at 6 / design a 7th | Stay at 6 for the prototype | — (blocks nothing) |
-| 14 | Mandate's crit chance, now that its ×5 is gone | Keep 5 / raise | Decide before CR2 | — (blocks only CR2's weapon data) |
+| 14 | Mandate's crit chance, now that its ×5 is gone | Keep 5 / raise | Decide before CR2 | **Answered** (user, December 1, 2026): keep it; tune at the playtest (decisions row 14) |
 
 ## Scope
 

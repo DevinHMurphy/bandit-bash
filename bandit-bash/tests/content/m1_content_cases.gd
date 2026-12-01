@@ -6,7 +6,7 @@
 # File:     m1_content_cases.gd
 # Author:
 # Created:  October 30, 2026
-# Modified: November 30, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -29,10 +29,10 @@ const ENEMY: CombatFact.CombatSide = CombatFact.CombatSide.ENEMY
 const ATTACK: UnitTurnCommand.Action = UnitTurnCommand.Action.ATTACK
 const STAFF: UnitTurnCommand.Action = UnitTurnCommand.Action.STAFF
 
-const NIMBLE: WeaponTriangle.Profile = WeaponTriangle.Profile.NIMBLE
-const BALANCE: WeaponTriangle.Profile = WeaponTriangle.Profile.BALANCE
-const POWER: WeaponTriangle.Profile = WeaponTriangle.Profile.POWER
-const NO_PROFILE: WeaponTriangle.Profile = WeaponTriangle.Profile.NONE
+const NIMBLE: WeaponProfile.Profile = WeaponProfile.Profile.NIMBLE
+const BALANCE: WeaponProfile.Profile = WeaponProfile.Profile.BALANCE
+const POWER: WeaponProfile.Profile = WeaponProfile.Profile.POWER
+const NO_PROFILE: WeaponProfile.Profile = WeaponProfile.Profile.NONE
 const PHYSICAL: CombatFact.DamageType = CombatFact.DamageType.PHYSICAL
 const MAGIC: CombatFact.DamageType = CombatFact.DamageType.MAGIC
 
@@ -445,11 +445,13 @@ func _test_text_snapshots() -> void:
 
 
 # The Archer's Simple Bow against an enemy Hakkapel on Plain at range 2, the bow's maximum, so
-# Volley applies. Hit: 100 - 5 Plain avoid; no triangle (the bow has no profile). Damage: 6 + 5
-# MGT - 4 DEF = 7, +2 at maximum range. Attack Speed 8 against 5 - (12 - 10) = 3: a gap of 5 gives
-# one bonus turn, and a lance can't counter at range 2, so two hits land on the Hakkapel's full HP.
+# Volley applies. Hit: 100 - 5 Plain avoid. Damage before armor: 6 + 5 MGT + 2 at maximum range
+# = 13. Attack Speed 8 against 5 - (12 - 10) = 3: a gap of 5 gives one bonus turn, and a lance
+# can't counter at range 2, so two hits land: the first meets the Hakkapel's DEF 4 armor, the
+# second none.
 func _test_bow_forecast() -> void:
-	var damage: int = 9
+	var damage: int = 13
+	var armor: int = 4
 	var forecast: CombatForecast.ExchangeForecast = _forecast(
 			"archer", "hakkapel", Vector2i(2, 0)
 	)
@@ -466,14 +468,14 @@ func _test_bow_forecast() -> void:
 				forecast.attacks.size(),
 				-1 if defender == null else defender.hp_after,
 			]
-	), "95 %d 2/0 false 2 %d" % [damage, ROSTER["hakkapel"][0] - 2 * damage])
+	), "95 %d 2/0 false 2 %d" % [damage, ROSTER["hakkapel"][0] - (2 * damage - armor)])
 
 
-# The Drengr's Simple Sword (Nimble) against an enemy Hakkapel's Simple Lance (Balance), adjacent
-# on Plain: Disadvantage. Drengr Hit 80 - 15 - 5 = 60; damage 5 + 5 MGT - round(5 / 4) = 9, - 4 DEF
-# = 5. Hakkapel Hit 80 + 15 - 5 = 90; damage 7 + 4 MGT + round(7 / 4) = 13, - 3 DEF = 10, of which
-# Vanguard's Block (Phase Start, 2 × level 1) takes 2. Attack Speed 6 (weight 8 under
-# CON 13) against 5 - (12 - 10) = 3: a gap of 3, under the first bonus turn's 4.
+# The Drengr's Simple Sword against an enemy Hakkapel's Simple Lance, adjacent on Plain; no
+# triangle. Drengr Hit 80 - 5 = 75; damage 5 + 5 MGT = 10 before the Hakkapel's DEF 4 armor, so 6.
+# Hakkapel Hit 75; damage 7 + 4 MGT = 11 before the Drengr's DEF 3 armor, so 8, of which
+# Vanguard's Block (Phase Start, 2 × level 1) takes 2. Attack Speed 6 (weight 8 under CON 13)
+# against 5 - (12 - 10) = 3: a gap of 3, under the first bonus turn's 4.
 func _test_sword_forecast() -> void:
 	var forecast: CombatForecast.ExchangeForecast = _forecast(
 			"drengr", "hakkapel", Vector2i(1, 0)
@@ -485,7 +487,7 @@ func _test_sword_forecast() -> void:
 	_same("sword forecast: Hit and damage each way", "%d %d / %d %d" % [
 		forecast.attacker.hit, forecast.attacker.damage,
 		forecast.defender.hit, forecast.defender.damage,
-	], "60 5 / 90 10")
+	], "75 10 / 75 11")
 	_same("sword forecast: turn order", ", ".join(forecast.turn_order), "%s, %s" % [
 		forecast.actor_id, forecast.target_id,
 	])
@@ -493,7 +495,7 @@ func _test_sword_forecast() -> void:
 		-1 if attacker == null else attacker.hp_after,
 		-1 if attacker == null else attacker.block_after,
 		-1 if defender == null else defender.hp_after,
-	], "%d 0 / %d" % [ROSTER["drengr"][0] - 8, ROSTER["hakkapel"][0] - 5])
+	], "%d 0 / %d" % [ROSTER["drengr"][0] - 6, ROSTER["hakkapel"][0] - 6])
 
 
 # A battle on a row of Plain with the player's [param attacker_type] at (0, 0) and an enemy

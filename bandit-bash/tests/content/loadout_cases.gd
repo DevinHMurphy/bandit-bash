@@ -6,7 +6,7 @@
 # File:     loadout_cases.gd
 # Author:
 # Created:  October 29, 2026
-# Modified: November 30, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -307,7 +307,7 @@ func _test_loaded_unit() -> void:
 			and record.range_min == 1
 			and record.range_max == 2
 			and record.crit_x == 5.0
-			and record.profile == WeaponTriangle.Profile.NIMBLE
+			and record.profile == WeaponProfile.Profile.NIMBLE
 	), "")
 	var full: UnitInstance = _unit("unit:10", "loadout_thief")
 	_check.call("loadout: full HP is the maximum", _load(full, {}).state.hp == 14, "")

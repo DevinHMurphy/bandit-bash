@@ -31,7 +31,6 @@ extends RefCounted
 const COMBAT_ROWS: Array[Array] = [
 	["Avoid", CombatValue.Key.AVOID],
 	["AtkX", CombatValue.Key.ATK_X],
-	["Parry", CombatValue.Key.PARRY],
 	["Weight", CombatValue.Key.NET_WEIGHT],
 	["Shove", CombatValue.Key.SHOVE_DISTANCE],
 ]
@@ -456,7 +455,7 @@ static func _weapon_line(
 	line.name = BattleText.name_of(session, held.id)
 	line.icon = BattleText.item_icon(session, held.id)
 	line.weapon_type = held.weapon_type.capitalize()
-	line.profile = (WeaponTriangle.Profile.find_key(held.profile) as String).capitalize()
+	line.profile = (WeaponProfile.Profile.find_key(held.profile) as String).capitalize()
 	line.triangle_profile = held.profile
 	line.is_staff = held.is_staff()
 	line.staff_kind = (CombatState.WeaponStats.Staff.find_key(held.staff) as String).capitalize()
@@ -509,7 +508,7 @@ class WeaponLine:
 	## Its triangle profile, readable ("Nimble"; "None" outside the triangle).
 	var profile: String = ""
 	## Its triangle profile, which its gear row's [ProfileMark] shows.
-	var triangle_profile: WeaponTriangle.Profile = WeaponTriangle.Profile.NONE
+	var triangle_profile: WeaponProfile.Profile = WeaponProfile.Profile.NONE
 	## Whether it is a staff, which never counters; [member staff_kind] says which.
 	var is_staff: bool = false
 	## The staff's kind, readable ("Block", "Heal"); "None" for a weapon.

@@ -6,7 +6,7 @@
 # File:     effect_context.gd
 # Author:
 # Created:  October 26, 2026
-# Modified: November 13, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 class_name EffectContext
@@ -27,7 +27,7 @@ extends RefCounted
 ## damage). Outside every value key class's block, so no stat sheet has it.
 const AMOUNT_KEY: int = -1
 
-## The key of "that" modifiers on the hit's extra Stance loss, added at stage 8 (Breaker).
+## The key of "that" modifiers on the hit's extra Stance loss, added at stage 9 (Breaker).
 const EXTRA_STANCE_LOSS_KEY: int = -2
 
 ## The engine evaluating effects on this context.
@@ -76,7 +76,8 @@ var defender_was_exposed: bool = false
 ## Whether this hit is a critical hit.
 var is_crit: bool = false
 
-## The attacker's weapon-triangle result against the defender.
+## The attacker's result in the retired weapon triangle against the defender
+## ([method WhileMatchupCondition.of]). Read only by [WhileMatchupCondition]; no rule uses it.
 var matchup: WhileMatchupCondition.Matchup = WhileMatchupCondition.Matchup.STANDOFF
 
 ## The unit or object a command (a rune, a Pouch item) targets; empty otherwise.

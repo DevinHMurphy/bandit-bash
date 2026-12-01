@@ -804,7 +804,7 @@ func mismatches() -> PackedStringArray:
 		if token.block != unit.block:
 			found.append("%s shows %d Block, has %d" % [unit_id, token.block, unit.block])
 		var held_id: String = state.equipped_weapon_id(unit_id)
-		var held: WeaponTriangle.Profile = state.weapon_profile_of(held_id)
+		var held: WeaponProfile.Profile = state.weapon_profile_of(held_id)
 		if token.profile != held:
 			found.append("%s shows the %s profile, holds %s" % [
 				unit_id, _profile_name(token.profile), _profile_name(held),
@@ -1692,5 +1692,5 @@ static func _is_darkness_change(fact: CombatFact) -> bool:
 
 
 # profile's enum name, for mismatch lines.
-static func _profile_name(profile: WeaponTriangle.Profile) -> String:
-	return str(WeaponTriangle.Profile.find_key(profile))
+static func _profile_name(profile: WeaponProfile.Profile) -> String:
+	return str(WeaponProfile.Profile.find_key(profile))

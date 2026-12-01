@@ -6,7 +6,7 @@
 # File:     while_state_condition.gd
 # Author:
 # Created:  October 26, 2026
-# Modified: November 30, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 @tool
@@ -56,8 +56,8 @@ enum Subject {
 @export var subject: Subject = Subject.THIS_UNIT
 
 ## The weapon profile [constant State.WIELDING_PROFILE] tests for; ignored by the other states.
-## [b]None:[/b] a weapon outside the triangle (a bow, gauntlets).
-@export var profile: WeaponTriangle.Profile = WeaponTriangle.Profile.POWER
+## [b]None:[/b] a weapon with no profile rule (a bow, gauntlets).
+@export var profile: WeaponProfile.Profile = WeaponProfile.Profile.POWER
 
 ## The weapon type [constant State.WIELDING_TYPE] tests for, from
 ## [constant ContentIds.WEAPON_TYPES]; ignored by the other states. Text reads it as its id
@@ -83,9 +83,7 @@ func describe() -> String:
 				return "while the opponent is a commander"
 			return "while it is the commander"
 		State.WIELDING_PROFILE:
-			var weapon: String = "a %s weapon" % [
-				(WeaponTriangle.Profile.find_key(profile) as String).capitalize(),
-			]
+			var weapon: String = "a %s weapon" % [WeaponProfile.name_of(profile)]
 			if is_opponent:
 				return "while the opponent holds %s" % [weapon]
 			return "while holding %s" % [weapon]

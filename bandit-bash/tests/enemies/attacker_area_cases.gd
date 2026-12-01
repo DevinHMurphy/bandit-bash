@@ -6,7 +6,7 @@
 # File:     attacker_area_cases.gd
 # Author:
 # Created:  November 25, 2026
-# Modified: November 29, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -137,6 +137,9 @@ func _test_intent(class_id: String) -> void:
 		world = AiWorld.new(_catalog, RIDE_BOARD, ForecastRolls.new())
 		world.add_enemy("e1", class_id, Vector2i(0, 0))
 		world.add_enemy("e3", "hound", Vector2i(3, 0))
+		# Rooted, so it holds (3, 0): with no triangle against it, it would go first, bite p1 and
+		# leave the Raider room to strike from range 2.
+		world.engine().set_base("e3", CombatValue.Key.MOVEMENT, 0.0)
 		world.add_player("p1", Vector2i(5, 0))
 		world.add_enemy("e2", "hedge_healer", Vector2i(5, 1))
 	else:

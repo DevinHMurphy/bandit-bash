@@ -6,7 +6,7 @@
 # File:     weapon_content_cases.gd
 # Author:
 # Created:  November 15, 2026
-# Modified: November 29, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -36,10 +36,10 @@ const UNCOMMON: ItemDefinition.Rarity = ItemDefinition.Rarity.UNCOMMON
 const RARE: ItemDefinition.Rarity = ItemDefinition.Rarity.RARE
 const LEGENDARY: ItemDefinition.Rarity = ItemDefinition.Rarity.LEGENDARY
 
-const NONE: WeaponTriangle.Profile = WeaponTriangle.Profile.NONE
-const NIMBLE: WeaponTriangle.Profile = WeaponTriangle.Profile.NIMBLE
-const BALANCE: WeaponTriangle.Profile = WeaponTriangle.Profile.BALANCE
-const POWER: WeaponTriangle.Profile = WeaponTriangle.Profile.POWER
+const NONE: WeaponProfile.Profile = WeaponProfile.Profile.NONE
+const NIMBLE: WeaponProfile.Profile = WeaponProfile.Profile.NIMBLE
+const BALANCE: WeaponProfile.Profile = WeaponProfile.Profile.BALANCE
+const POWER: WeaponProfile.Profile = WeaponProfile.Profile.POWER
 
 const PHYSICAL: CombatFact.DamageType = CombatFact.DamageType.PHYSICAL
 const MAGIC: CombatFact.DamageType = CombatFact.DamageType.MAGIC
@@ -263,35 +263,35 @@ func _test_text_snapshots() -> void:
 
 
 # One forecast per weapon type against an enemy Ward (HP 25, DEF 7, RES 1, Simple Lance: Balance,
-# 7 damage) on Plain (5 avoid): the attacker's Hit, first-hit damage and attacks per turn.
-# Damage is weapon + MGT +- the triangle's quarter of the weapon (halves up, at least 1) - DEF or
-# RES; Hit is the weapon's +-15 for the triangle - 5. Balance beats Nimble, Nimble beats Power,
-# Power beats Balance. No row meets a trait: no Volley off maximum range, no Overwhelm at a lower
-# Attack Speed, Flow's third attack and Charge's move unreached.
+# 7 damage) on Plain (5 avoid): the attacker's Hit, first-hit damage before armor, the Ward's armor
+# against it, and attacks per turn. Damage is weapon + MGT (+ effectiveness); armor is the Ward's
+# DEF against Physical, RES against Magic; Hit is the weapon's - 5. No triangle. No row meets a
+# trait: no Volley off maximum range, no Overwhelm at a lower Attack Speed, Flow's third attack and
+# Charge's move unreached.
 func _test_forecasts() -> void:
 	var rows: Array[Array] = [
-		# Nimble vs Balance: -3 (13 / 4). 13 + 5 - 3 - 7; 80 - 15 - 5.
-		["sword", "sellsword", "starforged_blade", 1, "ward", "hit 60 dmg 8 x1"],
-		# Power vs Balance: +4 (15 / 4 = 3.75). 15 + 6 + 4 - 7; 65 + 15 - 5.
-		["axe", "fighter", "bearded_axe", 1, "ward", "hit 75 dmg 18 x1"],
-		# Standoff. 15 + 3 - 7; 80 - 5.
-		["lance", "lancer", "wyvern_pike", 1, "ward", "hit 75 dmg 11 x1"],
-		# Range 2, not the Long Bow's maximum 3. 5 + 5 - 7; 85 - 5.
-		["bow", "archer", "long_bow", 2, "ward", "hit 80 dmg 3 x1"],
-		# AtkX 2, the Ward has no Parry. 6 + 6 - 7.
-		["gauntlets", "brawler", "ogre_knuckles", 1, "ward", "hit 95 dmg 5 x2"],
-		# Nimble vs Balance: -3 (11 / 4 = 2.75). 11 + 3 - 3 - 7; 100 - 15 - 5.
-		["dagger", "thief", "whisperknife", 1, "ward", "hit 80 dmg 4 x1"],
-		# Standoff, Magic against RES 1. 10 + 3 - 1; 90 - 5.
-		["anima", "mage", "torrent", 1, "ward", "hit 85 dmg 12 x1"],
-		# Nimble vs Balance: -4 (15 / 4 = 3.75). 15 + 1 - 4 - 1; 100 - 15 - 5.
-		["holy", "suncaster", "lumen", 1, "ward", "hit 80 dmg 11 x1"],
-		# Power vs Balance: +3 (10 / 4 = 2.5, halves up). 10 + 8 + 3 - 1; 80 + 15 - 5.
-		["dark", "shaman", "life_tap", 2, "ward", "hit 90 dmg 20 x1"],
-		# An attack staff: profile None, Magic. 15 + 4 - 1; 100 - 5.
-		["staff", "battle_medic", "harm", 2, "ward", "hit 95 dmg 18 x1"],
-		# Effective against the Mounted Hakkapel (DEF 4): + 2 x 9. Standoff. 9 + 5 + 18 - 4.
-		["effective", "sellsword", "sabre", 1, "hakkapel", "hit 75 dmg 28 x1"],
+		# 13 + 5; 80 - 5.
+		["sword", "sellsword", "starforged_blade", 1, "ward", "hit 75 dmg 18 armor 7 x1"],
+		# 15 + 6; 65 - 5.
+		["axe", "fighter", "bearded_axe", 1, "ward", "hit 60 dmg 21 armor 7 x1"],
+		# 15 + 3; 80 - 5.
+		["lance", "lancer", "wyvern_pike", 1, "ward", "hit 75 dmg 18 armor 7 x1"],
+		# Range 2, not the Long Bow's maximum 3. 5 + 5; 85 - 5.
+		["bow", "archer", "long_bow", 2, "ward", "hit 80 dmg 10 armor 7 x1"],
+		# AtkX 2. 6 + 6.
+		["gauntlets", "brawler", "ogre_knuckles", 1, "ward", "hit 95 dmg 12 armor 7 x2"],
+		# 11 + 3; 100 - 5.
+		["dagger", "thief", "whisperknife", 1, "ward", "hit 95 dmg 14 armor 7 x1"],
+		# Magic against RES 1. 10 + 3; 90 - 5.
+		["anima", "mage", "torrent", 1, "ward", "hit 85 dmg 13 armor 1 x1"],
+		# 15 + 1; 100 - 5.
+		["holy", "suncaster", "lumen", 1, "ward", "hit 95 dmg 16 armor 1 x1"],
+		# 10 + 8; 80 - 5.
+		["dark", "shaman", "life_tap", 2, "ward", "hit 75 dmg 18 armor 1 x1"],
+		# An attack staff: profile None, Magic. 15 + 4; 100 - 5.
+		["staff", "battle_medic", "harm", 2, "ward", "hit 95 dmg 19 armor 1 x1"],
+		# Effective against the Mounted Hakkapel (DEF 4): + 2 x 9. 9 + 5 + 18.
+		["effective", "sellsword", "sabre", 1, "hakkapel", "hit 75 dmg 32 armor 4 x1"],
 	]
 	for row: Array in rows:
 		var type_id: String = row[1]
@@ -310,18 +310,20 @@ func _test_forecasts() -> void:
 		if not forecast.is_legal:
 			_ok("%s: legal" % [name], false, forecast.reason)
 			continue
-		_same(name, "hit %d dmg %d x%d" % [
-			forecast.attacker.hit, forecast.attacker.damage, forecast.attacker.attacks_per_turn,
+		_same(name, "hit %d dmg %d armor %d x%d" % [
+			forecast.attacker.hit, forecast.attacker.damage, forecast.defender.armor,
+			forecast.attacker.attacks_per_turn,
 		], expected)
 
 
 # Lifesteal pays out of the damage that reached HP, at range 2 where the Ward can't counter and
-# with no bonus turn either way: damage, the heal, then the attacker's HP. Life Tap (Shaman at 2
-# HP, max 17): all 20 to HP heals 20, capped at 17. Dark Sword (Sellsword at 5 HP): Power vs
-# Balance +3, Magic: 12 + 5 + 3 - 1 = 19, half is 9.5, rounded half up to 10, to 15.
+# with no bonus turn either way: damage, the heal, then the attacker's HP. Both are Power, so Smash
+# halves the Ward's RES 1 armor to nothing and the whole hit reaches HP. Life Tap (Shaman at 2 HP,
+# max 17): 10 + 8 = 18 to HP heals 18, capped at 17. Dark Sword (Sellsword at 5 HP): Magic,
+# 12 + 5 = 17, half is 8.5, rounded half up to 9, to 14.
 func _test_lifesteal() -> void:
 	var rows: Array[Array] = [
-		["shaman", "life_tap", 2, "20 20 17"], ["sellsword", "dark_sword", 5, "19 10 15"],
+		["shaman", "life_tap", 2, "18 18 17"], ["sellsword", "dark_sword", 5, "17 9 14"],
 	]
 	for row: Array in rows:
 		var type_id: String = row[0]
@@ -372,18 +374,19 @@ func _test_everbloom() -> void:
 
 # The Short Quiver on an Archer against an enemy Ward: every bow reaches 1-2, so 1 is legal and
 # the Ward counters there, while 3 is out of range; without it the Simple Bow can't reach 1.
-# Simple Bow at 1: 6 + 5 - 7 = 4 (Volley needs maximum range, now 2). Dragonslayer Bow (3-5) at
-# 1: 18 + 5 - 7 = 16. Short Bow (already 1-2) at 1: 5 + 5 - 7 = 3.
+# Damage before the Ward's armor: Simple Bow at 1: 6 + 5 = 11 (Volley needs maximum range, now
+# 2), at 2: 13 with Volley's +2. Dragonslayer Bow (3-5) at 1: 18 + 5 = 23. Short Bow (already
+# 1-2) at 1: 5 + 5 = 10.
 func _test_short_quiver_attacks() -> void:
 	var rows: Array[Array] = [
 		["simple_bow", "", 1, "out of range"],
-		["simple_bow", "short_quiver", 1, "dmg 4 counter true"],
-		["simple_bow", "short_quiver", 2, "dmg 6 counter false"],
+		["simple_bow", "short_quiver", 1, "dmg 11 counter true"],
+		["simple_bow", "short_quiver", 2, "dmg 13 counter false"],
 		["simple_bow", "short_quiver", 3, "out of range"],
 		["dragonslayer_bow", "", 1, "out of range"],
-		["dragonslayer_bow", "short_quiver", 1, "dmg 16 counter true"],
+		["dragonslayer_bow", "short_quiver", 1, "dmg 23 counter true"],
 		["dragonslayer_bow", "short_quiver", 3, "out of range"],
-		["short_bow", "short_quiver", 1, "dmg 3 counter true"],
+		["short_bow", "short_quiver", 1, "dmg 10 counter true"],
 	]
 	for row: Array in rows:
 		var bow: String = row[0]
