@@ -22,9 +22,7 @@ here.
 
 ## Open Questions
 
-None open: every question was answered in this session (P03 43–60). Row 58 (the starter core
-while meta progression is set aside) records the design pass's choice, to confirm with the plan;
-the stat lines (47, 52) were confirmed by the user.
+None open: every question was answered or confirmed by the user in this session (P03 43–60).
 
 ## Scope
 
