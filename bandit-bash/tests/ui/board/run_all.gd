@@ -6,7 +6,7 @@
 # File:     run_all.gd
 # Author:
 # Created:  November 7, 2026
-# Modified: November 19, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 extends "res://tests/ui/ui_suite.gd"
@@ -251,14 +251,20 @@ func _start_route_case() -> bool:
 	var view: BattleView = screen.call(&"get_view")
 	var controller: BattleController = screen.call(&"get_controller")
 	var session: CombatSession = view.get_session()
-	# Not compared with the pools: loading them here leaves resources in use at exit.
-	_check("screen: entering it begins a battle on a standard map, not M1", (
+	# NOTE: naming the pools in this script can make the engine hold scripts in use at exit,
+	# depending on the rest of the file's text (BUG-012); tools/run_tests.sh fails the suite if so.
+	var pools: CombatMapPools = CombatMapPools.load_default()
+	var pool: CombatMapPool = null
+	if pools != null:
+		pool = pools.pool_for(CampaignGraph.NodeType.STANDARD, 1)
+	var floor_1_maps: PackedStringArray = [] if pool == null else pool.map_ids()
+	var map_id: String = "no battle" if session == null else session.setup.map.id
+	_check("screen: entering it begins a battle on a map from floor 1's Standard pool", (
 			run.encounter != null
 			and session != null
-			and session.setup.map.combat_type == CombatMapDefinition.CombatType.STANDARD
-			and session.setup.map.id != "m1_greybox"
+			and floor_1_maps.has(map_id)
 			and saves.get(&"combat") != null
-	))
+	), "map %s, pool %s" % [map_id, floor_1_maps])
 	if session == null:
 		screen.free()
 		return false
