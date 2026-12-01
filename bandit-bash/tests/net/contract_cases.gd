@@ -17,7 +17,8 @@ extends "res://tests/net/net_case_base.gd"
 ## another revision is refused at the lobby as another build; key order doesn't; the
 ## content digest follows an edit, a rename and a remap pointer, and ignores the line endings and
 ## uid attributes an editor resave or a checkout changes (BUG-055), dotfiles and dot-folders, the
-## Windows hidden attribute and listing order (BUG-072). Prints the boot cost.
+## Windows hidden attribute and listing order, and exports keep text resources as text so they
+## digest as an editor run does (BUG-072). Prints the boot cost.
 
 # The suite that runs this file; tests/case_files.gd finds it by this line.
 const SUITE: String = "net"
@@ -72,6 +73,10 @@ const HIDE_COMMAND: String = (
 		"$i = Get-Item -Force -LiteralPath '%s'; $i.Attributes = $i.Attributes -bor 'Hidden'"
 )
 
+# The project setting that turns text resources into binary ones in an export. On, an export's
+# content digest hashes the binaries and stops matching an editor run's, so it must stay off.
+const EXPORT_BINARY_SETTING: String = "editor/export/convert_text_resources_to_binary"
+
 # Any joiner's Steam id, for the admission check.
 const FIRST_JOINER: int = 76561198000000002
 
@@ -88,6 +93,7 @@ func run() -> void:
 	_test_dotfiles()
 	_test_os_hidden()
 	_test_listing_order()
+	_test_export_keeps_text()
 	_test_boot_cost()
 
 
@@ -412,6 +418,16 @@ func _test_listing_order() -> void:
 			_dot_digest("backward") == first and _dot_digest("forward") == first
 	), "%s and %s" % [_dot_digest("backward"), first])
 	_remove_tree(DOT_ROOT)
+
+
+# BUG-072: exports keep text resources as text, so an export and an editor run of one commit hash
+# the same content. Godot's default is on, so a missing setting fails too.
+func _test_export_keeps_text() -> void:
+	var is_set: bool = ProjectSettings.has_setting(EXPORT_BINARY_SETTING)
+	var value: Variant = ProjectSettings.get_setting(EXPORT_BINARY_SETTING, true)
+	_check("contract: exports keep text resources as text, so they digest as an editor run", (
+			is_set and value is bool and not (value as bool)
+	), "%s = %s" % [EXPORT_BINARY_SETTING, value if is_set else "(unset: on)"])
 
 
 # Not a check: prints what the fingerprint cost at boot, where SteamNetwork computed it, and one

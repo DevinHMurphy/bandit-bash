@@ -206,7 +206,9 @@ static func rpc_configs() -> Dictionary[String, Variant]:
 ## its root, the root's index and the file's MD5, sorted. What the OS calls hidden doesn't count.
 ## A [code].tres[/code] or [code].tscn[/code] is hashed with LF endings and no uid attributes on
 ## its header and ext_resource lines (churn from resaves and checkouts). A [code].remap[/code]
-## pointer counts as the file it names, hashed as stored, under the original name.
+## pointer counts as the file it names, hashed as stored, under the original name. An export
+## matches an editor run only while [code]project.godot[/code] keeps text resources as text in
+## exports ([code]editor/export/convert_text_resources_to_binary[/code] off; a net case checks).
 static func content_digest(roots: PackedStringArray) -> String:
 	var lines: PackedStringArray = []
 	for i: int in roots.size():
