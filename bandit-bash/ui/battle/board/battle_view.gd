@@ -6,12 +6,13 @@
 # File:     battle_view.gd
 # Author:
 # Created:  November 4, 2026
-# Modified: November 29, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 class_name BattleView
 extends Node2D
-## The battle board, drawn from one [CombatSession]: terrain, [MapObjectMark]s, a [UnitToken] per
+## The battle board, drawn from one [CombatSession]: terrain and its joined walls ([JoinedTerrain],
+## redrawn as a door or breakable's change plays), [MapObjectMark]s, a [UnitToken] per
 ## unit with its [UnitInfo] on the [UnitInfoLayer], the [DarknessOverlay], turn input's overlays,
 ## path, marks and cursor, the objective's tiles and [LeaderMark]s, and the [CameraRig] framing
 ## the map in [member map_area].[br]
@@ -182,6 +183,9 @@ var _session: CombatSession = null
 # The map scene's terrain layer, which tile positions come from.
 var _terrain: TileMapLayer = null
 
+# The joined walls, an internal child of _terrain; null while no map is built.
+var _joined: JoinedTerrain = null
+
 # The token of each unit on the board, by unit id.
 var _tokens: Dictionary[String, UnitToken] = {}
 
@@ -335,6 +339,9 @@ func bind(session: CombatSession) -> void:
 	_is_darkness_window = false
 	_is_darkness_shown = false
 	_build_map(session.setup.map)
+	if _joined != null:
+		_joined.draw_map(session.layout, session.state.map)
+	_info_layer.bind(session)
 	var model: BoardViewModel = BoardViewModel.build(session)
 	for object_view: BoardViewModel.ObjectView in model.objects:
 		_place_object_mark(object_view)
@@ -764,7 +771,8 @@ func map_rect() -> Rect2:
 ## or a token with no unit, a token on the wrong tile or position, or showing the wrong HP, Stance,
 ## Block, held weapon's profile, turn or phase, or its info drawing other HP, Stance or profile mark
 ## than the token holds; a drawn map object with no mark, or a mark off its tile or showing another
-## state. Empty when they agree. A staged walk's token ([method stage_walk]) is placed right on its
+## state; joined walls joining other doors and breakables than stand closed ([JoinedTerrain]).
+## Empty when they agree. A staged walk's token ([method stage_walk]) is placed right on its
 ## staged tile once there, anywhere while it walks; its tile must still be the unit's. For tests
 ## and debugging; meaningful once [method is_settled].
 func mismatches() -> PackedStringArray:
@@ -819,6 +827,9 @@ func mismatches() -> PackedStringArray:
 			found.append("%s has a token but is not on the map" % [unit_id])
 	if object_mark_scene != null:
 		found.append_array(_object_mismatches(state))
+	var joiners: Dictionary[Vector2i, String] = JoinedTerrain.joiners_of(state.map)
+	if _joined != null and _joined.joiners() != joiners:
+		found.append("joined walls join %s, should join %s" % [_joined.joiners(), joiners])
 	return found
 
 
@@ -847,12 +858,14 @@ func _clear_board() -> void:
 		child.queue_free()
 
 
-# The map scene for terrain, under MapHolder; only its terrain layer shows unless show_markers.
+# The map scene for terrain, under MapHolder, with the joined layer over its terrain layer (an
+# internal child, so the hiding below passes it by); only those show unless show_markers.
 func _build_map(definition: CombatMapDefinition) -> void:
 	for child: Node in _map_holder.get_children():
 		_map_holder.remove_child(child)
 		child.queue_free()
 	_terrain = null
+	_joined = null
 	if definition.scene == null:
 		push_error("BattleView: map %s has no scene" % [definition.id])
 		return
@@ -862,6 +875,8 @@ func _build_map(definition: CombatMapDefinition) -> void:
 	if _terrain == null:
 		push_error("BattleView: map %s has no %s layer" % [definition.id, MapLoader.TERRAIN_LAYER])
 		return
+	_joined = JoinedTerrain.new()
+	_terrain.add_child(_joined, false, Node.INTERNAL_MODE_BACK)
 	if not show_markers:
 		for child: Node in map_root.get_children():
 			var item: CanvasItem = child as CanvasItem
@@ -1606,13 +1621,15 @@ func _on_world_darkness_advanced(fact: CombatFact) -> void:
 # A door opened or closed, a container opened or searched, a brazier lit or doused: its mark shows
 # the fact's change (MapObjects.Change) at once, with no wait. A thrown keg's fuse burning down
 # shows on its token's fuse badge. A broken breakable's token leaves the board as a defeated
-# unit's does, since its break records no Defeated (CombatState.defeat). Others draw nothing.
+# unit's does, since its break records no Defeated (CombatState.defeat). A joining door or
+# breakable also redraws the joined walls around it (_redraw_joined). Others draw nothing.
 func _on_world_object_state_changed(fact: CombatFact) -> void:
 	if fact.key == MapObjects.Change.FUSE_BURNED:
 		var keg: UnitToken = token_of(fact.actor_id)
 		if keg != null:
 			keg.show_fuse(fact.amount)
 		return
+	_redraw_joined(fact)
 	if fact.key == MapObjects.Change.DESTROYED:
 		# ASSUMPTION: a broken object fades over defeat_time, as a defeated unit does; no design
 		# doc times it.
@@ -1639,6 +1656,20 @@ func _on_world_object_state_changed(fact: CombatFact) -> void:
 		_:
 			return
 	mark.refresh()
+
+
+# A joining object's open, close or break as its fact plays, never ahead of playback: its tile
+# stops or starts joining, and the joined layer draws it and its neighbours again. The object's
+# kind is read from the state, which never changes it.
+func _redraw_joined(fact: CombatFact) -> void:
+	var placed: MapState.ObjectState = _session.state.map.object(fact.actor_id)
+	if _joined == null or placed == null or not JoinedTerrain.JOINING_OBJECTS.has(placed.kind):
+		return
+	match fact.key:
+		MapObjects.Change.OPENED, MapObjects.Change.DESTROYED:
+			_joined.set_joiner(fact.tile, "")
+		MapObjects.Change.CLOSED:
+			_joined.set_joiner(fact.tile, JoinedTerrain.JOINING_OBJECTS[placed.kind])
 
 
 func _on_camera_rig_framed() -> void:

@@ -134,7 +134,6 @@ func add_info(unit_id: String, token: UnitToken) -> UnitInfo:
 	_tokens[unit_id] = token
 	token.tree_exiting.connect(_on_token_tree_exiting.bind(unit_id, token), CONNECT_ONE_SHOT)
 	_place(unit_id, info_scale())
-	_adopt_board_session()
 	if _session != null and _session.playback.pending() == 0:
 		_read_modifiers(unit_id)
 		_repoint()
@@ -155,7 +154,7 @@ func remove_info(unit_id: String) -> void:
 
 ## Follows [param session]'s modifier facts from now on, giving each token its modifiers as they
 ## play ([method UnitToken.show_modifiers]). Binding again replaces the session followed.
-## [BattleView]'s own bind leads here through [method add_info] ([method _adopt_board_session]).
+## [method BattleView.bind] binds it before it places any token.
 func bind(session: CombatSession) -> void:
 	unbind()
 	if session == null:
@@ -321,20 +320,6 @@ func info_of(unit_id: String) -> UnitInfo:
 ## How many infos the layer holds.
 func info_count() -> int:
 	return _infos.size()
-
-
-# Binds the session of the BattleView holding this layer, when it draws one this layer doesn't
-# follow yet. BattleView sets its session before it places tokens, so the first add_info() of a
-# bind finds it.
-# NOTE: the layer reaches up to its BattleView until BattleView.bind() binds it itself (after MP15);
-# a one-line _info_layer.bind(session) in BattleView.bind() would replace this.
-func _adopt_board_session() -> void:
-	var board: BattleView = get_parent() as BattleView
-	if board == null:
-		return
-	var session: CombatSession = board.get_session()
-	if session != null and session != _session:
-		bind(session)
 
 
 # unit_id's modifiers read from the bound session now, onto its token.

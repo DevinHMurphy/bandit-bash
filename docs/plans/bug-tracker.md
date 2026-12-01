@@ -109,6 +109,7 @@ Not a bug.
 | [BUG-074](#bug-074-a-kegs-forecast-hp-after-isnt-0-when-its-own-blast-breaks-it) | `CombatForecast.UnitOutcome.hp_after` for a keg broken by its own reaction reads its HP after the hit (2 from a 5-damage hit on 10 HP), not 0, though `is_defeated` is true and its doc says "0 when defeated"; the forecast panel showed "10 → 2 (defeated)" and the board's HP flash drained to 2 | P02 (forecast) | S4 (display only; players saw it) | Fixed (BUG-074 merge, November 30, 2026) | November 30, 2026, MP14 report | Lane D |
 | [BUG-075](#bug-075-a-steam-name-could-be-read-as-bbcode) | A Steam name with "[" in it may be read as BBCode where `CampaignLink.name_seats` text reaches a rich-text label (an event option's refusal), so it could show wrongly or restyle the line; unconfirmed | P11 (co-op names) | S4 (unconfirmed; display only) | New | November 30, 2026, UL22 report | Lane E |
 | [BUG-076](#bug-076-a-routes-background-scene-load-can-hang-forever) | A route's background scene load sometimes stays in progress forever with its progress frozen (0.4 on STARTING_HEIRLOOM, 0.4375 on GAMEPLAY) while the game runs, so that machine stays on the old screen and its gate never loads; seen only with many instances running | P14 (SceneRouter) | S2 (a soft-lock) | New | December 1, 2026, BUG-071 report | Lane B (BF25) |
+| [BUG-077](#bug-077-the-huds-left-column-overflows-a-720-high-window-on-a-key-battle) | The battle HUD's left column runs above the top of a 720-high window on a Key battle with a reinforcement point (the Gatehouse, the Hall) with the cursor on a player unit, cutting off the turn counter; the Gatehouse also at 1920x1080 | P15 (HUD) | S3 (layout; the turn counter hidden) | New | December 1, 2026, MP15 report | Lane A |
 
 ### BUG-001 No Block at the start of combat
 
@@ -1140,3 +1141,12 @@ question 5; the results and unclaimed-chest cases).
   that falls back to a plain scene change after no progress; the engine's threaded-load issues.
 - **Fix:** BF25 (Lane B), investigation first. The ENet pairs keep their 45 s and 60 s limits and
   name a stuck load's status and progress when they fail (P10 question 64).
+
+### BUG-077 The HUD's left column overflows a 720-high window on a Key battle
+
+- **Found** by MP15's capture group `499_wall_joins` (December 1, 2026): a Key combat on the Gatehouse or
+  the Hall at 1280x720 with the cursor on a player unit puts `LeftColumn` at y −5.5 to −7 (683 to
+  686 tall), so the turn counter is cut off at the top; the Gatehouse showed it at 1920x1080 too.
+- **Cause:** the objective panel's reinforcement lines, the tile panel and the unit panel together.
+- **Lives in** `ui/battle/hud/` (Lane A). The capture group now rests the cursor on an empty tile
+  for its Key and boss shots, so the captures don't show it; a fix needs its own shot.
