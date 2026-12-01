@@ -16,17 +16,21 @@ extends VBoxContainer
 ## ([signal CombatBus.fact_played]), so a line appears when the board shows it. Newest at the
 ## bottom; it follows new lines unless scrolled up, when "↓ N new" brings it back down. Each
 ## tracked map ([method track_maps]) keeps its newest [member max_lines] as nodes in a container
-## of its own, written shown or not; a view switch swaps containers. Not saved.[br]
+## of its own, written shown or not; a view switch swaps containers. Not saved. Its frame shows a
+## teammate's map in the owner's seat colour ([method show_seat]).[br]
 ## [b]Layout:[/b] the scene fills the HUD's right column above the turn bar, where the panel stack
 ## opens; the panel grows up from the column's foot. Collapsed, only its 40-unit header shows. It
-## hides while a panel is open ([method set_covered]).[br]
-## [b]Input[/b] is [BattleController]'s (its EVENT_LOG stage, the scroll actions).
-##
+## hides while a panel is open ([method set_covered]). [b]Input[/b] is [BattleController]'s (its
+## EVENT_LOG stage, the scroll actions).
 ## @tutorial(UI lift): docs/design/ui-lift.md
 
 ## Whether the log can scroll, or whether it shows, may have changed; what the scroll actions can
 ## do follows it.
 signal scroll_range_changed()
+
+# The frame's theme type in a seat's colour, then the seat (0 to 3): EventLogPanel with a 2-unit
+# border in that colour (battle_theme.tres), as the HUD's HudPanelSeatN are.
+const _SEAT_FRAME_TYPE: String = "EventLogPanelSeat"
 
 ## The line scene ([EventLogLine]).[br]
 ## [b]Unset:[/b] no line shows and an error is reported at the first.
@@ -94,6 +98,12 @@ var _could_scroll: bool = false
 var _restore_scroll: int = -1
 var _restore_frame: int = 0
 
+# The seat whose colour the frame shows (show_seat()); -1, its own look.
+var _seat: int = -1
+
+# The frame's own theme type as the scene sets it, which it takes back for no seat.
+var _frame_type: StringName = &""
+
 @onready var _frame: PanelContainer = %Frame
 @onready var _toggle: Button = %Toggle
 @onready var _filters: EventLogFilterRow = %FilterRow
@@ -112,6 +122,8 @@ func _ready() -> void:
 	bar.gui_input.connect(_on_player_scroll_input)
 	_scroll.gui_input.connect(_on_player_scroll_input)
 	visibility_changed.connect(_on_visibility_changed)
+	_frame_type = _frame.theme_type_variation
+	_apply_seat()
 	_is_open = is_open_at_start
 	_apply_open()
 
@@ -281,6 +293,22 @@ func set_covered(is_covered: bool) -> void:
 ## Whether a panel covers it ([method set_covered]).
 func is_covered() -> bool:
 	return _is_covered
+
+
+## Draws the frame's border in seat [param seat]'s colour, 2 units wide (the owner of a teammate's
+## map shown), or in its own look for -1 (the player's own map, solo, unbound). Open or collapsed,
+## only the frame changes: the header, filters and lines keep their colours. [BattleHud] calls it
+## with the seat it shows.
+func show_seat(seat: int) -> void:
+	_seat = seat
+	if is_node_ready():
+		_apply_seat()
+
+
+## The panel around the header, filters and lines, which [method show_seat] colours; for tests and
+## captures.
+func get_frame() -> PanelContainer:
+	return _frame
 
 
 ## Whether its lines can be seen: shown in the tree, open and not covered.
@@ -544,6 +572,15 @@ func _settle_restore() -> void:
 		_shown.is_following = true
 		_shown.unseen = 0
 		_refresh_header()
+
+
+# Only the frame takes the seat; the header keeps EventLogToggle, collapsed too.
+func _apply_seat() -> void:
+	if _seat < 0:
+		_frame.theme_type_variation = _frame_type
+		return
+	var suffix: String = str(_seat % UiTokens.SEATS.size())
+	_frame.theme_type_variation = StringName(_SEAT_FRAME_TYPE + suffix)
 
 
 func _apply_open() -> void:

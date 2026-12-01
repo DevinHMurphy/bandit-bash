@@ -9,7 +9,8 @@ day with UL1 (user): `text_muted` lightened from `#9aa3ad` so it meets the contr
 `panel_raised`, the row looks set state by state, the 14-unit floor applied to the board.
 Revised November 19, 2026 with UL3 (user): the `danger_fill` token for danger chips.
 Revised November 30, 2026 with P15 UL22 (RF-068): the four seat colours and two text tints,
-proposed for the user to confirm (P11 questions 196 onward).
+proposed for the user to confirm (P11 questions 196 onward). Revised the same day with P11 UL24:
+the event log's frame in the seat colours too.
 Placeholder art stays until the art pass; this guide sets the frame it fits in.
 
 ## Mood
@@ -70,8 +71,9 @@ Every colour comes from a token. Names are the theme's: the colours of the `Pale
 - **Seat colours** (RF-068): one per co-op seat by join order, read as
   `UiTokens.seat_color(seat)` and `UiTokens.seat_text_color(seat)`. A player unit's sprite
   outline takes its owner's colour; co-op rows carry a seat swatch; on a teammate's map the HUD's
-  left-column panels take its owner's colour on their borders and headers (the `HudPanelSeatN`,
-  `HudHeadingSeatN` and `ViewingChipSeatN` types in `battle_theme.tres`). They are kept apart
+  left-column panels take its owner's colour on their borders and headers, and the event log its
+  frame's border (the `HudPanelSeatN`, `HudHeadingSeatN`, `ViewingChipSeatN` and
+  `EventLogPanelSeatN` types in `battle_theme.tres`). They are kept apart
   from `block`, `heal`, `darkness`, `accent` and the enemy's dark red by hue, and from each
   other in greyscale too (relative luminance 0.13, 0.58, 0.40, 0.85) and under protan, deutan
   and tritan simulation. Wherever a seat's colour shows, the seat's name shows beside it.
