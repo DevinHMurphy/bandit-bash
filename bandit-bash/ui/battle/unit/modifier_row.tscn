@@ -1,0 +1,24 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://ui/battle/unit/modifier_row.gd" id="1_row"]
+[ext_resource type="Theme" uid="uid://bi25fbqd4wl3o" path="res://ui/theme/battle_theme.tres" id="2_theme"]
+[ext_resource type="PackedScene" path="res://ui/battle/unit/modifier_icon.tscn" id="3_icon"]
+
+[node name="ModifierRow" type="Control"]
+visible = false
+clip_contents = true
+layout_mode = 3
+anchors_preset = 0
+offset_right = 44.0
+offset_bottom = 16.0
+mouse_filter = 2
+theme = ExtResource("2_theme")
+script = ExtResource("1_row")
+icon_scene = ExtResource("3_icon")
+
+[node name="Strip" type="HBoxContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_bottom = 16.0
+mouse_filter = 2
+theme_type_variation = &"ModifierStrip"

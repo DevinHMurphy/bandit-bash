@@ -1,8 +1,18 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://ui/battle/unit/unit_info_layer.gd" id="1_layer"]
 [ext_resource type="PackedScene" path="res://ui/battle/unit/unit_info.tscn" id="2_info"]
+[ext_resource type="Resource" path="res://ui/battle/unit/modifier_glyphs.tres" id="3_glyphs"]
+[ext_resource type="PackedScene" path="res://ui/common/game_tooltip.tscn" id="4_tip"]
 
 [node name="UnitInfoLayer" type="CanvasLayer"]
 script = ExtResource("1_layer")
 info_scene = ExtResource("2_info")
+glyph_table = ExtResource("3_glyphs")
+
+[node name="TipLayer" type="CanvasLayer" parent="."]
+layer = 4
+
+[node name="ModifierTip" parent="TipLayer" instance=ExtResource("4_tip")]
+unique_name_in_owner = true
+visible = false
