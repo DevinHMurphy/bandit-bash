@@ -6,7 +6,7 @@
 # File:     combat_results_model.gd
 # Author:
 # Created:  November 14, 2026
-# Modified: November 23, 2026
+# Modified: November 30, 2026
 # ==============================================================================
 
 class_name CombatResultsModel
@@ -14,7 +14,8 @@ extends RefCounted
 ## What the victory sequence shows for one seat after a won combat, or that its co-op map was
 ## lost ([member is_lost]), read from the run as saved: its combat report
 ## ([method CampaignRunState.read_combat_report]) and item pick, with units and items named, and
-## each unit's XP and level before the combat, for the recap's bars.
+## each unit's XP and level before the combat, for the recap's bars, and the heals its heirlooms
+## gave after the combat, as saved, never read from the run's facts.
 ##
 ## Built afresh after every command the sequence sends, so a quit and Continue shows the same
 ## report and offers. Units are named as the run minted them
@@ -62,8 +63,14 @@ var key_heirloom_definition: HeirloomDefinition = null
 var is_boss: bool = false
 
 ## Whether the seat's own map failed in a co-op battle that reached its results: no gold, XP, pick
-## or Standout, so [member grades] pays nothing and every list is empty.
+## or Standout, so [member grades] pays nothing and every list is empty but
+## [member lost_map_heals].
 var is_lost: bool = false
+
+## With [member is_lost], each heirloom's Combat ended heal across the seat's units, in the order
+## owned, read from [constant CampaignRunState.LOST_MAP_HEALS_KEY]; empty otherwise. A won seat's
+## heals are on its lines ([member XpLine.heals]).
+var lost_map_heals: Array[HealLine] = []
 
 ## XP needed per level ([member CombatRewardRules.xp_per_level]).[br]
 ## [b]Units:[/b] XP.
@@ -117,6 +124,8 @@ static func build(
 		lost.is_boss = run.is_boss_beaten()
 		lost.xp_per_level = reward_rules.xp_per_level
 		lost.gold_held = seat_run.gold
+		var heals: Dictionary[String, Dictionary] = CampaignRunState.read_lost_map_heals(seat_run)
+		lost.lost_map_heals = _total_heals(heals, contents)
 		return lost
 	var model: CombatResultsModel = CombatResultsModel.new()
 	model.grades = report.grades
@@ -206,6 +215,20 @@ static func item_details(definition: ItemDefinition) -> String:
 	]
 
 
+## [param line], one heirloom's heal on one unit, as its recap row reads it:
+## [code]+9 HP · Blood Mead[/code].
+static func heal_text(line: HealLine) -> String:
+	return "+%d HP · %s" % [line.amount, line.name]
+
+
+# ASSUMPTION: the lost map's wording, the total after a comma; the design gives only "Blood Mead:
+# your units heal".
+## [param line], one heirloom's heal across a lost map's units, as its screen reads it:
+## [code]Blood Mead: your units heal, 18 HP in all[/code].
+static func lost_map_heal_text(line: HealLine) -> String:
+	return "%s: your units heal, %d HP in all" % [line.name, line.amount]
+
+
 ## [param gains] as text, in stat order: [code]HP +1, MGT +2[/code]; [code]no gains[/code] when
 ## empty.
 static func gains_text(gains: Dictionary[int, int]) -> String:
@@ -236,6 +259,40 @@ static func _line(
 	line.level_before = line.level
 	line.xp_before = line.xp
 	line.stats = report.stats.get(unit_id, PackedInt32Array())
+	for heirloom_id: String in report.heals:
+		var by_unit: Dictionary = report.heals[heirloom_id]
+		if by_unit.has(unit_id):
+			line.heals.append(_heal_line(heirloom_id, by_unit[unit_id] as int, catalog))
+	return line
+
+
+# A heal line for each heirloom in heals (a report's heals shape), its HP summed over the units.
+static func _total_heals(
+		heals: Dictionary[String, Dictionary], catalog: EffectCatalog.Index
+) -> Array[HealLine]:
+	var lines: Array[HealLine] = []
+	for heirloom_id: String in heals:
+		var total: int = 0
+		for amount: Variant in heals[heirloom_id].values():
+			total += amount as int
+		lines.append(_heal_line(heirloom_id, total, catalog))
+	return lines
+
+
+# A heal line of amount HP by heirloom_id, named and drawn from catalog; a heirloom missing from
+# it shows its id and no icon.
+static func _heal_line(heirloom_id: String, amount: int, catalog: EffectCatalog.Index) -> HealLine:
+	var line: HealLine = HealLine.new()
+	line.heirloom_id = heirloom_id
+	line.amount = amount
+	line.name = heirloom_id
+	var definition: HeirloomDefinition = catalog.heirloom(heirloom_id)
+	if definition == null:
+		return line
+	if not definition.display_name.is_empty():
+		line.name = definition.display_name
+	line.icon = definition.icon
+	line.is_curse = definition is CurseDefinition
 	return line
 
 
@@ -262,6 +319,27 @@ class XpLine:
 	var stats: PackedInt32Array = []
 	## Whether it fell this combat.
 	var is_fallen: bool = false
+	## What each Combat ended heal gave it after the combat, one per heirloom in the order owned;
+	## empty when none healed it, or the report predates heals.
+	var heals: Array[HealLine] = []
+
+
+## One heirloom's Combat ended heal: on one unit ([member XpLine.heals]), or summed over a lost
+## map's units ([member CombatResultsModel.lost_map_heals]).
+class HealLine:
+	extends RefCounted
+
+	## Content id of the heirloom.
+	var heirloom_id: String = ""
+	## Its name; its id when it isn't in the catalog.
+	var name: String = ""
+	## Its symbol; null when it has none or isn't in the catalog.
+	var icon: Texture2D = null
+	## Whether it is a curse.
+	var is_curse: bool = false
+	## The HP it gave.[br]
+	## [b]Units:[/b] HP, above 0.
+	var amount: int = 0
 
 
 ## One level-up's line.

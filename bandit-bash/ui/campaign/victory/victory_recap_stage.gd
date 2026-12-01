@@ -6,7 +6,7 @@
 # File:     victory_recap_stage.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: November 19, 2026
+# Modified: November 30, 2026
 # ==============================================================================
 
 class_name VictoryRecapStage
@@ -38,7 +38,8 @@ func _ready() -> void:
 	_card.visible = false
 
 
-## Shows a row per unit of [param model], each bar still at the XP it has now.
+## Shows a row per unit of [param model], each bar still at the XP it has now, and pulses each
+## heal line's heirloom icon once: the recap opening is when those heals show.
 func show_recap(model: CombatResultsModel) -> void:
 	_model = model
 	_filling = -1
@@ -50,6 +51,9 @@ func show_recap(model: CombatResultsModel) -> void:
 		var row: UnitRecapRow = ROW_SCENE.instantiate()
 		_rows.add_child(row)
 		row.show_line(line, model.xp_per_level)
+		# ASSUMPTION: the pulse is the heal line's own icon; the battle's heirloom bar sits under
+		# the overlay.
+		row.pulse_heals()
 
 
 ## Sets every bar back to its XP before the combat and starts the first fill.

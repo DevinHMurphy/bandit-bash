@@ -6,13 +6,14 @@
 # File:     unit_recap_row.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: November 19, 2026
+# Modified: November 30, 2026
 # ==============================================================================
 
 class_name UnitRecapRow
 extends Button
 ## One unit's row in the victory recap: its name, the Standout or Fallen tag in words, its battle
-## stats, the XP it earned and how, and its [XpBar].
+## stats, a [RecapHealLine] per heirloom that healed it after the combat, the XP it earned and
+## how, and its [XpBar].
 ##
 ## A [Button] so it takes focus with the row looks (rest, hover, focus outline) and the recap's
 ## scroll follows a pad's focus; pressing it does nothing. Its height follows its content. A
@@ -24,12 +25,15 @@ extends Button
 ## What the stats read when the report has none.
 const NO_STATS: String = "Kills — · Damage dealt — · Damage taken — · Healed —"
 
+const HEAL_LINE_SCENE: PackedScene = preload("res://ui/campaign/victory/recap_heal_line.tscn")
+
 var _line: CombatResultsModel.XpLine = null
 
 @onready var _content: MarginContainer = %Content
 @onready var _name_label: Label = %Name
 @onready var _tag_label: Label = %Tag
 @onready var _stats_label: Label = %Stats
+@onready var _heals: VBoxContainer = %Heals
 @onready var _xp_label: Label = %Xp
 @onready var _xp_bar: XpBar = %XpBar
 
@@ -48,6 +52,7 @@ func show_line(line: CombatResultsModel.XpLine, per_level: int) -> void:
 	_tag_label.text = "Fallen" if line.is_fallen else ("Standout" if is_standout else "")
 	_tag_label.visible = not _tag_label.text.is_empty()
 	_stats_label.text = stats_text(line.stats)
+	_show_heals(line.heals)
 	_xp_label.visible = line.award != null
 	_xp_bar.visible = line.award != null
 	if line.award == null:
@@ -64,9 +69,32 @@ func prepare_fill(per_level: int) -> bool:
 	return true
 
 
+## Pulses each heal line's heirloom icon once; nothing for a row with none.
+func pulse_heals() -> void:
+	for heal: RecapHealLine in get_heal_lines():
+		heal.pulse()
+
+
 ## The row's bar.
 func get_xp_bar() -> XpBar:
 	return _xp_bar
+
+
+## The heal lines shown, one per heirloom in the order owned.
+func get_heal_lines() -> Array[RecapHealLine]:
+	var lines: Array[RecapHealLine] = []
+	for child: Node in _heals.get_children():
+		if child is RecapHealLine and not child.is_queued_for_deletion():
+			lines.append(child as RecapHealLine)
+	return lines
+
+
+## Each heal line's text, in order, for tests.
+func get_heal_texts() -> PackedStringArray:
+	var texts: PackedStringArray = []
+	for heal: RecapHealLine in get_heal_lines():
+		texts.append(heal.get_text())
+	return texts
 
 
 ## The line shown; null before [method show_line].
@@ -87,6 +115,18 @@ func get_tag_text() -> String:
 # The button sizes to its content, which it doesn't lay out itself.
 func _fit() -> void:
 	custom_minimum_size = Vector2(0.0, _content.get_combined_minimum_size().y)
+
+
+# A heal line per entry of heals in place of those shown; the box hides with none.
+func _show_heals(heals: Array[CombatResultsModel.HealLine]) -> void:
+	for child: Node in _heals.get_children():
+		_heals.remove_child(child)
+		child.queue_free()
+	for heal: CombatResultsModel.HealLine in heals:
+		var shown: RecapHealLine = HEAL_LINE_SCENE.instantiate()
+		_heals.add_child(shown)
+		shown.show_heal(heal, CombatResultsModel.heal_text(heal))
+	_heals.visible = not heals.is_empty()
 
 
 ## [param stats] (indexed by [enum BattleStats.Stat]) as the row reads them; [constant NO_STATS]
