@@ -41,6 +41,7 @@ upgrade_weapon_types = PackedStringArray()
 upgrade_tags = PackedStringArray()
 is_commander = true
 commander_heirloom_id = "iron_heart"
+starting_unit_type_ids = PackedStringArray("hakkapel", "archer", "battle_medic")
 id = "drengr"
 display_name = "Drengr"
 effects = Array[ExtResource("1_eff")]([SubResource("Resource_vanguard")])

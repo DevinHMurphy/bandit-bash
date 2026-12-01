@@ -19,7 +19,8 @@ extends EffectCarrierDefinition
 ## [member upgraded_effects] replaces it on an upgraded unit (Volley+). A unit's stats are computed
 ## from these bases plus its prefix, upgrade and permanent deltas, never stored here.[br]
 ## [b]Commanders[/b] ([member is_commander]) keep these stats every run, never roll a prefix and
-## are never upgraded, so their upgrade fields stay empty. Enemy classes extend this class (P05).
+## are never upgraded, so their upgrade fields stay empty; each brings a Commander Heirloom and
+## its starting army. Enemy classes extend this class (P05).
 ##
 ## @tutorial(Unit roster): docs/design/unit-roster.md
 ## @tutorial(Content catalog plan): docs/plans/2026-10-29-content-catalog.md
@@ -107,6 +108,12 @@ const KEEP_MOVEMENT: int = -1
 ## Content id of the commander's Commander Heirloom, such as [code]iron_heart[/code]. Commanders
 ## only. [b]Empty:[/b] none.
 @export var commander_heirloom_id: String = ""
+
+## Content ids of the unit types of the army this commander starts a run with, the commander not
+## included, in roster order, such as the Drengr's Hakkapel, Archer and Battle Medic. Each starts
+## with its type's starting weapon only. A type may appear more than once; a commander never.
+## Commanders only. [b]Empty:[/b] the commander starts alone.
+@export var starting_unit_type_ids: PackedStringArray = []
 
 @export_group("")
 

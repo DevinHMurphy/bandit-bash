@@ -38,6 +38,8 @@
 [ext_resource type="Texture2D" uid="uid://p3hyp458t6ie" path="res://assets/sprites/units/goblin_lance.png" id="39_goblin_lance"]
 [ext_resource type="Texture2D" uid="uid://bvqvjuqbto7lc" path="res://assets/sprites/units/goblin_shield.png" id="40_goblin_shield"]
 [ext_resource type="Texture2D" uid="uid://cnssjeg8l0xef" path="res://assets/sprites/units/goblin_sapper.png" id="41_goblin_sapper"]
+[ext_resource type="Texture2D" uid="uid://po4xjvsv1iaj" path="res://assets/sprites/units/iron_viper.png" id="42_iron_viper"]
+[ext_resource type="Texture2D" uid="uid://lvxycuh405wg" path="res://assets/sprites/units/berserker.png" id="43_berserker"]
 
 [resource]
 script = ExtResource("1_table")
@@ -48,6 +50,7 @@ sprites = Dictionary[String, Texture2D]({
 "archer": ExtResource("2_archer"),
 "armored_goblin": ExtResource("40_goblin_shield"),
 "battle_medic": ExtResource("3_field_medic"),
+"berserker": ExtResource("43_berserker"),
 "bloodhound": ExtResource("7_5su87"),
 "brawler": ExtResource("9_brawler"),
 "brigand_captain": ExtResource("27_destroyer"),
@@ -65,6 +68,7 @@ sprites = Dictionary[String, Texture2D]({
 "hex_matron": ExtResource("29_herbalist"),
 "hexer": ExtResource("22_goblin_caster"),
 "hound": ExtResource("23_hound"),
+"iron_viper": ExtResource("42_iron_viper"),
 "lance_armor": ExtResource("12_lance_armor"),
 "lancer": ExtResource("13_lancer"),
 "mage": ExtResource("14_mage"),

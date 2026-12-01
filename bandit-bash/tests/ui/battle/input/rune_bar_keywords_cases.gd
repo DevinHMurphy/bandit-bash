@@ -6,7 +6,7 @@
 # File:     rune_bar_keywords_cases.gd
 # Author:
 # Created:  November 23, 2026
-# Modified: November 23, 2026
+# Modified: November 30, 2026
 # ==============================================================================
 
 extends "res://tests/ui/battle/input/rune_cases.gd"
@@ -197,7 +197,7 @@ func _coop_harness() -> TurnInputCases.Harness:
 	request.pool = [_map]
 	request.catalog = BattleViewCases.PackCatalog.with_only(_catalog, "m1_pack")
 	for seat: int in [0, 1]:
-		var mercenary: StartingArmy = StartingArmy.build(_catalog, "mercenary", h.run.ids)
+		var mercenary: StartingArmy = StartingArmy.build(_catalog, "mercenary", "", h.run.ids)
 		var army: CampaignSession.Army = CampaignSession.Army.new()
 		army.unit_instances = mercenary.units
 		army.item_instances = mercenary.items

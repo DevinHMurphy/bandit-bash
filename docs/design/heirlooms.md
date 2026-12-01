@@ -17,7 +17,7 @@ playtesting.
 - **Offers never duplicate** an heirloom the player owns (effects-system.md). Copies gained anyway
   stack.
 - **Starting heirlooms** (run start only), **Commander Heirlooms** (one per commander,
-  [unit-roster.md](unit-roster.md#commander)) and **curses** (negative heirlooms,
+  [below](#commander-heirlooms)) and **curses** (negative heirlooms,
   [events.md](events.md#curses)) sit outside this pool.
 - Heirlooms use the Your Unit scope or wider, never This unit. One that reaches other players' units
   is tagged **unique** (one owner per co-op campaign).
@@ -112,6 +112,18 @@ from this pool of 7 by the run seed. They add variety without forcing a build.
 | Family Relic | Gain a random Uncommon heirloom |
 | Mercenary Contract | Recruit 1 of 3 units with a guaranteed +1 or +2 prefix. The army starts full, so the recruit replaces a starting unit (not the commander) |
 
+## Commander Heirlooms
+
+Each commander brings one, held from run start ([unit-roster.md](unit-roster.md#commander)). Tier
+**Commander**: never offered, never sold, outside the pool. Each player holds their own
+commander's; in co-op two players may pick the same commander, each with their own copy.
+
+| Commander Heirloom | Commander | Effect |
+|--------------------|-----------|--------|
+| Iron Heart | Drengr | Every 7th Attack made by Your Unit this combat: that attack heals the attacker for the damage it deals to HP |
+| Viper Clan Training | Iron Viper | Exposed foes have −20 Hit against your units (attacking or countering one of your units; a teammate's units are untouched) |
+| Blood Mead | Berserker | At the end of each combat, heal your units for 9 HP (every living unit you control, win or lose, capped at max HP) |
+
 ## Design notes
 
 - **Proactive by default.** Most behavior heirlooms pay off for attacking, initiating, defeating
@@ -126,6 +138,12 @@ from this pool of 7 by the run seed. They add variety without forcing a build.
 - **Damage over Might.** Stacking bonuses (Champion's Belt) add flat damage, not Might, so the
   forecast shows exactly what each stack added, as with Fighter+.
 - **No extra lives.** No heirloom revives a unit or prevents a death; permadeath stays absolute.
+- **One heal after a win.** Blood Mead is the only heirloom that heals after a combat; the vision
+  otherwise keeps no heal after a win, for attrition. It heals outside a combat, so no Healed
+  trigger fires (Overflowing Cup gains nothing from it).
+- **Your units' foes.** A Your Units heirloom may change the foe in an exchange with one of your
+  units ("your units' foes have …", Viper Clan Training): the change sits on the foe only in that
+  exchange, so its own numbers elsewhere stay as they are ([effects-system.md](effects-system.md)).
 - **No darkness rewards yet.** Lantern Oil answers the darkness; heirlooms that reward standing in
   it wait until its damage model settles ([the-darkness.md](the-darkness.md)).
 - **Commander's Standard** pulls the army toward the commander, whose Vanguard Block (2 × its

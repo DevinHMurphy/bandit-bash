@@ -67,6 +67,17 @@ ones and multiplies the percent ones for each stage, and applies the stages in o
 The last row shows how "overheal" fits without a separate mechanic: it is one operation, not a new
 stat.
 
+**Modifiers held by the foe.** An always-on modifier is held by the unit it reaches (the default)
+or by **its opponent**. One held by the opponent, on an effect scoped This unit or Your Unit, sits
+on the foe of a unit the effect reaches, only during an exchange between the two and only for the
+values read in that exchange: the forecast, the hit roll, the damage stages and the AI's exchange
+summary all see it, and the foe's own numbers anywhere else (its unit panel) stay as they are. Its
+conditions read as for the unit it reaches, so "the opponent" is the foe. No new scope: it reaches
+only the foes of the owner's units, never a teammate's, wherever those units fight. Example: Viper
+Clan Training, "Exposed foes have -20 Hit against your units" (Always, Your Unit, while the
+opponent is Exposed, -20 Hit held by the opponent). Later heirlooms reuse it for "your units' foes
+have …". The content test fails one on any other trigger or a wider scope.
+
 ## Owners and sources
 
 Every effect instance has an owner. The owner holds the effect's state; the counter lane decides

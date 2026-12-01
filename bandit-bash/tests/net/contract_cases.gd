@@ -6,7 +6,7 @@
 # File:     contract_cases.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: November 29, 2026
+# Modified: November 30, 2026
 # ==============================================================================
 
 extends "res://tests/net/net_case_base.gd"
@@ -16,7 +16,9 @@ extends "res://tests/net/net_case_base.gd"
 ## pattern, snapshot format, command name, RPC mode, protocol revision or version changes it, and
 ## another revision is refused at the lobby as another build; key order doesn't; the
 ## content digest follows an edit, a rename and a remap pointer, and ignores the line endings and
-## uid attributes an editor resave or a checkout changes (BUG-055). Prints the boot cost.
+## uid attributes an editor resave or a checkout changes (BUG-055), dotfiles and dot-folders, the
+## Windows hidden attribute and listing order, and exports keep text resources as text so they
+## digest as an editor run does (BUG-072). Prints the boot cost.
 
 # The suite that runs this file; tests/case_files.gd finds it by this line.
 const SUITE: String = "net"
@@ -48,6 +50,33 @@ const CHURN_LINK: String = "uid://bprobelink"
 const CHURN_DATA_NAME: String = "data.bin"
 const CHURN_DATA_LF: String = "alpha\nbeta\n"
 
+# Where the dotfile cases stage their content roots: written at run time, since a case sets the
+# Windows hidden attribute, which a checked-in fixture would carry into the checkout.
+const DOT_ROOT: String = "user://contract_dots/"
+
+# The staged root's ordinary files (relative path to text), and the dot entries a variant adds.
+const DOT_PLAIN_FILES: Dictionary[String, String] = {
+	"one.txt": "alpha\n",
+	"sub/two.txt": "beta\n",
+	"sub/deeper/three.txt": "gamma\n",
+}
+const DOT_ENTRIES: Dictionary[String, String] = {
+	".gitkeep": "",
+	"sub/.gitkeep": "",
+	".cache/four.txt": "delta\n",
+	"sub/.notes/five.txt": "epsilon\n",
+}
+
+# A PowerShell statement adding the hidden attribute to the file or folder at %s (single quotes
+# doubled).
+const HIDE_COMMAND: String = (
+		"$i = Get-Item -Force -LiteralPath '%s'; $i.Attributes = $i.Attributes -bor 'Hidden'"
+)
+
+# The project setting that turns text resources into binary ones in an export. On, an export's
+# content digest hashes the binaries and stops matching an editor run's, so it must stay off.
+const EXPORT_BINARY_SETTING: String = "editor/export/convert_text_resources_to_binary"
+
 # Any joiner's Steam id, for the admission check.
 const FIRST_JOINER: int = 76561198000000002
 
@@ -61,6 +90,10 @@ func run() -> void:
 	_test_fingerprint_parts()
 	_test_content_digest()
 	_test_editor_churn()
+	_test_dotfiles()
+	_test_os_hidden()
+	_test_listing_order()
+	_test_export_keeps_text()
 	_test_boot_cost()
 
 
@@ -311,6 +344,92 @@ func _test_editor_churn() -> void:
 	_remove_tree(CHURN_ROOT)
 
 
+# BUG-072: dotfiles and dot-folders (.gitkeep placeholders) are no content on any platform; any
+# other file still is.
+func _test_dotfiles() -> void:
+	_stage(DOT_PLAIN_FILES, "plain")
+	_stage(DOT_PLAIN_FILES, "dotted")
+	_stage(DOT_ENTRIES, "dotted")
+	var added: Dictionary[String, String] = DOT_PLAIN_FILES.duplicate()
+	added["sub/six.txt"] = "zeta\n"
+	_stage(added, "added")
+	var base: String = _dot_digest("plain")
+	_check("contract: dotfiles and dot-folders in a content root change no digest", (
+			not base.is_empty() and _dot_digest("dotted") == base
+	), "%s and %s" % [_dot_digest("dotted"), base])
+	_check("contract: a non-dot file still changes the digest", _dot_digest("added") != base)
+	_remove_tree(DOT_ROOT)
+
+
+# BUG-072: the digest is the same whatever the OS calls hidden. macOS hides every dotfile, so the
+# dotfile case covers it; Windows hides a file with the hidden attribute, which these cases set.
+func _test_os_hidden() -> void:
+	if OS.get_name() != "Windows":
+		_skip("contract: OS-hidden entries", "the hidden attribute is Windows only")
+		return
+	_stage(DOT_PLAIN_FILES, "plain")
+	_stage(DOT_PLAIN_FILES, "dotted_hidden")
+	_stage(DOT_ENTRIES, "dotted_hidden")
+	_stage(DOT_PLAIN_FILES, "plain_hidden")
+	var is_set: bool = _set_hidden(PackedStringArray([
+		"dotted_hidden/.gitkeep",
+		"dotted_hidden/sub/.gitkeep",
+		"dotted_hidden/.cache",
+		"plain_hidden/one.txt",
+	]))
+	# get_files_at leaves out OS-hidden entries, so this shows the attribute took.
+	var is_hidden: bool = (
+			is_set
+			and not DirAccess.get_files_at(DOT_ROOT.path_join("dotted_hidden")).has(".gitkeep")
+			and not DirAccess.get_files_at(DOT_ROOT.path_join("dotted_hidden/sub")).has(".gitkeep")
+			and not DirAccess.get_directories_at(DOT_ROOT.path_join("dotted_hidden")).has(".cache")
+			and not DirAccess.get_files_at(DOT_ROOT.path_join("plain_hidden")).has("one.txt")
+	)
+	if not is_hidden:
+		_skip("contract: OS-hidden entries", "PowerShell couldn't set the hidden attribute")
+		_remove_tree(DOT_ROOT)
+		return
+	var base: String = _dot_digest("plain")
+	_check("contract: an OS-hidden dotfile or dot-folder changes no digest", (
+			_dot_digest("dotted_hidden") == base
+	), "%s and %s" % [_dot_digest("dotted_hidden"), base])
+	_check("contract: an OS-hidden non-dot file still counts", (
+			_dot_digest("plain_hidden") == base
+	), "%s and %s" % [_dot_digest("plain_hidden"), base])
+	_remove_tree(DOT_ROOT)
+
+
+# BUG-072: the digest doesn't follow the order files were written in or the platform lists them.
+func _test_listing_order() -> void:
+	var names: PackedStringArray = []
+	for relative: String in DOT_PLAIN_FILES:
+		names.append(relative)
+	var forward: Dictionary[String, String] = {}
+	var backward: Dictionary[String, String] = {}
+	for relative: String in names:
+		forward[relative] = DOT_PLAIN_FILES[relative]
+	names.reverse()
+	for relative: String in names:
+		backward[relative] = DOT_PLAIN_FILES[relative]
+	_stage(forward, "forward")
+	_stage(backward, "backward")
+	var first: String = _dot_digest("forward")
+	_check("contract: the digest is the same whatever order the files were written or listed", (
+			_dot_digest("backward") == first and _dot_digest("forward") == first
+	), "%s and %s" % [_dot_digest("backward"), first])
+	_remove_tree(DOT_ROOT)
+
+
+# BUG-072: exports keep text resources as text, so an export and an editor run of one commit hash
+# the same content. Godot's default is on, so a missing setting fails too.
+func _test_export_keeps_text() -> void:
+	var is_set: bool = ProjectSettings.has_setting(EXPORT_BINARY_SETTING)
+	var value: Variant = ProjectSettings.get_setting(EXPORT_BINARY_SETTING, true)
+	_check("contract: exports keep text resources as text, so they digest as an editor run", (
+			is_set and value is bool and not (value as bool)
+	), "%s = %s" % [EXPORT_BINARY_SETTING, value if is_set else "(unset: on)"])
+
+
 # Not a check: prints what the fingerprint cost at boot, where SteamNetwork computed it, and one
 # more content digest of the real roots, for the step report.
 func _test_boot_cost() -> void:
@@ -329,6 +448,30 @@ func _digest(folder: String) -> String:
 
 func _churn_digest(folder: String) -> String:
 	return NetContract.content_digest(PackedStringArray([CHURN_ROOT.path_join(folder)]))
+
+
+func _dot_digest(folder: String) -> String:
+	return NetContract.content_digest(PackedStringArray([DOT_ROOT.path_join(folder)]))
+
+
+# Writes files (relative path to text), in their order, into folder under DOT_ROOT.
+func _stage(files: Dictionary[String, String], folder: String) -> void:
+	for relative: String in files:
+		_write_file_at(DOT_ROOT.path_join(folder).path_join(relative), files[relative])
+
+
+# Sets the Windows hidden attribute on each of relatives under DOT_ROOT in one PowerShell call
+# (attrib rejects the arguments OS.execute passes it, and exits 0 regardless); whether it ran.
+func _set_hidden(relatives: PackedStringArray) -> bool:
+	var commands: PackedStringArray = []
+	for relative: String in relatives:
+		var path: String = ProjectSettings.globalize_path(DOT_ROOT.path_join(relative))
+		commands.append(HIDE_COMMAND % [path.replace("/", "\\").replace("'", "''")])
+	var output: Array = []
+	var code: int = OS.execute("powershell.exe", [
+		"-NoProfile", "-NonInteractive", "-Command", "; ".join(commands),
+	], output, true)
+	return code == 0
 
 
 # The probe resource with header_uid and ext_uid ("" for none) as a resave writes them.
@@ -371,7 +514,11 @@ func _write_variant(
 
 # Writes text as stored (no line-ending conversion) at relative under CHURN_ROOT.
 func _write_file(relative: String, text: String) -> void:
-	var path: String = CHURN_ROOT.path_join(relative)
+	_write_file_at(CHURN_ROOT.path_join(relative), text)
+
+
+# Writes text as stored at path, making its folders.
+func _write_file_at(path: String, text: String) -> void:
 	var made: Error = DirAccess.make_dir_recursive_absolute(path.get_base_dir())
 	if made != OK and made != ERR_ALREADY_EXISTS:
 		push_error("contract_cases: a folder can't be made - %s" % [path.get_base_dir()])
@@ -384,11 +531,15 @@ func _write_file(relative: String, text: String) -> void:
 	file.close()
 
 
-# Removes folder and everything under it.
+# Removes folder and everything under it, hidden entries included.
 func _remove_tree(folder: String) -> void:
-	for file: String in DirAccess.get_files_at(folder):
+	var dir: DirAccess = DirAccess.open(folder)
+	if dir == null:
+		return
+	dir.include_hidden = true
+	for file: String in dir.get_files():
 		DirAccess.remove_absolute(folder.path_join(file))
-	for child: String in DirAccess.get_directories_at(folder):
+	for child: String in dir.get_directories():
 		_remove_tree(folder.path_join(child))
 	DirAccess.remove_absolute(folder)
 

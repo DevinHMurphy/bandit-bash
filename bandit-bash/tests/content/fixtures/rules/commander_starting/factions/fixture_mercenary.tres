@@ -4,7 +4,6 @@
 
 [resource]
 script = ExtResource("1_def")
-commander_id = "fixture_lord"
-starting_unit_type_ids = PackedStringArray("fixture_lord")
+commander_ids = PackedStringArray("fixture_lord")
 id = "fixture_mercenary"
 display_name = "Fixture Mercenary"

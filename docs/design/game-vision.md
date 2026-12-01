@@ -60,20 +60,32 @@ sessions, with an army they care about and can lose.
 
 ## Run structure
 
-**Start of a run.** The player picks a faction and commander, then a starting heirloom.
+**Start of a run.** The player picks a faction and commander, then a starting heirloom. The
+starting army is the commander's.
 
-| Faction | Commander unit type | Max army size | Funds | Starting army |
-|---------|---------------------|---------------|-------|---------------|
-| Mercenary | Drengr | 4 | 100 G | Hakkapel, Archer, Battle Medic |
-| Mage Tower (stub, not in the MVP) | Mage Knight | 4 | 250 G | Tower Guard, rest unspecified |
+| Faction | Max army size | Funds | Commanders |
+|---------|---------------|-------|------------|
+| Mercenary | 4 | 100 G | Drengr, Iron Viper, Berserker (all open from the start) |
+| Mage Tower (stub, not in the MVP) | 4 | 250 G | Mage Knight (starting army: Tower Guard, rest unspecified) |
+
+The Mercenary's three commanders are three ways to play (RF-071):
+
+| Commander | Approach | Weapons | Commander Heirloom | Starting army |
+|-----------|----------|---------|--------------------|---------------|
+| Drengr | Balance and block | Axe, sword | Iron Heart | Hakkapel, Archer, Battle Medic |
+| Iron Viper | Nimble and dodge | Dagger | Viper Clan Training | Brawler, Lancer, Suncaster |
+| Berserker | Power and bulk | Axe | Blood Mead | Fighter, Ward, Mage |
 
 - The faction gates faction-locked heirlooms, weapons and unit types.
-- Each commander carries a unique **Commander Heirloom** (e.g. the Drengr's Iron Heart: every 7th
-  attack by the army each combat heals the attacker for its damage). Commanders and factions set the
-  base army size. The Drengr is defined in [unit-roster.md](unit-roster.md#commander).
+- Each commander carries a unique **Commander Heirloom**: the Drengr's Iron Heart (every 7th attack
+  by the army each combat heals the attacker for its damage), the Iron Viper's Viper Clan Training
+  (Exposed foes have −20 Hit against your units) and the Berserker's Blood Mead (at the end of each
+  combat, heal your units for 9 HP). Commanders and factions set the base army size. The
+  commanders are defined in [unit-roster.md](unit-roster.md#commander).
 - Design intent: the commander's unit type is good and worth building around but doesn't win a run
-  alone. Starting units and starting equipment are deliberately weak "strikes and defends", there
-  to be replaced.
+  alone. Starting units are deliberately weak "strikes and defends", there to be replaced: each
+  starts with its type's starting weapon only, no equipment and no Pouch item, so starting
+  heirlooms and the first item picks matter more.
 - **Starting heirlooms** are only offered at run start and add variety without forcing a build. The
   player picks 1 of 3, drawn from a pool of 7 by the run seed, e.g. Abundance (+1 max army size and
   a recruit), Ancestral Weapon (1 of 3 Rare weapons the army can use) and Tactician's Manual
@@ -262,7 +274,8 @@ routing choice.
   co-op it returns at critical health (see [Combat maps](#combat-maps)). Losses compound (a weaker
   army is likelier to lose again); that negative feedback loop is accepted as part of the design.
 - **HP carries over** between combats. There is no heal after a win (`Godot_FE`'s `heal_on_win` is
-  dropped); HP comes back through Feasts, heal staves, potions, healing terrain and events. Block,
+  dropped), except the Berserker's Blood Mead; HP comes back through Feasts, heal staves, potions,
+  healing terrain and events. Block,
   per-map uses and durability reset every combat.
 
 ## Units
@@ -889,7 +902,8 @@ other). Faction themes and later factions are still to design.
   next attack") and economy ("shops offer one additional item"). The game doesn't offer a heirloom
   the player already owns; if a second copy is gained anyway, both apply. In co-op, heirlooms tagged
   **unique** (those affecting more than one player's units) can be owned by only one player per
-  campaign. Items with named effects may duplicate. See
+  campaign. Commander Heirlooms are per seat: each player holds their own commander's, and two
+  players may pick the same commander. Items with named effects may duplicate. See
   [effects-system.md](effects-system.md#duplicates).
 
 ## Changes from Godot_FE
@@ -942,9 +956,8 @@ playtesting** is a first pass that is safe to build as written.
 - **Weapon modifications:** the list of modifications, their budgets, which events and sources
   grant them, whether a weapon can carry several, and their effect on price and scrap value.
 - **Runes:** each rune's area shape and size.
-- **Starting gear:** the Mercenary's starting Pouch items are a first pass; a starting relic
-  offered at the run's first node, before any combat (as in Slay the Spire), is to replace or
-  join them later.
+- **Starting relic:** a relic offered at the run's first node, before any combat (as in Slay the
+  Spire). Starting gear itself is settled: starting units carry their weapon only (RF-071).
 - **Multiplayer arrivals:** where sent units land on a map with no free tile at all.
 - **Map content:** each map's turn par value and reinforcement timers, set when maps are authored.
 
@@ -973,6 +986,7 @@ Normal. Held until after it:
   Statistics **recording** and the Waystation's war table ship with the MVP.
 - Endless runs, act scaling beyond one act, and bosses beyond the Powder Baron.
 - The Mage Tower faction (including its starting army), and units with convoy access.
+- The other `Godot_FE` Mercenary commanders (the Destroyer, the Line Breaker and the War Maiden).
 - Status effects, the Ballista and the War Drum.
 - Darkness extras: torches beyond the Brazier, and effects that reward standing in the darkness.
 - Content extras: support weapons beyond staves (whips, instruments, banners), one- and two-handed
@@ -1149,6 +1163,7 @@ are moved to [Superseded decisions](#superseded-decisions), so every row here is
 | November 18, 2026 | Weapon modifications | Weapons never generate with a prefix; events and later sources modify a weapon during the run (for example a Standard Sword made Heavy: +2 weight, +2 MGT). The list, budgets, stacking and price effect are still open. | Weapon prefixes rolled on generation (October 29, 2026) |
 | November 19, 2026 | Vanguard (Drengr) | Phase Start: gain Block equal to 2 × the Drengr's current level, always (unit-roster.md). First pass, to tune (RF-030) | 3 Block at Phase Start while no ally stood closer to an enemy |
 | November 30, 2026 | Upgrade Stance | Upgraded units gain +1 Stance (per unit type, a rule of thumb for playtests), on top of the upgrade's stat points; a trait's own Stance stacks, so Lance Armor+ reaches 5 (RF-064). | Stance unchanged by an upgrade, except Lance Armor+'s Bulwark+ |
+| November 30, 2026 | Commanders (RF-071) | A commander select at run start with three Mercenary commanders, all open, duplicates allowed in co-op: the Drengr, a reworked Iron Viper (dagger, Critical Precision, Viper Clan Training) and the Berserker (axe, Reckless Abandon, Blood Mead). Each commander brings its own starting army; every starting unit carries its type's starting weapon only. Blood Mead is the one heal after a win. Commander Heirlooms are per seat. See unit-roster.md and the commanders plan. | One commander per faction with a faction-wide starting army; the starting Pouch items (October 30, 2026, Starting Pouch and Triage); meta-progression's Drengr-only starter core |
 
 ### Superseded decisions
 

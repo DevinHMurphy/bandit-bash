@@ -6,7 +6,7 @@
 # File:     roster_enemy_cases.gd
 # Author:
 # Created:  November 13, 2026
-# Modified: November 29, 2026
+# Modified: November 30, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -398,12 +398,11 @@ func _test_new_weapons() -> void:
 		var unit_type: UnitTypeDefinition = resource
 		if ENEMY_ONLY.has(unit_type.starting_weapon_id):
 			carriers.append(unit_type.id)
-	for resource: Resource in _catalog.all_of(EffectCatalog.Kind.FACTION):
-		var faction: FactionDefinition = resource
-		for gear: PackedStringArray in faction.starting_gear:
-			for item_id: String in gear:
-				if ENEMY_ONLY.has(item_id):
-					carriers.append("%s %s" % [faction.id, item_id])
+	# A starting army carries its units' types' starting weapons, the commander's included.
+	for resource: Resource in _catalog.all_of(EffectCatalog.Kind.COMMANDER):
+		var commander: UnitTypeDefinition = resource
+		if ENEMY_ONLY.has(commander.starting_weapon_id):
+			carriers.append(commander.id)
 	_ok("enemy-only weapons: no player unit type or starting army carries one", (
 			carriers.is_empty()
 	), str(carriers))

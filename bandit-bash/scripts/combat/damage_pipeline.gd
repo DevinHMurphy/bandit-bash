@@ -6,7 +6,7 @@
 # File:     damage_pipeline.gd
 # Author:
 # Created:  October 27, 2026
-# Modified: November 29, 2026
+# Modified: November 30, 2026
 # ==============================================================================
 
 class_name DamagePipeline
@@ -111,10 +111,11 @@ static func mitigation(
 	return value_with_base(engine, defender, DamageStage.Key.MITIGATION, base, label, ctx)
 
 
-## Stages 6 to 8 of a hit of [param damage] from [param ctx]'s attacker: Block absorbs, HP takes
-## the rest, Damage dealt and Damage taken, then, if the defender survives, Stance -1 plus the hit's
-## extra loss (Exposed at 0), and lifesteal for the damage that reached HP. A fully countered hit
-## (0) records nothing and costs no Stance. The caller records a defeat. Returns the HP lost.
+## Stages 6 to 8 of a hit of [param damage] from [param ctx]'s attacker: Block absorbs (none, and
+## the Block stays, when the hit has [constant ModifyThat.Flag.SKIP_BLOCK]), HP takes the rest,
+## Damage dealt and Damage taken, then, if the defender survives, Stance -1 plus the hit's extra
+## loss (Exposed at 0), and lifesteal for the damage that reached HP. A fully countered hit (0)
+## records nothing and costs no Stance. The caller records a defeat. Returns the HP lost.
 static func apply(
 		engine: EffectEngine,
 		state: CombatState,
@@ -128,7 +129,7 @@ static func apply(
 		return 0
 	var block: int = state.get_block(defender)
 	var hp: int = state.get_hp(defender)
-	var absorbed: int = mini(block, damage)
+	var absorbed: int = 0 if ctx.has_flag(ModifyThat.Flag.SKIP_BLOCK) else mini(block, damage)
 	var to_hp: int = mini(hp, damage - absorbed)
 	state.set_block(defender, block - absorbed)
 	state.set_hp(defender, hp - to_hp)
