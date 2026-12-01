@@ -6,24 +6,21 @@
 # File:     unit_info_layer.gd
 # Author:
 # Created:  November 6, 2026
-# Modified: November 19, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 class_name UnitInfoLayer
 extends CanvasLayer
-## The screen-space layer above the board that holds each unit's [UnitInfo] (its bars, numbers and
-## icons) and keeps it on its [UnitToken] through the camera (combat UI plan, question 29 (2)).
-##
-## Drawn on screen, the bars and numbers stay crisp at any zoom, while the token's sprite, outline
-## and grayscale stay in the world. [BattleView] adds an info per token ([method add_info]) and
-## calls [method follow] with the camera's transform whenever the camera or a token can have moved;
-## nothing runs per frame by itself. An info follows its token's fade and is freed with it.[br]
-## [b]Pop-ups[/b] (the [DamageNumber]s) live here too ([method add_popup]), kept on the board
-## point they rose from as the camera moves, a unit's own stacked a row apart, and drawn above
-## every info by their [member CanvasItem.z_index]. A pop-up outlives its unit's info: a killing
-## blow's number keeps rising while the unit fades.[br]
-## [b]Layer order:[/b] [member CanvasLayer.layer] 1, above the board and below the HUD (layer 2 in
-## [code]gameplay.tscn[/code]); two canvas layers on one number draw in no set order.
+## The screen-space layer above the board (layer 1, under the HUD's 2) that holds each unit's
+## [UnitInfo] and keeps it on its [UnitToken] through the camera, crisp at any zoom. [BattleView]
+## adds an info per token ([method add_info]) and calls [method follow] when the camera or a token
+## can have moved; an info follows its token's fade and is freed with it.[br]
+## [b]Pop-ups[/b] (the [DamageNumber]s, [method add_popup]) stay on the board point they rose
+## from, stacked per unit, above every info, and outlive their unit's info.[br]
+## [b]Modifiers[/b] (RF-063): bound to the board's session ([method bind]), it gives each token
+## its active modifiers ([ModifierViewModel]) as the facts play: timed ones as their facts play,
+## and all of them re-read once playback has caught up, so the row is never ahead of the board.
+## The mouse over an icon shows its [GameTooltip]; nothing here takes the mouse.
 ##
 ## @tutorial(Combat UI plan): docs/plans/2026-11-04-combat-ui.md
 
@@ -58,6 +55,20 @@ extends CanvasLayer
 ## [b]Units:[/b] screen pixels at info scale 1.0. [b]0.0:[/b] stacks are never moved.
 @export_range(0.0, 256.0, 1.0) var popup_reach: float = 72.0
 
+## Which glyph each modifier's source shows ([ModifierGlyphTable]).[br]
+## [b]Unset:[/b] the game's table ([constant ModifierGlyphTable.DEFAULT_PATH]) is loaded at
+## [method bind].
+@export var glyph_table: ModifierGlyphTable = null
+
+## The space between a modifier icon's bottom edge and its tooltip, as the heirloom bar's.[br]
+## [b]Units:[/b] screen pixels. [b]0.0:[/b] the tooltip touches the icon.
+@export_range(0.0, 32.0, 1.0) var tooltip_gap: float = 4.0
+
+## Added to a modifier tooltip's footer when the unit holds several from one source:
+## [code]%d[/code] how many.[br]
+## [b]Empty:[/b] stacks read as one.
+@export var stack_format: String = " ×%d"
+
 # Each unit's info and the token it follows, by unit id.
 var _infos: Dictionary[String, UnitInfo] = {}
 var _tokens: Dictionary[String, UnitToken] = {}
@@ -72,10 +83,45 @@ var _popup_points: PackedVector2Array = []
 var _popup_keys: PackedStringArray = []
 var _popup_rows: PackedInt32Array = []
 
+# The session whose modifiers the tokens show; null while unbound.
+var _session: CombatSession = null
+
+# The icon the modifier tooltip describes and the row it sits in; null while the tip is hidden.
+var _pointed: ModifierIcon = null
+var _held_row: ModifierRow = null
+
+# On its own canvas layer, 4: above the HUD's 2 and the unit detail's 3, so neither cuts it off,
+# and below the skip fade's 5. It hides on any press, so it never stays over a panel a key opens.
+@onready var _tip: GameTooltip = %ModifierTip
+
+
+func _ready() -> void:
+	_tip.visible = false
+	_tip.resized.connect(_place_tip)
+
+
+func _exit_tree() -> void:
+	unbind()
+
+
+# Reads the mouse without taking it, so the board's clicks and hover go on underneath. Any press
+# (a key, a button, a click) hides the tooltip: what it opens may cover the icon.
+func _input(event: InputEvent) -> void:
+	if event is InputEventMouseMotion:
+		_point_at_mouse()
+	elif event.is_pressed() and not event.is_echo() and _tip.visible:
+		_hide_tip()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_MOUSE_EXIT:
+		_hide_tip()
+
 
 ## Places an info for [param token], the token of [param unit_id], links it as the token's
 ## [member UnitToken.info] and puts it over the token. The info is freed when the token leaves the
-## tree. Returns it; null when [member info_scene] is unset.
+## tree. With no facts left to play, the token's modifiers are read now; mid-playback (a unit
+## spawned) they come with the facts. Returns it; null when [member info_scene] is unset.
 func add_info(unit_id: String, token: UnitToken) -> UnitInfo:
 	if info_scene == null:
 		push_error("UnitInfoLayer: no info scene set")
@@ -88,6 +134,9 @@ func add_info(unit_id: String, token: UnitToken) -> UnitInfo:
 	_tokens[unit_id] = token
 	token.tree_exiting.connect(_on_token_tree_exiting.bind(unit_id, token), CONNECT_ONE_SHOT)
 	_place(unit_id, info_scale())
+	if _session != null and _session.playback.pending() == 0:
+		_read_modifiers(unit_id)
+		_repoint()
 	return info
 
 
@@ -97,12 +146,88 @@ func remove_info(unit_id: String) -> void:
 	_infos.erase(unit_id)
 	_tokens.erase(unit_id)
 	if is_instance_valid(info):
+		if is_instance_valid(_pointed) and info.is_ancestor_of(_pointed):
+			_hide_tip()
 		remove_child(info)
 		info.queue_free()
 
 
-## Frees every info and pop-up.
+## Follows [param session]'s modifier facts from now on, giving each token its modifiers as they
+## play ([method UnitToken.show_modifiers]). Binding again replaces the session followed.
+## [method BattleView.bind] binds it before it places any token.
+func bind(session: CombatSession) -> void:
+	unbind()
+	if session == null:
+		return
+	_session = session
+	if glyph_table == null:
+		glyph_table = ModifierGlyphTable.load_default()
+	for link: Array in _bus_links(session.bus):
+		var played: Signal = link[0]
+		played.connect(link[1] as Callable)
+
+
+## Stops following the bound session's facts; the modifiers shown stay. Does nothing unbound.
+func unbind() -> void:
+	if _session == null:
+		return
+	for link: Array in _bus_links(_session.bus):
+		var played: Signal = link[0]
+		var handler: Callable = link[1]
+		if played.is_connected(handler):
+			played.disconnect(handler)
+	_session = null
+
+
+## The session whose modifiers the tokens show; null while unbound.
+func get_session() -> CombatSession:
+	return _session
+
+
+## Reads every token's modifiers from the bound session as it is now. Called when no fact is left
+## to play, when the session and the board agree; does nothing unbound.
+func refresh_modifiers() -> void:
+	for unit_id: String in _tokens:
+		_read_modifiers(unit_id)
+	_repoint()
+
+
+## The modifier icon whose tooltip shows; null while none does.
+func get_pointed_icon() -> ModifierIcon:
+	return _pointed if is_instance_valid(_pointed) and _tip.visible else null
+
+
+## The modifier tooltip, for tests and captures.
+func get_tip() -> GameTooltip:
+	return _tip
+
+
+## Shows [param icon]'s tooltip under it, as the mouse over it does; null hides it. For tests and
+## captures, which have no mouse.
+func point_at(icon: ModifierIcon) -> void:
+	if icon == null or icon.view == null:
+		_hide_tip()
+		return
+	_pointed = icon
+	_hold_row(_row_of(icon))
+	var view: ModifierViewModel = icon.view
+	var footer: String = view.change_text()
+	if view.count > 1 and not stack_format.is_empty():
+		footer += stack_format % [view.count]
+	_tip.show_tip(view.name, view.marked_text, footer)
+	_tip.visible = true
+	_place_tip()
+	# The mouse can't reach the tooltip, so its keywords' tooltips show with it, as the heirloom
+	# bar's do; the tooltip refits a frame later when its text wraps, so it is placed again then.
+	_tip.get_body().show_all_keywords()
+	_place_tip.call_deferred()
+
+
+## Frees every info and pop-up, hides the modifier tooltip and stops following the session: the
+## board is rebuilding, and [method add_info] binds the board's session again.
 func clear() -> void:
+	_hide_tip()
+	unbind()
 	for unit_id: String in _infos.keys():
 		remove_info(unit_id)
 	for popup: Node2D in _popups:
@@ -197,6 +322,98 @@ func info_count() -> int:
 	return _infos.size()
 
 
+# unit_id's modifiers read from the bound session now, onto its token.
+func _read_modifiers(unit_id: String) -> void:
+	var token: UnitToken = _tokens.get(unit_id, null)
+	if _session == null or not is_instance_valid(token):
+		return
+	token.show_modifiers(ModifierViewModel.read_unit(_session, unit_id, glyph_table))
+
+
+# Each bus signal the layer follows, with its handler.
+func _bus_links(bus: CombatBus) -> Array[Array]:
+	var links: Array[Array] = [
+		[bus.effect.modifier_gained, _on_effect_modifier_gained],
+		[bus.effect.modifier_expired, _on_effect_modifier_expired],
+		[bus.fact_played, _on_fact_played],
+	]
+	return links
+
+
+# The icon under the mouse gets the tooltip; nothing does while the mouse is over a control that
+# takes it (a HUD panel, a pop-up), or over no icon.
+func _point_at_mouse() -> void:
+	var hovered: ModifierIcon = null
+	if not _is_mouse_over_gui():
+		for unit_id: String in _infos:
+			var info: UnitInfo = _infos[unit_id]
+			if is_instance_valid(info) and info.is_visible_in_tree():
+				hovered = info.get_modifier_row().icon_under_mouse()
+			if hovered != null:
+				break
+	if hovered == _pointed and _tip.visible:
+		return
+	point_at(hovered)
+
+
+# Whether the mouse is over a control that stops it, as the board loses the mouse there: the
+# hovered control, or one it passes the mouse up to, with MOUSE_FILTER_STOP.
+func _is_mouse_over_gui() -> bool:
+	var control: Control = get_viewport().gui_get_hovered_control()
+	while control != null:
+		if control.mouse_filter == Control.MOUSE_FILTER_STOP:
+			return true
+		if control.top_level:
+			return false
+		control = control.get_parent() as Control
+	return false
+
+
+# Refreshes the tooltip from the icon it points at after a row redrew: the icons are reused, so
+# that icon may now show another source, or be hidden.
+func _repoint() -> void:
+	if not is_instance_valid(_pointed) or not _tip.visible:
+		return
+	if not _pointed.is_visible_in_tree() or _pointed.view == null:
+		_hide_tip()
+		return
+	point_at(_pointed)
+
+
+func _hide_tip() -> void:
+	_pointed = null
+	_hold_row(null)
+	if is_node_ready():
+		_tip.get_body().hide_tooltips()
+		_tip.visible = false
+
+
+# Under the pointed icon, kept on screen, as the heirloom bar places its tooltip.
+func _place_tip() -> void:
+	if not is_instance_valid(_pointed) or not _tip.visible:
+		return
+	var screen: Vector2 = get_viewport().get_visible_rect().size
+	var icon: Rect2 = _pointed.get_global_rect()
+	var at: Vector2 = Vector2(icon.position.x, icon.end.y + tooltip_gap)
+	if at.y + _tip.size.y > screen.y:
+		at.y = icon.position.y - tooltip_gap - _tip.size.y
+	at.x = clampf(at.x, 0.0, maxf(screen.x - _tip.size.x, 0.0))
+	at.y = clampf(at.y, 0.0, maxf(screen.y - _tip.size.y, 0.0))
+	_tip.global_position = at
+	_tip.get_body().place_tooltips()
+
+
+# Holds row's scroll still while the tooltip points into it, letting the last one held run on.
+func _hold_row(row: ModifierRow) -> void:
+	if row == _held_row:
+		return
+	if is_instance_valid(_held_row):
+		_held_row.set_held(false)
+	_held_row = row
+	if is_instance_valid(row):
+		row.set_held(true)
+
+
 func _place(unit_id: String, scale_now: float) -> void:
 	var token: UnitToken = _tokens[unit_id]
 	var info: UnitInfo = _infos[unit_id]
@@ -265,3 +482,60 @@ func _remove_popup_at(index: int) -> void:
 func _on_token_tree_exiting(unit_id: String, token: UnitToken) -> void:
 	if _tokens.get(unit_id, null) == token:
 		remove_info(unit_id)
+
+
+# A timed modifier gained, as its fact plays: its source's icon, or one more of it.
+func _on_effect_modifier_gained(fact: CombatFact) -> void:
+	var token: UnitToken = _tokens.get(fact.actor_id, null)
+	if _session == null or not is_instance_valid(token):
+		return
+	var views: Array[ModifierViewModel] = token.modifiers.duplicate()
+	var view: ModifierViewModel = _view_of(views, fact.source_effect_id)
+	if view == null:
+		view = ModifierViewModel.of_source(_session, fact.source_effect_id, glyph_table)
+		if view == null:
+			return
+		views.append(view)
+	view.count += 1
+	view.add_change(ModifierViewModel.gained_change(_session, fact))
+	token.show_modifiers(views)
+	_repoint()
+
+
+# A timed modifier expired, as its fact plays: one fewer of its source, its icon gone at none.
+func _on_effect_modifier_expired(fact: CombatFact) -> void:
+	var token: UnitToken = _tokens.get(fact.actor_id, null)
+	if _session == null or not is_instance_valid(token):
+		return
+	var views: Array[ModifierViewModel] = token.modifiers.duplicate()
+	var view: ModifierViewModel = _view_of(views, fact.source_effect_id)
+	if view == null or view.count <= 0:
+		return
+	view.count -= 1
+	if view.count == 0:
+		views.erase(view)
+	token.show_modifiers(views)
+	_repoint()
+
+
+# The last queued fact played: the session and the board agree, so every token's modifiers are
+# read again, the conditional ones with them.
+func _on_fact_played(_fact: CombatFact) -> void:
+	if _session != null and _session.playback.pending() == 0:
+		refresh_modifiers()
+
+
+# The view in views from source_id; null for none.
+static func _view_of(views: Array[ModifierViewModel], source_id: String) -> ModifierViewModel:
+	for view: ModifierViewModel in views:
+		if view.source_id == source_id:
+			return view
+	return null
+
+
+# The ModifierRow icon sits in; null for none.
+static func _row_of(icon: ModifierIcon) -> ModifierRow:
+	var node: Node = icon.get_parent()
+	while node != null and not node is ModifierRow:
+		node = node.get_parent()
+	return node as ModifierRow

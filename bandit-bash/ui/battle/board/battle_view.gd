@@ -341,6 +341,7 @@ func bind(session: CombatSession) -> void:
 	_build_map(session.setup.map)
 	if _joined != null:
 		_joined.draw_map(session.layout, session.state.map)
+	_info_layer.bind(session)
 	var model: BoardViewModel = BoardViewModel.build(session)
 	for object_view: BoardViewModel.ObjectView in model.objects:
 		_place_object_mark(object_view)

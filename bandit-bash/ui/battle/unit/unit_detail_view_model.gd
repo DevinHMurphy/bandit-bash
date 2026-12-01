@@ -6,7 +6,7 @@
 # File:     unit_detail_view_model.gd
 # Author:
 # Created:  November 7, 2026
-# Modified: November 30, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 class_name UnitDetailViewModel
@@ -19,7 +19,8 @@ extends RefCounted
 ## intents and, for a player unit, its run record, and never changes them. It holds no rule: every
 ## number and source line is the session's ([method StatSheet.explain]), every name
 ## [BattleText]'s, every effect line [method EffectDefinition.describe]'s. Effects are grouped by
-## what carries them: the unit's traits, each slot's item, and the army's heirlooms.
+## what carries them: the unit's traits, each slot's item, and the army's heirlooms; its active
+## modifiers are [ModifierViewModel]'s.
 ##
 ## @tutorial(UI lift): docs/design/ui-lift.md
 
@@ -138,6 +139,9 @@ var pouch_effects: Array[EffectLine] = []
 var traits: Array[EffectLine] = []
 ## Its army's heirlooms and curses; empty for enemies, which have none.
 var heirlooms: Array[EffectLine] = []
+## Its active modifiers, one per source, as its [ModifierRow] shows them
+## ([method ModifierViewModel.read_unit]).
+var modifiers: Array[ModifierViewModel] = []
 ## Its movement type, readable ("Mounted").
 var movement_name: String = ""
 ## Its tags (Armored, Mounted, Flier, Terror), as content writes them.
@@ -243,6 +247,9 @@ static func build(
 	view.tags = unit.tags.duplicate()
 	view.has_acted = unit.has_acted and not unit.is_second_move_pending
 	_add_gear(view, session, unit, sheet)
+	view.modifiers = ModifierViewModel.read_unit(
+			session, unit_id, ModifierGlyphTable.load_default()
+	)
 	_add_keg(view, state, unit_id)
 	_add_place(view, state, unit)
 	if unit.side == CombatFact.CombatSide.ENEMY:

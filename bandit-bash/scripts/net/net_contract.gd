@@ -6,7 +6,7 @@
 # File:     net_contract.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: November 30, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 class_name NetContract
@@ -28,7 +28,7 @@ extends RefCounted
 ## How co-op talks, where no computed part shows it: messages' meanings, routing and the ready
 ## gates' rules. Bumped by hand with any change to them (see the class doc), so two builds that
 ## would misread each other are refused at the lobby.
-const PROTOCOL_REVISION: int = 5
+const PROTOCOL_REVISION: int = 6
 
 ## The folders whose every file the content digest covers: clients mirror rules with their own
 ## content, so different content desyncs silently.

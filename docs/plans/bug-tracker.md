@@ -102,7 +102,7 @@ Not a bug.
 | [BUG-067](#bug-067-several-hints-share-one-stick-glyph) | Several hints share one pad glyph, so a player can't tell them apart by their key: on Xbox, Runes, Log, Heirlooms and Scroll all read "RS"; on PlayStation, Log, Heirlooms and Scroll draw the same stick glyph | P15 (UI) | S3 | Fixed (UL16, November 29, 2026) | November 29, 2026, BF22 report | — |
 | [BUG-068](#bug-068-the-hint-bar-cuts-its-glyphs) | Every hint bar cuts its key glyphs top and bottom: its text box is 16 px tall (40 px bar, 12 px margins) against 20 px glyphs, 5 px too tall at every size (TL3's scan; shot 04, the Enter glyph's top edge missing) | P15 (UI) | S3 | Fixed (UL17, November 29, 2026) | November 29, 2026, TL3 report | — |
 | [BUG-069](#bug-069-an-abandoned-threaded-route-load-is-never-collected) | When a newer co-op route wins mid-load, the abandoned threaded load is never collected with `load_threaded_get`, so it leaks a little until that path is requested again | P10 (routing) | S4 | Fixed (RC6, November 30, 2026) | November 29, 2026, RC3 report | — |
-| [BUG-070](#bug-070-a-client-sends-the-host-only-roll-command) | On a client, Treasure, Armory and Guildhall send the host-only roll command; the host refuses it ("already rolled") once per visit | P11 (co-op campaign) | S4 | New | November 30, 2026, RC6 report | Lane B follow-up |
+| [BUG-070](#bug-070-a-client-sends-the-host-only-roll-command) | On a client, Treasure, Armory and Guildhall send the host-only roll command; the host refuses it ("already rolled") once per visit | P11 (co-op campaign) | S4 | Fixed (BF23 merge, December 1, 2026) | November 30, 2026, RC6 report | Lane B follow-up |
 | [BUG-071](#bug-071-the-enet-real-screen-pair-sometimes-fails-under-full-run-load) | The ENet real-screen pair (RC6's two cases) sometimes fails in full runs, both cases at once: the event's battle is lost so the route can't go on, or both maps end and then nothing moves for 60 s at step RUN. Also fails with `net` alone (TL4: 3 of 3), though the orchestrator's `net` reruns passed 3 of 3 | P10 (tests, or a real stall) | S2 | Fixed (BUG-071 merge, December 1, 2026): the test's random seed; its two stalls are BUG-073 and BUG-076 | November 30, 2026, UL19 report and the UL19 merge | Lane E |
 | [BUG-072](#bug-072-the-content-fingerprint-differs-between-windows-and-macos) | Windows and Mac builds of the same commit refuse each other (BUILD_MISMATCH): the content digest lists files with `DirAccess.get_files_at`, which skips dotfiles as hidden on macOS but not on Windows, so Windows hashes the 37 `.gitkeep` files under `data/` and `maps/` and the Mac doesn't | P10 (net transport) | S1 (co-op between Windows and Mac can't start) | Fixed (BUG-072 merge, November 30, 2026) | November 30, 2026, the user's live test (NT8b) | Lane E |
 | [BUG-073](#bug-073-a-co-op-battle-hangs-at-its-end-gate-after-a-unit-is-sent) | A co-op client never sends Ready at a battle's end gate when the battle ends on a map it isn't viewing (its copy fires no `batch_resolved`), so every seat waits; the live hang (seen once, the host viewing a teammate's map) and the ENet pair's "nothing moved for 60 s" | P11 (co-op battles) / P18 (ready gates) | S2 (a co-op soft-lock) | Cause found (BUG-071, December 1, 2026); fix BF24 | November 30, 2026, the user's live test (NT8b) | Lane E (BF24) |
@@ -1003,6 +1003,8 @@ question 5; the results and unclaimed-chest cases).
 - **Fix (Lane B):** only the machine that routes sends the roll (`ScreenGate.routes_here()`), with
   a case that a client's visit sends none.
 
+- **Fixed in BF23** (merged December 1, 2026): Treasure, Armory and Guildhall send their roll on entry only
+  where `ScreenGate.routes_here()` (solo and the co-op host); a case in `coop_gate_cases.gd`.
 ### BUG-071 The ENet real-screen pair sometimes fails under full-run load
 
 - **Found** by P15 UL19 (November 30, 2026), and again in the orchestrator's full run of the UL19
@@ -1080,6 +1082,9 @@ question 5; the results and unclaimed-chest cases).
   (`GAMEPLAY #33 ready [0]`). Reproduced 2 of 2 with the ENet pair on its pinned seed with the
   host's map played last; it matches the live host log. S2. **Fix:** BF24 (Lane E), with a focused
   case; then the pair's map order (`enet_dev_cases.gd`, the client's map last) can flip back.
+- **BF23 (December 1, 2026)** confirmed the gate side works: a client's end-gate `ScreenGate` takes a gate
+  reopened at the start gate's key whether it is made before or after the reopen ("coop gates end
+  key"); the hang is only `_ready_at_end()` never running on the client.
 
 - **Stub** (user, November 30, 2026): seen once in the live test, Windows host against a Mac, on
   dev `45b0ff91`, map `bandit_camp`, run seed `0F87-8DA4-45AE-3`; the user isn't sure of the order

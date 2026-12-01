@@ -6,7 +6,7 @@
 # File:     theme_cases.gd
 # Author:
 # Created:  November 18, 2026
-# Modified: November 30, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -16,10 +16,11 @@ extends RefCounted
 ## and each seat's text colour at 4.5:1 or more on panel and raised panel, and text on the danger
 ## and darkness chip fills (the ratios are in the case names); every colour in the project and
 ## battle themes a token at some alpha, white or clear (tints and outlines drawn white), or one of
-## the listed placeholders; no font size under 14 base units; the fonts and weights of the type
-## scale, with their licence files; the row looks (rest, hover, focus, primary, disabled); each
-## seat's event log frame, EventLogPanel with a 2-unit border in the seat's colour. No autoload is
-## named or needed.
+## the listed placeholders; no font size under 14 base units but the listed icon glyphs; the fonts
+## and weights of the type scale, with their licence files; the row looks (rest, hover, focus,
+## primary, disabled); each seat's event log frame, EventLogPanel with a 2-unit border in the
+## seat's colour; the modifier icon types (ModifierGlyph, ModifierIcon, ModifierStrip) with the
+## icon font's licence. No autoload is named or needed.
 
 # The suite that runs this file; tests/case_files.gd finds it by this line.
 const SUITE: String = "ui/theme"
@@ -57,6 +58,22 @@ const LOG_FRAME_SEAT_TYPE: String = "EventLogPanelSeat"
 
 ## A seat type's border width, in base units (the HUD's HudPanelSeatN too).
 const SEAT_BORDER_WIDTH: int = 2
+
+## Font sizes below [constant MIN_FONT_SIZE] that are icons, not text, each its size: the modifier
+## glyph sits 12 units in its 16-unit circle, where 16 would cover the border (RF-063).
+const ICON_FONT_SIZES: Dictionary[StringName, int] = {&"ModifierGlyph": 12}
+
+## The icon font and its folder, which holds its LICENSE (Pictogrammers Free License).
+const ICON_FONT_FILE: String = (
+		"res://assets/fonts/material_design_icons/material_design_icons.ttf"
+)
+const ICON_FONT_LICENCE: String = "res://assets/fonts/material_design_icons/LICENSE"
+
+## The modifier icon's circle: 16 units across, so its corner radius is half that.
+const ICON_CIRCLE_RADIUS: int = 8
+
+## The gap between modifier icons in their row, in base units.
+const ICON_GAP: int = 4
 
 # Colours in the themes that are no token, each with why (rebalance-and-features.md RF-008 lists
 # the placeholders): "<theme file>:<type>/<item>".
@@ -97,6 +114,7 @@ func run() -> void:
 	_test_fonts()
 	_test_rows()
 	_test_log_seat_frames()
+	_test_icon_glyphs()
 
 
 # The Palette holds the guide's tokens and nothing else; UiTokens reads the same values.
@@ -199,7 +217,7 @@ func _test_font_sizes() -> void:
 			for name: StringName in theme.get_font_size_list(type):
 				count += 1
 				var size: int = theme.get_font_size(name, type)
-				if size < MIN_FONT_SIZE:
+				if size < MIN_FONT_SIZE and ICON_FONT_SIZES.get(type, -1) != size:
 					low.append("%s/%s %d" % [type, name, size])
 	_check.call("font sizes: all %d are %d base units or more" % [count, MIN_FONT_SIZE], (
 			low.is_empty() and count > 0
@@ -297,6 +315,38 @@ func _test_log_seat_frames() -> void:
 
 
 # How box differs from own, the frame's own look, past a 2-unit border in border.
+# The modifier icon (RF-063): ModifierGlyph in the icon font at its listed size in accent;
+# ModifierIcon the placeholder dark circle (panel fill, 1-unit border, 16 across); ModifierStrip's
+# gap; the font's licence beside it.
+func _test_icon_glyphs() -> void:
+	var glyph: StringName = &"ModifierGlyph"
+	var font: Font = _battle.get_font(&"font", glyph) if _battle.has_font(&"font", glyph) else null
+	_check.call("icon glyphs: ModifierGlyph is the MDI font at 12 units in accent", (
+			_battle.get_type_variation_base(glyph) == &"Label"
+			and font != null and font.resource_path == ICON_FONT_FILE
+			and _battle.get_font_size(&"font_size", glyph) == ICON_FONT_SIZES[glyph]
+			and _battle.get_color(&"font_color", glyph) == UiTokens.color(UiTokens.ACCENT)
+	), "%s, %d" % [font.resource_path if font != null else "no font", (
+			_battle.get_font_size(&"font_size", glyph)
+	)])
+	var circle: StyleBoxFlat = _battle.get_stylebox(&"panel", &"ModifierIcon") as StyleBoxFlat
+	_check.call("icon glyphs: ModifierIcon is a dark circle with a 1-unit border", (
+			_battle.get_type_variation_base(&"ModifierIcon") == &"Panel"
+			and circle != null and circle.bg_color == UiTokens.color(UiTokens.PANEL)
+			and circle.border_color == UiTokens.color(UiTokens.BORDER)
+			and circle.border_width_left == 1 and circle.border_width_bottom == 1
+			and circle.corner_radius_top_left == ICON_CIRCLE_RADIUS
+			and circle.corner_radius_bottom_right == ICON_CIRCLE_RADIUS
+	))
+	_check.call("icon glyphs: ModifierStrip spaces icons 4 units apart", (
+			_battle.get_type_variation_base(&"ModifierStrip") == &"HBoxContainer"
+			and _battle.get_constant(&"separation", &"ModifierStrip") == ICON_GAP
+	))
+	_check.call("icon glyphs: the icon font's folder holds its LICENSE", (
+			FileAccess.file_exists(ICON_FONT_LICENCE)
+	))
+
+
 func _frame_differences(own: StyleBoxFlat, box: StyleBoxFlat, border: Color) -> PackedStringArray:
 	var wrong: PackedStringArray = []
 	for side: Side in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:

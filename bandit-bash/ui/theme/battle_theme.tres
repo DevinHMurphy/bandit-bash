@@ -2,6 +2,7 @@
 
 [ext_resource type="FontFile" path="res://assets/fonts/source_sans_3/source_sans_3.ttf" id="1_w3dkr"]
 [ext_resource type="FontFile" path="res://assets/fonts/alegreya/alegreya.ttf" id="2_1rvt5"]
+[ext_resource type="FontFile" path="res://assets/fonts/material_design_icons/material_design_icons.ttf" id="3_mdi"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_ar74w"]
 bg_color = Color(0.43529412, 0.6392157, 0.84705883, 1)
@@ -926,3 +927,11 @@ KegTierMark/styles/panel = SubResource("StyleBoxFlat_kegtier")
 KegTierMarkLabel/base_type = &"Label"
 KegTierMarkLabel/colors/font_color = Color(0.9098039, 0.8862745, 0.83137256, 1)
 KegTierMarkLabel/font_sizes/font_size = 14
+ModifierGlyph/base_type = &"Label"
+ModifierGlyph/colors/font_color = Color(0.8509804, 0.7058824, 0.3529412, 1)
+ModifierGlyph/font_sizes/font_size = 12
+ModifierGlyph/fonts/font = ExtResource("3_mdi")
+ModifierIcon/base_type = &"Panel"
+ModifierIcon/styles/panel = SubResource("StyleBoxFlat_ul6eli")
+ModifierStrip/base_type = &"HBoxContainer"
+ModifierStrip/constants/separation = 4
