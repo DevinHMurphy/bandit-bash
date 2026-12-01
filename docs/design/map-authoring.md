@@ -54,6 +54,15 @@ the scene.
   sources are in [art-sources.md](art-sources.md#terrain)); maps kept their cells, so none was
   repainted. In play the board hides the marker layers and nodes; `BattleView.show_markers`
   shows them, to check a map's authoring.
+- **Joined walls** (RF-066) are drawn, never painted: `wall` tiles stay one tile each on
+  `Terrain`, and [JoinedTerrain](../../bandit-bash/scripts/map/joined_terrain.gd) draws over them
+  the piece that joins each wall to its wall neighbours, from
+  `assets/sprites/terrain/joined_terrain_tile_set.tres`. A closed door or standing stone debris in a
+  wall line counts as wall, so the line runs into it and ends once it opens or breaks (as built,
+  awaiting the user: P04 question 44). The board
+  builds it at battle start; in the editor the `joined_terrain_preview` plugin draws it over an
+  open map scene and redraws it as tile layers change, never saving it into the scene. A map needs
+  no node for it.
 
 ### Markers
 
