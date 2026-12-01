@@ -284,8 +284,11 @@ and its effect-text heads are in [effect-triggers.md](effect-triggers.md).
 
 - **Combat triggers** (1–27) map from `CombatFact` kinds in the engine. Moved after acting has no
   kind of its own: it is a `UNIT_MOVED` flagged `SECOND_MOVE`.
-- **Campaign triggers** (100–102): Gained, Combat ended, Leveled up, all reaction-only. As it
-  stands they are vocabulary only: no engine dispatches campaign facts, and no content uses them.
+- **Campaign triggers** (100–102): Gained, Combat ended, Leveled up, all reaction-only. No engine
+  dispatches campaign facts. Combat ended runs for heirlooms on the campaign layer, in
+  `CampaignRunState.apply_battle`, after the battle's HP carries over; only a constant heal on every
+  Your Unit runs there ([effect-triggers.md](effect-triggers.md#campaign)). Gained and Leveled up
+  are vocabulary only.
 - **Campaign values** are read from the seat's subject (`seat:N`) on the battle's engine, where the
   army's heirloom carriers are registered: `COMBAT_GOLD`, `GRADE_BONUS_PERCENT` and
   `SHARED_XP_PERCENT` at the battle's end, `UNIT_XP_PERCENT` and the level-up keys on each unit at

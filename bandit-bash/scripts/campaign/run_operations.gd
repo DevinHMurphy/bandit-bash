@@ -6,24 +6,26 @@
 # File:     run_operations.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: November 20, 2026
+# Modified: November 30, 2026
 # ==============================================================================
 
 class_name RunOperations
 extends RefCounted
 ## The changes campaign rules make to a seat's part of a run, shared by everything that makes
-## them: the starting heirloom offer, Treasure, the Camp, the Guildhall and event outcomes.
-## Recruit a unit, dismiss or replace one, upgrade one, grant gold, an heirloom or an item, grow
-## the army's max size, scrap a convoy item, and read the seat's campaign values outside battle:
-## its max army size (the convoy's size follows), scrap rate and healing received.
+## them: the starting heirloom offer, Treasure, the Camp, the Guildhall, event outcomes and a
+## combat's end. Recruit a unit, dismiss, replace, upgrade or heal one, grant gold, an heirloom or
+## an item, grow the army's max size, scrap a convoy item, and read the seat's campaign values
+## outside battle: its max army size (the convoy's size follows), scrap rate and healing received.
 ##
-## Each change has a [code]*_problem[/code] check, empty when it may be made, which changes
-## nothing; call it first. The change itself records a [CampaignFact] for every state change, on
-## the run's log. Pure and static: no nodes, no autoloads, no randomness (offers are rolled before,
-## from the caller's stream).
+## Each change but a heal has a [code]*_problem[/code] check, empty when it may be made, which
+## changes nothing; call it first. The change itself records a [CampaignFact] for every state
+## change, on the run's log. Pure and static: no nodes, no autoloads, no randomness (offers are
+## rolled before, from the caller's stream).
 ##
 ## @tutorial(Campaign and run flow): docs/plans/2026-10-24-campaign-run-flow.md
 ## @tutorial(Unit roster, Recruiting): docs/design/unit-roster.md
+
+const _PERCENT: float = 100.0
 
 
 ## [param seat_run]'s max army size: its faction's, plus [constant CampaignValue.Key.MAX_ARMY_SIZE]
@@ -98,6 +100,49 @@ static func healing_received_percent(
 	return maxf(
 			engine.stats(subject).get_value(CampaignValue.Key.HEALING_RECEIVED_PERCENT), 0.0
 	)
+
+
+## The HP a heal of [param amount] gives [param unit] of [param seat_run] outside battle: times
+## its [method healing_received_percent], halves up, never past its max HP. 0 at full HP. The
+## Feast's heal and an heirloom's end-of-combat heal both read it. [b]Units:[/b] HP.
+static func heal_gain(
+		seat_run: SeatRun, unit: UnitInstance, amount: float, catalog: EffectCatalog.Index
+) -> int:
+	var max_hp: int = unit.stats(catalog).get_int(CombatValue.Key.HP)
+	var current: int = max_hp if unit.hp == UnitInstance.FULL_HP else unit.hp
+	if current >= max_hp:
+		return 0
+	var received: float = healing_received_percent(seat_run, unit, catalog)
+	var healed: int = ValueBreakdown.round_to_int(
+			amount * received / _PERCENT, ValueBreakdown.Rounding.HALF_UP
+	)
+	return clampi(healed, 0, max_hp - current)
+
+
+## Heals [param unit] of [param seat_run] by [method heal_gain] of [param amount], outside battle,
+## so no Healed trigger fires: [constant CampaignFact.Kind.HP_CHANGED] by [param source_id] when
+## it gained any. Full HP is kept as [constant UnitInstance.FULL_HP], so a later max-HP gain keeps
+## it full. Returns the HP gained.
+static func heal(
+		run: CampaignRunState,
+		seat_run: SeatRun,
+		unit: UnitInstance,
+		amount: float,
+		source_id: String,
+		catalog: EffectCatalog.Index
+) -> int:
+	var gain: int = heal_gain(seat_run, unit, amount, catalog)
+	if gain <= 0:
+		return 0
+	var max_hp: int = unit.stats(catalog).get_int(CombatValue.Key.HP)
+	unit.hp = UnitInstance.FULL_HP if unit.hp + gain >= max_hp else unit.hp + gain
+	var healed: CampaignFact = CampaignFact.new(
+			CampaignFact.Kind.HP_CHANGED, seat_run.seat, unit.instance_id
+	)
+	healed.amount = gain
+	healed.definition_id = source_id
+	run.record(healed)
+	return gain
 
 
 ## Why [param joining] can't join seat [param seat]'s army now: no seat, an unusable recruit, an
