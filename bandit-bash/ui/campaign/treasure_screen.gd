@@ -6,7 +6,7 @@
 # File:     treasure_screen.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: November 29, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 extends Control
@@ -100,8 +100,9 @@ func _ready() -> void:
 	_confirm.confirmed.connect(_on_confirm_confirmed)
 	_confirm.cancelled.connect(_on_confirm_cancelled)
 	_link_buttons()
-	# The host rolls every seat's chest, so the roll goes out as the host's, not through the link.
-	if TreasureChest.pending(session.run.seat_run(_seat)) == null:
+	# The host rolls every seat's chest, so the roll goes out as the host's, not through the link;
+	# a client waits for the host's, which comes as any batch does.
+	if _gate.routes_here() and TreasureChest.pending(session.run.seat_run(_seat)) == null:
 		CampaignService.submit_command(OpenTreasureCommand.for_session(session))
 	_refresh()
 	_set_context(HINT_CHEST)

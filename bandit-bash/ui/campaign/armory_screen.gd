@@ -6,7 +6,7 @@
 # File:     armory_screen.gd
 # Author:
 # Created:  November 20, 2026
-# Modified: November 29, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 extends Control
@@ -92,8 +92,9 @@ func _ready() -> void:
 	_team_button.pressed.connect(_on_team_button_pressed)
 	_purchase_panel.purchase_chosen.connect(_on_purchase_panel_purchase_chosen)
 	_purchase_panel.cancelled.connect(_on_purchase_panel_cancelled)
-	# The host rolls the shared stock, so the roll goes out as the host's, not through the link.
-	if ArmoryStock.pending(session.run) == null:
+	# The host rolls the shared stock, so the roll goes out as the host's, not through the link;
+	# a client waits for the host's, which comes as any batch does.
+	if _gate.routes_here() and ArmoryStock.pending(session.run) == null:
 		CampaignService.submit_command(OpenArmoryCommand.for_session(session))
 	_refresh()
 	_set_context(HINT_STOCK)

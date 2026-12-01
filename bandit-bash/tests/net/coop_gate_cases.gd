@@ -6,7 +6,7 @@
 # File:     coop_gate_cases.gd
 # Author:
 # Created:  November 29, 2026
-# Modified: November 30, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 extends "res://tests/net/net_case_base.gd"
@@ -15,11 +15,12 @@ extends "res://tests/net/net_case_base.gd"
 ## branch with its relay, mirror and a route recorder in SceneRouter's place. Each screen waits for
 ## both seats' Loaded and Ready, a take-back works until it opens, and once through the host
 ## transitions with today's commands and routes once: Treasure (with the unclaimed confirm and a
-## refused hand-off that opens the gate again), Camp, Armory (a seat removed mid-gate), Guildhall,
-## the node placeholder, the combat results (BUG-057's confirm), the Boss's end (BUG-056: the run
-## ends and everyone goes to Results), the starting heirloom (the pick is Ready), the map's draw
-## and Loading (each machine's bar). The loading overlay shows on a scene-changing hand-off only.
-## Solo is unchanged: Leave acts at once with no gate. Skipped without a test user folder.
+## refused hand-off that opens the gate again once, the client's Ready going again), Camp, Armory
+## (a seat removed mid-gate), Guildhall, the node placeholder, the combat results (BUG-057), the
+## Boss's end (BUG-056), the starting heirloom, the map's draw and Loading. A client's ScreenGate
+## follows a gate reopened at its key, closed first or not; turned round (the client on the tree),
+## a client's Treasure, Armory and Guildhall send no roll (BUG-070). The loading overlay shows on a
+## scene-changing hand-off only. Solo is unchanged. Skipped without a test user folder.
 
 # The suite that runs this file; tests/case_files.gd finds it by this line.
 const SUITE: String = "net"
@@ -66,6 +67,16 @@ const ROUTED: Array[SceneRouter.Screen] = [
 
 var _held_scenes: Array[Resource] = []
 
+# Whether each gate state the client's relay heard was a closed one, in order.
+var _client_heard_closed: Array[bool] = []
+
+# The reasons of the client's commands settled, in order: one per command it sent.
+var _settled: PackedStringArray = []
+
+# The labels of the host session's batches that resolved, and how many commands it refused.
+var _host_labels: PackedStringArray = []
+var _host_refusals: int = 0
+
 
 func run() -> void:
 	if not _has_test_user_dir():
@@ -76,6 +87,9 @@ func run() -> void:
 	_test_treasure()
 	_test_unclaimed_chest()
 	_test_refused_hand_off()
+	_test_reopened_key()
+	_test_end_gate_key()
+	_test_client_rolls()
 	_test_camp()
 	_test_removed_mid_gate()
 	_test_guildhall()
@@ -168,9 +182,10 @@ func _test_unclaimed_chest() -> void:
 	_stop(rig)
 
 
-# Both seats Ready while the client's chest is still closed: the host's Leave is refused, the gate
-# opens again for the screen (its key the same, every machine loading it again), and the team
-# stays.
+# Both seats Ready (the client's through its own ScreenGate) while the client's chest is still
+# closed: the host's Leave is refused and the gate opens again once, with the same key and no
+# close heard; every machine loads it again, the client's Ready goes again on its own, and the team
+# stays. Once the client's chest is taken, the host's next press takes the team to the map.
 func _test_refused_hand_off() -> void:
 	var rig: Rig = _start()
 	if rig == null or not _enter(rig, CampaignGraph.NodeType.TREASURE):
@@ -178,19 +193,175 @@ func _test_refused_hand_off() -> void:
 		_stop(rig)
 		return
 	var screen: Node = _open(rig, SceneRouter.Screen.TREASURE, TREASURE_PATH)
+	var client_gate: ScreenGate = ScreenGate.new(SceneRouter.Screen.TREASURE, null, rig.relay)
 	CampaignService.submit_command(TreasureCommand.new(HOST, false))
 	rig.settle()
 	var first: Vector2i = NetRelay.gate_state().key
-	_press(screen.call(&"get_leave_button") as Button)
-	_client_ready(rig, true)
+	var leave: ReadyToggle = screen.call(&"get_leave_button") as ReadyToggle
+	_press(leave)
+	_client_heard_closed.clear()
+	rig.relay.gate_changed.connect(_on_client_relay_gate_changed)
+	client_gate.set_ready(true)
+	rig.settle()
+	rig.relay.gate_changed.disconnect(_on_client_relay_gate_changed)
 	var state: ReadyGate.GateState = NetRelay.gate_state()
-	_check("coop gates refused: a refused Leave after the gate opens it again; nobody moves", (
-			state.is_open() and state.key == first
+	_check("coop gates refused: a refused Leave opens the gate again once; the client's Ready goes "
+			+ "again with no close heard; nobody moves", (
+			state.is_open() and state.key == first and not _client_heard_closed.has(true)
 			and state.loaded_seats == PackedInt32Array([HOST, CLIENT])
-			and state.ready_seats.is_empty() and not _run().is_on_map()
+			and state.ready_seats == PackedInt32Array([CLIENT]) and client_gate.is_ready()
+			and not leave.is_ready() and not _run().is_on_map()
 			and _take_route() == NO_ROUTE and rig.recorder.routes.is_empty()
-	), "%s; %s" % [state.to_args(), screen.call(&"get_status_text")])
+	), "%s; closes heard %s; %s" % [
+		state.to_args(), _client_heard_closed, screen.call(&"get_status_text"),
+	])
+	CampaignService.submit_command(TreasureCommand.new(CLIENT, false))
+	rig.settle()
+	_press(leave)
+	rig.settle()
+	_check("coop gates refused: both Readies work on the next press; the team leaves once", (
+			_run().is_on_map() and _take_route() == SceneRouter.Screen.CAMPAIGN_MAP
+			and rig.recorder.routes == [SceneRouter.Screen.CAMPAIGN_MAP]
+	), "on map %s, client %s, gate %s" % [
+		_run().is_on_map(), rig.recorder.routes, NetRelay.gate_state().to_args(),
+	])
+	client_gate.close()
 	_stop(rig)
+
+
+# A client's ScreenGate when the host opens its gate again with the same key and no close: a Ready
+# the state stops listing goes again, and a Ready taken back stays back. Before any screen shows,
+# so only the gate's own rules are at work.
+func _test_reopened_key() -> void:
+	var rig: Rig = _start()
+	if rig == null or not _enter(rig, CampaignGraph.NodeType.TREASURE):
+		_check("coop gates reopen: the rig starts", false)
+		_stop(rig)
+		return
+	var key: Vector2i = NetRelay.open_gate(SceneRouter.Screen.TREASURE)
+	rig.settle()
+	var client_gate: ScreenGate = ScreenGate.new(SceneRouter.Screen.TREASURE, null, rig.relay)
+	client_gate.set_ready(true)
+	rig.settle()
+	var listed: bool = _ready_seats() == PackedInt32Array([CLIENT])
+	var again: Vector2i = NetRelay.open_gate(SceneRouter.Screen.TREASURE)
+	rig.settle()
+	var resent: bool = _ready_seats() == PackedInt32Array([CLIENT])
+	client_gate.set_ready(false)
+	rig.settle()
+	NetRelay.open_gate(SceneRouter.Screen.TREASURE)
+	rig.settle()
+	var stayed_back: bool = _ready_seats().is_empty()
+	_check("coop gates reopen: the same key again resends a client's Ready, not a take-back", (
+			key != ReadyGate.NO_KEY and again == key and client_gate.get_key() == key
+			and listed and resent and stayed_back
+	), "key %s/%s, listed %s, resent %s, stayed back %s" % [
+		key, again, listed, resent, stayed_back,
+	])
+	client_gate.close()
+	_stop(rig)
+
+
+# The battle's end gate takes the start gate's key (no campaign fact between), the start gate
+# closed first (BUG-073's path): a client's ScreenGate made after the close, Ready before the end
+# gate opens, sends its Ready to it once heard; one made after it opened sends it at once.
+func _test_end_gate_key() -> void:
+	var rig: Rig = _start()
+	if rig == null:
+		_check("coop gates end key: the rig starts", false)
+		return
+	var start: Vector2i = NetRelay.open_gate(SceneRouter.Screen.GAMEPLAY)
+	rig.settle()
+	NetRelay.close_gate()
+	rig.settle()
+	var early: ScreenGate = ScreenGate.new(SceneRouter.Screen.GAMEPLAY, null, rig.relay)
+	early.set_ready(true)
+	var held: bool = early.get_key() == ReadyGate.NO_KEY
+	var end: Vector2i = NetRelay.open_gate(SceneRouter.Screen.GAMEPLAY)
+	rig.settle()
+	var early_sent: bool = _ready_seats() == PackedInt32Array([CLIENT])
+	early.close()
+	NetRelay.close_gate()
+	rig.settle()
+	NetRelay.open_gate(SceneRouter.Screen.GAMEPLAY)
+	rig.settle()
+	var late: ScreenGate = ScreenGate.new(SceneRouter.Screen.GAMEPLAY, null, rig.relay)
+	late.set_ready(true)
+	rig.settle()
+	var late_sent: bool = _ready_seats() == PackedInt32Array([CLIENT])
+	_check("coop gates end key: a client's Ready reaches the end gate opened at the start's key", (
+			start != ReadyGate.NO_KEY and end == start and held and early_sent and late_sent
+	), "start %s, end %s, held %s, early %s, late %s" % [
+		start, end, held, early_sent, late_sent,
+	])
+	late.close()
+	_stop(rig)
+
+
+# BUG-070: turned round, the client's own Treasure, Armory and Guildhall, each with its roll still
+# to come, send no roll command (a command sent there does settle, so none means none went); the
+# host's own visit to each rolls once, with nothing refused.
+func _test_client_rolls() -> void:
+	var visits: Array[Array] = [
+		[CampaignGraph.NodeType.TREASURE, SceneRouter.Screen.TREASURE, TREASURE_PATH],
+		[CampaignGraph.NodeType.ARMORY, SceneRouter.Screen.ARMORY, ARMORY_PATH],
+		[CampaignGraph.NodeType.GUILDHALL, SceneRouter.Screen.GUILDHALL, GUILDHALL_PATH],
+	]
+	var client_sent: PackedStringArray = []
+	var host_rolled: PackedStringArray = []
+	var is_rigged: bool = true
+	for visit: Array in visits:
+		var type: CampaignGraph.NodeType = visit[0]
+		var screen: SceneRouter.Screen = visit[1]
+		var path: String = visit[2]
+		var label: String = _roll_label(type)
+		var rig: Rig = _start_turned()
+		if rig == null or not Fixture.enter(_run(), type) or _is_rolled(type):
+			is_rigged = false
+			_stop_turned(rig)
+			continue
+		_settled.clear()
+		NetRelay.command_settled.connect(_on_net_relay_command_settled)
+		rig.screen = (load(path) as PackedScene).instantiate()
+		_root.add_child(rig.screen)
+		rig.settle()
+		var on_entry: int = _settled.size()
+		CampaignService.submit_command(_roll_of(type))
+		rig.settle()
+		NetRelay.command_settled.disconnect(_on_net_relay_command_settled)
+		client_sent.append("%s %d+%d" % [label, on_entry, _settled.size() - on_entry])
+		_stop_turned(rig)
+		rig = _start()
+		if rig == null or not _enter(rig, type) or _is_rolled(type):
+			is_rigged = false
+			_stop(rig)
+			continue
+		_host_labels.clear()
+		_host_refusals = 0
+		var session: CampaignSession = CampaignService.session
+		session.campaign_batch_resolved.connect(_on_host_campaign_batch_resolved)
+		session.command_rejected.connect(_on_host_command_rejected)
+		_open(rig, screen, path)
+		session.campaign_batch_resolved.disconnect(_on_host_campaign_batch_resolved)
+		session.command_rejected.disconnect(_on_host_command_rejected)
+		host_rolled.append("%s %d (%d refused)%s" % [
+			label, _host_labels.count(label), _host_refusals,
+			"" if _is_rolled(type) else ", none shown",
+		])
+		_stop(rig)
+	var expected_client: PackedStringArray = []
+	var expected_host: PackedStringArray = []
+	for visit: Array in visits:
+		var type: CampaignGraph.NodeType = visit[0]
+		var label: String = _roll_label(type)
+		expected_client.append("%s 0+1" % [label])
+		expected_host.append("%s 1 (0 refused)" % [label])
+	_check("coop gates rolls: a client's Treasure, Armory and Guildhall send no roll command", (
+			is_rigged and client_sent == expected_client
+	), "rigged %s; sent on entry + by hand: %s" % [is_rigged, client_sent])
+	_check("coop gates rolls: the host's own visit to each still rolls once", (
+			is_rigged and host_rolled == expected_host
+	), "rigged %s; %s" % [is_rigged, host_rolled])
 
 
 # Camp: once both seats chose, both Ready take the team to the map.
@@ -526,6 +697,69 @@ func _start(keep_offers: bool = false) -> Rig:
 	return rig
 
 
+# The rig turned round: the tree's API a loopback client holding the client's seat, so a screen
+# opened here is the client's, and the host a harness branch whose relay seats nobody, so every
+# command the client sends settles refused there and changes nothing. The run is this process's
+# own, as no mirror is built: the screens read it, and CampaignService sends what they submit.
+func _start_turned() -> Rig:
+	var session: CampaignSession = _start_run(false)
+	if session == null:
+		return null
+	var rig: Rig = Rig.new()
+	rig.kept_screen = SceneRouter.current_screen
+	rig.kept_previous = SceneRouter.previous_screen
+	rig.api = _root.get_tree().get_multiplayer()
+	rig.kept_peer = rig.api.multiplayer_peer
+	rig.harness = NetHarness.new(_root)
+	var network: LoopbackNetwork = rig.harness.get_network()
+	var hosts: Array[MultiplayerPeer] = [network.create_host()]
+	rig.harness.start_with_peers(hosts)
+	# SteamNetwork asks the host for admission on connecting, and the host's branch has no
+	# SteamNetwork to hear it: held back while the rig is up.
+	var admission: Callable = SteamNetwork._on_multiplayer_connected_to_server
+	rig.is_admission_held = rig.api.connected_to_server.is_connected(admission)
+	if rig.is_admission_held:
+		rig.api.connected_to_server.disconnect(admission)
+	rig.api.multiplayer_peer = network.create_client()
+	rig.settle()
+	rig.relay = NetRelayScript.new()
+	rig.relay.name = RELAY_NAME
+	rig.harness.branch(0).add_child(rig.relay)
+	var seats: Dictionary[int, int] = {
+		HOST: LoopbackNetwork.HOST_ID, CLIENT: rig.api.get_unique_id(),
+	}
+	NetRelay.seats = _directory_of(seats)
+	rig.kept_lobby = SteamNetwork.current_lobby_id
+	if rig.api.get_unique_id() == LoopbackNetwork.HOST_ID or not CampaignService.set_local_seat(
+			CLIENT
+	):
+		_stop_turned(rig)
+		return null
+	return rig
+
+
+# As _stop(), for a rig from _start_turned(): the tree's client peer goes before the host's branch,
+# and nothing polls it after, so no machine here hears its host lost.
+func _stop_turned(rig: Rig) -> void:
+	if rig == null:
+		_end_run(CampaignData.Mode.MULTIPLAYER)
+		return
+	if is_instance_valid(rig.screen):
+		rig.screen.free()
+	var client_peer: MultiplayerPeer = rig.api.multiplayer_peer
+	rig.api.multiplayer_peer = rig.kept_peer
+	if client_peer != null:
+		client_peer.close()
+	rig.harness.stop()
+	if rig.is_admission_held:
+		rig.api.connected_to_server.connect(SteamNetwork._on_multiplayer_connected_to_server)
+	NetRelay.seats = null
+	SteamNetwork.current_lobby_id = rig.kept_lobby
+	SceneRouter.current_screen = rig.kept_screen
+	SceneRouter.previous_screen = rig.kept_previous
+	_end_run(CampaignData.Mode.MULTIPLAYER)
+
+
 func _stop(rig: Rig) -> void:
 	if rig == null:
 		_end_run(CampaignData.Mode.MULTIPLAYER)
@@ -647,6 +881,39 @@ func _resolve_offer(seat: int) -> void:
 	offer.store(seat_run)
 
 
+# The command that rolls the node of type's offers (Treasure, Armory or Guildhall), for the run now.
+func _roll_of(type: CampaignGraph.NodeType) -> CampaignCommand:
+	var session: CampaignSession = CampaignService.session
+	match type:
+		CampaignGraph.NodeType.TREASURE:
+			return OpenTreasureCommand.for_session(session)
+		CampaignGraph.NodeType.ARMORY:
+			return OpenArmoryCommand.for_session(session)
+	return OpenGuildhallCommand.for_session(session)
+
+
+func _roll_label(type: CampaignGraph.NodeType) -> String:
+	match type:
+		CampaignGraph.NodeType.TREASURE:
+			return OpenTreasureCommand.new(HOST).get_label()
+		CampaignGraph.NodeType.ARMORY:
+			return OpenArmoryCommand.new(HOST).get_label()
+	return OpenGuildhallCommand.new(HOST).get_label()
+
+
+# Whether the node of type's offers are rolled: every seat's chest, or the shared stock.
+func _is_rolled(type: CampaignGraph.NodeType) -> bool:
+	match type:
+		CampaignGraph.NodeType.TREASURE:
+			for seat: int in [HOST, CLIENT]:
+				if TreasureChest.pending(_run().seat_run(seat)) == null:
+					return false
+			return true
+		CampaignGraph.NodeType.ARMORY:
+			return ArmoryStock.pending(_run()) != null
+	return GuildhallStock.pending(_run()) != null
+
+
 func _loading_overlay() -> LoadingOverlay:
 	for child: Node in CampaignService.get_children():
 		if child is LoadingOverlay:
@@ -688,6 +955,29 @@ func _directory_of(peers_by_seat: Dictionary[int, int]) -> SeatDirectory:
 	return directory
 
 
+func _on_client_relay_gate_changed(
+		_key: Vector2i,
+		_ready_seats: PackedInt32Array,
+		_loaded_seats: PackedInt32Array,
+		_progress_by_seat: Dictionary[int, float],
+		names: Dictionary[int, String],
+) -> void:
+	_client_heard_closed.append(names.is_empty())
+
+
+func _on_net_relay_command_settled(_token: int, reason: String) -> void:
+	_settled.append(reason)
+
+
+func _on_host_campaign_batch_resolved(batch: CampaignBatch) -> void:
+	if batch != null and not batch.is_rejected():
+		_host_labels.append(batch.label)
+
+
+func _on_host_command_rejected(_seat: int, _arrival: int, _reason: String) -> void:
+	_host_refusals += 1
+
+
 func _has_test_user_dir() -> bool:
 	for part: String in OS.get_user_data_dir().split("/"):
 		if part.begins_with("bandit_bash_tests"):
@@ -696,13 +986,14 @@ func _has_test_user_dir() -> bool:
 
 
 # One case's peers and what it changed to put back: the tree's API and its peer, the harness
-# with the client's relay, mirror and route recorder, the host's screen, the lobby id and the
-# router's screens.
+# with the client's relay, mirror and route recorder, the host's screen, the lobby id, the
+# router's screens and, turned round, SteamNetwork's admission request held back.
 class Rig:
 	extends RefCounted
 
 	var api: MultiplayerAPI = null
 	var kept_peer: MultiplayerPeer = null
+	var is_admission_held: bool = false
 	var kept_lobby: int = 0
 	var kept_screen: SceneRouter.Screen = SceneRouter.Screen.START
 	var kept_previous: SceneRouter.Screen = SceneRouter.Screen.START

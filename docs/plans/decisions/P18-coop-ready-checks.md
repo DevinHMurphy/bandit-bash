@@ -87,3 +87,10 @@ the plan's Approach.
 | 48 | How the two-machine run reaches every node type | (a) the host stages it in memory: a floor-1 route (Treasure, Camp, Armory, Guildhall, Unknown, Unknown), the Unknown odds and the event pool set for each Unknown, then restored; (b) search for a seed that gives that route | **(a)**: holds up when maps, odds or events change | **Answered** (user, November 30, 2026): as built |
 | 49 | Which ENet pair plays the whole route | (a) the host-first pair plays on; the client-first pair stops on the map after the starting heirlooms; (b) both pairs play it all | **(a)**: both pick orders stay covered and each run saves a second battle | **Answered** (user, November 30, 2026): as built |
 | 50 | The Boss's End run on two machines | (a) left to the in-process boss case in `coop_gate_cases.gd` and to NT8b (the staged run can't reach floor 18); (b) stage a route to the Boss too | **(a)** | **Answered** (user, November 30, 2026): as built |
+
+### BF23: a client's roll and a single gate reopen (December 1, 2026)
+
+| # | Question | Options | Recommendation | Answer |
+|---|----------|---------|----------------|--------|
+| 51 | `PROTOCOL_REVISION` for the single reopen | (a) 5 → 6: the host now reopens a refused hand-off's gate with no close between, and a client must send its Ready again when a state stops listing it; a revision-5 client with a revision-6 host would leave its Ready unsent and the team waiting; (b) keep 5 | **(a)**: a ready gate's rule on the wire changed (`NetContract`'s bump rule). BUG-070's half alone needs no bump: an older client's roll is still refused harmlessly | **Open**; built as (a) |
+| 52 | When a client's `ScreenGate` sends its Ready again on the same key | (a) when a state for its key stops listing a seat it had listed as Ready while the seat is still Ready, as Loaded since question 47, so a Ready on its way isn't sent twice; the host's own Ready isn't resent (its press retries); (b) whenever a state doesn't list it | **(a)**: one rule for Ready and Loaded | **Open**; built as (a) |
