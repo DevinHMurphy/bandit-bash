@@ -1,6 +1,6 @@
 # Plan: Commanders (the Iron Viper, the Berserker and the commander select)
 **Date:** November 30, 2026
-**Status:** Approved (user, November 30, 2026; CT18 merged): builds CT19, RN15, RC9 and UL25 (design pass CT18, P03; decisions in
+**Status:** Built (December 1, 2026): CT19, RN15, UL26, RC9 and UL25 merged. Approved (user, November 30, 2026; CT18 merged): builds CT19, RN15, RC9 and UL25 (design pass CT18, P03; decisions in
 [P03 questions 43–60](decisions/P03-content-catalog.md))
 
 ## Problem
@@ -527,6 +527,10 @@ out of CT19 as RN15 (Lane B), built beside it; the select screens are UL25 (UL24
 - **Risk:** 🔴 save format and network contract.
 
 ### 3. UL25, the commander select screens (Lane A, Expected Effort high)
+
+- **Built** (merged December 1, 2026; P15 questions 65 to 68): `ui/run_setup/` (card, carousel, detail,
+  stat line, army row, picker, the empty portrait table), the New Run picker, the lobby's chips and
+  Commander button with its lock reasons; `carousel_prev` / `carousel_next` (A / D, keys only).
 
 - **Portrait slot** (P15 question 48): a portrait table in `ui/run_setup/`, empty for now; a
   commander with no entry shows its sprite scaled ×4 with nearest filtering.

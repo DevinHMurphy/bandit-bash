@@ -1,0 +1,7 @@
+[gd_resource type="Resource" script_class="CommanderPortraits" format=3]
+
+[ext_resource type="Script" path="res://ui/run_setup/commander_portraits.gd" id="1_portraits"]
+
+[resource]
+script = ExtResource("1_portraits")
+portraits = Dictionary[String, Texture2D]({})

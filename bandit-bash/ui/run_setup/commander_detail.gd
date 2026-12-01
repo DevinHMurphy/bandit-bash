@@ -1,0 +1,134 @@
+# ==============================================================================
+# Bandit Bash
+# Copyright (c) 2026 Derc Development
+# Licensed under the MIT License. See LICENSE.
+#
+# File:     commander_detail.gd
+# Author:
+# Created:  November 30, 2026
+# Modified: November 30, 2026
+# ==============================================================================
+
+class_name CommanderDetail
+extends HBoxContainer
+## The selected commander on the commander select: name, weapon types, Stance pips, the stat line
+## ([CommanderStatLine]), the starting army ([StartingArmyRow]), the trait and the Commander
+## Heirloom (icon, name and [EffectText]), and its portrait.
+##
+## [b]Portrait:[/b] the [member portraits] table's entry; a commander with none shows its 32 × 32
+## map sprite scaled [member fallback_scale] times with nearest filtering, so portrait art drops
+## in with no code change. Read only: it never takes focus and holds no rules. Reads no input
+## action; keyword tooltips open on hover ([EffectText]).
+##
+## @tutorial(Commanders plan): docs/plans/2026-11-30-commanders.md
+
+# The edge of the map sprites, 32 × 32.
+const _SPRITE_SIDE: float = 32.0
+
+## The unit sprites by unit type, the portrait's fallback.[br]
+## [b]Unset:[/b] a commander with no portrait shows none.
+@export var sprites: UnitSpriteTable = null
+
+## The commanders' portraits ([code]ui/run_setup/commander_portraits.tres[/code]).[br]
+## [b]Unset or empty:[/b] every commander shows its scaled map sprite.
+@export var portraits: CommanderPortraits = null
+
+## How many times the map sprite is drawn larger when a commander has no portrait; the portrait
+## box is that size too.[br]
+## [b]Units:[/b] a whole multiple, so pixels stay square.
+@export_range(1, 8) var fallback_scale: int = 4
+
+## The weapons line: [code]%s[/code] the weapon types' names, joined by ", ".
+@export var weapons_format: String = "Weapons: %s"
+
+## The Stance label beside the pips: [code]%d[/code] the commander's Stance.
+@export var stance_format: String = "Stance %d"
+
+var _entry: CommanderSelectModel.Entry = null
+var _is_fallback: bool = false
+
+@onready var _name: Label = %NameLabel
+@onready var _weapons: Label = %Weapons
+@onready var _stance_label: Label = %StanceLabel
+@onready var _stance_pips: StancePips = %StancePips
+@onready var _stat_line: CommanderStatLine = %StatLine
+@onready var _army_row: StartingArmyRow = %ArmyRow
+@onready var _trait_name: Label = %TraitName
+@onready var _trait_text: EffectText = %TraitText
+@onready var _heirloom_icon: TextureRect = %HeirloomIcon
+@onready var _heirloom_name: Label = %HeirloomName
+@onready var _heirloom_text: EffectText = %HeirloomText
+@onready var _portrait: TextureRect = %Portrait
+
+
+## Shows [param entry]; null clears nothing and shows nothing new.
+func show_entry(entry: CommanderSelectModel.Entry) -> void:
+	if entry == null:
+		return
+	_entry = entry
+	_name.text = entry.display_name
+	_weapons.text = weapons_format % [", ".join(entry.weapon_names)]
+	_stance_label.text = stance_format % [entry.stance]
+	_stance_pips.show_stance(entry.stance, entry.stance)
+	_stat_line.show_stats(entry.stat_names, entry.stat_values)
+	_army_row.show_army(entry.army_type_ids, entry.army_names)
+	_trait_name.text = entry.trait_name
+	_trait_name.visible = not entry.trait_name.is_empty()
+	_trait_text.marked_text = entry.trait_marked_text
+	_heirloom_icon.texture = entry.heirloom_icon
+	_heirloom_name.text = entry.heirloom_name
+	_heirloom_text.marked_text = entry.heirloom_marked_text
+	_show_portrait(entry.type_id)
+
+
+## The commander shown; null before [method show_entry].
+func get_entry() -> CommanderSelectModel.Entry:
+	return _entry
+
+
+## The texture in the portrait box: the portrait, or the fallback map sprite.
+func get_portrait() -> Texture2D:
+	return _portrait.texture
+
+
+## Whether the portrait box shows the scaled map sprite, the commander having no portrait.
+func is_portrait_fallback() -> bool:
+	return _is_fallback
+
+
+func get_portrait_rect() -> TextureRect:
+	return _portrait
+
+
+func get_stat_line() -> CommanderStatLine:
+	return _stat_line
+
+
+func get_army_row() -> StartingArmyRow:
+	return _army_row
+
+
+func get_stance_pips() -> StancePips:
+	return _stance_pips
+
+
+func get_trait_text() -> EffectText:
+	return _trait_text
+
+
+func get_heirloom_text() -> EffectText:
+	return _heirloom_text
+
+
+func _show_portrait(type_id: String) -> void:
+	var portrait: Texture2D = portraits.portrait_for(type_id) if portraits != null else null
+	_is_fallback = portrait == null
+	if _is_fallback:
+		portrait = sprites.sprite_for(type_id) if sprites != null else null
+	_portrait.texture = portrait
+	_portrait.texture_filter = (
+			CanvasItem.TEXTURE_FILTER_NEAREST if _is_fallback
+			else CanvasItem.TEXTURE_FILTER_PARENT_NODE
+	)
+	var side: float = _SPRITE_SIDE * float(fallback_scale)
+	_portrait.custom_minimum_size = Vector2(side, side)

@@ -1,0 +1,31 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/run_setup/commander_carousel.gd" id="1_carousel"]
+
+[node name="CommanderCarousel" type="HBoxContainer"]
+focus_mode = 2
+alignment = 1
+script = ExtResource("1_carousel")
+
+[node name="PreviousButton" type="Button" parent="."]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(40, 40)
+layout_mode = 2
+size_flags_vertical = 4
+tooltip_text = "Previous commander"
+focus_mode = 0
+text = "<"
+
+[node name="Cards" type="HBoxContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+alignment = 1
+
+[node name="NextButton" type="Button" parent="."]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(40, 40)
+layout_mode = 2
+size_flags_vertical = 4
+tooltip_text = "Next commander"
+focus_mode = 0
+text = ">"
