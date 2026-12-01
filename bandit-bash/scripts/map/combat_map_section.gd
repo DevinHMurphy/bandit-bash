@@ -185,8 +185,8 @@ func load_into(battle: CombatEncounter) -> Error:
 			"combat_map": held_maps[index],
 			"darkness": map.darkness.capture(),
 		})
-		# ASSUMPTION: a keg saved without a tier takes the one it derives on the rebuilt map now,
-		# as every read would, so the battle matches one never saved and the next save holds it.
+		# A keg saved without a tier takes the one it derives on the rebuilt map now, as every
+		# read would, so the battle matches one never saved and the next save holds it.
 		for keg: MapState.ObjectState in map.objects_of(MapLayout.ObjectKind.POWDER_KEG):
 			if keg.keg_tier <= 0:
 				keg.keg_tier = MapObjects.keg_tier(sessions[index].state, keg)

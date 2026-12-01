@@ -430,8 +430,8 @@ static func _object_from(data: Dictionary) -> ObjectState:
 	placed.group_id = numbers[1]
 	placed.pair_id = numbers[2]
 	placed.container_index = numbers[3]
-	# ASSUMPTION: a saved tier out of 1 to 3 is clamped silently, as the rules clamp a map's, and
-	# one on an object that isn't a keg is dropped, so neither refuses the load.
+	# A saved tier out of 1 to 3 is clamped silently, as the rules clamp a map's, and one on an
+	# object that isn't a keg is dropped, so neither refuses the load.
 	if placed.kind == MapLayout.ObjectKind.POWDER_KEG and data.has("keg_tier"):
 		placed.keg_tier = clampi(tier as int, 1, MapObjects.KEG_SPLASH_BY_TIER.size())
 	return placed
