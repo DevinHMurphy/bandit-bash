@@ -485,7 +485,8 @@ out of CT19 as RN15 (Lane B), built beside it; the select screens are UL25 (UL24
 
 ### 1b. RN15, heirloom effects fire at the end of each combat (Lane B, Expected Effort medium)
 
-- **Needs:** nothing; built beside CT19.
+- **Built** (merged November 30, 2026; P03 questions 80 to 82): a narrow runner for a constant HP heal on
+  every Your Unit; other Combat ended shapes warn and are skipped.
 - **Files:** `scripts/campaign/campaign_run_state.gd` and what it calls for the Feast's heal;
   the effects engine only where a campaign-side trigger must be dispatched.
 - **Description:** [Effects](#effects-terms-and-what-the-engine-must-add) 3: once per finished
@@ -517,6 +518,9 @@ out of CT19 as RN15 (Lane B), built beside it; the select screens are UL25 (UL24
 
 ### 3. UL25, the commander select screens (Lane A, Expected Effort high)
 
+- **Portrait slot** (P15 question 48): a portrait table in `ui/run_setup/`, empty for now; a
+  commander with no entry shows its sprite scaled ×4 with nearest filtering.
+
 - **Needs:** CT19 and RC9.
 - **Files:** the scenes listed under [The commander select](#the-commander-select);
   `ui/screens/new_run_screen.tscn` / `.gd`; `ui/screens/lobby_screen.tscn` / `.gd`;
@@ -529,6 +533,20 @@ out of CT19 as RN15 (Lane B), built beside it; the select screens are UL25 (UL24
   the overlay open, and the Ready-locked state, at 1280x720, 1920x1080 and 1280x800 with 0 layout
   issues.
 - **Risk:** 🟡 scenes and screens.
+
+### 4. UL26, Blood Mead's heal shown (Lane B, Expected Effort low)
+
+- **Needs:** RN15.
+- **What** (P15 question 46): each living unit's victory recap row adds "+N HP · Blood Mead", N
+  the amount healed; the heirloom bar's Blood Mead icon pulses as the recap opens; a loss screen
+  adds one line. A resume shows the same. Commander heirlooms keep the shared category icon
+  (P15 question 47).
+- **Save** (P03 question 82): the amounts aren't saved today (the run's fact log and the battle-end
+  HP aren't), so UL26 adds an optional `heals` key (`{unit_id: HP}`) to the won seat's combat report
+  (`pending_offers["combat"]`, the `economy` section), written by `apply_battle`; a missing key
+  shows no heals, as `stats` was added. save-system.md gains the key. A loss has no report: its
+  line reads the run's facts, or says only that Blood Mead healed. UL26 also checks that the
+  battle-end facts reach a co-op client.
 
 ## Breaking Changes
 

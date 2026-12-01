@@ -6,7 +6,7 @@
 # File:     camp.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: November 19, 2026
+# Modified: November 30, 2026
 # ==============================================================================
 
 class_name Camp
@@ -176,20 +176,12 @@ static func feast(
 
 
 ## The HP a Feast heals [param unit] of [param seat_run]: [constant FEAST_HEAL_PERCENT] of its max
-## HP times its healing received, halves up, never past its max. 0 at full HP.
+## HP times its healing received, halves up, never past its max
+## ([method RunOperations.heal_gain]). 0 at full HP.
 static func heal_amount(
 		seat_run: SeatRun, unit: UnitInstance, catalog: EffectCatalog.Index
 ) -> int:
-	var max_hp: int = unit.stats(catalog).get_int(CombatValue.Key.HP)
-	var current: int = max_hp if unit.hp == UnitInstance.FULL_HP else unit.hp
-	if current >= max_hp:
-		return 0
-	var received: float = RunOperations.healing_received_percent(seat_run, unit, catalog)
-	var heal: int = ValueBreakdown.round_to_int(
-			max_hp * FEAST_HEAL_PERCENT / _PERCENT * received / _PERCENT,
-			ValueBreakdown.Rounding.HALF_UP
-	)
-	return clampi(heal, 0, max_hp - current)
+	return RunOperations.heal_gain(seat_run, unit, _feast_heal(unit, catalog), catalog)
 
 
 ## The units of seat [param seat] Train may upgrade ([method RunOperations.upgrade_problem]), in
@@ -241,22 +233,17 @@ static func train(
 	RunOperations.upgrade(run, seat, unit_id, catalog, TRAIN_SOURCE)
 
 
-# Heals unit by its Feast amount, recording HP_CHANGED when it gained any; full HP is kept as
-# UnitInstance.FULL_HP, so a later max-HP gain keeps it full.
+# Heals unit by its Feast amount through RunOperations.heal, which records HP_CHANGED by
+# FEAST_SOURCE when it gained any.
 static func _heal(
 		run: CampaignRunState, seat_run: SeatRun, unit: UnitInstance, catalog: EffectCatalog.Index
 ) -> void:
-	var gain: int = heal_amount(seat_run, unit, catalog)
-	if gain <= 0:
-		return
-	var max_hp: int = unit.stats(catalog).get_int(CombatValue.Key.HP)
-	unit.hp = UnitInstance.FULL_HP if unit.hp + gain >= max_hp else unit.hp + gain
-	var healed: CampaignFact = CampaignFact.new(
-			CampaignFact.Kind.HP_CHANGED, seat_run.seat, unit.instance_id
-	)
-	healed.amount = gain
-	healed.definition_id = FEAST_SOURCE
-	run.record(healed)
+	RunOperations.heal(run, seat_run, unit, _feast_heal(unit, catalog), FEAST_SOURCE, catalog)
+
+
+# A Feast's heal for unit before its healing received: FEAST_HEAL_PERCENT of its max HP, unrounded.
+static func _feast_heal(unit: UnitInstance, catalog: EffectCatalog.Index) -> float:
+	return unit.stats(catalog).get_int(CombatValue.Key.HP) * FEAST_HEAL_PERCENT / _PERCENT
 
 
 # The cooked ingredient's gains for unit: a pending gain per cooked stat, its Hit at once.
