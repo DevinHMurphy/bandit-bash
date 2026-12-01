@@ -6,14 +6,15 @@
 # File:     team_ready_row.gd
 # Author:
 # Created:  November 24, 2026
-# Modified: November 24, 2026
+# Modified: November 30, 2026
 # ==============================================================================
 
 class_name TeamReadyRow
 extends HBoxContainer
-## One seat's line in a [TeamReadyStatus]: the player's name, its machine's load as a bar where
-## the status shows bars ([member shows_bar]), and its state. A Ready seat's state reads in body
-## text, a waiting one muted, as the other team status rows read. Reading only; takes no input.
+## One seat's line in a [TeamReadyStatus]: the seat's colour ([SeatSwatch]) and the player's name,
+## its machine's load as a bar where the status shows bars ([member shows_bar]), and its state. A
+## Ready seat's state reads in body text, a waiting one muted, as the other team status rows read.
+## Reading only; takes no input.
 ##
 ## @tutorial(Co-op ready checks): docs/plans/2026-11-24-coop-ready-checks.md
 
@@ -27,6 +28,7 @@ extends HBoxContainer
 
 var _state: TeamReadyStatus.State = TeamReadyStatus.State.LOADING
 
+@onready var _swatch: SeatSwatch = %Swatch
 @onready var _name_label: Label = %Name
 @onready var _bar: ProgressBar = %Bar
 @onready var _state_label: Label = %State
@@ -36,9 +38,13 @@ func _ready() -> void:
 	_bar.visible = shows_bar
 
 
-## Shows [param seat_name] in [param state], its bar at [param progress] (0.0 to 1.0).
-func show_seat(seat_name: String, state: TeamReadyStatus.State, progress: float) -> void:
+## Shows [param seat_name] in [param state], its bar at [param progress] (0.0 to 1.0), beside the
+## colour of [param seat] (below 0: none).
+func show_seat(
+		seat_name: String, state: TeamReadyStatus.State, progress: float, seat: int = -1
+) -> void:
 	_state = state
+	_swatch.seat = seat
 	_name_label.text = seat_name
 	_state_label.text = TeamReadyStatus.STATE_NAMES[state]
 	_state_label.theme_type_variation = (
@@ -55,6 +61,11 @@ func get_state() -> TeamReadyStatus.State:
 ## The name shown, for tests.
 func get_name_text() -> String:
 	return _name_label.text
+
+
+## The seat whose colour shows; -1 for none. For tests.
+func get_swatch_seat() -> int:
+	return _swatch.seat if _swatch.visible else -1
 
 
 ## The state as shown ("Ready"), for tests.

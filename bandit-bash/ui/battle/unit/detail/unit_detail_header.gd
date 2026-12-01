@@ -6,14 +6,15 @@
 # File:     unit_detail_header.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: November 19, 2026
+# Modified: November 30, 2026
 # ==============================================================================
 
 class_name UnitDetailHeader
 extends VBoxContainer
-## The top of the [UnitDetailPanel]: the unit's sprite, name, type and side, vitals with its HP bar,
-## a player unit's level and XP ([DetailProgress]), and the row of Previous, its place among its
-## side's units, Next and Close (ui-lift.md, Unit detail pop-up).
+## The top of the [UnitDetailPanel]: the unit's sprite, name, type and side (in co-op a player
+## unit's owner too, [method CoopViewModel.owner_text]), vitals with its HP bar, a player unit's
+## level and XP ([DetailProgress]), and the row of Previous, its place among its side's units, Next
+## and Close (ui-lift.md, Unit detail pop-up).
 ##
 ## It only reports presses ([signal step_pressed], [signal close_pressed]); the panel passes them
 ## on. Previous and Next never take focus, so a pad's and the keyboard's focus stays on Close; they
@@ -87,6 +88,10 @@ func show_header(view: UnitDetailViewModel) -> void:
 	var summary: String = summary_format % [
 		view.type_name, (CombatFact.CombatSide.find_key(view.side) as String).capitalize(),
 	]
+	if view.side == CombatFact.CombatSide.PLAYER:
+		var owner_line: String = CoopViewModel.owner_text(view.seat, CampaignLink.local_coop_seat())
+		if not owner_line.is_empty():
+			summary += " · " + owner_line
 	if view.is_commander and not commander_text.is_empty():
 		summary += " · " + commander_text
 	if view.side == CombatFact.CombatSide.ENEMY and not enemy_level_format.is_empty():

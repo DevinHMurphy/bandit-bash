@@ -6,7 +6,7 @@
 # File:     ui_tokens.gd
 # Author:
 # Created:  November 18, 2026
-# Modified: November 21, 2026
+# Modified: November 30, 2026
 # ==============================================================================
 
 class_name UiTokens
@@ -63,12 +63,31 @@ const HEAL_TEXT: StringName = &"heal_text"
 const BLOCK_TEXT: StringName = &"block_text"
 ## [constant DARKNESS]'s hue as text on panels (4.5:1): the darkness keyword in effect text.
 const DARKNESS_TEXT: StringName = &"darkness_text"
+## Seat 0's colour, the host's blue: its units' outlines (solo's too) and its marks in co-op.
+const SEAT_0: StringName = &"seat_0"
+## Seat 1's colour, green.
+const SEAT_1: StringName = &"seat_1"
+## Seat 2's colour, purple.
+const SEAT_2: StringName = &"seat_2"
+## Seat 3's colour, yellow.
+const SEAT_3: StringName = &"seat_3"
+## [constant SEAT_0]'s hue as text on panels (4.5:1); seat 1 and 3 pass as they are.
+const SEAT_0_TEXT: StringName = &"seat_0_text"
+## [constant SEAT_2]'s hue as text on panels (4.5:1).
+const SEAT_2_TEXT: StringName = &"seat_2_text"
 
 ## Every token, in the style guide's order.
 const ALL: Array[StringName] = [
 	BG, PANEL, PANEL_RAISED, BORDER, TEXT, TEXT_MUTED, ACCENT, PARCHMENT, DANGER, DANGER_FILL,
 	HEAL, BLOCK, DARKNESS, DANGER_TEXT, HEAL_TEXT, BLOCK_TEXT, DARKNESS_TEXT,
+	SEAT_0, SEAT_1, SEAT_2, SEAT_3, SEAT_0_TEXT, SEAT_2_TEXT,
 ]
+
+## Each seat's colour, by seat (join order: the host is seat 0) ([method seat_color]).
+const SEATS: Array[StringName] = [SEAT_0, SEAT_1, SEAT_2, SEAT_3]
+
+## Each seat's colour as text on panels, by seat ([method seat_text_color]).
+const SEAT_TEXTS: Array[StringName] = [SEAT_0_TEXT, SEAT_1, SEAT_2_TEXT, SEAT_3]
 
 ## How opaque a disabled control is (the style guide's Disabled line).
 const DISABLED_ALPHA: float = 0.45
@@ -91,6 +110,28 @@ static func color(token: StringName) -> Color:
 ## The colour of [param token] at [param alpha] (0.0 transparent, 1.0 opaque).
 static func with_alpha(token: StringName, alpha: float) -> Color:
 	return Color(color(token), alpha)
+
+
+## The token of [param seat]'s colour ([constant SEATS]); seats past the fourth wrap around.
+## A seat below 0 (none) logs an error and reads as an unknown token.
+static func seat_token(seat: int) -> StringName:
+	if seat < 0:
+		push_error("UiTokens: no seat colour for seat %d" % [seat])
+		return &""
+	return SEATS[seat % SEATS.size()]
+
+
+## [param seat]'s colour, at full opacity ([method seat_token]).
+static func seat_color(seat: int) -> Color:
+	return color(seat_token(seat))
+
+
+## [param seat]'s colour as text on panels, at full opacity ([constant SEAT_TEXTS]); a seat below
+## 0 reads as an unknown token, as in [method seat_token].
+static func seat_text_color(seat: int) -> Color:
+	if seat < 0:
+		return seat_color(seat)
+	return color(SEAT_TEXTS[seat % SEAT_TEXTS.size()])
 
 
 ## The theme the tokens are read from: the project theme, else [constant THEME_PATH].

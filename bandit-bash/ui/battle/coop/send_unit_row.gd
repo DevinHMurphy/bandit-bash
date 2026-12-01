@@ -6,16 +6,17 @@
 # File:     send_unit_row.gd
 # Author:
 # Created:  November 23, 2026
-# Modified: November 23, 2026
+# Modified: November 30, 2026
 # ==============================================================================
 
 class_name SendUnitRow
 extends Button
-## One unit the [SendPanel] offers ([CoopViewModel.SendableUnit]): its name and HP, the map it
-## would leave when it stands on another won map than the seat's own, and "Picked" while picked,
-## since the theme draws a pressed toggle as a plain button. A toggle: pressed, it is picked for
-## the send. Only asks: the panel keeps the picks. Reads no input action itself; the GUI presses
-## it on accept and moves focus between rows.
+## One unit the [SendPanel] offers ([CoopViewModel.SendableUnit]): its owner's seat colour as its
+## icon ([method SeatSwatch.icon_for]; the panel's "Your units" names the owner), its name and HP,
+## the map it would leave when it stands on another won map than the seat's own, and "Picked"
+## while picked, since the theme draws a pressed toggle as a plain button. A toggle: pressed, it is
+## picked for the send. Only asks: the panel keeps the picks. Reads no input action itself; the
+## GUI presses it on accept and moves focus between rows.
 
 ## The row was picked ([param is_picked] true) or dropped.
 signal picked(unit_id: String, is_picked: bool)
@@ -40,10 +41,14 @@ func _ready() -> void:
 
 
 ## Shows [param unit]; [param source_title] names the map it would leave, empty for the seat's
-## own (not shown). Picked state is dropped.
-func show_unit(unit: CoopViewModel.SendableUnit, source_title: String = "") -> void:
+## own (not shown); [param owner_seat] is the seat it belongs to, whose colour is its icon (below
+## 0: none). Picked state is dropped.
+func show_unit(
+		unit: CoopViewModel.SendableUnit, source_title: String = "", owner_seat: int = -1
+) -> void:
 	unit_id = unit.unit_id
 	source_session_id = unit.source_session_id
+	icon = SeatSwatch.icon_for(owner_seat)
 	_base_text = "%s · %d / %d HP" % [unit.name, unit.hp, unit.max_hp]
 	if not source_title.is_empty():
 		_base_text += " · from %s" % [source_title]

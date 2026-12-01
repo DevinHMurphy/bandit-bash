@@ -6,7 +6,7 @@
 # File:     campaign_link.gd
 # Author:
 # Created:  November 21, 2026
-# Modified: November 21, 2026
+# Modified: November 30, 2026
 # ==============================================================================
 
 class_name CampaignLink
@@ -22,11 +22,11 @@ extends RefCounted
 ## each one's callback. A refusal of the seat's own command comes back as [signal refused].
 ## [b]Order:[/b] what settles while a send is under way is held until the submit returns, so the
 ## save comes first and a follow-up send never runs inside the session's own submit. Also names
-## seats for display ([method seat_name]). Names no autoload. Close it when the screen leaves the
-## tree ([method close]).
+## seats for display by their Steam names ([method seat_name]), reaching the NetRelay, SteamManager,
+## SteamNetwork and CampaignService autoloads as nodes, so the script names none. Close it when the
+## screen leaves the tree ([method close]).
 ##
 ## @tutorial(Co-op combat plan, Screens): docs/plans/2026-11-20-coop-combat.md
-## @todo: TOD-001 - Name teammates by their Steam names once the UI can read them (P10 NT5).
 
 ## A batch resolved and changed the run, sent by any seat: rebuild from the run as it is now.
 ## [param is_answer]: it answers one of this link's sends ([method moves_with]).
@@ -38,6 +38,24 @@ signal refused(reason: String)
 
 # A seat as rules text names it, for name_seats().
 const _SEAT_PATTERN: String = "\\bseat (\\d+)\\b"
+
+## The most characters of a Steam name [method seat_name] shows; a longer name is cut to one less
+## and ends in "…", so a shown name is never longer than this.
+const NAME_MAX_LENGTH: int = 16
+
+## The lowest SteamID64 of an individual Steam account. A seat's id below it is the ENet dev
+## transport's stand-in (a Godot peer id), which has no Steam name: the seat shows as "Player N".
+const STEAM_ACCOUNT_ID_MIN: int = 76561197960265728
+
+# What Steam answers for an account whose name it hasn't fetched yet (a join's first moments).
+const _UNKNOWN_STEAM_NAME: String = "[unknown]"
+
+# Ends a cut name.
+const _CUT_MARK: String = "…"
+
+## Steam names staged by tests and captures, by seat, read as if Steam gave them (cut alike); a
+## seat not listed asks Steam. Empty in play: clear it after staging.
+static var staged_names: Dictionary[int, String] = {}
 
 ## The session followed; null after [method close].
 var session: CampaignSession = null
@@ -188,10 +206,30 @@ func _on_session_command_rejected(rejected_seat: int, _arrival: int, reason: Str
 	_report_refused(reason)
 
 
-## The name [param shown_seat] is shown by: "Player 1" for the host seat, counting up.
+## The name [param shown_seat] is shown by: its player's Steam name, cut to
+## [constant NAME_MAX_LENGTH]; "Player 1" for the host seat, counting up, wherever no Steam name is
+## known (the ENet dev transport, a solo run, a name Steam hasn't fetched yet). The seat's Steam id
+## is the relay's ([member NetRelay.seats], from the campaign's players); the name, this machine's
+## Steam ([method SteamNetwork.get_member_name]). Screens that call this machine's seat "You" do so
+## themselves.
 static func seat_name(shown_seat: int) -> String:
-	# TODO(TOD-001): a Steam name, once the UI can read each seat's.
-	return "Player %d" % [shown_seat + 1]
+	if staged_names.has(shown_seat):
+		return shown_name(shown_seat, STEAM_ACCOUNT_ID_MIN, staged_names[shown_seat])
+	var steam_id: int = SeatDirectory.NO_STEAM_ID
+	var steam_name: String = ""
+	var tree: SceneTree = Engine.get_main_loop() as SceneTree
+	var root: Window = tree.root if tree != null else null
+	if root != null:
+		var relay: Node = root.get_node_or_null(^"NetRelay")
+		var directory: SeatDirectory = relay.get(&"seats") as SeatDirectory if relay != null else null
+		if directory != null:
+			steam_id = directory.steam_id_of_seat(shown_seat)
+		var manager: Node = root.get_node_or_null(^"SteamManager")
+		var steam: Node = root.get_node_or_null(^"SteamNetwork")
+		var has_steam: bool = manager != null and manager.get(&"is_available") == true
+		if is_steam_account(steam_id) and has_steam and steam != null:
+			steam_name = steam.call(&"get_member_name", steam_id)
+	return shown_name(shown_seat, steam_id, steam_name)
 
 
 ## [param text] with every "seat N" the rules write replaced by [method seat_name] of N.
@@ -204,3 +242,37 @@ static func name_seats(text: String) -> String:
 		var number: int = hit.get_string(1).to_int()
 		named = named.left(hit.get_start()) + seat_name(number) + named.substr(hit.get_end())
 	return named
+
+
+## How [param shown_seat] is named given its [param steam_id] and the [param steam_name] Steam gave
+## for it: the name, its edges' spaces dropped and cut to [constant NAME_MAX_LENGTH]; "Player N"
+## (N the seat plus 1) when the id is no Steam account's ([method is_steam_account]) or the name is
+## empty or Steam's "[unknown]".
+static func shown_name(shown_seat: int, steam_id: int, steam_name: String) -> String:
+	var fallback: String = "Player %d" % [shown_seat + 1]
+	var shown: String = steam_name.strip_edges()
+	if not is_steam_account(steam_id) or shown.is_empty() or shown == _UNKNOWN_STEAM_NAME:
+		return fallback
+	if shown.length() > NAME_MAX_LENGTH:
+		shown = shown.left(NAME_MAX_LENGTH - _CUT_MARK.length()).strip_edges() + _CUT_MARK
+	return shown
+
+
+## Whether [param steam_id] is an individual Steam account's SteamID64, not the ENet dev
+## transport's stand-in or [constant SeatDirectory.NO_STEAM_ID].
+static func is_steam_account(steam_id: int) -> bool:
+	return steam_id >= STEAM_ACCOUNT_ID_MIN
+
+
+## This machine's seat in a co-op run ([method CampaignService.local_seat]); -1 in a solo run, with
+## no run, or outside a scene tree. Reaches CampaignService as a node.
+static func local_coop_seat() -> int:
+	var tree: SceneTree = Engine.get_main_loop() as SceneTree
+	var service: Node = tree.root.get_node_or_null(^"CampaignService") if tree != null else null
+	if service == null:
+		return -1
+	var run: CampaignSession = service.get(&"session") as CampaignSession
+	if run == null or run.seats.size() <= 1:
+		return -1
+	var local: int = service.call(&"local_seat")
+	return local

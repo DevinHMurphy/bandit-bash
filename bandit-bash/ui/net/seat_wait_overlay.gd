@@ -6,7 +6,7 @@
 # File:     seat_wait_overlay.gd
 # Author:
 # Created:  November 23, 2026
-# Modified: November 23, 2026
+# Modified: November 30, 2026
 # ==============================================================================
 
 class_name SeatWaitOverlay
@@ -147,14 +147,9 @@ func _give_focus_back() -> void:
 	_focus_before = null
 
 
-# The name seat is shown by: its Steam name when Steam has it, else "Player 2" and on.
+# The name seat is shown by, as every co-op line names it: its Steam name, cut, when Steam has
+# it, else "Player 2" and on.
 func _seat_name(seat: int) -> String:
-	if _relay.seats != null and SteamManager.is_available:
-		var steam_id: int = _relay.seats.steam_id_of_seat(seat)
-		if steam_id != SeatDirectory.NO_STEAM_ID:
-			var shown: String = SteamNetwork.get_member_name(steam_id)
-			if not shown.is_empty():
-				return shown
 	return CampaignLink.seat_name(seat)
 
 

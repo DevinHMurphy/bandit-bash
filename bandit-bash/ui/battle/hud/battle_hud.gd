@@ -13,16 +13,28 @@ class_name BattleHud
 extends Control
 ## The battle screen's HUD (Godot_FE FR-UI-3 minus XP): [TurnCounter], [ObjectivePanel],
 ## [DarknessCounter], [TileInfo] and [UnitPanel] down the left over the hidden debug [FactLog]; the
-## [EventLog] in the right column; the [PhaseBanner], [HeirloomBar] and co-op [FastForwardWait] in
-## the top strip; the [code]%MapArea[/code] left free ([member BattleView.map_area]), which the
-## camera frames the map in, so nothing here covers it at 1280×720 and wider.[br]
-## [b]Reading only:[/b] [HudViewModel] views; it never changes combat state or input. Every
-## widget redraws from state when the board settles ([signal BattleView.settled]); while playback
-## runs nothing does, so no panel shows a result before the board plays it. The tile info and unit
-## panel follow the cursor and selection while settled. Phase Start facts move the banner and turn
-## as they play; each batch adds a fact log line; every frame shows who a held fast-forward waits
-## for ([method BattleController.get_forward_waits]), under the swap window while it shows.
+## [EventLog] in the right column; the [PhaseBanner], [HeirloomBar], and co-op [FastForwardWait]
+## and [ViewingLabel] in the top strip; the [code]%MapArea[/code] left free
+## ([member BattleView.map_area]), which the camera frames the map in, so nothing here covers it
+## at 1280×720 and wider.[br]
+## [b]Reading only:[/b] [HudViewModel] views; it never changes combat state or input. Widgets
+## redraw from state when the board settles ([signal BattleView.settled]), never during playback,
+## so no panel runs ahead of the board; the tile info and unit panel follow the cursor and
+## selection. Phase Start facts move the banner and turn as they play; each batch adds a fact log
+## line; each frame shows who a held fast-forward waits for, under the swap window while it shows.
+## On a teammate's map in co-op the left column's panels and headings take the owner's seat colour
+## (theme type variations) and the [ViewingLabel] names the owner.
 ## @tutorial(Combat UI plan): docs/plans/2026-11-04-combat-ui.md
+
+## The left column's panels' theme type on a teammate's map, then the owner's seat (0 to 3): the
+## panel with that seat's colour on its border ([code]battle_theme.tres[/code]).
+const PANEL_SEAT_TYPE: String = "HudPanelSeat"
+
+## Likewise for the panels' [code]HudHeading[/code] labels, in the seat's text colour.
+const HEADING_SEAT_TYPE: String = "HudHeadingSeat"
+
+# The headings' own type, which a heading takes back on the player's own map.
+const _HEADING_TYPE: StringName = &"HudHeading"
 
 # The space between the swap window's foot and the wait line moved below it: the scene's gap
 # between the wait line and the phase banner.
@@ -44,6 +56,18 @@ var _shown_unit: String = ""
 # swap window.
 var _wait_top: float = 0.0
 
+# The viewing chip's top as the scene places it, in HUD units, likewise.
+var _viewing_top: float = 0.0
+
+# The seat whose map the player views, when a teammate's: the HUD shows its colours; -1 on the
+# player's own map, in solo and while unbound.
+var _owner_seat: int = -1
+
+# The left column's panels and HudHeading labels that take a map owner's colours, and each
+# panel's own theme type, given back on the player's own map.
+var _accent_panels: Dictionary[Control, StringName] = {}
+var _accent_headings: Array[Label] = []
+
 @onready var _turn_counter: TurnCounter = %TurnCounter
 @onready var _objective: ObjectivePanel = %ObjectivePanel
 @onready var _darkness: DarknessCounter = %DarknessCounter
@@ -57,10 +81,18 @@ var _wait_top: float = 0.0
 # bar at its left edge; the scene sets its place, and the phase banner's below its row.
 @onready var _heirloom_bar: HeirloomBar = %HeirloomBar
 @onready var _fast_forward_wait: FastForwardWait = %FastForwardWait
+@onready var _viewing: ViewingLabel = %ViewingLabel
 
 
 func _ready() -> void:
 	_wait_top = _fast_forward_wait.offset_top
+	_viewing_top = _viewing.offset_top
+	for panel: Control in [_turn_counter, _objective, _darkness, _tile_info, _unit_panel]:
+		_accent_panels[panel] = panel.theme_type_variation
+		for found: Node in panel.find_children("*", "Label", true, false):
+			var label: Label = found as Label
+			if label != null and label.theme_type_variation == _HEADING_TYPE:
+				_accent_headings.append(label)
 	_show_widgets(false)
 
 
@@ -76,7 +108,8 @@ func _process(_delta: float) -> void:
 	if is_instance_valid(_controller):
 		waits = _controller.get_forward_waits()
 	_fast_forward_wait.show_waits(waits)
-	_place_wait()
+	_place_under_swap(_fast_forward_wait, _wait_top)
+	_place_under_swap(_viewing, _viewing_top)
 	# The banner's fades keep the board's pace: the game speed, and held fast-forward.
 	_banner.set_speed_scale(_view.time_scale())
 	if not _view.is_settled():
@@ -90,7 +123,8 @@ func _process(_delta: float) -> void:
 
 
 ## Draws [param session] (the map [param view] shows and [param controller] takes input on) and
-## shows the widgets. Binding again replaces it.
+## shows the widgets, in its owner's colours when it is a teammate's map
+## ([method CampaignLink.local_coop_seat] has no units there). Binding again replaces it.
 func bind(session: CombatSession, controller: BattleController, view: BattleView) -> void:
 	unbind()
 	if session == null:
@@ -107,6 +141,7 @@ func bind(session: CombatSession, controller: BattleController, view: BattleView
 	_event_log.bind(session)
 	_heirloom_bar.bind(session)
 	_show_widgets(true)
+	_show_owner(_owner_of_viewed())
 	refresh()
 
 
@@ -145,6 +180,7 @@ func unbind() -> void:
 	_campaign = null
 	_seat = -1
 	_show_heirlooms()
+	_show_owner(-1)
 	_show_widgets(false)
 
 
@@ -161,6 +197,7 @@ func refresh() -> void:
 		_view.show_objective(objective)
 	_show_heirlooms()
 	_draw_cursor()
+	_apply_owner_colours()
 
 
 ## Shows the battle's end on the banner ([method PhaseBanner.show_result]): victory when
@@ -224,25 +261,76 @@ func get_fast_forward_wait() -> FastForwardWait:
 	return _fast_forward_wait
 
 
+## The "Viewing <name>'s map" chip, for tests and captures.
+func get_viewing_label() -> ViewingLabel:
+	return _viewing
+
+
+## The seat whose colours the HUD shows, the owner of the teammate's map viewed; -1 on the
+## player's own map, in solo and while unbound.
+func get_owner_seat() -> int:
+	return _owner_seat
+
+
 # The bar from the battle's live effects, once bind_heirlooms() named the run; empty otherwise.
 func _show_heirlooms() -> void:
 	_heirloom_bar.show_views(HeirloomViewModel.for_battle(_campaign, _session, _seat))
 
 
-# The wait line, while shown, at the scene's place, or below the swap window while that shows: the
-# two share the top strip's centre, and the swap window is drawn over the HUD.
-func _place_wait() -> void:
-	if not _fast_forward_wait.visible:
+# A top strip control (the wait line, the viewing chip), while shown, at its scene place
+# (scene_top), or below the swap window while that shows: the swap window fills the strip's
+# middle and is drawn over the HUD.
+func _place_under_swap(control: Control, scene_top: float) -> void:
+	if not control.visible:
 		return
-	var top: float = _wait_top
+	var top: float = scene_top
 	var swap: SwapWindow = _controller.swap_window if is_instance_valid(_controller) else null
 	if swap != null and swap.is_visible_in_tree():
 		var swap_foot: float = swap.get_global_rect().end.y - get_global_rect().position.y
 		# Below the swap window, over the map area's top edge: the top strip holds only one of
-		# the two, and a hold during the opening swap is brief.
+		# them, and the opening swap is brief.
 		top = maxf(top, swap_foot + _SWAP_GAP)
-	if _fast_forward_wait.position.y != top:
-		_fast_forward_wait.position.y = top
+	if control.position.y != top:
+		control.position.y = top
+
+
+# The seat owning the map shown when it is a teammate's: this machine's co-op seat has no units
+# there; -1 for its own map, in solo and with no session.
+func _owner_of_viewed() -> int:
+	var viewer: int = CampaignLink.local_coop_seat()
+	if _session == null or viewer < 0 or _session.seats.is_empty():
+		return -1
+	if _session.seats.has(viewer):
+		return -1
+	return CoopViewModel.owner_of(_session)
+
+
+# Shows seat's colours (a teammate's map) or the HUD's own (-1): the chip, the panels, headings.
+func _show_owner(seat: int) -> void:
+	_owner_seat = seat
+	_viewing.show_owner(seat)
+	_apply_owner_colours()
+
+
+# Gives the left column's panels and headings the owner's seat types, or their own back. A
+# heading [TurnCounter] has set to its past-par type keeps it; called again after each of its
+# updates, which reset its heading to HudHeading.
+func _apply_owner_colours() -> void:
+	var suffix: String = ""
+	if _owner_seat >= 0:
+		suffix = str(_owner_seat % UiTokens.SEATS.size())
+	for panel: Control in _accent_panels:
+		var own_type: StringName = _accent_panels[panel]
+		panel.theme_type_variation = (
+				own_type if suffix.is_empty() else StringName(PANEL_SEAT_TYPE + suffix)
+		)
+	for heading: Label in _accent_headings:
+		var shown: String = heading.theme_type_variation
+		if shown != _HEADING_TYPE and not shown.begins_with(HEADING_SEAT_TYPE):
+			continue
+		heading.theme_type_variation = (
+				_HEADING_TYPE if suffix.is_empty() else StringName(HEADING_SEAT_TYPE + suffix)
+		)
 
 
 # The tile info and unit panel for the cursor's tile.
@@ -287,6 +375,7 @@ func _show_widgets(is_shown: bool) -> void:
 		_banner.visible = false
 		_fact_log.visible = false
 		_fast_forward_wait.show_waits(PackedInt32Array())
+		_viewing.show_owner(-1)
 
 
 func _on_view_settled() -> void:
@@ -310,3 +399,4 @@ func _on_flow_phase_started(fact: CombatFact) -> void:
 	var turn: HudViewModel.TurnView = HudViewModel.turn_view(_session)
 	turn.turn = fact.amount
 	_turn_counter.show_turn(turn)
+	_apply_owner_colours()

@@ -6,19 +6,19 @@
 # File:     theme_cases.gd
 # Author:
 # Created:  November 18, 2026
-# Modified: November 21, 2026
+# Modified: November 30, 2026
 # ==============================================================================
 
 extends RefCounted
 ## The shared theme against the UI style guide (docs/design/ui-style.md), for the ui/theme suite:
 ## every colour token in [code]game_theme.tres[/code]'s Palette with the guide's value and none
-## besides, read alike through [UiTokens]; text, muted text and each keyword colour of effect
-## text at 4.5:1 or more on panel and raised panel, and text on the danger and darkness chip
-## fills (the ratios are in the case names); every colour in the project and battle themes
-## a token at some alpha, white or clear (tints and outlines drawn white), or one of the listed
-## placeholders; no font size under 14 base units; the fonts and weights of the type scale, with
-## their licence files; the row looks (rest, hover, focus, primary, disabled). No autoload is
-## named or needed.
+## besides, read alike through [UiTokens]; text, muted text, each keyword colour of effect text
+## and each seat's text colour at 4.5:1 or more on panel and raised panel, and text on the danger
+## and darkness chip fills (the ratios are in the case names); every colour in the project and
+## battle themes a token at some alpha, white or clear (tints and outlines drawn white), or one of
+## the listed placeholders; no font size under 14 base units; the fonts and weights of the type
+## scale, with their licence files; the row looks (rest, hover, focus, primary, disabled). No
+## autoload is named or needed.
 
 # The suite that runs this file; tests/case_files.gd finds it by this line.
 const SUITE: String = "ui/theme"
@@ -34,7 +34,8 @@ const GUIDE: Dictionary[StringName, String] = {
 	&"text": "e8e2d4", &"text_muted": "a6afb9", &"accent": "d9b45a", &"parchment": "d8c9a3",
 	&"danger": "c8463c", &"danger_fill": "9e352e", &"heal": "5fae6b", &"block": "6fa3d8",
 	&"darkness": "6b4fa0", &"danger_text": "f4978e", &"heal_text": "7fbe89",
-	&"block_text": "89b4df", &"darkness_text": "bba5ea",
+	&"block_text": "89b4df", &"darkness_text": "bba5ea", &"seat_0": "1f5ae0", &"seat_1": "4be37a",
+	&"seat_2": "e486f5", &"seat_3": "fff06a", &"seat_0_text": "8fb0ff", &"seat_2_text": "eb9cf7",
 }
 
 ## The chip fills text sits on: warnings and the enemy side, the darkness banner and log rows.
@@ -132,6 +133,12 @@ func _test_contrast() -> void:
 		_check.call("contrast: text on the %s chip is %.2f:1 (at least %.1f)" % [
 			fill, on_fill, MIN_CONTRAST,
 		], on_fill >= MIN_CONTRAST)
+	for seat: int in UiTokens.SEAT_TEXTS.size():
+		for back: StringName in [UiTokens.PANEL, UiTokens.PANEL_RAISED]:
+			var as_text: float = contrast(UiTokens.seat_text_color(seat), UiTokens.color(back))
+			_check.call("contrast: seat %d's text colour %s on %s is %.2f:1 (at least %.1f)" % [
+				seat, UiTokens.SEAT_TEXTS[seat], back, as_text, MIN_CONTRAST,
+			], as_text >= MIN_CONTRAST)
 	var groups: int = 0
 	for group: int in KeywordEntry.ColourGroup.values():
 		var item: StringName = KeywordEntry.colour_item(group)

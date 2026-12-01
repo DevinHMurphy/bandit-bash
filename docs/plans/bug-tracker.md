@@ -107,6 +107,7 @@ Not a bug.
 | [BUG-072](#bug-072-the-content-fingerprint-differs-between-windows-and-macos) | Windows and Mac builds of the same commit refuse each other (BUILD_MISMATCH): the content digest lists files with `DirAccess.get_files_at`, which skips dotfiles as hidden on macOS but not on Windows, so Windows hashes the 37 `.gitkeep` files under `data/` and `maps/` and the Mac doesn't | P10 (net transport) | S1 (co-op between Windows and Mac can't start) | New | November 30, 2026, the user's live test (NT8b) | Lane E |
 | [BUG-073](#bug-073-a-co-op-battle-hangs-at-its-end-gate-after-a-unit-is-sent) | Stub: a co-op battle seemed to hang at its end while the host viewed a teammate's map: both players waited for the rewards screen with the map showing and nothing happening, until the host viewed its own map again. Seen once; the order of events is uncertain | P11 (co-op battles) / P18 (ready gates) | S2 until seen again | Stub (user, November 30, 2026): revisit if a playtest repeats it | November 30, 2026, the user's live test (NT8b) | — |
 | [BUG-074](#bug-074-a-kegs-forecast-hp-after-isnt-0-when-its-own-blast-breaks-it) | `CombatForecast.UnitOutcome.hp_after` for a keg broken by its own reaction reads its HP after the hit (2 from a 5-damage hit on 10 HP), not 0, though `is_defeated` is true and its doc says "0 when defeated"; the forecast panel still shows "10 → 0 (defeated)" | P02 (forecast) | S4 (the panel is right; the field and its doc disagree) | New | November 30, 2026, MP14 report | Lane D |
+| [BUG-075](#bug-075-a-steam-name-could-be-read-as-bbcode) | A Steam name with "[" in it may be read as BBCode where `CampaignLink.name_seats` text reaches a rich-text label (an event option's refusal), so it could show wrongly or restyle the line; unconfirmed | P11 (co-op names) | S4 (unconfirmed; display only) | New | November 30, 2026, UL22 report | Lane E |
 
 ### BUG-001 No Block at the start of combat
 
@@ -1070,3 +1071,12 @@ question 5; the results and unclaimed-chest cases).
   forecast panel shows "10 → 0 (defeated)", so no player sees it.
 - **Lives in** `scripts/combat/combat_forecast.gd`. Fix: a defeated outcome's `hp_after` is 0, with
   a case.
+
+### BUG-075 A Steam name could be read as BBCode
+
+- **Found** by P15 UL22 (November 30, 2026) as a risk, not seen: `CampaignLink.seat_name` now
+  returns Steam names, which players choose freely. `name_seats` puts them into rules text, and
+  where that text reaches a `RichTextLabel` with BBCode on (an event option's refusal, for one), a
+  name such as "[b]Sam" or "[url=...]" would be parsed as markup.
+- **Fix:** escape the name (`[` as `[lb]`) wherever seat names enter BBCode text, with a case using
+  a staged name (`CampaignLink.staged_names`). First confirm which labels parse BBCode.

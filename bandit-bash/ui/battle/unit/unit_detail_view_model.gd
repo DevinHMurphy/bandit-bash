@@ -78,6 +78,8 @@ var type_name: String = ""
 var type_id: String = ""
 ## Its side.
 var side: CombatFact.CombatSide = CombatFact.CombatSide.NONE
+## The seat that owns it ([method CombatState.seat_of]); -1 for none (an enemy).
+var seat: int = -1
 ## Whether it is its army's commander.
 var is_commander: bool = false
 ## HP now.
@@ -191,6 +193,7 @@ static func build(
 	view.type_name = BattleText.type_name(unit.unit_type)
 	view.type_id = unit.unit_type
 	view.side = unit.side
+	view.seat = state.seat_of(unit_id)
 	view.is_commander = session.commander_ids.values().has(unit_id)
 	view.hp = unit.hp
 	view.max_hp = sheet.get_int(CombatValue.Key.HP)
