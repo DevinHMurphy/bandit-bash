@@ -17,10 +17,10 @@ extends CanvasLayer
 ## can have moved; an info follows its token's fade and is freed with it.[br]
 ## [b]Pop-ups[/b] (the [DamageNumber]s, [method add_popup]) stay on the board point they rose
 ## from, stacked per unit, above every info, and outlive their unit's info.[br]
-## [b]Modifiers[/b] (RF-063): bound to the board's session ([method bind]), it gives each token
-## its active modifiers ([ModifierViewModel]) as the facts play: timed ones as their facts play,
-## and all of them re-read once playback has caught up, so the row is never ahead of the board.
-## The mouse over an icon shows its [GameTooltip]; nothing here takes the mouse.
+## [b]Modifiers[/b] (RF-063) and, while the local setting shows them, [b]inventory slots[/b]
+## (RF-074, [method set_items_shown]): bound to the board's session ([method bind]), it carries
+## each token's through the facts as they play and reads them all again once playback has caught
+## up, so neither runs ahead of the board. The mouse over an icon or slot shows its [GameTooltip].
 ##
 ## @tutorial(Combat UI plan): docs/plans/2026-11-04-combat-ui.md
 
@@ -90,6 +90,21 @@ var _session: CombatSession = null
 var _pointed: ModifierIcon = null
 var _held_row: ModifierRow = null
 
+# The inventory slot the tooltip describes instead; null while it describes none.
+var _pointed_slot: ItemSlotIcon = null
+
+# Each unit's inventory slots as shown, by unit id, each an Array[ItemSlotViewModel] in slot order.
+var _items: Dictionary[String, Array] = {}
+
+# Whether the tokens show their inventory slots.
+var _is_items_shown: bool = false
+
+# The SaveService autoload, reached as a node, since this script also compiles in --script runs
+# before autoload names exist; null where there is none, and then nothing follows the setting. And
+# the settings object last followed: an Apply replaces it, so a new one means a change.
+var _save_service: Node = null
+var _settings_seen: SettingsData = null
+
 # On its own canvas layer, 4: above the HUD's 2 and the unit detail's 3, so neither cuts it off,
 # and below the skip fade's 5. It hides on any press, so it never stays over a panel a key opens.
 @onready var _tip: GameTooltip = %ModifierTip
@@ -98,6 +113,13 @@ var _held_row: ModifierRow = null
 func _ready() -> void:
 	_tip.visible = false
 	_tip.resized.connect(_place_tip)
+	_save_service = get_node_or_null(^"/root/SaveService")
+	_follow_settings()
+
+
+# One reference compared a frame: the settings in effect are replaced only by an Apply.
+func _process(_delta: float) -> void:
+	_follow_settings()
 
 
 func _exit_tree() -> void:
@@ -107,8 +129,9 @@ func _exit_tree() -> void:
 # Reads the mouse without taking it, so the board's clicks and hover go on underneath. Any press
 # (a key, a button, a click) hides the tooltip: what it opens may cover the icon.
 func _input(event: InputEvent) -> void:
-	if event is InputEventMouseMotion:
-		_point_at_mouse()
+	var motion: InputEventMouseMotion = event as InputEventMouseMotion
+	if motion != null:
+		_point_at_mouse(motion.position)
 	elif event.is_pressed() and not event.is_echo() and _tip.visible:
 		_hide_tip()
 
@@ -120,8 +143,8 @@ func _notification(what: int) -> void:
 
 ## Places an info for [param token], the token of [param unit_id], links it as the token's
 ## [member UnitToken.info] and puts it over the token. The info is freed when the token leaves the
-## tree. With no facts left to play, the token's modifiers are read now; mid-playback (a unit
-## spawned) they come with the facts. Returns it; null when [member info_scene] is unset.
+## tree. With no facts left to play, the token's modifiers and slots are read now; mid-playback (a
+## unit spawned) they come with the facts. Returns it; null when [member info_scene] is unset.
 func add_info(unit_id: String, token: UnitToken) -> UnitInfo:
 	if info_scene == null:
 		push_error("UnitInfoLayer: no info scene set")
@@ -134,8 +157,11 @@ func add_info(unit_id: String, token: UnitToken) -> UnitInfo:
 	_tokens[unit_id] = token
 	token.tree_exiting.connect(_on_token_tree_exiting.bind(unit_id, token), CONNECT_ONE_SHOT)
 	_place(unit_id, info_scale())
+	info.set_items_shown(_is_items_shown)
 	if _session != null and _session.playback.pending() == 0:
 		_read_modifiers(unit_id)
+		if _is_items_shown:
+			_read_items(unit_id)
 		_repoint()
 	return info
 
@@ -145,8 +171,10 @@ func remove_info(unit_id: String) -> void:
 	var info: UnitInfo = _infos.get(unit_id, null)
 	_infos.erase(unit_id)
 	_tokens.erase(unit_id)
+	_items.erase(unit_id)
 	if is_instance_valid(info):
-		if is_instance_valid(_pointed) and info.is_ancestor_of(_pointed):
+		var pointed: Control = _pointed_control()
+		if pointed != null and info.is_ancestor_of(pointed):
 			_hide_tip()
 		remove_child(info)
 		info.queue_free()
@@ -197,6 +225,69 @@ func get_pointed_icon() -> ModifierIcon:
 	return _pointed if is_instance_valid(_pointed) and _tip.visible else null
 
 
+## Shows each token's inventory slots while [param is_shown], reading them from the bound session
+## once playback has caught up (at once when it has); off hides them, the infos as they were. The
+## layer follows the setting itself, so its other callers are tests and captures.
+func set_items_shown(is_shown: bool) -> void:
+	if is_shown == _is_items_shown:
+		return
+	_is_items_shown = is_shown
+	if not is_shown:
+		_items.clear()
+		if is_instance_valid(_pointed_slot):
+			_hide_tip()
+	for unit_id: String in _infos:
+		var info: UnitInfo = _infos[unit_id]
+		if is_instance_valid(info):
+			info.set_items_shown(is_shown)
+	if is_shown and _session != null and _session.playback.pending() == 0:
+		refresh_items()
+
+
+## Whether the tokens show their inventory slots.
+func is_items_shown() -> bool:
+	return _is_items_shown
+
+
+## Reads every token's inventory slots from the bound session as it is now, while they show.
+## Called when no fact is left to play; does nothing unbound or while they're hidden.
+func refresh_items() -> void:
+	if _session == null or not _is_items_shown:
+		return
+	var charged: Dictionary[String, bool] = ItemSlotViewModel.charged_items(_session.engine)
+	for unit_id: String in _infos:
+		_read_items(unit_id, charged)
+	_repoint()
+
+
+## [param unit_id]'s inventory slots as shown, in slot order; empty while hidden or unread.
+func items_of(unit_id: String) -> Array[ItemSlotViewModel]:
+	var views: Array[ItemSlotViewModel] = []
+	if _items.has(unit_id):
+		views.assign(_items[unit_id])
+	return views
+
+
+## The inventory slot whose tooltip shows; null while none does.
+func get_pointed_slot() -> ItemSlotIcon:
+	return _pointed_slot if is_instance_valid(_pointed_slot) and _tip.visible else null
+
+
+## Shows [param slot]'s tooltip under it, as the mouse over it does: the item's name, its gear
+## row's text ([method ItemSlotViewModel.tip_body]) and its slot and uses; null or an empty slot
+## hides it. For tests and captures, which have no mouse.
+func point_at_slot(slot: ItemSlotIcon) -> void:
+	if slot == null or not slot.is_filled():
+		_hide_tip()
+		return
+	_hold_row(null)
+	_pointed = null
+	_pointed_slot = slot
+	var view: ItemSlotViewModel = slot.view
+	_tip.show_tip(view.name, view.tip_body(_session), view.tip_footer())
+	_show_tip_now()
+
+
 ## The modifier tooltip, for tests and captures.
 func get_tip() -> GameTooltip:
 	return _tip
@@ -208,6 +299,7 @@ func point_at(icon: ModifierIcon) -> void:
 	if icon == null or icon.view == null:
 		_hide_tip()
 		return
+	_pointed_slot = null
 	_pointed = icon
 	_hold_row(_row_of(icon))
 	var view: ModifierViewModel = icon.view
@@ -215,12 +307,7 @@ func point_at(icon: ModifierIcon) -> void:
 	if view.count > 1 and not stack_format.is_empty():
 		footer += stack_format % [view.count]
 	_tip.show_tip(view.name, view.marked_text, footer)
-	_tip.visible = true
-	_place_tip()
-	# The mouse can't reach the tooltip, so its keywords' tooltips show with it, as the heirloom
-	# bar's do; the tooltip refits a frame later when its text wraps, so it is placed again then.
-	_tip.get_body().show_all_keywords()
-	_place_tip.call_deferred()
+	_show_tip_now()
 
 
 ## Frees every info and pop-up, hides the modifier tooltip and stops following the session: the
@@ -228,6 +315,7 @@ func point_at(icon: ModifierIcon) -> void:
 func clear() -> void:
 	_hide_tip()
 	unbind()
+	_items.clear()
 	for unit_id: String in _infos.keys():
 		remove_info(unit_id)
 	for popup: Node2D in _popups:
@@ -330,6 +418,34 @@ func _read_modifiers(unit_id: String) -> void:
 	token.show_modifiers(ModifierViewModel.read_unit(_session, unit_id, glyph_table))
 
 
+# unit_id's inventory slots read from the bound session now, onto its info. charged: the engine's
+# ItemSlotViewModel.charged_items(), read once for many units; empty reads it.
+func _read_items(unit_id: String, charged: Dictionary[String, bool] = {}) -> void:
+	var info: UnitInfo = _infos.get(unit_id, null)
+	if _session == null or not is_instance_valid(info):
+		return
+	_show_items(unit_id, ItemSlotViewModel.read_unit(_session, unit_id, charged))
+
+
+func _show_items(unit_id: String, views: Array[ItemSlotViewModel]) -> void:
+	_items[unit_id] = views
+	var info: UnitInfo = _infos.get(unit_id, null)
+	if is_instance_valid(info):
+		info.show_items(views)
+
+
+# Shows the setting in effect when it changed: an Apply replaced the settings object.
+# The board follows Apply, not the unapplied toggle, as the opening swap does.
+func _follow_settings() -> void:
+	if not is_instance_valid(_save_service):
+		return
+	var settings: SettingsData = _save_service.get(&"settings") as SettingsData
+	if settings == null or settings == _settings_seen:
+		return
+	_settings_seen = settings
+	set_items_shown(settings.is_unit_inventory_shown)
+
+
 # Each bus signal the layer follows, with its handler.
 func _bus_links(bus: CombatBus) -> Array[Array]:
 	var links: Array[Array] = [
@@ -340,18 +456,25 @@ func _bus_links(bus: CombatBus) -> Array[Array]:
 	return links
 
 
-# The icon under the mouse gets the tooltip; nothing does while the mouse is over a control that
-# takes it (a HUD panel, a pop-up), or over no icon.
-func _point_at_mouse() -> void:
+# The icon or slot under the mouse, at the motion's position, gets the tooltip; nothing does while
+# the mouse is over a control that takes it (a HUD panel, a pop-up), or over neither.
+func _point_at_mouse(at: Vector2) -> void:
 	var hovered: ModifierIcon = null
+	var slot: ItemSlotIcon = null
 	if not _is_mouse_over_gui():
 		for unit_id: String in _infos:
 			var info: UnitInfo = _infos[unit_id]
 			if is_instance_valid(info) and info.is_visible_in_tree():
 				hovered = info.get_modifier_row().icon_under_mouse()
-			if hovered != null:
+				if hovered == null and _is_items_shown:
+					slot = info.get_item_slots().icon_at(at)
+			if hovered != null or slot != null:
 				break
-	if hovered == _pointed and _tip.visible:
+	if slot != null:
+		if slot != _pointed_slot or not _tip.visible:
+			point_at_slot(slot)
+		return
+	if hovered == _pointed and _pointed_slot == null and _tip.visible:
 		return
 	point_at(hovered)
 
@@ -369,9 +492,15 @@ func _is_mouse_over_gui() -> bool:
 	return false
 
 
-# Refreshes the tooltip from the icon it points at after a row redrew: the icons are reused, so
-# that icon may now show another source, or be hidden.
+# Refreshes the tooltip from the icon or slot it points at after a row or column redrew: they are
+# reused, so it may now show another source or item, or be hidden.
 func _repoint() -> void:
+	if is_instance_valid(_pointed_slot) and _tip.visible:
+		if _pointed_slot.is_visible_in_tree() and _pointed_slot.is_filled():
+			point_at_slot(_pointed_slot)
+		else:
+			_hide_tip()
+		return
 	if not is_instance_valid(_pointed) or not _tip.visible:
 		return
 	if not _pointed.is_visible_in_tree() or _pointed.view == null:
@@ -382,18 +511,37 @@ func _repoint() -> void:
 
 func _hide_tip() -> void:
 	_pointed = null
+	_pointed_slot = null
 	_hold_row(null)
 	if is_node_ready():
 		_tip.get_body().hide_tooltips()
 		_tip.visible = false
 
 
-# Under the pointed icon, kept on screen, as the heirloom bar places its tooltip.
+# Shows the tooltip filled for the pointed icon or slot and places it. The mouse can't reach the
+# tooltip, so its keywords' tooltips show with it, as the heirloom bar's do; the tooltip refits a
+# frame later when its text wraps, so it is placed again then.
+func _show_tip_now() -> void:
+	_tip.visible = true
+	_place_tip()
+	_tip.get_body().show_all_keywords()
+	_place_tip.call_deferred()
+
+
+# The icon or slot the tooltip points at; null for none.
+func _pointed_control() -> Control:
+	if is_instance_valid(_pointed_slot):
+		return _pointed_slot
+	return _pointed if is_instance_valid(_pointed) else null
+
+
+# Under the pointed icon or slot, kept on screen, as the heirloom bar places its tooltip.
 func _place_tip() -> void:
-	if not is_instance_valid(_pointed) or not _tip.visible:
+	var pointed: Control = _pointed_control()
+	if pointed == null or not _tip.visible:
 		return
 	var screen: Vector2 = get_viewport().get_visible_rect().size
-	var icon: Rect2 = _pointed.get_global_rect()
+	var icon: Rect2 = pointed.get_global_rect()
 	var at: Vector2 = Vector2(icon.position.x, icon.end.y + tooltip_gap)
 	if at.y + _tip.size.y > screen.y:
 		at.y = icon.position.y - tooltip_gap - _tip.size.y
@@ -518,11 +666,21 @@ func _on_effect_modifier_expired(fact: CombatFact) -> void:
 	_repoint()
 
 
-# The last queued fact played: the session and the board agree, so every token's modifiers are
-# read again, the conditional ones with them.
-func _on_fact_played(_fact: CombatFact) -> void:
-	if _session != null and _session.playback.pending() == 0:
+# A fact played: a swap or use carries its unit's slots on, as it plays. The last queued one: the
+# session and the board agree, so every token's modifiers and slots are read again, the
+# conditional modifiers with them.
+func _on_fact_played(fact: CombatFact) -> void:
+	if _session == null:
+		return
+	if _is_items_shown and _items.has(fact.actor_id):
+		var shown: Array[ItemSlotViewModel] = items_of(fact.actor_id)
+		var after: Array[ItemSlotViewModel] = ItemSlotViewModel.after_fact(shown, fact, _session)
+		if after != shown:
+			_show_items(fact.actor_id, after)
+			_repoint()
+	if _session.playback.pending() == 0:
 		refresh_modifiers()
+		refresh_items()
 
 
 # The view in views from source_id; null for none.

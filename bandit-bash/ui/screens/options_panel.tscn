@@ -34,6 +34,12 @@ layout_mode = 2
 label_text = "Opening swap"
 hint_text = "On: each battle opens with a window to trade your units' tiles before turn 1, closed by Start. Off: turn 1 starts at once."
 
+[node name="UnitInventoryToggle" parent="." instance=ExtResource("2_toggle")]
+unique_name_in_owner = true
+layout_mode = 2
+label_text = "Show inventory on units"
+hint_text = "On: each unit's Weapon, Equipment and Pouch show as small icons down its token's left edge; point at one for its details. Off: the unit detail lists them."
+
 [node name="ApplyButton" type="Button" parent="."]
 unique_name_in_owner = true
 layout_mode = 2
