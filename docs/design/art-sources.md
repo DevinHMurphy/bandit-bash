@@ -272,3 +272,33 @@ art: a placeholder until the art pass (RF-008). Which glyph each modifier shows 
 | Use | File | Source | Licence |
 |-----|------|--------|---------|
 | Modifier icons under the HP bar, their tooltips and the unit detail's list (theme type `ModifierGlyph`) | `material_design_icons.ttf` (1,307,660 bytes) | Material Design Icons 7.4.47: `fonts/materialdesignicons-webfont.ttf` from the `@mdi/font` 7.4.47 package (cdn.jsdelivr.net/npm/@mdi/font@7.4.47/), renamed | Pictogrammers Free License, the font under Apache 2.0; the package's `LICENSE` beside it; credited in `bandit-bash/CREDITS.md`, both shipped by the export's include filter |
+
+## Joined walls
+
+`assets/sprites/terrain/joined_walls.png` holds the pieces of
+`assets/sprites/terrain/joined_terrain_tile_set.tres`, which
+[JoinedTerrain](../../bandit-bash/scripts/map/joined_terrain.gd) draws over `wall` tiles so walls
+join up (RF-066, P04 MP15). Cut as one 4 × 4 block, cell for cell, from DG (0, 8) to DG (3, 11):
+Godot_FE's grey stone wall, one tile thick, with a piece for each combination of the four sides it
+joins on, as Godot_FE's dungeon maps painted their walls. DG (2, 8) is also the terrain atlas's
+`wall`. The brown wall (DG columns 5 to 8) and the cracked pieces (DG columns 4 and 9) are not cut.
+**Placeholder**; the licence call is the user's (Godot_FE's art, as above).
+
+| Cell | DG cell | Joins on |
+|------|---------|----------|
+| (0, 0) | (0, 8) | no side (a lone post) |
+| (1, 0) | (1, 8) | east |
+| (2, 0) | (2, 8) | east, west |
+| (3, 0) | (3, 8) | west |
+| (0, 1) | (0, 9) | south |
+| (1, 1) | (1, 9) | east, south |
+| (2, 1) | (2, 9) | south, west |
+| (3, 1) | (3, 9) | every side |
+| (0, 2) | (0, 10) | north, south |
+| (1, 2) | (1, 10) | north, east |
+| (2, 2) | (2, 10) | north, west |
+| (3, 2) | (3, 10) | north, east, west |
+| (0, 3) | (0, 11) | north |
+| (1, 3) | (1, 11) | north, south, west |
+| (2, 3) | (2, 11) | east, south, west |
+| (3, 3) | (3, 11) | north, east, south |
