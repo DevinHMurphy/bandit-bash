@@ -58,6 +58,7 @@ Found November 18, 2026, in `bandit-bash/`:
 | **RC5 Co-op waiting UI** ✅ (P18; merged November 25, 2026) | `ReadyToggle` (solo: today's button; co-op: Ready / Not ready, a second press takes it back, the accept glyph while focused), `TeamReadyStatus` (Ready, Choosing, Loading or Done per seat, through `set_state`), the loading screen's bar per player, on every gated screen. Until RC4 wires the gate, a Ready press does today's Continue or Leave, and only the starting heirloom shows the status. For RC4: the co-op hint-bar labels still read Leave, Fight or Continue; no toggle glyph for a pad family with text-only labels | P18, P15 | P18 RC1 |
 | **UL22 Co-op seat colours** ✅ (merged November 30, 2026; RF-068; P11 questions 196–206) | Seat colours by join order (host blue, green, purple, yellow; tokens `seat_0` to `seat_3`, text tints for blue and purple) on each player unit's sprite outline, solo's too; a `SeatSwatch` beside every seat name (ready rows, Maps rows, the co-op bar, the send panel); the unit panel and detail name a unit's owner; on a teammate's map the HUD's left column takes the owner's colour and a "Viewing <name>'s map" chip sits at the top strip's right end; Steam names through `CampaignLink.seat_name`, cut to 16 characters. Follow-up UL24: the event log's frame | P11, P15 | P10 NT5 (Steam names) |
 | **UL23 Stance sources and Train preview** ✅ (merged November 30, 2026; RF-064; P15 questions 49–54) | The unit detail lists max Stance after HP with its sources ("1 base +1 Archer+"), for every unit with a Stance; the Camp's Train choice shows each eligible unit's upgrade under its button ("Lancer+: Phalanx+, +1 DEF, +1 MOV, +1 Stance, Mounted"), lit while that button has focus | P15, P08 | CT17 |
+| **UL26 Heirloom heals in the recap** ✅ (merged November 30, 2026; RF-071; P15 questions 60–64) | An heirloom's end-of-combat heal (Blood Mead) shows on each healed unit's recap row as "+N HP · name" with the heirloom's icon pulsing once; a lost co-op map's screen reads "Blood Mead: your units heal, N HP in all"; the amounts are saved, so a resume shows the same | P15, P08 | P08 RN15 |
 | **DK7 Darkness phase** (P06, not UI) | The [darkness phase](#darkness-phase) | P06, P07 | — |
 
 **Out of scope** (M5 polish or later): new art made from scratch, unit animations, sound design (the audio layer is P16 AU1, [audio.md](audio.md)), an
@@ -170,6 +171,8 @@ button. Bandit Bash builds its own look on the UL0 style.
 
 - **Resume:** results come from the saved run, as today. A quit at any stage and Continue reopens
   the sequence over a dark backdrop (the battle is gone), with taken rewards gone from the list.
+- **Heirloom heals:** an heirloom that heals after combat (Blood Mead) shows on each healed unit's
+  recap row, its icon pulsing once (UL26).
 - **A loss** keeps its own screen, restyled in UL7.
 
 ## Darkness phase

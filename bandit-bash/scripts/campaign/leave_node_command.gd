@@ -6,7 +6,7 @@
 # File:     leave_node_command.gd
 # Author:
 # Created:  November 13, 2026
-# Modified: November 23, 2026
+# Modified: November 30, 2026
 # ==============================================================================
 
 class_name LeaveNodeCommand
@@ -63,6 +63,7 @@ func resolve(run: CampaignRunState) -> void:
 		var offers: Dictionary = run.seat_run(seat_number).pending_offers
 		if run.flow.stage == RunFlow.Stage.RESULTS:
 			offers.erase(CampaignRunState.COMBAT_REPORT_KEY)
+			offers.erase(CampaignRunState.LOST_MAP_HEALS_KEY)
 			offers.erase(ItemPick.OFFER_KEY)
 			offers.erase(KeyHeirloom.OFFER_KEY)
 		offers.erase(TreasureChest.OFFER_KEY)

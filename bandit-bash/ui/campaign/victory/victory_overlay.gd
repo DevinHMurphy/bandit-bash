@@ -6,7 +6,7 @@
 # File:     victory_overlay.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: November 29, 2026
+# Modified: November 30, 2026
 # ==============================================================================
 
 class_name VictoryOverlay
@@ -60,7 +60,8 @@ extends CanvasLayer
 #                  back in REWARDS; Stay -> REWARDS.
 # LEAVING:         input does nothing; the screen changes.
 # A co-op seat whose map was lost (CombatResultsModel.is_lost) opens on REWARDS with no stage
-# shown: the "Map lost" ribbon, the loss line and Leave (End run when another map beat the Boss).
+# shown: the "Map lost" ribbon, its heirlooms' heals under it (LostMapHeals), the loss line and
+# Leave (End run when another map beat the Boss).
 # A resumed sequence opens on REWARDS once a reward is taken, else on GRADE. There is no stage
 # for gold: it is collected before the sequence opens. A rejected command stays in REWARDS. Any
 # stage: the run leaving these results (any seat's Leave) -> LEAVING.
@@ -128,6 +129,7 @@ var _leave_commands: Array[CampaignCommand] = []
 @onready var _root: Control = %Root
 @onready var _backdrop: ColorRect = %Backdrop
 @onready var _ribbon_label: Label = %RibbonText
+@onready var _lost_map_heals: LostMapHeals = %LostMapHeals
 @onready var _grade_stage: VictoryGradeStage = %VictoryGradeStage
 @onready var _recap_stage: VictoryRecapStage = %VictoryRecapStage
 @onready var _rewards_stage: VictoryRewardsStage = %VictoryRewardsStage
@@ -191,6 +193,7 @@ func open(seat: int, is_resumed: bool) -> void:
 	_root.modulate.a = 0.0
 	create_tween().tween_property(_root, "modulate:a", 1.0, STAGE_FADE_TIME)
 	_refresh()
+	_lost_map_heals.visible = false
 	if _model == null:
 		_ribbon_label.text = "Victory"
 		_status_label.text = "This combat's report couldn't be read; see the log."
@@ -198,6 +201,7 @@ func open(seat: int, is_resumed: bool) -> void:
 		return
 	if _model.is_lost:
 		_status_label.text = LOST_TEXT
+		_lost_map_heals.show_heals(_model.lost_map_heals)
 		_enter(Stage.REWARDS)
 		return
 	CampaignPlayback.play_before(CampaignService.session, CampaignFact.Kind.LEVELED_UP, _seat)
@@ -243,6 +247,11 @@ func get_grade_stage() -> VictoryGradeStage:
 ## The Recap stage, for tests.
 func get_recap_stage() -> VictoryRecapStage:
 	return _recap_stage
+
+
+## A lost map's heals under its ribbon, hidden on a won map's results; for tests and captures.
+func get_lost_map_heals() -> LostMapHeals:
+	return _lost_map_heals
 
 
 ## The Rewards stage, for tests.

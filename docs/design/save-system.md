@@ -412,6 +412,11 @@ Their keys are listed below.
     Kept after it is taken or skipped.
   - `combat`: a won combat's report, at its results. `grades`, `xp` per unit, `level_ups`, and
     `stats` (each seat unit that fought, fallen ones too, by id, as `battle_stats` names them).
+    Optional `heals`: what each heirloom's Combat ended heal gave, `{heirloom_id: {unit_id: HP}}`,
+    only units that gained HP, only heirlooms that healed; absent when none did, or in an older
+    report, and read as no heals (UL26).
+  - `combat_heals`: the same `heals` shape for a co-op seat whose own map was lost while the run
+    reached its results, so it has no `combat` report; written only when a heal gave HP (UL26).
   - `item_pick`: at a combat's results. `slot`, `offers` of `{definition_id, instance_id}`,
     `is_resolved` and `taken`.
   - `key_heirloom`: after a Key combat. `heirloom_id`, `is_resolved` and `is_taken`.
