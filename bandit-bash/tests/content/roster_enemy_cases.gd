@@ -108,29 +108,29 @@ const TEXT: Dictionary[String, Array] = {
 }
 
 # The Raider's, the Hound's, the Stonelet's, the Warcaller's and the Sapper's weapons. Columns:
-# Dmg, AtkX, profile, range min, range max, Hit, Crit, CritX, Weight, weapon type, rarity. The
-# Javelin is weapons.md's Pilum, renamed and shared; the Fangs and the Stone Fists are
+# Dmg, AtkX, profile, range min, range max, Hit, Crit, Crit × (the type's), Weight, weapon type,
+# rarity. The Javelin is weapons.md's Pilum, renamed and shared; the Fangs and the Stone Fists are
 # enemy-roster.md's Monster weapons, Dmg 0; the War Lute (the Simple Sword's numbers) and the
 # Sapper's Wrench are its enemy-only humanoid weapons.
 const NEW_WEAPONS: Dictionary[String, Array] = {
 	"javelin": [
-		5, 1, WeaponProfile.Profile.BALANCE, 1, 2, 80, 0, 3.0, 9, "lance",
+		5, 1, WeaponProfile.Profile.BALANCE, 1, 2, 80, 0, 2.0, 9, "lance",
 		ItemDefinition.Rarity.COMMON,
 	],
 	"fangs": [
-		0, 2, WeaponProfile.Profile.NIMBLE, 1, 1, 90, 0, 3.0, 0, "monster",
+		0, 2, WeaponProfile.Profile.NIMBLE, 1, 1, 90, 0, 2.0, 0, "monster",
 		ItemDefinition.Rarity.BASIC,
 	],
 	"stone_fists": [
-		0, 1, WeaponProfile.Profile.NONE, 1, 1, 75, 0, 3.0, 0, "monster",
+		0, 1, WeaponProfile.Profile.NONE, 1, 1, 75, 0, 2.0, 0, "monster",
 		ItemDefinition.Rarity.BASIC,
 	],
 	"war_lute": [
-		5, 1, WeaponProfile.Profile.NIMBLE, 1, 1, 80, 0, 3.0, 8, "sword",
+		5, 1, WeaponProfile.Profile.NIMBLE, 1, 1, 80, 0, 2.0, 8, "sword",
 		ItemDefinition.Rarity.BASIC,
 	],
 	"sappers_wrench": [
-		7, 1, WeaponProfile.Profile.POWER, 1, 1, 80, 0, 3.0, 10, "axe",
+		7, 1, WeaponProfile.Profile.POWER, 1, 1, 80, 0, 2.0, 10, "axe",
 		ItemDefinition.Rarity.BASIC,
 	],
 }
@@ -384,7 +384,8 @@ func _test_new_weapons() -> void:
 		var row: Array = NEW_WEAPONS[weapon_id]
 		var actual: Array = [
 			weapon.damage, weapon.atk_x, weapon.profile, weapon.range_min, weapon.range_max,
-			weapon.hit, weapon.crit, weapon.crit_x, weapon.weight, weapon.weapon_type,
+			weapon.hit, weapon.crit, DamagePipeline.crit_base(weapon.weapon_type), weapon.weight,
+			weapon.weapon_type,
 			weapon.rarity,
 		]
 		_same("%s: its source's numbers and rarity" % [weapon_id], str(actual), str(row))

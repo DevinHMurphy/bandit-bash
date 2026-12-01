@@ -76,17 +76,17 @@ const GROWTH_STATS: Array[int] = [
 ]
 
 # game-vision.md's Simple weapon table. Columns: weapon type, profile, damage, AtkX, damage type,
-# range min, range max, Hit, crit, CritX, weight, effective against.
+# range min, range max, Hit, crit, Crit × (the type's), weight, effective against.
 const SIMPLE_WEAPONS: Dictionary[String, Array] = {
-	"simple_sword": ["sword", NIMBLE, 5, 1, PHYSICAL, 1, 1, 80, 0, 3.0, 8, []],
-	"simple_axe": ["axe", POWER, 10, 1, PHYSICAL, 1, 1, 65, 0, 3.0, 15, []],
-	"simple_lance": ["lance", BALANCE, 7, 1, PHYSICAL, 1, 1, 80, 0, 3.0, 12, []],
-	"simple_bow": ["bow", NO_PROFILE, 6, 1, PHYSICAL, 2, 2, 100, 0, 3.0, 5, [ContentIds.TAG_FLIER]],
+	"simple_sword": ["sword", NIMBLE, 5, 1, PHYSICAL, 1, 1, 80, 0, 2.0, 8, []],
+	"simple_axe": ["axe", POWER, 10, 1, PHYSICAL, 1, 1, 65, 0, 2.0, 15, []],
+	"simple_lance": ["lance", BALANCE, 7, 1, PHYSICAL, 1, 1, 80, 0, 2.0, 12, []],
+	"simple_bow": ["bow", NO_PROFILE, 6, 1, PHYSICAL, 2, 2, 100, 0, 2.0, 5, [ContentIds.TAG_FLIER]],
 	"simple_gauntlets": ["gauntlets", NO_PROFILE, 2, 2, PHYSICAL, 1, 1, 100, 0, 2.0, 1, []],
-	"simple_dagger": ["dagger", NIMBLE, 2, 1, PHYSICAL, 1, 2, 100, 0, 5.0, 3, []],
-	"simple_anima": ["anima", BALANCE, 5, 1, MAGIC, 1, 2, 80, 0, 3.0, 1, []],
-	"simple_holy": ["holy", NIMBLE, 4, 1, MAGIC, 1, 2, 100, 0, 3.0, 6, []],
-	"simple_dark": ["dark", POWER, 7, 1, MAGIC, 1, 2, 80, 0, 3.0, 8, []],
+	"simple_dagger": ["dagger", NIMBLE, 2, 1, PHYSICAL, 1, 2, 100, 0, 3.0, 3, []],
+	"simple_anima": ["anima", BALANCE, 5, 1, MAGIC, 1, 2, 80, 0, 2.0, 1, []],
+	"simple_holy": ["holy", NIMBLE, 4, 1, MAGIC, 1, 2, 100, 0, 2.0, 6, []],
+	"simple_dark": ["dark", POWER, 7, 1, MAGIC, 1, 2, 80, 0, 2.0, 8, []],
 }
 
 # weapons.md's Staves table. Columns: staff kind, base amount, uses per map (0: unlimited), range
@@ -327,7 +327,8 @@ func _test_simple_weapons() -> void:
 		var row: Array = SIMPLE_WEAPONS[weapon_id]
 		var actual: Array = [
 			weapon.weapon_type, weapon.profile, weapon.damage, weapon.atk_x, weapon.damage_type,
-			weapon.range_min, weapon.range_max, weapon.hit, weapon.crit, weapon.crit_x,
+			weapon.range_min, weapon.range_max, weapon.hit, weapon.crit,
+			DamagePipeline.crit_base(weapon.weapon_type),
 			weapon.weight, Array(weapon.effective_against),
 		]
 		_same("%s: the vision's numbers" % [weapon_id], str(actual), str(row))

@@ -8,7 +8,6 @@ weapon_type = "axe"
 profile = 2
 damage = 10
 hit = 65
-crit_x = 3.0
 range_min = 1
 range_max = 1
 effective_against = PackedStringArray()

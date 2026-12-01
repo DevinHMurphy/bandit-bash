@@ -306,7 +306,6 @@ func _test_loaded_unit() -> void:
 			and record.damage == 2
 			and record.range_min == 1
 			and record.range_max == 2
-			and record.crit_x == 5.0
 			and record.profile == WeaponProfile.Profile.NIMBLE
 	), "")
 	var full: UnitInstance = _unit("unit:10", "loadout_thief")

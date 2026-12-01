@@ -913,9 +913,6 @@ class WeaponStats:
 	var hit: int = 0
 	## Crit chance added to the base 25, against an Exposed defender only.
 	var crit: int = 0
-	## The definition's own crit multiplier, kept in snapshots so their format doesn't change. No
-	## rule reads it: the weapon type sets the multiplier ([method DamagePipeline.crit_base]).
-	var crit_x: float = 3.0
 	## Weight against Constitution, for Attack Speed.
 	var weight: int = 0
 	## Which armor stat it meets.
@@ -942,7 +939,9 @@ class WeaponStats:
 		return staff != Staff.NONE
 
 	## Its numbers as plain JSON values, enums by name, with [member area] as its
-	## [member area_shape_id]. [method from_capture] reverses it.
+	## [member area_shape_id]. [method from_capture] reverses it. [code]"crit_x"[/code] is its
+	## type's crit multiplier ([method DamagePipeline.crit_base]), which no reader uses: written
+	## only so a reader that still requires the key reads the same snapshot shape.
 	func capture() -> Dictionary:
 		return {
 			"id": id,
@@ -955,7 +954,9 @@ class WeaponStats:
 			"range_max": range_max,
 			"hit": hit,
 			"crit": crit,
-			"crit_x": crit_x,
+			# ASSUMPTION: the key stays, written as the type's base, so the snapshot format
+			# doesn't change (a removed key would raise it).
+			"crit_x": DamagePipeline.crit_base(weapon_type),
 			"weight": weight,
 			"damage_type": CombatFact.DamageType.find_key(damage_type) as String,
 			"effective_against": Array(effective_against),
@@ -968,13 +969,13 @@ class WeaponStats:
 	## A record from [method capture] output, also after a trip through JSON, its [member area]
 	## rebuilt from the content catalog's shape. Returns [code]null[/code] when a field is
 	## missing, not a whole number where one belongs, names an unknown enum value, or names a
-	## shape the catalog lacks.
+	## shape the catalog lacks. [code]"crit_x"[/code] is ignored, present or not: a snapshot
+	## written with a weapon's own multiplier resumes under its type's.
 	static func from_capture(data: Dictionary) -> WeaponStats:
 		var profile_name: String = str(data.get("profile", ""))
 		var type_name: String = str(data.get("damage_type", ""))
 		var staff_name: String = str(data.get("staff", ""))
 		var effective: Variant = data.get("effective_against", null)
-		var crit_multiplier: Variant = data.get("crit_x", null)
 		if (
 				not data.get("id", null) is String
 				or not data.get("label", null) is String
@@ -983,7 +984,6 @@ class WeaponStats:
 				or not CombatFact.DamageType.has(type_name)
 				or not Staff.has(staff_name)
 				or not effective is Array
-				or not (crit_multiplier is float or crit_multiplier is int)
 				or not data.get("area_shape_id", null) is String
 				or not data.get("full_heal", null) is bool
 		):
@@ -1011,8 +1011,6 @@ class WeaponStats:
 		record.damage_type = type_value as CombatFact.DamageType
 		var staff_value: int = Staff[staff_name]
 		record.staff = staff_value as Staff
-		var multiplier: float = crit_multiplier
-		record.crit_x = multiplier
 		record.damage = numbers["damage"]
 		record.atk_x = numbers["atk_x"]
 		record.range_min = numbers["range_min"]

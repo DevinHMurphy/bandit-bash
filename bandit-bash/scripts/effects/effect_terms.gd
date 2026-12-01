@@ -350,7 +350,7 @@ const PERCENT_KEYS: Array[int] = [
 ## hit", "at range 2", "the darkness"), and fails a keyword left unmarked.
 const KEYWORDS: PackedStringArray = [
 	"Block", "Stance", "Exposed", "Mitigation", "Phase Start", "Phase End", "Attack",
-	"Attack Speed", "AtkX", "Parry", "Hit", "Avoid", "Crit", "CritX", "Movement", "Range", "HP",
+	"Attack Speed", "AtkX", "Hit", "Avoid", "Crit", "CritX", "Movement", "Range", "HP",
 	"MGT", "SPD", "DEF", "RES", "CON", "Gold", "XP", "Pouch", "Armory", "Guildhall", "Magic",
 	"Physical", "damage", "heal", "Darkness",
 ]
@@ -361,7 +361,7 @@ const KEYWORDS: PackedStringArray = [
 const KEYWORD_IDS: Dictionary[String, String] = {
 	"Block": "block", "Stance": "stance", "Exposed": "exposed", "Mitigation": "mitigation",
 	"Phase Start": "phase_start", "Phase End": "phase_end", "Attack": "attack",
-	"Attack Speed": "attack_speed", "AtkX": "atk_x", "Parry": "parry", "Hit": "hit",
+	"Attack Speed": "attack_speed", "AtkX": "atk_x", "Hit": "hit",
 	"Avoid": "avoid", "Crit": "crit", "CritX": "crit_x", "Movement": "movement",
 	"Range": "range", "HP": "hp", "MGT": "mgt", "SPD": "spd", "DEF": "def", "RES": "res",
 	"CON": "con", "Gold": "gold", "XP": "xp", "Pouch": "pouch", "Armory": "armory",

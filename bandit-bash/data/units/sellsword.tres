@@ -3,14 +3,15 @@
 [ext_resource type="Script" path="res://scripts/effects/effect_definition.gd" id="1_eff"]
 [ext_resource type="Script" path="res://scripts/effects/blocks/conditions/effect_condition.gd" id="2_cond"]
 [ext_resource type="Script" path="res://scripts/effects/blocks/operations/effect_operation.gd" id="3_ops"]
-[ext_resource type="Script" path="res://scripts/effects/blocks/conditions/while_matchup_condition.gd" id="4_match"]
+[ext_resource type="Script" path="res://scripts/effects/blocks/conditions/while_state_condition.gd" id="4_state"]
 [ext_resource type="Script" path="res://scripts/effects/blocks/operations/gain_resource.gd" id="5_gain"]
 [ext_resource type="Script" path="res://scripts/effects/blocks/values/constant.gd" id="6_con"]
 [ext_resource type="Script" path="res://scripts/content/unit_type_definition.gd" id="9_def"]
 
-[sub_resource type="Resource" id="Resource_advantage"]
-script = ExtResource("4_match")
-matchup = 0
+[sub_resource type="Resource" id="Resource_target_exposed"]
+script = ExtResource("4_state")
+state = 0
+subject = 1
 
 [sub_resource type="Resource" id="Resource_amount"]
 script = ExtResource("6_con")
@@ -24,8 +25,8 @@ amount = SubResource("Resource_amount")
 [sub_resource type="Resource" id="Resource_professional"]
 script = ExtResource("1_eff")
 id = "professional"
-trigger = 3
-conditions = Array[ExtResource("2_cond")]([SubResource("Resource_advantage")])
+trigger = 4
+conditions = Array[ExtResource("2_cond")]([SubResource("Resource_target_exposed")])
 operations = Array[ExtResource("3_ops")]([SubResource("Resource_block")])
 
 [sub_resource type="Resource" id="Resource_amount_plus"]
@@ -40,8 +41,8 @@ amount = SubResource("Resource_amount_plus")
 [sub_resource type="Resource" id="Resource_professional_plus"]
 script = ExtResource("1_eff")
 id = "professional_plus"
-trigger = 3
-conditions = Array[ExtResource("2_cond")]([SubResource("Resource_advantage")])
+trigger = 4
+conditions = Array[ExtResource("2_cond")]([SubResource("Resource_target_exposed")])
 operations = Array[ExtResource("3_ops")]([SubResource("Resource_block_plus")])
 
 [resource]

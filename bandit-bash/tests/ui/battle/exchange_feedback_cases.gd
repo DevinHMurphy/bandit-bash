@@ -847,7 +847,6 @@ func _give_multi_sidearm(session: CombatSession, unit_id: String) -> void:
 	sword.range_min = 1
 	sword.range_max = 1
 	sword.hit = 80
-	sword.crit_x = 3.0
 	sword.weight = 8
 	session.state.add_weapon(sword)
 	session.state.unit(unit_id).stowed_weapon_id = MULTI_ID

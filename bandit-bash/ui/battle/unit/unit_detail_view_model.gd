@@ -465,7 +465,7 @@ static func _weapon_line(
 	line.atk_x = held.atk_x
 	line.hit = held.hit
 	line.crit = held.crit
-	line.crit_x = held.crit_x
+	line.crit_x = DamagePipeline.crit_base(held.weapon_type)
 	line.weight = held.weight
 	line.range_min = held.range_min
 	line.range_max = held.range_max
@@ -525,7 +525,7 @@ class WeaponLine:
 	var hit: int = 0
 	## The weapon's own crit chance.
 	var crit: int = 0
-	## The weapon's crit multiplier.
+	## Its weapon type's crit multiplier ([method DamagePipeline.crit_base]), before effects.
 	var crit_x: float = 0.0
 	## Its weight.
 	var weight: int = 0

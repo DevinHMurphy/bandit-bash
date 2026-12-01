@@ -351,7 +351,7 @@ func _test_leftover_armor_lost() -> void:
 
 
 # A crit multiplies the attack, then armor absorbs: a dagger's 5 × 3 = 15 less armor 2 is 13; a
-# sword's 8 × 2 = 16 less 2 is 14; the record's own CritX is ignored; an effect may replace it.
+# sword's 8 × 2 = 16 less 2 is 14; the type sets the multiplier; an effect may replace it.
 func _test_crit_order() -> void:
 	var rows: PackedStringArray = []
 	var reports: PackedStringArray = []
@@ -361,7 +361,6 @@ func _test_crit_order() -> void:
 		var weapon: CombatState.WeaponStats = world.state.weapon("w:p1")
 		weapon.weapon_type = case[1]
 		weapon.crit = 75
-		weapon.crit_x = 5.0
 		weapon.hit = 100
 		world.state.load_bases(world.engine, "p1")
 		world.state.set_stance("e1", 0)

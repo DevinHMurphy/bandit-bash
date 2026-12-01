@@ -19,20 +19,20 @@ extends RefCounted
 # A preloaded script used as a type (gdscript.md, Naming): the stub has no class name.
 const StubCombatGrid = preload("res://tests/combat/stub_combat_grid.gd")
 
-# Weapon presets: damage, AtkX, profile, range min, range max, Hit, crit, CritX, weight, from
+# Weapon presets: damage, AtkX, profile, range min, range max, Hit, crit, weight, from
 # game-vision.md's Simple weapon table and weapons.md's staves (Harm: 15 damage, 100 Hit, 1-2,
 # weight 10).
 const PRESETS: Dictionary[String, Array] = {
-	"sword": [5, 1, WeaponProfile.Profile.NIMBLE, 1, 1, 80, 0, 3.0, 8],
-	"axe": [10, 1, WeaponProfile.Profile.POWER, 1, 1, 65, 0, 3.0, 15],
-	"lance": [7, 1, WeaponProfile.Profile.BALANCE, 1, 1, 80, 0, 3.0, 12],
-	"bow": [6, 1, WeaponProfile.Profile.NONE, 2, 3, 100, 0, 3.0, 5],
-	"gauntlets": [2, 2, WeaponProfile.Profile.NONE, 1, 1, 100, 0, 2.0, 1],
-	"dagger": [2, 1, WeaponProfile.Profile.NIMBLE, 1, 2, 100, 0, 5.0, 3],
-	"fire": [5, 1, WeaponProfile.Profile.BALANCE, 1, 2, 80, 0, 3.0, 1],
-	"shelter": [0, 1, WeaponProfile.Profile.NONE, 1, 1, 0, 0, 3.0, 0],
-	"minor_heal": [0, 1, WeaponProfile.Profile.NONE, 1, 1, 0, 0, 3.0, 0],
-	"harm": [15, 1, WeaponProfile.Profile.NONE, 1, 2, 100, 0, 3.0, 10],
+	"sword": [5, 1, WeaponProfile.Profile.NIMBLE, 1, 1, 80, 0, 8],
+	"axe": [10, 1, WeaponProfile.Profile.POWER, 1, 1, 65, 0, 15],
+	"lance": [7, 1, WeaponProfile.Profile.BALANCE, 1, 1, 80, 0, 12],
+	"bow": [6, 1, WeaponProfile.Profile.NONE, 2, 3, 100, 0, 5],
+	"gauntlets": [2, 2, WeaponProfile.Profile.NONE, 1, 1, 100, 0, 1],
+	"dagger": [2, 1, WeaponProfile.Profile.NIMBLE, 1, 2, 100, 0, 3],
+	"fire": [5, 1, WeaponProfile.Profile.BALANCE, 1, 2, 80, 0, 1],
+	"shelter": [0, 1, WeaponProfile.Profile.NONE, 1, 1, 0, 0, 0],
+	"minor_heal": [0, 1, WeaponProfile.Profile.NONE, 1, 1, 0, 0, 0],
+	"harm": [15, 1, WeaponProfile.Profile.NONE, 1, 2, 100, 0, 10],
 }
 
 ## The map's terrain.
@@ -90,7 +90,7 @@ func add_weapon(weapon_id: String, preset: String) -> CombatState.WeaponStats:
 	var stats: CombatState.WeaponStats = CombatState.WeaponStats.new()
 	stats.id = weapon_id
 	stats.label = preset.capitalize()
-	# Columns: damage, AtkX, profile, range min, range max, Hit, crit, CritX, weight.
+	# Columns: damage, AtkX, profile, range min, range max, Hit, crit, weight.
 	var columns: Array = PRESETS[preset]
 	stats.damage = columns[0]
 	stats.atk_x = columns[1]
@@ -99,8 +99,7 @@ func add_weapon(weapon_id: String, preset: String) -> CombatState.WeaponStats:
 	stats.range_max = columns[4]
 	stats.hit = columns[5]
 	stats.crit = columns[6]
-	stats.crit_x = columns[7]
-	stats.weight = columns[8]
+	stats.weight = columns[7]
 	match preset:
 		"bow":
 			stats.effective_against = PackedStringArray([ContentIds.TAG_FLIER])

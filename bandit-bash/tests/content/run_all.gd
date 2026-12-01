@@ -6,7 +6,7 @@
 # File:     run_all.gd
 # Author:
 # Created:  October 29, 2026
-# Modified: November 30, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 extends SceneTree
@@ -249,7 +249,6 @@ func _test_weapon_fixtures() -> void:
 				and weapon.range_max == 3
 				and weapon.hit == 100
 				and weapon.atk_x == 1
-				and is_equal_approx(weapon.crit_x, 3.0)
 				and weapon.scaling_stat == CombatValue.Stat.MGT
 				and is_equal_approx(weapon.scaling_modifier, 1.0)
 				and weapon.damage_type == CombatFact.DamageType.PHYSICAL

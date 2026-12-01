@@ -9,7 +9,7 @@
 [sub_resource type="Resource" id="Resource_skip"]
 script = ExtResource("3_that")
 what = 2
-flag = 1
+flag = 2
 
 [sub_resource type="Resource" id="Resource_pierce"]
 script = ExtResource("1_eff")
@@ -27,7 +27,6 @@ damage_type = 1
 atk_x = 1
 hit = 105
 crit = 25
-crit_x = 6.0
 range_min = 1
 range_max = 2
 effective_against = PackedStringArray()
