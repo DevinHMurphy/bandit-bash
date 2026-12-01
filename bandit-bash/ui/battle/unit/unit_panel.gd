@@ -6,7 +6,7 @@
 # File:     unit_panel.gd
 # Author:
 # Created:  November 5, 2026
-# Modified: November 30, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 class_name UnitPanel
@@ -95,6 +95,7 @@ func _ready() -> void:
 	_details.pressed.connect(_on_details_button_pressed)
 	_side_chip.text = enemy_chip_text
 	_side_chip.visible = false
+	CampaignLink.follow_names(_on_steam_network_member_name_changed)
 
 
 ## Shows [param view]; hides for null.
@@ -204,4 +205,10 @@ func _weapon_text(view: HudViewModel.UnitView) -> String:
 func _on_details_button_pressed() -> void:
 	if _view != null:
 		details_pressed.emit(_view.unit_id)
+
+
+# Steam reported a name late: the owner line again.
+func _on_steam_network_member_name_changed(_steam_id: int) -> void:
+	if _view != null:
+		_show_owner(_view)
 
