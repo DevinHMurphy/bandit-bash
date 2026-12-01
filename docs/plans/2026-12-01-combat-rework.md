@@ -76,8 +76,9 @@ were the basis of what this replaces.
 it joins `dev` in one merge (or is cut). Records stay on `dev`; this plan and the rework's design
 docs live on the branch.
 
-**Order (user):** plan now, build later. CR1 waits behind the engine list (the S2 co-op bugs BF24
-and BF25, EN20 and the rest of the list) unless the user moves it ahead.
+**Order (user):** plan now, build later; then **moved ahead** (user, December 1, 2026): CR1 builds
+now, beside BF25, BF26 and BF27, since it lives on `combat_rework` and can't disturb `dev`. CR2 to
+CR4 follow CR1's merge.
 
 ```
 P19 approved ──> CR1 rules core ──┬──> CR2 content data ──┐

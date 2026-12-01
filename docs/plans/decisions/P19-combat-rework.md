@@ -5,7 +5,7 @@ the plan's Open Questions until answered.
 
 | # | Question | Options | Recommendation | Answer |
 |---|----------|---------|----------------|--------|
-| 1 | Where the rework goes, given the standing order that reworks wait behind the engine list | Now beside BF24/BF25 / now before everything / plan now, build later | Now, beside BF24 and BF25 | **Answered** (user, December 1, 2026): **plan now, build later**: CR1 waits behind the engine list unless the user moves it ahead. |
+| 1 | Where the rework goes, given the standing order that reworks wait behind the engine list | Now beside BF24/BF25 / now before everything / plan now, build later | Now, beside BF24 and BF25 | **Answered** (user, December 1, 2026): **plan now, build later**: CR1 waits behind the engine list unless the user moves it ahead. **Moved ahead** (user, December 1, 2026): CR1 builds now, beside BF25, BF26 and BF27, since it lives on `combat_rework` and can't disturb `dev`. |
 | 2 | E8: do build steps branch off `combat_rework` and merge into it, for a playtest before it joins `dev`? | Yes, the `map_gameplay_rework` pattern / straight on `dev` | Yes | **Answered** (user, December 1, 2026): yes, on `combat_rework`. |
 | 3 | E1: how armor is held | An `ARMOR` combat value with a per-exchange tracker, never saved | As listed | **Answered** (user, December 1, 2026): as recommended. |
 | 4 | E2: Before Combat Block grants | Content uses "+armor"; the engine converts or refuses Block granted at Before Combat | As listed | **Answered** (user, December 1, 2026): as recommended. |
