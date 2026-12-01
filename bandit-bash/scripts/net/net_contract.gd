@@ -47,6 +47,10 @@ const _REMAP_SUFFIX: String = ".remap"
 const _REMAP_SECTION: String = "remap"
 const _REMAP_KEY: String = "path"
 
+# Files and folders whose name starts with this are left out of the digest on every platform:
+# .gitkeep placeholders and other tool files, which an export drops and some systems hide.
+const _DOT_PREFIX: String = "."
+
 # Text resources, which the digest hashes as _canonical_text() gives them. Every other file, and
 # a remapped one, is hashed as stored.
 const _TEXT_RESOURCE_EXTENSIONS: PackedStringArray = ["tres", "tscn"]
@@ -198,12 +202,11 @@ static func rpc_configs() -> Dictionary[String, Variant]:
 	return configs
 
 
-## An MD5 over every file under [param roots]: each file's path inside its root, the root's
-## index and the file's MD5, sorted. A [code].tres[/code] or [code].tscn[/code] file is hashed
-## with LF line endings and without the uid attributes on its header and ext_resource lines,
-## which editor resaves and checkouts change on their own; any other change still counts. A
-## [code].remap[/code] pointer counts as the file it points to, under the original name, so an
-## export's content is what it covers; that file, like any other, is hashed as stored.
+## An MD5 over every file under [param roots] but dotfiles and dot-folders: each file's path in
+## its root, the root's index and the file's MD5, sorted. What the OS calls hidden doesn't count.
+## A [code].tres[/code] or [code].tscn[/code] is hashed with LF endings and no uid attributes on
+## its header and ext_resource lines (churn from resaves and checkouts). A [code].remap[/code]
+## pointer counts as the file it names, hashed as stored, under the original name.
 static func content_digest(roots: PackedStringArray) -> String:
 	var lines: PackedStringArray = []
 	for i: int in roots.size():
@@ -217,10 +220,14 @@ static func _digest_folder(
 		root: String, relative: String, root_index: int, lines: PackedStringArray
 ) -> void:
 	var folder: String = root.path_join(relative)
-	if not DirAccess.dir_exists_absolute(folder):
-		push_error("NetContract: a content folder is missing - %s" % [folder])
+	var dir: DirAccess = DirAccess.open(folder)
+	if dir == null:
+		push_error("NetContract: a content folder is missing - %s (%s)" % [
+			folder, error_string(DirAccess.get_open_error()),
+		])
 		return
-	for file: String in DirAccess.get_files_at(folder):
+	dir.include_hidden = true
+	for file: String in _listed(dir.get_files()):
 		var listed: String = relative.path_join(file)
 		var path: String = folder.path_join(file)
 		var md5: String = ""
@@ -232,8 +239,20 @@ static func _digest_folder(
 		else:
 			md5 = FileAccess.get_md5(path)
 		lines.append("%d:%s=%s" % [root_index, listed, md5])
-	for child: String in DirAccess.get_directories_at(folder):
+	for child: String in _listed(dir.get_directories()):
 		_digest_folder(root, relative.path_join(child), root_index, lines)
+
+
+# names without those starting with _DOT_PREFIX, sorted. The digest lists folders with hidden
+# entries included and drops dot names itself, since which entries count as hidden differs by
+# platform: macOS hides every dotfile, Windows only a file with the hidden attribute.
+static func _listed(names: PackedStringArray) -> PackedStringArray:
+	var kept: PackedStringArray = []
+	for entry: String in names:
+		if not entry.begins_with(_DOT_PREFIX):
+			kept.append(entry)
+	kept.sort()
+	return kept
 
 
 # The text resource at path with LF line endings and no uid attributes (_UID_ATTRIBUTE_PATTERN);
