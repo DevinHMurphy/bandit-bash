@@ -6,7 +6,7 @@
 # File:     mirror_cases.gd
 # Author:
 # Created:  November 23, 2026
-# Modified: November 23, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 extends "res://tests/net/net_case_base.gd"
@@ -87,7 +87,7 @@ func _test_run(client_count: int) -> void:
 			built and _difference(rig).is_empty()
 	), _difference(rig))
 
-	# The map: every seat votes for the first floor's Standard combat; the last vote enters it.
+	# The map: every seat votes for the first floor's Standard combat; the host's draw enters it.
 	var route: PackedInt32Array = Fixture.route_to(
 			session.run.graph, CampaignGraph.NodeType.STANDARD
 	)
@@ -111,7 +111,9 @@ func _test_run(client_count: int) -> void:
 	_check("%s each client's vote settles after its mirror announces its batch" % [tag], (
 			settled_in_order
 	), str(rig.record(1).events))
-	_check("%s the last vote enters the node on every mirror" % [tag], (
+	CampaignService.submit_command(RouteDrawCommand.for_session(session))
+	rig.harness.step_until_idle()
+	_check("%s the host's draw enters the node on every mirror" % [tag], (
 			session.run.flow.stage == RunFlow.Stage.NODE
 			and session.run.node == node
 			and _difference(rig).is_empty()

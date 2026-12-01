@@ -6,13 +6,13 @@
 # File:     boss_cases.gd
 # Author:
 # Created:  November 18, 2026
-# Modified: November 30, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 extends RefCounted
 ## The Powder Baron on the real catalog (Powder Baron plan; enemy-roster.md, The boss): its data;
 ## the keep's fixed garrison; the boss pool's battle, won by its fall; Unshovable; it holds the
-## throne, after the darkness too; the throne's heal stops once flooded. Keg Barrage picks the
+## throne, after the darkness too; the throne doesn't heal it, dry or flooded. Keg Barrage picks the
 ## tile catching the most player units, ties by the seeded stream, fires every 2nd enemy phase and
 ## shows as a SIGNATURE intent the phase before, over the blast it then throws. A thrown keg burns
 ## its fuse to the end of the 2nd enemy phase after it lands; splash and the darkness set it off
@@ -225,7 +225,7 @@ func _test_holds_throne() -> void:
 	])
 
 
-# Wounded on a dry throne, it heals 4 at its Phase Start; on a flooded one it doesn't, and the
+# Wounded on a dry throne, it doesn't heal at its Phase Start (no tile heals); on a flooded one the
 # darkness phase wears it down.
 func _test_throne_heal() -> void:
 	var rows: Array[String] = ["plain plain plain plain", "plain throne plain plain"]
@@ -241,8 +241,8 @@ func _test_throne_heal() -> void:
 	world.state().map.darkness.layers[Vector2i(1, 1)] = WhileLayerCondition.Layer.DUSK
 	_send(world.session, EndTurnCommand.new(0))
 	var flooded: int = world.state().get_hp("e1")
-	_check.call("throne: heals the Baron 4 while dry, nothing once flooded, and it wears down", (
-			dry == 14 and flooded < 10
+	_check.call("throne: no heal for the Baron while dry; once flooded, it wears down", (
+			dry == 10 and flooded < 10
 	), "dry %d, flooded %d" % [dry, flooded])
 
 

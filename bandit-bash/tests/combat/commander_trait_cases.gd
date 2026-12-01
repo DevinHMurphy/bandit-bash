@@ -178,7 +178,7 @@ func _test_skip_block_flag_alone() -> void:
 		world.state.get_hp("e"), world.state.get_block("e"), world.state.get_stance("e"),
 	], "%d/%d stance 1" % [40 - damage, TARGET_BLOCK])
 	_same("skip block: its text", effect.describe(), (
-			"Whenever this unit lands a hit, that hit ignores Block."
+			"Whenever this unit lands a hit, that hit ignores armor and Block."
 	))
 	_clean("skip block", world)
 

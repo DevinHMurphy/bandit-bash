@@ -63,7 +63,10 @@ const ARMIES: Dictionary[String, String] = {
 const TEXT: Dictionary[String, Array] = {
 	"iron_viper": [
 		"+20 Crit.",
-		"Whenever this unit lands a hit, while the opponent is Exposed, that hit ignores Block.",
+		(
+			"Whenever this unit lands a hit, while the opponent is Exposed, that hit ignores"
+			+ " armor and Block."
+		),
 		"Whenever this unit lands a crit, +2 Attack for that hit.",
 	],
 	"berserker": ["While Exposed, +1 AtkX and can counter while Exposed."],

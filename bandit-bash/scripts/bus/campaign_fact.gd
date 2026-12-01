@@ -6,7 +6,7 @@
 # File:     campaign_fact.gd
 # Author:
 # Created:  October 26, 2026
-# Modified: November 23, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 class_name CampaignFact
@@ -126,8 +126,8 @@ enum Kind {
 	## [code]"treasure"[/code] or [code]"event"[/code]); it belongs to no seat.
 	UNKNOWN_RESOLVED = 32,
 	## The seat voted for node [member amount] (a [CampaignGraph] id) on the co-op route's next
-	## floor, replacing any earlier vote of its own. The last vote's [constant NODE_CHOSEN]
-	## follows.
+	## floor, replacing any earlier vote of its own. At the host's draw ([RouteDrawCommand]), each
+	## seat with no vote records one for the host's node, before the draw's [constant NODE_CHOSEN].
 	ROUTE_VOTED = 33,
 	## The seat's open offer of a unique heirloom seat [member amount] just gained was replaced
 	## by [member definition_id], of the same tier ([UniqueClaims]; empty: none was left). It

@@ -127,7 +127,7 @@ func is_indoors() -> bool:
 	return false
 
 
-## The terrain bonuses of [param tile]: avoid, DEF, RES and Phase Start healing.
+## The terrain bonuses of [param tile]: avoid, and the DEF and RES added to armor.
 @abstract func tile_bonus(tile: Vector2i) -> TileBonus
 
 
@@ -141,10 +141,6 @@ class TileBonus:
 	var defense: int = 0
 	## Added to a unit's armor against Magic damage on this tile (half of it against Split).
 	var resistance: int = 0
-	## HP healed at its side's Phase Start on this tile.
-	var heal_flat: int = 0
-	## Percent of maximum HP healed at its side's Phase Start on this tile.
-	var heal_percent: int = 0
 
 
 ## The answer of [method CombatState.validate_path].

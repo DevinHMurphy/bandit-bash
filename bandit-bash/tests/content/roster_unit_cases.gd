@@ -104,10 +104,10 @@ const TEXT: Dictionary[String, Array] = {
 		"At the start of this unit's turn, gain Block equal to 2 × the number of adjacent allies.",
 	],
 	"brawler": [
-		"The first time this unit lands a hit each combat, the target loses 1 extra Stance.",
+		"The first time this unit lands a hit each combat, the target loses 1 Stance.",
 	],
 	"brawler+": [
-		"The first time this unit lands a hit each combat, the target loses 2 extra Stance.",
+		"The first time this unit lands a hit each combat, the target loses 2 Stance.",
 	],
 	"thief": ["+15 Crit."],
 	"thief+": ["+25 Crit."],

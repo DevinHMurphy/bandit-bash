@@ -6,7 +6,7 @@
 # File:     engine_cases.gd
 # Author:
 # Created:  October 26, 2026
-# Modified: November 25, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -252,7 +252,7 @@ func _test_extra_stance_loss() -> void:
 	_same(
 			"f4: Breaker text",
 			breaker.describe(),
-			"The first time this unit lands a hit each combat, the target loses 1 extra Stance."
+			"The first time this unit lands a hit each combat, the target loses 1 Stance."
 	)
 	var taken_text: String = breaker_loss.describe_for_trigger(EffectTerms.Trigger.HIT_TAKEN)
 	_same(

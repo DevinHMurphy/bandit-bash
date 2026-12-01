@@ -6,7 +6,7 @@
 # File:     choose_node_command.gd
 # Author:
 # Created:  November 13, 2026
-# Modified: November 22, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 class_name ChooseNodeCommand
@@ -16,8 +16,8 @@ extends CampaignCommand
 ##
 ## Valid for a node [method route_problem] accepts. Once one resolves the run is inside a node, so
 ## a second choice for the same floor is rejected. In co-op it is refused, even for a node it would
-## accept: the team votes ([RouteVoteCommand]), and the vote that completes the set enters the
-## drawn node. The node's own rules are not run here.
+## accept: the team votes ([RouteVoteCommand]), and the host's [RouteDrawCommand] enters the
+## drawn node once every seat is Ready. The node's own rules are not run here.
 ##
 ## @tutorial(Campaign and run flow): docs/plans/2026-10-24-campaign-run-flow.md
 

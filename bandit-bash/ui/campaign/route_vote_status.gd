@@ -6,31 +6,31 @@
 # File:     route_vote_status.gd
 # Author:
 # Created:  November 23, 2026
-# Modified: November 29, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 class_name RouteVoteStatus
 extends VBoxContainer
-## The co-op route vote in the campaign map's side panel: how many seats voted and how the node
-## is drawn while the vote is open ([method show_vote]), then the node the votes drew
-## ([method show_draw]) with Continue, which the screen waits on before it follows the run into
-## the node. Continue is a [ReadyToggle], Ready with two seats or more; a press that takes Ready
-## back reports nothing; the map screen sends its Ready to the ready gate. Each seat's vote is a
-## line naming its player. Hidden in solo.
+## The co-op route vote in the campaign map's side panel. While the vote is open
+## ([method show_vote]): how many seats voted and are Ready, a line per seat naming its vote, and
+## the seat's Ready, a [ReadyToggle] the map screen sends to the ready gate; a press that takes
+## Ready back reports nothing. A Ready seat's vote reads as locked, and one Ready with no vote as
+## following the host's. Then, for a moment, the node the votes drew ([method show_draw]), with no
+## Ready. Hidden in solo.
 ##
-## @tutorial(Co-op combat plan, Route votes): docs/plans/2026-11-20-coop-combat.md
+## @tutorial(Campaign and run flow, Co-op): docs/design/campaign-run.md
 
 # ============================================================
 # INPUT MAP SETUP (built-in ui_* actions):
-#   "ui_accept" -> Enter, Space; pad A [Cross]   (through the GUI, on Continue once a node is
-#                  drawn: reports continued)
-#   Mouse: a click on Continue.
+#   "ui_accept" -> Enter, Space; pad A [Cross]   (through the GUI, on Ready while the vote is
+#                  open: reports continued, or takes Ready back)
+#   Mouse: a click on Ready.
 # ============================================================
 
-## The player pressed Continue after the draw: the screen moves on.
+## The player pressed Ready while the vote is open: the screen sends the seat's Ready.
 signal continued()
 
-## Continue's least size, so it reads as a button at the side panel's width.[br]
+## Ready's least size, so it reads as a button at the side panel's width.[br]
 ## [b]Units:[/b] base units. [b](0, 0):[/b] as large as its text.
 @export var continue_size: Vector2 = Vector2(120.0, 36.0):
 	set(value):
@@ -52,54 +52,87 @@ func _ready() -> void:
 	_continue_button.visible = false
 	_continue_button.custom_minimum_size = continue_size
 	_continue_button.pressed.connect(_on_continue_button_pressed)
-	# Nothing else on the map takes focus during the draw; keys and pads stay on Continue.
-	var self_path: NodePath = _continue_button.get_path_to(_continue_button)
-	_continue_button.focus_neighbor_left = self_path
-	_continue_button.focus_neighbor_right = self_path
-	_continue_button.focus_neighbor_top = self_path
-	_continue_button.focus_neighbor_bottom = self_path
-	_continue_button.focus_next = self_path
-	_continue_button.focus_previous = self_path
 
 
-## Shows [param run]'s open vote for [param viewer]: the count, the rule and every seat's vote;
-## hidden with one seat.
-func show_vote(run: CampaignRunState, viewer: int) -> void:
+## Shows [param run]'s open vote for [param viewer]: the count, the rule, every seat's vote, which
+## of [param ready_seats] are Ready (their votes locked), and the viewer's Ready; hidden with one
+## seat. Ready keeps its pressed state ([method set_ready]).
+func show_vote(
+		run: CampaignRunState,
+		viewer: int,
+		ready_seats: PackedInt32Array = PackedInt32Array(),
+) -> void:
 	_is_drawing = false
-	_continue_button.visible = false
 	visible = run != null and run.seats.size() > 1
+	_continue_button.visible = visible
 	if not visible:
 		return
 	var votes: Dictionary[int, int] = run.open_route_votes()
+	var ready_count: int = 0
+	for seat: int in run.seat_numbers():
+		if ready_seats.has(seat):
+			ready_count += 1
 	_heading_label.text = "Team vote"
-	_detail_label.text = "%d of %d voted · weighted draw" % [votes.size(), run.seats.size()]
-	_show_seats(run, viewer, votes)
+	_detail_label.text = "%d of %d voted · %d Ready · weighted draw" % [
+		votes.size(), run.seats.size(), ready_count,
+	]
+	_continue_button.is_coop = true
+	var lines: PackedStringArray = []
+	for seat: int in run.seat_numbers():
+		var vote: String = _vote_text(run, votes, seat)
+		if ready_seats.has(seat):
+			vote += " · Ready, locked" if votes.has(seat) else " · Ready, follows the host's vote"
+		lines.append("%s: %s" % [_who(seat, viewer), vote])
+	_seats_label.text = "\n".join(lines)
 
 
-## Shows that [param run]'s votes drew node [param drawn] for [param viewer], with Continue.
-## The votes are the draw's ([member CampaignRunState.route_votes]), kept after it.
-func show_draw(run: CampaignRunState, viewer: int, drawn: int) -> void:
+## Shows that [param run]'s votes drew node [param drawn] for [param viewer], with no Ready: the
+## team moves on. The votes are the draw's ([member CampaignRunState.route_votes]), kept after it;
+## those of [param followers] were Ready with none and took the host's.
+func show_draw(
+		run: CampaignRunState,
+		viewer: int,
+		drawn: int,
+		followers: PackedInt32Array = PackedInt32Array(),
+) -> void:
 	_is_drawing = true
 	visible = true
+	_continue_button.visible = false
 	var votes: Dictionary[int, int] = run.route_votes
 	var count: int = 0
 	for seat: int in votes:
 		if votes[seat] == drawn:
 			count += 1
 	_heading_label.text = "The team drew %s" % [node_text(run.graph, drawn)]
-	_detail_label.text = "%d of %d votes were for it." % [count, votes.size()]
-	_show_seats(run, viewer, votes)
-	_continue_button.is_coop = run.seats.size() > 1
-	_continue_button.set_ready(false)
-	_continue_button.visible = true
+	_detail_label.text = "%d of %d votes were for it. Moving on." % [count, votes.size()]
+	var lines: PackedStringArray = []
+	for seat: int in run.seat_numbers():
+		var vote: String = _vote_text(run, votes, seat)
+		if followers.has(seat):
+			vote += " (followed the host)"
+		lines.append("%s: %s" % [_who(seat, viewer), vote])
+	_seats_label.text = "\n".join(lines)
 
 
-## Whether a drawn node shows, waiting on Continue.
+## Shows the viewer's Ready pressed or not, emitting nothing: after a refused draw, or when the
+## screen's gate let it go.
+func set_ready(is_ready: bool) -> void:
+	_continue_button.set_ready(is_ready)
+
+
+## Why the viewer can't be Ready yet, shown after Ready in brackets with Ready disabled ("vote
+## first"). [b]Empty:[/b] Ready enabled.
+func set_ready_problem(problem: String) -> void:
+	_continue_button.detail = problem
+	_continue_button.disabled = not problem.is_empty()
+
+
+## Whether a drawn node shows: the team is moving on.
 func is_drawing() -> bool:
 	return _is_drawing
 
 
-## The Continue button, a [ReadyToggle], for the screen's focus and for tests.
+## The vote's Ready, a [ReadyToggle], for the screen's focus and for tests.
 func get_continue_button() -> Button:
 	return _continue_button
 
@@ -121,20 +154,18 @@ func get_seat_lines() -> PackedStringArray:
 	return _seats_label.text.split("\n")
 
 
-# One line per seat: "You: Floor 3 · Camp", "Player 2: hasn't voted".
-func _show_seats(run: CampaignRunState, viewer: int, votes: Dictionary[int, int]) -> void:
-	var lines: PackedStringArray = []
-	for seat: int in run.seat_numbers():
-		var who: String = "You" if seat == viewer else CampaignLink.seat_name(seat)
-		var vote: String = (
-				node_text(run.graph, votes[seat]) if votes.has(seat) else "hasn't voted"
-		)
-		lines.append("%s: %s" % [who, vote])
-	_seats_label.text = "\n".join(lines)
+# A seat's vote as its line shows it: "Floor 3 · Camp", or "hasn't voted".
+func _vote_text(run: CampaignRunState, votes: Dictionary[int, int], seat: int) -> String:
+	return node_text(run.graph, votes[seat]) if votes.has(seat) else "hasn't voted"
+
+
+# How a seat's line names it: "You" for the viewer, else its player.
+func _who(seat: int, viewer: int) -> String:
+	return "You" if seat == viewer else CampaignLink.seat_name(seat)
 
 
 func _on_continue_button_pressed() -> void:
-	if _is_drawing and not _continue_button.is_taking_back():
+	if not _is_drawing and not _continue_button.is_taking_back():
 		continued.emit()
 
 

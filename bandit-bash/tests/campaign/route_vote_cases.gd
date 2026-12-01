@@ -6,17 +6,17 @@
 # File:     route_vote_cases.gd
 # Author:
 # Created:  November 22, 2026
-# Modified: November 22, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 extends RefCounted
-## Co-op route votes for tests/campaign/run_all.gd ([RouteVoteCommand]), on real runs from the real
-## map rules: 2-, 3- and 4-seat votes draw the pinned node from the floor's seeded ROUTE_DRAW
-## stream; over many streams each node is drawn at its share of the votes; a vote records
-## ROUTE_VOTED and a re-vote replaces it; the last vote enters the drawn node (NODE_CHOSEN for no
-## seat); the votes stay after the draw until the next floor's first vote; every refusal changes
-## nothing; a quit mid-vote and Continue keep the votes and draw the same node; solo choosing is
-## unchanged.
+## Co-op route votes for tests/campaign/run_all.gd ([RouteVoteCommand], [RouteDrawCommand]), on
+## real runs from the real map rules: no vote draws, and the host's draw after 2-, 3- and 4-seat
+## votes takes the pinned node from the floor's seeded ROUTE_DRAW stream (the node the last vote
+## drew before votes stayed open until Ready); over many streams each node is drawn at its share of
+## the votes; a vote records ROUTE_VOTED and a re-vote replaces it; the votes stay after the draw
+## until the next floor's first vote; every refusal changes nothing; a quit mid-vote and Continue
+## keep the votes and draw the same node; solo choosing is unchanged.
 
 # The suite that runs this file; tests/case_files.gd finds it by this line.
 const SUITE: String = "campaign"
@@ -28,7 +28,8 @@ const RUN_SEED: int = 0x0C06
 const OFFER_SEED: int = 12
 
 # The golden draws, by seat count: each seat's vote as an index into the run's first next nodes
-# (wrapped to their count), and the index of the node the last vote draws.
+# (wrapped to their count), and the index of the node the host's draw takes, pinned when the last
+# vote drew: the same votes draw the same node.
 const GOLDEN_VOTES: Dictionary[int, Array] = {2: [0, 1], 3: [0, 0, 1], 4: [0, 1, 1, 2]}
 const GOLDEN_DRAWN: Dictionary[int, int] = {2: 1, 3: 0, 4: 1}
 
@@ -54,8 +55,8 @@ func run() -> void:
 	_test_solo_unchanged()
 
 
-# Every seat votes as GOLDEN_VOTES says: only the last vote draws, from floor 1's ROUTE_DRAW
-# stream, and it draws GOLDEN_DRAWN's node.
+# Every seat votes as GOLDEN_VOTES says: no vote draws, even the one that completes the set; the
+# host's draw takes GOLDEN_DRAWN's node from floor 1's ROUTE_DRAW stream.
 func _test_golden_draws() -> void:
 	for seat_count: int in GOLDEN_VOTES:
 		var made: CampaignSession = Fixture.session(RUN_SEED, seat_count)
@@ -63,23 +64,21 @@ func _test_golden_draws() -> void:
 		var next: PackedInt32Array = run.next_nodes()
 		var votes: Array = GOLDEN_VOTES[seat_count]
 		var early_draws: int = 0
-		var last: CampaignBatch = null
 		for seat: int in seat_count:
 			var node: int = next[(votes[seat] as int) % next.size()]
-			last = made.submit(RouteVoteCommand.for_session(made, seat, node))
-			if run.node != CampaignGraph.NO_NODE and seat < seat_count - 1:
+			var voted: CampaignBatch = made.submit(RouteVoteCommand.for_session(made, seat, node))
+			if run.node != CampaignGraph.NO_NODE or Fixture.kinds(voted).size() != 1:
 				early_draws += 1
+		var last: CampaignBatch = made.submit(RouteDrawCommand.for_session(made))
 		var drawn: int = next.find(run.node)
 		_check("golden: %d seats' votes draw the pinned node from the floor's stream" % [
 			seat_count,
 		], (
 				early_draws == 0
 				and last != null
-				and Fixture.kinds(last) == [
-					CampaignFact.Kind.ROUTE_VOTED, CampaignFact.Kind.NODE_CHOSEN,
-				]
-				and last.facts[1].seat == CampaignFact.NO_SEAT
-				and last.facts[1].amount == run.node
+				and Fixture.kinds(last) == [CampaignFact.Kind.NODE_CHOSEN]
+				and last.facts[0].seat == CampaignFact.NO_SEAT
+				and last.facts[0].amount == run.node
 				and drawn == GOLDEN_DRAWN[seat_count]
 				and run.floor_number == 1
 				and run.flow.stage == RunFlow.Stage.NODE
@@ -207,7 +206,7 @@ func _test_refusals() -> void:
 
 
 # Two of three seats vote, the run goes through JSON as a quit and Continue gives it back, and the
-# third seat's vote on each draws the same node from the same stream.
+# third seat's vote then the host's draw on each draw the same node from the same stream.
 func _test_quit_mid_vote() -> void:
 	var made: CampaignSession = Fixture.session(RUN_SEED, 3)
 	var next: PackedInt32Array = made.run.next_nodes()
@@ -219,12 +218,15 @@ func _test_quit_mid_vote() -> void:
 	)
 	resumed.run = copied
 	var kept: bool = copied != null and copied.route_votes == made.run.route_votes
-	var never_quit: CampaignBatch = made.submit(RouteVoteCommand.for_session(made, 2, next[0]))
-	var after_quit: CampaignBatch = (
-			resumed.submit(RouteVoteCommand.for_session(resumed, 2, next[0])) if kept else null
-	)
-	_check("quit mid-vote: Continue keeps the votes, and the last vote draws the same node", (
+	made.submit(RouteVoteCommand.for_session(made, 2, next[0]))
+	var never_quit: CampaignBatch = made.submit(RouteDrawCommand.for_session(made))
+	var after_quit: CampaignBatch = null
+	if kept:
+		resumed.submit(RouteVoteCommand.for_session(resumed, 2, next[0]))
+		after_quit = resumed.submit(RouteDrawCommand.for_session(resumed))
+	_check("quit mid-vote: Continue keeps the votes, and the draw takes the same node", (
 			kept
+			and made.run.node != CampaignGraph.NO_NODE
 			and after_quit != null
 			and not never_quit.is_rejected()
 			and not after_quit.is_rejected()

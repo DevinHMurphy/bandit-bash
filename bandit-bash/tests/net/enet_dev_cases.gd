@@ -1068,12 +1068,16 @@ class PairPeer:
 		_step = Step.SEATED
 		return RUNNING
 
-	# Host: once both votes entered the node, the battle begins. Client: it waits for it.
+	# Host: once both seats voted it draws the node, as its map screen does once both are Ready;
+	# once the draw entered the node, the battle begins. Client: it waits for it.
 	func _tick_seated() -> int:
 		var session: CampaignSession = CampaignService.session
 		if not _is_host:
 			_step = Step.BATTLE
 			return RUNNING
+		var run: CampaignRunState = session.run
+		if run.is_on_map() and run.open_route_votes().size() == run.seats.size():
+			CampaignService.submit_command(RouteDrawCommand.for_session(session))
 		if session.run.flow.stage != RunFlow.Stage.NODE or session.run.node != _node:
 			return RUNNING
 		var request: CampaignSession.BattleRequest = session.run.battle_request(
@@ -1088,7 +1092,7 @@ class PairPeer:
 	# whose battle closed before it looked has printed them as it closed. A lost run on a host
 	# showing GAMEPLAY is its battle screen's to end, as in play: it ends one at once
 	# (CoopBattle reads the loss every frame) and would end it again after the driver (BUG-050).
-	# Only a press of the draw's Continue takes the host there, which the pair never makes.
+	# Only the map screen's draw takes the host there, which the pair never shows.
 	func _tick_play() -> int:
 		var session: CampaignSession = CampaignService.session
 		var battle: CombatEncounter = null if session == null else session.encounter
@@ -1295,14 +1299,13 @@ class PairPeer:
 			SceneRouter.Screen.COMBAT_RESULTS:
 				_act_results(scene.call(&"get_overlay") as VictoryOverlay)
 
-	# The map: this seat's vote for the staged route's next node, by its button; once the votes
-	# drew it, the draw's Continue (the host first stages an Unknown drawn).
+	# The map: this seat's vote for the staged route's next node, by its button, then its Ready;
+	# once both are Ready the host draws, and while the drawn node shows the host stages an
+	# Unknown drawn.
 	func _act_map(scene: Node, session: CampaignSession, seat: int) -> void:
 		if scene.call(&"is_drawing"):
 			if _is_host:
 				_stage_unknown(session)
-			var status: RouteVoteStatus = scene.call(&"get_vote_status")
-			_press_ready(&"draw", status.get_continue_button())
 			return
 		var run: CampaignRunState = session.run
 		var route: PackedInt32Array = _staged_route(run.graph)
@@ -1310,6 +1313,8 @@ class PairPeer:
 			return
 		var target: int = route[run.visited.size()]
 		if run.open_route_votes().get(seat, CampaignGraph.NO_NODE) == target:
+			var status: RouteVoteStatus = scene.call(&"get_vote_status")
+			_press_ready(&"ready", status.get_continue_button())
 			return
 		var view: CampaignMapView = scene.call(&"get_map_view")
 		_press_once(&"vote", view.get_node_button(target))

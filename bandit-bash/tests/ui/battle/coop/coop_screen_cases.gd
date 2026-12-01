@@ -6,7 +6,7 @@
 # File:     coop_screen_cases.gd
 # Author:
 # Created:  November 23, 2026
-# Modified: November 24, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -655,6 +655,7 @@ func _enter_battle(run: CampaignSession, swap_window: bool) -> Error:
 			continue
 		for seat: int in run.seats:
 			_service.call(&"submit_command", RouteVoteCommand.for_session(run, seat, node))
+		_service.call(&"submit_command", RouteDrawCommand.for_session(run))
 		break
 	if run.run.flow.stage != RunFlow.Stage.NODE:
 		return ERR_UNCONFIGURED
