@@ -9,4 +9,3 @@ display_name = "Camp"
 avoid = 15
 defense = 1
 resistance = 1
-heal_flat = 2

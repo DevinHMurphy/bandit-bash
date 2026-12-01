@@ -3,8 +3,9 @@
 Every item, heirloom, curse, rune and prefix, with the effect text the game shows today. The game
 builds this text from each effect's blocks (`EffectCarrierDefinition.describe()`), one sentence per
 effect in the style of [effect-triggers.md](effect-triggers.md); an effect with
-`EffectDefinition.written_text` shows that instead. Dumped from the catalog on November 21, 2026,
-after TX1, by `tools/dump_effect_text.gd`, for the user's wording pass (RF-036).
+`EffectDefinition.written_text` shows that instead. Dumped from the catalog by
+`tools/dump_effect_text.gd`, first on November 21, 2026, after TX1, for the user's wording pass
+(RF-036); dumped again on December 1, 2026, on the `combat_rework` branch after CR4.
 
 **How to use it:** write your wording in the **New wording** column, leave it blank to keep the
 current text, and add notes where a rule reads wrong. TX2 then makes the game show your wording,
@@ -14,12 +15,13 @@ each a tooltip. The intended rules are in [items.md](items.md) and [heirlooms.md
 where this text and those docs disagree, the docs say what the item should do.
 
 **Combat rework (December 1, 2026):** [profiles-and-defense.md](profiles-and-defense.md) changes
-these rows' rules, and the text here still shows the old ones until the rework lands and this file
-is dumped again: Kukri and Jester Mask (crits ignore armor and Block), Loaded Die (+30 Crit; crits
-always ×1.5), Buckler, Iron, Knight, Silver and Steel Shield ("Before each exchange, gain N Block"
-becomes +N armor), Eye Shield (Steadfast instead of +1 Parry), Shield Up (3 armor), Breaker's Maul
-(loses 1 Stance, not "extra") and Tactician's Manual (retired). Hold wording for those rows until
-the re-dump.
+these rows' rules. Breaker's Maul already reads the new rule (loses 1 Stance, not "extra"); the
+rest still show the old ones until the content step (CR2) lands and this file is dumped again:
+Kukri and Jester Mask (crits ignore armor and Block), Loaded Die (+30 Crit; crits always ×1.5),
+Buckler, Iron, Knight, Silver and Steel Shield ("Before each exchange, gain N Block" becomes +N
+armor), Eye Shield (Steadfast instead of +1 Parry), Shield Up (3 armor) and Tactician's Manual
+(retired). Hold wording for those rows until that re-dump. Parry is no longer a keyword, so "+1
+Parry" is plain text until then.
 
 
 ## Weapon
@@ -75,7 +77,6 @@ the re-dump.
 | Sanguis | `sanguis` | *(no text)* | |
 | Sapper's Wrench | `sappers_wrench` | *(no text)* | |
 | Shelter | `shelter` | *(no text)* | |
-| Shieldmace | `shieldmace` | *(no text)* | |
 | Short Bow | `short_bow` | *(no text)* | |
 | Fire | `simple_anima` | *(no text)* | |
 | Simple Axe | `simple_axe` | *(no text)* | |
@@ -90,6 +91,7 @@ the re-dump.
 | Starforged Blade | `starforged_blade` | *(no text)* | |
 | Steppe Hornbow | `steppe_hornbow` | *(no text)* | |
 | Stiletto | `stiletto` | *(no text)* | |
+| Stone Fists | `stone_fists` | *(no text)* | |
 | Throwing Hatchet | `throwing_hatchet` | *(no text)* | |
 | Titan's Will | `titans_will` | +17 HP, +5 MGT, +9 SPD, +4 DEF and +14 RES. | |
 | Tomahawk | `tomahawk` | *(no text)* | |
@@ -225,17 +227,18 @@ the re-dump.
 | Abundance | `abundance` | +1 max army size. / At the start of the run, recruit 1 of 2 units with no prefix. | |
 | Ancestral Mail | `ancestral_mail` | +1 max Stance. | |
 | Ancestral Weapon | `ancestral_weapon` | At the start of the run, take 1 of 3 Rare weapons the army can use. | |
+| Blood Mead | `blood_mead` | At the end of each combat, heal your units for 9 HP. | |
 | Bloodhound's Collar | `bloodhounds_collar` | Whenever one of your units defeats an enemy, that unit may move after acting until Phase End. | |
 | Bloodied Banner | `bloodied_banner` | Whenever one of your units defeats an enemy, give that unit +3 Attack on its next attack this combat. | |
 | Bounty Ledger | `bounty_ledger` | +8 Gold per won combat. | |
 | Bowyer's String | `bowyers_string` | While holding a bow, max Range at least 3. | |
-| Breaker's Maul | `breakers_maul` | Every 5th time one of your units lands a hit each combat, the target loses 1 extra Stance. | |
+| Breaker's Maul | `breakers_maul` | Every 5th time one of your units lands a hit each combat, the target loses 1 Stance. | |
 | Brittle Guard | `brittle_guard` | Whenever one of your units gains Block, -1 to that Block gain. | |
 | Brothers in Arms | `brothers_in_arms` | At each allied Phase Start, give every ally adjacent to a unit of another player 2 Block. | |
 | Burglar's Roll | `burglars_roll` | Once per combat, one of your units can open a chest or door without a Key or Lockpick (still its action). | |
 | Champion's Belt | `champions_belt` | Whenever one of your units defeats an enemy, give that unit +1 Attack this combat. | |
 | Clouded Sight | `clouded_sight` | Enemy intents are hidden. | |
-| Commander's Standard | `commanders_standard` | At Phase Start, give your commander and allies within 2 tiles of your commander 2 Block. | |
+| Commander's Standard | `commanders_standard` | At Phase Start, give your commander and your units within 2 tiles of your commander 2 Block. | |
 | Cursed Blood | `cursed_blood` | ×0.5 healing received. | |
 | Drillmaster's Baton | `drillmasters_baton` | While holding a Balance weapon, +1 Attack and +1 DEF. | |
 | Dueling Manual | `dueling_manual` | While holding a Nimble weapon, +2 Attack Speed. | |
@@ -272,6 +275,7 @@ the re-dump.
 | Tinker's Token | `tinkers_token` | +1 free reroll. | |
 | Veteran Company | `veteran_company` | At the start of the run, upgrade one unit (not the commander) for free. | |
 | Veteran's Medal | `veterans_medal` | +20% shared XP. | |
+| Viper Clan Training | `viper_clan_training` | Exposed foes have -20 Hit against your units. | |
 | War Chest | `war_chest` | At the start of the run, gain 100 Gold. | |
 | War Ledger | `war_ledger` | Every 10th time one of your units attacks this run, ×2 damage for that attack. | |
 | Warhorse Lineage | `warhorse_lineage` | +1 Movement. | |

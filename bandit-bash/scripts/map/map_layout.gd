@@ -6,7 +6,7 @@
 # File:     map_layout.gd
 # Author:
 # Created:  October 27, 2026
-# Modified: November 30, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 class_name MapLayout
@@ -235,7 +235,7 @@ class Terrain:
 	## Movement points to enter, indexed by [enum CombatGrid.MovementType];
 	## [constant TerrainDefinition.IMPASSABLE] where it can't.
 	var costs: PackedInt32Array = PackedInt32Array([1, 1, 1, 1, 1])
-	## Avoid, DEF, RES and Phase Start healing for a unit standing here.
+	## Avoid, and the DEF and RES added to armor, for a unit standing here.
 	var bonus: CombatGrid.TileBonus = CombatGrid.TileBonus.new()
 	## What stops a shoved unit here.
 	var blocker: CombatGrid.Blocker = CombatGrid.Blocker.NONE
@@ -255,8 +255,6 @@ class Terrain:
 		terrain.bonus.avoid = definition.avoid
 		terrain.bonus.defense = definition.defense
 		terrain.bonus.resistance = definition.resistance
-		terrain.bonus.heal_flat = definition.heal_flat
-		terrain.bonus.heal_percent = definition.heal_percent
 		terrain.blocker = definition.blocker
 		terrain.is_slick = definition.is_slick
 		return terrain

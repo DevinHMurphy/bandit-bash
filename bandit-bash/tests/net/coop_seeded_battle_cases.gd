@@ -46,14 +46,14 @@ const CLIENT: int = 1
 const SEEDS: Array[String] = ["0000-0000-0000-0", "0000-0000-0001-B"]
 # Seeds on which both maps freeze with none to send, as BUG-050's (4EC9-C868-1610-B) did with the
 # two-instance ENet case's driver, which never took a lost run for an end; it now wins both maps.
-# The first is the first small seed that loses both off watch_post (crossroads, both frozen on
-# turn 7). The second is BUG-064's: both maps are watch_post, whose last enemy waits behind a door
-# the driver never opens, and the darkness takes every unit by turn 19.
-const LOST_SEEDS: Array[String] = ["0000-0000-0001-0", "0000-0000-0000-C"]
+# The first small seed that loses both off watch_post (crossroads, both frozen on turn 7).
+const LOST_SEEDS: Array[String] = ["0000-0000-0001-0"]
 # Seeds on which one map is won, its seat sends every unit to the frozen map, and they fall there,
-# so it freezes again with none to send: crossroads, s0 won on turn 6 and s1 frozen on turn 9.
+# so it freezes again with none to send: crossroads, s0 won on turn 6 and s1 frozen on turn 9; and
+# BUG-064's, both maps watch_post, whose last enemy waits behind a door the driver never opens: with
+# no tile heals, s0 is won on turn 16 and s1 freezes again on turn 20.
 # Retuned content can change any lost seed: pick another with the same outcome then.
-const SENT_LOST_SEEDS: Array[String] = ["0000-0000-0000-A"]
+const SENT_LOST_SEEDS: Array[String] = ["0000-0000-0000-A", "0000-0000-0000-C"]
 
 # Every relay's name under its branch: the same on each, so RPC paths match.
 const RELAY_NAME: StringName = &"NetRelay"

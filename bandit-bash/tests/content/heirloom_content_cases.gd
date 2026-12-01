@@ -6,7 +6,7 @@
 # File:     heirloom_content_cases.gd
 # Author:
 # Created:  November 14, 2026
-# Modified: November 30, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -140,8 +140,7 @@ const TEXT: Dictionary[String, Array] = {
 	"scrappers_tongs": ["+20% of the price when scrapping."],
 	"executioners_brand": ["While the opponent is Exposed, +3 Attack."],
 	"breakers_maul": [
-		"Every 5th time one of your units lands a hit each combat, the target loses 1 extra"
-		+ " Stance.",
+		"Every 5th time one of your units lands a hit each combat, the target loses 1 Stance.",
 	],
 	"war_ledger": [
 		"Every 10th time one of your units attacks this run, ×2 damage for that attack.",

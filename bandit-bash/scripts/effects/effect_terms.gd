@@ -225,6 +225,8 @@ const SCOPE_TEXT: Dictionary[int, String] = {
 	Scope.ANY_UNIT: "Any Unit",
 }
 
+# The profile rules read as their keywords ("+2 RES and Steadfast", items.md), and
+# Bulwark's denial as "Smash doesn't halve its armor or Block" (unit-roster.md says "this unit's").
 ## Effect text of each permission allowed, with no subject ("can gain Block"); [code]%s[/code] is
 ## a per-stat key's stat, or "stats" for every stat. A permission not listed reads
 ## "allow <name>". Keep its keys equal to [constant PERMISSION_DENIED_TEXT]'s.
@@ -239,6 +241,13 @@ const PERMISSION_ALLOWED_TEXT: Dictionary[int, String] = {
 	CombatValue.Permission.CAN_LOOT: "can loot",
 	CombatValue.Permission.HEX_STORM: "its Curse is a Hex Storm",
 	CombatValue.Permission.WORKS_OBJECTS: "works objects",
+	CombatValue.Permission.SMASH: "[kw=smash]Smash[/kw]",
+	CombatValue.Permission.SLIP: "[kw=slip]Slip[/kw]",
+	CombatValue.Permission.STEADFAST: "[kw=steadfast]Steadfast[/kw]",
+	CombatValue.Permission.CAN_BE_SMASHED: (
+			"[kw=smash]Smash[/kw] halves its [kw=armor]armor[/kw] and [kw=block]Block[/kw]"
+	),
+	CombatValue.Permission.CAN_COUNTER_WHILE_EXPOSED: "can counter while [kw=exposed]Exposed[/kw]",
 	CampaignValue.Permission.INTENTS_HIDDEN: "enemy intents are hidden",
 	CampaignValue.Permission.STAT_CAN_GROW: "%s can grow",
 }
@@ -258,6 +267,15 @@ const PERMISSION_DENIED_TEXT: Dictionary[int, String] = {
 	CombatValue.Permission.CAN_LOOT: "can't loot",
 	CombatValue.Permission.HEX_STORM: "its Curse isn't a Hex Storm",
 	CombatValue.Permission.WORKS_OBJECTS: "can't work objects",
+	CombatValue.Permission.SMASH: "no [kw=smash]Smash[/kw]",
+	CombatValue.Permission.SLIP: "no [kw=slip]Slip[/kw]",
+	CombatValue.Permission.STEADFAST: "no [kw=steadfast]Steadfast[/kw]",
+	CombatValue.Permission.CAN_BE_SMASHED: (
+			"[kw=smash]Smash[/kw] doesn't halve its [kw=armor]armor[/kw] or [kw=block]Block[/kw]"
+	),
+	CombatValue.Permission.CAN_COUNTER_WHILE_EXPOSED: (
+			"can't counter while [kw=exposed]Exposed[/kw]"
+	),
 	CampaignValue.Permission.INTENTS_HIDDEN: "enemy intents show",
 	CampaignValue.Permission.STAT_CAN_GROW: "%s can't grow",
 }
@@ -295,6 +313,7 @@ const KEY_TEXT: Dictionary[int, String] = {
 	CombatValue.Key.CRIT_CHANCE: "[kw=crit]Crit[/kw]",
 	CombatValue.Key.CRIT_X: "[kw=crit_x]CritX[/kw]",
 	CombatValue.Key.STANCE_MAX: "max [kw=stance]Stance[/kw]",
+	CombatValue.Key.ARMOR: "[kw=armor]armor[/kw]",
 	CombatValue.Key.SHOVE_DISTANCE: "Shove distance",
 	CombatValue.Key.RANGE_MIN: "min [kw=range]Range[/kw]",
 	CombatValue.Key.RANGE_MAX: "max [kw=range]Range[/kw]",
@@ -344,15 +363,17 @@ const PERCENT_KEYS: Array[int] = [
 	CampaignValue.Key.HEALING_RECEIVED_PERCENT,
 ]
 
+# Parry leaves the keywords here, not in the content step, since the glossary must hold
+# exactly these ids; and "armor" is spelled lower case, as "damage" is ("ignores armor and Block").
 ## The game terms effect text names, spelled and capitalized the same everywhere and marked
 ## with a keyword tag ([constant KEYWORD_IDS]). The content test fails text that writes one in
 ## lower case ("block"), except the terms that are also plain words ("that attack", "lands a
 ## hit", "at range 2", "the darkness"), and fails a keyword left unmarked.
 const KEYWORDS: PackedStringArray = [
 	"Block", "Stance", "Exposed", "Mitigation", "Phase Start", "Phase End", "Attack",
-	"Attack Speed", "AtkX", "Parry", "Hit", "Avoid", "Crit", "CritX", "Movement", "Range", "HP",
+	"Attack Speed", "AtkX", "Hit", "Avoid", "Crit", "CritX", "Movement", "Range", "HP",
 	"MGT", "SPD", "DEF", "RES", "CON", "Gold", "XP", "Pouch", "Armory", "Guildhall", "Magic",
-	"Physical", "damage", "heal", "Darkness",
+	"Physical", "damage", "heal", "Darkness", "armor", "Smash", "Slip", "Steadfast",
 ]
 
 ## Each keyword's stable id, by its [constant KEYWORDS] spelling: what a tag names, so the shown
@@ -361,12 +382,13 @@ const KEYWORDS: PackedStringArray = [
 const KEYWORD_IDS: Dictionary[String, String] = {
 	"Block": "block", "Stance": "stance", "Exposed": "exposed", "Mitigation": "mitigation",
 	"Phase Start": "phase_start", "Phase End": "phase_end", "Attack": "attack",
-	"Attack Speed": "attack_speed", "AtkX": "atk_x", "Parry": "parry", "Hit": "hit",
+	"Attack Speed": "attack_speed", "AtkX": "atk_x", "Hit": "hit",
 	"Avoid": "avoid", "Crit": "crit", "CritX": "crit_x", "Movement": "movement",
 	"Range": "range", "HP": "hp", "MGT": "mgt", "SPD": "spd", "DEF": "def", "RES": "res",
 	"CON": "con", "Gold": "gold", "XP": "xp", "Pouch": "pouch", "Armory": "armory",
 	"Guildhall": "guildhall", "Magic": "magic", "Physical": "physical", "damage": "damage",
-	"heal": "heal", "Darkness": "darkness",
+	"heal": "heal", "Darkness": "darkness", "armor": "armor", "Smash": "smash", "Slip": "slip",
+	"Steadfast": "steadfast",
 }
 
 ## How a keyword tag opens: [code][kw=<id>]Word[/kw][/code], the word as shown.

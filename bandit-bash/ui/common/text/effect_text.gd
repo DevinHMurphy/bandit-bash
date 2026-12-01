@@ -6,7 +6,7 @@
 # File:     effect_text.gd
 # Author:
 # Created:  November 21, 2026
-# Modified: November 29, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 class_name EffectText
@@ -60,6 +60,11 @@ enum TooltipPlacement {
 ## under it) for a card whose row neighbours a column beside it would cover. Either way it is kept
 ## inside the visible rect, which can push it onto the card when neither side has room.
 @export var tooltip_placement: TooltipPlacement = TooltipPlacement.BESIDE
+
+## Controls the tooltip column must not cover, such as the other choices in a row of cards. When
+## [member tooltip_placement]'s spot covers one, [method place_tooltips] tries the card's other
+## sides. Set by the owner; hidden or freed controls are ignored. [b]Empty:[/b] no fallback.
+var tooltip_avoid: Array[Control] = []
 
 # The ancestor whose keyboard or pad focus shows every keyword; null when none can take focus.
 var _holder: Control = null
@@ -191,8 +196,9 @@ func get_card() -> Control:
 
 
 ## Places the tooltip column by [member tooltip_placement] against [method get_card]: right of
-## it, else left of it; or under it, else over it. Kept inside the visible rect. An owner that
-## moves the card calls it again.
+## it, else left of it; or under it, else over it. Kept inside the visible rect. When that spot
+## covers a [member tooltip_avoid] control, the card's other sides are tried, so it covers none
+## where one has room. An owner that moves the card calls it again.
 func place_tooltips() -> void:
 	if not is_node_ready() or not is_inside_tree() or not _stack.visible:
 		return
@@ -209,9 +215,69 @@ func place_tooltips() -> void:
 			y = card.position.y - tooltip_gap - column.y
 	elif x + column.x > screen.end.x:
 		x = card.position.x - tooltip_gap - column.x
-	x = clampf(x, screen.position.x, maxf(screen.end.x - column.x, screen.position.x))
-	y = clampf(y, screen.position.y, maxf(screen.end.y - column.y, screen.position.y))
-	_stack.global_position = Vector2(x, y)
+	var spot: Vector2 = _clamped(Vector2(x, y), column, screen)
+	var avoided: Array[Rect2] = _avoided_rects()
+	if _covered(Rect2(spot, column), avoided) > 0.0:
+		spot = _fallback_spot(spot, column, card, screen, avoided)
+	_stack.global_position = spot
+
+
+# The column's place when its usual spot covers an avoided control: of the card's sides (under and
+# over, lined up with either edge; right and left, lined up with its top or bottom), each kept on
+# screen, one covering no avoided control and the least of the card itself, in that order; when
+# every side covers one, the side covering least of them. usual wins ties.
+func _fallback_spot(
+		usual: Vector2, column: Vector2, card: Rect2, screen: Rect2, avoided: Array[Rect2]
+) -> Vector2:
+	var under: float = card.end.y + tooltip_gap
+	var over: float = card.position.y - tooltip_gap - column.y
+	var right: float = card.end.x + tooltip_gap
+	var left: float = card.position.x - tooltip_gap - column.x
+	var lined_right: float = card.end.x - column.x
+	var lined_bottom: float = card.end.y - column.y
+	var spots: Array[Vector2] = [
+		usual,
+		Vector2(card.position.x, under), Vector2(lined_right, under),
+		Vector2(card.position.x, over), Vector2(lined_right, over),
+		Vector2(right, card.position.y), Vector2(right, lined_bottom),
+		Vector2(left, card.position.y), Vector2(left, lined_bottom),
+	]
+	var best: Vector2 = usual
+	var best_score: Vector2 = Vector2(INF, INF)
+	for each: Vector2 in spots:
+		var spot: Vector2 = _clamped(each, column, screen)
+		var rect: Rect2 = Rect2(spot, column)
+		# Covering another control outweighs covering any of the card.
+		var score: Vector2 = Vector2(_covered(rect, avoided), rect.intersection(card).get_area())
+		if score.x < best_score.x or (score.x == best_score.x and score.y < best_score.y):
+			best = spot
+			best_score = score
+	return best
+
+
+# spot moved so a column of size column lies inside screen, its top left kept where it can't.
+func _clamped(spot: Vector2, column: Vector2, screen: Rect2) -> Vector2:
+	return Vector2(
+			clampf(spot.x, screen.position.x, maxf(screen.end.x - column.x, screen.position.x)),
+			clampf(spot.y, screen.position.y, maxf(screen.end.y - column.y, screen.position.y))
+	)
+
+
+# The global rects of the visible tooltip_avoid controls.
+func _avoided_rects() -> Array[Rect2]:
+	var rects: Array[Rect2] = []
+	for control: Control in tooltip_avoid:
+		if is_instance_valid(control) and control.is_visible_in_tree():
+			rects.append(control.get_global_rect())
+	return rects
+
+
+# The area of rect over the rects of avoided, summed; 0.0 when it only touches their edges.
+func _covered(rect: Rect2, avoided: Array[Rect2]) -> float:
+	var area: float = 0.0
+	for other: Rect2 in avoided:
+		area += rect.intersection(other).get_area()
+	return area
 
 
 # Turns the tags into coloured, hoverable spans ([url] with the keyword's id) and escapes the rest.

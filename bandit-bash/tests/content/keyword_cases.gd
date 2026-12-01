@@ -6,7 +6,7 @@
 # File:     keyword_cases.gd
 # Author:
 # Created:  November 21, 2026
-# Modified: November 21, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -22,6 +22,7 @@ const SUITE: String = "content"
 # How each keyword is found unmarked in a plain stretch of text: its spelling as a whole word,
 # case kept; the lower-case terms and the darkness in any case, and heal's other forms too.
 const LOOSE_PATTERNS: Dictionary[String, String] = {
+	"armor": "\\b[Aa]rmor\\b",
 	"damage": "\\b[Dd]amage\\b",
 	"heal": "\\b[Hh]eal(s|ed|ing)?\\b",
 	"Darkness": "\\b[Dd]arkness\\b",

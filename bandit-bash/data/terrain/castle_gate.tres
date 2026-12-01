@@ -8,4 +8,3 @@ id = "castle_gate"
 display_name = "Castle Gate"
 avoid = 30
 defense = 3
-heal_flat = 4

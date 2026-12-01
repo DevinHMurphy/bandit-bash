@@ -6,7 +6,7 @@
 # File:     grid_cases.gd
 # Author:
 # Created:  October 27, 2026
-# Modified: November 29, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -104,10 +104,9 @@ func _test_map_grid() -> void:
 	_ok(
 			"grid: the fort's bonus",
 			fort.avoid == 20 and fort.defense == 2 and fort.resistance == 2
-			and fort.heal_percent == 20
 	)
 	var nowhere: CombatGrid.TileBonus = grid.tile_bonus(Vector2i(9, 9))
-	_ok("grid: no bonus off the map", nowhere.avoid == 0 and nowhere.heal_flat == 0)
+	_ok("grid: no bonus off the map", nowhere.avoid == 0 and nowhere.defense == 0)
 	_ok("grid: the mountain's cost on foot", grid.move_cost(Vector2i(2, 1), DEFAULT) == 1)
 	_ok("grid: heavy units can't climb", grid.move_cost(Vector2i(2, 1), HEAVY) == 0)
 	_ok("grid: no cost off the map", grid.move_cost(Vector2i(-1, 0), FLIER) == 0)
@@ -124,7 +123,7 @@ func _test_every_terrain() -> void:
 	for row: Array in LayoutCases.TABLE:
 		var id: String = row[0]
 		var costs: Array = row[1]
-		var blocker: int = row[7]
+		var blocker: int = row[5]
 		var mismatches: PackedStringArray = []
 		for movement_type: int in CombatGrid.MovementType.values():
 			var world: MapWorld = MapWorld.new(["plain %s plain" % [id]])
