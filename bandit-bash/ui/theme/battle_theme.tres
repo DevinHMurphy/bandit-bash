@@ -569,6 +569,82 @@ corner_radius_top_right = 4
 corner_radius_bottom_right = 4
 corner_radius_bottom_left = 4
 
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_ul24l0"]
+content_margin_left = 8.0
+content_margin_top = 4.0
+content_margin_right = 8.0
+content_margin_bottom = 4.0
+bg_color = Color(0.16470589, 0.1882353, 0.21960784, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.12156863, 0.35294118, 0.87843137, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+shadow_color = Color(0.078431375, 0.09019608, 0.10980392, 0.5)
+shadow_size = 4
+shadow_offset = Vector2(0, 4)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_ul24l1"]
+content_margin_left = 8.0
+content_margin_top = 4.0
+content_margin_right = 8.0
+content_margin_bottom = 4.0
+bg_color = Color(0.16470589, 0.1882353, 0.21960784, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.29411765, 0.89019608, 0.47843137, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+shadow_color = Color(0.078431375, 0.09019608, 0.10980392, 0.5)
+shadow_size = 4
+shadow_offset = Vector2(0, 4)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_ul24l2"]
+content_margin_left = 8.0
+content_margin_top = 4.0
+content_margin_right = 8.0
+content_margin_bottom = 4.0
+bg_color = Color(0.16470589, 0.1882353, 0.21960784, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.89411765, 0.5254902, 0.96078431, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+shadow_color = Color(0.078431375, 0.09019608, 0.10980392, 0.5)
+shadow_size = 4
+shadow_offset = Vector2(0, 4)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_ul24l3"]
+content_margin_left = 8.0
+content_margin_top = 4.0
+content_margin_right = 8.0
+content_margin_bottom = 4.0
+bg_color = Color(0.16470589, 0.1882353, 0.21960784, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(1, 0.94117647, 0.41568627, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+shadow_color = Color(0.078431375, 0.09019608, 0.10980392, 0.5)
+shadow_size = 4
+shadow_offset = Vector2(0, 4)
+
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_kegtier"]
 bg_color = Color(0.16470589, 0.1882353, 0.21960784, 1)
 border_width_left = 1
@@ -837,6 +913,14 @@ HudHeadingSeat3/font_sizes/font_size = 18
 HudHeadingSeat3/fonts/font = SubResource("FontVariation_lma5b")
 ViewingChipSeat3/base_type = &"PanelContainer"
 ViewingChipSeat3/styles/panel = SubResource("StyleBoxFlat_ul22c3")
+EventLogPanelSeat0/base_type = &"PanelContainer"
+EventLogPanelSeat0/styles/panel = SubResource("StyleBoxFlat_ul24l0")
+EventLogPanelSeat1/base_type = &"PanelContainer"
+EventLogPanelSeat1/styles/panel = SubResource("StyleBoxFlat_ul24l1")
+EventLogPanelSeat2/base_type = &"PanelContainer"
+EventLogPanelSeat2/styles/panel = SubResource("StyleBoxFlat_ul24l2")
+EventLogPanelSeat3/base_type = &"PanelContainer"
+EventLogPanelSeat3/styles/panel = SubResource("StyleBoxFlat_ul24l3")
 KegTierMark/base_type = &"Panel"
 KegTierMark/styles/panel = SubResource("StyleBoxFlat_kegtier")
 KegTierMarkLabel/base_type = &"Label"
