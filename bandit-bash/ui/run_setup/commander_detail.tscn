@@ -1,0 +1,111 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/run_setup/commander_detail.gd" id="1_detail"]
+[ext_resource type="Resource" path="res://assets/sprites/units/unit_sprites.tres" id="2_sprites"]
+[ext_resource type="Resource" path="res://ui/run_setup/commander_portraits.tres" id="3_portraits"]
+[ext_resource type="PackedScene" path="res://ui/battle/unit/stance_pips.tscn" id="4_pips"]
+[ext_resource type="PackedScene" path="res://ui/run_setup/commander_stat_line.tscn" id="5_stats"]
+[ext_resource type="PackedScene" path="res://ui/run_setup/starting_army_row.tscn" id="6_army"]
+[ext_resource type="PackedScene" path="res://ui/common/text/effect_text.tscn" id="7_text"]
+
+[node name="CommanderDetail" type="HBoxContainer"]
+theme_override_constants/separation = 16
+script = ExtResource("1_detail")
+sprites = ExtResource("2_sprites")
+portraits = ExtResource("3_portraits")
+
+[node name="Info" type="PanelContainer" parent="."]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Columns" type="HBoxContainer" parent="Info"]
+layout_mode = 2
+theme_override_constants/separation = 24
+
+[node name="Identity" type="VBoxContainer" parent="Info/Columns"]
+layout_mode = 2
+
+[node name="NameLabel" type="Label" parent="Info/Columns/Identity"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"HeaderLabel"
+text = "Commander"
+
+[node name="Weapons" type="Label" parent="Info/Columns/Identity"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"BodyLabel"
+
+[node name="StanceRow" type="HBoxContainer" parent="Info/Columns/Identity"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="StanceLabel" type="Label" parent="Info/Columns/Identity/StanceRow"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"BodyLabel"
+
+[node name="StancePips" parent="Info/Columns/Identity/StanceRow" instance=ExtResource("4_pips")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(64, 8)
+layout_mode = 2
+size_flags_vertical = 4
+
+[node name="StatLine" parent="Info/Columns/Identity" instance=ExtResource("5_stats")]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="ArmyHeading" type="Label" parent="Info/Columns/Identity"]
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+text = "Starting army"
+
+[node name="ArmyRow" parent="Info/Columns/Identity" instance=ExtResource("6_army")]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Effects" type="VBoxContainer" parent="Info/Columns"]
+custom_minimum_size = Vector2(360, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="TraitName" type="Label" parent="Info/Columns/Effects"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"TooltipName"
+
+[node name="TraitText" parent="Info/Columns/Effects" instance=ExtResource("7_text")]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="HeirloomRow" type="HBoxContainer" parent="Info/Columns/Effects"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="HeirloomIcon" type="TextureRect" parent="Info/Columns/Effects/HeirloomRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(24, 24)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="HeirloomName" type="Label" parent="Info/Columns/Effects/HeirloomRow"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"TooltipName"
+
+[node name="HeirloomText" parent="Info/Columns/Effects" instance=ExtResource("7_text")]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Portrait" type="TextureRect" parent="."]
+unique_name_in_owner = true
+texture_filter = 1
+custom_minimum_size = Vector2(128, 128)
+layout_mode = 2
+size_flags_vertical = 0
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5

@@ -6,17 +6,19 @@
 # File:     run_all.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: November 23, 2026
+# Modified: November 30, 2026
 # ==============================================================================
 
 extends "res://tests/ui/ui_suite.gd"
-## Menu screens suite: the real router and save service, walked once each by keyboard, mouse and
-## pad. Start (Play) to Save Select (New) to the Main Menu (New Run's place checked), Options (the
-## first volume slider focused and outlined by the theme's slider focus style, a step heard,
+## Menu screens suite: the case files declaring it (the commander select and the lobby's
+## commander chips), then the real router and save service, walked once each by keyboard, mouse
+## and pad. Start (Play) to Save Select (New) to the Main Menu (New Run's place checked), Options
+## (the first volume slider focused and outlined by the theme's slider focus style, a step heard,
 ## Apply, Back by Esc, B or a click), the Lobby (Host primary but refused without Steam, focus on
-## Back, Back), then the Main Menu's New Run and New Run's Start, which reaches Loading. On every
-## screen: the title in the title style, the main action a primary button with focus, the MENU
-## hints, pad glyphs by pad.
+## Back, Back), then the Main Menu's New Run, where the device changes the commander and starts the
+## run with it, reaching Loading. On every screen: the title in the title style, the main action a
+## primary button with focus (on New Run, the commander carousel), the MENU hints, pad glyphs by
+## pad.
 ##
 ## Run from the repo root:
 ## [code]godot --headless --path bandit-bash --script res://tests/ui/menus/run_all.gd[/code].
@@ -25,7 +27,7 @@ extends "res://tests/ui/ui_suite.gd"
 ## a test user folder (see the base): the walk creates and deletes save files.
 
 # The test report's line on this suite; tools/run_tests.sh reads it from this one line.
-const SUITE_DESCRIPTION: String = "Menu screens by key, mouse, pad: styles, main actions, sliders"
+const SUITE_DESCRIPTION: String = "Menus by key, mouse, pad; commander select and lobby chips"
 
 # SceneRouter.Screen values: a suite can't name the autoload (see the base).
 const SCREEN_START: int = 0
@@ -68,6 +70,8 @@ func _initialize() -> void:
 func _run() -> void:
 	await process_frame
 	_start("Menu screens tests")
+	# Any case files declaring this suite, before the walk.
+	_run_case_files()
 	if not _has_test_user_dir():
 		_skip("menu screens", "the screens need a test user folder (see the class doc)")
 		_finish()
@@ -114,9 +118,7 @@ func _walk(device: String) -> void:
 	new_run = scene.get_node(^"%NewRunButton")
 	if not await _press_main(device, "main menu", scene, new_run, SCREEN_NEW_RUN):
 		return
-	scene = current_scene
-	var start: Button = scene.get_node(^"%StartButton")
-	await _press_main(device, "new run", scene, start, SCREEN_LOADING)
+	await _walk_new_run(device)
 	root.get_node(^"SaveService").call(&"close_save_file")
 
 
@@ -191,6 +193,75 @@ func _walk_lobby(device: String) -> bool:
 			and (device != "pad" or _has_glyphs(scene))
 	), "status '%s'; focus %s" % [status.text, scene.get_viewport().gui_get_focus_owner()])
 	return await _back(device, scene, SCREEN_MAIN_MENU)
+
+
+# New Run: the title, the MENU hints, the carousel focused on the Drengr and Start run the primary
+# button; the device changes the commander (keys and pad: next twice and back once; mouse: the
+# right side card, then the next arrow) and confirms (Enter, A, a click on Start run), which
+# reaches Loading with a run whose commander and army are the picked commander's.
+func _walk_new_run(device: String) -> void:
+	var scene: Node = current_scene
+	var picker: Node = scene.call(&"get_picker")
+	var carousel: Control = picker.call(&"get_carousel")
+	var start: Button = picker.call(&"get_confirm_button")
+	var opened: String = picker.call(&"get_selected_type_id")
+	_check("new run (%s): title styled, carousel focused on the Drengr, Start run primary" % [
+		device,
+	], (
+			_is_title(scene)
+			and carousel.has_focus()
+			and opened == "drengr"
+			and start.theme_type_variation == PRIMARY_TYPE
+			and _hint_context(scene) == &"MENU"
+			and (device != "pad" or _has_glyphs(scene))
+	), "focus %s; opened %s" % [scene.get_viewport().gui_get_focus_owner(), opened])
+	match device:
+		"mouse":
+			var cards: Array = carousel.call(&"get_cards")
+			_click((cards[cards.size() - 1] as Control).get_global_rect().get_center())
+			await _settle()
+			var next: Button = carousel.call(&"get_next_button")
+			_click(next.get_global_rect().get_center())
+		"pad":
+			for button: JoyButton in [
+				JOY_BUTTON_DPAD_RIGHT, JOY_BUTTON_DPAD_RIGHT, JOY_BUTTON_DPAD_LEFT,
+			]:
+				_press_pad(button)
+		_:
+			for key: Key in [KEY_RIGHT, KEY_RIGHT, KEY_LEFT]:
+				_press_key(key)
+	await _settle()
+	var picked: String = picker.call(&"get_selected_type_id")
+	var expected: String = "berserker" if device == "mouse" else "iron_viper"
+	_check("new run (%s): the device changes the commander" % [device], picked == expected, (
+			picked
+	))
+	match device:
+		"mouse":
+			_click(start.get_global_rect().get_center())
+		"pad":
+			_press_pad(JOY_BUTTON_A)
+		_:
+			_press_key(KEY_ENTER)
+	await _settle()
+	if not _check_routed(device, "new run", SCREEN_LOADING):
+		return
+	var session: CampaignSession = root.get_node(^"CampaignService").get(&"session")
+	var seat_run: SeatRun = null
+	if session != null and session.run != null:
+		seat_run = session.run.seat_run(0)
+	var army: PackedStringArray = []
+	if seat_run != null:
+		for unit: UnitInstance in seat_run.army:
+			army.append(unit.unit_type_id)
+	var definition: UnitTypeDefinition = EffectCatalog.index().unit_type(picked)
+	var expected_army: PackedStringArray = [picked]
+	expected_army.append_array(definition.starting_unit_type_ids)
+	_check("new run (%s): Start run starts the run with the picked commander's army" % [device], (
+			seat_run != null
+			and seat_run.unit(seat_run.commander_id).unit_type_id == picked
+			and army == expected_army
+	), str(army))
 
 
 # Checks screen's look, then presses its main action by device; returns whether the router

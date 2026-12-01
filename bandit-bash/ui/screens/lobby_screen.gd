@@ -25,7 +25,11 @@ extends Control
 ## the screen cannot drift into a half-updated combination. Without Steam the screen stays usable:
 ## the buttons are disabled and the status says why. Focus starts on the first enabled main
 ## action (Start, Host, Ready, Join), else Back or Leave, and returns there when a refresh hides
-## or disables the focused control.
+## or disables the focused control.[br]
+## [b]Commanders:[/b] each member's row shows its pick ([LobbyCommanderChip]); the own row's
+## Commander button opens the [CommanderPicker] over the screen, whose pick goes to
+## [code]SteamNetwork.set_commander()[/code], and the chip changes when the host's broadcast
+## comes back. The button is locked while Ready and in a resume lobby, with the reason beside it.
 
 # ============================================================
 # INPUT MAP SETUP (built-in ui_* actions; read through the GUI, not here):
@@ -37,10 +41,24 @@ extends Control
 #   "ui_cancel"            -> Esc; pad B [Circle], Menu [Options] (Back's shortcut, to the Main
 #                             Menu; inert in a lobby, where Back is hidden: Leave Lobby leaves)
 #   Mouse: clicks on the buttons and fields.
-# Hint context: MENU.
+# While the commander picker is open its carousel keeps focus and reads the keys (see
+# CommanderCarousel's block): previous / next by ui_left / ui_right, carousel_prev /
+# carousel_next and target_prev / target_next; ui_accept chooses; ui_cancel closes it.
+# Hint contexts: MENU; COMMANDER while the picker is open.
 # ============================================================
 
 const _FRIEND_ROW_SCENE: PackedScene = preload("res://ui/screens/friend_lobby_row.tscn")
+const _CHIP_SCENE: PackedScene = preload("res://ui/screens/lobby_commander_chip.tscn")
+
+# The hint contexts: the lobby's, and the commander picker's while it is open.
+const _MENU_HINTS: StringName = &"MENU"
+const _COMMANDER_HINTS: StringName = &"COMMANDER"
+
+# Why the own Commander button is locked: Ready locks a pick, and a resume lobby takes none.
+const _READY_LOCK_TEXT: String = "Take back Ready to change your commander"
+const _RESUME_LOCK_TEXT: String = "This run already has its commanders"
+# The status when this machine's own pick couldn't be sent.
+const _PICK_FAILED_TEXT: String = "Couldn't change your commander."
 
 # The ENet dev transport's status line (debug builds only). The host's address is the loopback
 # SteamNetwork binds its dev host to, which its ENet peer doesn't report: keep the two in step.
@@ -53,6 +71,8 @@ const _DEV_JOINING_SUFFIX: String = "..."
 var _pending_text: String = ""
 # Why the last request failed, or "" when there is nothing to report. Cleared on the next request.
 var _error_text: String = ""
+# This machine's chip in the member list; null when it isn't listed.
+var _own_chip: LobbyCommanderChip = null
 
 @onready var _title_label: Label = %Title
 @onready var _status_label: Label = %Status
@@ -73,9 +93,14 @@ var _error_text: String = ""
 @onready var _start_button: Button = %StartButton
 @onready var _leave_button: Button = %LeaveButton
 @onready var _back_button: Button = %BackButton
+@onready var _commander_overlay: Control = %CommanderOverlay
+@onready var _commander_picker: CommanderPicker = %CommanderPicker
+@onready var _screen_hints: ScreenHints = %ScreenHints
 
 
 func _ready() -> void:
+	_commander_picker.confirmed.connect(_on_commander_picker_confirmed)
+	_commander_picker.back_requested.connect(_close_commander_picker)
 	_host_button.pressed.connect(_on_host_button_pressed)
 	_join_button.pressed.connect(_on_join_button_pressed)
 	_join_input.text_submitted.connect(_on_join_input_text_submitted)
@@ -208,6 +233,60 @@ func _on_leave_button_pressed() -> void:
 	_refresh()
 
 
+# Opens the commander picker over the screen on this machine's pick; it keeps focus while open.
+func _open_commander_picker() -> void:
+	if not _get_commander_lock_text().is_empty() or _own_chip == null:
+		return
+	_commander_picker.show_model(
+			CommanderSelectModel.build(CampaignService.DEFAULT_FACTION_ID),
+			_own_chip.get_type_id()
+	)
+	_commander_overlay.visible = true
+	_screen_hints.context = _COMMANDER_HINTS
+	_commander_picker.focus_carousel()
+
+
+# Closes the picker; focus returns to the own Commander button, else the screen's default.
+func _close_commander_picker() -> void:
+	_commander_overlay.visible = false
+	_screen_hints.context = _MENU_HINTS
+	if _can_focus_own_pick():
+		_own_chip.get_pick_button().grab_focus()
+	else:
+		_keep_focus.call_deferred()
+
+
+# Sends the pick; true means applied or sent, and the chip changes on the host's broadcast.
+func _on_commander_picker_confirmed(type_id: String) -> void:
+	var is_sent: bool = SteamNetwork.set_commander(type_id)
+	_error_text = "" if is_sent else _PICK_FAILED_TEXT
+	_close_commander_picker()
+	_refresh()
+
+
+# Why this machine's pick can't change now, or "" when it can: a resume lobby's run already has
+# its commanders, and a Ready member's pick is locked until Ready is taken back.
+func _get_commander_lock_text() -> String:
+	if _is_resume_mode():
+		return _RESUME_LOCK_TEXT
+	if _is_local_member_ready():
+		return _READY_LOCK_TEXT
+	return ""
+
+
+# The commander steam_id's row shows: in a resume lobby the campaign's own, as its run was built
+# with it, since that lobby takes no picks; otherwise the lobby's pick.
+func _get_member_commander(steam_id: int) -> String:
+	if _is_resume_mode():
+		# A resume lobby's chips show each player's saved commander, not the
+		# lobby's default pick.
+		for player: CampaignData.PlayerRun in SaveService.campaign.players:
+			if player.steam_id == str(steam_id) and not player.commander_type_id.is_empty():
+				return player.commander_type_id
+		return CampaignService.default_commander_type_id()
+	return SteamNetwork.member_commander(steam_id)
+
+
 func _on_steam_network_lobby_created(success: bool) -> void:
 	_pending_text = ""
 	if not success:
@@ -285,6 +364,8 @@ func _refresh() -> void:
 		_code_field.text = ""
 
 	_rebuild_member_list()
+	if _commander_overlay.visible and not _get_commander_lock_text().is_empty():
+		_close_commander_picker()
 	_keep_focus.call_deferred()
 
 
@@ -394,18 +475,47 @@ func _get_lobby_status_text(in_lobby: bool, is_host: bool, host_blocker: String)
 	return "Joined. Press Ready, then wait for the host."
 
 
+# Each member's row: its name, host and Ready, then its commander chip, the own row's a button.
+# The own button keeps focus across the rebuild, which every lobby_state_changed brings.
 func _rebuild_member_list() -> void:
+	var had_pick_focus: bool = (
+			is_instance_valid(_own_chip) and _own_chip.get_pick_button().has_focus()
+	)
+	_own_chip = null
 	for child: Node in _members_list.get_children():
 		child.queue_free()
 
 	var owner_id: int = SteamNetwork.get_lobby_owner()
+	var lock_text: String = _get_commander_lock_text()
 	for member: SteamNetwork.LobbyMember in SteamNetwork.get_members():
+		var row: HBoxContainer = HBoxContainer.new()
+		_members_list.add_child(row)
 		var label: Label = Label.new()
+		label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		label.text = SteamNetwork.get_member_name(member.steam_id)
 		if member.steam_id == owner_id:
 			label.text += " (host)"
-		label.text += "  ·  %s" % ["Ready" if member.is_ready else "Not ready"]
-		_members_list.add_child(label)
+		label.text += "  ·  %s  ·" % ["Ready" if member.is_ready else "Not ready"]
+		row.add_child(label)
+		var chip: LobbyCommanderChip = _CHIP_SCENE.instantiate() as LobbyCommanderChip
+		row.add_child(chip)
+		var is_own: bool = member.peer_id == SteamNetwork.local_peer_id()
+		chip.show_commander(_get_member_commander(member.steam_id), is_own, lock_text)
+		if is_own:
+			_own_chip = chip
+			chip.pick_pressed.connect(_open_commander_picker)
+	if had_pick_focus and _can_focus_own_pick():
+		_own_chip.get_pick_button().grab_focus()
+
+
+# Whether the own Commander button may take focus: shown, enabled, and the screen in the tree
+# (the router keeps screens out of it, where asking for focus is an error).
+func _can_focus_own_pick() -> bool:
+	return (
+			is_inside_tree()
+			and _own_chip != null
+			and _get_commander_lock_text().is_empty()
+	)
 
 	for steam_id: int in _get_missing_steam_ids():
 		var missing_label: Label = Label.new()
