@@ -109,10 +109,11 @@ Not a bug.
 | [BUG-074](#bug-074-a-kegs-forecast-hp-after-isnt-0-when-its-own-blast-breaks-it) | `CombatForecast.UnitOutcome.hp_after` for a keg broken by its own reaction reads its HP after the hit (2 from a 5-damage hit on 10 HP), not 0, though `is_defeated` is true and its doc says "0 when defeated"; the forecast panel showed "10 → 2 (defeated)" and the board's HP flash drained to 2 | P02 (forecast) | S4 (display only; players saw it) | Fixed (BUG-074 merge, November 30, 2026) | November 30, 2026, MP14 report | Lane D |
 | [BUG-075](#bug-075-a-steam-name-could-be-read-as-bbcode) | A Steam name with "[" in it may be read as BBCode where `CampaignLink.name_seats` text reaches a rich-text label (an event option's refusal), so it could show wrongly or restyle the line; unconfirmed | P11 (co-op names) | S4 (unconfirmed; display only) | Assigned (BF28) | November 30, 2026, UL22 report | Lane E (BF28) |
 | [BUG-076](#bug-076-a-routes-background-scene-load-can-hang-forever) | A route's background scene load sometimes stays in progress forever with its progress frozen (0.4 on STARTING_HEIRLOOM, 0.4375 on GAMEPLAY) while the game runs, so that machine stays on the old screen and its gate never loads; seen only with many instances running | P14 (SceneRouter) | S2 (a soft-lock) | New | December 1, 2026, BUG-071 report | Lane B (BF25) |
-| [BUG-077](#bug-077-the-huds-left-column-overflows-a-720-high-window-on-a-key-battle) | The battle HUD's left column runs above the top of a 720-high window on a Key battle with a reinforcement point (the Gatehouse, the Hall) with the cursor on a player unit, cutting off the turn counter; the Gatehouse also at 1920x1080 | P15 (HUD) | S3 (layout; the turn counter hidden) | New | December 1, 2026, MP15 report | Lane A |
+| [BUG-077](#bug-077-the-huds-left-column-overflows-a-720-high-window-on-a-key-battle) | The battle HUD's left column runs above the top of a 720-high window on a Key battle with a reinforcement point (the Gatehouse, the Hall) with the cursor on a player unit, cutting off the turn counter; the Gatehouse also at 1920x1080 | P15 (HUD) | S3 (layout; the turn counter hidden) | Fixed (BF27 merge, December 1, 2026) | December 1, 2026, MP15 report | Lane A (BF27) |
 | [BUG-078](#bug-078-a-forfeit-that-ends-the-battle-may-not-reach-the-end-gate) | When a player forfeits and that ends the last map still being fought, the battle screen may never re-check the battle's end: a forfeit sends only an encounter batch, and the screen checks the end on map batches and when its board settles; found by reading, not reproduced | P18 (end gate) | S2 (a co-op soft-lock; reproduced by BF26) | Fixed (BF26 merge, December 1, 2026) | December 1, 2026, BF24 report | Lane E (BF26) |
 | [BUG-079](#bug-079-a-mirror-loses-a-landing-when-a-forfeit-arrives-with-it) | A client's mirror loses a unit's landing on a teammate's map when that seat's forfeit arrives in the same frame: `apply_batch()` follows the seat's `UNIT_LEFT` first, and `_leave_battle()` drops the landed unit's way before `_drop_landed()` records the landing | P11 (co-op battles on mirrors) | S3 (a debug build resyncs; a release build keeps a wrong senders list until the next snapshot) | New | December 1, 2026, BF26 report | Lane E, after BF28 |
 | [BUG-080](#bug-080-a-clients-run-restore-warns-after-a-forfeit) | At every 3- or 4-seat battle end after a forfeit, a client's `ClientMirror._restore_run()` logs "RunSaveSections: the save holds N of the run's M parts; the run can't load"; the cases still pass | P11 / P00 (mirrors, run saves) | S4 (until checked) | New | December 1, 2026, BF26 report | Lane E, a look later |
+| [BUG-081](#bug-081-haunteds-block-line-pushed-the-huds-left-column-over-the-map) | With Haunted's ban the unit panel's Block line (" · Can't gain Block") was 262 units wide, so the HUD's left column covered the map area's left 46 units at every size | P15 (HUD) | S3 (layout) | Fixed (BF27 merge, December 1, 2026) | December 1, 2026, BF27 report | Lane A (BF27) |
 
 ### BUG-001 No Block at the start of combat
 
@@ -1161,6 +1162,14 @@ question 5; the results and unclaimed-chest cases).
 - **Cause:** the objective panel's reinforcement lines, the tile panel and the unit panel together.
 - **Lives in** `ui/battle/hud/` (Lane A). The capture group now rests the cursor on an empty tile
   for its Key and boss shots, so the captures don't show it; a fix needs its own shot.
+- **Fixed** in BF27 (merged December 1, 2026; P15 questions 73 to 75). Measured at 1280x720: the
+  column has 656 units of room and reached 783 at its tallest (a Hakkapel with every unit panel
+  row); the whole HUD scales to 1280x720 at 1080 too. Now the reinforcement status is one line
+  ("Reinforcements: end of turn N"), the tile info gives way only while the column can't hold it
+  (it always shows at 1280x800), and the column grows only downward, so the turn counter and
+  objective always show. 22 cases in `ui/display` (`left_column_fit_cases.gd`); capture group
+  `499_worst_case_hud` (shots 282 to 284). Not measured: co-op's owner line (about 23 units; about 1
+  spare at the tallest).
 
 ### BUG-078 A forfeit that ends the battle may not reach the end gate
 
@@ -1206,3 +1215,12 @@ question 5; the results and unclaimed-chest cases).
 - **Not checked:** whether a staying client's run state misses a part after a seat leaves (which
   could matter at a rejoin) or only the warning is wrong.
 - **Fix:** a Lane E look later; S4 until checked.
+
+### BUG-081 Haunted's Block line pushed the HUD's left column over the map
+
+- **Found** by BF27 (December 1, 2026) while measuring the left column: with Haunted's ban the unit
+  panel's Block line ("Block N · Can't gain Block", UI12's line in `ui/battle/unit/unit_panel.tscn`)
+  was 254 to 262 units wide, which widened the HUD's left column over about 46 units of the map
+  area at every size.
+- **Fixed** in BF27 (merged December 1, 2026; P15 question 75): the line wraps; the fit cases check
+  the column stays left of the map area.
