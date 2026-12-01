@@ -743,16 +743,20 @@ func state_hash() -> int:
 
 
 ## Applies [param batch], the host's encounter facts, as this mirror (which follows every map too):
+## units their target's batch already placed have landed, before any fact, as on the host; then
 ## each new fact, in seq order, joins [member fact_log] and playback, then any is announced
 ## ([signal batch_applied]). A counter fact sets its cross-map count; a send takes the unit from
 ## the won map onto its way, a return puts it back, a call for aid sets the flag, a leave takes a
-## seat or its unit out ([method forfeit]); a unit its target's batch already placed has landed.
-## Returns [constant OK]; [constant ERR_INVALID_PARAMETER] for null;
-## [constant ERR_PARAMETER_RANGE_ERROR] when a seq is missing (the facts before the gap apply);
-## [constant ERR_INVALID_DATA] when hashes differ.
+## seat or its unit out ([method forfeit]). Returns [constant OK]; [constant ERR_INVALID_PARAMETER]
+## for null; [constant ERR_PARAMETER_RANGE_ERROR] when a seq is missing (the facts before the gap
+## apply); [constant ERR_INVALID_DATA] when hashes differ.
 func apply_batch(batch: CombatSession.FactBatch) -> Error:
 	if batch == null:
 		return ERR_INVALID_PARAMETER
+	# Landings settle before any fact, not only before a leave. A landing's map batch
+	# always comes before the host's next encounter batch, so it landed first; a seat's leave
+	# (_leave_battle) would otherwise drop the landed unit's way unrecorded.
+	_drop_landed()
 	var applied: Array[CombatFact] = []
 	var gap_at: int = -1
 	for fact: CombatFact in batch.facts:
