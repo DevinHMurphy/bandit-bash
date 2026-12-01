@@ -246,6 +246,8 @@ func _open(encounter: CombatEncounter, seat: int) -> void:
 	for map: CombatSession in encounter.get_sessions():
 		map.batch_resolved.connect(_on_session_batch_resolved)
 		map.batch_applied.connect(_on_session_batch_applied)
+	encounter.batch_resolved.connect(_on_encounter_batch_resolved)
+	encounter.batch_applied.connect(_on_encounter_batch_applied)
 	_controller.run_units = _run_units_of(seat)
 	# The unit panel's Details button is the mouse's way to unit detail; the controller decides.
 	_hud.get_unit_panel().details_pressed.connect(_on_unit_panel_details_pressed)
@@ -284,6 +286,10 @@ func _let_go_of_battle() -> void:
 			map.batch_resolved.disconnect(_on_session_batch_resolved)
 		if map.batch_applied.is_connected(_on_session_batch_applied):
 			map.batch_applied.disconnect(_on_session_batch_applied)
+	if _encounter.batch_resolved.is_connected(_on_encounter_batch_resolved):
+		_encounter.batch_resolved.disconnect(_on_encounter_batch_resolved)
+	if _encounter.batch_applied.is_connected(_on_encounter_batch_applied):
+		_encounter.batch_applied.disconnect(_on_encounter_batch_applied)
 	if _view.settled.is_connected(_on_battle_view_settled):
 		_view.settled.disconnect(_on_battle_view_settled)
 	var panel: UnitPanel = _hud.get_unit_panel()
@@ -455,6 +461,18 @@ func _on_session_batch_resolved(batch: CombatSession.FactBatch) -> void:
 # checked again: the last map to end may be one this machine isn't viewing, whose facts never
 # settle the board. _ready_at_end() still waits for the viewed board to settle.
 func _on_session_batch_applied(_batch: CombatSession.FactBatch) -> void:
+	_hold_end()
+
+
+# The host resolved encounter facts. A forfeit's are encounter facts alone, and the seat that left
+# may have held the last map still being fought, so the battle's end is checked again; no map
+# batch or board settling would. _hold_end() still waits for the viewed board to settle.
+func _on_encounter_batch_resolved(_batch: CombatSession.FactBatch) -> void:
+	_hold_end()
+
+
+# As _on_encounter_batch_resolved(), for a client's mirror applying the host's encounter facts.
+func _on_encounter_batch_applied(_batch: CombatSession.FactBatch) -> void:
 	_hold_end()
 
 

@@ -6,7 +6,7 @@
 # File:     campaign_link.gd
 # Author:
 # Created:  November 21, 2026
-# Modified: November 30, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 class_name CampaignLink
@@ -210,8 +210,8 @@ func _on_session_command_rejected(rejected_seat: int, _arrival: int, reason: Str
 ## [constant NAME_MAX_LENGTH]; "Player 1" for the host seat, counting up, wherever no Steam name is
 ## known (the ENet dev transport, a solo run, a name Steam hasn't fetched yet). The seat's Steam id
 ## is the relay's ([member NetRelay.seats], from the campaign's players); the name, this machine's
-## Steam ([method SteamNetwork.get_member_name]). Screens that call this machine's seat "You" do so
-## themselves.
+## Steam ([method SteamNetwork.get_member_name]). Plain text, for a Label: a caller putting it in
+## marked text escapes it ([method EffectTerms.escape]). "You" for this machine is the screen's.
 static func seat_name(shown_seat: int) -> String:
 	if staged_names.has(shown_seat):
 		return shown_name(shown_seat, STEAM_ACCOUNT_ID_MIN, staged_names[shown_seat])
@@ -221,7 +221,9 @@ static func seat_name(shown_seat: int) -> String:
 	var root: Window = tree.root if tree != null else null
 	if root != null:
 		var relay: Node = root.get_node_or_null(^"NetRelay")
-		var directory: SeatDirectory = relay.get(&"seats") as SeatDirectory if relay != null else null
+		var directory: SeatDirectory = null
+		if relay != null:
+			directory = relay.get(&"seats") as SeatDirectory
 		if directory != null:
 			steam_id = directory.steam_id_of_seat(shown_seat)
 		var manager: Node = root.get_node_or_null(^"SteamManager")
@@ -262,6 +264,19 @@ static func shown_name(shown_seat: int, steam_id: int, steam_name: String) -> St
 ## transport's stand-in or [constant SeatDirectory.NO_STEAM_ID].
 static func is_steam_account(steam_id: int) -> bool:
 	return steam_id >= STEAM_ACCOUNT_ID_MIN
+
+
+## Calls [param on_changed] as [code]on_changed(steam_id: int)[/code] whenever Steam reports a
+## lobby member's name late ([signal SteamNetwork.member_name_changed]), so a node showing
+## [method seat_name] redraws it. Connect a node's own method: it stays connected until the node
+## is freed. Does nothing outside a scene tree or without the autoload, reached as a node.
+static func follow_names(on_changed: Callable) -> void:
+	var tree: SceneTree = Engine.get_main_loop() as SceneTree
+	var steam: Node = tree.root.get_node_or_null(^"SteamNetwork") if tree != null else null
+	if steam == null or not steam.has_signal(&"member_name_changed"):
+		return
+	if not steam.is_connected(&"member_name_changed", on_changed):
+		steam.connect(&"member_name_changed", on_changed)
 
 
 ## This machine's seat in a co-op run ([method CampaignService.local_seat]); -1 in a solo run, with

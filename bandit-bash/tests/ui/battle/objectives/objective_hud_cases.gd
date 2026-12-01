@@ -6,7 +6,7 @@
 # File:     objective_hud_cases.gd
 # Author:
 # Created:  November 7, 2026
-# Modified: November 19, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -14,7 +14,7 @@ extends RefCounted
 ## objective, the [ObjectivePanel] shows that objective's scene and no other, and its lines follow
 ## the session as enemies fall and turns pass: Rout's enemies left, the Leader's and the Boss's
 ## marked enemies left, Seize's tiles, Survive's turns left, Defend's turns left and its warning
-## while an enemy stands on its tile, and the open reinforcement points with the next arrival. On
+## while an enemy stands on its tile, and the reinforcement points' next arrival in one line. On
 ## the M1 battle (Rout) the board draws a [LeaderMark] on each marked enemy's token through the
 ## HUD's refresh, and the seize, defend and point overlays draw exactly the view's tiles.[br]
 ## [b]Fixture maps[/b] are the map suite's ([code]tests/map/objective_cases.gd[/code]'s
@@ -229,10 +229,8 @@ func _test_reinforcements() -> void:
 	var closed_hud: BattleHud = _hud(closed_world)
 	var closed: String = _shown(closed_hud)
 	var survive: String = "SurviveObjective: Turns left: %d of 5"
-	var points: String = (
-			"ReinforcementStatus: Reinforcement points open: 1 of 1 | Next arrival: end of turn %d"
-	)
-	_check.call("objective hud: open reinforcement points show with the next arrival, then close", (
+	var points: String = "ReinforcementStatus: Reinforcements: end of turn %d"
+	_check.call("objective hud: open reinforcement points show their next arrival, then close", (
 			seen == PackedStringArray([
 				"%s || %s" % [survive % [5], points % [2]],
 				"%s || %s" % [survive % [4], points % [2]],
