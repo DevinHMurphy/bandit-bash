@@ -6,7 +6,7 @@
 # File:     run_flow.gd
 # Author:
 # Created:  November 13, 2026
-# Modified: November 22, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 class_name RunFlow
@@ -24,7 +24,7 @@ extends RefCounted
 
 # Meaningful while a run exists (a CampaignRunState holds it).
 # MAP      the run is on the campaign map between nodes. ChooseNodeCommand (solo) or, in co-op,
-#          the RouteVoteCommand that completes the votes locks the next floor and moves to NODE.
+#          the host's RouteDrawCommand at the ready gate locks the next floor and moves to NODE.
 # NODE     the run is inside CampaignRunState.node; a combat node's battle begins and ends here.
 #          Both are rejected; LeaveNodeCommand goes back to MAP with the node still
 #          visited and its floor still locked. A won battle moves to RESULTS

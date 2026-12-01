@@ -6,7 +6,7 @@
 # File:     campaign_map_view.gd
 # Author:
 # Created:  November 14, 2026
-# Modified: November 23, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 class_name CampaignMapView
@@ -19,9 +19,9 @@ extends Control
 ## column, re-laid out on resize. Its minimum height fits every floor at [member node_size] plus
 ## [member floor_gap], so the screen scrolls it when it is taller. Only reachable nodes take
 ## focus; left and right move between them in column order and stop at the ends (Godot_FE's
-## campaign map), up and down stay put. Pressing one emits [signal node_chosen]; the screen sends
-## the command. In co-op a [MapVoteBadge] beside each voted node shows who voted for it
-## ([method show_votes]). Reading only: it never changes the run.
+## campaign map), up stays put, and down goes to [member focus_below] when set. Pressing one emits
+## [signal node_chosen]; the screen sends the command. In co-op a [MapVoteBadge] beside each voted
+## node shows who voted for it ([method show_votes]). Reading only: it never changes the run.
 
 ## The player pressed reachable node [param node_id], by click, key or pad.
 signal node_chosen(node_id: int)
@@ -109,6 +109,10 @@ const TYPE_NAMES: Dictionary[CampaignGraph.NodeType, String] = {
 
 @export_group("")
 
+## The control down leads to from every reachable node, such as the co-op vote's Ready, applied
+## at the next [method show_run]. [b]Null:[/b] down stays on the node.
+var focus_below: Control = null
+
 var _run: CampaignRunState = null
 var _buttons: Dictionary[int, MapNodeButton] = {}
 var _badges: Dictionary[int, MapVoteBadge] = {}
@@ -172,9 +176,13 @@ func show_run(run: CampaignRunState, is_choosing: bool = true) -> void:
 
 
 ## Shows [param votes] (seat to node, as [member CampaignRunState.route_votes] holds them): a
-## [MapVoteBadge] beside each node voted for, [param viewer]'s own pip marked. Replaces the
-## badges shown; empty votes clear them.
-func show_votes(votes: Dictionary[int, int], viewer: int) -> void:
+## [MapVoteBadge] beside each node voted for, [param viewer]'s own pip marked and the pips of
+## [param locked] (the Ready seats) shown locked. Replaces the badges shown; empty votes clear them.
+func show_votes(
+		votes: Dictionary[int, int],
+		viewer: int,
+		locked: PackedInt32Array = PackedInt32Array(),
+) -> void:
 	_clear_badges()
 	var by_node: Dictionary[int, PackedInt32Array] = {}
 	for seat: int in votes:
@@ -187,7 +195,7 @@ func show_votes(votes: Dictionary[int, int], viewer: int) -> void:
 	for node_id: int in by_node:
 		var badge: MapVoteBadge = BADGE_SCENE.instantiate()
 		add_child(badge)
-		badge.show_seats(by_node[node_id], viewer)
+		badge.show_seats(by_node[node_id], viewer, locked)
 		_badges[node_id] = badge
 	_lay_out()
 
@@ -239,8 +247,9 @@ func _mark_of(node_id: int) -> MapNodeButton.Mark:
 	return MapNodeButton.Mark.OTHER
 
 
-# Reachable nodes link left and right in column order, stopping at the ends; up and down, and the
-# ends, point back at the node itself so focus never leaves the choices.
+# Reachable nodes link left and right in column order, stopping at the ends; up and the ends point
+# back at the node itself, and down too unless focus_below is set, so focus never leaves the
+# choices but for it.
 func _link_focus() -> void:
 	var ordered: Array[MapNodeButton] = []
 	for node_id: int in _reachable:
@@ -256,7 +265,9 @@ func _link_focus() -> void:
 		button.focus_neighbor_left = button.get_path_to(ordered[maxi(i - 1, 0)])
 		button.focus_neighbor_right = button.get_path_to(ordered[mini(i + 1, ordered.size() - 1)])
 		button.focus_neighbor_top = self_path
-		button.focus_neighbor_bottom = self_path
+		button.focus_neighbor_bottom = (
+				button.get_path_to(focus_below) if is_instance_valid(focus_below) else self_path
+		)
 		button.focus_previous = button.focus_neighbor_left
 		button.focus_next = button.focus_neighbor_right
 

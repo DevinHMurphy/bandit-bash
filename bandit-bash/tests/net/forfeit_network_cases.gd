@@ -6,7 +6,7 @@
 # File:     forfeit_network_cases.gd
 # Author:
 # Created:  November 23, 2026
-# Modified: November 23, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 extends "res://tests/net/net_case_base.gd"
@@ -91,6 +91,7 @@ func _test_map_forfeit(seat_count: int) -> void:
 	else:
 		for seat: int in left:
 			_campaign(rig, seat, RouteVoteCommand.for_session(rig.session, seat, node))
+		_campaign(rig, HOST_SEAT, RouteDrawCommand.for_session(rig.session))
 	_check("%s the seats left go on to a node and enter it, every mirror equal" % [tag], (
 			rig.session.run.flow.stage == RunFlow.Stage.NODE
 			and rig.session.run.node == node
@@ -294,6 +295,7 @@ func _open_battle(rig: Rig) -> bool:
 	var node: int = _standard_node(rig.session)
 	for seat: int in rig.session.run.seat_numbers():
 		CampaignService.submit_command(RouteVoteCommand.for_session(rig.session, seat, node))
+	CampaignService.submit_command(RouteDrawCommand.for_session(rig.session))
 	if rig.session.run.flow.stage != RunFlow.Stage.NODE:
 		return false
 	var request: CampaignSession.BattleRequest = rig.session.run.battle_request(

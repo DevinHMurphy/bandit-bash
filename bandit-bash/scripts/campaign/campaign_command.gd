@@ -6,7 +6,7 @@
 # File:     campaign_command.gd
 # Author:
 # Created:  November 13, 2026
-# Modified: November 23, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 @abstract
@@ -171,6 +171,8 @@ static func _of_wire_type(wire_type: String) -> CampaignCommand:
 			return EventOptionCommand.new()
 		RouteVoteCommand.WIRE_TYPE:
 			return RouteVoteCommand.new()
+		RouteDrawCommand.WIRE_TYPE:
+			return RouteDrawCommand.new()
 		ProposeSwapCommand.WIRE_TYPE:
 			return ProposeSwapCommand.new()
 		AnswerSwapCommand.WIRE_TYPE:
