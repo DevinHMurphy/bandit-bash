@@ -6,7 +6,7 @@
 # File:     hint_bar_cases.gd
 # Author:
 # Created:  November 6, 2026
-# Modified: November 29, 2026
+# Modified: November 30, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -125,7 +125,11 @@ const TOGGLES: Array[StringName] = [
 ]
 
 # Actions with no pad binding: the pad walk can't press them, and the bar leaves them out on a pad.
-const KEYBOARD_ONLY: Array[StringName] = [&"toggle_save_debug"]
+# The commander carousel's A / D steps are keys only: a pad steps it by the d-pad, the stick and
+# LB / RB, through other actions.
+const KEYBOARD_ONLY: Array[StringName] = [
+	&"toggle_save_debug", &"carousel_prev", &"carousel_next",
+]
 
 # The contexts besides the stages' names (BattleController's state block).
 const EXTRA_CONTEXTS: Array[StringName] = [&"FORECAST", &"PLAYBACK", &"PAUSED", &"BOARD_KEY"]

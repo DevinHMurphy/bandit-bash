@@ -250,7 +250,7 @@ func _open_commander_picker() -> void:
 func _close_commander_picker() -> void:
 	_commander_overlay.visible = false
 	_screen_hints.context = _MENU_HINTS
-	if _own_chip != null and not _own_chip.get_pick_button().disabled:
+	if _can_focus_own_pick():
 		_own_chip.get_pick_button().grab_focus()
 	else:
 		_keep_focus.call_deferred()
@@ -504,8 +504,18 @@ func _rebuild_member_list() -> void:
 		if is_own:
 			_own_chip = chip
 			chip.pick_pressed.connect(_open_commander_picker)
-	if had_pick_focus and _own_chip != null and not _own_chip.get_pick_button().disabled:
+	if had_pick_focus and _can_focus_own_pick():
 		_own_chip.get_pick_button().grab_focus()
+
+
+# Whether the own Commander button may take focus: shown, enabled, and the screen in the tree
+# (the router keeps screens out of it, where asking for focus is an error).
+func _can_focus_own_pick() -> bool:
+	return (
+			is_inside_tree()
+			and _own_chip != null
+			and _get_commander_lock_text().is_empty()
+	)
 
 	for steam_id: int in _get_missing_steam_ids():
 		var missing_label: Label = Label.new()

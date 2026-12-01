@@ -29,16 +29,21 @@ signal pick_pressed()
 ## The own row's button text: [code]%s[/code] the commander's name.
 @export var pick_format: String = "Commander: %s"
 
+# What show_commander() was given, kept so a chip built while its lobby is out of the tree (the
+# router keeps screens) draws it once it enters.
 var _type_id: String = ""
+var _commander_name: String = ""
+var _is_own: bool = false
+var _lock_reason: String = ""
 
 @onready var _sprite: TextureRect = %Sprite
 @onready var _name: Label = %NameLabel
-@onready var _pick_button: Button = %PickButton
 @onready var _reason: Label = %Reason
 
 
 func _ready() -> void:
-	_pick_button.pressed.connect(_on_pick_button_pressed)
+	get_pick_button().pressed.connect(_on_pick_button_pressed)
+	_apply()
 
 
 ## Shows the commander [param type_id]. [param is_own]: this machine's row, which shows the
@@ -47,16 +52,11 @@ func _ready() -> void:
 func show_commander(type_id: String, is_own: bool, lock_reason: String = "") -> void:
 	_type_id = type_id
 	var definition: UnitTypeDefinition = EffectCatalog.index().unit_type(type_id)
-	var commander_name: String = definition.display_name if definition != null else type_id
-	_sprite.texture = sprites.sprite_for(type_id) if sprites != null else null
-	_name.text = commander_name
-	_name.visible = not is_own
-	_pick_button.visible = is_own
-	_pick_button.text = pick_format % [commander_name]
-	_pick_button.disabled = not lock_reason.is_empty()
-	_pick_button.tooltip_text = lock_reason
-	_reason.text = lock_reason
-	_reason.visible = is_own and not lock_reason.is_empty()
+	_commander_name = definition.display_name if definition != null else type_id
+	_is_own = is_own
+	_lock_reason = lock_reason
+	if is_node_ready():
+		_apply()
 
 
 ## The commander shown, a unit type id.
@@ -64,24 +64,38 @@ func get_type_id() -> String:
 	return _type_id
 
 
-## The commander's name as shown, on the label or the button.
+## The commander's name, as shown on the label or the button.
 func get_commander_name() -> String:
-	return _name.text
+	return _commander_name
 
 
-## The own row's Commander button, hidden on another member's row.
+## The own row's Commander button, hidden on another member's row. Found by its unique name, so
+## it answers before the chip is ready too.
 func get_pick_button() -> Button:
-	return _pick_button
+	return get_node(^"%PickButton") as Button
 
 
 ## Why the own pick is locked, as shown; empty when it isn't.
 func get_reason_text() -> String:
-	return _reason.text if _reason.visible else ""
+	return _lock_reason if _is_own else ""
 
 
 ## The sprite shown; null when the table has none for the commander.
 func get_sprite() -> Texture2D:
-	return _sprite.texture
+	return sprites.sprite_for(_type_id) if sprites != null else null
+
+
+func _apply() -> void:
+	var pick_button: Button = get_pick_button()
+	_sprite.texture = get_sprite()
+	_name.text = _commander_name
+	_name.visible = not _is_own
+	pick_button.visible = _is_own
+	pick_button.text = pick_format % [_commander_name]
+	pick_button.disabled = not _lock_reason.is_empty()
+	pick_button.tooltip_text = _lock_reason
+	_reason.text = _lock_reason
+	_reason.visible = _is_own and not _lock_reason.is_empty()
 
 
 func _on_pick_button_pressed() -> void:
