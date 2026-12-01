@@ -30,6 +30,10 @@ const CATEGORY_NAMES: Dictionary[String, String] = {
 ## A comparison cell with nothing in it: the slot is empty, or the item has no such number.
 const NONE: String = "-"
 
+## The weapon comparison's crit multiplier row's label: the multiplier its type gives
+## ([method DamagePipeline.crit_base]), as no weapon carries its own.
+const CRIT_X_LABEL: String = "Crit ×"
+
 
 ## [param entry]'s name: its item's or heirloom's, or its id when the catalog lacks it.
 static func entry_name(entry: ArmoryStock.Entry, catalog: EffectCatalog.Index) -> String:
@@ -129,6 +133,9 @@ static func comparison_rows(
 				CombatValue.Key.HIT))
 		rows.append(_number_row("Crit", held_weapon, current, new_weapon, &"crit",
 				CombatValue.Key.CRIT_CHANCE))
+		# ASSUMPTION: the row's label; the type sets the multiplier, so it changes only between
+		# a dagger and any other type, and no prefix or modification moves it.
+		rows.append(Row.new(CRIT_X_LABEL, _crit_x(held_weapon), _crit_x(new_weapon)))
 		rows.append(_number_row("Attacks", held_weapon, current, new_weapon, &"atk_x",
 				CombatValue.Key.ATK_X))
 		rows.append(_number_row("Range", held_weapon, current, new_weapon, &"range_max",
@@ -181,12 +188,24 @@ static func _delta(item: ItemInstance, key: int) -> float:
 	return total
 
 
+# The weapon's type and profile, and the profile's rule name when it has one: "Dagger, Nimble:
+# Slip".
 static func _weapon_type(weapon: WeaponDefinition) -> String:
 	if weapon == null:
 		return NONE
 	var profile: Variant = WeaponProfile.Profile.find_key(weapon.profile)
 	var profile_name: String = NONE if profile == null else (profile as String).capitalize()
-	return "%s, %s" % [weapon.weapon_type, profile_name]
+	var rule: String = ProfileMark.rule_name(weapon.profile)
+	if rule.is_empty():
+		return "%s, %s" % [weapon.weapon_type, profile_name]
+	return "%s, %s: %s" % [weapon.weapon_type, profile_name, rule]
+
+
+# The crit multiplier the weapon's type gives ([method DamagePipeline.crit_base]), as "×2".
+static func _crit_x(weapon: WeaponDefinition) -> String:
+	if weapon == null:
+		return NONE
+	return "×%s" % [EffectTerms.format_number(DamagePipeline.crit_base(weapon.weapon_type))]
 
 
 # definition's effect lines, keywords marked; "none" when it has none.

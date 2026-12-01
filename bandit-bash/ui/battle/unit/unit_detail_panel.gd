@@ -55,8 +55,9 @@ signal step_requested(forward: bool)
 ## The vitals line: [code]%d[/code] HP and its maximum, Stance and its maximum, then Block.
 @export var vitals_format: String = "HP %d/%d · Stance %d/%d · Block %d"
 
-## The weapon line: name, type, profile, then damage, damage type, AtkX, Hit, Crit, CritX, range
-## and weight ([code]%s[/code], [code]%d[/code] and [code]%.1f[/code] in that order).
+## The weapon line: name, type, profile, then damage, damage type, AtkX, Hit, Crit, the crit
+## multiplier its type gives in this unit's hand, range and weight ([code]%s[/code],
+## [code]%d[/code] and [code]%.1f[/code] in that order).
 @export var weapon_format: String = (
 		"%s (%s, %s): Dmg %d %s · AtkX %d · Hit %d · Crit %d ×%.1f · Rng %s · Wt %d"
 )
@@ -73,6 +74,11 @@ signal step_requested(forward: bool)
 ## A staff's profile under its name in the gear: its kind, the amount before Might, range and
 ## weight.
 @export var staff_profile_format: String = "Staff, %s · %d + Might · Rng %s · Wt %d"
+
+# ASSUMPTION: the rule line's layout; ui-style.md asks for the rule with the weapon, not its words.
+## A weapon's profile rule under its profile line: [code]%s[/code] the rule's name, then the rule
+## ([method ProfileMark.rule_text]). A weapon with no rule (None, a staff) shows no line.
+@export var rule_format: String = "%s: %s"
 
 ## The line when a slot holds nothing.
 @export var empty_slot_text: String = "—"
@@ -438,7 +444,8 @@ func _profile_of(line: UnitDetailViewModel.WeaponLine) -> WeaponProfile.Profile:
 	return WeaponProfile.Profile.NONE if line == null else line.triangle_profile
 
 
-# A weapon's profile and its effects, keywords marked, without its name, for its gear row.
+# A weapon's profile, its profile's rule and its effects, keywords marked, without its name, for
+# its gear row.
 func _weapon_detail(line: UnitDetailViewModel.WeaponLine) -> String:
 	if line == null:
 		return ""
@@ -454,6 +461,8 @@ func _weapon_detail(line: UnitDetailViewModel.WeaponLine) -> String:
 		]
 	if not line.effective_against.is_empty():
 		text += " · Effective vs %s" % [", ".join(line.effective_against)]
+	if not line.is_staff and not line.rule_name.is_empty():
+		text += "\n" + rule_format % [line.rule_name, line.rule_text]
 	for effect: UnitDetailViewModel.EffectLine in line.effects:
 		text += "\n" + _effect_text(effect, true)
 	return text
@@ -474,6 +483,8 @@ func _weapon_text(line: UnitDetailViewModel.WeaponLine) -> String:
 		]
 	if not line.effective_against.is_empty():
 		text += " · Effective vs %s" % [", ".join(line.effective_against)]
+	if not line.is_staff and not line.rule_name.is_empty():
+		text += "\n  " + rule_format % [line.rule_name, line.rule_text]
 	for effect: UnitDetailViewModel.EffectLine in line.effects:
 		text += "\n  " + _effect_text(effect)
 	return text

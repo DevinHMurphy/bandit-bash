@@ -16,15 +16,15 @@ extends RefCounted
 ## after (combat UI plan, question 7; Godot_FE FR-UI-4 plus Block and Stance).
 ##
 ## [method build] and [method build_rune] run the command's own preview on the session's engine,
-## so the rows are what it resolves to with every hit landing (FR-MATH-12). An exchange lists every
-## hit of a multi-hit attack ([constant HITS_LABEL]) and keeps each side's first landed hit's
-## stages, and any later hit's that differ ([member breakdowns]); a hit shows a crit chance only if
-## the other unit's Stance is 0 before it. It reads a defeat as a chance ([constant DEFEAT_ON_HIT]),
-## its counter from [member counter] (the actor's strikes before it missing, [CounterRolls]).
-## [member flashes] gives the board each unit's predicted HP and Stance. Reading only: previews
-## run on sandboxes.
+## so the rows are what it resolves to with every hit landing (FR-MATH-12). An exchange shows
+## damage after armor, each side's armor ([constant ARMOR_LABEL]), every hit with the profile
+## rules it met ([constant HITS_LABEL]), Stance after each hit, counters Off-balance cancels, and
+## the crit line ([constant CRIT_LINE_LABEL]); it keeps each side's stages ([member breakdowns]).
+## A defeat reads as a chance ([constant DEFEAT_ON_HIT]), its counter from [member counter] (the
+## actor's strikes before it missing, [CounterRolls]). [member flashes] gives the board each
+## unit's predicted HP and Stance. Reading only: previews run on sandboxes.
 ##
-## @tutorial(Combat UI plan): docs/plans/2026-11-04-combat-ui.md
+## @tutorial(Profiles and defense): docs/design/profiles-and-defense.md
 
 ## Which preview the rows come from.
 enum Kind {
@@ -85,6 +85,17 @@ const HIT_BREAKDOWN_SEPARATOR: String = "; "
 # The breakdown line of a hit that can crit, in stage 3's place: %d the chance, in percent.
 const _CRIT_CHANCE_LINE: String = "critical %d%% chance (Exposed)"
 
+# The breakdown's stage 6 to 8 lines after the damage: what armor absorbed and spent, what Block
+# absorbed and lost (Smash spends 2 per point), and what reached HP.
+const _LAYER_LINES: Array[String] = [
+	"armor absorbs %d (spends %d)",
+	"Block absorbs %d (loses %d)",
+	"HP takes %d",
+]
+
+# The breakdown line of a hit that ignores armor and Block, in their lines' place.
+const _SKIPPED_LAYERS_LINE: String = "ignores armor and Block"
+
 ## The row listing every hit of a multi-hit attack, under Damage; only shown when a side strikes
 ## more than once.
 const HITS_LABEL: String = "Hits"
@@ -94,6 +105,79 @@ const HIT_SEPARATOR: String = " · "
 
 ## A missed hit in the [constant HITS_LABEL] row (the counter line's actor misses before it).
 const MISS_TEXT: String = "miss"
+
+## The row with each side's armor for the exchange, against the other side's damage type.
+const ARMOR_LABEL: String = "Armor"
+
+# ASSUMPTION: the armor cell's words; profiles-and-defense.md asks the forecast to show armor.
+## The armor cell: [code]%d[/code] the armor, then [code]%s[/code] what it comes from against the
+## other side's damage type ([constant ARMOR_SOURCES]).
+const ARMOR_FORMAT: String = "%d (%s)"
+
+## Added to the armor cell when Block granted at Before Combat became armor: [code]%d[/code] it.
+const ARMOR_BLOCK_FORMAT: String = ", +%d Block"
+
+## The armor cell's source by the base line [method DamagePipeline.armor] gives (its label's end):
+## DEF against Physical, RES against Magic, half of both against Split, none against Pure. Change
+## with that method's labels.
+const ARMOR_SOURCES: Dictionary[String, String] = {
+	"half DEF and RES": "Split",
+	"RES": "RES",
+	"pure": "Pure",
+	"DEF": "DEF",
+}
+
+## Each profile rule's tag on a hit it touched, in the [constant HITS_LABEL] row: " Smash",
+## " Slip", " Steadfast" (the defender's cap stopped Stance it would have lost).
+const TAG_FORMAT: String = " %s"
+
+## The row with the crit line of each side whose hits can crit: attack × multiplier − armor, as
+## [constant CRIT_LINE_FORMAT].
+const CRIT_LINE_LABEL: String = "If crit"
+
+## The crit line: the attack after Mitigation, the crit multiplier, the armor it meets, then the
+## damage past armor ([code]%s[/code], [code]%s[/code], [code]%d[/code], [code]%d[/code]).
+const CRIT_LINE_FORMAT: String = "%s × %s − %d = %d"
+
+## As [constant CRIT_LINE_FORMAT] with a percent multiplier (stage 4) before the armor: attack,
+## crit multiplier, the multipliers, armor, damage.
+const CRIT_LINE_MULTIPLIED_FORMAT: String = "%s × %s × %s − %d = %d"
+
+## The crit line of a crit that ignores armor and Block (Kukri, Jester Mask): attack, multiplier,
+## damage.
+const CRIT_LINE_NO_ARMOR_FORMAT: String = "%s × %s = %d, no armor"
+
+## The Strikes cell of a defender whose every counter Off-balance cancels for certain: it is
+## Exposed before its first turn whatever the rolls. Its Hit shows [constant NONE_TEXT].
+const CANCELLED_TEXT: String = "Cancelled"
+
+## Added to the Strikes cell when Off-balance cancels some of its turns for certain:
+## [code]%d[/code] how many.
+const CANCELLED_SOME_FORMAT: String = ", %d cancelled"
+
+# ASSUMPTION: "at risk" in the cell with the note saying why; the plan words a conditional
+# cancel "if Stance breaks", and the panel's column has no room for it in a cell.
+## Added to the Strikes cell when Off-balance cancels its turns only if the hits before them land
+## (the forecast's rolls), [constant OFF_BALANCE_RISK_NOTE] saying why: [code]%d[/code] how many.
+const CANCELLED_IF_FORMAT: String = ", %d at risk"
+
+## The note under an exchange where Off-balance cancels a counter whatever the rolls.
+const OFF_BALANCE_NOTE: String = "Off-balance: an Exposed unit can't counter."
+
+## The note under an exchange where Off-balance cancels a counter only if the hits before it land:
+## [code]%s[/code] the target.
+const OFF_BALANCE_RISK_NOTE: String = "Off-balance: if %s's Stance breaks first, it can't counter."
+
+## The Hits cell when every hit of a side met the same rules: [code]%s[/code] the rules, then the
+## hits ("Smash: 11 · 13"), each tag shown once.
+const SHARED_TAGS_FORMAT: String = "%s: %s"
+
+# ASSUMPTION: no parentheses, so "1 → 0 Exposed" stays on one line in the panel's column.
+## The Stance cell's mark where a unit's Stance reaches 0 ([constant STANCE_STEP] separates hits).
+const EXPOSED_MARK: String = " Exposed"
+
+## What separates the Stance cell's values: before the exchange, then after each hit taken.
+const STANCE_STEP: String = " → "
 
 ## Which preview this is.
 var kind: Kind = Kind.EXCHANGE
@@ -243,19 +327,23 @@ func _fill_flashes() -> void:
 		flashes.append(added)
 
 
-# An exchange's rows: both sides' weapon, effectiveness, Hit, damage, crit per strike, strikes,
-# and HP, Block and Stance before and after. The target's damage, crit, effectiveness and
-# breakdown come from the counter line when the all-hits line defeats it first. A map object shows
-# no Stance and its DEF and RES in OBJECT_NOTE; the kegs it sets off fill tiles.
+# An exchange's rows: both sides' weapon, Hit, damage after armor, every hit with its rules' tags,
+# crit chance and the crit line, strikes (Off-balance's cancels marked), effectiveness, armor, and
+# HP, Block and Stance (after each hit). The target's damage, hits, crit, effectiveness and
+# breakdown come from the counter line when the all-hits line defeats it first. A map object
+# shows no Stance and its DEF and RES in OBJECT_NOTE; the kegs it sets off fill tiles.
 func _fill_exchange(session: CombatSession, found: CombatForecast.ExchangeForecast) -> void:
 	forecast = found
 	var state: CombatState = session.state
-	if found.is_legal and found.defender.turns > 0 and found.defender.damage < 0:
+	var is_cancel_certain: bool = _is_off_balance_certain(found)
+	var is_all_cancelled: bool = (
+			found.defender.turns > 0 and found.defender.cancelled_turns == found.defender.turns
+	)
+	# A counter Off-balance cancels whatever the rolls has no line where it lands.
+	var has_counter: bool = not (is_all_cancelled and is_cancel_certain)
+	if found.is_legal and found.defender.turns > 0 and found.defender.damage < 0 and has_counter:
 		counter = _counter_line(session, found)
 	var sides: Array[CombatForecast.SideForecast] = [found.attacker, found.defender]
-	var landed: Array[CombatForecast.SideForecast] = [
-		found.attacker, found.defender if counter == null else counter.defender,
-	]
 	var actor_weapon: CombatState.WeaponStats = state.weapon(found.attacker.weapon_id)
 	var target_weapon: CombatState.WeaponStats = state.weapon(found.defender.weapon_id)
 	_add_row(
@@ -264,52 +352,72 @@ func _fill_exchange(session: CombatSession, found: CombatForecast.ExchangeForeca
 			BattleText.item_icon(session, found.defender.weapon_id)
 	)
 	var cells: Array[PackedStringArray] = []
+	var crit_lines: PackedStringArray = []
 	for i: int in sides.size():
 		var side: CombatForecast.SideForecast = sides[i]
-		var hit_side: CombatForecast.SideForecast = landed[i]
-		var attacks: bool = side.turns > 0
-		var effective: String = NONE_TEXT
-		if hit_side.breakdown != null:
-			effective = "Yes" if hit_side.breakdown.stages.is_effective else "No"
 		var hits_from: CombatForecast.ExchangeForecast = (
 				found if i == 0 or counter == null else counter
 		)
+		var first: CombatForecast.AttackForecast = _first_landed(hits_from, side.unit_id)
+		var attacks: bool = side.turns > side.cancelled_turns or not is_cancel_certain
+		attacks = attacks and side.turns > 0
+		var effective: String = NONE_TEXT
+		if first != null and first.breakdown != null:
+			effective = "Yes" if first.breakdown.stages.is_effective else "No"
 		cells.append(PackedStringArray([
 			"%d%%" % [side.hit] if attacks and side.hit >= 0 else NONE_TEXT,
-			"%d" % [hit_side.damage] if hit_side.damage >= 0 else NONE_TEXT,
+			_damage_cell(hits_from, side.unit_id, first),
 			_crit_cell(hits_from, side.unit_id),
-			"%d × %d" % [side.attacks_per_turn, side.turns] if attacks else NONE_TEXT,
+			_strikes_cell(side, is_cancel_certain),
 			effective,
 		]))
-		if hit_side.breakdown != null:
+		crit_lines.append(_crit_line(session, hits_from, side.unit_id))
+		if first != null and first.breakdown != null:
 			var stages: Breakdown = Breakdown.new()
-			stages.unit_id = hit_side.unit_id
-			stages.label = BattleText.name_of(session, hit_side.unit_id)
-			stages.lines = hit_side.breakdown.to_text().split(HIT_BREAKDOWN_SEPARATOR)
+			stages.unit_id = side.unit_id
+			stages.label = BattleText.name_of(session, side.unit_id)
+			stages.lines = first.breakdown.to_text().split(HIT_BREAKDOWN_SEPARATOR)
 			breakdowns.append(stages)
 			_add_later_breakdowns(stages, hits_from)
 	var labels: PackedStringArray = ["Hit", "Damage", "Crit", "Strikes", "Effective"]
 	for i: int in labels.size():
+		# ASSUMPTION: Effective shows only when a side's hit is, so the panel fits its column at
+		# 1280×720 with the armor row added.
+		if labels[i] == "Effective" and cells[0][i] != "Yes" and cells[1][i] != "Yes":
+			continue
 		_add_row(labels[i], cells[0][i], cells[1][i])
-	# Every hit of a multi-hit attack, as later ones can differ (a Braced unit stripped of Stance
-	# takes more): the target's from the counter line when there is one, as its Damage cell.
-	var actor_hits: PackedStringArray = _hit_damages(found, found.attacker.unit_id)
-	var target_hits: PackedStringArray = _hit_damages(
+	if crit_lines[0] != NONE_TEXT or crit_lines[1] != NONE_TEXT:
+		_insert_row_after("Crit", CRIT_LINE_LABEL, crit_lines[0], crit_lines[1])
+	# Every hit, as later ones can differ (a Braced unit stripped of Stance takes more, armor is
+	# spent) and each carries the rules it met: the target's from the counter line when there is
+	# one, as its Damage cell.
+	var actor_hits: String = _hits_cell(found, found.attacker.unit_id)
+	var target_hits: String = _hits_cell(
 			found if counter == null else counter, found.defender.unit_id
 	)
-	if actor_hits.size() > 1 or target_hits.size() > 1:
-		var hits: Row = Row.new()
-		hits.label = HITS_LABEL
-		hits.actor = HIT_SEPARATOR.join(actor_hits) if not actor_hits.is_empty() else NONE_TEXT
-		hits.target = HIT_SEPARATOR.join(target_hits) if not target_hits.is_empty() else NONE_TEXT
-		rows.insert(rows.find(row("Damage")) + 1, hits)
+	if _needs_hits_row(actor_hits) or _needs_hits_row(target_hits):
+		_insert_row_after(
+				"Damage", HITS_LABEL,
+				actor_hits if not actor_hits.is_empty() else NONE_TEXT,
+				target_hits if not target_hits.is_empty() else NONE_TEXT
+		)
+	_add_row(ARMOR_LABEL, _armor_text(found.attacker), _armor_text(found.defender))
 	_add_outcome_rows(found.attacker.outcome, found.defender.outcome, found)
+	row("Stance").actor = _stance_text(found, found.attacker.outcome)
+	row("Stance").target = _stance_text(found, found.defender.outcome)
 	var is_on_object: bool = state.side_of(found.target_id) == CombatFact.CombatSide.NONE
 	if is_on_object:
 		# An object has no Stance: its 0 is not Exposed, and nothing breaks.
 		row("Stance").target = NONE_TEXT
 	if not found.can_counter and found.is_legal:
 		notes.append("%s can't counter." % [target_label])
+	# A counter at risk with a counter line needs no note of its own: COUNTER_NOTE says when it
+	# lands, and the panel's column has no room for both.
+	if found.defender.cancelled_turns > 0 and found.is_legal:
+		if is_cancel_certain:
+			notes.append(OFF_BALANCE_NOTE)
+		elif counter == null:
+			notes.append(OFF_BALANCE_RISK_NOTE % [target_label])
 	if is_on_object and found.is_legal:
 		var sheet: StatSheet = session.stats(found.target_id)
 		notes.append(OBJECT_NOTE % [
@@ -346,14 +454,96 @@ func _add_blast_tiles(session: CombatSession, found: CombatForecast.Forecast) ->
 				tiles.append(covered)
 
 
-# Each of unit_id's attacks in exchange, in order, as its damage after stage 5; a miss as
-# MISS_TEXT (only the counter line has them).
-func _hit_damages(exchange: CombatForecast.ExchangeForecast, unit_id: String) -> PackedStringArray:
-	var damages: PackedStringArray = []
+# The Hits cell for unit_id's attacks in exchange, in order: each hit's damage past armor, tagged
+# with each profile rule it met (TAG_FORMAT), a miss as MISS_TEXT (only the counter line has
+# them); rules every hit met show once, first (SHARED_TAGS_FORMAT). Empty when it made none.
+func _hits_cell(exchange: CombatForecast.ExchangeForecast, unit_id: String) -> String:
+	var numbers: PackedStringArray = []
+	var tagged: PackedStringArray = []
+	var shared: PackedStringArray = []
+	var is_shared: bool = true
+	for attack: CombatForecast.AttackForecast in exchange.attacks:
+		if attack.attacker_id != unit_id:
+			continue
+		if not attack.is_hit:
+			numbers.append(MISS_TEXT)
+			tagged.append(MISS_TEXT)
+			is_shared = false
+			continue
+		var tags: PackedStringArray = _tags_of(attack)
+		var number: String = "%d" % [_past_armor(attack)]
+		numbers.append(number)
+		tagged.append(number + "".join(_tag_texts(tags)))
+		if numbers.size() == 1:
+			shared = tags
+		elif tags != shared:
+			is_shared = false
+	if numbers.size() > 1 and is_shared and not shared.is_empty():
+		return SHARED_TAGS_FORMAT % [", ".join(shared), HIT_SEPARATOR.join(numbers)]
+	return HIT_SEPARATOR.join(tagged)
+
+
+# Whether a side's Hits cell needs the row: it strikes more than once. A single hit's tags are in
+# its Damage cell.
+func _needs_hits_row(cell: String) -> bool:
+	return cell.contains(HIT_SEPARATOR.strip_edges())
+
+
+# The Damage cell of unit_id in exchange: first, its first landed hit, past armor; when it is the
+# side's only attack, with the rules it met (TAG_FORMAT), as no Hits row shows them.
+func _damage_cell(
+		exchange: CombatForecast.ExchangeForecast,
+		unit_id: String,
+		first: CombatForecast.AttackForecast
+) -> String:
+	if first == null:
+		return NONE_TEXT
+	var text: String = "%d" % [_past_armor(first)]
+	var attacks: int = 0
 	for attack: CombatForecast.AttackForecast in exchange.attacks:
 		if attack.attacker_id == unit_id:
-			damages.append("%d" % [attack.damage] if attack.is_hit else MISS_TEXT)
-	return damages
+			attacks += 1
+	if attacks == 1:
+		text += "".join(_tag_texts(_tags_of(first)))
+	return text
+
+
+# A row labelled label, placed right after the row labelled after.
+func _insert_row_after(after: String, label: String, left: String, right: String) -> void:
+	var added: Row = Row.new()
+	added.label = label
+	added.actor = left
+	added.target = right
+	rows.insert(rows.find(row(after)) + 1, added)
+
+
+# The crit line of unit_id's first attack in exchange that can crit (the other unit Exposed
+# before it): the same preview with that crit roll passing ([CombatForecast.WhatIfRolls]), every
+# roll before it as exchange made it, read as attack × multiplier − armor. NONE_TEXT when none
+# can crit, or the passing preview doesn't crit there.
+func _crit_line(
+		session: CombatSession, exchange: CombatForecast.ExchangeForecast, unit_id: String
+) -> String:
+	var first: CombatForecast.AttackForecast = null
+	for attack: CombatForecast.AttackForecast in exchange.attacks:
+		if attack.attacker_id == unit_id and attack.is_hit and attack.crit_roll >= 0:
+			first = attack
+			break
+	if first == null or command == null:
+		return NONE_TEXT
+	var outcomes: PackedInt32Array = []
+	for j: int in first.crit_roll:
+		outcomes.append(exchange.rolls[j].outcome)
+	outcomes.append(1)
+	var passing: CombatForecast.ExchangeForecast = CombatForecast.exchange(
+			session.engine, command, CombatForecast.WhatIfRolls.new(outcomes)
+	)
+	if first.index >= passing.attacks.size():
+		return NONE_TEXT
+	var crit: CombatForecast.AttackForecast = passing.attacks[first.index]
+	if not crit.is_crit or crit.breakdown == null:
+		return NONE_TEXT
+	return crit_text(crit)
 
 
 # The Crit cell for unit_id's attacks in exchange. Each attack can crit only if the other unit's
@@ -611,7 +801,9 @@ static func exchange_hp(
 		var killer: CombatForecast.SideForecast = (
 				exchange.attacker if attack.attacker_id == exchange.actor_id else exchange.defender
 		)
-		var strikes: int = maxi(killer.attacks_per_turn * killer.turns, hits)
+		# Turns Off-balance cancels make no strikes.
+		var turns: int = killer.turns - killer.cancelled_turns
+		var strikes: int = maxi(killer.attacks_per_turn * turns, hits)
 		var percent: int = roundi(defeat_chance(killer.hit, hits, strikes) * 100.0)
 		var text: String = "%d → %d" % [outcome.hp_before, outcome.hp_after]
 		if hits == 1:
@@ -685,14 +877,153 @@ static func _crit_text(attack: CombatForecast.AttackForecast) -> String:
 	return "%d%%" % [attack.crit_chance] if attack.crit_chance >= 0 else NONE_TEXT
 
 
+## [param crit], a critical hit, as the crit line reads it ([constant CRIT_LINE_FORMAT]): its
+## attack after Mitigation, times its stage 3 multiplier (the weapon type's, effects included),
+## less the armor it met, equals its damage past armor. A crit that ignores armor and Block
+## reads [constant CRIT_LINE_NO_ARMOR_FORMAT]; one with a percent multiplier shows it too.
+static func crit_text(crit: CombatForecast.AttackForecast) -> String:
+	var stages: DamagePipeline.HitDamage = crit.breakdown.stages
+	var attack: String = EffectTerms.format_number(stages.attack - stages.mitigation)
+	var times: String = EffectTerms.format_number(stages.critical)
+	if crit.skipped_armor_and_block:
+		return CRIT_LINE_NO_ARMOR_FORMAT % [attack, times, crit.damage]
+	if not is_equal_approx(stages.multipliers, 1.0):
+		return CRIT_LINE_MULTIPLIED_FORMAT % [
+			attack, times, EffectTerms.format_number(stages.multipliers), crit.armor_damage,
+			_past_armor(crit),
+		]
+	return CRIT_LINE_FORMAT % [attack, times, crit.armor_damage, _past_armor(crit)]
+
+
+## Whether every Stance [param exchange]'s defender loses before Off-balance cancels its turns is
+## certain: it is Exposed as the exchange begins, or each hit on it that cost Stance, up to the one
+## that Exposed it, can't miss. True too when nothing is cancelled. Otherwise the cancel holds
+## only if those hits land, as the forecast's rolls assume.
+static func _is_off_balance_certain(exchange: CombatForecast.ExchangeForecast) -> bool:
+	if exchange.defender.cancelled_turns == 0:
+		return true
+	var outcome: CombatForecast.UnitOutcome = exchange.defender.outcome
+	if outcome != null and outcome.stance_before == 0:
+		return true
+	for attack: CombatForecast.AttackForecast in exchange.attacks:
+		if attack.defender_id != exchange.target_id or attack.stance_lost <= 0:
+			continue
+		if attack.hit_probability < 1.0:
+			return false
+		if attack.stance_after == 0:
+			return true
+	return true
+
+
+# side's Strikes cell: attacks per turn × turns, and the turns Off-balance cancels, for certain
+# or only if Stance breaks (is_certain); every turn cancelled for certain reads CANCELLED_TEXT.
+static func _strikes_cell(side: CombatForecast.SideForecast, is_certain: bool) -> String:
+	if side.turns <= 0:
+		return NONE_TEXT
+	if side.cancelled_turns == 0:
+		return "%d × %d" % [side.attacks_per_turn, side.turns]
+	if is_certain and side.cancelled_turns == side.turns:
+		return CANCELLED_TEXT
+	var text: String = "%d × %d" % [side.attacks_per_turn, side.turns]
+	var format: String = CANCELLED_SOME_FORMAT if is_certain else CANCELLED_IF_FORMAT
+	return text + format % [side.cancelled_turns]
+
+
+# side's armor for the exchange and what it comes from ([constant ARMOR_FORMAT]); NONE_TEXT before
+# any attack started.
+static func _armor_text(side: CombatForecast.SideForecast) -> String:
+	if side.armor_read == null or side.armor_read.lines.is_empty():
+		return NONE_TEXT
+	var base_line: String = side.armor_read.lines[0].text
+	var source: String = ARMOR_SOURCES["DEF"]
+	for label: String in ARMOR_SOURCES:
+		if base_line.ends_with(label):
+			source = ARMOR_SOURCES[label]
+			break
+	var text: String = ARMOR_FORMAT % [side.armor, source]
+	if side.armor_from_block > 0:
+		text = text.trim_suffix(")") + ARMOR_BLOCK_FORMAT % [side.armor_from_block] + ")"
+	return text
+
+
+# outcome's Stance in exchange: before, then after each landed hit on it, stopping at the first
+# 0 with EXPOSED_MARK; a defeated unit's is NONE_TEXT.
+static func _stance_text(
+		exchange: CombatForecast.ExchangeForecast, outcome: CombatForecast.UnitOutcome
+) -> String:
+	if outcome == null or outcome.is_defeated:
+		return NONE_TEXT
+	var steps: PackedStringArray = ["%d" % [outcome.stance_before]]
+	var is_exposed: bool = outcome.stance_before == 0
+	for attack: CombatForecast.AttackForecast in exchange.attacks:
+		if is_exposed or attack.defender_id != outcome.unit_id or not attack.is_hit:
+			continue
+		steps.append("%d" % [attack.stance_after])
+		is_exposed = attack.stance_after == 0
+	var text: String = STANCE_STEP.join(steps)
+	return text + EXPOSED_MARK if is_exposed else text
+
+
+# The damage of attack past armor: what reached Block and HP, as dealt (overkill included).
+static func _past_armor(attack: CombatForecast.AttackForecast) -> int:
+	return maxi(attack.damage - attack.armor_damage, 0)
+
+
+# The profile rules attack met, in TAG_FORMAT's order: Smash, Slip, Steadfast.
+static func _tags_of(attack: CombatForecast.AttackForecast) -> PackedStringArray:
+	var tags: PackedStringArray = []
+	for profile: WeaponProfile.Profile in [
+		WeaponProfile.Profile.POWER, WeaponProfile.Profile.NIMBLE, WeaponProfile.Profile.BALANCE,
+	]:
+		var met: bool = false
+		match profile:
+			WeaponProfile.Profile.POWER:
+				met = attack.is_smash
+			WeaponProfile.Profile.NIMBLE:
+				met = attack.is_slip
+			WeaponProfile.Profile.BALANCE:
+				met = attack.is_steadfast
+		if met:
+			tags.append(ProfileMark.rule_name(profile))
+	return tags
+
+
+# unit_id's first attack in exchange that landed; null when none did.
+static func _first_landed(
+		exchange: CombatForecast.ExchangeForecast, unit_id: String
+) -> CombatForecast.AttackForecast:
+	for attack: CombatForecast.AttackForecast in exchange.attacks:
+		if attack.attacker_id == unit_id and attack.is_hit:
+			return attack
+	return null
+
+
 # attack's stages, one per line, with _CRIT_CHANCE_LINE before the multipliers when it can crit and
-# the preview's hit didn't (ForecastRolls never crits, so this is every hit that can).
+# the preview's hit didn't (ForecastRolls never crits, so this is every hit that can); then stages
+# 6 to 8, what armor, Block and HP took (_LAYER_LINES), and the rules it met.
 static func _strike_lines(attack: CombatForecast.AttackForecast) -> PackedStringArray:
 	var lines: PackedStringArray = attack.breakdown.to_text().split(HIT_BREAKDOWN_SEPARATOR)
 	if attack.crit_chance >= 0 and not attack.is_crit:
 		# HitBreakdown.to_text ends with the multipliers and the damage; stage 3 sits before them.
 		lines.insert(maxi(lines.size() - 2, 0), _CRIT_CHANCE_LINE % [attack.crit_chance])
+	if attack.skipped_armor_and_block:
+		lines.append(_SKIPPED_LAYERS_LINE)
+	else:
+		lines.append(_LAYER_LINES[0] % [attack.armor_damage, attack.armor_spent])
+		lines.append(_LAYER_LINES[1] % [attack.block_damage, attack.block_lost])
+	lines.append(_LAYER_LINES[2] % [attack.hp_damage])
+	var tags: PackedStringArray = _tags_of(attack)
+	if not tags.is_empty():
+		lines.append(", ".join(tags))
 	return lines
+
+
+# Each tag as the Hits cell adds it after a hit (TAG_FORMAT).
+static func _tag_texts(tags: PackedStringArray) -> PackedStringArray:
+	var texts: PackedStringArray = []
+	for tag: String in tags:
+		texts.append(TAG_FORMAT % [tag])
+	return texts
 
 
 ## One row of the forecast: a label and one cell per column.

@@ -6,22 +6,31 @@
 # File:     tile_info.gd
 # Author:
 # Created:  November 5, 2026
-# Modified: November 29, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 class_name TileInfo
 extends PanelContainer
-## The tile under the cursor: its terrain, the avoid, DEF and RES it gives, who or what stands on
-## it (combat UI plan, question 11; Godot_FE FR-UI-3's tile info), and under them, on a door a
-## Sapper's lever could move, its warning ([member HudViewModel.TileView.door_warning]).
+## The tile under the cursor: its terrain, the avoid and armor it gives, who or what stands on it
+## (combat UI plan, question 11; Godot_FE FR-UI-3's tile info), and under them, on a door a
+## Sapper's lever could move, its warning ([member HudViewModel.TileView.door_warning]). Its DEF
+## and RES bonus is armor in each exchange (profiles-and-defense.md, Terrain): one figure when
+## both match, else one per damage type. No tile heals, so no heal line.
 ##
 ## Draws a [HudViewModel.TileView]; [BattleHud] builds one each time the cursor moves or the board
 ## settles. Holds no rules. Off the map it hides.
 ##
-## @tutorial(Combat UI plan): docs/plans/2026-11-04-combat-ui.md
+## @tutorial(Profiles and defense): docs/design/profiles-and-defense.md
 
-## The bonuses line: [code]%d[/code] avoid, then [code]%+d[/code] DEF and [code]%+d[/code] RES.
-@export var bonus_format: String = "Avoid %d · DEF %+d · RES %+d"
+# ASSUMPTION: the bonus line's wording ("+N armor"); the design names the rule, not the words.
+## The bonuses line when the tile's DEF and RES bonuses match: [code]%d[/code] avoid, then
+## [code]%+d[/code] the armor it adds against every damage type.
+@export var bonus_format: String = "Avoid %d · %+d armor"
+
+## The bonuses line when they differ: [code]%d[/code] avoid, then [code]%+d[/code] the armor it
+## adds against Physical damage (its DEF bonus) and against Magic (its RES bonus). One line: the
+## HUD's left column has no room for a second at 1280×720.
+@export var split_bonus_format: String = "Avoid %d · %+d armor, %+d vs Magic"
 
 ## The occupant line: [code]%s[/code] the unit's name, then its side ("player", "enemy").
 @export var occupant_format: String = "%s (%s)"
@@ -44,7 +53,10 @@ func show_tile(view: HudViewModel.TileView) -> void:
 	if not visible:
 		return
 	_terrain.text = view.terrain_name
-	_bonuses.text = bonus_format % [view.avoid, view.defense, view.resistance]
+	if view.defense == view.resistance:
+		_bonuses.text = bonus_format % [view.avoid, view.defense]
+	else:
+		_bonuses.text = split_bonus_format % [view.avoid, view.defense, view.resistance]
 	var parts: PackedStringArray = []
 	if not view.occupant_name.is_empty():
 		if view.occupant_side == CombatFact.CombatSide.NONE:

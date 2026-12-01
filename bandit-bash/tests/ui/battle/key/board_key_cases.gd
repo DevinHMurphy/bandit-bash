@@ -27,12 +27,14 @@ const KEY_SCENE: PackedScene = preload("res://ui/battle/key/board_key.tscn")
 # Loaded at run time: its script names autoloads (see the class doc).
 const PAUSE_MENU_SCENE: String = "res://ui/common/pause_menu.tscn"
 
-# The rows as the key words them (P15 UL11 decisions), top to bottom.
+# The rows as the key words them (P15 UL11 decisions; each profile's rule as
+# profiles-and-defense.md words it), top to bottom.
 const LINES: PackedStringArray = [
-	"Power",
-	"Balance",
-	"Nimble",
-	"No profile — outside the triangle",
+	"Power · Smash: Block and armor count half against this unit's hits.",
+	"Balance · Steadfast: This unit loses at most 1 Stance per exchange.",
+	"Nimble · Slip: This unit's hit costs the target 1 Stance even when it doesn't reach HP. "
+	+ "Once per exchange.",
+	"None · no rule",
 	"Filled — your units",
 	"Hollow outline — enemies",
 ]
