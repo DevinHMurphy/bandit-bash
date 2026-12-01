@@ -560,12 +560,15 @@ func _mirrors(world: CombatWorld, outcomes: Array) -> String:
 
 
 # A one-item list filled with the tracker of the next exchange world resolves, once it starts.
+# The engine comes from the attack's context, never a capture: the engine holds this observer, so
+# a captured engine would be a reference cycle and leak.
 func _keep_tracker(world: CombatWorld) -> Array[ExchangeTracker]:
 	var kept: Array[ExchangeTracker] = []
-	var engine: EffectEngine = world.engine
-	engine.add_context_observer(func(fact: CombatFact, _ctx: EffectContext) -> void:
-		if fact.kind == CombatFact.Kind.ATTACK_MADE and kept.is_empty() and engine.exchange != null:
-			kept.append(engine.exchange)
+	world.engine.add_context_observer(func(fact: CombatFact, ctx: EffectContext) -> void:
+		if fact.kind != CombatFact.Kind.ATTACK_MADE or not kept.is_empty():
+			return
+		if ctx != null and ctx.engine != null and ctx.engine.exchange != null:
+			kept.append(ctx.engine.exchange)
 	)
 	return kept
 

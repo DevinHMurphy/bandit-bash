@@ -52,7 +52,9 @@ static func resolve(
 	var tracker: ExchangeTracker = ExchangeTracker.new(attacker_id, defender_id)
 	for unit_id: String in [attacker_id, defender_id]:
 		var other: String = defender_id if unit_id == attacker_id else attacker_id
-		tracker.contexts[unit_id] = context(engine, state, unit_id, other, attacker_id, -1)
+		var own: EffectContext = context(engine, state, unit_id, other, attacker_id, -1)
+		own.engine = null
+		tracker.contexts[unit_id] = own
 	var outer: ExchangeTracker = engine.exchange
 	engine.exchange = tracker
 	tracker.is_before_combat = true

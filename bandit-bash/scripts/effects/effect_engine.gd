@@ -584,7 +584,7 @@ func copy_for_sandbox(roll_source: RollSource) -> EffectEngine:
 	run.watch_ids = _run.watch_ids.duplicate()
 	run.watch_awake = _run.watch_awake.duplicate()
 	copy.verify = verify
-	copy.exchange = null if exchange == null else exchange.copy_for(copy)
+	copy.exchange = null if exchange == null else exchange.copy()
 	return copy
 
 

@@ -36,7 +36,8 @@ var is_before_combat: bool = false
 
 ## Each unit's context for reading its own values in the exchange, with it in the attacker's
 ## place ([method ExchangeResolver.context]), by unit id: Steadfast's permission and cap are read
-## with it. Set by the resolver before Before Combat.
+## with it. Set by the resolver before Before Combat, with no engine: one is lent only while a
+## value is read, so a tracker kept after its exchange (a forecast's) holds no engine.
 var contexts: Dictionary[String, EffectContext] = {}
 
 ## Each unit's [constant CombatValue.Key.ARMOR] as read at Before Combat, by unit id.
@@ -123,9 +124,16 @@ func limit_stance_loss(engine: EffectEngine, unit_id: String, loss: int) -> int:
 	if loss <= 0 or not has_unit(unit_id):
 		return loss
 	var ctx: EffectContext = contexts.get(unit_id, null)
-	if not WeaponProfile.has_rule(engine, unit_id, CombatValue.Permission.STEADFAST, ctx):
-		return loss
+	if ctx != null:
+		ctx.engine = engine
+	var is_steadfast: bool = WeaponProfile.has_rule(
+			engine, unit_id, CombatValue.Permission.STEADFAST, ctx
+	)
 	var cap: int = engine.stats(unit_id).get_int(CombatValue.Key.STANCE_LOSS_CAP, ctx)
+	if ctx != null:
+		ctx.engine = null
+	if not is_steadfast:
+		return loss
 	var lost: int = stance_lost.get(unit_id, 0)
 	var allowed: int = mini(loss, maxi(cap - lost, 0))
 	var would_lose: int = mini(loss, engine.state.get_stance(unit_id))
@@ -141,16 +149,15 @@ func note_stance_lost(unit_id: String, amount: int) -> void:
 		stance_lost[unit_id] = lost + amount
 
 
-## A copy that shares nothing mutable with this one, for a sandbox made mid-exchange: its
-## contexts read [param engine], the sandbox's.
-func copy_for(engine: EffectEngine) -> ExchangeTracker:
+## A copy that shares nothing mutable with this one, for a sandbox made mid-exchange.
+func copy() -> ExchangeTracker:
 	var twin: ExchangeTracker = ExchangeTracker.new(initiator_id, defender_id)
 	twin.is_before_combat = is_before_combat
 	for unit_id: String in contexts:
 		var ctx: EffectContext = contexts[unit_id].copy_for_reaction()
 		ctx.instance = null
 		ctx.fact = null
-		ctx.engine = engine
+		ctx.engine = null
 		twin.contexts[unit_id] = ctx
 	twin.armor_read = armor_read.duplicate()
 	twin.armor_from_block = armor_from_block.duplicate()
