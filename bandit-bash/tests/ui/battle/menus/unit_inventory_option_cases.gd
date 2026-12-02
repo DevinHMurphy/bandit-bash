@@ -6,7 +6,7 @@
 # File:     unit_inventory_option_cases.gd
 # Author:
 # Created:  December 1, 2026
-# Modified: December 1, 2026
+# Modified: December 2, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -14,8 +14,8 @@ extends RefCounted
 ## the real [code]SaveService[/code]: the Options row shows off by default, sits under the opening
 ## swap, and flips by keyboard (arrows and Enter), by pad (d-pad and A) and by mouse; Apply writes
 ## it to [code]settings.json[/code] and a restart reads it back. In a battle, the pause menu's copy
-## of Options (opened as the host, as co-op shows it) flips it, and once applied the board's tokens
-## show their slots at the layer's next frame, and hide them when it is turned off again.[br]
+## of Options flips it: opened as the host, the tokens show their slots at the layer's next frame
+## and hide them when it is turned off; opened solo, the tree paused, they show once it closes.[br]
 ## Writes save files, so it runs only with a test user folder; it deletes
 ## [code]user://saves/[/code] before and after. Autoloads are reached as nodes.
 
@@ -157,7 +157,34 @@ func _test_pause_menu_in_battle() -> void:
 			not layer.is_items_shown() and not _any_slots_shown(view)
 	))
 	menu.close()
+	_test_solo_menu_in_battle(menu, layer, view)
 	screen.free()
+
+
+# The solo pause menu over the same battle, the tree paused beneath: its Options turn the setting
+# on and Apply saves it, but the board, paused with the tree, shows no slots until the menu closes;
+# then, at the layer's first frame, every token shows them.
+func _test_solo_menu_in_battle(menu: PauseMenu, layer: UnitInfoLayer, view: BattleView) -> void:
+	menu.open_as(PauseMenu.Role.SOLO)
+	menu.open_options()
+	var panel: OptionsPanel = menu.get_options_panel()
+	var toggle: SettingToggle = panel.get_node(^"%UnitInventoryToggle") as SettingToggle
+	toggle.get_button().grab_focus()
+	_press_key(KEY_ENTER)
+	(panel.get_node(^"%ApplyButton") as Button).grab_focus()
+	_press_key(KEY_ENTER)
+	var applied: bool = (_saves.get(&"settings") as SettingsData).is_unit_inventory_shown
+	var waits: bool = (
+			_root.get_tree().paused and not layer.can_process() and not layer.is_items_shown()
+	)
+	menu.close()
+	var runs: bool = not _root.get_tree().paused and layer.can_process()
+	layer.notification(Node.NOTIFICATION_PROCESS)
+	_check.call("unit inventory option (solo pause menu): applied while paused, shown on close", (
+			applied and waits and runs and layer.is_items_shown() and _all_slots_shown(view)
+	), "applied %s, waits while paused %s, runs after %s" % [applied, waits, runs])
+	_saves.call(&"save_settings", SettingsData.new())
+	layer.notification(Node.NOTIFICATION_PROCESS)
 
 
 func _any_slots_shown(view: BattleView) -> bool:

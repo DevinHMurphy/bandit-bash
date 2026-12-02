@@ -59,7 +59,6 @@ text = "Board Key"
 
 [node name="OptionsButton" type="Button" parent="Root/Panel/Column"]
 unique_name_in_owner = true
-visible = false
 layout_mode = 2
 text = "Options"
 
