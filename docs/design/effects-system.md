@@ -61,7 +61,7 @@ ones and multiplies the percent ones for each stage, and applies the stages in o
 | "Take 5 less damage" | always on | — | Mitigation +5 |
 | "Every 10th Hit taken this combat: take half damage" | Hit taken, This unit | combat counter reaches 10, then resets | Multipliers ×0.5 on that hit |
 | Fortified (status) | always on while active | — | Multipliers ×0.75 on incoming damage |
-| "Before Combat: +2 Block" | Before Combat | — | gain 2 Block |
+| "Before Combat: +2 Block" | Before Combat | — | gain 2 Block, which becomes armor for that exchange ([profiles-and-defense.md](profiles-and-defense.md#block)) |
 | "Excess healing becomes Block" | on heal | healing exceeds max HP | gain Block equal to the excess |
 
 The last row shows how "overheal" fits without a separate mechanic: it is one operation, not a new
@@ -73,10 +73,12 @@ on the foe of a unit the effect reaches, only during an exchange between the two
 values read in that exchange: the forecast, the hit roll, the damage stages and the AI's exchange
 summary all see it, and the foe's own numbers anywhere else (its unit panel) stay as they are. Its
 conditions read as for the unit it reaches, so "the opponent" is the foe. No new scope: it reaches
-only the foes of the owner's units, never a teammate's, wherever those units fight. Example: Viper
-Clan Training, "Exposed foes have -20 Hit against your units" (Always, Your Unit, while the
-opponent is Exposed, -20 Hit held by the opponent). Later heirlooms reuse it for "your units' foes
-have …". The content test fails one on any other trigger or a wider scope.
+only the foes of the owner's units, never a teammate's, wherever those units fight. Example:
+"Exposed foes have -20 Hit against your units" (Always, Your Unit, while the opponent is Exposed,
+-20 Hit held by the opponent), Viper Clan Training's effect until the combat rework; no content
+holds one now, and a test-built effect keeps the rule covered (P19 question 33). Later heirlooms
+reuse it for "your units' foes have …". The content test fails one on any other trigger or a wider
+scope.
 
 ## Owners and sources
 

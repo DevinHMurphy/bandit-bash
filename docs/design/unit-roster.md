@@ -98,11 +98,11 @@ Camp's Train always goes to another unit) and can't be replaced by a recruit.
   +6. Crits land only on Exposed foes. Unlike the Thief's flat Opportunist, its edge is against an
   Exposed foe: armor and Block don't save it, and its crits hit harder (December 1, 2026,
   [profiles-and-defense.md](profiles-and-defense.md); watch it in the playtest).
-- **Commander Heirloom: Viper Clan Training.** Exposed foes have −20 Hit against your units: the
-  units its owner controls, wherever they fight, never a teammate's. A modifier held by the foe in
-  an exchange ([effects-system.md](effects-system.md)); the foe's own Hit elsewhere is unchanged.
-  **Open:** Exposed foes can't counter (Off-balance), so this rarely fires now; it needs a new
-  effect ([profiles-and-defense.md](profiles-and-defense.md#open)).
+- **Commander Heirloom: Viper Clan Training.** While Your Unit is at full Stance: +10 Avoid, for
+  the units its owner controls, wherever they fight, never a teammate's. Full Stance is Stance at
+  its maximum or above, read live, so Triage's surplus counts. It replaced "Exposed foes have −20 Hit
+  against your units", which rarely fired once Exposed foes stopped countering (Off-balance; P19
+  questions 12 and 25).
 - **Starting weapon:** Simple Dagger. Dagger only, no Sidearm.
 - **Starting army:** Brawler (Simple Gauntlets), Lancer (Simple Lance), Suncaster (Simple Holy).
 - **Changes from `Godot_FE`:** reworked from a sword and bow duelist (HP 19, Speed 9, the Viper's
@@ -213,9 +213,10 @@ It is the type's identity, separate from the random prefix on each unit. MVP tra
 effects for now.
 
 **MVP traits and Stance.** First pass; every number is a starting point to tune in playtesting.
-Stance runs 2 (fragile, evasive or standard) and 3 (bulky); no unit type goes below 2, the floor
-that Off-balance needs (December 1, 2026; game-vision.md, Stance and Exposure). The five types
-that had Stance 1 (Archer, Thief, Battle Medic, Freewing, Suncaster) were raised to 2.
+Stance runs 2 (fragile, evasive or standard) and 3 (bulky); no player unit type goes below 2, the
+floor that Off-balance needs, commanders included but for the Berserker's 1 (December 1, 2026;
+game-vision.md, Stance and Exposure). The five types that had Stance 1 (Archer, Thief, Battle
+Medic, Freewing, Suncaster) were raised to 2.
 
 | Unit | Stance | Trait | Effect text | Identity |
 |------|--------|-------|-------------|----------|

@@ -9,8 +9,8 @@ the Sapper works them and the Cutthroat loots, as hard as the player can
 **Status:** second pass, October 22, 2026, rebuilt from `Godot_FE/scripts/combat/entities/` and the
 entity data of its levels. Every number is to be tuned in playtesting.
 
-**Objects are not terrain.** Terrain is the ground itself: its movement cost, avoid, DEF/RES and
-healing (forts, thrones, forests; see [unit-roster.md](unit-roster.md#movement-and-tags)). An
+**Objects are not terrain.** Terrain is the ground itself: its movement cost, avoid and DEF/RES
+armor bonus (forts, thrones, forests; see [unit-roster.md](unit-roster.md#movement-and-tags)). An
 object sits on a tile and is used, broken or triggered. Terrain ideas that came up here are listed
 under [Terrain candidates](#terrain-candidates).
 
@@ -169,7 +169,8 @@ to a unit shoved into it. Shoving one unit into another also bumps both for 2 (s
 These came up as objects but are terrain, so they belong with the terrain table, not here:
 
 - **Watchtower:** +20 avoid and +1 bow range; costs 1 movement to enter, like every tile a unit can enter (RF-055).
-- **Healing spring:** heals at Phase Start like a Fort; possibly limited uses.
+- **Healing spring:** heals at Phase Start, as a Fort did before tiles stopped healing
+  ([profiles-and-defense.md](profiles-and-defense.md#terrain)); possibly limited uses.
 - **Rope bridge:** bridge terrain that can be cut, becoming impassable to non-fliers. It changes
   terrain when triggered, like `Godot_FE`'s interactable tiles (`changes_terrain`), so it may need a
   lever or breakable on it.

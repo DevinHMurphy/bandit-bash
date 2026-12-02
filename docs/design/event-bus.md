@@ -318,7 +318,7 @@ The rules are in `.claude/rules/gdscript.md` §8.5; this is what they mean in pr
 - **Randomness comes from the roll source or stream handed in;** cosmetic randomness uses its own
   unsaved generator in presentation.
 - **Turn-loop extensions plug into [CombatHooks](../../bandit-bash/scripts/combat/combat_hooks.gd):**
-  `ARRIVALS`, `TERRAIN_HEALING_ALLOWED`, `PHASE_START_EFFECTS`, `PHASE_END_EFFECTS`,
+  `ARRIVALS`, `PHASE_START_EFFECTS`, `PHASE_END_EFFECTS`,
   `ENEMY_COMMANDS`, `AFTER_ENEMY_PHASE` (the darkness phase, then reinforcement arrivals),
   `INTENTS`, `AFTER_STEP` (objective checks) and `OBJECT_OPERATIONS`. Each hook's doc gives its
   signature. Some run on a sandbox's stand-in session when intents foresee the enemy phase, so a

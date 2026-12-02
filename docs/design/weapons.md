@@ -68,10 +68,11 @@ each dagger's profile picks its rule (Smash, Slip or Steadfast;
 [profiles-and-defense.md](profiles-and-defense.md)).
 
 **Crit multiplier by type** (December 1, 2026): a crit multiplies the full attack by **×2, or ×3
-for a dagger**, set by the weapon type, not by each weapon. The CritX column above records how
-the old per-weapon values were converted; the "Crit ×" column in the tables below is the type's
-multiplier. Weapons that leaned on a high CritX (Kukri, Sanguis, Mandate, Deliverance, the Short
-Bow) keep their identity through crit chance and effects; Mandate's crit chance is open.
+for a dagger**, set by the weapon type, not by each weapon: weapons and prefixes carry no CritX of
+their own. The CritX column above records how the old per-weapon values were converted; the
+"Crit ×" column in the tables below is the type's multiplier. Weapons that leaned on a high CritX
+(Kukri, Sanguis, Mandate, Deliverance, the Short Bow) keep their identity through crit chance and
+effects. Mandate keeps its 5 crit chance and crits ×2, to tune at the playtest (P19 question 14).
 
 ## Basic
 

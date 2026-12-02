@@ -112,8 +112,8 @@ from this pool of 6 by the run seed. They add variety without forcing a build.
 | Mercenary Contract | Recruit 1 of 3 units with a guaranteed +1 or +2 prefix. The army starts full, so the recruit replaces a starting unit (not the commander) |
 
 **Tactician's Manual** (doubled the weapon profile triangle) was retired with the triangle
-(December 1, 2026, [profiles-and-defense.md](profiles-and-defense.md)). Whether the pool stays at 6
-or gains a new seventh heirloom is open.
+(December 1, 2026, [profiles-and-defense.md](profiles-and-defense.md)). The pool is 6; whether it
+gains a new seventh heirloom waits for the playtest.
 
 ## Commander Heirlooms
 
@@ -124,7 +124,7 @@ commander's; in co-op two players may pick the same commander, each with their o
 | Commander Heirloom | Commander | Effect |
 |--------------------|-----------|--------|
 | Iron Heart | Drengr | Every 7th Attack made by Your Unit this combat: that attack heals the attacker for the damage it deals to HP |
-| Viper Clan Training | Iron Viper | Exposed foes have −20 Hit against your units (attacking or countering one of your units; a teammate's units are untouched) |
+| Viper Clan Training | Iron Viper | While Your Unit is at full Stance (its maximum or above): +10 Avoid. A teammate's units are untouched |
 | Blood Mead | Berserker | At the end of each combat, heal your units for 9 HP (every living unit you control, win or lose, capped at max HP) |
 
 ## Design notes
@@ -145,8 +145,9 @@ commander's; in co-op two players may pick the same commander, each with their o
   otherwise keeps no heal after a win, for attrition. It heals outside a combat, so no Healed
   trigger fires (Overflowing Cup gains nothing from it).
 - **Your units' foes.** A Your Units heirloom may change the foe in an exchange with one of your
-  units ("your units' foes have …", Viper Clan Training): the change sits on the foe only in that
-  exchange, so its own numbers elsewhere stay as they are ([effects-system.md](effects-system.md)).
+  units ("your units' foes have …"): the change sits on the foe only in that exchange, so its own
+  numbers elsewhere stay as they are ([effects-system.md](effects-system.md)). No heirloom does
+  since Viper Clan Training changed; the engine keeps the rule (P19 question 33).
 - **No darkness rewards yet.** Lantern Oil answers the darkness; heirlooms that reward standing in
   it wait until its damage model settles ([the-darkness.md](the-darkness.md)).
 - **Commander's Standard** pulls the army toward the commander, whose Vanguard Block (2 × its
