@@ -239,9 +239,11 @@ func _test_new_run() -> void:
 		var empty_slots: int = 0
 		for slot: SeatRun.RuneSlot in seat_run.rune_slots:
 			empty_slots += 1 if slot.is_empty() else 0
-		_check("new run seat %d: 100 gold, its Commander Heirloom, 3 empty rune slots, offset -5" % [
-			seat,
-		], (
+		var case_name: String = (
+				"new run seat %d: 100 gold, its Commander Heirloom, 3 empty rune slots, offset -5"
+				% [seat]
+		)
+		_check(case_name, (
 				seat_run.gold == MERCENARY_GOLD
 				and seat_run.heirloom_ids() == PackedStringArray([COMMANDER_HEIRLOOM])
 				and empty_slots == SeatRun.RUNE_SLOT_COUNT

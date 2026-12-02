@@ -109,7 +109,7 @@ func _test_view_models(rig: Rig) -> void:
 		], problems.is_empty(), "; ".join(problems))
 	var player_view: UnitDetailViewModel = UnitDetailViewModel.build(session, serjeant)
 	var enemy_view: UnitDetailViewModel = UnitDetailViewModel.build(session, enemy)
-	_check.call("unit detail: the Serjeant commands, with its army's heirlooms; the enemy has none", (
+	_check.call("unit detail: the Serjeant commands, with its army's heirlooms; foes have none", (
 			player_view.is_commander
 			and not player_view.heirlooms.is_empty()
 			and enemy_view.heirlooms.is_empty()

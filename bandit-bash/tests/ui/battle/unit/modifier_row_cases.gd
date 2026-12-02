@@ -6,7 +6,7 @@
 # File:     modifier_row_cases.gd
 # Author:
 # Created:  December 1, 2026
-# Modified: December 2, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -190,8 +190,7 @@ func _test_playback() -> void:
 	_root.add_child(view)
 	view.bind(session)
 	BattleViewCases.settle(view)
-	# Not the commander: the Serjeant's armor reads its level, so its row shows from the start.
-	var unit_id: String = session.state.units_of(PLAYER)[1]
+	var unit_id: String = session.state.units_of(PLAYER)[0]
 	var token: UnitToken = view.token_of(unit_id)
 	_check.call("modifier row: the board's layer follows its session", (
 			view.get_info_layer().get_session() == session and token.modifiers.is_empty()

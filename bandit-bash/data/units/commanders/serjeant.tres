@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/effects/effect_definition.gd" id="1_eff"]
 [ext_resource type="Script" path="res://scripts/effects/blocks/operations/effect_operation.gd" id="3_ops"]
-[ext_resource type="Script" path="res://scripts/effects/blocks/operations/modify_value.gd" id="4_mod"]
+[ext_resource type="Script" path="res://scripts/effects/blocks/operations/gain_resource.gd" id="4_gain"]
 [ext_resource type="Script" path="res://scripts/effects/blocks/values/level_of.gd" id="5_lvl"]
 [ext_resource type="Script" path="res://scripts/content/unit_type_definition.gd" id="9_def"]
 
@@ -11,14 +11,14 @@ script = ExtResource("5_lvl")
 per_level = 1.0
 
 [sub_resource type="Resource" id="Resource_armor"]
-script = ExtResource("4_mod")
-key = 22
-value = 1.0
-per = SubResource("Resource_level")
+script = ExtResource("4_gain")
+pool = 1
+amount = SubResource("Resource_level")
 
 [sub_resource type="Resource" id="Resource_level_armor"]
 script = ExtResource("1_eff")
 id = "level_armor"
+trigger = 3
 operations = Array[ExtResource("3_ops")]([SubResource("Resource_armor")])
 written_text = "Before Combat: +[kw=armor]armor[/kw] equal to this unit's level."
 

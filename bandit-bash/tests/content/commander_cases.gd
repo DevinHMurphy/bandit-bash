@@ -357,7 +357,7 @@ func _test_parade_ground_lungs() -> void:
 
 
 # The Serjeant's armor above its DEF, in an exchange it starts against a Fighter, equals its level
-# at levels 1 and 3: an always-on armor modifier, so it holds in every exchange.
+# at levels 1 and 3: Block equal to its level, granted at Before Combat, which becomes armor.
 func _test_serjeant_armor() -> void:
 	var results: PackedStringArray = []
 	for level: int in SERJEANT_LEVELS:

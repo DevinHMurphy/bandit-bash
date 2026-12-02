@@ -6,7 +6,7 @@
 # File:     event_screen_fixture.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: November 20, 2026
+# Modified: December 2, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -19,6 +19,8 @@ extends RefCounted
 ## resumes on the game's catalog; the forge needs the base fixture's test-only prefix.
 
 const EventFixture = preload("res://tests/events/event_fixture.gd")
+# Turns a fresh army's three units into a Hakkapel, an Archer and a Battle Medic.
+const M1Army = preload("res://tests/m1_army.gd")
 const PANEL_SCENE: PackedScene = preload("res://ui/campaign/events/event_panel.tscn")
 
 ## The layout the panel runs at: the project's base viewport.
@@ -99,7 +101,8 @@ func _init(root: Window = null) -> void:
 	_root = root
 
 
-## A new Mercenary run of [param seat_count] seats inside an Unknown node, with [param event] open
+## A new Mercenary run of [param seat_count] seats on the M1 army ([code]tests/m1_army.gd[/code],
+## its Hakkapel, Archer and Battle Medic) inside an Unknown node, with [param event] open
 ## from a pool of it alone ([member pool]). [param fallen] first moves each seat's first soldier
 ## to the fallen list; [param full_runes] fills every rune slot.
 func session_with(
@@ -111,6 +114,9 @@ func session_with(
 	var made: CampaignSession = base.unknown_session(seat_count)
 	for seat: int in made.run.seat_numbers():
 		var seat_run: SeatRun = made.run.seat_run(seat)
+		var problem: String = M1Army.swap_in_run(made, seat)
+		if not problem.is_empty():
+			push_error("event_screen_fixture: seat %d - %s" % [seat, problem])
 		if fallen:
 			base.fell(seat_run, base.soldier(seat_run))
 		if full_runes:
