@@ -6,7 +6,7 @@
 # File:     swap_picker.gd
 # Author:
 # Created:  November 23, 2026
-# Modified: November 23, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 class_name SwapPicker
@@ -16,7 +16,7 @@ extends VBoxContainer
 ## ([signal picked]). Lists each seat's living army; a unit the rules can't swap
 ## ([method UnitSwap.unit_problem]: the commander, a unit already in an accepted swap) shows why
 ## and can't be pressed. Back returns a step, then cancels ([method back]). Only asks: the panel
-## sends the proposal.
+## sends the proposal. A Steam name that arrives late redraws the prompt, the list and focus kept.
 
 # ============================================================
 # STATE MACHINE:
@@ -56,8 +56,21 @@ var _own_unit: String = ""
 @onready var _back_button: Button = %BackButton
 
 
+# Follows late Steam names while in the tree, so a picker taken out of it is never called.
+func _enter_tree() -> void:
+	CampaignLink.follow_names(_on_steam_network_member_name_changed)
+
+
 func _ready() -> void:
 	_back_button.pressed.connect(back)
+
+
+func _exit_tree() -> void:
+	var steam: Node = get_node_or_null(^"/root/SteamNetwork")
+	if steam != null and steam.is_connected(
+			&"member_name_changed", _on_steam_network_member_name_changed
+	):
+		steam.disconnect(&"member_name_changed", _on_steam_network_member_name_changed)
 
 
 ## Starts choosing a swap between [param viewer] and [param partner] on [param run], the viewer's
@@ -114,11 +127,7 @@ func get_back_button() -> Button:
 func _show_step(step: Step) -> void:
 	_step = step
 	var seat: int = _viewer if step == Step.OWN else _partner
-	var name: String = CampaignLink.seat_name(_partner)
-	_prompt_label.text = (
-			"Choose your unit to send to %s's map." % [name] if step == Step.OWN
-			else "Choose %s's unit to come to your map." % [name]
-	)
+	_prompt_label.text = _prompt_text()
 	for child: Node in _units.get_children():
 		_units.remove_child(child)
 		child.queue_free()
@@ -142,6 +151,14 @@ func _show_step(step: Step) -> void:
 	column.append(_back_button)
 	_link_column(column)
 	column[0].grab_focus()
+
+
+# The step's prompt, naming the teammate.
+func _prompt_text() -> String:
+	var partner_name: String = CampaignLink.seat_name(_partner)
+	if _step == Step.OWN:
+		return "Choose your unit to send to %s's map." % [partner_name]
+	return "Choose %s's unit to come to your map." % [partner_name]
 
 
 # The unit's type and HP, and why it can't be swapped when it can't.
@@ -175,3 +192,9 @@ func _on_unit_pressed(unit_id: String) -> void:
 		_show_step(Step.PARTNER)
 		return
 	picked.emit(_own_unit, unit_id)
+
+
+# Steam reported a name late: the prompt only, so the list and its focus stay.
+func _on_steam_network_member_name_changed(_steam_id: int) -> void:
+	if _partner >= 0:
+		_prompt_label.text = _prompt_text()

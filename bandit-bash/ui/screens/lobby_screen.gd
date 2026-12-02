@@ -6,7 +6,7 @@
 # File:     lobby_screen.gd
 # Author:
 # Created:  October 9, 2026
-# Modified: November 30, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 extends Control
@@ -98,6 +98,12 @@ var _own_chip: LobbyCommanderChip = null
 @onready var _screen_hints: ScreenHints = %ScreenHints
 
 
+# Follows late Steam names while in the tree, not from _ready: a screen out of the tree shows
+# nothing to redraw, and one put back follows again.
+func _enter_tree() -> void:
+	CampaignLink.follow_names(_on_steam_network_member_name_changed)
+
+
 func _ready() -> void:
 	_commander_picker.confirmed.connect(_on_commander_picker_confirmed)
 	_commander_picker.back_requested.connect(_close_commander_picker)
@@ -126,6 +132,11 @@ func _ready() -> void:
 	var invited_lobby: int = SteamNetwork.take_pending_invite()
 	if invited_lobby != 0:
 		_join(invited_lobby)
+
+
+func _exit_tree() -> void:
+	if SteamNetwork.member_name_changed.is_connected(_on_steam_network_member_name_changed):
+		SteamNetwork.member_name_changed.disconnect(_on_steam_network_member_name_changed)
 
 
 ## The control a pad lands on first: the first shown and enabled of the main actions, else Back
@@ -330,6 +341,12 @@ func _on_steam_network_lobby_data_updated(_lobby_id: int) -> void:
 		_rebuild_friends_list()
 
 
+# Steam reported a member's name late: the title and rows again, as any lobby change redraws them.
+func _on_steam_network_member_name_changed(_steam_id: int) -> void:
+	if is_node_ready():
+		_refresh()
+
+
 func _refresh() -> void:
 	var in_lobby: bool = SteamNetwork.current_lobby_id != 0
 	var is_host: bool = in_lobby and SteamNetwork.is_authoritative()
@@ -356,7 +373,9 @@ func _refresh() -> void:
 	_status_label.text = _get_status_text(in_lobby, is_host, host_blocker)
 
 	if in_lobby:
-		var owner_name: String = SteamNetwork.get_member_name(SteamNetwork.get_lobby_owner())
+		var owner_name: String = _member_name(
+				SteamNetwork.get_lobby_owner(), CampaignData.HOST_SEAT
+		)
 		_title_label.text = "%s's Lobby" % [owner_name]
 		_code_field.text = str(SteamNetwork.current_lobby_id)
 	else:
@@ -475,8 +494,26 @@ func _get_lobby_status_text(in_lobby: bool, is_host: bool, host_blocker: String)
 	return "Joined. Press Ready, then wait for the host."
 
 
-# Each member's row: its name, host and Ready, then its commander chip, the own row's a button.
-# The own button keeps focus across the rebuild, which every lobby_state_changed brings.
+# The name steam_id shows by, as the run names its seat (CampaignLink.shown_name): the Steam name,
+# cut; "Player N" until Steam has it, and on the ENet dev transport. N counts from the seat it holds
+# in a resume lobby, else from place, its place in the list, which Start makes its seat.
+# ASSUMPTION: the run's fallback and cut, here too; Steam's "[unknown]" and dev ids never show.
+func _member_name(steam_id: int, place: int) -> String:
+	var seat: int = place
+	if _is_resume_mode():
+		for player: CampaignData.PlayerRun in SaveService.campaign.players:
+			if player.steam_id == str(steam_id):
+				seat = player.seat
+	if CampaignLink.staged_names.has(seat):
+		return CampaignLink.shown_name(
+				seat, CampaignLink.STEAM_ACCOUNT_ID_MIN, CampaignLink.staged_names[seat]
+		)
+	return CampaignLink.shown_name(seat, steam_id, SteamNetwork.get_member_name(steam_id))
+
+
+# Each member's row: its name (_member_name), host and Ready, then its commander chip, the own
+# row's a button. The own button keeps focus across the rebuild, which every lobby_state_changed
+# and late Steam name brings.
 func _rebuild_member_list() -> void:
 	var had_pick_focus: bool = (
 			is_instance_valid(_own_chip) and _own_chip.get_pick_button().has_focus()
@@ -487,12 +524,14 @@ func _rebuild_member_list() -> void:
 
 	var owner_id: int = SteamNetwork.get_lobby_owner()
 	var lock_text: String = _get_commander_lock_text()
-	for member: SteamNetwork.LobbyMember in SteamNetwork.get_members():
+	var members: Array[SteamNetwork.LobbyMember] = SteamNetwork.get_members()
+	for place: int in members.size():
+		var member: SteamNetwork.LobbyMember = members[place]
 		var row: HBoxContainer = HBoxContainer.new()
 		_members_list.add_child(row)
 		var label: Label = Label.new()
 		label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		label.text = SteamNetwork.get_member_name(member.steam_id)
+		label.text = _member_name(member.steam_id, place)
 		if member.steam_id == owner_id:
 			label.text += " (host)"
 		label.text += "  ·  %s  ·" % ["Ready" if member.is_ready else "Not ready"]
