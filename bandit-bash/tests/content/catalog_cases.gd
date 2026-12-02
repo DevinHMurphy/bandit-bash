@@ -6,7 +6,7 @@
 # File:     catalog_cases.gd
 # Author:
 # Created:  October 29, 2026
-# Modified: November 30, 2026
+# Modified: December 2, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -82,6 +82,11 @@ const BAD_TREES: Dictionary[String, String] = {
 	"mini_boss": ContentRules.MINI_BOSS,
 	"monster_weapon_shape": ContentRules.MONSTER_WEAPON,
 	"monster_weapon_player": ContentRules.MONSTER_WEAPON,
+	"starting_weapon_empty": ContentRules.STARTING_WEAPON,
+	"starting_weapon_unknown": ContentRules.DANGLING_REFERENCE,
+	"starting_weapon_not_basic": ContentRules.STARTING_WEAPON,
+	"starting_weapon_type": ContentRules.STARTING_WEAPON,
+	"starting_weapon_effect": ContentRules.STARTING_WEAPON,
 }
 
 # The trees checked by their own cases rather than BAD_TREES.
@@ -101,6 +106,7 @@ const VALID_KINDS: Dictionary[String, EffectCatalog.Kind] = {
 	"fixture_keen_edge": EffectCatalog.Kind.WEAPON_PREFIX,
 	"fixture_long_draw": EffectCatalog.Kind.WEAPON_PREFIX,
 	"fixture_mercenary": EffectCatalog.Kind.FACTION,
+	"fixture_axe": EffectCatalog.Kind.WEAPON,
 	"fixture_bow": EffectCatalog.Kind.WEAPON,
 	"fixture_everwall": EffectCatalog.Kind.STAFF,
 	"fixture_buckler": EffectCatalog.Kind.EQUIPMENT,
@@ -335,7 +341,9 @@ func _test_sub_kinds() -> void:
 			and not index.is_of("fixture_bow", EffectCatalog.Kind.STAFF)
 	), "")
 	var expected: Dictionary[EffectCatalog.Kind, PackedStringArray] = {
-		EffectCatalog.Kind.WEAPON: PackedStringArray(["fixture_bow", "fixture_everwall"]),
+		EffectCatalog.Kind.WEAPON: PackedStringArray([
+			"fixture_axe", "fixture_bow", "fixture_everwall",
+		]),
 		EffectCatalog.Kind.STAFF: PackedStringArray(["fixture_everwall"]),
 		EffectCatalog.Kind.UNIT_TYPE: PackedStringArray(["fixture_archer", "fixture_drengr"]),
 		EffectCatalog.Kind.COMMANDER: PackedStringArray(["fixture_drengr"]),

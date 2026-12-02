@@ -6,25 +6,22 @@
 # File:     loadout_cases.gd
 # Author:
 # Created:  October 29, 2026
-# Modified: December 1, 2026
+# Modified: December 2, 2026
 # ==============================================================================
 
 extends RefCounted
 ## The instance and loadout cases for tests/content/run_all.gd: [ItemInstance] and [UnitInstance]
-## round trips through JSON; unit stats against unit-roster.md with and without a prefix, an
-## upgrade and a permanent delta; [Loadout]'s combat state, bases, weapon records and effects on a
-## real [CombatState] and [EffectEngine]; a weapon prefix sleeping with a stowed weapon; the
-## lock-picking permission; campaign-lane write-back; bad data reported, not guessed at; and the
-## enemy side: an enemy class is no unit type, its stats by level with the level named, and its
-## weapons' and staves' uses unlimited while a player's run out; and a consumable's total uses
-## kept on its item across battles; and a [WhileAttackCondition] matching the ids the loadout puts
-## in combat. Reports each case through the check callable it is given.
+## JSON round trips; unit stats against unit-roster.md with a prefix, an upgrade and deltas;
+## [Loadout]'s combat state, bases, weapon records (a player's empty slot holding its default, an
+## enemy's staying empty) and effects on a real [CombatState] and [EffectEngine]; a stowed weapon's
+## prefix sleeping; lock-picking; campaign-lane write-back; bad data reported; an enemy class's
+## stats by level and its weapons' unlimited uses; a consumable's total uses across battles; and a
+## [WhileAttackCondition] matching the loadout's ids. Reports each case through the check callable.
 ##
-## The fixture tree [constant TREE] is a data root with the roster's numbers for the Archer, the
-## Thief (with [constant CombatValue.Permission.CAN_PICK_LOCKS] in its innate effects, apart from
-## the real Thief's data) and the Drengr, enemy-roster.md's for the Brute and the Hedge Healer,
-## a Minor Heal with 3 uses per map, and a Medic to hold it on the player side. Bad-data messages
-## are pushed as errors on purpose.
+## The fixture tree [constant TREE] holds the roster's Archer, Thief (with
+## [constant CombatValue.Permission.CAN_PICK_LOCKS] innate) and Drengr, enemy-roster.md's Brute and
+## Hedge Healer, a Minor Heal with 3 uses per map, and a Medic, starting on a Basic Shelter, to hold
+## it on the player side. Bad-data messages are pushed as errors on purpose.
 
 # The suite that runs this file; tests/case_files.gd finds it by this line.
 const SUITE: String = "content"
@@ -60,6 +57,7 @@ func run() -> void:
 	_test_deltas_and_floors()
 	_test_commander_ignores_prefix()
 	_test_loaded_unit()
+	_test_default_records()
 	_test_weapon_prefix_sleeps_when_stowed()
 	_test_equipment_and_item_deltas()
 	_test_lock_picking_permission()
@@ -320,6 +318,43 @@ func _test_loaded_unit() -> void:
 	_check.call("loadout: Stance at placement counts its effects", (
 			world.state.unit("unit:11").stance == 2
 	), str(world.state.unit("unit:11").stance))
+
+
+# An empty Weapon slot on the player side holds its type's starting weapon as a record under its
+# default's id: the Thief's Simple Dagger, the Medic's Shelter. On the enemy side it stays empty,
+# for the Thief, the Brute and the Hedge Healer alike.
+func _test_default_records() -> void:
+	var rows: Array[Array] = [
+		["unit:1", "loadout_thief", PLAYER],
+		["unit:2", "loadout_medic", PLAYER],
+		["unit:3", "loadout_thief", ENEMY],
+		["unit:4", "loadout_brute", ENEMY],
+		["unit:5", "loadout_hedge_healer", ENEMY],
+	]
+	var lines: PackedStringArray = []
+	var problems: PackedStringArray = []
+	for row: Array in rows:
+		var side: CombatFact.CombatSide = row[2]
+		var loaded: Loadout.LoadedUnit = _load(
+				_unit(row[0] as String, row[1] as String), {}, side, 0 if side == PLAYER else -1
+		)
+		problems.append_array(loaded.problems)
+		var records: PackedStringArray = []
+		for record: CombatState.WeaponStats in loaded.weapons:
+			records.append("%s %s" % [record.id, record.label])
+		lines.append("%s %s: %s" % [
+			row[1], CombatFact.CombatSide.find_key(side),
+			"none" if records.is_empty() else ", ".join(records),
+		])
+	_check.call("default records: a player's empty slot holds its default, an enemy's none", (
+			problems.is_empty() and " | ".join(lines) == " | ".join(PackedStringArray([
+				"loadout_thief PLAYER: default:unit:1 Simple Dagger",
+				"loadout_medic PLAYER: default:unit:2 Shelter",
+				"loadout_thief ENEMY: none",
+				"loadout_brute ENEMY: none",
+				"loadout_hedge_healer ENEMY: none",
+			]))
+	), " | ".join(lines) + " " + str(problems))
 
 
 func _test_weapon_prefix_sleeps_when_stowed() -> void:

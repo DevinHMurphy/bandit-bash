@@ -6,4 +6,6 @@
 script = ExtResource("1_unit")
 is_commander = true
 id = "fixture_lord"
+weapon_types = PackedStringArray("sword")
+starting_weapon_id = "fixture_sword"
 display_name = "Fixture Lord"

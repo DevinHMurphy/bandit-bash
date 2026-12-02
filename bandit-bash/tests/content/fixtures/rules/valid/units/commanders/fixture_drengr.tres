@@ -28,5 +28,6 @@ is_commander = true
 commander_heirloom_id = "fixture_iron_heart"
 starting_unit_type_ids = PackedStringArray("fixture_archer")
 id = "fixture_drengr"
+starting_weapon_id = "fixture_axe"
 display_name = "Fixture Drengr"
 effects = Array[ExtResource("1_eff")]([SubResource("Resource_effect")])

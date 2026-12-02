@@ -6,7 +6,7 @@
 # File:     unit_instance.gd
 # Author:
 # Created:  October 29, 2026
-# Modified: November 30, 2026
+# Modified: December 2, 2026
 # ==============================================================================
 
 class_name UnitInstance
@@ -50,7 +50,9 @@ var level: int = 1
 ## Whether it was upgraded ("Archer+"): the "+" trait, the stat and Stance gains and any big change.
 var is_upgraded: bool = false
 
-## Item instance id in its Weapon slot. [b]Empty:[/b] unarmed.
+## Item instance id in its Weapon slot. [b]Empty:[/b] on its default, its type's starting weapon
+## ([method default_weapon]), which a player unit holds in battle; unarmed only when its type
+## names none.
 var weapon_id: String = ""
 
 ## Item instance id in its Equipment slot. [b]Empty:[/b] none.
@@ -106,6 +108,17 @@ func definition(catalog: EffectCatalog.Index) -> UnitTypeDefinition:
 	if enemy != null:
 		return enemy
 	return catalog.unit_type(unit_type_id)
+
+
+## The weapon its empty Weapon slot holds, its default: its type's starting weapon
+## ([member UnitTypeDefinition.starting_weapon_id]) from [param catalog]. Sidearm doesn't change
+## it: an upgrade adds weapon types it can wield, not its default. [Loadout] fills only a player
+## unit's slot with it. Null when the type is unknown or names no weapon in the catalog.
+func default_weapon(catalog: EffectCatalog.Index) -> WeaponDefinition:
+	var unit_type: UnitTypeDefinition = definition(catalog)
+	if unit_type == null or unit_type.starting_weapon_id.is_empty():
+		return null
+	return catalog.weapon(unit_type.starting_weapon_id)
 
 
 ## Its values outside combat (the roster screen, a recruit's preview): the type's base stats and

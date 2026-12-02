@@ -6,7 +6,7 @@
 # File:     loadout.gd
 # Author:
 # Created:  October 29, 2026
-# Modified: December 1, 2026
+# Modified: December 2, 2026
 # ==============================================================================
 
 class_name Loadout
@@ -59,8 +59,10 @@ const _SCALING_STAT: CombatValue.Stat = CombatValue.Stat.MGT
 
 ## Loads [param unit] for a battle, on [param side] for [param seat] ([code]-1[/code] for an
 ## enemy). [param items]: the item instances it may carry, by instance id. Its effect ids come
-## from [param ids]. Read [member LoadedUnit.problems]; [member LoadedUnit.state] is null when
-## its unit type is unknown.
+## from [param ids]. A player unit's empty Weapon slot holds its default
+## ([method UnitInstance.default_weapon]) as [method InstanceIdAllocator.default_weapon_id],
+## named in [param ids] with the weapon's display name; an enemy's stays empty. Read
+## [member LoadedUnit.problems]; [member LoadedUnit.state] is null when its unit type is unknown.
 static func load_unit(
 		catalog: EffectCatalog.Index,
 		unit: UnitInstance,
@@ -125,7 +127,12 @@ static func load_unit(
 	for source: UnitInstance.StatSource in unit.stat_sources(catalog):
 		_add_runtime(loaded, ids, source.id, source.operations, owner, source.label)
 
-	_load_slot(loaded, catalog, ids, items, unit.weapon_id, Slot.WEAPON, weapon_types)
+	# "A player unit" is one loaded on the player side, whatever its type; an enemy's empty slot
+	# stays empty.
+	if unit.weapon_id.is_empty() and side == CombatFact.CombatSide.PLAYER:
+		_load_default(loaded, catalog, ids, unit, weapon_types)
+	else:
+		_load_slot(loaded, catalog, ids, items, unit.weapon_id, Slot.WEAPON, weapon_types)
 	_load_slot(loaded, catalog, ids, items, unit.equipment_id, Slot.EQUIPMENT, weapon_types)
 	_load_slot(loaded, catalog, ids, items, unit.pouch_id, Slot.POUCH, weapon_types)
 	return loaded
@@ -197,6 +204,28 @@ static func _check_unit(
 		)
 	elif not unit.prefix_id.is_empty() and catalog.unit_prefix(unit.prefix_id) == null:
 		loaded.problems.append("%s: prefix \"%s\" is not in the catalog" % [who, unit.prefix_id])
+
+
+# Loads the default an empty Weapon slot holds as an item of that weapon under its derived id,
+# labelled with the weapon's name for the battle UI and describe(). Its stand-in item, kept
+# nowhere, is the counter home of its effects and uses: a default has no item to write back to.
+# A type naming no weapon in the catalog stays unarmed; the content test fails one in the data.
+static func _load_default(
+		loaded: LoadedUnit,
+		catalog: EffectCatalog.Index,
+		ids: InstanceIdAllocator,
+		unit: UnitInstance,
+		weapon_types: PackedStringArray
+) -> void:
+	var weapon: WeaponDefinition = unit.default_weapon(catalog)
+	if weapon == null:
+		return
+	var default_id: String = InstanceIdAllocator.default_weapon_id(unit.instance_id)
+	ids.set_label(default_id, weapon.display_name)
+	var stand_in: Dictionary[String, ItemInstance] = {
+		default_id: ItemInstance.new(default_id, weapon.id),
+	}
+	_load_slot(loaded, catalog, ids, stand_in, default_id, Slot.WEAPON, weapon_types)
 
 
 # Loads the item in one slot: its record if it is a weapon, its place in the unit's state, and

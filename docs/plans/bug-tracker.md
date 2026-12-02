@@ -119,7 +119,8 @@ Not a bug.
 | [BUG-083](#bug-083-the-lobby-list-shows-unknown-for-a-late-steam-name) | The lobby member list shows Steam's "[unknown]" or a blank for a joiner whose name hasn't arrived, until the member list or a Ready flag changes (`ui/screens/lobby_screen.gd` `_rebuild_member_list`) | P10 / P11 (co-op names) | S4 (display only) | Fixed (BF31 merge, December 1, 2026) | December 1, 2026, BF28 report | Lane E (BF31) |
 | [BUG-084](#bug-084-the-forecasts-counter-note-can-describe-a-counter-that-cant-happen) | `ForecastViewModel.CounterRolls` forces the attacker's hits to miss even at 100 Hit, so the "If X misses, Y counters" note can describe a counter that can't happen | P07 (forecast) | S3 (a misleading forecast note) | Fixed (BF32 merge, December 2, 2026) | December 1, 2026, CR3 report | Lane A (BF32) |
 | [BUG-085](#bug-085-a-resume-lobby-never-lists-missing-players) | A resume lobby never lists the campaign's players who haven't rejoined: since UL25 (`28926ba0`) the loop drawing "<name> · missing" sits after a `return` in `lobby_screen.gd`, so it never runs, though the status line still says it is waiting | P11 / P15 (lobby) | S3 | Fixed (BF33 merge, December 2, 2026) | December 1, 2026, BF31 report | Lane E (BF33) |
-| [BUG-088](#bug-088-the-maps-node-inspect-handler-reads-a-run-that-may-be-gone) | `campaign_map_screen.gd` `_on_map_view_node_inspected` reads `session.run` without a null check; play can't reach it (ending a run routes away from the map), only capture staging did | P08 (campaign map) | S4 | New | December 2, 2026, BF32 report | Any small Lane B step |
+| [BUG-088](#bug-088-the-maps-node-inspect-handler-reads-a-run-that-may-be-gone) | `campaign_map_screen.gd` `_on_map_view_node_inspected` reads `session.run` without a null check; play can't reach it (ending a run routes away from the map), only capture staging did | P08 (campaign map) | S4 | New | December 2, 2026, BF32 report | DW2 (folded in, user, December 2, 2026) |
+| [BUG-089](#bug-089-a-co-op-clients-battle-ui-shows-bare-ids-for-player-items) | A co-op client's battle UI shows a bare id and no icon for every player item (defaults included): its labels load on a throwaway allocator | P10 / P11 (co-op battle) / P07 | S3 | New | December 2, 2026, DW1 report | DW4 (user, December 2, 2026) |
 | [BUG-086](#bug-086-two-capture-groups-fail-on-combat_rework) | On `combat_rework`, capture group 490_coop_map is refused at "skip starting heirloom" ("mercenary_contract can still be taken") and then calls `get_army_button` on the starting heirloom screen; group 496 finds no seed whose starting offer has keywords on its first and middle cards. Likely cause: CR2 removed Tactician's Manual, changing every seed's starting offer | P14 (captures) / P19 | S3 (capture tools only; the game passes every test) | New | December 1, 2026, CR7 report | after the playtest, with the rework's join |
 
 ### BUG-001 No Block at the start of combat
@@ -1348,4 +1349,15 @@ question 5; the results and unclaimed-chest cases).
   reads `session.run` without a null check. Ending a run routes away from the map, so play can't
   reach it; capture group 501 did, after group 500 ended the run (it now releases focus first).
 - **Expected:** the handler returns when the session has no run.
-- **Fix:** any small Lane B step (user, December 2, 2026). S4.
+- **Fix:** folded into DW2 (user, December 2, 2026). S4.
+
+### BUG-089 A co-op client's battle UI shows bare ids for player items
+
+- **Found** by DW1 (December 2, 2026), predating it: on a co-op client, a unit's detail and token
+  tooltip show a player item's bare instance id and no icon, defaults included.
+  `CampaignSession._relink_battle` loads on a throwaway allocator, and `ClientMirror._build_battle`
+  carries no labels into `BattleText`.
+- **Expected:** the item's name and icon, as on the host.
+- **Worth checking:** a client's own enemy setup mints ids into its allocator, so one could clash with
+  a host player item's id. Not observed.
+- **Fix:** DW4, `BattleText` falls back to the weapon record's label (P22 question 18). S3.
