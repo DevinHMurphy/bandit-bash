@@ -6,7 +6,7 @@
 # File:     event_vote_status.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: December 1, 2026
+# Modified: December 2, 2026
 # ==============================================================================
 
 class_name EventVoteStatus
@@ -39,11 +39,7 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
-	var steam: Node = get_node_or_null(^"/root/SteamNetwork")
-	if steam != null and steam.is_connected(
-			&"member_name_changed", _on_steam_network_member_name_changed
-	):
-		steam.disconnect(&"member_name_changed", _on_steam_network_member_name_changed)
+	CampaignLink.unfollow_names(_on_steam_network_member_name_changed)
 
 
 ## Shows [param view]'s vote among [param seat_count] seats, or hides for an event that isn't a

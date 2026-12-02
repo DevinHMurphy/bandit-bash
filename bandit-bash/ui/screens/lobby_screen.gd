@@ -6,7 +6,7 @@
 # File:     lobby_screen.gd
 # Author:
 # Created:  October 9, 2026
-# Modified: December 1, 2026
+# Modified: December 2, 2026
 # ==============================================================================
 
 extends Control
@@ -135,8 +135,7 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
-	if SteamNetwork.member_name_changed.is_connected(_on_steam_network_member_name_changed):
-		SteamNetwork.member_name_changed.disconnect(_on_steam_network_member_name_changed)
+	CampaignLink.unfollow_names(_on_steam_network_member_name_changed)
 
 
 ## The control a pad lands on first: the first shown and enabled of the main actions, else Back
@@ -495,9 +494,9 @@ func _get_lobby_status_text(in_lobby: bool, is_host: bool, host_blocker: String)
 
 
 # The name steam_id shows by, as the run names its seat (CampaignLink.shown_name): the Steam name,
-# cut; "Player N" until Steam has it, and on the ENet dev transport. N counts from the seat it holds
-# in a resume lobby, else from place, its place in the list, which Start makes its seat.
-# The run's fallback and cut, here too; Steam's "[unknown]" and dev ids never show.
+# cut; "Player N" until Steam has it, without Steam, and on the ENet dev transport. N counts from
+# the seat it holds in a resume lobby, else from place, its place in the list, which Start makes
+# its seat. The run's fallback and cut, here too; Steam's "[unknown]" and dev ids never show.
 func _member_name(steam_id: int, place: int) -> String:
 	var seat: int = place
 	if _is_resume_mode():
@@ -508,12 +507,18 @@ func _member_name(steam_id: int, place: int) -> String:
 		return CampaignLink.shown_name(
 				seat, CampaignLink.STEAM_ACCOUNT_ID_MIN, CampaignLink.staged_names[seat]
 		)
-	return CampaignLink.shown_name(seat, steam_id, SteamNetwork.get_member_name(steam_id))
+	# A missing player's row shows before any lobby, where Steam may not be running.
+	var steam_name: String = ""
+	if SteamManager.is_available:
+		steam_name = SteamNetwork.get_member_name(steam_id)
+	return CampaignLink.shown_name(seat, steam_id, steam_name)
 
 
 # Each member's row: its name (_member_name), host and Ready, then its commander chip, the own
-# row's a button. The own button keeps focus across the rebuild, which every lobby_state_changed
-# and late Steam name brings.
+# row's a button; then, in a resume lobby, a "<name>  ·  missing" line per campaign player not
+# admitted, named by its seat, like the label part of a member's row (no focus stop). The own
+# button keeps focus across the rebuild, which every lobby_state_changed and late Steam name
+# brings, and a joiner's row replaces its missing line there.
 func _rebuild_member_list() -> void:
 	var had_pick_focus: bool = (
 			is_instance_valid(_own_chip) and _own_chip.get_pick_button().has_focus()
@@ -543,6 +548,15 @@ func _rebuild_member_list() -> void:
 		if is_own:
 			_own_chip = chip
 			chip.pick_pressed.connect(_open_commander_picker)
+	var missing: PackedInt64Array = _get_missing_steam_ids()
+	if not missing.is_empty():
+		for player: CampaignData.PlayerRun in SaveService.campaign.players:
+			var steam_id: int = player.steam_id.to_int()
+			if not missing.has(steam_id):
+				continue
+			var missing_label: Label = Label.new()
+			missing_label.text = "%s  ·  missing" % [_member_name(steam_id, player.seat)]
+			_members_list.add_child(missing_label)
 	if had_pick_focus and _can_focus_own_pick():
 		_own_chip.get_pick_button().grab_focus()
 
@@ -555,14 +569,6 @@ func _can_focus_own_pick() -> bool:
 			and _own_chip != null
 			and _get_commander_lock_text().is_empty()
 	)
-
-	for steam_id: int in _get_missing_steam_ids():
-		var missing_label: Label = Label.new()
-		var name_text: String = "Player %d" % [steam_id]
-		if SteamManager.is_available:
-			name_text = SteamNetwork.get_member_name(steam_id)
-		missing_label.text = "%s  ·  missing" % [name_text]
-		_members_list.add_child(missing_label)
 
 
 func _rebuild_friends_list() -> void:

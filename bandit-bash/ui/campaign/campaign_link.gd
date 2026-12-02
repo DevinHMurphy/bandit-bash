@@ -6,7 +6,7 @@
 # File:     campaign_link.gd
 # Author:
 # Created:  November 21, 2026
-# Modified: December 1, 2026
+# Modified: December 2, 2026
 # ==============================================================================
 
 class_name CampaignLink
@@ -268,15 +268,21 @@ static func is_steam_account(steam_id: int) -> bool:
 
 ## Calls [param on_changed] as [code]on_changed(steam_id: int)[/code] whenever Steam reports a
 ## lobby member's name late ([signal SteamNetwork.member_name_changed]), so a node showing
-## [method seat_name] redraws it. Connect a node's own method: it stays connected until the node
-## is freed. Does nothing outside a scene tree or without the autoload, reached as a node.
+## [method seat_name] redraws it. A node follows from [code]_enter_tree[/code] and stops in
+## [code]_exit_tree[/code] ([method unfollow_names]), so one put back follows again. Following
+## twice connects once. Does nothing outside a scene tree or without the autoload (a node).
 static func follow_names(on_changed: Callable) -> void:
-	var tree: SceneTree = Engine.get_main_loop() as SceneTree
-	var steam: Node = tree.root.get_node_or_null(^"SteamNetwork") if tree != null else null
-	if steam == null or not steam.has_signal(&"member_name_changed"):
-		return
-	if not steam.is_connected(&"member_name_changed", on_changed):
+	var steam: Node = _name_source()
+	if steam != null and not steam.is_connected(&"member_name_changed", on_changed):
 		steam.connect(&"member_name_changed", on_changed)
+
+
+## Stops calling [param on_changed] for late names, undoing [method follow_names]. Does nothing
+## when it isn't following, outside a scene tree or without the autoload.
+static func unfollow_names(on_changed: Callable) -> void:
+	var steam: Node = _name_source()
+	if steam != null and steam.is_connected(&"member_name_changed", on_changed):
+		steam.disconnect(&"member_name_changed", on_changed)
 
 
 ## This machine's seat in a co-op run ([method CampaignService.local_seat]); -1 in a solo run, with
@@ -291,3 +297,12 @@ static func local_coop_seat() -> int:
 		return -1
 	var local: int = service.call(&"local_seat")
 	return local
+
+
+# The SteamNetwork autoload as a node, when it reports late names; null outside a scene tree.
+static func _name_source() -> Node:
+	var tree: SceneTree = Engine.get_main_loop() as SceneTree
+	var steam: Node = tree.root.get_node_or_null(^"SteamNetwork") if tree != null else null
+	if steam == null or not steam.has_signal(&"member_name_changed"):
+		return null
+	return steam

@@ -6,7 +6,7 @@
 # File:     event_team_status.gd
 # Author:
 # Created:  November 22, 2026
-# Modified: December 1, 2026
+# Modified: December 2, 2026
 # ==============================================================================
 
 class_name EventTeamStatus
@@ -34,11 +34,7 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
-	var steam: Node = get_node_or_null(^"/root/SteamNetwork")
-	if steam != null and steam.is_connected(
-			&"member_name_changed", _on_steam_network_member_name_changed
-	):
-		steam.disconnect(&"member_name_changed", _on_steam_network_member_name_changed)
+	CampaignLink.unfollow_names(_on_steam_network_member_name_changed)
 
 
 ## Shows each teammate of [param view]'s seat, or hides as the class doc says.

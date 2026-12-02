@@ -6,7 +6,7 @@
 # File:     army_view.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: November 23, 2026
+# Modified: December 2, 2026
 # ==============================================================================
 
 class_name ArmyView
@@ -21,7 +21,8 @@ extends Control
 ## only asks: [signal command_ready] goes to the screen, which sends it and calls [method refresh]
 ## or [method show_problem]. In co-op its Team button ([member offers_team]) asks for the
 ## [TeamPanel], its Swaps button ([member offers_swaps]) for the [SwapPanel]; accepted swaps
-## show on their units' rows and in a line naming both units ([SwapText]).
+## show on their units' rows and in a line naming both units ([SwapText]), redrawn in place when a
+## Steam name arrives late.
 
 # ============================================================
 # INPUT MAP SETUP:
@@ -90,6 +91,11 @@ var _carrying: String = ""
 @onready var _swap_note_label: Label = %SwapNote
 
 
+# Follows late Steam names while in the tree, so a view taken out of it is never called.
+func _enter_tree() -> void:
+	CampaignLink.follow_names(_on_steam_network_member_name_changed)
+
+
 func _ready() -> void:
 	visible = false
 	_team_button.visible = false
@@ -103,6 +109,10 @@ func _ready() -> void:
 	_close_button.pressed.connect(close)
 	_team_button.pressed.connect(_on_team_button_pressed)
 	_swaps_button.pressed.connect(_on_swaps_button_pressed)
+
+
+func _exit_tree() -> void:
+	CampaignLink.unfollow_names(_on_steam_network_member_name_changed)
 
 
 func _input(event: InputEvent) -> void:
@@ -159,12 +169,9 @@ func refresh() -> void:
 	for unit: UnitInstance in shown:
 		var row: UnitGearRow = ROW_SCENE.instantiate()
 		_rows.add_child(row)
-		row.show_unit(unit, seat_run, catalog, seat_run.fallen.has(unit), can_move)
-		row.set_swap_note(SwapText.unit_note(_session.run, _seat, unit.instance_id))
+		_show_row(row, unit, seat_run, catalog)
 		row.slot_pressed.connect(_on_row_slot_pressed)
-	var swap_lines: PackedStringArray = SwapText.army_lines(_session.run, _seat, catalog)
-	_swap_note_label.text = "\n".join(swap_lines)
-	_swap_note_label.visible = not swap_lines.is_empty()
+	_show_swap_lines(catalog)
 	_convoy.show_convoy(seat_run, catalog, can_move, not _carrying.is_empty())
 	_focus_first()
 
@@ -230,6 +237,22 @@ func get_swap_note_text() -> String:
 ## The status line's text, for tests.
 func get_status_text() -> String:
 	return _status_label.text
+
+
+# Draws unit of seat_run on row: its name, HP and slots, then where an accepted swap sends it.
+# Drawing a row again in place keeps its focus.
+func _show_row(
+		row: UnitGearRow, unit: UnitInstance, seat_run: SeatRun, catalog: EffectCatalog.Index
+) -> void:
+	row.show_unit(unit, seat_run, catalog, seat_run.fallen.has(unit), _mode == Mode.REGEAR)
+	row.set_swap_note(SwapText.unit_note(_session.run, _seat, unit.instance_id))
+
+
+# The line naming both units of each accepted swap of the seat; hidden with none.
+func _show_swap_lines(catalog: EffectCatalog.Index) -> void:
+	var swap_lines: PackedStringArray = SwapText.army_lines(_session.run, _seat, catalog)
+	_swap_note_label.text = "\n".join(swap_lines)
+	_swap_note_label.visible = not swap_lines.is_empty()
 
 
 # The first slot when re-gearing, else the first Scrap button, else Close.
@@ -307,3 +330,21 @@ func _on_team_button_pressed() -> void:
 
 func _on_swaps_button_pressed() -> void:
 	swaps_requested.emit()
+
+
+# Steam reported a name late: each row and the swaps' line again, in place, so focus and an item
+# being moved stay; refresh() would drop both. A hidden view draws afresh when it opens.
+func _on_steam_network_member_name_changed(_steam_id: int) -> void:
+	if not visible or _session == null or _session.run == null:
+		return
+	var seat_run: SeatRun = _session.run.seat_run(_seat)
+	var catalog: EffectCatalog.Index = EffectCatalog.index()
+	var units: Dictionary[String, UnitInstance] = {}
+	for unit: UnitInstance in seat_run.army:
+		units[unit.instance_id] = unit
+	for unit: UnitInstance in seat_run.fallen:
+		units[unit.instance_id] = unit
+	for row: UnitGearRow in get_rows():
+		if units.has(row.unit_id):
+			_show_row(row, units[row.unit_id], seat_run, catalog)
+	_show_swap_lines(catalog)

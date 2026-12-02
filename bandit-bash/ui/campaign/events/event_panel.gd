@@ -6,7 +6,7 @@
 # File:     event_panel.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: December 1, 2026
+# Modified: December 2, 2026
 # ==============================================================================
 
 class_name EventPanel
@@ -150,8 +150,8 @@ var _column_ids: PackedStringArray = []
 @onready var _hand_over: EventHandOverPanel = %EventHandOverPanel
 
 
-# Follows late Steam names while in the tree, for the summary's "Waiting for" line; the vote and
-# team statuses follow them on their own.
+# Follows late Steam names while in the tree, for the cards' refusals and the summary's "Waiting
+# for" line; the vote and team statuses follow them on their own.
 func _enter_tree() -> void:
 	CampaignLink.follow_names(_on_steam_network_member_name_changed)
 
@@ -177,11 +177,7 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
-	var steam: Node = get_node_or_null(^"/root/SteamNetwork")
-	if steam != null and steam.is_connected(
-			&"member_name_changed", _on_steam_network_member_name_changed
-	):
-		steam.disconnect(&"member_name_changed", _on_steam_network_member_name_changed)
+	CampaignLink.unfollow_names(_on_steam_network_member_name_changed)
 
 
 func _input(event: InputEvent) -> void:
@@ -408,27 +404,33 @@ func _show_cards(step: Step) -> void:
 			_refocus_option = card.option_index
 		_cards.remove_child(child)
 		child.queue_free()
-	var seat_run: SeatRun = _session.run.seat_run(_seat)
-	var own_vote: int = _view.votes.get(_seat, EventRunState.NO_OPTION)
 	for shown: EventView.OptionView in _view.options:
-		var refusal: String = shown.unmet_reason
-		if step == Step.DRAWN and shown.index != _view.drawn and refusal.is_empty():
-			refusal = "the team drew another option"
-		if _is_coop():
-			refusal = CampaignLink.name_seats(refusal)
-		var vote_line: String = ""
-		if _view.is_team_vote:
-			vote_line = "Votes: %d%s" % [
-				shown.vote_count, " (your vote)" if own_vote == shown.index else "",
-			]
 		var card: EventOptionCard = CARD_SCENE.instantiate()
 		_cards.add_child(card)
-		card.show_option(
-				shown, EventScreenModel.option_lines(shown, seat_run, _catalog), refusal, vote_line
-		)
+		_show_card(card, shown, step)
 		card.pressed.connect(_on_card_pressed.bind(shown.index))
 	_enter(step)
 	_link_cards()
+
+
+# Draws shown on card at step: its lines, the team's votes on it, and why it can't be chosen, each
+# seat the rules name read as its player in co-op. Redrawing a card in place keeps its focus.
+func _show_card(card: EventOptionCard, shown: EventView.OptionView, step: Step) -> void:
+	var refusal: String = shown.unmet_reason
+	if step == Step.DRAWN and shown.index != _view.drawn and refusal.is_empty():
+		refusal = "the team drew another option"
+	if _is_coop():
+		refusal = CampaignLink.name_seats(refusal)
+	var vote_line: String = ""
+	if _view.is_team_vote:
+		var own_vote: int = _view.votes.get(_seat, EventRunState.NO_OPTION)
+		vote_line = "Votes: %d%s" % [
+			shown.vote_count, " (your vote)" if own_vote == shown.index else "",
+		]
+	var seat_run: SeatRun = _session.run.seat_run(_seat)
+	card.show_option(
+			shown, EventScreenModel.option_lines(shown, seat_run, _catalog), refusal, vote_line
+	)
 
 
 # Begins the picks for option index: its chooser first, if it has one.
@@ -774,9 +776,14 @@ func _on_leave_button_pressed() -> void:
 	leave_requested.emit()
 
 
-# Steam reported a name late: the summary's "Waiting for" line again, on the outcome only; the
-# cards' refusals keep their names until the next batch rebuilds them.
+# Steam reported a name late: on the cards, each card's refusal again, redrawn in place so focus
+# stays on the card it was on; on the outcome, the summary's "Waiting for" line.
 func _on_steam_network_member_name_changed(_steam_id: int) -> void:
+	if _step == Step.OPTIONS or _step == Step.VOTE or _step == Step.DRAWN:
+		for card: EventOptionCard in get_cards():
+			if card.option_index >= 0 and card.option_index < _view.options.size():
+				_show_card(card, _view.options[card.option_index], _step)
+		return
 	if _step != Step.OUTCOME or _view.chosen == EventRunState.NO_OPTION:
 		return
 	_show_summary()
