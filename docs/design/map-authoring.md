@@ -38,8 +38,8 @@ the scene.
 - **`Terrain`**, a `TileMapLayer` with that exact name. Each tile's `terrain` custom data is a
   terrain id, a file in `data/terrain/<id>.tres`
   ([TerrainDefinition](../../bandit-bash/scripts/map/terrain_definition.gd): movement costs, avoid,
-  DEF and RES, healing, shove blockers, slick). A tile with terrain is a tile on the map; the map's
-  size is the terrain's rectangle.
+  DEF and RES as an armor bonus, shove blockers, slick; no tile heals). A tile with terrain is a
+  tile on the map; the map's size is the terrain's rectangle.
 - **Marker layers:** every other `TileMapLayer`. Each tile's `marker` custom data names a plain
   marker (below). The generator names its one layer `Markers`.
 - **`MapMarker` nodes** ([scripts/map/map_marker.gd](../../bandit-bash/scripts/map/map_marker.gd))

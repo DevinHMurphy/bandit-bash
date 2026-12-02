@@ -6,7 +6,7 @@
 # File:     event_vote_status.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: November 22, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 class_name EventVoteStatus
@@ -15,22 +15,41 @@ extends VBoxContainer
 ## have voted and this seat's own vote while it is open, then the option the votes drew; under
 ## it, each teammate's vote by name ([method vote_text]). Each option's own count shows on its
 ## card. Hidden outside a team vote: solo shows a team choice as an ordinary choice (events.md,
-## Co-op). Reads no input.
+## Co-op). A Steam name that arrives late redraws the vote. Reads no input.
 ##
 ## @tutorial(Events, Co-op): docs/design/events.md
+
+# The last show_votes with its arguments, shown again when Steam reports a name late; empty
+# before it.
+var _last_shown: Callable = Callable()
 
 @onready var _heading_label: Label = %Heading
 @onready var _detail_label: Label = %Detail
 @onready var _seats_label: Label = %Seats
 
 
+# Follows late Steam names while in the tree, so a status taken out of it is never called.
+# The event screen's waiting lines include each teammate's vote line here.
+func _enter_tree() -> void:
+	CampaignLink.follow_names(_on_steam_network_member_name_changed)
+
+
 func _ready() -> void:
 	visible = false
+
+
+func _exit_tree() -> void:
+	var steam: Node = get_node_or_null(^"/root/SteamNetwork")
+	if steam != null and steam.is_connected(
+			&"member_name_changed", _on_steam_network_member_name_changed
+	):
+		steam.disconnect(&"member_name_changed", _on_steam_network_member_name_changed)
 
 
 ## Shows [param view]'s vote among [param seat_count] seats, or hides for an event that isn't a
 ## team vote.
 func show_votes(view: EventView, seat_count: int) -> void:
+	_last_shown = show_votes.bind(view, seat_count)
 	visible = view.is_open() and view.is_team_vote
 	if not visible:
 		return
@@ -74,6 +93,12 @@ func get_seat_lines() -> PackedStringArray:
 	if _seats_label.text.is_empty():
 		return PackedStringArray()
 	return _seats_label.text.split("\n")
+
+
+# Steam reported a name late: the last vote again, from the same view.
+func _on_steam_network_member_name_changed(_steam_id: int) -> void:
+	if _last_shown.is_valid():
+		_last_shown.call()
 
 
 ## Seat [param seat]'s vote in [param view] as its line reads: "Player 2 voted for Fight." or

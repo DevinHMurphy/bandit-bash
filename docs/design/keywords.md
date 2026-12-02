@@ -21,9 +21,10 @@ column below is for the user's pass.
   it); the generator uses `describe_modifier_marked()`.
 - **The content test** (`tests/content/keyword_cases.gd`) fails a catalog line whose tags are
   unbalanced or name an unknown id, a keyword left unmarked, and a plain line that isn't its
-  marked line's words. "damage", "heal" (and heals, healed, healing) and "darkness" count in
-  any case; every other keyword in its own spelling, so the plain words attack, hit, crit and
-  range stay unmarked.
+  marked line's words. "armor", "damage", "heal" (and heals, healed, healing) and "darkness"
+  count in any case; every other keyword in its own spelling, so the plain words attack, hit,
+  crit and range stay unmarked. Armor is written lower case in effect text, as damage is
+  ("ignores armor and Block", "+1 armor"); its tooltip names it "Armor".
 
 ## The glossary
 
@@ -63,7 +64,8 @@ word itself names the term, and its tooltip explains it.
   Several stack in a column beside the card, kept inside the screen: right of the card, else
   left of it. A card in a row of choices (the starting heirloom offer's rows) opens its column
   under itself, else over itself, so it covers no other choice (`EffectText.tooltip_placement`,
-  BUG-054).
+  BUG-054). When that spot would still cover another choice, the card's other sides are tried
+  (`EffectText.tooltip_avoid`, which the starting offer sets to its other cards; P19 question 47).
 - **Keyboard and controller.** Key or pad focus on the card holding the text (its nearest
   focusable ancestor) shows one tooltip per distinct keyword of every `EffectText` on that card,
   in one column on the card's first text; focus leaving hides them. While it shows, hovering a
@@ -140,4 +142,4 @@ value.
 **Combat rework (December 1, 2026):** Armor, Smash, Slip and Steadfast are new drafts, and Block,
 Stance, Exposed, Mitigation, CritX, DEF, RES, Magic, Physical and damage were redrafted for
 [profiles-and-defense.md](profiles-and-defense.md); Parry was retired. The game's glossary data
-(`data/keywords/keyword_glossary.tres`) still holds the old entries until the rework's text step.
+(`data/keywords/keyword_glossary.tres`) holds these entries as listed.
