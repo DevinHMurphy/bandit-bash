@@ -4,6 +4,7 @@
 [ext_resource type="Script" path="res://scripts/effects/blocks/conditions/effect_condition.gd" id="2_cond"]
 [ext_resource type="Script" path="res://scripts/effects/blocks/operations/effect_operation.gd" id="3_ops"]
 [ext_resource type="Script" path="res://scripts/effects/blocks/operations/modify_value.gd" id="4_mod"]
+[ext_resource type="Script" path="res://scripts/effects/blocks/operations/set_permission.gd" id="5_perm"]
 [ext_resource type="Script" path="res://scripts/effects/blocks/conditions/while_state_condition.gd" id="6_state"]
 [ext_resource type="Script" path="res://scripts/content/unit_type_definition.gd" id="9_def"]
 
@@ -18,11 +19,15 @@ key = 2
 mode = 1
 value = 1.0
 
+[sub_resource type="Resource" id="Resource_counter_exposed"]
+script = ExtResource("5_perm")
+permission = 3014
+
 [sub_resource type="Resource" id="Resource_reckless"]
 script = ExtResource("1_eff")
 id = "reckless_abandon"
 conditions = Array[ExtResource("2_cond")]([SubResource("Resource_self_exposed")])
-operations = Array[ExtResource("3_ops")]([SubResource("Resource_atk_x")])
+operations = Array[ExtResource("3_ops")]([SubResource("Resource_atk_x"), SubResource("Resource_counter_exposed")])
 
 [resource]
 script = ExtResource("9_def")

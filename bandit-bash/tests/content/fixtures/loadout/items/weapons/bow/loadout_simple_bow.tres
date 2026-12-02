@@ -8,7 +8,6 @@ weapon_type = "bow"
 profile = 0
 damage = 6
 hit = 100
-crit_x = 3.0
 range_min = 2
 range_max = 3
 effective_against = PackedStringArray("flier")

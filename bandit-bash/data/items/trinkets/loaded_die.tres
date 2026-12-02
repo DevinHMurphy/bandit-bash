@@ -15,7 +15,8 @@ value = 30.0
 [sub_resource type="Resource" id="Resource_5d5w1"]
 script = ExtResource("4_hrms7")
 key = 7
-value = -1.0
+mode = 5
+value = 1.5
 
 [sub_resource type="Resource" id="Resource_p5few"]
 script = ExtResource("1_2mtp4")

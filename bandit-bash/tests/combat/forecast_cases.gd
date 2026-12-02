@@ -81,19 +81,19 @@ const SHOVE_ROWS: Array[String] = [
 ]
 
 # Weapon presets, from game-vision.md's Simple weapons and weapons.md's staves. Columns: damage,
-# AtkX, profile, range min, range max, Hit, CritX, weight, staff kind, staff amount.
+# AtkX, profile, range min, range max, Hit, weight, staff kind, staff amount.
 const WEAPONS: Dictionary[String, Array] = {
-	"sword": [5, 1, WeaponProfile.Profile.NIMBLE, 1, 1, 80, 3.0, 8, 0, 0],
-	"axe": [10, 1, WeaponProfile.Profile.POWER, 1, 1, 65, 3.0, 15, 0, 0],
-	"lance": [7, 1, WeaponProfile.Profile.BALANCE, 1, 1, 80, 3.0, 12, 0, 0],
-	"bow": [6, 1, WeaponProfile.Profile.NONE, 2, 3, 100, 3.0, 5, 0, 0],
-	"gauntlets": [2, 2, WeaponProfile.Profile.NONE, 1, 1, 100, 2.0, 1, 0, 0],
-	"dagger": [2, 1, WeaponProfile.Profile.NIMBLE, 1, 2, 100, 5.0, 3, 0, 0],
-	"fire": [5, 1, WeaponProfile.Profile.BALANCE, 1, 2, 80, 3.0, 1, 0, 0],
-	"harm": [15, 1, WeaponProfile.Profile.NONE, 1, 2, 100, 3.0, 10, 3, 0],
-	"shelter": [0, 1, WeaponProfile.Profile.NONE, 1, 1, 0, 3.0, 0, 1, 3],
-	"minor_heal": [0, 1, WeaponProfile.Profile.NONE, 1, 1, 0, 3.0, 0, 2, 5],
-	"everwall": [0, 1, WeaponProfile.Profile.NONE, 0, 0, 0, 3.0, 0, 1, 5],
+	"sword": [5, 1, WeaponProfile.Profile.NIMBLE, 1, 1, 80, 8, 0, 0],
+	"axe": [10, 1, WeaponProfile.Profile.POWER, 1, 1, 65, 15, 0, 0],
+	"lance": [7, 1, WeaponProfile.Profile.BALANCE, 1, 1, 80, 12, 0, 0],
+	"bow": [6, 1, WeaponProfile.Profile.NONE, 2, 3, 100, 5, 0, 0],
+	"gauntlets": [2, 2, WeaponProfile.Profile.NONE, 1, 1, 100, 1, 0, 0],
+	"dagger": [2, 1, WeaponProfile.Profile.NIMBLE, 1, 2, 100, 3, 0, 0],
+	"fire": [5, 1, WeaponProfile.Profile.BALANCE, 1, 2, 80, 1, 0, 0],
+	"harm": [15, 1, WeaponProfile.Profile.NONE, 1, 2, 100, 10, 3, 0],
+	"shelter": [0, 1, WeaponProfile.Profile.NONE, 1, 1, 0, 0, 1, 3],
+	"minor_heal": [0, 1, WeaponProfile.Profile.NONE, 1, 1, 0, 0, 2, 5],
+	"everwall": [0, 1, WeaponProfile.Profile.NONE, 0, 0, 0, 0, 1, 5],
 }
 
 # What a seeded attacker may hold; the defender may also hold a Block staff, which never counters.
@@ -1220,8 +1220,8 @@ class Field:
 		var stats: CombatState.WeaponStats = CombatState.WeaponStats.new()
 		stats.id = weapon_id
 		stats.label = preset.capitalize()
-		# Columns: damage, AtkX, profile, range min, range max, Hit, CritX, weight, staff kind,
-		# staff amount.
+		# Columns: damage, AtkX, profile, range min, range max, Hit, weight, staff kind, staff
+		# amount.
 		var columns: Array = WEAPONS[preset]
 		stats.damage = columns[0]
 		stats.atk_x = columns[1]
@@ -1229,10 +1229,9 @@ class Field:
 		stats.range_min = columns[3]
 		stats.range_max = columns[4]
 		stats.hit = columns[5]
-		stats.crit_x = columns[6]
-		stats.weight = columns[7]
-		stats.staff = columns[8]
-		stats.staff_amount = columns[9]
+		stats.weight = columns[6]
+		stats.staff = columns[7]
+		stats.staff_amount = columns[8]
 		stats.crit = crit
 		if preset == "fire" or preset == "harm":
 			stats.damage_type = CombatFact.DamageType.MAGIC

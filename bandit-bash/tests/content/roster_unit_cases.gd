@@ -43,13 +43,13 @@ const ROSTER: Dictionary[String, Array] = {
 	"fighter": [22, 6, 4, 3, 2, 3, 12, 3, 85, 55, 35, 32, 15],
 	"lancer": [19, 3, 6, 3, 2, 3, 8, 2, 85, 42, 55, 15, 17],
 	"brawler": [25, 6, 4, 1, 3, 3, 7, 2, 65, 50, 22, 22, 15],
-	"thief": [14, 3, 9, 2, 1, 4, 6, 1, 65, 30, 65, 25, 20],
-	"freewing": [17, 3, 7, 2, 2, 4, 5, 1, 60, 40, 48, 9, 27],
+	"thief": [14, 3, 9, 2, 1, 4, 6, 2, 65, 30, 65, 25, 20],
+	"freewing": [17, 3, 7, 2, 2, 4, 5, 2, 60, 40, 48, 9, 27],
 	"lance_armor": [23, 7, 2, 7, 1, 2, 14, 3, 75, 47, 15, 48, 20],
 	"ward": [25, 2, 2, 7, 1, 2, 14, 3, 70, 25, 28, 45, 10],
 	"mage": [16, 3, 7, 1, 3, 3, 5, 2, 55, 45, 45, 8, 30],
 	"shaman": [17, 8, 3, 3, 4, 3, 12, 2, 75, 65, 22, 18, 30],
-	"suncaster": [18, 1, 7, 1, 4, 3, 6, 1, 55, 37, 55, 10, 35],
+	"suncaster": [18, 1, 7, 1, 4, 3, 6, 2, 55, 37, 55, 10, 35],
 }
 
 # unit-roster.md's Upgrades table: stat gains as HP, MGT, SPD, DEF, RES, MOV. Lancer+'s Movement
@@ -90,8 +90,8 @@ const GROWTH_STATS: Array[int] = [
 
 # Reviewed effect text, one line per effect: the trait, the "+" trait and the innate effects.
 const TEXT: Dictionary[String, Array] = {
-	"sellsword": ["Before each exchange, while this unit has triangle Advantage, gain 3 Block."],
-	"sellsword+": ["Before each exchange, while this unit has triangle Advantage, gain 5 Block."],
+	"sellsword": ["After each exchange, while the opponent is Exposed, gain 3 Block."],
+	"sellsword+": ["After each exchange, while the opponent is Exposed, gain 5 Block."],
 	"fighter": ["Whenever this unit misses, gain +15 Hit on its next attack this combat."],
 	"fighter+": [
 		"Whenever this unit misses, gain +25 Hit on its next attack this combat and gain +1 Attack"
@@ -117,8 +117,8 @@ const TEXT: Dictionary[String, Array] = {
 		"After each exchange, may move after acting until Phase End.",
 		"Whenever this unit moves after acting, gain 2 Block.",
 	],
-	"lance_armor": ["+1 Parry."],
-	"lance_armor+": ["+1 Parry and +1 max Stance."],
+	"lance_armor": ["Smash doesn't halve its armor or Block."],
+	"lance_armor+": ["Smash doesn't halve its armor or Block and +1 max Stance."],
 	"ward": ["+1 Shove distance."],
 	"ward+": ["+1 Shove distance.", "Whenever this unit shoves a unit, gain 2 Block."],
 	"mage": ["Every 3rd time this unit attacks each combat, +3 Attack for that attack."],

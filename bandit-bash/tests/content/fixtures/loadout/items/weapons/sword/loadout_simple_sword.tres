@@ -8,7 +8,6 @@ weapon_type = "sword"
 profile = 3
 damage = 5
 hit = 80
-crit_x = 3.0
 range_min = 1
 range_max = 1
 effective_against = PackedStringArray()

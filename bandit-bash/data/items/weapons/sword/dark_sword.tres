@@ -38,7 +38,6 @@ damage_type = 2
 atk_x = 1
 hit = 80
 crit = 0
-crit_x = 3.0
 range_min = 1
 range_max = 2
 effective_against = PackedStringArray()

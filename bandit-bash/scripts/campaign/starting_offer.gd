@@ -6,12 +6,12 @@
 # File:     starting_offer.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: November 22, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 class_name StartingOffer
 extends RefCounted
-## One seat's starting heirloom offer: 3 of the 7 starting heirlooms (heirlooms.md, Starting
+## One seat's starting heirloom offer: 3 of the 6 starting heirlooms (heirlooms.md, Starting
 ## heirlooms), each with its own offer rolled with it (the recruits, the weapons, Family Relic's
 ## heirloom), so a quit and Continue anywhere in it shows the same.
 ##

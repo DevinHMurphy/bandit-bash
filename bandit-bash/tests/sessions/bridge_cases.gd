@@ -386,10 +386,10 @@ func _unit_lines(session: CombatSession, unit_id: String) -> Array[String]:
 	lines.append("%s ATTACK %d" % [unit_id, sheet.get_int(DamageStage.Key.ATTACK)])
 	var weapon: CombatState.WeaponStats = session.state.equipped_weapon(unit_id)
 	if weapon != null:
-		lines.append("%s weapon %s %s %d %d %d-%d %d %d %s %s" % [
+		lines.append("%s weapon %s %s %d %d %d-%d %d %d %s" % [
 			unit_id, weapon.label, weapon.weapon_type, weapon.damage, weapon.profile,
 			weapon.range_min, weapon.range_max, weapon.hit, weapon.weight,
-			weapon.effective_against, weapon.crit_x,
+			weapon.effective_against,
 		])
 	return lines
 

@@ -39,21 +39,23 @@ const HOST: int = NetHarness.HOST
 const HOST_SEAT: int = CampaignData.HOST_SEAT
 const CLIENT: int = 1
 
-# Seeds on which one map freezes and the winner sends: s1 freezes on the first, s0 on the second,
-# each the first small seed to do so under the profiles-and-defense rules. They replace the seeds
-# BUG-046 was seen on (9456-F0E2-B5D2-6, B072-5FA4-D5CB-1). Retuned content or rules can win or
-# lose both maps instead: pick another seed with the same seat frozen then.
-const SEEDS: Array[String] = ["0000-0000-0000-0", "0000-0000-0001-B"]
+# Seeds on which one map freezes and the winner sends: s1 freezes on the first (bandit_camp, on
+# turn 4), s0 on the second (old_mill, on turn 5), each the first small seed to do so under the
+# combat rework's rules and content. They replace the seeds BUG-046 was seen on
+# (9456-F0E2-B5D2-6, B072-5FA4-D5CB-1). Retuned content or rules can win or lose both maps
+# instead: pick another seed with the same seat frozen then.
+const SEEDS: Array[String] = ["0000-0000-0002-F", "0000-0000-0001-B"]
 # Seeds on which both maps freeze with none to send, as BUG-050's (4EC9-C868-1610-B) did with the
 # two-instance ENet case's driver, which never took a lost run for an end; it now wins both maps.
-# The first small seed that loses both off watch_post (crossroads, both frozen on turn 7).
-const LOST_SEEDS: Array[String] = ["0000-0000-0001-0"]
+# The first small seed that loses both off watch_post (crossroads, both frozen on turn 7); and
+# BUG-064's, both maps watch_post, whose last enemy waits behind a door the driver never opens:
+# both freeze on turn 19.
+const LOST_SEEDS: Array[String] = ["0000-0000-0001-0", "0000-0000-0000-C"]
 # Seeds on which one map is won, its seat sends every unit to the frozen map, and they fall there,
-# so it freezes again with none to send: crossroads, s0 won on turn 6 and s1 frozen on turn 9; and
-# BUG-064's, both maps watch_post, whose last enemy waits behind a door the driver never opens: with
-# no tile heals, s0 is won on turn 16 and s1 freezes again on turn 20.
+# so it freezes again with none to send: crossroads, s0 frozen on turn 8, s1 won on turn 8 and s0
+# frozen again on turn 10.
 # Retuned content can change any lost seed: pick another with the same outcome then.
-const SENT_LOST_SEEDS: Array[String] = ["0000-0000-0000-A", "0000-0000-0000-C"]
+const SENT_LOST_SEEDS: Array[String] = ["0000-0000-0000-0"]
 
 # Every relay's name under its branch: the same on each, so RPC paths match.
 const RELAY_NAME: StringName = &"NetRelay"
@@ -64,7 +66,7 @@ const FIRST_STEAM_ID: int = 76561198000000501
 const SAVE_NUMBER: int = 1
 
 # Rounds of play (each seat's next command) before the case calls the battle stalled; every seed
-# ends within about 70.
+# ends within about 80.
 const ROUND_LIMIT: int = 400
 
 var _driver: M1BattleCases = M1BattleCases.new(_ignore)

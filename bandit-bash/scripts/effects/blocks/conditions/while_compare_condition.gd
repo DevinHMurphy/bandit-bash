@@ -6,7 +6,7 @@
 # File:     while_compare_condition.gd
 # Author:
 # Created:  October 26, 2026
-# Modified: November 21, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 @tool
@@ -22,7 +22,7 @@ extends EffectCondition
 
 ## What is compared. Saved as an int: [b]append only[/b].
 enum Quantity {
-	## The value key in [member key], such as Attack Speed or Parry.
+	## The value key in [member key], such as Attack Speed or AtkX.
 	VALUE = 0,
 	## Current HP.
 	CURRENT_HP = 1,
