@@ -6,7 +6,7 @@
 # File:     armory.gd
 # Author:
 # Created:  November 20, 2026
-# Modified: November 20, 2026
+# Modified: December 2, 2026
 # ==============================================================================
 
 class_name Armory
@@ -17,11 +17,11 @@ extends RefCounted
 ## A seat's price is the list price ([Prices]) times its
 ## [constant CampaignValue.Key.PRICE_PERCENT] (Membership Seal), halves up. An item is bought onto
 ## a living unit that can use it, into the slot [method ItemPlacement.slot_for] names; the item
-## there is traded in (its held scrap value at the seat's rate comes off the price, so a modified
-## item is worth more) or sent to the convoy, refused when that is full. An heirloom joins the
-## seat's heirlooms, refused when it owns one, or another seat owns a unique one. Every entry sells
-## once; in co-op a bought unique heirloom's slot restocks ([method ArmoryStock.replacement]).
-## Each [code]*_problem[/code] check changes nothing. Pure and static.
+## there is traded in (its held scrap value at the seat's rate comes off the price) or sent to the
+## convoy, refused when that is full. A weapon bought onto a slot showing the unit's default
+## covers it: nothing is traded in or sent. An heirloom joins the seat's heirlooms, refused when it
+## owns one, or another seat owns a unique one. Every entry sells once; in co-op a bought unique
+## heirloom's slot restocks. Each [code]*_problem[/code] check changes nothing. Pure and static.
 ##
 ## @tutorial(Campaign and run flow): docs/plans/2026-10-24-campaign-run-flow.md
 
@@ -71,7 +71,7 @@ static func price(
 
 
 ## The item in the slot of [param seat_run]'s unit [param unit_id] an item of [param definition]
-## goes in; null for an empty slot or no such unit.
+## goes in; null for an empty slot (a showing default is no item) or no such unit.
 static func replaced_item(
 		seat_run: SeatRun, unit_id: String, definition: ItemDefinition
 ) -> ItemInstance:

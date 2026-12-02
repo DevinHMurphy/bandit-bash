@@ -6,7 +6,7 @@
 # File:     regear.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: November 19, 2026
+# Modified: December 2, 2026
 # ==============================================================================
 
 class_name Regear
@@ -15,12 +15,14 @@ extends RefCounted
 ## Train): one move takes an item from a living unit's slot, a fallen unit's slot (fallen units
 ## only give items up) or the convoy, to a living unit's slot or the convoy.
 ##
-## A slot takes what it holds in battle ([method fits], as [method Loadout.load_unit] loads): a
-## weapon the unit can wield in Weapon or stowed in the Pouch, equipment in Equipment, a trinket
-## or consumable in the Pouch. Moving onto a filled slot swaps: the item there goes where the
-## moved one came from, when it fits there; a fallen unit takes nothing back. The convoy refuses an
-## item once full ([method ItemPlacement.is_convoy_full]). A unit may be left unarmed. Every move
-## records [constant CampaignFact.Kind.ITEM_EQUIPPED] per item moved. Pure and static.
+## A slot takes what [method fits]: a weapon the unit can wield in Weapon or, unless Basic, stowed
+## in the Pouch; equipment in Equipment; a trinket or consumable in the Pouch. Moving onto a
+## filled slot swaps: the item there goes where the moved one came from, when it fits there; a
+## fallen unit takes nothing back. The convoy refuses an item once full
+## ([method ItemPlacement.is_convoy_full]). An empty Weapon slot shows the unit's default: a weapon
+## moved in covers it and nothing goes back, one moved out reveals it, and the default, no item,
+## never moves. Every move records [constant CampaignFact.Kind.ITEM_EQUIPPED] per item moved.
+## Pure and static.
 ##
 ## @tutorial(Campaign and run flow): docs/plans/2026-10-24-campaign-run-flow.md
 
@@ -42,6 +44,8 @@ static func move_problem(
 		return "seat %d isn't in the run" % [seat]
 	var from: Place = locate(seat_run, item_id)
 	if from == null:
+		if ItemPlacement.showing_default_of(seat_run, item_id) != null:
+			return "a default weapon is no item, so it can't be moved"
 		return "seat %d holds no %s" % [seat, item_id]
 	var definition: ItemDefinition = catalog.item(seat_run.items[item_id].definition_id)
 	if definition == null:
@@ -107,7 +111,8 @@ static func move(
 
 
 ## Why [param unit]'s [param slot] can't hold an item of [param definition] (see the class doc).
-## Empty when it can.
+## The Pouch refuses every Basic weapon, modified copies included, though [Loadout] still loads
+## one an old save left there. Empty when it can.
 static func fit_problem(
 		unit: UnitInstance,
 		slot: Loadout.Slot,
@@ -129,6 +134,8 @@ static func fit_problem(
 		Loadout.Slot.POUCH:
 			if definition is EquipmentDefinition:
 				return "equipment doesn't go in the Pouch"
+			if weapon != null and weapon.rarity == ItemDefinition.Rarity.BASIC:
+				return "a Basic weapon can't be stowed in the Pouch"
 	return ""
 
 

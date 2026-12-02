@@ -6,7 +6,7 @@
 # File:     weapon_prefix_outcome.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: November 19, 2026
+# Modified: December 2, 2026
 # ==============================================================================
 
 class_name WeaponPrefixOutcome
@@ -18,7 +18,10 @@ extends EventOutcome
 ## battle, sourced to it. The prefix must fit the weapon: its type is in
 ## [member WeaponPrefixDefinition.weapon_types] and, on a staff, its kind in
 ## [member WeaponPrefixDefinition.staff_kinds] (each list empty: any). A weapon holds one prefix,
-## so one that has a prefix is refused. Records [constant CampaignFact.Kind.ITEM_MODIFIED].
+## so one that has a prefix is refused. The weapon is chosen as [ItemModificationOutcome] chooses
+## it, a showing default included: the host mints a real item of it into the Weapon slot first
+## ([method ItemModificationOutcome.claim_weapon]). Records
+## [constant CampaignFact.Kind.ITEM_MODIFIED].
 ##
 ## @tutorial(Events and curses plan): docs/plans/2026-11-12-events-and-curses.md
 
@@ -51,6 +54,6 @@ func validate(ctx: EventContext, _index: int) -> String:
 
 
 func apply(ctx: EventContext, _index: int) -> void:
-	var item: ItemInstance = ItemModificationOutcome.chosen_weapon(ctx)
+	var item: ItemInstance = ItemModificationOutcome.claim_weapon(ctx)
 	item.prefix_id = prefix_id
 	EventOutcome.record(ctx, CampaignFact.Kind.ITEM_MODIFIED, item.instance_id)

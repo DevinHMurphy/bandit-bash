@@ -6,7 +6,7 @@
 # File:     outcome_cases.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: November 20, 2026
+# Modified: December 2, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -315,6 +315,8 @@ func _test_random_items() -> void:
 
 func _test_item_modification() -> void:
 	var made: CampaignSession = _fx.session()
+	_fx.stage_pouches(made)
+	_fx.stage_weapons(made)
 	var seat_run: SeatRun = made.run.seat_run(0)
 	var archer: UnitInstance = _fx.unit_of_type(seat_run, "archer")
 	var bow: ItemInstance = seat_run.items[archer.weapon_id]

@@ -6,7 +6,7 @@
 # File:     panel_cases.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: November 22, 2026
+# Modified: December 2, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -132,6 +132,8 @@ func _test_unit_chooser() -> void:
 
 func _test_weapon_chooser() -> void:
 	var made: CampaignSession = _fx.session_with(Fixture.forge())
+	# Real weapons, as an old save holds them, so the chooser lists held items.
+	_fx.base.stage_weapons(made)
 	var seat_run: SeatRun = made.run.seat_run(0)
 	var archer: UnitInstance = _fx.base.unit_of_type(seat_run, "archer")
 	var bow: ItemInstance = seat_run.items[archer.weapon_id]

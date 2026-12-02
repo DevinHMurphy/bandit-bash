@@ -515,8 +515,12 @@ func _on_map_scroll_sort_children() -> void:
 		_reveal_choices.call_deferred()
 
 
+# Ending a run routes away from the map, but an inspect can still arrive after the run is gone.
 func _on_map_view_node_inspected(node_id: int) -> void:
-	var where: String = RouteVoteStatus.node_text(CampaignService.session.run.graph, node_id)
+	var session: CampaignSession = CampaignService.session
+	if session == null or session.run == null:
+		return
+	var where: String = RouteVoteStatus.node_text(session.run.graph, node_id)
 	var hint: String = "  (vote for it)" if _link.is_coop() else "  (choose it)"
 	_info_label.text = where + (hint if _map_view.get_reachable().has(node_id) else "")
 

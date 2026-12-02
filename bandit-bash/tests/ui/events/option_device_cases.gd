@@ -6,17 +6,17 @@
 # File:     option_device_cases.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: November 22, 2026
+# Modified: December 2, 2026
 # ==============================================================================
 
 extends RefCounted
 ## Every option kind of the event panel chosen by keyboard (arrows and Enter), mouse (clicks) and
 ## pad (d-pad and A), each on a new run in memory with its event open: an option with nothing to
-## pick (Walk Away); a chosen unit (+2 MGT), through the saved chooser stage; a chosen weapon
-## (+2 weight, Infused); a new item placed in the convoy, with its minor curse; a rune taking a
-## full slot's place; a fallen unit revived; a solo team choice taken as an ordinary choice; a
-## surprise combat left pending, its Leave become Fight. Each ends on the outcome with the change
-## made in the run.
+## pick (Walk Away); a chosen unit (+2 MGT), through the saved chooser stage; a chosen weapon, a
+## unit's showing default made a real one (+2 weight, Infused); a new item placed in the convoy,
+## with its minor curse; a rune taking a full slot's place; a fallen unit revived; a solo team
+## choice taken as an ordinary choice; a surprise combat left pending, its Leave become Fight. Each
+## ends on the outcome with the change made in the run.
 
 # The suite that runs this file; tests/case_files.gd finds it by this line.
 const SUITE: String = "ui/events"
@@ -93,10 +93,16 @@ func _test_weapon(device: String) -> void:
 	var buttons: Array[Button] = panel.get_chooser().get_choice_buttons()
 	var weapon_ids: PackedStringArray = _weapon_ids(made, panel)
 	var chose: bool = buttons.size() > 2 and _fx.press(device, buttons[1], "down")
+	var holder: UnitInstance = null
+	for unit: UnitInstance in seat_run.army:
+		if weapon_ids.size() > 1 and (
+				InstanceIdAllocator.default_weapon_id(unit.instance_id) == weapon_ids[1]
+		):
+			holder = unit
 	var weapon: ItemInstance = (
-			seat_run.items.get(weapon_ids[1], null) if weapon_ids.size() > 1 else null
+			null if holder == null else seat_run.items.get(holder.weapon_id, null)
 	)
-	_ok("%s: Temper the Blade opens the weapon chooser; the second weapon is Infused" % [
+	_ok("%s: Temper the Blade opens the weapon chooser; the second, a default, is made Infused" % [
 		device,
 	], (
 			pressed and chose and _is_done(panel, Fixture.TEMPER) and weapon != null

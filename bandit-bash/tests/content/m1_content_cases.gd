@@ -6,7 +6,7 @@
 # File:     m1_content_cases.gd
 # Author:
 # Created:  October 30, 2026
-# Modified: December 1, 2026
+# Modified: December 2, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -181,11 +181,11 @@ func _test_starting_army() -> void:
 	var ids: InstanceIdAllocator = InstanceIdAllocator.new()
 	var army: StartingArmy = StartingArmy.build(_catalog, "mercenary", "", ids)
 	_ok("starting army: no problems", army.problems.is_empty(), str(army.problems))
-	_same("starting army: the Drengr first, then its army, each with its weapon only", (
+	_same("starting army: the Drengr first, then its army, each on its default with no items", (
 			_describe(army)
 	), (
-			"drengr [simple_sword, -, -]; hakkapel [simple_lance, -, -]; "
-			+ "archer [simple_bow, -, -]; battle_medic [shelter, -, -]"
+			"drengr [(simple_sword), -, -]; hakkapel [(simple_lance), -, -]; "
+			+ "archer [(simple_bow), -, -]; battle_medic [(shelter), -, -]"
 	))
 	_ok("starting army: the commander's id and heirloom", (
 			not army.units.is_empty()
@@ -690,6 +690,9 @@ func _describe(army: StartingArmy) -> String:
 		for item_id: String in [unit.weapon_id, unit.equipment_id, unit.pouch_id]:
 			var item: ItemInstance = army.items.get(item_id, null)
 			slots.append("-" if item == null else item.definition_id)
+		var default: WeaponDefinition = unit.default_weapon(_catalog)
+		if unit.weapon_id.is_empty() and default != null:
+			slots[0] = "(%s)" % [default.id]
 		parts.append("%s [%s]" % [unit.unit_type_id, ", ".join(slots)])
 	return "; ".join(parts)
 

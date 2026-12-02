@@ -6,14 +6,14 @@
 # File:     starting_offer.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: December 1, 2026
+# Modified: December 2, 2026
 # ==============================================================================
 
 class_name StartingOffer
 extends RefCounted
 ## One seat's starting heirloom offer: 3 of the 6 starting heirlooms (heirlooms.md, Starting
-## heirlooms), each with its own offer rolled with it (the recruits, the weapons, Family Relic's
-## heirloom), so a quit and Continue anywhere in it shows the same.
+## heirlooms), each with its own offer rolled with it (the recruits, on their defaults with no
+## items; the weapons; Family Relic's heirloom), so a quit and Continue anywhere shows the same.
 ##
 ## [method roll] draws from the seat's [code]STARTING_OFFER[/code] stream at run start: the three
 ## heirlooms, then each one's part in offer order. [RunStart] stores it in the seat's

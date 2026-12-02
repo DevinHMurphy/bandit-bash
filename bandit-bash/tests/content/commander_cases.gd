@@ -6,16 +6,17 @@
 # File:     commander_cases.gd
 # Author:
 # Created:  November 30, 2026
-# Modified: December 1, 2026
+# Modified: December 2, 2026
 # ==============================================================================
 
 extends RefCounted
 ## The commanders' content cases for tests/content/run_all.gd, over the real
 ## [code]res://data/[/code] (commanders plan, CT19 Cases): each commander's stats, Stance, growths,
 ## weapons, movement, trait and Commander Heirloom; each army as [method StartingArmy.build] makes
-## it, every unit with its type's starting weapon and nothing else; a commander the faction doesn't
-## list; [method RunStart.build] giving each seat its pick; Viper Clan Training and Blood Mead as
-## defined; and the generated text of the four effects. Reports through the check callable.
+## it, every unit on its type's starting weapon as its default, holding no item; a commander the
+## faction doesn't list; [method RunStart.build] giving each seat its pick; Viper Clan Training and
+## Blood Mead as defined; and the generated text of the four effects. Reports through the check
+## callable.
 ##
 ## The expected values are transcribed from the commanders plan, never read from the data.
 
@@ -43,19 +44,20 @@ const COMMANDERS: Dictionary[String, Array] = {
 	],
 }
 
-# The plan's starting armies, as "type [weapon, equipment, pouch]", the commander first.
+# The plan's starting armies, as "type [weapon, equipment, pouch]", the commander first; "(id)" is
+# a Weapon slot showing its default.
 const ARMIES: Dictionary[String, String] = {
 	"drengr": (
-			"drengr [simple_sword, -, -]; hakkapel [simple_lance, -, -]; "
-			+ "archer [simple_bow, -, -]; battle_medic [shelter, -, -]"
+			"drengr [(simple_sword), -, -]; hakkapel [(simple_lance), -, -]; "
+			+ "archer [(simple_bow), -, -]; battle_medic [(shelter), -, -]"
 	),
 	"iron_viper": (
-			"iron_viper [simple_dagger, -, -]; brawler [simple_gauntlets, -, -]; "
-			+ "lancer [simple_lance, -, -]; suncaster [simple_holy, -, -]"
+			"iron_viper [(simple_dagger), -, -]; brawler [(simple_gauntlets), -, -]; "
+			+ "lancer [(simple_lance), -, -]; suncaster [(simple_holy), -, -]"
 	),
 	"berserker": (
-			"berserker [simple_axe, -, -]; fighter [simple_axe, -, -]; "
-			+ "ward [simple_lance, -, -]; mage [simple_anima, -, -]"
+			"berserker [(simple_axe), -, -]; fighter [(simple_axe), -, -]; "
+			+ "ward [(simple_lance), -, -]; mage [(simple_anima), -, -]"
 	),
 }
 
@@ -151,8 +153,8 @@ func _test_commanders() -> void:
 		))
 
 
-# Each commander's army: the commander first, its units in order, each with its type's starting
-# weapon only, and the Commander Heirloom; every unit loads without problems.
+# Each commander's army: the commander first, its units in order, each on its type's starting
+# weapon as its default with no items, and the Commander Heirloom; every unit loads cleanly.
 func _test_armies() -> void:
 	for commander_id: String in ARMIES:
 		var ids: InstanceIdAllocator = InstanceIdAllocator.new()
@@ -160,12 +162,14 @@ func _test_armies() -> void:
 		_ok("%s's army: no problems" % [commander_id], army.problems.is_empty(), (
 				str(army.problems)
 		))
-		_same("%s's army: weapons only" % [commander_id], _describe(army), ARMIES[commander_id])
+		_same("%s's army: on defaults, no items" % [commander_id], _describe(army), (
+				ARMIES[commander_id]
+		))
 		_ok("%s's army: the commander's id and heirloom" % [commander_id], (
 				not army.units.is_empty()
 				and army.commander_id == army.units[0].instance_id
 				and army.heirloom_ids == PackedStringArray([COMMANDERS[commander_id][16]])
-				and army.items.size() == army.units.size()
+				and army.items.is_empty()
 		), "%s %s" % [army.commander_id, army.heirloom_ids])
 		var problems: PackedStringArray = []
 		for unit: UnitInstance in army.units:
@@ -321,6 +325,9 @@ func _describe(army: StartingArmy) -> String:
 		for item_id: String in [unit.weapon_id, unit.equipment_id, unit.pouch_id]:
 			var item: ItemInstance = army.items.get(item_id, null)
 			slots.append("-" if item == null else item.definition_id)
+		var default: WeaponDefinition = unit.default_weapon(_catalog)
+		if unit.weapon_id.is_empty() and default != null:
+			slots[0] = "(%s)" % [default.id]
 		parts.append("%s [%s]" % [unit.unit_type_id, ", ".join(slots)])
 	return "; ".join(parts)
 

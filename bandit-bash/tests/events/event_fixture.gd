@@ -6,7 +6,7 @@
 # File:     event_fixture.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: November 30, 2026
+# Modified: December 2, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -26,7 +26,7 @@ const RUN_SEED: int = 0x5EA7C0DE
 const MERCENARY: String = "mercenary"
 
 ## The Pouch items [method stage_pouches] gives, by unit type: a Potion on the Hakkapel and a Guard
-## Tonic on the Archer, the cases' own, since starting units carry their weapon only.
+## Tonic on the Archer, the cases' own, since starting units hold no items.
 const STAGED_POUCHES: Dictionary[String, String] = {
 	"hakkapel": "potion",
 	"archer": "guard_tonic",
@@ -353,6 +353,13 @@ func stage_pouches(made: CampaignSession) -> void:
 			var item_id: String = STAGED_POUCHES.get(unit.unit_type_id, "")
 			if not item_id.is_empty() and unit.pouch_id.is_empty():
 				NodeFixture.give_pouch(seat_run, unit, item_id, made.ids)
+
+
+## Gives every seat's units on their defaults, living or fallen, a real item of their starting
+## weapon, minted from the run's allocator, as a save from before defaults holds them: for cases
+## that hand over or move a weapon.
+func stage_weapons(made: CampaignSession) -> void:
+	NodeFixture.stage_starting_weapons(made.run, made.ids)
 
 
 ## The seat's living unit that isn't the commander, first in roster order.

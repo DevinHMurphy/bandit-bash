@@ -6,7 +6,7 @@
 # File:     event_choice.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: November 22, 2026
+# Modified: December 2, 2026
 # ==============================================================================
 
 class_name EventChoice
@@ -27,7 +27,8 @@ const NO_SLOT: int = -1
 ## [b]Empty:[/b] none chosen.
 var unit_id: String = ""
 
-## Instance id of the chosen weapon or staff. [b]Empty:[/b] none chosen.
+## Instance id of the chosen weapon or staff, or the id of a living unit's showing default
+## ([method InstanceIdAllocator.default_weapon_id]). [b]Empty:[/b] none chosen.
 var weapon_id: String = ""
 
 ## Where each item-granting block's new item goes, by the block's index in its option.
