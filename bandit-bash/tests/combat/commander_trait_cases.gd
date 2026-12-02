@@ -6,18 +6,20 @@
 # File:     commander_trait_cases.gd
 # Author:
 # Created:  November 30, 2026
-# Modified: November 30, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 extends RefCounted
 ## The commanders' effects in combat, for tests/combat/run_all.gd, each read from the real
 ## [code]res://data/[/code] file and run on a test map (commanders plan, CT19 Cases): the Iron
-## Viper's Critical Precision (+20 Crit, an Exposed target's Block skipped and an unbroken one's
-## not, a crit's +2 before ×CritX, the forecast equal to the result), the Skip Block flag on its
-## own (Stance still drops), the Berserker's Reckless Abandon (AtkX 2 while Exposed, mid-exchange
-## once a counter breaks its Stance, on a counter) and Viper Clan Training (an Exposed foe's -20
-## Hit against the owner's unit, attacking and countering, in the forecast, the roll and the AI's
-## exchange summary; none for an unbroken foe, a teammate's unit or the unit panel).
+## Viper's Critical Precision (+20 Crit, an Exposed target's armor and Block skipped and an
+## unbroken one's not, a crit's +2 before the dagger's ×3, the forecast equal to the result), the
+## Skip Block flag on its own (armor and Block skipped, Stance still drops), the Berserker's
+## Reckless Abandon (AtkX 2 while Exposed, mid-exchange once a counter breaks its Stance, and its
+## own grant to counter while Exposed, which Off-balance skips once denied) and Viper Clan Training
+## (+10 Avoid on the owner's unit at full Stance: the foe's Hit attacking and countering, in the
+## forecast, the roll, the unit panel and the AI's exchange summary; none one Stance down or on a
+## teammate's unit).
 ##
 ## Rolls are forced ([ForcedRolls]: 1 lands, 0 misses or fails), so each case picks its hits and
 ## crits. Every case also asserts that the engine reported no diagnostics.
@@ -58,9 +60,10 @@ const TARGET_BASES: Dictionary = {
 # The Block the target holds in the Block cases.
 const TARGET_BLOCK: int = 5
 
-# The Simple Dagger's 2 damage and CritX 5 with the Viper's MGT 5, against DEF 2.
+# The Simple Dagger's 2 damage and the dagger type's crit multiplier 3 with the Viper's MGT 5,
+# against DEF 2 armor.
 const DAGGER_DAMAGE: int = 2
-const DAGGER_CRIT_X: int = 5
+const DAGGER_CRIT_X: int = 3
 const VIPER_MGT: int = 5
 const TARGET_DEF: int = 2
 
@@ -68,8 +71,9 @@ const TARGET_DEF: int = 2
 const PRECISION_CRIT: int = 20
 const PRECISION_CRIT_ATTACK: int = 2
 
-# Viper Clan Training: -20 Hit on an Exposed foe. The Simple Sword's Hit is 80.
-const CLAN_HIT: int = 20
+# Viper Clan Training: +10 Avoid at full Stance, here 2. The Simple Sword's Hit is 80.
+const CLAN_AVOID: int = 10
+const CLAN_STANCE: int = 2
 const SWORD_HIT: int = 80
 
 # A Berserker-like unit with the given SPD: MGT 7, DEF 5, CON 20 (so the axe doesn't slow it),
@@ -122,7 +126,7 @@ func _test_precision_crit() -> void:
 	_clean("critical precision crit", world)
 
 
-# An Exposed target's Block stays; the hit goes to HP whole.
+# An Exposed target's armor and Block stay; the hit goes to HP whole.
 func _test_precision_block_skipped_when_exposed() -> void:
 	var world: CombatWorld = _viper_world([1, 0])
 	if world == null:
@@ -130,14 +134,14 @@ func _test_precision_block_skipped_when_exposed() -> void:
 	world.state.set_stance("e", 0)
 	world.state.set_block("e", TARGET_BLOCK)
 	ExchangeResolver.resolve(world.engine, world.state, "v", "e")
-	var damage: int = DAGGER_DAMAGE + VIPER_MGT - TARGET_DEF
-	_same("critical precision: an Exposed target's Block is skipped", "%d/%d %s" % [
+	var damage: int = DAGGER_DAMAGE + VIPER_MGT
+	_same("critical precision: an Exposed target's armor and Block are skipped", "%d/%d %s" % [
 		world.state.get_hp("e"), world.state.get_block("e"), _first_damage(world, "e"),
 	], "%d/%d hp %d block 0" % [40 - damage, TARGET_BLOCK, damage])
 	_clean("critical precision exposed", world)
 
 
-# An unbroken target's Block absorbs the hit as usual.
+# An unbroken target's armor and Block absorb the hit as usual: 7 less armor 2 into Block.
 func _test_precision_block_kept_when_unbroken() -> void:
 	var world: CombatWorld = _viper_world([1])
 	if world == null:
@@ -151,7 +155,8 @@ func _test_precision_block_kept_when_unbroken() -> void:
 	_clean("critical precision unbroken", world)
 
 
-# The flag on every hit, no condition: the Block stays, HP takes it all, and Stance still drops.
+# The flag on every hit, no condition: armor and Block stay, HP takes it all, and Stance still
+# drops.
 func _test_skip_block_flag_alone() -> void:
 	var world: CombatWorld = CombatWorld.new(ForcedRolls.new(PackedInt32Array([1])))
 	world.add_unit("v", PLAYER, 0, Vector2i(0, 0), VIPER_BASES)
@@ -168,27 +173,26 @@ func _test_skip_block_flag_alone() -> void:
 	world.add_effect("eff:skip", effect, "v")
 	world.state.set_block("e", TARGET_BLOCK)
 	ExchangeResolver.resolve(world.engine, world.state, "v", "e")
-	var damage: int = DAGGER_DAMAGE + VIPER_MGT - TARGET_DEF
-	_same("skip block: HP takes it, the Block stays, Stance drops by 1", "%d/%d stance %d" % [
+	var damage: int = DAGGER_DAMAGE + VIPER_MGT
+	_same("skip block: HP takes it, armor and Block stay, Stance drops by 1", "%d/%d stance %d" % [
 		world.state.get_hp("e"), world.state.get_block("e"), world.state.get_stance("e"),
 	], "%d/%d stance 1" % [40 - damage, TARGET_BLOCK])
 	_same("skip block: its text", effect.describe(), (
-			"Whenever this unit lands a hit, that hit ignores Block."
+			"Whenever this unit lands a hit, that hit ignores armor and Block."
 	))
 	_clean("skip block", world)
 
 
-# A crit on an Exposed foe: (2 + 5 MGT + 2 - 2 DEF) × 5 = 35; without the +2 it would be 25.
+# A crit on an Exposed foe: (2 + 5 MGT + 2) × 3 = 27, its armor skipped; without the +2 it would
+# be 21.
 func _test_precision_crit_attack() -> void:
 	var world: CombatWorld = _viper_world([1, 1])
 	if world == null:
 		return
 	world.state.set_stance("e", 0)
 	ExchangeResolver.resolve(world.engine, world.state, "v", "e")
-	var damage: int = (
-			(DAGGER_DAMAGE + VIPER_MGT + PRECISION_CRIT_ATTACK - TARGET_DEF) * DAGGER_CRIT_X
-	)
-	_same("critical precision: a crit's +2 lands before ×CritX", _first_damage(world, "e"), (
+	var damage: int = (DAGGER_DAMAGE + VIPER_MGT + PRECISION_CRIT_ATTACK) * DAGGER_CRIT_X
+	_same("critical precision: a crit's +2 lands before ×3", _first_damage(world, "e"), (
 			"hp %d block 0" % [damage]
 	))
 	_clean("critical precision crit attack", world)
@@ -229,8 +233,8 @@ func _test_precision_forecast_equals_result() -> void:
 	_same("critical precision: the forecast equals the result", " | ".join(shown), (
 			" | ".join(done)
 	))
-	_same("critical precision: the forecast shows the Block skipped", " | ".join(shown), (
-			"35 hp 35 block 0 | 0 hp 0 block 0 | after 5/%d" % [TARGET_BLOCK]
+	_same("critical precision: the forecast shows armor and Block skipped", " | ".join(shown), (
+			"27 hp 27 block 0 | 0 hp 0 block 0 | after 13/%d" % [TARGET_BLOCK]
 	))
 	_clean("critical precision forecast", world)
 
@@ -262,49 +266,64 @@ func _test_reckless_mid_exchange() -> void:
 	_clean("reckless abandon mid-exchange", world)
 
 
-# Exposed before the foe attacks: its counter swings twice. Equal speed, so no bonus turns.
+# Exposed before the foe attacks: Reckless Abandon's own grant lets it counter while Exposed, and
+# the counter swings twice; with that permission denied, Off-balance skips its counter. Equal
+# speed, so no bonus turns.
 func _test_reckless_on_counter() -> void:
 	var world: CombatWorld = _berserker_world([0, 0, 0], 0.0, 0.0)
 	if world == null:
 		return
 	world.state.set_stance("b", 0)
+	_ok("reckless abandon: grants counters while Exposed", world.engine.stats("b").is_allowed(
+			CombatValue.Permission.CAN_COUNTER_WHILE_EXPOSED
+	))
 	ExchangeResolver.resolve(world.engine, world.state, "e", "b")
 	_same("reckless abandon: an Exposed Berserker counters twice", _attackers(world), "e b b")
 	_clean("reckless abandon counter", world)
 
+	var denied: CombatWorld = _berserker_world([0, 0, 0], 0.0, 0.0)
+	if denied == null:
+		return
+	denied.add_effect("eff:no_counters", _counter_while_exposed(false), "b")
+	denied.state.set_stance("b", 0)
+	ExchangeResolver.resolve(denied.engine, denied.state, "e", "b")
+	_same("reckless abandon: Off-balance, no counter with the permission denied", (
+			_attackers(denied)
+	), "e")
+	_clean("reckless abandon off-balance", denied)
 
-# The Exposed foe attacks the owner's unit: its Hit as read and as rolled is 80 - 20.
+
+# The foe attacks the owner's unit at full Stance: its Hit as read and as rolled is 80 - 10.
 func _test_clan_hit_attacking() -> void:
 	var world: CombatWorld = _clan_world([0, 0])
 	if world == null:
 		return
-	world.state.set_stance("e", 0)
 	var ctx: EffectContext = ExchangeResolver.context(world.engine, world.state, "e", "u", "e", 0)
 	var read: int = ExchangeResolver.hit_chance(world.engine, world.state, ctx)
 	ExchangeResolver.resolve(world.engine, world.state, "e", "u")
 	var rolls: Array[RollRecord] = world.engine.rolls.records
-	_same("viper clan training: an Exposed foe attacking has -20 Hit, read and rolled", "%d %s" % [
-		read, "-" if rolls.is_empty() else str(rolls[0].value),
-	], "%d %d" % [SWORD_HIT - CLAN_HIT, SWORD_HIT - CLAN_HIT])
+	_same("viper clan training: a foe attacking a unit at full Stance, read and rolled", (
+			"%d %s" % [read, "-" if rolls.is_empty() else str(rolls[0].value)]
+	), "%d %d" % [SWORD_HIT - CLAN_AVOID, SWORD_HIT - CLAN_AVOID])
 	_clean("viper clan training attacking", world)
 
 
-# The owner's unit attacks and misses; the Exposed foe's counter rolls at 80 - 20.
+# The owner's unit attacks at full Stance and misses; the foe's counter rolls at 80 - 10.
 func _test_clan_hit_countering() -> void:
 	var world: CombatWorld = _clan_world([0, 0])
 	if world == null:
 		return
-	world.state.set_stance("e", 0)
 	ExchangeResolver.resolve(world.engine, world.state, "u", "e")
 	var rolls: Array[RollRecord] = world.engine.rolls.records
-	_same("viper clan training: an Exposed foe countering has -20 Hit", (
+	_same("viper clan training: the foe's counter on a unit at full Stance", (
 			"-" if rolls.size() < 2 else str(rolls[1].value)
-	), str(SWORD_HIT - CLAN_HIT))
+	), str(SWORD_HIT - CLAN_AVOID))
 	_clean("viper clan training countering", world)
 
 
-# An unbroken foe keeps its Hit; an Exposed one keeps it against a teammate's unit, on the same map
-# as the owner's (as on a teammate's map, where the owner's heirloom follows its units).
+# The foe's Hit on the owner's unit at full Stance, then one Stance down; on a teammate's unit at
+# full Stance, on the same map as the owner's (as on a teammate's map, where the owner's heirloom
+# follows its units), the foe's Hit is its own.
 func _test_clan_unbroken_and_teammate() -> void:
 	var world: CombatWorld = _clan_world([])
 	if world == null:
@@ -312,26 +331,25 @@ func _test_clan_unbroken_and_teammate() -> void:
 	var on_own: EffectContext = ExchangeResolver.context(
 			world.engine, world.state, "e", "u", "e", 0
 	)
-	var unbroken: int = ExchangeResolver.hit_chance(world.engine, world.state, on_own)
-	world.state.set_stance("e", 0)
-	var exposed: int = ExchangeResolver.hit_chance(world.engine, world.state, on_own)
+	var full: int = ExchangeResolver.hit_chance(world.engine, world.state, on_own)
+	world.state.set_stance("u", CLAN_STANCE - 1)
+	var below: int = ExchangeResolver.hit_chance(world.engine, world.state, on_own)
 	var on_teammate: EffectContext = ExchangeResolver.context(
 			world.engine, world.state, "e", "t", "e", 0
 	)
 	var teammate: int = ExchangeResolver.hit_chance(world.engine, world.state, on_teammate)
-	_same("viper clan training: unbroken foe, Exposed foe, the same foe on a teammate's unit", (
-			"%d %d %d" % [unbroken, exposed, teammate]
-	), "%d %d %d" % [SWORD_HIT, SWORD_HIT - CLAN_HIT, SWORD_HIT])
+	_same("viper clan training: full Stance, one Stance down, a teammate's unit", (
+			"%d %d %d" % [full, below, teammate]
+	), "%d %d %d" % [SWORD_HIT - CLAN_AVOID, SWORD_HIT, SWORD_HIT])
 	_clean("viper clan training teammate", world)
 
 
 # The player's forecast of the owner's unit attacking, and of the foe's attack, both show the foe's
-# Hit at 80 - 20; on the teammate's unit the foe's Hit is 80.
+# Hit at 80 - 10; on the teammate's unit the foe's Hit is 80.
 func _test_clan_forecast() -> void:
 	var world: CombatWorld = _clan_world([])
 	if world == null:
 		return
-	world.state.set_stance("e", 0)
 	var attacking: CombatForecast.ExchangeForecast = CombatForecast.exchange(
 			world.engine, UnitTurnCommand.new(0, "u", ATTACK, "e")
 	)
@@ -343,40 +361,42 @@ func _test_clan_forecast() -> void:
 	)
 	_same("viper clan training: the forecast shows the foe's Hit, countering and attacking", (
 			"%d %d %d" % [attacking.defender.hit, attacked.attacker.hit, on_teammate.attacker.hit]
-	), "%d %d %d" % [SWORD_HIT - CLAN_HIT, SWORD_HIT - CLAN_HIT, SWORD_HIT])
+	), "%d %d %d" % [SWORD_HIT - CLAN_AVOID, SWORD_HIT - CLAN_AVOID, SWORD_HIT])
 	_clean("viper clan training forecast", world)
 
 
-# Outside an exchange (the unit panel, a heal's context) the foe's Hit is its own.
+# The owner's unit panel shows the +10 Avoid at full Stance, outside any exchange, and none one
+# Stance down; the teammate's unit has none.
 func _test_clan_unit_panel() -> void:
 	var world: CombatWorld = _clan_world([])
 	if world == null:
 		return
-	world.state.set_stance("e", 0)
-	var sheet: StatSheet = world.engine.stats("e")
 	var outside: EffectContext = EffectContext.new()
-	_same("viper clan training: the foe's unit panel Hit is unchanged", "%d %d" % [
-		sheet.get_int(CombatValue.Key.HIT), sheet.get_int(CombatValue.Key.HIT, outside),
-	], "%d %d" % [SWORD_HIT, SWORD_HIT])
+	var full: int = world.engine.stats("u").get_int(CombatValue.Key.AVOID, outside)
+	var teammate: int = world.engine.stats("t").get_int(CombatValue.Key.AVOID, outside)
+	world.state.set_stance("u", CLAN_STANCE - 1)
+	var below: int = world.engine.stats("u").get_int(CombatValue.Key.AVOID, outside)
+	_same("viper clan training: the unit panel's Avoid, full, one down, a teammate's", (
+			"%d %d %d" % [full, below, teammate]
+	), "%d 0 0" % [CLAN_AVOID])
 	_clean("viper clan training unit panel", world)
 
 
-# The AI's exact summary of the Exposed foe's attack: its expected damage dealt is the 2RN odds of
-# 80 - 20 times its one hit, where on the teammate's unit it is the odds of 80.
+# The AI's exact summary of the foe's attack: its expected damage dealt is the 2RN odds of
+# 80 - 10 times its one hit on the owner's unit at full Stance, and of 80 on the teammate's.
 func _test_clan_ai_summary() -> void:
 	var world: CombatWorld = _clan_world([])
 	if world == null:
 		return
-	world.state.set_stance("e", 0)
 	var on_own: ExchangeOutcome = CombatForecast.outcome(
 			world.engine, UnitTurnCommand.new(-1, "e", ATTACK, "u"), 64
 	)
 	var on_teammate: ExchangeOutcome = CombatForecast.outcome(
 			world.engine, UnitTurnCommand.new(-1, "e", ATTACK, "t"), 64
 	)
-	var hit: float = RollSource.hit_2rn_probability(SWORD_HIT - CLAN_HIT)
+	var hit: float = RollSource.hit_2rn_probability(SWORD_HIT - CLAN_AVOID)
 	var full: float = RollSource.hit_2rn_probability(SWORD_HIT)
-	# The foe's sword (5) and MGT 5 against DEF 2: one hit of 8.
+	# The foe's sword (5) and MGT 5 against DEF 2 armor: one hit of 8.
 	var one_hit: float = 8.0
 	_ok("viper clan training: the AI's summary weighs the reduced Hit", (
 			on_own.complete
@@ -397,11 +417,23 @@ func _viper_world(outcomes: Array[int]) -> CombatWorld:
 	var world: CombatWorld = CombatWorld.new(ForcedRolls.new(PackedInt32Array(outcomes)))
 	world.add_unit("v", PLAYER, 0, Vector2i(0, 0), VIPER_BASES)
 	world.add_unit("e", ENEMY, -1, Vector2i(1, 0), TARGET_BASES)
-	world.add_weapon("w:v", "dagger")
+	world.add_weapon("w:v", "dagger").weapon_type = ContentIds.WEAPON_DAGGER
 	world.arm("v", "w:v")
 	for index: int in viper.effects.size():
 		world.add_effect("eff:precision:%d" % [index], viper.effects[index], "v")
 	return world
+
+
+# Always on: the holder may ([param allow]) or may not counter while Exposed
+# (CombatValue.Permission.CAN_COUNTER_WHILE_EXPOSED); a denial beats any grant.
+func _counter_while_exposed(allow: bool) -> EffectDefinition:
+	var permission: SetPermission = SetPermission.new()
+	permission.permission = CombatValue.Permission.CAN_COUNTER_WHILE_EXPOSED
+	permission.allow = allow
+	var effect: EffectDefinition = EffectDefinition.new()
+	effect.id = "counter_while_exposed"
+	effect.operations = [permission]
+	return effect
 
 
 # A Berserker-like unit ("b", seat 0, the Simple Axe, Reckless Abandon from the data, SPD
@@ -438,7 +470,8 @@ func _berserker_world(
 
 
 # Viper Clan Training owned by seat 0's army; seat 0's unit "u" at (0, 0), an enemy "e" at (1, 0)
-# and seat 1's unit "t" at (2, 0), all with the Simple Sword (Hit 80), MGT 5, DEF 2, SPD 5.
+# and seat 1's unit "t" at (2, 0), all with the Simple Sword (Hit 80), MGT 5, DEF 2, SPD 5 and
+# Stance 2, at full Stance.
 func _clan_world(outcomes: Array[int]) -> CombatWorld:
 	var heirloom: HeirloomDefinition = _catalog.heirloom(VIPER_CLAN_TRAINING)
 	if heirloom == null:
@@ -450,6 +483,7 @@ func _clan_world(outcomes: Array[int]) -> CombatWorld:
 		CombatValue.Key.SPD: 5.0,
 		CombatValue.Key.DEF: 2.0,
 		CombatValue.Key.CON: 20.0,
+		CombatValue.Key.STANCE_MAX: float(CLAN_STANCE),
 	}
 	world.add_unit("u", PLAYER, 0, Vector2i(0, 0), bases)
 	world.add_unit("e", ENEMY, -1, Vector2i(1, 0), bases)

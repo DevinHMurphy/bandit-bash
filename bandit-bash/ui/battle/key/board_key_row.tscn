@@ -1,18 +1,32 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://ui/battle/key/board_key_row.gd" id="1_row"]
 [ext_resource type="PackedScene" path="res://ui/battle/unit/profile_mark.tscn" id="2_mark"]
+[ext_resource type="PackedScene" path="res://ui/common/text/effect_text.tscn" id="3_text"]
 
 [node name="BoardKeyRow" type="HBoxContainer"]
+focus_mode = 2
 mouse_filter = 2
 script = ExtResource("1_row")
 
-[node name="ProfileMark" parent="." instance=ExtResource("2_mark")]
+[node name="Inset" type="MarginContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+
+[node name="Content" type="HBoxContainer" parent="Inset"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="ProfileMark" parent="Inset/Content" instance=ExtResource("2_mark")]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 4
 
-[node name="Label" type="Label" parent="."]
+[node name="Text" parent="Inset/Content" instance=ExtResource("3_text")]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(320, 0)
 layout_mode = 2
-text = "Power — beats Balance"
+size_flags_horizontal = 3
+marked_text = "Power · [kw=smash]Smash[/kw]: [kw=block]Block[/kw] and [kw=armor]armor[/kw] count half against this unit's hits."

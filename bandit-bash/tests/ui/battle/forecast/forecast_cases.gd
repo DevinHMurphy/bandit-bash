@@ -6,7 +6,7 @@
 # File:     forecast_cases.gd
 # Author:
 # Created:  November 4, 2026
-# Modified: November 29, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -218,13 +218,13 @@ func _test_counter_on_kill() -> void:
 	_check.call("counter on a kill: its Hit, strikes and counter damage still show", (
 			missed.defender.damage >= 0
 			and model.counter != null
-			and model.row("Damage").target == "%d" % [missed.defender.damage]
+			and model.row("Damage").target == _damage_text(missed, "e1")
 			and model.row("Hit").target == "%d%%" % [defender.hit]
 			and model.row("Strikes").target == "%d × %d" % [
 				defender.attacks_per_turn, defender.turns,
 			]
-	), "Damage %s (expected %d), Hit %s, Strikes %s" % [
-		model.row("Damage").target, missed.defender.damage, model.row("Hit").target,
+	), "Damage %s (expected %s), Hit %s, Strikes %s" % [
+		model.row("Damage").target, _damage_text(missed, "e1"), model.row("Hit").target,
 		model.row("Strikes").target,
 	])
 	var counter_hp: String = "%d → %d" % [
@@ -274,10 +274,12 @@ func _test_multi_hit() -> void:
 		))
 		return
 	var damages: PackedStringArray = []
+	var p1_attacks: Array[CombatForecast.AttackForecast] = []
 	var target_count: int = 0
 	for attack: CombatForecast.AttackForecast in found.attacks:
 		if attack.attacker_id == "p1":
-			damages.append("%d" % [attack.damage])
+			damages.append(_hit_cell(attack))
+			p1_attacks.append(attack)
 		else:
 			target_count += 1
 	var hits: ForecastViewModel.Row = model.row(ForecastViewModel.HITS_LABEL)
@@ -285,7 +287,7 @@ func _test_multi_hit() -> void:
 	_check.call("multi-hit forecast: the Hits row lists every strike's damage, under Damage", (
 			damages.size() >= 2
 			and hits != null
-			and hits.actor == ForecastViewModel.HIT_SEPARATOR.join(damages)
+			and hits.actor == _hits_text(p1_attacks)
 			and model.rows.find(hits) == damage_at + 1
 	), "strikes %s, row %s" % [damages, "none" if hits == null else hits.actor])
 	var numbers: PackedInt32Array = []
@@ -483,7 +485,7 @@ func _test_staff_label() -> void:
 	var cell: String = model.row("Staff").actor
 	_check.call("staff label: the Staff row names the staff without a \"(None)\" profile", (
 			held != null
-			and held.profile == WeaponTriangle.Profile.NONE
+			and held.profile == WeaponProfile.Profile.NONE
 			and cell.begins_with(held.label + ": ")
 			and not cell.contains("(None)")
 	), cell)
@@ -553,11 +555,13 @@ func _test_panel_confirms() -> void:
 	var expected_actor: String = "%s\n%s" % [
 		model.actor_label, "\n".join(direct.attacker.breakdown.to_text().split("; ")),
 	]
+	# Stages 6 to 8 (armor, Block, HP) follow explain's stages.
 	_check.call("breakdown: closed at first; the toggle shows the hit's stages, as explain lists", (
 			closed
 			and panel.is_breakdown_showing()
 			and direct.attacker.breakdown != null
-			and shown[0] == expected_actor
+			and shown[0].begins_with(expected_actor + "
+")
 			and direct.attacker.breakdown.to_text().split("; ").size() >= 3
 	), "%s | expected %s" % [shown[0].replace("\n", " / "), expected_actor.replace("\n", " / ")])
 
@@ -1225,11 +1229,10 @@ func _give_sidearm(session: CombatSession, unit_id: String) -> void:
 	sword.weapon_type = "sword"
 	sword.damage = 5
 	sword.atk_x = 1
-	sword.profile = WeaponTriangle.Profile.NIMBLE
+	sword.profile = WeaponProfile.Profile.NIMBLE
 	sword.range_min = 1
 	sword.range_max = 1
 	sword.hit = 80
-	sword.crit_x = 3.0
 	sword.weight = 8
 	session.state.add_weapon(sword)
 	session.state.unit(unit_id).stowed_weapon_id = STOWED_ID
@@ -1314,8 +1317,10 @@ static func _row_problems(
 			var landed: CombatForecast.SideForecast = side
 			if side == exchange.defender and model.counter != null:
 				landed = model.counter.defender
-			var damage: String = "%d" % [landed.damage] if landed.damage >= 0 else ""
-			damages.append(ForecastViewModel.NONE_TEXT if damage.is_empty() else damage)
+			# Damage past armor: the first landed hit's, less what armor absorbed.
+			damages.append(_damage_text(
+					exchange if landed == side else model.counter, side.unit_id
+			))
 			crits.append(_expected_crit(
 					exchange if landed == side else model.counter, side.unit_id
 			))
@@ -1330,17 +1335,9 @@ static func _row_problems(
 		expect["Damage"] = damages
 		expect["Crit"] = crits
 		expect["Strikes"] = strikes
-		expect["Effective"] = effective
-		var own: CombatState.WeaponStats = session.state.weapon(exchange.attacker.weapon_id)
-		var theirs: CombatState.WeaponStats = session.state.weapon(exchange.defender.weapon_id)
-		if own != null and theirs != null:
-			var result: WhileMatchupCondition.Matchup = WeaponTriangle.matchup(
-					own.profile, theirs.profile
-			)
-			expect["Triangle"] = [
-				ForecastViewModel.MATCHUP_TEXT[result],
-				ForecastViewModel.MATCHUP_TEXT[WeaponTriangle.mirror(result)],
-			]
+		# The Effective row shows only when a side's hit is effective.
+		if effective.has("Yes"):
+			expect["Effective"] = effective
 	elif direct is CombatForecast.StaffForecast:
 		var staff: CombatForecast.StaffForecast = direct
 		var given: PackedStringArray = []
@@ -1447,3 +1444,57 @@ func _press(action: StringName) -> void:
 func _expect(problems: PackedStringArray, step: String, passed: bool) -> void:
 	if not passed:
 		problems.append(step)
+
+
+# attack as the Hits row shows it: its damage past armor, then each profile rule it met.
+static func _hit_cell(attack: CombatForecast.AttackForecast) -> String:
+	if not attack.is_hit:
+		return ForecastViewModel.MISS_TEXT
+	var text: String = "%d" % [maxi(attack.damage - attack.armor_damage, 0)]
+	if attack.is_smash:
+		text += " Smash"
+	if attack.is_slip:
+		text += " Slip"
+	if attack.is_steadfast:
+		text += " Steadfast"
+	return text
+
+
+# The Damage cell of unit_id in exchange: its first landed hit past armor, with its tags when it is
+# the side's only attack; NONE_TEXT when none landed.
+static func _damage_text(exchange: CombatForecast.ExchangeForecast, unit_id: String) -> String:
+	if exchange == null:
+		return ForecastViewModel.NONE_TEXT
+	var attacks: Array[CombatForecast.AttackForecast] = []
+	for attack: CombatForecast.AttackForecast in exchange.attacks:
+		if attack.attacker_id == unit_id:
+			attacks.append(attack)
+	for attack: CombatForecast.AttackForecast in attacks:
+		if attack.is_hit:
+			if attacks.size() == 1:
+				return _hit_cell(attack)
+			return "%d" % [maxi(attack.damage - attack.armor_damage, 0)]
+	return ForecastViewModel.NONE_TEXT
+
+
+# The Hits cell for attacks: each as _hit_cell(), or, when every one landed and met the same
+# rules, the rules once first ("Smash: 11 · 13").
+static func _hits_text(attacks: Array[CombatForecast.AttackForecast]) -> String:
+	var cells: PackedStringArray = []
+	var numbers: PackedStringArray = []
+	var tags: PackedStringArray = []
+	for attack: CombatForecast.AttackForecast in attacks:
+		var cell: String = _hit_cell(attack)
+		cells.append(cell)
+		var number: String = cell.get_slice(" ", 0)
+		numbers.append(number)
+		tags.append(cell.trim_prefix(number).strip_edges())
+	var is_shared: bool = (
+			attacks.size() > 1 and not tags[0].is_empty() and tags.count(tags[0]) == tags.size()
+			and not numbers.has(ForecastViewModel.MISS_TEXT)
+	)
+	if is_shared:
+		return ForecastViewModel.SHARED_TAGS_FORMAT % [
+			tags[0].replace(" ", ", "), ForecastViewModel.HIT_SEPARATOR.join(numbers),
+		]
+	return ForecastViewModel.HIT_SEPARATOR.join(cells)

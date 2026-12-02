@@ -6,7 +6,7 @@
 # File:     m1_cases.gd
 # Author:
 # Created:  October 28, 2026
-# Modified: November 30, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -289,7 +289,7 @@ func _test_battle_opens(definition: CombatMapDefinition) -> void:
 	))
 	_same("battle: the army as loaded, in roster order", _describe_army(session, army), (
 			"drengr Simple Sword 40/40 Stance 3; hakkapel Simple Lance 36/36 Stance 2; "
-			+ "archer Simple Bow 21/21 Stance 1; battle_medic Shelter 16/16 Stance 1"
+			+ "archer Simple Bow 21/21 Stance 2; battle_medic Shelter 16/16 Stance 2"
 	))
 	var commander: String = session.commander_ids.get(0, "")
 	_ok("battle: the Drengr commands seat 0", commander == mercenary.commander_id, commander)

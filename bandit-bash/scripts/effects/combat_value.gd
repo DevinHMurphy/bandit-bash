@@ -6,7 +6,7 @@
 # File:     combat_value.gd
 # Author:
 # Created:  October 26, 2026
-# Modified: November 29, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 class_name CombatValue
@@ -25,9 +25,10 @@ enum Key {
 	ATTACK_SPEED = 0,
 	## Weapon slot, Equipment, Pouch and effect weight.
 	NET_WEIGHT = 1,
-	## Attacks per turn, before the defender's Parry.
+	## Attacks per turn.
 	ATK_X = 2,
-	## Removes that many of the attacker's attacks per turn, down to 1.
+	## Retired: no rule reads it, and its number is never reused, so a saved modifier on it can't
+	## change meaning.
 	PARRY = 3,
 	## Hit chance before the defender's avoid.
 	HIT = 4,
@@ -35,7 +36,8 @@ enum Key {
 	AVOID = 5,
 	## Crit chance added to the base, against an Exposed defender only.
 	CRIT_CHANCE = 6,
-	## The crit multiplier of the damage stage [constant DamageStage.CRITICAL].
+	## The crit multiplier of the damage stage [constant DamageStage.CRITICAL]. Its base comes from
+	## the weapon type ([method DamagePipeline.crit_base]); effects change or replace it.
 	CRIT_X = 7,
 	## Stance after a refresh.
 	STANCE_MAX = 8,
@@ -59,12 +61,24 @@ enum Key {
 	MGT = 17,
 	## Speed: the base of Attack Speed.
 	SPD = 18,
-	## Defense: mitigates physical damage.
+	## Defense: armor against Physical damage, half of it against Split.
 	DEF = 19,
-	## Resistance: mitigates magic damage.
+	## Resistance: armor against Magic damage, half of it against Split.
 	RES = 20,
 	## Constitution: carries weight without slowing Attack Speed.
 	CON = 21,
+	## Armor for one exchange, read at its Before Combat against the other unit's damage type: the
+	## unit's DEF or RES and its tile's bonus as the base ([method DamagePipeline.armor]), "+armor"
+	## effects on top. Absorbs before Block and is lost when the exchange ends.
+	ARMOR = 22,
+	## Stance a Steadfast unit can lose in one exchange
+	## ([constant Permission.STEADFAST]); no cap without Steadfast.
+	STANCE_LOSS_CAP = 23,
+	## Stance a Phase Start refresh restores: the unit's max Stance as the base, at least 1
+	## ([method PhaseRunner.refreshed]).
+	REFRESH_STANCE = 24,
+	## Block a Phase Start refresh keeps instead of clearing, up to what the unit has. 0 clears it.
+	REFRESH_KEPT_BLOCK = 25,
 }
 
 ## A base stat, for modifiers of per-stat keys ([constant CampaignValue.STAT_CAN_GROW],
@@ -99,7 +113,10 @@ enum Permission {
 	MAY_MOVE_AFTER_ACTING = 3002,
 	## Swaps weapons for free once per unit turn, before acting (Sidearm). Off by default.
 	FREE_WEAPON_SWAP = 3003,
-	## A crit skips the Mitigation stage (Kukri). Off by default.
+	# The name stays, documented as retired (as PARRY), not removed with only the
+	# number noted; awaiting confirmation.
+	## Retired: nothing grants or reads it, and its number is never reused, so a saved modifier on
+	## it can't change meaning. Off by default.
 	SKIP_MITIGATION_ON_CRIT = 3004,
 	## Opens a chest or door with a Lockpick (the Thief's innate grant). Denied by default.
 	CAN_PICK_LOCKS = 3005,
@@ -119,6 +136,20 @@ enum Permission {
 	## from beside it, with no attack); once per turn, using an object doesn't take its action
 	## ([method MapObjects.is_free_use]). The Sapper's Sabotage grants it. Denied by default.
 	WORKS_OBJECTS = 3009,
+	## Smash: armor and Block absorb at most half their value against this unit's hits and spend 2
+	## per point absorbed. A Power weapon in hand counts as a grant
+	## ([method WeaponProfile.has_rule]).
+	SMASH = 3010,
+	## Slip: once per exchange, this unit's hit that doesn't reach HP still costs the target 1
+	## Stance. A Nimble weapon in hand counts as a grant.
+	SLIP = 3011,
+	## Steadfast: this unit loses at most [constant Key.STANCE_LOSS_CAP] Stance per exchange. A
+	## Balance weapon in hand counts as a grant.
+	STEADFAST = 3012,
+	## Smash halves this unit's armor and Block. Allowed by default; denying it refuses Smash.
+	CAN_BE_SMASHED = 3013,
+	## Counters while Exposed, which Off-balance otherwise forbids. Off by default.
+	CAN_COUNTER_WHILE_EXPOSED = 3014,
 }
 
 ## The value key of each [enum Stat]; MOV is [constant MOVEMENT].
@@ -153,10 +184,12 @@ const PERMANENT_KEYS: Dictionary[int, int] = {
 
 ## The base of each key a unit has without one being set; keys not listed start at 0.
 ## Effectiveness is [code]EffectiveModifier = 3[/code] (game-vision.md, Damage;
-## [code]Godot_FE[/code] ×3); a shove pushes 1 tile (game-vision.md, Shove: "1 tile by default").
+## [code]Godot_FE[/code] ×3); a shove pushes 1 tile (game-vision.md, Shove: "1 tile by default");
+## Steadfast loses at most 1 Stance per exchange (profiles-and-defense.md).
 const DEFAULT_BASES: Dictionary[int, float] = {
 	Key.EFFECTIVE_MODIFIER: 3.0,
 	Key.SHOVE_DISTANCE: 1.0,
+	Key.STANCE_LOSS_CAP: 1.0,
 }
 
 ## Rounding of each key; keys not listed round [constant ValueBreakdown.HALF_UP].
@@ -165,8 +198,15 @@ const ROUNDING: Dictionary[int, int] = {}
 ## Keys whose value is an enum value, not a number: only replace-base and fixed modifiers apply.
 const ENUM_KEYS: Array[int] = [Key.DAMAGE_TYPE]
 
-## Game-rule lower bounds, applied after every modifier. None.
-const RULE_MIN: Dictionary[int, float] = {}
+## Game-rule lower bounds, applied after every modifier: a refresh restores at least 1 Stance
+## (game-vision.md, Stance and Exposure), and armor, the Steadfast cap and kept Block never go
+## below 0.
+const RULE_MIN: Dictionary[int, float] = {
+	Key.ARMOR: 0.0,
+	Key.STANCE_LOSS_CAP: 0.0,
+	Key.REFRESH_STANCE: 1.0,
+	Key.REFRESH_KEPT_BLOCK: 0.0,
+}
 
 ## Game-rule upper bounds, applied after every modifier. None.
 const RULE_MAX: Dictionary[int, float] = {}
@@ -183,4 +223,9 @@ const PERMISSION_DEFAULTS: Dictionary[int, bool] = {
 	Permission.CAN_LOOT: false,
 	Permission.HEX_STORM: false,
 	Permission.WORKS_OBJECTS: false,
+	Permission.SMASH: false,
+	Permission.SLIP: false,
+	Permission.STEADFAST: false,
+	Permission.CAN_BE_SMASHED: true,
+	Permission.CAN_COUNTER_WHILE_EXPOSED: false,
 }

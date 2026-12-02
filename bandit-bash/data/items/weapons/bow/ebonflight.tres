@@ -26,7 +26,6 @@ damage_type = 1
 atk_x = 2
 hit = 100
 crit = 30
-crit_x = 3.0
 range_min = 2
 range_max = 2
 effective_against = PackedStringArray("flier")

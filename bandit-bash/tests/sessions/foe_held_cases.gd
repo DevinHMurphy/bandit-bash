@@ -6,14 +6,14 @@
 # File:     foe_held_cases.gd
 # Author:
 # Created:  November 30, 2026
-# Modified: November 30, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 extends "res://tests/sessions/sessions_case_base.gd"
 ## A modifier held by the opponent across co-op maps, for tests/sessions/run_all.gd (commanders
-## plan, CT19 Cases): seat 0's Viper Clan Training, from the data, follows seat 0's unit sent to
-## seat 1's map, so an Exposed foe there has -20 Hit against it, and its full Hit against seat 1's
-## own unit beside it.
+## plan, CT19 Cases): seat 0's army effect "Exposed foes have -20 Hit against your units", built
+## here since no content holds one, follows seat 0's unit sent to seat 1's map, so an Exposed foe
+## there has -20 Hit against it, and its full Hit against seat 1's own unit beside it.
 ##
 ## Each map is its seat's fixture map with a Drengr at (0, 3); seat 1's also has a Brute at (3, 2)
 ## with Hit 80. Seat 0 wins its map and sends its Drengr to seat 1's, as a real send does.
@@ -28,7 +28,7 @@ const ENEMY_TILE: Vector2i = Vector2i(3, 2)
 const OWNER: int = 0
 const TEAMMATE: int = 1
 
-# The foe's Hit before the heirloom, and Viper Clan Training's cut on an Exposed foe.
+# The foe's Hit before the effect, and the effect's cut on an Exposed foe.
 const FOE_HIT: float = 80.0
 const CLAN_HIT: int = 20
 
@@ -39,10 +39,6 @@ func run() -> void:
 
 # The Brute's Hit on the sent unit and on the teammate's own unit, unbroken and then Exposed.
 func _test_sent_unit_keeps_it() -> bool:
-	var heirloom: HeirloomDefinition = EffectCatalog.index().heirloom("viper_clan_training")
-	if heirloom == null:
-		_check("foe-held across maps: the heirloom is in the catalog", false)
-		return true
 	var battle: Battle = Battle.new(PackedInt32Array([OWNER, TEAMMATE]))
 	battle.set_up()
 	battle.open()
@@ -50,8 +46,7 @@ func _test_sent_unit_keeps_it() -> bool:
 		battle.add_unit(seat, "Drengr", PLAYER, seat, PLAYER_TILE)
 	var brute: String = battle.add_unit(TEAMMATE, "Brute", ENEMY, -1, ENEMY_TILE)
 	var home: CombatSession = battle.encounter.session_of_seat(OWNER)
-	for effect: EffectDefinition in heirloom.effects:
-		home.engine.register(battle.army_effect(OWNER, effect))
+	home.engine.register(battle.army_effect(OWNER, _foe_held_cut()))
 	var map: CombatSession = battle.encounter.session_of_seat(TEAMMATE)
 	for session: CombatSession in battle.encounter.get_sessions():
 		session.open_battle()
@@ -75,6 +70,23 @@ func _test_sent_unit_keeps_it() -> bool:
 			" | ".join(map.engine.diagnostics)
 	))
 	return true
+
+
+# Always, Your Unit: while the opponent is Exposed, -CLAN_HIT Hit held by the opponent.
+func _foe_held_cut() -> EffectDefinition:
+	var exposed: WhileStateCondition = WhileStateCondition.new()
+	exposed.state = WhileStateCondition.State.EXPOSED
+	exposed.subject = WhileStateCondition.Subject.OPPONENT
+	var cut: ModifyValue = ModifyValue.new()
+	cut.key = CombatValue.Key.HIT
+	cut.value = -float(CLAN_HIT)
+	cut.holder = ModifyValue.Holder.OPPONENT
+	var effect: EffectDefinition = EffectDefinition.new()
+	effect.id = "exposed_foes_hit"
+	effect.scope = EffectTerms.Scope.YOUR_UNIT
+	effect.conditions = [exposed]
+	effect.operations = [cut]
+	return effect
 
 
 # Wins home's map and sends its first unit of seat OWNER to the map to_session_id, landed there at

@@ -6,7 +6,7 @@
 # File:     combat_forecast.gd
 # Author:
 # Created:  October 28, 2026
-# Modified: November 30, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 class_name CombatForecast
@@ -391,18 +391,24 @@ class ExchangeForecast:
 	var attacker: SideForecast = SideForecast.new()
 	## The defender's side.
 	var defender: SideForecast = SideForecast.new()
-	## Whether the defender can counter.
+	## Whether the defender can counter, Off-balance aside: its turns are in [member turn_order]
+	## even when [member cancelled_turns] skips them.
 	var can_counter: bool = false
 	## The units taking each turn, bonus turns included, whether or not all were reached.
 	var turn_order: PackedStringArray = []
+	## Indices into [member turn_order] of the defender turns Off-balance skipped: the defender was
+	## Exposed when each came ([method ExchangeResolver.is_off_balance]).
+	var cancelled_turns: PackedInt32Array = []
 	## Every attack made, in order.
 	var attacks: Array[AttackForecast] = []
 
 	## Fills the sides and attacks from [param recorder] once the exchange has resolved.
 	func fill(recorder: Recorder) -> void:
+		recorder.finish()
 		attacks = recorder.attacks
 		turn_order = recorder.turn_order
 		can_counter = recorder.can_counter
+		cancelled_turns = recorder.cancelled_turns
 		for side: SideForecast in [attacker, defender]:
 			var own: SideForecast = recorder.sides.get(
 					actor_id if side == attacker else target_id, null
@@ -426,18 +432,20 @@ class ExchangeForecast:
 					side.breakdown = attack.breakdown
 
 	## What P01's [ExchangeOutcome] records of this exchange, as one branch: damage each unit took
-	## from the other (hits and splash it was credited with), defeats, and whether the defender
-	## ends Exposed. The probability is set by the caller.
+	## from the other (hits and splash it was credited with) and the Block the other's Smash spent
+	## past it, defeats, and whether the defender ends Exposed. The probability is set by the
+	## caller.
 	func to_branch() -> ExchangeOutcome.Branch:
 		var result: ExchangeOutcome.Branch = ExchangeOutcome.Branch.new()
 		for fact: CombatFact in facts:
-			if fact.kind != CombatFact.Kind.DAMAGE_TAKEN:
+			var is_damage: bool = fact.kind == CombatFact.Kind.DAMAGE_TAKEN
+			if not is_damage and fact.kind != CombatFact.Kind.BLOCK_LOST:
 				continue
 			if fact.actor_id == target_id and fact.target_id == actor_id:
-				result.dealt_hp += fact.hp_amount
+				result.dealt_hp += fact.hp_amount if is_damage else 0
 				result.dealt_block += fact.block_amount
 			elif fact.actor_id == actor_id and fact.target_id == target_id:
-				result.taken_hp += fact.hp_amount
+				result.taken_hp += fact.hp_amount if is_damage else 0
 				result.taken_block += fact.block_amount
 		var attacker_state: UnitOutcome = unit(actor_id)
 		var defender_state: UnitOutcome = unit(target_id)
@@ -458,8 +466,8 @@ class SideForecast:
 
 	## The unit.
 	var unit_id: String = ""
-	## The weapon it fights with, after a Sidearm swap: the forecast shows its exact profile
-	## (game-vision.md, the triangle). Empty when it holds none.
+	## The weapon it fights with, after a Sidearm swap: the forecast shows its exact profile.
+	## Empty when it holds none.
 	var weapon_id: String = ""
 	## Its Hit against the other unit, as its first attack rolled it; for a unit that makes no
 	## attack, as read when the exchange's first attack started. -1 when unknown.
@@ -469,10 +477,20 @@ class SideForecast:
 	## Its crit chance against the other unit once that unit is Exposed: rolled, or read like
 	## [member hit]. -1 when unknown.
 	var crit_chance: int = -1
-	## Attacks it makes per turn: [code]max(1, AtkX - the other unit's Parry)[/code].
+	## Attacks it makes per turn: its AtkX ([method ExchangeResolver.attacks_per_turn]).
 	var attacks_per_turn: int = 0
 	## Its turns in the turn order, bonus turns included; 0 when it can't counter.
 	var turns: int = 0
+	## How many of [member turns] Off-balance skipped; only the defender's can be.
+	var cancelled_turns: int = 0
+	## Its armor for the exchange as the first attack started: [member armor_read] plus
+	## [member armor_from_block].
+	var armor: int = 0
+	## Its armor value against the other unit's damage type, one line per source
+	## ([method DamagePipeline.armor]); null when unknown.
+	var armor_read: ValueBreakdown = null
+	## Block it was granted at Before Combat, which became armor.
+	var armor_from_block: int = 0
 	## The damage of its first hit that landed, after stage 5; -1 when none landed.
 	var damage: int = -1
 	## That hit's stages; null when none landed.
@@ -492,6 +510,10 @@ class SideForecast:
 		crit_chance = read.crit_chance
 		attacks_per_turn = read.attacks_per_turn
 		turns = read.turns
+		cancelled_turns = read.cancelled_turns
+		armor = read.armor
+		armor_read = read.armor_read
+		armor_from_block = read.armor_from_block
 
 
 ## One attack of an exchange, as it resolved in the preview.
@@ -518,16 +540,48 @@ class AttackForecast:
 	var crit_roll: int = -1
 	## Whether it was a crit.
 	var is_crit: bool = false
-	## Its damage after stage 5; 0 for a miss or a fully countered hit.
+	## Its damage after stage 5, before armor; 0 for a miss or a fully countered hit.
 	var damage: int = 0
-	## The part of [member damage] that reached HP.
-	var hp_damage: int = 0
+	## The part of [member damage] that armor absorbed.
+	var armor_damage: int = 0
+	## Armor it cost the defender: twice [member armor_damage] under Smash.
+	var armor_spent: int = 0
 	## The part of [member damage] that Block absorbed.
 	var block_damage: int = 0
+	## Block it cost the defender: twice [member block_damage] under Smash.
+	var block_lost: int = 0
+	## The part of [member damage] that reached HP.
+	var hp_damage: int = 0
+	## Whether it ignored armor and Block ([constant ModifyThat.Flag.SKIP_BLOCK]).
+	var skipped_armor_and_block: bool = false
+	## Whether Smash halved the armor or Block in its way.
+	var is_smash: bool = false
+	## Whether Slip cost the defender Stance though it didn't reach HP.
+	var is_slip: bool = false
+	## Whether Steadfast's cap stopped Stance the defender would have lost.
+	var is_steadfast: bool = false
+	## Stance the defender lost to it, extra loss included.
+	var stance_lost: int = 0
+	## The defender's Stance after it; 0 is Exposed. For a miss, its Stance as the attack began.
+	var stance_after: int = 0
 	## Whether it defeated the defender.
 	var defeated: bool = false
 	## Its stages; null for a miss, and in [method CombatForecast.branch].
 	var breakdown: HitBreakdown = null
+
+	## Takes stages 6 to 9 from [param hit], as [method DamagePipeline.apply] resolved them.
+	func take_hit(hit: ExchangeTracker.Hit) -> void:
+		armor_damage = hit.armor_absorbed
+		armor_spent = hit.armor_spent
+		block_damage = hit.block_absorbed
+		block_lost = hit.block_spent
+		hp_damage = hit.hp_damage
+		skipped_armor_and_block = hit.skipped_armor_and_block
+		is_smash = hit.is_smash
+		is_slip = hit.is_slip
+		is_steadfast = hit.is_steadfast
+		stance_lost = hit.stance_lost
+		stance_after = hit.stance_after
 
 
 ## A hit's damage stages, each source on its own line, as [DamagePipeline] computes them.
@@ -543,14 +597,15 @@ class HitBreakdown:
 	var attack: ValueBreakdown = null
 	## Stage 1's Might, times the scaling modifier.
 	var might: float = 0.0
-	## Stage 1's triangle bonus or penalty.
-	var triangle: float = 0.0
 	## Stage 1's extra weapon damage from effectiveness; 0 when not effective.
 	var effectiveness: float = 0.0
-	## Stage 2; null when skipped (Pure damage, a skip-Mitigation crit).
+	## Stage 2: Mitigation effects; null when skipped (Pure damage, a skip-Mitigation crit).
 	var mitigation: ValueBreakdown = null
-	## Stage 3's multiplier; null without a crit.
+	## Stage 3's multiplier, with [member crit_multiplier] as its base; null without a crit.
 	var critical: ValueBreakdown = null
+	## The attacker's CritX: its weapon type's multiplier and every change to it
+	## ([method DamagePipeline.crit_multiplier]); null without a crit.
+	var crit_multiplier: ValueBreakdown = null
 
 	## One line per stage, such as
 	## [code]attack 5 base = 5, +3 Might; mitigation 2 base = 2; multipliers ...; damage 6[/code].
@@ -559,8 +614,6 @@ class HitBreakdown:
 		var first: String = "attack %s" % [attack.to_text()]
 		if might != 0.0:
 			first += ", %s Might" % [_signed(might)]
-		if triangle != 0.0:
-			first += ", %s triangle" % [_signed(triangle)]
 		if effectiveness != 0.0:
 			first += ", %s effective" % [_signed(effectiveness)]
 		parts.append(first)
@@ -574,8 +627,8 @@ class HitBreakdown:
 		parts.append("damage %d" % [stages.damage])
 		return "; ".join(parts)
 
-	## The stages of the hit in [param ctx] (attacker, defender, weapon, triangle result, Exposed
-	## and crit set), on [param engine] before the hit is applied.
+	## The stages of the hit in [param ctx] (attacker, defender, weapon, Exposed and crit set), on
+	## [param engine] before the hit is applied.
 	static func explain(
 			engine: EffectEngine, state: CombatState, ctx: EffectContext
 	) -> HitBreakdown:
@@ -587,31 +640,14 @@ class HitBreakdown:
 		# NOTE: the same parts as DamagePipeline.compute; [member stages] holds its own totals.
 		found.attack = sheet.explain(DamageStage.Key.ATTACK, ctx)
 		found.might = DamagePipeline.SCALING_MODIFIER * sheet.get_value(CombatValue.Key.MGT, ctx)
-		found.triangle = WeaponTriangle.damage_change(ctx.matchup, weapon_damage)
 		if found.stages.is_effective:
 			var times: float = sheet.get_value(CombatValue.Key.EFFECTIVE_MODIFIER, ctx)
 			found.effectiveness = (times - 1.0) * weapon_damage
-		var skips: bool = (
-				found.stages.damage_type == CombatFact.DamageType.PURE
-				or ctx.has_flag(ModifyThat.Flag.SKIP_MITIGATION)
-				or (
-						ctx.is_crit
-						and sheet.is_allowed(CombatValue.Permission.SKIP_MITIGATION_ON_CRIT, ctx)
-				)
-		)
-		if not skips:
-			found.mitigation = DamagePipeline.mitigation(
-					engine, state, ctx.defender_id, found.stages.damage_type, ctx
-			)
+		if not DamagePipeline.skips_mitigation(engine, ctx, found.stages.damage_type):
+			found.mitigation = DamagePipeline.mitigation(engine, ctx.defender_id, ctx)
 		if ctx.is_crit:
-			found.critical = DamagePipeline.value_with_base(
-					engine,
-					ctx.attacker_id,
-					DamageStage.Key.CRITICAL,
-					sheet.get_value(CombatValue.Key.CRIT_X, ctx),
-					"CritX",
-					ctx
-			)
+			found.crit_multiplier = DamagePipeline.crit_multiplier(engine, state, ctx)
+			found.critical = DamagePipeline.critical(engine, state, ctx)
 		return found
 
 	static func _signed(value: float) -> String:
@@ -880,7 +916,10 @@ class WhatIfRolls:
 ## Reads each attack of a preview's exchange as it resolves, from the sandbox's facts and the
 ## contexts they are recorded with: a context observer on the sandbox engine
 ## ([method EffectEngine.add_context_observer]), so it reads the state between the resolver's steps
-## and changes nothing.
+## and changes nothing. It keeps the exchange's [ExchangeTracker] once the first attack starts and
+## reads armor, each hit's stages 6 to 9 and the rules that fired from it ([method finish]), and
+## the cancelled turns from their [constant CombatFact.Kind.COUNTER_CANCELLED] facts: the very
+## record execution kept, so the forecast can't differ from it.
 class Recorder:
 	extends RefCounted
 
@@ -890,6 +929,8 @@ class Recorder:
 	var turn_order: PackedStringArray = []
 	## Whether the defender can counter, read then.
 	var can_counter: bool = false
+	## Indices into [member turn_order] of the turns Off-balance skipped, as their facts came.
+	var cancelled_turns: PackedInt32Array = []
 	## Each side's numbers, read then, by unit id.
 	var sides: Dictionary[String, SideForecast] = {}
 
@@ -898,6 +939,7 @@ class Recorder:
 	var _defender_id: String = ""
 	var _explain: bool = true
 	var _current: AttackForecast = null
+	var _tracker: ExchangeTracker = null
 
 	func _init(
 			engine: EffectEngine, initiator_id: String, defender_id: String, explain: bool
@@ -913,11 +955,13 @@ class Recorder:
 		match fact.kind:
 			CombatFact.Kind.ATTACK_MADE:
 				if attacks.is_empty():
+					_tracker = _engine.exchange
 					_read_sides(state)
 				_current = AttackForecast.new()
 				_current.index = attacks.size()
 				_current.attacker_id = fact.actor_id
 				_current.defender_id = fact.target_id
+				_current.stance_after = state.get_stance(fact.target_id)
 				if state.side_of(fact.target_id) == CombatFact.CombatSide.NONE:
 					# An attack on a map object takes no hit roll ([ExchangeResolver]): it lands.
 					_current.hit = CombatForecast._CERTAIN_HIT
@@ -943,13 +987,26 @@ class Recorder:
 				# applies it: the same reads DamagePipeline.compute made.
 				if _explain:
 					_current.breakdown = HitBreakdown.explain(_engine, state, ctx)
-			CombatFact.Kind.DAMAGE_DEALT:
-				if _current != null and fact.actor_id == _current.attacker_id:
-					_current.hp_damage = fact.hp_amount
-					_current.block_damage = fact.block_amount
 			CombatFact.Kind.DEFEATED:
 				if _current != null and fact.actor_id == _current.defender_id:
 					_current.defeated = true
+			CombatFact.Kind.COUNTER_CANCELLED:
+				cancelled_turns.append(fact.key)
+
+	## Takes what the exchange's tracker recorded once it has resolved, each hit's stages 6 to 9
+	## and rules, and counts the turns Off-balance skipped per side. Does nothing without a tracker
+	## (no attack started).
+	func finish() -> void:
+		if _tracker == null:
+			return
+		for attack: AttackForecast in attacks:
+			var hit: ExchangeTracker.Hit = _tracker.hits.get(attack.index, null)
+			if hit != null:
+				attack.take_hit(hit)
+		for turn: int in cancelled_turns:
+			var side: SideForecast = sides.get(turn_order[turn], null)
+			if side != null:
+				side.cancelled_turns += 1
 
 	# Reads the attack's hit roll; an attack on a map object has none and keeps its certain hit.
 	func _take_hit_roll() -> void:
@@ -984,4 +1041,8 @@ class Recorder:
 					_engine, state, unit_id, other, _initiator_id
 			)
 			side.turns = turn_order.count(unit_id)
+			if _tracker != null:
+				side.armor = _tracker.armor_at_start.get(unit_id, 0)
+				side.armor_read = _tracker.armor_read.get(unit_id, null)
+				side.armor_from_block = _tracker.armor_from_block.get(unit_id, 0)
 			sides[unit_id] = side

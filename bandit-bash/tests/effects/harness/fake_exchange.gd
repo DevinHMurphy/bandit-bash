@@ -6,7 +6,7 @@
 # File:     fake_exchange.gd
 # Author:
 # Created:  October 26, 2026
-# Modified: October 27, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -17,7 +17,9 @@ extends RefCounted
 ## names (windows, boundaries, drains) so the engine's behavior can be checked, but its damage math
 ## is a placeholder. Hit is HIT minus AVOID; damage is (Attack stage - Mitigation stage) × CritX on
 ## a crit × Multipliers stage, rounded half up, never below 0; a crit needs an Exposed defender and
-## rolls [constant CRIT_BASE] + CRIT_CHANCE. None of this is a combat rule.
+## rolls [constant CRIT_BASE] + CRIT_CHANCE. None of this is a combat rule. Its Stance and counter
+## steps follow the rules' contract: a hit costs 1 Stance only when it reached HP, its extra loss
+## applies either way, and an Exposed defender's letters are skipped (Off-balance).
 
 # A preloaded script used as a type (gdscript.md, Naming): the fake state has no class name.
 const FakeState = preload("res://tests/effects/harness/fake_state.gd")
@@ -68,18 +70,17 @@ func phase_end(side: CombatFact.CombatSide) -> void:
 
 
 ## One exchange: Before Combat for both (then the drain), the attacks in [param order] ("a" for
-## the attacker, "d" for the defender; a defender that may not counter skips its letters), After
-## Combat for each survivor, the exchange boundary, then the drain. Stops at a defeat.
-## [param matchup]: the attacker's triangle result.
+## the attacker, "d" for the defender; a defender that may not counter skips its letters, and so
+## does one Exposed when its letter comes unless it may counter while Exposed), After Combat for
+## each survivor, the exchange boundary, then the drain. Stops at a defeat.
 func exchange(
 		attacker: String,
 		defender: String,
 		order: String = "ad",
-		matchup: WhileMatchupCondition.Matchup = WhileMatchupCondition.Matchup.STANDOFF,
 		distance: int = 1
 ) -> void:
 	engine.begin_step()
-	var before: EffectContext = _context(attacker, defender, attacker, matchup, distance, -1)
+	var before: EffectContext = _context(attacker, defender, attacker, distance, -1)
 	engine.record(CombatFact.new(CombatFact.Kind.BEFORE_COMBAT, attacker, defender), before)
 	engine.record(CombatFact.new(CombatFact.Kind.BEFORE_COMBAT, defender, attacker), before)
 	engine.drain()
@@ -89,13 +90,14 @@ func exchange(
 		var by_attacker: bool = order[index] == "a"
 		if not by_attacker and not counters:
 			continue
+		if not by_attacker and _is_off_balance(defender):
+			continue
 		var from: String = attacker if by_attacker else defender
 		var to: String = defender if by_attacker else attacker
-		var result: WhileMatchupCondition.Matchup = matchup if by_attacker else _mirror(matchup)
-		if attack(_context(from, to, attacker, result, distance, index)):
+		if attack(_context(from, to, attacker, distance, index)):
 			break
 
-	var after: EffectContext = _context(attacker, defender, attacker, matchup, distance, -1)
+	var after: EffectContext = _context(attacker, defender, attacker, distance, -1)
 	for unit_id: String in [attacker, defender]:
 		if engine.state.has_unit(unit_id):
 			var other: String = defender if unit_id == attacker else attacker
@@ -140,8 +142,7 @@ func attack(ctx: EffectContext) -> bool:
 	for fact: CombatFact in [dealt, taken] + crits:
 		fact.amount = damage
 		engine.record(fact, ctx)
-	if damage > 0:
-		_apply_damage(ctx, damage)
+	_apply_damage(ctx, damage)
 	var defeated: bool = state.get_hp(d) == 0
 	if defeated:
 		engine.record(CombatFact.new(CombatFact.Kind.DEFEATED, d, a), ctx)
@@ -233,7 +234,8 @@ func _damage(ctx: EffectContext) -> int:
 	return maxi(ValueBreakdown.round_to_int(exact, ValueBreakdown.Rounding.HALF_UP), 0)
 
 
-# Block absorbs, then HP; Damage dealt and taken; Stance -1 plus the hit's extra loss; lifesteal.
+# Block absorbs, then HP; Damage dealt and taken when damage got through; Stance -1 when it reached
+# HP, plus the hit's extra loss either way; lifesteal.
 func _apply_damage(ctx: EffectContext, damage: int) -> void:
 	var a: String = ctx.attacker_id
 	var d: String = ctx.defender_id
@@ -242,24 +244,33 @@ func _apply_damage(ctx: EffectContext, damage: int) -> void:
 	var to_hp: int = mini(state.get_hp(d), damage - absorbed)
 	state.set_block(d, state.get_block(d) - absorbed)
 	state.set_hp(d, state.get_hp(d) - to_hp)
-	for kind: CombatFact.Kind in [CombatFact.Kind.DAMAGE_DEALT, CombatFact.Kind.DAMAGE_TAKEN]:
-		var dealt: bool = kind == CombatFact.Kind.DAMAGE_DEALT
-		var fact: CombatFact = CombatFact.new(kind, a if dealt else d, d if dealt else a)
-		fact.amount = damage
-		fact.hp_amount = to_hp
-		fact.block_amount = absorbed
-		fact.source = CombatFact.Source.ATTACK
-		engine.record(fact, ctx)
-	engine.change_stance(d, -(1.0 + ctx.extra_stance_loss()), a)
+	if damage > 0:
+		for kind: CombatFact.Kind in [CombatFact.Kind.DAMAGE_DEALT, CombatFact.Kind.DAMAGE_TAKEN]:
+			var dealt: bool = kind == CombatFact.Kind.DAMAGE_DEALT
+			var fact: CombatFact = CombatFact.new(kind, a if dealt else d, d if dealt else a)
+			fact.amount = damage
+			fact.hp_amount = to_hp
+			fact.block_amount = absorbed
+			fact.source = CombatFact.Source.ATTACK
+			engine.record(fact, ctx)
+	engine.change_stance(d, -(ctx.extra_stance_loss() + (1.0 if to_hp > 0 else 0.0)), a)
 	if ctx.has_flag(ModifyThat.Flag.LIFESTEAL) and to_hp > 0:
 		engine.heal(a, to_hp)
+
+
+# Whether unit_id skips its defender letter: Exposed, and not allowed to counter while Exposed.
+func _is_off_balance(unit_id: String) -> bool:
+	if engine.state.get_stance(unit_id) > 0:
+		return false
+	return not engine.stats(unit_id).is_allowed(
+			CombatValue.Permission.CAN_COUNTER_WHILE_EXPOSED
+	)
 
 
 func _context(
 		attacker: String,
 		defender: String,
 		initiator: String,
-		matchup: WhileMatchupCondition.Matchup,
 		distance: int,
 		index: int
 ) -> EffectContext:
@@ -267,7 +278,6 @@ func _context(
 	ctx.attacker_id = attacker
 	ctx.defender_id = defender
 	ctx.initiator_id = initiator
-	ctx.matchup = matchup
 	ctx.distance = distance
 	ctx.attack_index = index
 	return ctx
@@ -279,12 +289,3 @@ func _units_of(side: CombatFact.CombatSide) -> PackedStringArray:
 		if engine.state.side_of(unit_id) == side:
 			units.append(unit_id)
 	return units
-
-
-static func _mirror(matchup: WhileMatchupCondition.Matchup) -> WhileMatchupCondition.Matchup:
-	match matchup:
-		WhileMatchupCondition.Matchup.ADVANTAGE:
-			return WhileMatchupCondition.Matchup.DISADVANTAGE
-		WhileMatchupCondition.Matchup.DISADVANTAGE:
-			return WhileMatchupCondition.Matchup.ADVANTAGE
-	return WhileMatchupCondition.Matchup.STANDOFF

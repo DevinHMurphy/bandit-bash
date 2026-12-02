@@ -6,7 +6,7 @@
 # File:     ai_world.gd
 # Author:
 # Created:  October 30, 2026
-# Modified: November 24, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -29,8 +29,8 @@ const SEED: int = 20261030
 # Player weapon presets: damage, AtkX, profile, range min, range max, Hit, weight. The sword is the
 # combat tests' (game-vision.md's Simple Sword); the bow is the loadout fixture's Simple Bow.
 const WEAPONS: Dictionary[String, Array] = {
-	"sword": [5, 1, WeaponTriangle.Profile.NIMBLE, 1, 1, 80, 8],
-	"bow": [6, 1, WeaponTriangle.Profile.NONE, 2, 3, 100, 5],
+	"sword": [5, 1, WeaponProfile.Profile.NIMBLE, 1, 1, 80, 8],
+	"bow": [6, 1, WeaponProfile.Profile.NONE, 2, 3, 100, 5],
 }
 
 const PLAYER_BASES: Dictionary = {

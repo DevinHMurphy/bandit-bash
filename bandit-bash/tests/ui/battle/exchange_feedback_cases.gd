@@ -6,7 +6,7 @@
 # File:     exchange_feedback_cases.gd
 # Author:
 # Created:  November 7, 2026
-# Modified: November 30, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -843,11 +843,10 @@ func _give_multi_sidearm(session: CombatSession, unit_id: String) -> void:
 	sword.weapon_type = "sword"
 	sword.damage = 5
 	sword.atk_x = MULTI_ATK_X
-	sword.profile = WeaponTriangle.Profile.NIMBLE
+	sword.profile = WeaponProfile.Profile.NIMBLE
 	sword.range_min = 1
 	sword.range_max = 1
 	sword.hit = 80
-	sword.crit_x = 3.0
 	sword.weight = 8
 	session.state.add_weapon(sword)
 	session.state.unit(unit_id).stowed_weapon_id = MULTI_ID

@@ -6,27 +6,29 @@
 # File:     weapon_definition.gd
 # Author:
 # Created:  October 29, 2026
-# Modified: November 19, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 @tool
 class_name WeaponDefinition
 extends ItemDefinition
-## A weapon: its type, triangle profile and combat numbers (game-vision.md, Weapons and equipment).
+## A weapon: its type, profile and combat numbers (game-vision.md, Weapons and equipment).
 ##
 ## Lives in [code]res://data/items/weapons/<weapon_type>/[/code]; the content test checks the
 ## folder against [member weapon_type]. Its [member EffectCarrierDefinition.effects] apply while
 ## it is equipped (Dark Sword's lifesteal, Colossus's stats). The loadout turns it into the combat
 ## state's weapon record; a weapon prefix and an item's deltas apply there as sourced modifiers,
-## never here. Staves are [StaffDefinition]s.
+## never here. Its crit multiplier is its type's ([method DamagePipeline.crit_base]), never its
+## own. Staves are [StaffDefinition]s.
 ##
 ## @tutorial(Weapons): docs/design/weapons.md
 
 ## Weapon type, from [constant ContentIds.WEAPON_TYPES]: which units can wield it.
 @export var weapon_type: String = ""
 
-## Triangle profile. [b]None:[/b] takes no part in the triangle (bows, gauntlets, staves).
-@export var profile: WeaponTriangle.Profile = WeaponTriangle.Profile.NONE
+## Profile: the rule it gives its holder ([WeaponProfile]). [b]None:[/b] no rule (bows,
+## gauntlets, staves).
+@export var profile: WeaponProfile.Profile = WeaponProfile.Profile.NONE
 
 @export_group("Damage")
 
@@ -57,11 +59,6 @@ extends ItemDefinition
 ## Crit chance added to the base, against an Exposed defender only.[br]
 ## [b]Units:[/b] percent. [b]0:[/b] the base chance only.
 @export_range(0, 100) var crit: int = 0
-
-## The crit multiplier at the Critical stage (weapons.md): most weapons 3, daggers 5 or more, and
-## some gauntlets 2.[br]
-## [b]Units:[/b] times the hit's damage. [b]1.0:[/b] a crit deals no extra damage.
-@export_range(1.0, 10.0, 0.5, "or_greater") var crit_x: float = 3.0
 
 @export_group("Range")
 

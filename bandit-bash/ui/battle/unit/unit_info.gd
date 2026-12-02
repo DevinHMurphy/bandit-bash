@@ -129,7 +129,7 @@ func show_side(side: CombatFact.CombatSide) -> void:
 
 
 ## Shows [param profile], the held weapon's, as the [ProfileMark]'s shape.
-func show_profile(profile: WeaponTriangle.Profile) -> void:
+func show_profile(profile: WeaponProfile.Profile) -> void:
 	_profile_mark.show_profile(profile)
 
 

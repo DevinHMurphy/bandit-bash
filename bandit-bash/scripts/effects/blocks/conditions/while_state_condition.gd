@@ -6,7 +6,7 @@
 # File:     while_state_condition.gd
 # Author:
 # Created:  October 26, 2026
-# Modified: November 30, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 @tool
@@ -14,7 +14,7 @@ class_name WhileStateCondition
 extends EffectCondition
 ## Passes while a unit is in a state: "while Exposed", "while the opponent is Exposed", "while it
 ## is the commander", "while holding a Power weapon", "while holding a bow", "while its Curse is a
-## Hex Storm".
+## Hex Storm", "while at full Stance".
 ##
 ## Checked live on every query, so a weapon swap or a Stance change shows at once. A permission
 ## state reads the unit's stats, so it belongs on a reaction, never on an always-on effect that
@@ -39,6 +39,9 @@ enum State {
 	ALLOWED = 4,
 	## [member permission] is denied for the unit, as it is with no grant for a default-denied one.
 	DENIED = 5,
+	## Stance is at its maximum or above it (Triage), read live. It reads max Stance, so it never
+	## belongs on an effect that changes max Stance.
+	FULL_STANCE = 6,
 }
 
 ## Whose state is tested. Saved as an int: [b]append only[/b].
@@ -56,8 +59,8 @@ enum Subject {
 @export var subject: Subject = Subject.THIS_UNIT
 
 ## The weapon profile [constant State.WIELDING_PROFILE] tests for; ignored by the other states.
-## [b]None:[/b] a weapon outside the triangle (a bow, gauntlets).
-@export var profile: WeaponTriangle.Profile = WeaponTriangle.Profile.POWER
+## [b]None:[/b] a weapon with no profile rule (a bow, gauntlets).
+@export var profile: WeaponProfile.Profile = WeaponProfile.Profile.POWER
 
 ## The weapon type [constant State.WIELDING_TYPE] tests for, from
 ## [constant ContentIds.WEAPON_TYPES]; ignored by the other states. Text reads it as its id
@@ -83,9 +86,7 @@ func describe() -> String:
 				return "while the opponent is a commander"
 			return "while it is the commander"
 		State.WIELDING_PROFILE:
-			var weapon: String = "a %s weapon" % [
-				(WeaponTriangle.Profile.find_key(profile) as String).capitalize(),
-			]
+			var weapon: String = "a %s weapon" % [WeaponProfile.name_of(profile)]
 			if is_opponent:
 				return "while the opponent holds %s" % [weapon]
 			return "while holding %s" % [weapon]
@@ -93,6 +94,10 @@ func describe() -> String:
 			if is_opponent:
 				return "while the opponent holds %s" % [_article(weapon_type)]
 			return "while holding %s" % [_article(weapon_type)]
+		State.FULL_STANCE:
+			if is_opponent:
+				return "while the opponent is at full %s" % [EffectTerms.mark("Stance")]
+			return "while at full %s" % [EffectTerms.mark("Stance")]
 		State.ALLOWED, State.DENIED:
 			var texts: Dictionary[int, String] = (
 					EffectTerms.PERMISSION_ALLOWED_TEXT if state == State.ALLOWED
@@ -141,6 +146,12 @@ func test(ctx: EffectContext) -> bool:
 			return ctx.engine.stats(unit_id).is_allowed(permission)
 		State.DENIED:
 			return not ctx.engine.stats(unit_id).is_allowed(permission)
+		State.FULL_STANCE:
+			# "full" is at least the maximum, so Stance above it (Triage) counts.
+			return (
+					sandbox.get_stance(unit_id)
+					>= ctx.engine.stats(unit_id).get_int(CombatValue.Key.STANCE_MAX)
+			)
 	return sandbox.get_stance(unit_id) == 0
 
 

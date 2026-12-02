@@ -6,7 +6,7 @@
 # File:     commander_cases.gd
 # Author:
 # Created:  November 30, 2026
-# Modified: November 30, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -63,11 +63,14 @@ const ARMIES: Dictionary[String, String] = {
 const TEXT: Dictionary[String, Array] = {
 	"iron_viper": [
 		"+20 Crit.",
-		"Whenever this unit lands a hit, while the opponent is Exposed, that hit ignores Block.",
+		(
+			"Whenever this unit lands a hit, while the opponent is Exposed, that hit ignores"
+			+ " armor and Block."
+		),
 		"Whenever this unit lands a crit, +2 Attack for that hit.",
 	],
-	"berserker": ["While Exposed, +1 AtkX."],
-	"viper_clan_training": ["Exposed foes have -20 Hit against your units."],
+	"berserker": ["While Exposed, +1 AtkX and can counter while Exposed."],
+	"viper_clan_training": ["While at full Stance, +10 Avoid."],
 	"blood_mead": ["At the end of each combat, heal your units for 9 HP."],
 }
 
@@ -222,7 +225,7 @@ func _test_run_start_picks() -> void:
 	_ok("run start: no problems", start.problems.is_empty(), str(start.problems))
 
 
-# A Commander Heirloom whose one Always effect, scoped Your Unit, puts -20 Hit on an Exposed foe.
+# A Commander Heirloom whose one Always effect, scoped Your Unit, gives +10 Avoid at full Stance.
 func _test_viper_clan_training() -> void:
 	var heirloom: HeirloomDefinition = _catalog.heirloom("viper_clan_training")
 	var effect: EffectDefinition = _only_effect(heirloom)
@@ -241,15 +244,15 @@ func _test_viper_clan_training() -> void:
 			and effect.trigger == EffectTerms.Trigger.ALWAYS
 			and effect.scope == EffectTerms.Scope.YOUR_UNIT
 	))
-	_ok("viper clan training: while the opponent is Exposed, -20 Hit held by the opponent", (
+	_ok("viper clan training: while this unit is at full Stance, +10 Avoid on itself", (
 			condition != null
-			and condition.state == WhileStateCondition.State.EXPOSED
-			and condition.subject == WhileStateCondition.Subject.OPPONENT
+			and condition.state == WhileStateCondition.State.FULL_STANCE
+			and condition.subject == WhileStateCondition.Subject.THIS_UNIT
 			and change != null
-			and change.key == CombatValue.Key.HIT
+			and change.key == CombatValue.Key.AVOID
 			and change.mode == Modifier.Mode.ADD
-			and is_equal_approx(change.value, -20.0)
-			and change.holder == ModifyValue.Holder.OPPONENT
+			and is_equal_approx(change.value, 10.0)
+			and change.holder == ModifyValue.Holder.UNIT
 	))
 
 
@@ -299,9 +302,9 @@ func _test_text() -> void:
 				str(problems)
 		))
 	var clan: EffectDefinition = _only_effect(_catalog.heirloom("viper_clan_training"))
-	_same("text viper_clan_training: Exposed is a keyword", (
+	_same("text viper_clan_training: Stance and Avoid are keywords", (
 			"" if clan == null else clan.describe_marked()
-	), "[kw=exposed]Exposed[/kw] foes have -20 [kw=hit]Hit[/kw] against your units.")
+	), "While at full [kw=stance]Stance[/kw], +10 [kw=avoid]Avoid[/kw].")
 
 
 func _only_effect(carrier: EffectCarrierDefinition) -> EffectDefinition:

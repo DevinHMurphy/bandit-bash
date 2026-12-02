@@ -6,7 +6,7 @@
 # File:     mini_boss_cases.gd
 # Author:
 # Created:  November 18, 2026
-# Modified: November 25, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -237,7 +237,8 @@ func _test_command() -> void:
 
 
 # Fortify, every 2nd enemy Phase Start: shown on turn 2 over the tiles beside it; 4 Block to every
-# unit beside it, friend or foe, not itself; +1 Parry that lasts through the player phase after.
+# unit beside it, friend or foe, not itself; Steadfast that lasts through the player phase after
+# (neither the Crossbowman's crossbow nor the player's sword gives it on its own).
 func _test_fortify() -> void:
 	var world: AiWorld = _world(_rows(8, 8))
 	world.add_enemy("e1", "stone_golem", Vector2i(3, 3))
@@ -246,7 +247,7 @@ func _test_fortify() -> void:
 	world.add_enemy("e2", "crossbowman", Vector2i(3, 2))
 	world.add_player("p1", Vector2i(4, 3), "sword", STURDY)
 	world.session.open_battle()
-	var base_parry: int = world.engine().stats("e2").get_int(CombatValue.Key.PARRY)
+	var steadfast_before: bool = _is_steadfast(world, "e2")
 	var turn_1: EnemyIntent = _intent(world, "e1")
 	_check.call("fortify: turn 1 shows no signature", (
 			turn_1 != null and turn_1.kind != EnemyIntent.Kind.SIGNATURE
@@ -273,16 +274,22 @@ func _test_fortify() -> void:
 	_check.call("fortify: 4 Block to every unit beside it, friend or foe, not itself", (
 			gained == PackedStringArray(["e2 4", "p1 4"])
 	), str(gained))
-	var parry_3: int = world.engine().stats("e2").get_int(CombatValue.Key.PARRY)
-	var foe_parry_3: int = world.engine().stats("p1").get_int(CombatValue.Key.PARRY)
-	_check.call("fortify: +1 Parry for both sides through the player phase after it fires", (
-			parry_3 == base_parry + 1 and foe_parry_3 == 1 and world.state().turn == 3
-	), "ally %d, foe %d, base %d" % [parry_3, foe_parry_3, base_parry])
+	var ally_3: bool = _is_steadfast(world, "e2")
+	var foe_3: bool = _is_steadfast(world, "p1")
+	_check.call("fortify: Steadfast for both sides through the player phase after it fires", (
+			not steadfast_before and ally_3 and foe_3 and world.state().turn == 3
+	), "ally %s, foe %s, before %s" % [ally_3, foe_3, steadfast_before])
 	_send(world.session, EndTurnCommand.new(0))
-	var parry_4: int = world.engine().stats("e2").get_int(CombatValue.Key.PARRY)
-	_check.call("fortify: the Parry ends with that player phase", (
-			parry_4 == base_parry
-	), "%d, base %d" % [parry_4, base_parry])
+	var ally_4: bool = _is_steadfast(world, "e2")
+	var foe_4: bool = _is_steadfast(world, "p1")
+	_check.call("fortify: the Steadfast ends with that player phase", (
+			not ally_4 and not foe_4
+	), "ally %s, foe %s" % [ally_4, foe_4])
+
+
+# Whether unit_id has Steadfast now: from its weapon's profile or a grant, and denied by nothing.
+func _is_steadfast(world: AiWorld, unit_id: String) -> bool:
+	return WeaponProfile.has_rule(world.engine(), unit_id, CombatValue.Permission.STEADFAST)
 
 
 # Hex Storm, every 3rd enemy Phase Start: shown on turn 3, the storm's area around its target in

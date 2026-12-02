@@ -6,7 +6,7 @@
 # File:     m1_content_cases.gd
 # Author:
 # Created:  October 30, 2026
-# Modified: November 30, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -29,10 +29,10 @@ const ENEMY: CombatFact.CombatSide = CombatFact.CombatSide.ENEMY
 const ATTACK: UnitTurnCommand.Action = UnitTurnCommand.Action.ATTACK
 const STAFF: UnitTurnCommand.Action = UnitTurnCommand.Action.STAFF
 
-const NIMBLE: WeaponTriangle.Profile = WeaponTriangle.Profile.NIMBLE
-const BALANCE: WeaponTriangle.Profile = WeaponTriangle.Profile.BALANCE
-const POWER: WeaponTriangle.Profile = WeaponTriangle.Profile.POWER
-const NO_PROFILE: WeaponTriangle.Profile = WeaponTriangle.Profile.NONE
+const NIMBLE: WeaponProfile.Profile = WeaponProfile.Profile.NIMBLE
+const BALANCE: WeaponProfile.Profile = WeaponProfile.Profile.BALANCE
+const POWER: WeaponProfile.Profile = WeaponProfile.Profile.POWER
+const NO_PROFILE: WeaponProfile.Profile = WeaponProfile.Profile.NONE
 const PHYSICAL: CombatFact.DamageType = CombatFact.DamageType.PHYSICAL
 const MAGIC: CombatFact.DamageType = CombatFact.DamageType.MAGIC
 
@@ -43,8 +43,8 @@ const SEED: int = 0xC7_0003
 # Stance, then growths HP, MGT, SPD, DEF, RES.
 const ROSTER: Dictionary[String, Array] = {
 	"drengr": [40, 5, 6, 3, 2, 3, 13, 3, 85, 55, 40, 35, 15],
-	"archer": [21, 5, 8, 0, 0, 3, 6, 1, 55, 38, 58, 8, 17],
-	"battle_medic": [16, 4, 5, 1, 1, 4, 7, 1, 65, 35, 35, 18, 18],
+	"archer": [21, 5, 8, 0, 0, 3, 6, 2, 55, 38, 58, 8, 17],
+	"battle_medic": [16, 4, 5, 1, 1, 4, 7, 2, 65, 35, 35, 18, 18],
 	"hakkapel": [36, 4, 5, 4, 0, 4, 10, 2, 70, 30, 40, 20, 12],
 }
 
@@ -76,17 +76,17 @@ const GROWTH_STATS: Array[int] = [
 ]
 
 # game-vision.md's Simple weapon table. Columns: weapon type, profile, damage, AtkX, damage type,
-# range min, range max, Hit, crit, CritX, weight, effective against.
+# range min, range max, Hit, crit, Crit × (the type's), weight, effective against.
 const SIMPLE_WEAPONS: Dictionary[String, Array] = {
-	"simple_sword": ["sword", NIMBLE, 5, 1, PHYSICAL, 1, 1, 80, 0, 3.0, 8, []],
-	"simple_axe": ["axe", POWER, 10, 1, PHYSICAL, 1, 1, 65, 0, 3.0, 15, []],
-	"simple_lance": ["lance", BALANCE, 7, 1, PHYSICAL, 1, 1, 80, 0, 3.0, 12, []],
-	"simple_bow": ["bow", NO_PROFILE, 6, 1, PHYSICAL, 2, 2, 100, 0, 3.0, 5, [ContentIds.TAG_FLIER]],
+	"simple_sword": ["sword", NIMBLE, 5, 1, PHYSICAL, 1, 1, 80, 0, 2.0, 8, []],
+	"simple_axe": ["axe", POWER, 10, 1, PHYSICAL, 1, 1, 65, 0, 2.0, 15, []],
+	"simple_lance": ["lance", BALANCE, 7, 1, PHYSICAL, 1, 1, 80, 0, 2.0, 12, []],
+	"simple_bow": ["bow", NO_PROFILE, 6, 1, PHYSICAL, 2, 2, 100, 0, 2.0, 5, [ContentIds.TAG_FLIER]],
 	"simple_gauntlets": ["gauntlets", NO_PROFILE, 2, 2, PHYSICAL, 1, 1, 100, 0, 2.0, 1, []],
-	"simple_dagger": ["dagger", NIMBLE, 2, 1, PHYSICAL, 1, 2, 100, 0, 5.0, 3, []],
-	"simple_anima": ["anima", BALANCE, 5, 1, MAGIC, 1, 2, 80, 0, 3.0, 1, []],
-	"simple_holy": ["holy", NIMBLE, 4, 1, MAGIC, 1, 2, 100, 0, 3.0, 6, []],
-	"simple_dark": ["dark", POWER, 7, 1, MAGIC, 1, 2, 80, 0, 3.0, 8, []],
+	"simple_dagger": ["dagger", NIMBLE, 2, 1, PHYSICAL, 1, 2, 100, 0, 3.0, 3, []],
+	"simple_anima": ["anima", BALANCE, 5, 1, MAGIC, 1, 2, 80, 0, 2.0, 1, []],
+	"simple_holy": ["holy", NIMBLE, 4, 1, MAGIC, 1, 2, 100, 0, 2.0, 6, []],
+	"simple_dark": ["dark", POWER, 7, 1, MAGIC, 1, 2, 80, 0, 2.0, 8, []],
 }
 
 # weapons.md's Staves table. Columns: staff kind, base amount, uses per map (0: unlimited), range
@@ -327,7 +327,8 @@ func _test_simple_weapons() -> void:
 		var row: Array = SIMPLE_WEAPONS[weapon_id]
 		var actual: Array = [
 			weapon.weapon_type, weapon.profile, weapon.damage, weapon.atk_x, weapon.damage_type,
-			weapon.range_min, weapon.range_max, weapon.hit, weapon.crit, weapon.crit_x,
+			weapon.range_min, weapon.range_max, weapon.hit, weapon.crit,
+			DamagePipeline.crit_base(weapon.weapon_type),
 			weapon.weight, Array(weapon.effective_against),
 		]
 		_same("%s: the vision's numbers" % [weapon_id], str(actual), str(row))
@@ -445,11 +446,13 @@ func _test_text_snapshots() -> void:
 
 
 # The Archer's Simple Bow against an enemy Hakkapel on Plain at range 2, the bow's maximum, so
-# Volley applies. Hit: 100 - 5 Plain avoid; no triangle (the bow has no profile). Damage: 6 + 5
-# MGT - 4 DEF = 7, +2 at maximum range. Attack Speed 8 against 5 - (12 - 10) = 3: a gap of 5 gives
-# one bonus turn, and a lance can't counter at range 2, so two hits land on the Hakkapel's full HP.
+# Volley applies. Hit: 100 - 5 Plain avoid. Damage before armor: 6 + 5 MGT + 2 at maximum range
+# = 13. Attack Speed 8 against 5 - (12 - 10) = 3: a gap of 5 gives one bonus turn, and a lance
+# can't counter at range 2, so two hits land: the first meets the Hakkapel's DEF 4 armor, the
+# second none.
 func _test_bow_forecast() -> void:
-	var damage: int = 9
+	var damage: int = 13
+	var armor: int = 4
 	var forecast: CombatForecast.ExchangeForecast = _forecast(
 			"archer", "hakkapel", Vector2i(2, 0)
 	)
@@ -466,14 +469,14 @@ func _test_bow_forecast() -> void:
 				forecast.attacks.size(),
 				-1 if defender == null else defender.hp_after,
 			]
-	), "95 %d 2/0 false 2 %d" % [damage, ROSTER["hakkapel"][0] - 2 * damage])
+	), "95 %d 2/0 false 2 %d" % [damage, ROSTER["hakkapel"][0] - (2 * damage - armor)])
 
 
-# The Drengr's Simple Sword (Nimble) against an enemy Hakkapel's Simple Lance (Balance), adjacent
-# on Plain: Disadvantage. Drengr Hit 80 - 15 - 5 = 60; damage 5 + 5 MGT - round(5 / 4) = 9, - 4 DEF
-# = 5. Hakkapel Hit 80 + 15 - 5 = 90; damage 7 + 4 MGT + round(7 / 4) = 13, - 3 DEF = 10, of which
-# Vanguard's Block (Phase Start, 2 × level 1) takes 2. Attack Speed 6 (weight 8 under
-# CON 13) against 5 - (12 - 10) = 3: a gap of 3, under the first bonus turn's 4.
+# The Drengr's Simple Sword against an enemy Hakkapel's Simple Lance, adjacent on Plain; no
+# triangle. Drengr Hit 80 - 5 = 75; damage 5 + 5 MGT = 10 before the Hakkapel's DEF 4 armor, so 6.
+# Hakkapel Hit 75; damage 7 + 4 MGT = 11 before the Drengr's DEF 3 armor, so 8, of which
+# Vanguard's Block (Phase Start, 2 × level 1) takes 2. Attack Speed 6 (weight 8 under CON 13)
+# against 5 - (12 - 10) = 3: a gap of 3, under the first bonus turn's 4.
 func _test_sword_forecast() -> void:
 	var forecast: CombatForecast.ExchangeForecast = _forecast(
 			"drengr", "hakkapel", Vector2i(1, 0)
@@ -485,7 +488,7 @@ func _test_sword_forecast() -> void:
 	_same("sword forecast: Hit and damage each way", "%d %d / %d %d" % [
 		forecast.attacker.hit, forecast.attacker.damage,
 		forecast.defender.hit, forecast.defender.damage,
-	], "60 5 / 90 10")
+	], "75 10 / 75 11")
 	_same("sword forecast: turn order", ", ".join(forecast.turn_order), "%s, %s" % [
 		forecast.actor_id, forecast.target_id,
 	])
@@ -493,7 +496,7 @@ func _test_sword_forecast() -> void:
 		-1 if attacker == null else attacker.hp_after,
 		-1 if attacker == null else attacker.block_after,
 		-1 if defender == null else defender.hp_after,
-	], "%d 0 / %d" % [ROSTER["drengr"][0] - 8, ROSTER["hakkapel"][0] - 5])
+	], "%d 0 / %d" % [ROSTER["drengr"][0] - 6, ROSTER["hakkapel"][0] - 6])
 
 
 # A battle on a row of Plain with the player's [param attacker_type] at (0, 0) and an enemy
@@ -563,15 +566,16 @@ func _place(
 	return unit_id if session.add_unit(loaded.state, loaded.bases) else ""
 
 
-# The real Battle Medic's Shelter on an Archer at full Stance (maximum 1; Triage +1, Triage+ +2,
+# The real Battle Medic's Shelter on an Archer at full Stance (maximum 2; Triage +1, Triage+ +2,
 # past the maximum), with hits landing: the forecast shows it and equals execution; the enemy
 # Phase Start leaves it; an adjacent enemy Hakkapel's one hit (11 damage against Shelter's 7 or 8
 # Block, so real damage) takes 1 of the extra and doesn't expose it; the player's next Phase Start
-# sets it back to 1. The bow can't counter at range 1; the lance's Attack Speed (3) can't double.
+# sets it back to 2. The bow can't counter at range 1; the lance's Attack Speed (3) can't double.
 func _test_triage_past_maximum() -> void:
 	for is_upgraded: bool in [false, true]:
 		var trait_name: String = "triage+" if is_upgraded else "triage"
 		var gain: int = 2 if is_upgraded else 1
+		var full: int = 2
 		var ids: InstanceIdAllocator = InstanceIdAllocator.new()
 		var session: CombatSession = CombatSession.new(
 				0, PackedInt32Array([0]), _plain_row(5), ForecastRolls.new(), ids
@@ -603,7 +607,7 @@ func _test_triage_past_maximum() -> void:
 		var forecast: CombatForecast.StaffForecast = CombatForecast.staff(session.engine, command)
 		var shown: CombatForecast.UnitOutcome = forecast.unit(archer)
 		_ok("%s: the forecast shows Stance past the maximum" % [trait_name], (
-				shown != null and shown.stance_before == 1 and shown.stance_after == 1 + gain
+				shown != null and shown.stance_before == full and shown.stance_after == full + gain
 		))
 		command.based_on_seq = forecast.based_on_seq
 		session.submit(command)
@@ -614,7 +618,7 @@ func _test_triage_past_maximum() -> void:
 				"\n".join(_fact_lines(used.facts))
 		)
 		_ok("%s: the ally's Stance is its maximum + %d" % [trait_name, gain], (
-				session.state.get_stance(archer) == 1 + gain
+				session.state.get_stance(archer) == full + gain
 		), str(session.state.get_stance(archer)))
 
 		session.submit(EndTurnCommand.new(0))
@@ -622,14 +626,14 @@ func _test_triage_past_maximum() -> void:
 		_same(
 				"%s: kept through the enemy Phase Start, then the hit takes 1" % [trait_name],
 				str(seen),
-				str([1 + gain, gain])
+				str([full + gain, full + gain - 1])
 		)
 		var exposed: bool = false
 		for fact: CombatFact in turn.facts:
 			exposed = exposed or (fact.kind == CombatFact.Kind.EXPOSED and fact.actor_id == archer)
 		_ok("%s: the extra kept the ally from being Exposed" % [trait_name], not exposed)
 		_ok("%s: the ally's next Phase Start sets it to its maximum" % [trait_name], (
-				session.state.get_stance(archer) == 1 and session.state.has_unit(archer)
+				session.state.get_stance(archer) == full and session.state.has_unit(archer)
 		), str(session.state.get_stance(archer)))
 
 

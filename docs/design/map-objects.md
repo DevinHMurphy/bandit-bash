@@ -9,8 +9,8 @@ the Sapper works them and the Cutthroat loots, as hard as the player can
 **Status:** second pass, October 22, 2026, rebuilt from `Godot_FE/scripts/combat/entities/` and the
 entity data of its levels. Every number is to be tuned in playtesting.
 
-**Objects are not terrain.** Terrain is the ground itself: its movement cost, avoid, DEF/RES and
-healing (forts, thrones, forests; see [unit-roster.md](unit-roster.md#movement-and-tags)). An
+**Objects are not terrain.** Terrain is the ground itself: its movement cost, avoid and DEF/RES
+armor bonus (forts, thrones, forests; see [unit-roster.md](unit-roster.md#movement-and-tags)). An
 object sits on a tile and is used, broken or triggered. Terrain ideas that came up here are listed
 under [Terrain candidates](#terrain-candidates).
 
@@ -45,7 +45,7 @@ under [Terrain candidates](#terrain-candidates).
 | Object | How it's used | Effect |
 |--------|---------------|--------|
 | **Powder Keg** | Breakable (10 HP, 0 DEF/RES): any hit, any splash, or the darkness eroding it; a Sapper beside it also sets it off as an object use, with no attack | Explodes: splash damage by its [tier](#powder-keg-tiers) (10, 20 or 30) to every unit within 1 tile, friend or foe, and destroys adjacent breakables. A keg caught in another keg's blast explodes too, at its own tier, so kegs can chain |
-| **Ballista** *(after the MVP)* | A unit next to it uses it | A siege attack: 8 damage, Power, physical, range 2–5, 70 Hit, ignoring the user's Might and weapon; 3 shots per map. It rolls to hit, takes part in the triangle and damage stages, and can crit an Exposed target |
+| **Ballista** *(after the MVP)* | A unit next to it uses it | A siege attack: 8 damage, Power, physical, range 2–5, 70 Hit, ignoring the user's Might and weapon; 3 shots per map. It rolls to hit, carries Power's Smash through the damage stages, and can crit an Exposed target |
 | **War Drum** *(after the MVP)* | A unit next to it uses it | Every unit within 2 tiles, friend or foe, gains +2 damage until the end of the next phase; then silent for 2 turns |
 | **Brazier** | A unit next to it lights or douses it | While lit, tiles within 2 tiles never deepen past Dusk. It is [the darkness](the-darkness.md)'s torch (decided October 23, 2026) |
 
@@ -169,7 +169,8 @@ to a unit shoved into it. Shoving one unit into another also bumps both for 2 (s
 These came up as objects but are terrain, so they belong with the terrain table, not here:
 
 - **Watchtower:** +20 avoid and +1 bow range; costs 1 movement to enter, like every tile a unit can enter (RF-055).
-- **Healing spring:** heals at Phase Start like a Fort; possibly limited uses.
+- **Healing spring:** heals at Phase Start, as a Fort did before tiles stopped healing
+  ([profiles-and-defense.md](profiles-and-defense.md#terrain)); possibly limited uses.
 - **Rope bridge:** bridge terrain that can be cut, becoming impassable to non-fliers. It changes
   terrain when triggered, like `Godot_FE`'s interactable tiles (`changes_terrain`), so it may need a
   lever or breakable on it.
@@ -180,7 +181,7 @@ These came up as objects but are terrain, so they belong with the terrain table,
 |-------|------------|
 | Wooden / stone debris | 25 HP, 0 DEF/RES / 35 HP, 5 DEF/RES (`Godot_FE`) |
 | Powder Keg | 10 HP; 10 / 20 / 30 splash damage within 1 tile at tier 1 / 2 / 3 (RF-065); the Powder Baron throws tier 2 |
-| Ballista | 8 damage, Power, physical, range 2–5, 70 Hit, crit 0, CritX 3, 3 shots per map |
+| Ballista | 8 damage, Power, physical, range 2–5, 70 Hit, crit 0, crits ×2, 3 shots per map |
 | War Drum | +2 damage within 2 tiles until the end of the next phase; 2-turn cooldown |
 | Brazier | Holds tiles within 2 tiles at Dusk at most |
 | Objects per map | 1–3 notable objects, plus any number of debris |

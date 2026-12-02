@@ -6,16 +6,16 @@
 # File:     starting_offer_cases.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: November 20, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 extends RefCounted
 ## Starting heirloom cases for tests/campaign/run_all.gd, on real runs from the real catalog: the
-## pool of seven against heirlooms.md; the draw seeded, three different heirlooms each time, all
-## seven reached, stored before the first save and absent without a stream; each of the seven
-## taken end to end with its facts (War Chest's gold, Tactician's Manual, Family Relic's Uncommon
-## heirloom, Abundance's room and recruit, Ancestral Weapon's usable Rares, Veteran Company's
-## upgrade, Mercenary Contract's prefixed recruit replacing a unit, never the commander), the first
+## pool of six against heirlooms.md; the draw seeded, three different heirlooms each time, all six
+## reached, stored before the first save and absent without a stream; each of the six taken end to
+## end with its facts (War Chest's gold, Family Relic's Uncommon heirloom, Abundance's room and
+## recruit, Ancestral Weapon's usable Rares, Veteran Company's upgrade, Mercenary Contract's
+## prefixed recruit replacing a unit, never the commander), the first
 ## node refused until then; a quit and Continue at the offer and inside each sub-choice (the run
 ## through JSON) showing the same offer and taking the same; refused options and the skip; every
 ## run operation and its fact; and recruit offers (level, average growths, no type twice, saved).
@@ -32,7 +32,6 @@ const POOL: Dictionary[String, Array] = {
 	"ancestral_weapon": [StartingHeirloomDefinition.Bonus.WEAPON, 0, 3, false, ""],
 	"family_relic": [StartingHeirloomDefinition.Bonus.HEIRLOOM, 0, 0, false, "uncommon"],
 	"mercenary_contract": [StartingHeirloomDefinition.Bonus.REPLACE, 0, 3, true, ""],
-	"tacticians_manual": [StartingHeirloomDefinition.Bonus.NONE, 0, 0, false, ""],
 	"veteran_company": [StartingHeirloomDefinition.Bonus.UPGRADE, 0, 0, false, ""],
 	"war_chest": [StartingHeirloomDefinition.Bonus.GOLD, 100, 0, false, ""],
 }
@@ -61,7 +60,7 @@ func run() -> void:
 		return
 	_test_pool()
 	_test_draw()
-	_test_war_chest_manual_and_relic()
+	_test_war_chest_and_relic()
 	_test_abundance()
 	_test_ancestral_weapon()
 	_test_veteran_company()
@@ -74,7 +73,7 @@ func run() -> void:
 
 func _test_pool() -> void:
 	var pool: PackedStringArray = StartingOffer.pool(_catalog)
-	_check("pool: the seven starting heirlooms, in id order", (
+	_check("pool: the six starting heirlooms, in id order", (
 			pool == PackedStringArray(POOL.keys())
 	), str(pool))
 	var wrong: PackedStringArray = []
@@ -98,12 +97,11 @@ func _test_pool() -> void:
 			wrong.is_empty()
 	), str(wrong))
 	var abundance: HeirloomDefinition = _catalog.heirloom("abundance")
-	var manual: HeirloomDefinition = _catalog.heirloom("tacticians_manual")
 	var ancestral: StartingHeirloomDefinition = (
 			_catalog.heirloom("ancestral_weapon") as StartingHeirloomDefinition
 	)
-	_check("pool: Abundance and the Manual carry effects; Ancestral Weapon draws Rares", (
-			abundance.effects.size() == 1 and manual.effects.size() == 1
+	_check("pool: Abundance carries an effect; Ancestral Weapon draws Rares", (
+			abundance.effects.size() == 1
 			and ancestral.item_rarity == ItemDefinition.Rarity.RARE
 	))
 
@@ -137,7 +135,7 @@ func _test_draw() -> void:
 	_check("draw: every offer is three different heirlooms (%d seeds)" % [SEEDS], (
 			repeats.is_empty()
 	), ", ".join(repeats))
-	_check("draw: all seven are reached, and seeds differ", seen.size() == POOL.size() and differs)
+	_check("draw: all six are reached, and seeds differ", seen.size() == POOL.size() and differs)
 	var factions: Dictionary[int, String] = {0: MERCENARY}
 	var plain: RunStart = RunStart.build(
 			_map_rules, first.rng.stream(RngKey.new(RngKey.RngPurpose.MAP_GENERATION)), _catalog,
@@ -148,7 +146,7 @@ func _test_draw() -> void:
 	))
 
 
-func _test_war_chest_manual_and_relic() -> void:
+func _test_war_chest_and_relic() -> void:
 	var chest: CampaignSession = _session_offering("war_chest")
 	var gold: int = chest.run.seat_run(0).gold
 	var refused: CampaignBatch = chest.submit(ChooseNodeCommand.new(0, chest.run.next_nodes()[0]))
@@ -164,13 +162,6 @@ func _test_war_chest_manual_and_relic() -> void:
 			and chest.run.seat_run(0).heirloom_ids().has("war_chest")
 	), took.rejected_reason)
 	_resolved_then_map(chest, "war chest")
-
-	var manual: CampaignSession = _session_offering("tacticians_manual")
-	var taken: CampaignBatch = _take(manual, "tacticians_manual")
-	_check("tactician's manual: owned, GAINED alone", (
-			not taken.is_rejected() and _kinds(taken) == [CampaignFact.Kind.GAINED]
-			and manual.run.seat_run(0).heirloom_ids().has("tacticians_manual")
-	), taken.rejected_reason)
 
 	var relic: CampaignSession = _session_offering("family_relic")
 	var option: StartingOffer.Option = _option_of(relic, "family_relic")

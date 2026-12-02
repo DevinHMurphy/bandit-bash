@@ -6,7 +6,7 @@
 # File:     upgrade_stance_cases.gd
 # Author:
 # Created:  November 30, 2026
-# Modified: November 30, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -30,17 +30,17 @@ const STANCE: Dictionary[String, int] = {
 	"sellsword": 2,
 	"fighter": 3,
 	"lancer": 2,
-	"archer": 1,
+	"archer": 2,
 	"brawler": 2,
-	"thief": 1,
-	"battle_medic": 1,
+	"thief": 2,
+	"battle_medic": 2,
 	"hakkapel": 2,
-	"freewing": 1,
+	"freewing": 2,
 	"lance_armor": 3,
 	"ward": 3,
 	"mage": 2,
 	"shaman": 2,
-	"suncaster": 1,
+	"suncaster": 2,
 }
 
 # unit-roster.md, Upgrades: Stance an upgrade adds, the same for every unit type.

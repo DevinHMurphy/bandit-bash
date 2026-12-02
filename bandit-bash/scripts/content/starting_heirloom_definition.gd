@@ -6,15 +6,15 @@
 # File:     starting_heirloom_definition.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: November 21, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 @tool
 class_name StartingHeirloomDefinition
 extends HeirloomDefinition
 ## A starting heirloom (heirlooms.md, Starting heirlooms): offered only at run start, 1 of 3 drawn
-## from the pool of 7. Its lasting part is ordinary [member EffectCarrierDefinition.effects]
-## (Abundance's +1 max army size, Tactician's Manual's triangle); its one-time [member bonus] is
+## from the pool of 6. Its lasting part is ordinary [member EffectCarrierDefinition.effects]
+## (Abundance's +1 max army size); its one-time [member bonus] is
 ## data the run start's rules read ([StartingOffer]), since no effect block grants a recruit, a
 ## weapon pick or an upgrade. [method describe] adds the bonus's line, so every heirloom view
 ## shows it. Lives in [code]res://data/heirlooms/[/code] with tier [code]starting[/code].
@@ -25,7 +25,7 @@ extends HeirloomDefinition
 ## What it gives once, when taken. Stored as an int in its .tres: [b]append only[/b], with
 ## explicit values.
 enum Bonus {
-	## Nothing beyond its effects (Tactician's Manual).
+	## Nothing beyond its effects.
 	NONE = 0,
 	## Recruit 1 of [member offer_count] offered units into the army (Abundance).
 	RECRUIT = 1,

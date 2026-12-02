@@ -6,7 +6,7 @@
 # File:     loadout.gd
 # Author:
 # Created:  October 29, 2026
-# Modified: November 29, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 class_name Loadout
@@ -171,7 +171,6 @@ static func weapon_record(definition: WeaponDefinition, item_id: String) -> Comb
 	record.range_max = definition.range_max
 	record.hit = definition.hit
 	record.crit = definition.crit
-	record.crit_x = definition.crit_x
 	record.weight = definition.weight
 	record.damage_type = definition.damage_type
 	record.effective_against = definition.effective_against.duplicate()
@@ -382,16 +381,15 @@ static func _add_item_effects(
 		), kind)
 
 
-# ASSUMPTION: a damage prefix adds to the Attack stage, so the triangle and effectiveness still
-# measure the weapon's own damage (DamagePipeline reads them from the record), and a range prefix
-# changes the longest range only (content catalog plan, question 18 (e)). No MVP weapon rolls one.
+# ASSUMPTION: a damage prefix adds to the Attack stage, so effectiveness still measures the
+# weapon's own damage (DamagePipeline reads it from the record), and a range prefix changes the
+# longest range only (content catalog plan, question 18 (e)). No MVP weapon rolls one.
 static func _prefix_operations(prefix: WeaponPrefixDefinition) -> Array[EffectOperation]:
 	var operations: Array[EffectOperation] = []
 	var changes: Dictionary[int, float] = {
 		DamageStage.Key.ATTACK: prefix.damage_delta,
 		CombatValue.Key.HIT: prefix.hit_delta,
 		CombatValue.Key.CRIT_CHANCE: prefix.crit_delta,
-		CombatValue.Key.CRIT_X: prefix.crit_x_delta,
 		CombatValue.Key.ATK_X: prefix.atk_x_delta,
 		CombatValue.Key.NET_WEIGHT: prefix.weight_delta,
 		CombatValue.Key.RANGE_MAX: prefix.range_max_delta,

@@ -6,20 +6,20 @@
 # File:     turn_cases.gd
 # Author:
 # Created:  October 28, 2026
-# Modified: November 23, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 extends RefCounted
 ## Turn loop and command cases for tests/combat/run_all.gd: Phase Start and Phase End order, the
-## full hook order, terrain healing, the enemy phase as one command, the unit-turn, end-turn and
+## full hook order, no heal on a fort, the enemy phase as one command, the unit-turn, end-turn and
 ## rune commands with their rejections (Recall as a pair, Clarity and Haste ending at Phase End),
 ## the second move and a move that goes nowhere, a range-0
 ## staff, a scripted two-side fight
 ## that runs to a defeat and repeats exactly, and battle start: the opening swap window, its swaps
 ## and Start commands, and the setting off.
 ##
-## Each case runs a real [CombatSession] on a small hand-built map (plain, with a fort at (1, 1)
-## for terrain healing), so commands go through the session's queue as they do in a battle. Every
+## Each case runs a real [CombatSession] on a small hand-built map (plain, with a fort at (1, 1),
+## where no unit heals), so commands go through the session's queue as they do in a battle. Every
 ## case also asserts that the engine reported no diagnostics, unless it provokes one.
 
 # The suite that runs this file; tests/case_files.gd finds it by this line.
@@ -36,7 +36,7 @@ const ATTACK: UnitTurnCommand.Action = UnitTurnCommand.Action.ATTACK
 # The seed of every case's stream; the fight case compares two runs, never golden numbers.
 const SEED: int = 20261028
 
-# 6 × 4, plain with a fort (heals 20% of maximum HP) at (1, 1).
+# 6 × 4, plain with a fort (no heal: no tile heals) at (1, 1).
 const ROWS: Array[String] = [
 	"plain plain plain plain plain plain",
 	"plain fort plain plain plain plain",
@@ -55,7 +55,6 @@ func _init(check: Callable) -> void:
 ## Runs every case.
 func run() -> void:
 	_test_phase_start_order()
-	_test_terrain_healing_hook()
 	_test_hook_order()
 	_test_phase_end_heal_before_darkness()
 	_test_enemies_wait_by_default()
@@ -76,8 +75,8 @@ func run() -> void:
 	_test_swap_setting_off()
 
 
-# Phase Start: refresh, terrain healing, PHASE_START with the turn, then Unit Turn Start per unit in
-# placement order at its tile; the enemy side untouched.
+# Phase Start: refresh, PHASE_START with the turn, then Unit Turn Start per unit in placement order
+# at its tile; the enemy side untouched. A damaged unit on the fort doesn't heal.
 func _test_phase_start_order() -> void:
 	var world: TurnWorld = TurnWorld.new()
 	world.add_unit("p1", PLAYER, 0, Vector2i(1, 1))
@@ -91,36 +90,17 @@ func _test_phase_start_order() -> void:
 	_same("phase start: order", world.lines(start), [
 		"s0#4 BLOCK_STANCE_REFRESHED p1",
 		"s0#5 BLOCK_STANCE_REFRESHED p2",
-		"s0#6 HEALED p1 amount 4 (hp 4, block 0)",
-		"s0#7 PHASE_START side player amount 1",
-		"s0#8 UNIT_TURN_START p1 tile (1, 1)",
-		"s0#9 UNIT_TURN_START p2 tile (2, 1)",
+		"s0#6 PHASE_START side player amount 1",
+		"s0#7 UNIT_TURN_START p1 tile (1, 1)",
+		"s0#8 UNIT_TURN_START p2 tile (2, 1)",
 	])
+	_ok("phase start: no heal on the fort", world.state().get_hp("p1") == 10)
 	_ok("phase start: Block cleared, Stance full", (
 			world.state().get_block("p2") == 0 and world.state().get_stance("p2") == 2
 	))
 	_ok("phase start: turn 1, the player's phase", (
 			world.state().turn == 1 and world.state().phase_side == PLAYER
 	))
-	_quiet(world)
-
-
-# A TERRAIN_HEALING_ALLOWED registration that says no stops the heal (P06's flooded tiles).
-func _test_terrain_healing_hook() -> void:
-	var world: TurnWorld = TurnWorld.new()
-	world.add_unit("p1", PLAYER, 0, Vector2i(1, 1))
-	world.state().set_hp("p1", 10)
-	var asked: Array[String] = []
-	world.session.hooks.add(
-			CombatHooks.Hook.TERRAIN_HEALING_ALLOWED,
-			func(_session: CombatSession, unit_id: String) -> bool:
-				asked.append(unit_id)
-				return false
-	)
-	world.session.open_battle()
-	_ok("terrain healing: asked per unit", asked == ["p1"], str(asked))
-	_ok("terrain healing: refused", world.state().get_hp("p1") == 10)
-	_ok("terrain healing: no fact", not world.kinds().contains("HEALED"))
 	_quiet(world)
 
 
@@ -134,12 +114,6 @@ func _test_hook_order() -> void:
 	var hooks: CombatHooks = world.session.hooks
 	hooks.add(CombatHooks.Hook.ARRIVALS, func(_session: CombatSession) -> void:
 		trace.append("ARRIVALS")
-	)
-	hooks.add(
-			CombatHooks.Hook.TERRAIN_HEALING_ALLOWED,
-			func(_session: CombatSession, unit_id: String) -> bool:
-				trace.append("HEALING %s" % [unit_id])
-				return true
 	)
 	hooks.add(CombatHooks.Hook.INTENTS, func(_session: CombatSession) -> void:
 		trace.append("INTENTS")
@@ -174,7 +148,7 @@ func _test_hook_order() -> void:
 	world.state().set_hp("p1", 10)
 	world.send(EndTurnCommand.new(0))
 	_same("hooks: the full order", trace, [
-		"ARRIVALS", "HEALING p1", "INTENTS", "AFTER_STEP", "AFTER_STEP 2", "-- open",
+		"ARRIVALS", "INTENTS", "AFTER_STEP", "AFTER_STEP 2", "-- open",
 		"AFTER_STEP", "AFTER_STEP 2", "-- wait",
 		"PHASE_END_EFFECTS PLAYER", "AFTER_STEP", "AFTER_STEP 2",
 		"AFTER_STEP", "AFTER_STEP 2",
@@ -182,7 +156,7 @@ func _test_hook_order() -> void:
 		"PHASE_END_EFFECTS ENEMY", "AFTER_STEP", "AFTER_STEP 2",
 		"DARKNESS", "AFTER_STEP", "AFTER_STEP 2",
 		"REINFORCEMENTS", "AFTER_STEP", "AFTER_STEP 2",
-		"ARRIVALS", "HEALING p1", "INTENTS", "AFTER_STEP", "AFTER_STEP 2",
+		"ARRIVALS", "INTENTS", "AFTER_STEP", "AFTER_STEP 2",
 	])
 	_ok("hooks: turn 2, the player's phase", (
 			world.state().turn == 2 and world.state().phase_side == PLAYER
@@ -901,9 +875,9 @@ class TurnWorld:
 	# Weapon presets: damage, AtkX, profile, range min, range max, Hit, weight, staff kind, amount,
 	# from game-vision.md's Simple weapon table and weapons.md (Everwall: 5 Block, range 0).
 	const WEAPONS: Dictionary[String, Array] = {
-		"sword": [5, 1, WeaponTriangle.Profile.NIMBLE, 1, 1, 80, 8, 0, 0],
-		"axe": [10, 1, WeaponTriangle.Profile.POWER, 1, 1, 65, 15, 0, 0],
-		"everwall": [0, 1, WeaponTriangle.Profile.NONE, 0, 0, 0, 0, 1, 5],
+		"sword": [5, 1, WeaponProfile.Profile.NIMBLE, 1, 1, 80, 8, 0, 0],
+		"axe": [10, 1, WeaponProfile.Profile.POWER, 1, 1, 65, 15, 0, 0],
+		"everwall": [0, 1, WeaponProfile.Profile.NONE, 0, 0, 0, 0, 1, 5],
 	}
 
 	var ids: InstanceIdAllocator = InstanceIdAllocator.new()

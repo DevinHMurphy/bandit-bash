@@ -6,7 +6,7 @@
 # File:     profile_mark_cases.gd
 # Author:
 # Created:  November 23, 2026
-# Modified: November 23, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -37,11 +37,11 @@ const ENEMY: CombatFact.CombatSide = CombatFact.CombatSide.ENEMY
 const NEITHER: CombatFact.CombatSide = CombatFact.CombatSide.NONE
 
 # Each profile and the shape the style guide gives it.
-const SHAPES: Dictionary[WeaponTriangle.Profile, ProfileMark.Shape] = {
-	WeaponTriangle.Profile.POWER: ProfileMark.Shape.SQUARE,
-	WeaponTriangle.Profile.BALANCE: ProfileMark.Shape.CIRCLE,
-	WeaponTriangle.Profile.NIMBLE: ProfileMark.Shape.TRIANGLE,
-	WeaponTriangle.Profile.NONE: ProfileMark.Shape.BAR,
+const SHAPES: Dictionary[WeaponProfile.Profile, ProfileMark.Shape] = {
+	WeaponProfile.Profile.POWER: ProfileMark.Shape.SQUARE,
+	WeaponProfile.Profile.BALANCE: ProfileMark.Shape.CIRCLE,
+	WeaponProfile.Profile.NIMBLE: ProfileMark.Shape.TRIANGLE,
+	WeaponProfile.Profile.NONE: ProfileMark.Shape.BAR,
 }
 
 var _check: Callable
@@ -76,8 +76,8 @@ func _test_shapes_and_sides() -> void:
 	var mark: ProfileMark = MARK_SCENE.instantiate()
 	_root.add_child(mark)
 	var wrong: PackedStringArray = []
-	for profile: WeaponTriangle.Profile in SHAPES:
-		var profile_name: String = WeaponTriangle.Profile.find_key(profile) as String
+	for profile: WeaponProfile.Profile in SHAPES:
+		var profile_name: String = WeaponProfile.Profile.find_key(profile) as String
 		for side: CombatFact.CombatSide in [PLAYER, ENEMY]:
 			mark.show_mark(side, profile)
 			var is_player: bool = side == PLAYER
@@ -92,17 +92,17 @@ func _test_shapes_and_sides() -> void:
 	_check.call("marks: Power square, Balance circle, Nimble triangle, None bar; filled for the "
 			+ "player, hollow for the enemy", wrong.is_empty(), "; ".join(wrong))
 	var shown_on_neither: PackedStringArray = []
-	for profile: WeaponTriangle.Profile in SHAPES:
+	for profile: WeaponProfile.Profile in SHAPES:
 		mark.show_mark(NEITHER, profile)
 		if mark.is_shown():
-			shown_on_neither.append(WeaponTriangle.Profile.find_key(profile) as String)
+			shown_on_neither.append(WeaponProfile.Profile.find_key(profile) as String)
 	_check.call("marks: a unit on neither side shows no mark, whatever its profile", (
 			shown_on_neither.is_empty()
 	), ", ".join(shown_on_neither))
-	mark.show_mark(PLAYER, WeaponTriangle.Profile.POWER)
+	mark.show_mark(PLAYER, WeaponProfile.Profile.POWER)
 	mark.show_side(ENEMY)
 	var kept_shape: bool = mark.get_shape() == ProfileMark.Shape.SQUARE and not mark.is_filled()
-	mark.show_profile(WeaponTriangle.Profile.NIMBLE)
+	mark.show_profile(WeaponProfile.Profile.NIMBLE)
 	var kept_side: bool = mark.side == ENEMY and mark.get_shape() == ProfileMark.Shape.TRIANGLE
 	_check.call("marks: a new side keeps the shape, a new profile keeps the side", (
 			kept_shape and kept_side
@@ -122,7 +122,7 @@ func _test_board() -> void:
 		var token: UnitToken = board.view.token_of(unit_id)
 		var mark: ProfileMark = token.info.get_profile_mark()
 		var side: CombatFact.CombatSide = state.side_of(unit_id)
-		var held: WeaponTriangle.Profile = state.weapon_profile_of(
+		var held: WeaponProfile.Profile = state.weapon_profile_of(
 				state.equipped_weapon_id(unit_id)
 		)
 		if mark.side != side or mark.profile != held or token.profile != held:
@@ -147,10 +147,10 @@ func _test_swaps() -> void:
 	var session: CombatSession = board.session
 	var state: CombatState = session.state
 	var unit_id: String = state.units_of(PLAYER)[0]
-	var first: WeaponTriangle.Profile = state.weapon_profile_of(state.equipped_weapon_id(unit_id))
-	var other: WeaponTriangle.Profile = WeaponTriangle.Profile.NIMBLE
-	if first == WeaponTriangle.Profile.NIMBLE:
-		other = WeaponTriangle.Profile.POWER
+	var first: WeaponProfile.Profile = state.weapon_profile_of(state.equipped_weapon_id(unit_id))
+	var other: WeaponProfile.Profile = WeaponProfile.Profile.NIMBLE
+	if first == WeaponProfile.Profile.NIMBLE:
+		other = WeaponProfile.Profile.POWER
 	_give_sidearm(session, unit_id, other)
 	var mark: ProfileMark = board.view.token_of(unit_id).info.get_profile_mark()
 	var logged: int = session.engine.fact_log.size()
@@ -169,11 +169,11 @@ func _test_swaps() -> void:
 	if not swapped:
 		board.close()
 		return
-	var before: WeaponTriangle.Profile = mark.profile
+	var before: WeaponProfile.Profile = mark.profile
 	session.playback.enqueue(swap_facts)
 	BattleViewCases.settle(board.view)
-	var after_free: WeaponTriangle.Profile = mark.profile
-	var held_now: WeaponTriangle.Profile = state.weapon_profile_of(
+	var after_free: WeaponProfile.Profile = mark.profile
+	var held_now: WeaponProfile.Profile = state.weapon_profile_of(
 			state.equipped_weapon_id(unit_id)
 	)
 	_check.call("swaps: the mark changes only as the Sidearm swap's fact plays, to its weapon's", (
@@ -198,10 +198,10 @@ func _test_detail_rows() -> void:
 	var session: CombatSession = board.session
 	var state: CombatState = session.state
 	var player_id: String = state.units_of(PLAYER)[0]
-	var held: WeaponTriangle.Profile = state.weapon_profile_of(state.equipped_weapon_id(player_id))
-	var stowed: WeaponTriangle.Profile = WeaponTriangle.Profile.POWER
-	if held == WeaponTriangle.Profile.POWER:
-		stowed = WeaponTriangle.Profile.BALANCE
+	var held: WeaponProfile.Profile = state.weapon_profile_of(state.equipped_weapon_id(player_id))
+	var stowed: WeaponProfile.Profile = WeaponProfile.Profile.POWER
+	if held == WeaponProfile.Profile.POWER:
+		stowed = WeaponProfile.Profile.BALANCE
 	_give_sidearm(session, player_id, stowed)
 	var enemy_id: String = state.units_of(ENEMY)[0]
 	var cases: Array[Array] = [
@@ -211,7 +211,7 @@ func _test_detail_rows() -> void:
 	for entry: Array in cases:
 		var unit_id: String = entry[0]
 		var side: CombatFact.CombatSide = entry[1]
-		var weapon_profile: WeaponTriangle.Profile = entry[2]
+		var weapon_profile: WeaponProfile.Profile = entry[2]
 		var stowed_profile: int = entry[3]
 		var panel: UnitDetailPanel = DETAIL_SCENE.instantiate()
 		_root.add_child(panel)
@@ -222,7 +222,7 @@ func _test_detail_rows() -> void:
 			problems.append("Weapon row: %s" % [_describe(weapon_mark)])
 		var stowed_mark: ProfileMark = _row_mark(panel, ^"%StowedRow")
 		if stowed_profile >= 0 and not _shows(
-				stowed_mark, side, stowed_profile as WeaponTriangle.Profile
+				stowed_mark, side, stowed_profile as WeaponProfile.Profile
 		):
 			problems.append("Stowed row: %s" % [_describe(stowed_mark)])
 		for path: NodePath in [^"%EquipmentRow", ^"%PouchRow"]:
@@ -262,7 +262,7 @@ func _board(case_name: String) -> BattleViewCases.Board:
 # The Sidearm fixture of forecast_cases.gd, with the stowed weapon's profile given: a stowed
 # sword of that profile and free weapon swaps for unit_id.
 func _give_sidearm(
-		session: CombatSession, unit_id: String, profile: WeaponTriangle.Profile
+		session: CombatSession, unit_id: String, profile: WeaponProfile.Profile
 ) -> void:
 	var sword: CombatState.WeaponStats = CombatState.WeaponStats.new()
 	sword.id = STOWED_ID
@@ -274,7 +274,6 @@ func _give_sidearm(
 	sword.range_min = 1
 	sword.range_max = 1
 	sword.hit = 80
-	sword.crit_x = 3.0
 	sword.weight = 8
 	session.state.add_weapon(sword)
 	session.state.unit(unit_id).stowed_weapon_id = STOWED_ID
@@ -307,7 +306,7 @@ static func _row_mark(panel: UnitDetailPanel, path: NodePath) -> ProfileMark:
 
 
 static func _shows(
-		mark: ProfileMark, side: CombatFact.CombatSide, profile: WeaponTriangle.Profile
+		mark: ProfileMark, side: CombatFact.CombatSide, profile: WeaponProfile.Profile
 ) -> bool:
 	return (
 			mark != null and mark.visible and mark.side == side and mark.profile == profile

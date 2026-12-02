@@ -161,7 +161,8 @@ playback speed and skip.
 ## Profile marks
 
 Every unit's HP bar ends in a `ProfileMark` (RF-039; P15 UL11 decisions, questions 29 to 35). Its
-shape gives the held weapon's triangle profile, and its style gives the unit's side, so both read
+shape gives the held weapon's profile (and so its profile rule: Smash, Slip or Steadfast), and its
+style gives the unit's side, so both read
 in greyscale and for a colour-blind player. It replaces UL6's side shape (a circle for the player
 side, a diamond for the enemy).
 
@@ -181,7 +182,11 @@ side, a diamond for the enemy).
   changes a held weapon in battle), from that fact's weapon.
 - **Elsewhere:** the unit detail's Weapon and Stowed rows lead their profile line with the same
   mark, in the unit's side's style. The board key (the pause menu's Board Key, on the battle
-  screen only) has a row per shape, naming the profile each beats, then the side rule.
+  screen only) has a row per shape, naming the profile and its rule ("Power · Smash: …"; None "no
+  rule"), then the side rule.
+- **Its tooltip:** the mouse over a mark on the board shows the profile and its rule ("Power:
+  Smash"), with the footer "The weapon in hand's rule". The pad reaches each rule through the unit
+  detail's weapon row and the board key; the board adds no key for it (P19 question 66).
 - **The greyscale check:** capture group `336_battle_profile_marks` shoots the board with every
   profile on both sides, then the same board through a luminance overlay. In greyscale every
   shape keeps its silhouette from the dark edge, and a player mark reads as a lighter solid fill.

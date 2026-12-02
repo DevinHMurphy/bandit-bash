@@ -6,7 +6,7 @@
 # File:     modify_that.gd
 # Author:
 # Created:  October 26, 2026
-# Modified: November 30, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 @tool
@@ -29,8 +29,8 @@ enum What {
 	AMOUNT = 1,
 	## A flag on that attack or hit.
 	FLAG = 2,
-	## Stance the hit's target loses beyond the usual 1, added at stage 8 (Breaker). Lost only
-	## when damage reached Block or HP.
+	## Stance the hit's target loses beyond the usual 1, added at stage 9 (Breaker). Lost on every
+	## landed hit, whether or not it reached HP.
 	EXTRA_STANCE_LOSS = 3,
 }
 
@@ -40,8 +40,8 @@ enum Flag {
 	LIFESTEAL = 0,
 	## That hit skips the Mitigation stage.
 	SKIP_MITIGATION = 1,
-	## That hit ignores the defender's Block: stage 6 absorbs nothing and the damage goes to HP.
-	## Stance still drops at stage 8, since damage reached HP.
+	## That hit ignores the defender's armor and Block: stages 6 and 7 absorb nothing, both stay,
+	## and the damage goes to HP. Stance still drops at stage 9, since damage reached HP.
 	SKIP_BLOCK = 2,
 }
 
@@ -97,7 +97,7 @@ func describe_for_trigger(trigger: EffectTerms.Trigger) -> String:
 				Flag.LIFESTEAL:
 					return "%s gains lifesteal" % [noun]
 				Flag.SKIP_BLOCK:
-					return "%s ignores [kw=block]Block[/kw]" % [noun]
+					return "%s ignores [kw=armor]armor[/kw] and [kw=block]Block[/kw]" % [noun]
 			return "%s skips [kw=mitigation]Mitigation[/kw]" % [noun]
 		What.EXTRA_STANCE_LOSS:
 			return _stance_text(trigger, noun)
@@ -126,7 +126,8 @@ func apply(ctx: EffectContext) -> void:
 	))
 
 
-# "the target loses 1 extra Stance" on a dealt hit (unit-roster.md wording); otherwise names the
+# "the target loses 1 Stance" on a dealt hit (unit-roster.md's Breaker): no "extra", since a hit
+# that doesn't reach HP costs no Stance of its own and this loss lands anyway. Otherwise names the
 # change and the hit.
 func _stance_text(trigger: EffectTerms.Trigger, noun: String) -> String:
 	var dealt: bool = (
@@ -134,7 +135,7 @@ func _stance_text(trigger: EffectTerms.Trigger, noun: String) -> String:
 			or trigger == EffectTerms.Trigger.CRIT_DEALT
 	)
 	if dealt and mode == Modifier.Mode.ADD and value >= 0.0:
-		return "the target loses %s extra %s" % [
+		return "the target loses %s %s" % [
 			EffectTerms.format_number(value), EffectTerms.mark("Stance"),
 		]
 	return "%s extra [kw=stance]Stance[/kw] loss for %s" % [_amount_change(), noun]

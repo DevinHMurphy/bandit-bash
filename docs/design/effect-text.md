@@ -3,8 +3,10 @@
 Every item, heirloom, curse, rune and prefix, with the effect text the game shows today. The game
 builds this text from each effect's blocks (`EffectCarrierDefinition.describe()`), one sentence per
 effect in the style of [effect-triggers.md](effect-triggers.md); an effect with
-`EffectDefinition.written_text` shows that instead. Dumped from the catalog on November 21, 2026,
-after TX1, by `tools/dump_effect_text.gd`, for the user's wording pass (RF-036).
+`EffectDefinition.written_text` shows that instead. Dumped from the catalog by
+`tools/dump_effect_text.gd`, first on November 21, 2026, after TX1, for the user's wording pass
+(RF-036); dumped again on December 1, 2026, on the `combat_rework` branch after CR4, and again
+after CR2.
 
 **How to use it:** write your wording in the **New wording** column, leave it blank to keep the
 current text, and add notes where a rule reads wrong. TX2 then makes the game show your wording,
@@ -12,6 +14,13 @@ as written text where the generator can't say it. Keep keywords (Block, Stance, 
 rest in `EffectTerms.KEYWORDS`) spelled and capitalized as they are: TX3 colours them and gives
 each a tooltip. The intended rules are in [items.md](items.md) and [heirlooms.md](heirlooms.md);
 where this text and those docs disagree, the docs say what the item should do.
+
+**Combat rework (December 1, 2026):** [profiles-and-defense.md](profiles-and-defense.md) changed
+these rows' rules, and they now read them: Breaker's Maul (loses 1 Stance, not "extra"), Kukri and
+Jester Mask (crits ignore armor and Block), Loaded Die (+30 Crit; crits always ×1.5), Buckler,
+Iron, Knight, Silver and Steel Shield (+N armor), Eye Shield (Steadfast), Shield Up (+3 armor) and
+Viper Clan Training (+10 Avoid at full Stance). Tactician's Manual is retired and no longer
+listed. Loaded Die's "CritX always 1.5" is a draft for the wording pass.
 
 
 ## Weapon
@@ -48,7 +57,7 @@ where this text and those docs disagree, the docs say what the item should do.
 | Heavy Lance | `heavy_lance` | *(no text)* | |
 | Hunter's Bow | `hunters_bow` | *(no text)* | |
 | Javelin | `javelin` | *(no text)* | |
-| Kukri | `kukri` | Whenever this unit lands a crit, that hit skips Mitigation. | |
+| Kukri | `kukri` | Whenever this unit lands a crit, that hit ignores armor and Block. | |
 | Life Tap | `life_tap` | Whenever this unit lands a hit, that hit gains lifesteal. | |
 | Long Bow | `long_bow` | *(no text)* | |
 | Lumen | `lumen` | *(no text)* | |
@@ -67,7 +76,6 @@ where this text and those docs disagree, the docs say what the item should do.
 | Sanguis | `sanguis` | *(no text)* | |
 | Sapper's Wrench | `sappers_wrench` | *(no text)* | |
 | Shelter | `shelter` | *(no text)* | |
-| Shieldmace | `shieldmace` | *(no text)* | |
 | Short Bow | `short_bow` | *(no text)* | |
 | Fire | `simple_anima` | *(no text)* | |
 | Simple Axe | `simple_axe` | *(no text)* | |
@@ -82,6 +90,7 @@ where this text and those docs disagree, the docs say what the item should do.
 | Starforged Blade | `starforged_blade` | *(no text)* | |
 | Steppe Hornbow | `steppe_hornbow` | *(no text)* | |
 | Stiletto | `stiletto` | *(no text)* | |
+| Stone Fists | `stone_fists` | *(no text)* | |
 | Throwing Hatchet | `throwing_hatchet` | *(no text)* | |
 | Titan's Will | `titans_will` | +17 HP, +5 MGT, +9 SPD, +4 DEF and +14 RES. | |
 | Tomahawk | `tomahawk` | *(no text)* | |
@@ -113,25 +122,25 @@ where this text and those docs disagree, the docs say what the item should do.
 
 | Name | Id | Text now | New wording |
 |------|----|----------|-------------|
-| Buckler | `buckler` | +1 DEF and +1 RES. / Before each exchange, gain 1 Block. | |
+| Buckler | `buckler` | +1 DEF, +1 RES and +1 armor. | |
 | Enshrouding Sash | `enshrouding_sash` | +20 Avoid, +1 SPD and -1 DEF. | |
-| Eye Shield | `eye_shield` | +4 HP, -3 SPD, +4 DEF, +2 RES and +1 Parry. | |
+| Eye Shield | `eye_shield` | +4 HP, -3 SPD, +4 DEF, +2 RES and Steadfast. | |
 | Fancy Cloak | `fancy_cloak` | +6 HP. | |
 | Iron Greatshield | `iron_greatshield` | +2 DEF and +1 max Stance. | |
-| Iron Shield | `iron_shield` | +2 DEF. / Before each exchange, gain 1 Block. | |
-| Knight Shield | `knight_shield` | +2 DEF and +2 RES. / Before each exchange, gain 1 Block. | |
+| Iron Shield | `iron_shield` | +2 DEF and +1 armor. | |
+| Knight Shield | `knight_shield` | +2 DEF, +2 RES and +1 armor. | |
 | Magi Robes | `magi_robes` | +2 MGT and +1 RES. | |
 | Old Soldier's Band | `old_soldiers_band` | +1 MGT, +1 DEF and +10 Hit. | |
 | Power Band | `power_band` | +2 Attack. | |
 | Quick Soles | `quick_soles` | +1 Movement. | |
 | Short Quiver | `short_quiver` | While holding a bow, Range becomes 1-2. | |
 | Silver Greatshield | `silver_greatshield` | +4 DEF, +1 RES and +1 max Stance. | |
-| Silver Shield | `silver_shield` | +4 DEF. / Before each exchange, gain 2 Block. | |
+| Silver Shield | `silver_shield` | +4 DEF and +2 armor. | |
 | Simple Coating | `simple_coating` | While the opponent is Exposed, +2 Attack. | |
 | Simple Quiver | `simple_quiver` | While at range 2 or more, +1 Attack. | |
 | Spirit Coating | `spirit_coating` | Attacks deal Magic damage. | |
 | Steel Greatshield | `steel_greatshield` | +3 DEF and +1 max Stance. | |
-| Steel Shield | `steel_shield` | +3 DEF. / Before each exchange, gain 1 Block. | |
+| Steel Shield | `steel_shield` | +3 DEF and +1 armor. | |
 | Sunshard Band | `sunshard_band` | +4 HP. / At Phase End, heal for 10% of this unit's HP. | |
 | Training Weights | `training_weights` | -2 SPD, SPD can't grow and +1 MGT per level-up. | |
 | Tungsten Ooze | `tungsten_ooze` | +4 DEF and -1 Movement. | |
@@ -145,9 +154,9 @@ where this text and those docs disagree, the docs say what the item should do.
 | Cleansed Goblet | `cleansed_goblet` | +20% healing received. | |
 | Family Ring | `family_ring` | +25% XP. | |
 | Heavy Brick | `heavy_brick` | +2 CON. | |
-| Jester Mask | `jester_mask` | Crits skip Mitigation. | |
+| Jester Mask | `jester_mask` | Whenever this unit lands a crit, that hit ignores armor and Block. | |
 | Knight's Token | `knights_token` | +1 MGT, +1 DEF and -1 SPD. | |
-| Loaded Die | `loaded_die` | +30 Crit and -1 CritX. | |
+| Loaded Die | `loaded_die` | +30 Crit and CritX always 1.5. | |
 | Lucky Coin | `lucky_coin` | +10 Crit. | |
 | Mystifying Incense | `mystifying_incense` | +5 Avoid. | |
 | Null Sigil | `null_sigil` | +1 max Stance. | |
@@ -217,17 +226,18 @@ where this text and those docs disagree, the docs say what the item should do.
 | Abundance | `abundance` | +1 max army size. / At the start of the run, recruit 1 of 2 units with no prefix. | |
 | Ancestral Mail | `ancestral_mail` | +1 max Stance. | |
 | Ancestral Weapon | `ancestral_weapon` | At the start of the run, take 1 of 3 Rare weapons the army can use. | |
+| Blood Mead | `blood_mead` | At the end of each combat, heal your units for 9 HP. | |
 | Bloodhound's Collar | `bloodhounds_collar` | Whenever one of your units defeats an enemy, that unit may move after acting until Phase End. | |
 | Bloodied Banner | `bloodied_banner` | Whenever one of your units defeats an enemy, give that unit +3 Attack on its next attack this combat. | |
 | Bounty Ledger | `bounty_ledger` | +8 Gold per won combat. | |
 | Bowyer's String | `bowyers_string` | While holding a bow, max Range at least 3. | |
-| Breaker's Maul | `breakers_maul` | Every 5th time one of your units lands a hit each combat, the target loses 1 extra Stance. | |
+| Breaker's Maul | `breakers_maul` | Every 5th time one of your units lands a hit each combat, the target loses 1 Stance. | |
 | Brittle Guard | `brittle_guard` | Whenever one of your units gains Block, -1 to that Block gain. | |
 | Brothers in Arms | `brothers_in_arms` | At each allied Phase Start, give every ally adjacent to a unit of another player 2 Block. | |
 | Burglar's Roll | `burglars_roll` | Once per combat, one of your units can open a chest or door without a Key or Lockpick (still its action). | |
 | Champion's Belt | `champions_belt` | Whenever one of your units defeats an enemy, give that unit +1 Attack this combat. | |
 | Clouded Sight | `clouded_sight` | Enemy intents are hidden. | |
-| Commander's Standard | `commanders_standard` | At Phase Start, give your commander and allies within 2 tiles of your commander 2 Block. | |
+| Commander's Standard | `commanders_standard` | At Phase Start, give your commander and your units within 2 tiles of your commander 2 Block. | |
 | Cursed Blood | `cursed_blood` | ×0.5 healing received. | |
 | Drillmaster's Baton | `drillmasters_baton` | While holding a Balance weapon, +1 Attack and +1 DEF. | |
 | Dueling Manual | `dueling_manual` | While holding a Nimble weapon, +2 Attack Speed. | |
@@ -260,10 +270,10 @@ where this text and those docs disagree, the docs say what the item should do.
 | Short Wick | `short_wick` | -1 turn before the darkness arrives. | |
 | Shoving Pole | `shoving_pole` | Whenever one of your units shoves a unit, give that unit 2 Block. | |
 | Tactical Map | `tactical_map` | At the first Phase Start each combat, give your units +1 Movement until Phase End. | |
-| Tactician's Manual | `tacticians_manual` | +1 Attack × its triangle damage change and +1 Hit × its triangle Hit change. | |
 | Tinker's Token | `tinkers_token` | +1 free reroll. | |
 | Veteran Company | `veteran_company` | At the start of the run, upgrade one unit (not the commander) for free. | |
 | Veteran's Medal | `veterans_medal` | +20% shared XP. | |
+| Viper Clan Training | `viper_clan_training` | While at full Stance, +10 Avoid. | |
 | War Chest | `war_chest` | At the start of the run, gain 100 Gold. | |
 | War Ledger | `war_ledger` | Every 10th time one of your units attacks this run, ×2 damage for that attack. | |
 | Warhorse Lineage | `warhorse_lineage` | +1 Movement. | |
@@ -305,7 +315,7 @@ attack" for a group, and so does Sabotage, whose permission alone would read "wo
 | Name | Id | Text now | New wording |
 |------|----|----------|-------------|
 | Flank (the three Goblins) | `flank` | While the opponent is adjacent to another ally of this unit, +2 Attack. | |
-| Shield Up (Armored Goblin) | `shield_up` | Before each exchange, while it is the defender, gain 3 Block. | |
+| Shield Up (Armored Goblin) | `shield_up` | While it is the defender, +3 armor. | |
 | War Song (Warcaller) | `war_song` | Whenever this unit lands a hit, on odd turns, give adjacent allies +3 Attack on their next attack. | |
 | Blade Ward (Warcaller) | `blade_ward` | Whenever this unit lands a hit, on even turns, give adjacent allies 4 Block. | |
 | Sabotage (Sapper) | `sabotage` | This unit can use an object once a turn, using an object does not take its action. | |

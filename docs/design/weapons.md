@@ -63,7 +63,16 @@ Iron weapon of the same type:
 | Holy | +0 | 100 | −5 | +0 | +0 |
 | Dark | +0 | 80 | +0 | +0 | +0 |
 
-Profiles follow each weapon's flavour (game-vision.md); daggers are spread to fill triangle gaps.
+Profiles follow each weapon's flavour (game-vision.md); daggers are spread across the profiles, so
+each dagger's profile picks its rule (Smash, Slip or Steadfast;
+[profiles-and-defense.md](profiles-and-defense.md)).
+
+**Crit multiplier by type** (December 1, 2026): a crit multiplies the full attack by **×2, or ×3
+for a dagger**, set by the weapon type, not by each weapon: weapons and prefixes carry no CritX of
+their own. The CritX column above records how the old per-weapon values were converted; the
+"Crit ×" column in the tables below is the type's multiplier. Weapons that leaned on a high CritX
+(Kukri, Sanguis, Mandate, Deliverance, the Short Bow) keep their identity through crit chance and
+effects. Mandate keeps its 5 crit chance and crits ×2, to tune at the playtest (P19 question 14).
 
 ## Basic
 
@@ -95,11 +104,10 @@ Decided November 25, 2026 (user, RF-052): a weapon type for a non-humanoid enemy
 (fangs, claws, a stone fist, a slime's tendril). **Enemies only**: no player unit type, starting
 army or weapon prefix names it, and the content test fails any that does.
 
-- **As simple as a weapon gets:** Hit, profile, range, AtkX, Crit and CritX. **Dmg 0**, no weight,
+- **As simple as a weapon gets:** Hit, profile, range, AtkX and Crit. **Dmg 0**, no weight,
   no effects, no effectiveness; scaling stays Might × 1, so the unit's Might is its damage.
-- **Profile:** Nimble, Balance, Power or None, by the creature. The type has no place of its own in
-  the triangle.
-- **Normal values:** one attack, Crit 0, CritX 3 (the Simple weapons'). Edge cases may differ.
+- **Profile:** Nimble, Balance, Power or None, by the creature, which gives it that profile's rule.
+- **Normal values:** one attack, Crit 0, crits ×2 (every non-dagger type's). Edge cases may differ.
 - **Basic rarity:** never loot, stock or sold. A Monster weapon has no prefix folder.
 
 The Monster weapons and the creatures that carry them are in
@@ -109,13 +117,13 @@ The Monster weapons and the creatures that carry them are in
 ## Enemy-only weapons
 
 Decided November 29, 2026 (user, the goblin design pass): two humanoid weapons only enemies carry,
-of ordinary types, so the triangle and every weapon rule apply to them. Both are **Basic**: never
+of ordinary types, so the profile rules and every weapon rule apply to them. Both are **Basic**: never
 loot, stock or sold, and no player unit type or starting army names them.
 
-| Weapon | Type | Dmg | AtkX | Profile | Range | Hit | Crit | CritX | Weight | Effective vs | Carried by |
+| Weapon | Type | Dmg | AtkX | Profile | Range | Hit | Crit | Crit × | Weight | Effective vs | Carried by |
 |--------|------|-----|------|---------|-------|-----|------|-------|--------|--------------|------------|
-| War Lute | Sword | 5 | 1 | Nimble | 1 | 80 | 0 | 3 | 8 | — | The Warcaller (RF-061): the Simple Sword's numbers; the user's art is a guitar |
-| Sapper's Wrench | Axe | 7 | 1 | Power | 1 | 80 | 0 | 3 | 10 | Breakable objects | The Sapper (RF-043) |
+| War Lute | Sword | 5 | 1 | Nimble | 1 | 80 | 0 | 2 | 8 | — | The Warcaller (RF-061): the Simple Sword's numbers; the user's art is a guitar |
+| Sapper's Wrench | Axe | 7 | 1 | Power | 1 | 80 | 0 | 2 | 10 | Breakable objects | The Sapper (RF-043) |
 
 **Effective against breakable objects:** the Wrench names the `breakable` tag, which no unit
 carries: it counts against any map object of a breakable kind (wooden and stone debris, powder
@@ -154,63 +162,63 @@ an area staff such as Everwall acts around it.
 
 ## Common
 
-| Weapon (`Godot_FE`) | Type | Profile | Dmg | AtkX | Range | Hit | Crit | CritX | Weight | Effect |
+| Weapon (`Godot_FE`) | Type | Profile | Dmg | AtkX | Range | Hit | Crit | Crit × | Weight | Effect |
 |---------------------|------|---------|-----|------|-------|-----|------|-------|--------|--------|
-| Gladius (Short Sword) | Sword | Nimble | 3 | 1 | 1 | 100 | 15 | 3 | 8 | — |
-| Woodsman's Axe (Slim Axe) | Axe | Nimble | 8 | 1 | 1 | 80 | 5 | 3 | 12 | — |
-| Throwing Hatchet (Hatchet) | Axe | Power | 6 | 1 | 1–2 | 70 | 0 | 3 | 10 | — |
-| Ash Spear (Slim Lance) | Lance | Nimble | 4 | 1 | 1 | 85 | 0 | 3 | 8 | — |
-| Javelin (was the Pilum; shared with enemies, the Raider carries it) | Lance | Balance | 5 | 1 | 1–2 | 80 | 0 | 3 | 9 | — |
-| Hunter's Bow (Reinforced Bow) | Bow | None | 9 | 1 | 2 | 100 | 0 | 3 | 5 | Effective vs Flier |
-| Butcher's Knife (Knife) | Dagger | Power | 6 | 1 | 1 | 100 | 0 | 5 | 9 | — |
-| Brass Knuckles | Gauntlets | None | 1 | 3 | 1 | 120 | 15 | 3 | 6 | — |
-| Earthsplitter (Earth Split) | Anima | Balance | 13 | 1 | 1–2 | 90 | 0 | 3 | 12 | — |
+| Gladius (Short Sword) | Sword | Nimble | 3 | 1 | 1 | 100 | 15 | 2 | 8 | — |
+| Woodsman's Axe (Slim Axe) | Axe | Nimble | 8 | 1 | 1 | 80 | 5 | 2 | 12 | — |
+| Throwing Hatchet (Hatchet) | Axe | Power | 6 | 1 | 1–2 | 70 | 0 | 2 | 10 | — |
+| Ash Spear (Slim Lance) | Lance | Nimble | 4 | 1 | 1 | 85 | 0 | 2 | 8 | — |
+| Javelin (was the Pilum; shared with enemies, the Raider carries it) | Lance | Balance | 5 | 1 | 1–2 | 80 | 0 | 2 | 9 | — |
+| Hunter's Bow (Reinforced Bow) | Bow | None | 9 | 1 | 2 | 100 | 0 | 2 | 5 | Effective vs Flier |
+| Butcher's Knife (Knife) | Dagger | Power | 6 | 1 | 1 | 100 | 0 | 3 | 9 | — |
+| Brass Knuckles | Gauntlets | None | 1 | 3 | 1 | 120 | 15 | 2 | 6 | — |
+| Earthsplitter (Earth Split) | Anima | Balance | 13 | 1 | 1–2 | 90 | 0 | 2 | 12 | — |
 
 ## Uncommon
 
-| Weapon (`Godot_FE`) | Type | Profile | Dmg | AtkX | Range | Hit | Crit | CritX | Weight | Effect |
+| Weapon (`Godot_FE`) | Type | Profile | Dmg | AtkX | Range | Hit | Crit | Crit × | Weight | Effect |
 |---------------------|------|---------|-----|------|-------|-----|------|-------|--------|--------|
-| Arming Sword (Steel Sword) | Sword | Nimble | 8 | 1 | 1 | 80 | 0 | 3 | 13 | — |
-| Rapier | Sword | Nimble | 6 | 1 | 1 | 80 | 10 | 3 | 8 | Effective vs Armored |
-| Sabre | Sword | Balance | 9 | 1 | 1 | 80 | 0 | 3 | 14 | Effective vs Mounted |
-| Bearded Axe (Steel Axe) | Axe | Power | 15 | 1 | 1 | 65 | 0 | 3 | 20 | — |
-| Halberd | Axe | Balance | 12 | 1 | 1 | 65 | 0 | 3 | 20 | Effective vs Mounted |
-| Hand Axe | Axe | Power | 9 | 1 | 1–2 | 65 | 0 | 3 | 17 | — |
-| Boar Spear (Steel Lance) | Lance | Balance | 11 | 1 | 1 | 80 | 0 | 3 | 17 | — |
-| Heavy Lance | Lance | Power | 11 | 1 | 1 | 80 | 0 | 3 | 18 | Effective vs Armored |
-| Recurve Bow (Steel Bow) | Bow | None | 12 | 1 | 2 | 100 | 0 | 3 | 10 | Effective vs Flier |
-| Short Bow | Bow | None | 5 | 1 | 1–2 | 100 | 15 | 3.5 | 3 | Effective vs Flier |
-| Long Bow | Bow | None | 5 | 1 | 2–3 | 85 | 0 | 3 | 9 | Effective vs Flier |
-| Rondel (Steel Dagger) | Dagger | Balance | 5 | 1 | 1–2 | 100 | 0 | 5 | 5 | — |
-| Armorbreaker | Dagger | Power | 4 | 1 | 1–2 | 100 | 0 | 5 | 8 | Effective vs Armored |
-| Cestus (Steel Fist) | Gauntlets | None | 4 | 2 | 1 | 100 | 0 | 3 | 4 | — |
-| Wind | Anima | Balance | 1 | 2 | 1–2 | 90 | 0 | 3 | 3 | Effective vs Flier |
-| Mandate | Holy | Nimble | 1 | 2 | 1–2 | 100 | 5 | 5 | 4 | — |
-| Fiend Fire | Dark | Power | 8 | 1 | 1–2 | 80 | 0 | 3 | 7 | — |
+| Arming Sword (Steel Sword) | Sword | Nimble | 8 | 1 | 1 | 80 | 0 | 2 | 13 | — |
+| Rapier | Sword | Nimble | 6 | 1 | 1 | 80 | 10 | 2 | 8 | Effective vs Armored |
+| Sabre | Sword | Balance | 9 | 1 | 1 | 80 | 0 | 2 | 14 | Effective vs Mounted |
+| Bearded Axe (Steel Axe) | Axe | Power | 15 | 1 | 1 | 65 | 0 | 2 | 20 | — |
+| Halberd | Axe | Balance | 12 | 1 | 1 | 65 | 0 | 2 | 20 | Effective vs Mounted |
+| Hand Axe | Axe | Power | 9 | 1 | 1–2 | 65 | 0 | 2 | 17 | — |
+| Boar Spear (Steel Lance) | Lance | Balance | 11 | 1 | 1 | 80 | 0 | 2 | 17 | — |
+| Heavy Lance | Lance | Power | 11 | 1 | 1 | 80 | 0 | 2 | 18 | Effective vs Armored |
+| Recurve Bow (Steel Bow) | Bow | None | 12 | 1 | 2 | 100 | 0 | 2 | 10 | Effective vs Flier |
+| Short Bow | Bow | None | 5 | 1 | 1–2 | 100 | 15 | 2 | 3 | Effective vs Flier |
+| Long Bow | Bow | None | 5 | 1 | 2–3 | 85 | 0 | 2 | 9 | Effective vs Flier |
+| Rondel (Steel Dagger) | Dagger | Balance | 5 | 1 | 1–2 | 100 | 0 | 3 | 5 | — |
+| Armorbreaker | Dagger | Power | 4 | 1 | 1–2 | 100 | 0 | 3 | 8 | Effective vs Armored |
+| Cestus (Steel Fist) | Gauntlets | None | 4 | 2 | 1 | 100 | 0 | 2 | 4 | — |
+| Wind | Anima | Balance | 1 | 2 | 1–2 | 90 | 0 | 2 | 3 | Effective vs Flier |
+| Mandate | Holy | Nimble | 1 | 2 | 1–2 | 100 | 5 | 2 | 4 | — |
+| Fiend Fire | Dark | Power | 8 | 1 | 1–2 | 80 | 0 | 2 | 7 | — |
 
 ## Rare
 
 `Godot_FE`'s Mythical weapons are marked **M**. Every Rare weapon costs 200 (one price per rarity per kind).
 
-| Weapon (`Godot_FE`) | Type | Profile | Dmg | AtkX | Range | Hit | Crit | CritX | Weight | Effect |
+| Weapon (`Godot_FE`) | Type | Profile | Dmg | AtkX | Range | Hit | Crit | Crit × | Weight | Effect |
 |---------------------|------|---------|-----|------|-------|-----|------|-------|--------|--------|
-| Starforged Blade (Silver Sword) | Sword | Nimble | 13 | 1 | 1 | 80 | 0 | 3 | 11 | — |
-| Heartseeker (Killer Sword) | Sword | Nimble | 8 | 1 | 1 | 80 | 30 | 3 | 8 | — |
-| Twin Fang (Valor Blade) **M** | Sword | Nimble | 9 | 2 | 1 | 80 | 0 | 3 | 15 | — |
-| Dark Sword **M** | Sword | Power | 12 | 1 | 1–2 | 80 | 0 | 3 | 15 | Deals Magic damage. Hit dealt: heals the attacker for half the damage it deals to HP |
-| Headsman's Axe (Silver Axe) | Axe | Power | 17 | 1 | 1 | 65 | 0 | 3 | 17 | — |
-| Tomahawk **M** | Axe | Power | 15 | 1 | 1–2 | 65 | 5 | 3 | 19 | — |
-| Wyvern Pike (Silver Lance) | Lance | Balance | 15 | 1 | 1 | 80 | 0 | 3 | 14 | — |
-| Spear **M** | Lance | Balance | 13 | 1 | 1–2 | 80 | 5 | 3 | 14 | — |
-| Steppe Hornbow (Silver Bow) | Bow | None | 15 | 1 | 2 | 100 | 0 | 3 | 6 | Effective vs Flier |
-| Dragonslayer Bow **M** | Bow | None | 18 | 1 | 3–5 | 100 | 0 | 3 | 15 | Effective vs Flier |
-| Whisperknife (Silver Dagger) | Dagger | Nimble | 11 | 1 | 1–2 | 100 | 5 | 5 | 6 | — |
-| Stiletto (Killer Dagger) | Dagger | Nimble | 7 | 1 | 1–2 | 100 | 30 | 5 | 9 | — |
-| Kukri **M** | Dagger | Power | 1 | 1 | 1–2 | 105 | 25 | 6 | 9 | Crit dealt: that hit skips Mitigation |
-| Ogre Knuckles (Silver Fist) | Gauntlets | None | 6 | 2 | 1 | 100 | 5 | 3 | 4 | — |
-| Torrent | Anima | Balance | 10 | 1 | 1–3 | 90 | 30 | 3 | 10 | — |
-| Lumen **M** | Holy | Nimble | 15 | 1 | 1–2 | 100 | 25 | 3 | 14 | — |
-| Life Tap | Dark | Power | 10 | 1 | 1–2 | 80 | 0 | 3 | 14 | Hit dealt: heals the attacker for the damage it deals to HP |
+| Starforged Blade (Silver Sword) | Sword | Nimble | 13 | 1 | 1 | 80 | 0 | 2 | 11 | — |
+| Heartseeker (Killer Sword) | Sword | Nimble | 8 | 1 | 1 | 80 | 30 | 2 | 8 | — |
+| Twin Fang (Valor Blade) **M** | Sword | Nimble | 9 | 2 | 1 | 80 | 0 | 2 | 15 | — |
+| Dark Sword **M** | Sword | Power | 12 | 1 | 1–2 | 80 | 0 | 2 | 15 | Deals Magic damage. Hit dealt: heals the attacker for half the damage it deals to HP |
+| Headsman's Axe (Silver Axe) | Axe | Power | 17 | 1 | 1 | 65 | 0 | 2 | 17 | — |
+| Tomahawk **M** | Axe | Power | 15 | 1 | 1–2 | 65 | 5 | 2 | 19 | — |
+| Wyvern Pike (Silver Lance) | Lance | Balance | 15 | 1 | 1 | 80 | 0 | 2 | 14 | — |
+| Spear **M** | Lance | Balance | 13 | 1 | 1–2 | 80 | 5 | 2 | 14 | — |
+| Steppe Hornbow (Silver Bow) | Bow | None | 15 | 1 | 2 | 100 | 0 | 2 | 6 | Effective vs Flier |
+| Dragonslayer Bow **M** | Bow | None | 18 | 1 | 3–5 | 100 | 0 | 2 | 15 | Effective vs Flier |
+| Whisperknife (Silver Dagger) | Dagger | Nimble | 11 | 1 | 1–2 | 100 | 5 | 3 | 6 | — |
+| Stiletto (Killer Dagger) | Dagger | Nimble | 7 | 1 | 1–2 | 100 | 30 | 3 | 9 | — |
+| Kukri **M** | Dagger | Power | 1 | 1 | 1–2 | 105 | 25 | 3 | 9 | Crit dealt: that hit ignores armor and Block |
+| Ogre Knuckles (Silver Fist) | Gauntlets | None | 6 | 2 | 1 | 100 | 5 | 2 | 4 | — |
+| Torrent | Anima | Balance | 10 | 1 | 1–3 | 90 | 30 | 2 | 10 | — |
+| Lumen **M** | Holy | Nimble | 15 | 1 | 1–2 | 100 | 25 | 2 | 14 | — |
+| Life Tap | Dark | Power | 10 | 1 | 1–2 | 80 | 0 | 2 | 14 | Hit dealt: heals the attacker for the damage it deals to HP |
 
 Life Tap's `Godot_FE` data is ambiguous: its `specials` list says lifesteal (`VAMPYRIC`), but its
 attached effect (value 6, weight 100) reads as "can only attack once" in the other effect enum. It
@@ -220,17 +228,17 @@ is ported as full lifesteal, matching its name and its `VAMPYRIC` flag.
 
 Nearly unbalanced on purpose. Never sold, never a reward; see [Rarity](#rarity).
 
-| Weapon | Type | Profile | Dmg | AtkX | Range | Hit | Crit | CritX | Weight | Effect |
+| Weapon | Type | Profile | Dmg | AtkX | Range | Hit | Crit | Crit × | Weight | Effect |
 |--------|------|---------|-----|------|-------|-----|------|-------|--------|--------|
-| Colossus | Axe | Power | 27 | 1 | 1 | 65 | 20 | 3 | 25 | Equipped: +20 HP, +5 DEF, +5 CON |
-| Zweihander | Sword | Power | 22 | 1 | 1 | 100 | 20 | 3 | 16 | Equipped: +4 MGT, +2 SPD (its old +4 Skill is the +20 Hit) |
-| Titan's Will | Lance | Balance | 12 | 1 | 1–2 | 100 | 5 | 3 | 24 | Equipped: +17 HP, +5 MGT, +9 SPD, +4 DEF, +14 RES |
-| Ebonflight | Bow | None | 12 | 2 | 2 | 100 | 30 | 3 | 10 | Equipped: +5 SPD. Effective vs Flier |
-| Sanguis | Dagger | Nimble | 9 | 2 | 1–2 | 105 | 40 | 6 | 7 | — |
-| All-Seeing Hands | Gauntlets | None | 4 | 5 | 1 | 100 | 0 | 3 | 4 | — |
-| Mage Blade | Anima | Balance | 16 | 2 | 1 | 80 | 15 | 3 | 20 | — |
-| Deliverance | Holy | Nimble | 12 | 1 | 1–2 | 115 | 45 | 5 | 14 | — |
-| Abyss Typhoon | Dark | Power | 8 | 3 | 1–2 | 85 | 25 | 3 | 14 | Equipped: +5 MGT |
+| Colossus | Axe | Power | 27 | 1 | 1 | 65 | 20 | 2 | 25 | Equipped: +20 HP, +5 DEF, +5 CON |
+| Zweihander | Sword | Power | 22 | 1 | 1 | 100 | 20 | 2 | 16 | Equipped: +4 MGT, +2 SPD (its old +4 Skill is the +20 Hit) |
+| Titan's Will | Lance | Balance | 12 | 1 | 1–2 | 100 | 5 | 2 | 24 | Equipped: +17 HP, +5 MGT, +9 SPD, +4 DEF, +14 RES |
+| Ebonflight | Bow | None | 12 | 2 | 2 | 100 | 30 | 2 | 10 | Equipped: +5 SPD. Effective vs Flier |
+| Sanguis | Dagger | Nimble | 9 | 2 | 1–2 | 105 | 40 | 3 | 7 | — |
+| All-Seeing Hands | Gauntlets | None | 4 | 5 | 1 | 100 | 0 | 2 | 4 | — |
+| Mage Blade | Anima | Balance | 16 | 2 | 1 | 80 | 15 | 2 | 20 | — |
+| Deliverance | Holy | Nimble | 12 | 1 | 1–2 | 115 | 45 | 2 | 14 | — |
+| Abyss Typhoon | Dark | Power | 8 | 3 | 1–2 | 85 | 25 | 2 | 14 | Equipped: +5 MGT |
 
 The Eye Greatshield ([items.md](items.md#equipment)) is the Legendary equipment piece.
 

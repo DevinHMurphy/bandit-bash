@@ -6,7 +6,7 @@
 # File:     damage_cases.gd
 # Author:
 # Created:  November 4, 2026
-# Modified: November 30, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -407,7 +407,7 @@ func _test_that_darkness_damage() -> void:
 	_quiet(world)
 
 
-# Phase Start terrain healing: the dry fort heals 20% of max HP (4), the flooded one nothing.
+# No tile heals, dry or flooded: neither fort heals at the Phase Start, with the darkness registered.
 func _test_no_terrain_heal() -> void:
 	var world: DarknessWorld = DarknessWorld.new(FORTS)
 	world.register()
@@ -417,11 +417,8 @@ func _test_no_terrain_heal() -> void:
 	world.state().set_hp("p1", 10)
 	world.state().set_hp("p2", 10)
 	world.session.open_battle()
-	# Terrain healing comes before its Phase Start's PHASE_START, so lines() counts it as turn 0.
-	_same_lines("terrain: only the dry fort heals", world.lines([CombatFact.Kind.HEALED]), [
-		"t0 HEALED p2 amount 4 (hp 4, block 0)",
-	])
-	_ok("terrain: HP", world.state().get_hp("p1") == 10 and world.state().get_hp("p2") == 14)
+	_same_lines("terrain: no fort heals", world.lines([CombatFact.Kind.HEALED]), [])
+	_ok("terrain: HP", world.state().get_hp("p1") == 10 and world.state().get_hp("p2") == 10)
 	_quiet(world)
 
 

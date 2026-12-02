@@ -1323,4 +1323,5 @@ question 5; the results and unclaimed-chest cases).
 - **Likely cause:** CR2 removed Tactician's Manual (the pool is 6), so each seed's starting offer
   changed and the groups' seeds and staging no longer fit. Not checked on dev.
 - **Fix:** re-pick the two groups' seeds and staging on the branch; with the rework's join to dev,
-  after the playtest (user, December 1, 2026). S3.
+  after the playtest (user, December 1, 2026). S3. On dev since the join (December 2, 2026);
+  queued in Lane G.

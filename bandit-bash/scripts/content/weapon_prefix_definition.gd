@@ -6,7 +6,7 @@
 # File:     weapon_prefix_definition.gd
 # Author:
 # Created:  October 29, 2026
-# Modified: October 29, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 @tool
@@ -47,9 +47,6 @@ extends EffectCarrierDefinition
 ## Change to [member WeaponDefinition.crit].[br]
 ## [b]Units:[/b] crit percent. [b]0:[/b] none.
 @export_range(-50, 50) var crit_delta: int = 0
-
-## Change to [member WeaponDefinition.crit_x]. [b]0:[/b] none.
-@export_range(-3.0, 3.0, 0.5) var crit_x_delta: float = 0.0
 
 ## Change to [member WeaponDefinition.atk_x]. [b]0:[/b] none.
 @export_range(-2, 2) var atk_x_delta: int = 0

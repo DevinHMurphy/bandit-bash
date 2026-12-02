@@ -6,7 +6,7 @@
 # File:     phase_runner.gd
 # Author:
 # Created:  October 28, 2026
-# Modified: November 29, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 class_name PhaseRunner
@@ -194,12 +194,31 @@ static func seats_with_units(session: CombatSession) -> PackedInt32Array:
 	return found
 
 
+## The Block and Stance [param unit_id] has after its Phase Start refresh, as (Block, Stance): the
+## Block it keeps ([constant CombatValue.Key.REFRESH_KEPT_BLOCK], at most what it has; 0 by
+## default) and the Stance the refresh restores ([constant CombatValue.Key.REFRESH_STANCE]: its max
+## Stance as the base, at least 1). The host's refresh and a mirror's [method CombatState.follow]
+## both read it, so they agree.
+static func refreshed(engine: EffectEngine, state: CombatState, unit_id: String) -> Vector2i:
+	var sheet: StatSheet = engine.stats(unit_id)
+	var kept: int = sheet.get_int(CombatValue.Key.REFRESH_KEPT_BLOCK)
+	var stance: ValueBreakdown = DamagePipeline.value_with_base(
+			engine,
+			unit_id,
+			CombatValue.Key.REFRESH_STANCE,
+			sheet.get_value(CombatValue.Key.STANCE_MAX),
+			"max Stance",
+			null
+	)
+	return Vector2i(mini(state.get_block(unit_id), maxi(kept, 0)), stance.get_int())
+
+
 # A session for cross_to_enemy_phase on sandbox: the sandbox's state and engine with session's
 # hooks, map, setup, seats and commanders. Its own bus, playback and fact log are never used.
 static func _stand_in(session: CombatSession, sandbox: EffectEngine) -> CombatSession:
-	# NOTE: carries every session member a PHASE_END_EFFECTS, PHASE_START_EFFECTS,
-	# TERRAIN_HEALING_ALLOWED or AFTER_STEP registration reads (KegBarrage reads run_seed); a
-	# registration reading another needs a line here.
+	# NOTE: carries every session member a PHASE_END_EFFECTS, PHASE_START_EFFECTS or AFTER_STEP
+	# registration reads (KegBarrage reads run_seed); a registration reading another needs a line
+	# here.
 	var stand_in: CombatSession = CombatSession.new(
 			session.session_id,
 			session.seats,
@@ -267,10 +286,10 @@ static func _finish_turn(session: CombatSession) -> void:
 
 
 # Phase Start, in order: (player only) ARRIVALS, where a frozen co-op map is held; each unit of the
-# side refreshed (Block 0, Stance to its maximum); terrain healing; PHASE_START; UNIT_TURN_START
-# for each unit in placement order (roster, then spawn); the drain; PHASE_START_EFFECTS; then, for
-# the player side, INTENTS. A held map records nothing past its arrivals, and its phase side and
-# turn stay as the enemy Phase End left them.
+# side refreshed (Block 0, Stance to its maximum); PHASE_START; UNIT_TURN_START for each unit in
+# placement order (roster, then spawn); the drain; PHASE_START_EFFECTS; then, for the player side,
+# INTENTS. No tile heals (profiles-and-defense.md, Terrain). A held map records nothing past its
+# arrivals, and its phase side and turn stay as the enemy Phase End left them.
 static func _phase_start(session: CombatSession, side: CombatFact.CombatSide) -> void:
 	var state: CombatState = session.state
 	var engine: EffectEngine = session.engine
@@ -293,8 +312,6 @@ static func _phase_start(session: CombatSession, side: CombatFact.CombatSide) ->
 	var units: PackedStringArray = state.units_of(side)
 	for unit_id: String in units:
 		_refresh(engine, state, unit_id)
-	for unit_id: String in units:
-		_heal_on_terrain(session, unit_id)
 	var started: CombatFact = CombatFact.new(CombatFact.Kind.PHASE_START)
 	started.side = side
 	started.amount = state.turn
@@ -394,7 +411,8 @@ static func _enemy_command_reason(session: CombatSession, command: Command) -> S
 	return command.validate(session)
 
 
-# Phase Start step 1: Block 0 and full Stance, and the turn's own state cleared.
+# Phase Start step 1: Block and Stance refreshed ([method refreshed]), and the turn's own state
+# cleared.
 static func _refresh(engine: EffectEngine, state: CombatState, unit_id: String) -> void:
 	var unit: CombatUnitState = state.unit(unit_id)
 	unit.has_acted = false
@@ -403,29 +421,10 @@ static func _refresh(engine: EffectEngine, state: CombatState, unit_id: String) 
 	unit.is_second_move_pending = false
 	unit.has_used_sidearm = false
 	unit.has_used_free_object = false
-	state.set_block(unit_id, 0)
-	state.set_stance(unit_id, engine.stats(unit_id).get_int(CombatValue.Key.STANCE_MAX))
+	var after: Vector2i = refreshed(engine, state, unit_id)
+	state.set_block(unit_id, after.x)
+	state.set_stance(unit_id, after.y)
 	engine.record(CombatFact.new(CombatFact.Kind.BLOCK_STANCE_REFRESHED, unit_id))
-
-
-# Phase Start step 2: the tile's flat and percent healing, through the engine's one heal path, for
-# a damaged unit whose heal no TERRAIN_HEALING_ALLOWED registration stops.
-static func _heal_on_terrain(session: CombatSession, unit_id: String) -> void:
-	var state: CombatState = session.state
-	var bonus: CombatGrid.TileBonus = state.grid.tile_bonus(state.tile_of(unit_id))
-	if bonus.heal_flat <= 0 and bonus.heal_percent <= 0:
-		return
-	var max_hp: int = session.engine.stats(unit_id).get_int(CombatValue.Key.HP)
-	if state.get_hp(unit_id) >= max_hp:
-		return
-	for run: Callable in session.hooks.get_registered(CombatHooks.Hook.TERRAIN_HEALING_ALLOWED):
-		var is_allowed: bool = run.call(session, unit_id)
-		if not is_allowed:
-			return
-	# The percent part is exact and the heal path rounds the total once, half up (event bus plan,
-	# questions 17 and 29); Godot_FE floored the percent part on its own.
-	var amount: float = bonus.heal_flat + max_hp * bonus.heal_percent / 100.0
-	session.engine.heal(unit_id, amount)
 
 
 # Whether a player Phase Start on session holds instead of starting: a co-op map, past battle

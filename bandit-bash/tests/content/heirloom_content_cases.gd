@@ -6,7 +6,7 @@
 # File:     heirloom_content_cases.gd
 # Author:
 # Created:  November 14, 2026
-# Modified: November 30, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -15,9 +15,8 @@ extends RefCounted
 ## curse's tier against heirlooms.md and events.md, each folder holding exactly the listed files,
 ## effect text snapshots, a battle case for every combat-side effect (loaded through [Loadout] as
 ## an army's carriers, the way a campaign registers them), how copies stack, and golden fact logs
-## for a profile, a behavior, an economy and army value, and a curse; Tactician's Manual doubling
-## your units' triangle both ways (Hit and damage, through the forecast) and leaving enemies'
-## alone. Reports each case through the check callable it is given.
+## for a profile, a behavior, an economy and army value, and a curse. Reports each case through
+## the check callable it is given.
 ##
 ## The expected values are transcribed from the design docs, never read from the data, so a
 ## changed .tres fails here until the doc and this file agree.
@@ -37,9 +36,9 @@ const CURSE_DIR: String = "res://data/curses/"
 # Berserker's (heirlooms.md, Commander Heirlooms).
 const COMMANDER_HEIRLOOMS: PackedStringArray = ["iron_heart", "viper_clan_training", "blood_mead"]
 
-# The seven starting heirlooms in heirlooms/, outside the pool (heirlooms.md, Starting heirlooms).
+# The six starting heirlooms in heirlooms/, outside the pool (heirlooms.md, Starting heirlooms).
 const STARTING_HEIRLOOMS: PackedStringArray = [
-	"abundance", "ancestral_weapon", "family_relic", "mercenary_contract", "tacticians_manual",
+	"abundance", "ancestral_weapon", "family_relic", "mercenary_contract",
 	"veteran_company", "war_chest",
 ]
 
@@ -140,8 +139,7 @@ const TEXT: Dictionary[String, Array] = {
 	"scrappers_tongs": ["+20% of the price when scrapping."],
 	"executioners_brand": ["While the opponent is Exposed, +3 Attack."],
 	"breakers_maul": [
-		"Every 5th time one of your units lands a hit each combat, the target loses 1 extra"
-		+ " Stance.",
+		"Every 5th time one of your units lands a hit each combat, the target loses 1 Stance.",
 	],
 	"war_ledger": [
 		"Every 10th time one of your units attacks this run, ×2 damage for that attack.",
@@ -218,18 +216,16 @@ const GOLDEN: Dictionary[String, Array] = {
 		"s0#8 ATTACK_MADE unit:2 -> enemy:5",
 		"s0#9 HIT_DEALT unit:2 -> enemy:5 amount 18 type physical",
 		"s0#10 HIT_TAKEN enemy:5 <- unit:2 amount 18 type physical",
-		"s0#11 DAMAGE_DEALT unit:2 -> enemy:5 amount 18 (hp 18, block 0) source attack"
-		+ " type physical",
-		"s0#12 DAMAGE_TAKEN enemy:5 <- unit:2 amount 18 (hp 18, block 0) source attack"
-		+ " type physical",
+		"s0#11 DAMAGE_DEALT unit:2 -> enemy:5 amount 17 (hp 17, block 0) source attack type"
+		+ " physical",
+		"s0#12 DAMAGE_TAKEN enemy:5 <- unit:2 amount 17 (hp 17, block 0) source attack type"
+		+ " physical",
 		"s0#13 STANCE_CHANGED enemy:5 -> unit:2 amount -1",
 		"s0#14 ATTACK_MADE enemy:5 -> unit:2",
-		"s0#15 HIT_DEALT enemy:5 -> unit:2 amount 5 type physical",
-		"s0#16 HIT_TAKEN unit:2 <- enemy:5 amount 5 type physical",
-		"s0#17 DAMAGE_DEALT enemy:5 -> unit:2 amount 5 (hp 5, block 0) source attack"
-		+ " type physical",
-		"s0#18 DAMAGE_TAKEN unit:2 <- enemy:5 amount 5 (hp 5, block 0) source attack"
-		+ " type physical",
+		"s0#15 HIT_DEALT enemy:5 -> unit:2 amount 10 type physical",
+		"s0#16 HIT_TAKEN unit:2 <- enemy:5 amount 10 type physical",
+		"s0#17 DAMAGE_DEALT enemy:5 -> unit:2 amount 7 (hp 7, block 0) source attack type physical",
+		"s0#18 DAMAGE_TAKEN unit:2 <- enemy:5 amount 7 (hp 7, block 0) source attack type physical",
 		"s0#19 STANCE_CHANGED unit:2 -> enemy:5 amount -1",
 		"s0#20 AFTER_COMBAT unit:2 -> enemy:5",
 		"s0#21 AFTER_COMBAT enemy:5 -> unit:2",
@@ -240,12 +236,10 @@ const GOLDEN: Dictionary[String, Array] = {
 		"s0#8 BEFORE_COMBAT unit:2 -> enemy:5",
 		"s0#9 BEFORE_COMBAT enemy:5 -> unit:2",
 		"s0#10 ATTACK_MADE unit:2 -> enemy:5",
-		"s0#11 HIT_DEALT unit:2 -> enemy:5 amount 7 type physical",
-		"s0#12 HIT_TAKEN enemy:5 <- unit:2 amount 7 type physical",
-		"s0#13 DAMAGE_DEALT unit:2 -> enemy:5 amount 1 (hp 1, block 0) source attack"
-		+ " type physical",
-		"s0#14 DAMAGE_TAKEN enemy:5 <- unit:2 amount 1 (hp 1, block 0) source attack"
-		+ " type physical",
+		"s0#11 HIT_DEALT unit:2 -> enemy:5 amount 11 type physical",
+		"s0#12 HIT_TAKEN enemy:5 <- unit:2 amount 11 type physical",
+		"s0#13 DAMAGE_DEALT unit:2 -> enemy:5 amount 1 (hp 1, block 0) source attack type physical",
+		"s0#14 DAMAGE_TAKEN enemy:5 <- unit:2 amount 1 (hp 1, block 0) source attack type physical",
 		"s0#15 DEFEATED enemy:5 <- unit:2",
 		"s0#16 DEFEATED_AN_ENEMY unit:2 -> enemy:5",
 		"s0#17 EFFECT_ACTIVATED seat:0 effect effect:1",
@@ -331,7 +325,6 @@ func run() -> void:
 	_test_haunted()
 	_test_shaken_footing()
 	_test_seat_values()
-	_test_tacticians_manual()
 	_test_value_readers()
 
 
@@ -686,13 +679,14 @@ func _test_executioners_brand() -> void:
 	))
 
 
-# Every 5th hit Your Unit deals this combat takes 1 extra Stance. The defender's Stance, HP and
-# both units' action are reset between exchanges: a test shortcut, never a rule.
+# Every 5th hit Your Unit deals this combat takes 1 extra Stance, from a Fighter: its axe gives no
+# Steadfast to cap the extra loss. The defender's Stance, HP and both units' action are reset
+# between exchanges: a test shortcut, never a rule.
 func _test_breakers_maul() -> void:
 	var session: CombatSession = _session()
 	_own(session, "breakers_maul")
 	var who: String = _place(session, "hakkapel", PLAYER, 0, Vector2i(0, 0))
-	var foe: String = _place(session, "lance_armor", ENEMY, -1, Vector2i(1, 0))
+	var foe: String = _place(session, "fighter", ENEMY, -1, Vector2i(1, 0))
 	session.open_battle()
 	_sure_hit(session, who)
 	var losses: PackedStringArray = []
@@ -1055,7 +1049,7 @@ func _haunted_pick(engine: EffectEngine, curse_id: String, start: int) -> String
 	return ""
 
 
-# On turn 1 Your Units start with 1 Stance less (a Thief's 1 leaves it Exposed); turn 2's refresh
+# On turn 1 Your Units start with 1 Stance less (a Thief's 2 leaves it 1); turn 2's refresh
 # restores it.
 func _test_shaken_footing() -> void:
 	var session: CombatSession = _session()
@@ -1071,7 +1065,7 @@ func _test_shaken_footing() -> void:
 	session.resolve_next()
 	_same("shaken_footing: Hakkapel and Thief Stance on turn 1, then turn 2", "%s | %d %d" % [
 		first, session.state.get_stance(hakkapel), session.state.get_stance(thief),
-	], "1 0 | 2 1")
+	], "1 1 | 2 2")
 
 
 # Each seat value heirloom and curse on the seat's sheet, one copy and two; Clouded Sight's
@@ -1142,50 +1136,6 @@ func _golden_whetstone() -> void:
 
 # The damage [param attacker_type] would deal per hit to [param defender_type] at
 # [param distance], owning [param heirloom_id] (empty for none), by the forecast.
-# Tactician's Manual (heirlooms.md, Starting heirlooms): a Fighter's Simple Axe (Power, 10) has
-# Advantage on a Lance Armor's Simple Lance (Balance; it survives, so it counters): +15 Hit more
-# and its change of 3 again; a Lancer's Simple Lance (7) attacking the Fighter loses 15 Hit more
-# and its change of 2 again. The enemy's counter keeps the normal triangle either way, and a
-# Standoff changes nothing.
-func _test_tacticians_manual() -> void:
-	var rows: PackedStringArray = []
-	for row: Array in [["fighter", "lance_armor"], ["lancer", "fighter"], ["fighter", "fighter"]]:
-		var attacker: String = row[0]
-		var defender: String = row[1]
-		var plain: PackedInt32Array = _exchange_numbers("", attacker, defender)
-		var manual: PackedInt32Array = _exchange_numbers("tacticians_manual", attacker, defender)
-		var deltas: PackedStringArray = []
-		for index: int in plain.size():
-			deltas.append("%+d" % [manual[index] - plain[index]])
-		rows.append("%s on %s: %s" % [attacker, defender, " ".join(deltas)])
-	_same("tacticians_manual: attacker damage and Hit, defender damage and Hit", ", ".join(rows), (
-			"fighter on lance_armor: +3 +15 +0 +0, lancer on fighter: -2 -15 +0 +0,"
-			+ " fighter on fighter: +0 +0 +0 +0"
-	))
-
-
-# The forecast of a player unit of attacker_type attacking an adjacent enemy of defender_type,
-# seat 0 owning heirloom_id (empty: none): attacker damage and Hit, then the counter's.
-func _exchange_numbers(
-		heirloom_id: String, attacker_type: String, defender_type: String
-) -> PackedInt32Array:
-	var session: CombatSession = _session()
-	_own(session, heirloom_id)
-	var who: String = _place(session, attacker_type, PLAYER, 0, Vector2i(0, 0))
-	var foe: String = _place(session, defender_type, ENEMY, -1, Vector2i(1, 0))
-	if who.is_empty() or foe.is_empty() or session.open_battle().is_rejected():
-		_ok("%s: the battle loads" % [heirloom_id], false)
-		return PackedInt32Array([0, 0, 0, 0])
-	session.state.unit(who).has_acted = false
-	var forecast: CombatForecast.ExchangeForecast = CombatForecast.exchange(
-			session.engine, UnitTurnCommand.new(0, who, ATTACK, foe)
-	)
-	return PackedInt32Array([
-		forecast.attacker.damage, forecast.attacker.hit,
-		forecast.defender.damage, forecast.defender.hit,
-	])
-
-
 func _forecast_damage(
 		heirloom_id: String, attacker_type: String, defender_type: String, distance: int
 ) -> int:

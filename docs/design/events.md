@@ -54,7 +54,7 @@ informed trade, never a surprise:
 | Major | | **Clouded Sight** | Enemy intent icons are hidden on this player's maps; the danger zone still shows |
 | Major | | **Ill Omen** | This army's commander has −1 Stance |
 | Severe | Exceptional rewards (a rare heirloom and more) | **Hunted** | Every combat adds one extra enemy (a standard class at the army's level) on this player's maps |
-| Severe | | **Cursed Blood** | Healing received by this army is halved (Feasts, staves, potions, terrain) |
+| Severe | | **Cursed Blood** | Healing received by this army is halved (Feasts, staves, potions) |
 
 ## Events (first pass)
 

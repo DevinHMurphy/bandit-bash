@@ -55,7 +55,7 @@ a commander goes in `data/units/commanders/` with `is_commander` on, and only th
 | `trait_name`, `effects` | The trait's name and effects (Volley) |
 | `role` | From `ContentIds.ROLES`; sets its place in automatic deployment |
 | `weapon_types`, `starting_weapon_id` | What it may wield, and what it starts with |
-| `movement_type`, `tags`, `stance` | Default, Heavy, Mobile, Mounted or Flier; `armored`, `mounted`, `flier`, `terror`; its Stance maximum |
+| `movement_type`, `tags`, `stance` | Default, Heavy, Mobile, Mounted or Flier; `armored`, `mounted`, `flier`, `terror`; its Stance maximum, 2 or more for every player unit type but the Berserker (the content test checks it; enemy classes have no floor) |
 | `innate_effects` | Always-on effects that aren't trait text, such as the Thief's lock-picking permission |
 | `base_stats`, `growths` | The seven stats, and growth % for HP, MGT, SPD, DEF and RES |
 | `upgraded_effects`, `upgrade_stat_gains`, `upgrade_weapon_types`, `upgrade_movement_type`, `upgrade_tags` | The upgrade: the "+" trait replaces the trait, plus its stat gains and the big change |
@@ -79,7 +79,7 @@ and `icon`.
 
 | Kind | Folder | Class and its own fields |
 |------|--------|--------------------------|
-| Weapon | `items/weapons/<weapon type>/` | [WeaponDefinition](../../bandit-bash/scripts/content/weapon_definition.gd): `weapon_type` (must match the folder), `profile`, `damage`, `damage_type`, `scaling_stat`, `scaling_modifier`, `atk_x`, `hit`, `crit`, `crit_x`, `range_min`, `range_max`, `effective_against` |
+| Weapon | `items/weapons/<weapon type>/` | [WeaponDefinition](../../bandit-bash/scripts/content/weapon_definition.gd): `weapon_type` (must match the folder), `profile`, `damage`, `damage_type`, `scaling_stat`, `scaling_modifier`, `atk_x`, `hit`, `crit`, `range_min`, `range_max`, `effective_against`. No crit multiplier: a weapon crits at its type's ([DamagePipeline.crit_base](../../bandit-bash/scripts/combat/damage_pipeline.gd): ×3 daggers, ×2 the rest), and effects change it |
 | Staff | `items/weapons/staff/` | [StaffDefinition](../../bandit-bash/scripts/content/staff_definition.gd), a weapon of type `staff`: `staff_kind`, `base_amount` (+ Might), `full_heal`, `area_shape_id`, `uses` (per map; 0 unlimited) |
 | Equipment | `items/equipment/` | [EquipmentDefinition](../../bandit-bash/scripts/content/equipment_definition.gd): `category`, `granted_tags` |
 | Trinket | `items/trinkets/` | [TrinketDefinition](../../bandit-bash/scripts/content/trinket_definition.gd): its effects are the trinket |
@@ -137,7 +137,7 @@ post-MVP: nothing reads it.
 | Kind | Folder | Fields |
 |------|--------|--------|
 | Unit prefix | `prefixes/units/` | [UnitPrefixDefinition](../../bandit-bash/scripts/content/unit_prefix_definition.gd): `tier` (−2 to +2), `stat_deltas`, `growth_deltas`, `hit_delta` |
-| Weapon prefix | `prefixes/weapons/all/` (any weapon) or `prefixes/weapons/<type>/` (that type only) | [WeaponPrefixDefinition](../../bandit-bash/scripts/content/weapon_prefix_definition.gd): `tier`, `weapon_types` (empty in `all/`, exactly the folder's type otherwise), `staff_kinds`, and the damage, Hit, crit, CritX, AtkX, weight and range deltas |
+| Weapon prefix | `prefixes/weapons/all/` (any weapon) or `prefixes/weapons/<type>/` (that type only) | [WeaponPrefixDefinition](../../bandit-bash/scripts/content/weapon_prefix_definition.gd): `tier`, `weapon_types` (empty in `all/`, exactly the folder's type otherwise), `staff_kinds`, and the damage, Hit, crit, AtkX, weight and range deltas (no CritX: the weapon type sets it) |
 
 A prefix applies as stat deltas sourced to it, so breakdowns name it.
 

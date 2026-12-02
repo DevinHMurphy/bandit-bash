@@ -6,17 +6,19 @@
 # File:     board_key_cases.gd
 # Author:
 # Created:  November 23, 2026
-# Modified: November 23, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 extends RefCounted
 ## The board key's cases for the ui/display suite (RF-039, ui-lift.md UL11): its six rows, one per
-## [ProfileMark] shape in the triangle's order with what each beats, then filled for the player
-## side and hollow for the enemy; the pause menu with no key scene offering no Board Key, and with
+## [ProfileMark] shape, Power, Balance, Nimble and None, each naming its profile (the triangle is
+## retired, so none names what it beats), then filled for the player side and hollow for the
+## enemy; the pause menu with no key scene offering no Board Key, and with
 ## the battle's offering it under Resume; and the key's focus path, by keyboard and by pad events
-## from the InputMap: Board Key opens it with Back focused, the d-pad and arrows keep focus on
-## Back, and Back (accept) and Esc / B each show the buttons again with Board Key focused. The
-## pause menu's script names autoloads, so its scene loads at run time.
+## from the InputMap: Board Key opens it with Back focused, down, left and right keep focus on
+## Back (up steps to the rule rows: rule_keywords_cases.gd), and Back (accept) and Esc / B each
+## show the buttons again with Board Key focused. The pause menu's script names autoloads, so its
+## scene loads at run time.
 
 # The suite that runs this file; tests/case_files.gd finds it by this line.
 const SUITE: String = "ui/display"
@@ -26,12 +28,14 @@ const KEY_SCENE: PackedScene = preload("res://ui/battle/key/board_key.tscn")
 # Loaded at run time: its script names autoloads (see the class doc).
 const PAUSE_MENU_SCENE: String = "res://ui/common/pause_menu.tscn"
 
-# The rows as the key words them (P15 UL11 decisions), top to bottom.
+# The rows as the key words them (P15 UL11 decisions; each profile's rule as
+# profiles-and-defense.md words it), top to bottom.
 const LINES: PackedStringArray = [
-	"Power — beats Balance",
-	"Balance — beats Nimble",
-	"Nimble — beats Power",
-	"No profile — outside the triangle",
+	"Power · Smash: Block and armor count half against this unit's hits.",
+	"Balance · Steadfast: This unit loses at most 1 Stance per exchange.",
+	"Nimble · Slip: This unit's hit costs the target 1 Stance even when it doesn't reach HP. "
+	+ "Once per exchange.",
+	"None · no rule",
 	"Filled — your units",
 	"Hollow outline — enemies",
 ]
@@ -43,8 +47,8 @@ const SHAPES: Array[ProfileMark.Shape] = [
 ]
 const FILLED: Array[bool] = [true, true, true, true, true, false]
 
-# The moves that must leave focus on Back.
-const MOVES: Array[StringName] = [&"ui_up", &"ui_down", &"ui_left", &"ui_right"]
+# The moves that must leave focus on Back; up steps to the rule rows above it.
+const MOVES: Array[StringName] = [&"ui_down", &"ui_left", &"ui_right"]
 
 var _check: Callable
 var _root: Node = null
@@ -87,8 +91,9 @@ func _test_rows() -> void:
 	), "%d rows; %s" % [rows.size(), "; ".join(wrong)])
 	var back: Button = key.get_back_button()
 	var stops: Array[Control] = _focus_stops(key)
-	_check.call("key: the rows take no focus; Back is its one focus stop", (
-			back.focus_mode == Control.FOCUS_ALL and stops.size() == 1 and stops[0] == back
+	_check.call("key: the three rule rows take focus, then Back, its last focus stop", (
+			back.focus_mode == Control.FOCUS_ALL and stops.size() == 4 and stops[3] == back
+			and stops.slice(0, 3) == rows.slice(0, 3)
 	), "stops %s" % [stops])
 	key.free()
 
@@ -146,7 +151,9 @@ func _test_focus_path(is_pad: bool) -> void:
 		if viewport.gui_get_focus_owner() != back:
 			left.append("%s to %s" % [move, viewport.gui_get_focus_owner()])
 			back.grab_focus()
-	_check.call(tag + ": every move keeps focus on Back", left.is_empty(), "; ".join(left))
+	_check.call(tag + ": down, left and right keep focus on Back", left.is_empty(), (
+			"; ".join(left)
+	))
 	_press(&"ui_accept", is_pad)
 	_check.call(tag + ": accept on Back shows the buttons, Board Key focused", (
 			not menu.call(&"is_board_key_open") and viewport.gui_get_focus_owner() == button
@@ -199,11 +206,12 @@ func _press(action: StringName, is_pad: bool) -> void:
 		_root.get_viewport().push_input(sent, true)
 
 
-# Every control under node that can take focus, in tree order.
+# Every control under node that keys and pads can focus, in tree order (an accessibility-only
+# focus, as a RichTextLabel's, is no stop).
 static func _focus_stops(node: Node) -> Array[Control]:
 	var stops: Array[Control] = []
 	for child: Node in node.find_children("*", "Control", true, false):
 		var control: Control = child
-		if control.focus_mode != Control.FOCUS_NONE:
+		if control.focus_mode == Control.FOCUS_ALL:
 			stops.append(control)
 	return stops

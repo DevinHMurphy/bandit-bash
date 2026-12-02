@@ -6,7 +6,7 @@
 # File:     shop_panel_keywords_cases.gd
 # Author:
 # Created:  November 22, 2026
-# Modified: November 22, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -28,15 +28,15 @@ const GUILDHALL_SCENE: PackedScene = preload("res://ui/campaign/guildhall_panel.
 
 const RUN_SEED: int = 0xBF9
 
-# The equipment compared: Iron Shield (DEF, Block) held; Knight Shield (DEF, RES, Block) offered.
+# The equipment compared: Iron Shield (DEF, armor) held; Knight Shield (DEF, RES, armor) offered.
 const HELD_ID: String = "iron_shield"
 const OFFERED_ID: String = "knight_shield"
-const DEAL_IDS: PackedStringArray = ["def", "block", "res"]
+const DEAL_IDS: PackedStringArray = ["def", "armor", "res"]
 
 # Details text staged on the deal, as an item's own details carry no keyword: HP is new, DEF is
 # the comparison's too.
 const STAGED_DETAILS: String = "+4 [kw=hp]HP[/kw] and +1 [kw=def]DEF[/kw]."
-const STAGED_IDS: PackedStringArray = ["hp", "def", "block", "res"]
+const STAGED_IDS: PackedStringArray = ["hp", "def", "armor", "res"]
 
 # The rune stocked: Hit, Attack and Phase End.
 const RUNE_ID: String = "clarity"

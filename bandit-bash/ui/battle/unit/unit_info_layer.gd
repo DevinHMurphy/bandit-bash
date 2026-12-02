@@ -20,7 +20,8 @@ extends CanvasLayer
 ## [b]Modifiers[/b] (RF-063) and, while the local setting shows them, [b]inventory slots[/b]
 ## (RF-074, [method set_items_shown]): bound to the board's session ([method bind]), it carries
 ## each token's through the facts as they play and reads them all again once playback has caught
-## up, so neither runs ahead of the board. The mouse over an icon or slot shows its [GameTooltip].
+## up, so neither runs ahead of the board. The mouse over an icon or slot shows its [GameTooltip],
+## and over a [ProfileMark] its profile's rule ([method point_at_mark]).
 ##
 ## @tutorial(Combat UI plan): docs/plans/2026-11-04-combat-ui.md
 
@@ -69,6 +70,11 @@ extends CanvasLayer
 ## [b]Empty:[/b] stacks read as one.
 @export var stack_format: String = " ×%d"
 
+# The footer's wording; ui-style.md gives a tooltip a muted footer but no words here.
+## A profile mark's tooltip footer, under its rule.[br]
+## [b]Empty:[/b] the tooltip has no footer.
+@export var mark_footer: String = "The weapon in hand's rule"
+
 # Each unit's info and the token it follows, by unit id.
 var _infos: Dictionary[String, UnitInfo] = {}
 var _tokens: Dictionary[String, UnitToken] = {}
@@ -92,6 +98,9 @@ var _held_row: ModifierRow = null
 
 # The inventory slot the tooltip describes instead; null while it describes none.
 var _pointed_slot: ItemSlotIcon = null
+
+# The profile mark the tooltip describes instead; null while it describes none.
+var _pointed_mark: ProfileMark = null
 
 # Each unit's inventory slots as shown, by unit id, each an Array[ItemSlotViewModel] in slot order.
 var _items: Dictionary[String, Array] = {}
@@ -282,9 +291,37 @@ func point_at_slot(slot: ItemSlotIcon) -> void:
 		return
 	_hold_row(null)
 	_pointed = null
+	_pointed_mark = null
 	_pointed_slot = slot
 	var view: ItemSlotViewModel = slot.view
 	_tip.show_tip(view.name, view.tip_body(_session), view.tip_footer())
+	_show_tip_now()
+
+
+## The profile mark whose tooltip shows; null while none does.
+func get_pointed_mark() -> ProfileMark:
+	return _pointed_mark if is_instance_valid(_pointed_mark) and _tip.visible else null
+
+
+## Shows [param mark]'s tooltip under it, as the mouse over it does: its profile and rule name as
+## the heading ([method ProfileMark.tip_title]), the rule below with its keywords marked
+## ([method ProfileMark.marked_rule_text]), their own tooltips beside it as a modifier's are; null
+## or a mark that shows nothing hides it. For tests and captures, which have no mouse.
+func point_at_mark(mark: ProfileMark) -> void:
+	if mark == null or not mark.is_shown():
+		_hide_tip()
+		return
+	_hold_row(null)
+	_pointed = null
+	_pointed_slot = null
+	_pointed_mark = mark
+	# The rule's keywords open their tooltips beside it, as the board's other mouse
+	# tooltips do, not styled text only; the heading's rule name stays plain, as its entry repeats
+	# the rule.
+	_tip.show_tip(
+			ProfileMark.tip_title(mark.profile), ProfileMark.marked_rule_text(mark.profile),
+			mark_footer
+	)
 	_show_tip_now()
 
 
@@ -300,6 +337,7 @@ func point_at(icon: ModifierIcon) -> void:
 		_hide_tip()
 		return
 	_pointed_slot = null
+	_pointed_mark = null
 	_pointed = icon
 	_hold_row(_row_of(icon))
 	var view: ModifierViewModel = icon.view
@@ -461,6 +499,7 @@ func _bus_links(bus: CombatBus) -> Array[Array]:
 func _point_at_mouse(at: Vector2) -> void:
 	var hovered: ModifierIcon = null
 	var slot: ItemSlotIcon = null
+	var mark: ProfileMark = null
 	if not _is_mouse_over_gui():
 		for unit_id: String in _infos:
 			var info: UnitInfo = _infos[unit_id]
@@ -468,13 +507,19 @@ func _point_at_mouse(at: Vector2) -> void:
 				hovered = info.get_modifier_row().icon_under_mouse()
 				if hovered == null and _is_items_shown:
 					slot = info.get_item_slots().icon_at(at)
-			if hovered != null or slot != null:
+				if hovered == null and slot == null:
+					mark = _mark_at(info, at)
+			if hovered != null or slot != null or mark != null:
 				break
 	if slot != null:
 		if slot != _pointed_slot or not _tip.visible:
 			point_at_slot(slot)
 		return
-	if hovered == _pointed and _pointed_slot == null and _tip.visible:
+	if mark != null:
+		if mark != _pointed_mark or not _tip.visible:
+			point_at_mark(mark)
+		return
+	if hovered == _pointed and _pointed_slot == null and _pointed_mark == null and _tip.visible:
 		return
 	point_at(hovered)
 
@@ -495,6 +540,9 @@ func _is_mouse_over_gui() -> bool:
 # Refreshes the tooltip from the icon or slot it points at after a row or column redrew: they are
 # reused, so it may now show another source or item, or be hidden.
 func _repoint() -> void:
+	if is_instance_valid(_pointed_mark) and _tip.visible:
+		point_at_mark(_pointed_mark if _pointed_mark.is_visible_in_tree() else null)
+		return
 	if is_instance_valid(_pointed_slot) and _tip.visible:
 		if _pointed_slot.is_visible_in_tree() and _pointed_slot.is_filled():
 			point_at_slot(_pointed_slot)
@@ -512,6 +560,7 @@ func _repoint() -> void:
 func _hide_tip() -> void:
 	_pointed = null
 	_pointed_slot = null
+	_pointed_mark = null
 	_hold_row(null)
 	if is_node_ready():
 		_tip.get_body().hide_tooltips()
@@ -530,6 +579,8 @@ func _show_tip_now() -> void:
 
 # The icon or slot the tooltip points at; null for none.
 func _pointed_control() -> Control:
+	if is_instance_valid(_pointed_mark):
+		return _pointed_mark
 	if is_instance_valid(_pointed_slot):
 		return _pointed_slot
 	return _pointed if is_instance_valid(_pointed) else null
@@ -697,3 +748,11 @@ static func _row_of(icon: ModifierIcon) -> ModifierRow:
 	while node != null and not node is ModifierRow:
 		node = node.get_parent()
 	return node as ModifierRow
+
+
+# info's profile mark when it shows one under point; null otherwise.
+static func _mark_at(info: UnitInfo, point: Vector2) -> ProfileMark:
+	var mark: ProfileMark = info.get_profile_mark()
+	if mark == null or not mark.is_visible_in_tree() or not mark.is_shown():
+		return null
+	return mark if mark.get_global_rect().has_point(point) else null

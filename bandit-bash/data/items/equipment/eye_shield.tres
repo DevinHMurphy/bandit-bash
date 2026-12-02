@@ -5,6 +5,7 @@
 [ext_resource type="Script" path="res://scripts/effects/blocks/operations/effect_operation.gd" id="3_e40qu"]
 [ext_resource type="Script" path="res://scripts/effects/blocks/operations/modify_value.gd" id="4_ixc7k"]
 [ext_resource type="Script" path="res://scripts/content/equipment_definition.gd" id="5_jxt8l"]
+[ext_resource type="Script" path="res://scripts/effects/blocks/operations/set_permission.gd" id="6_perm"]
 [ext_resource type="Texture2D" path="res://assets/sprites/items/equipment/eye_greatshield.png" id="icon_1"]
 
 [sub_resource type="Resource" id="Resource_xbu03"]
@@ -27,15 +28,14 @@ script = ExtResource("4_ixc7k")
 key = 20
 value = 2.0
 
-[sub_resource type="Resource" id="Resource_ifb7r"]
-script = ExtResource("4_ixc7k")
-key = 3
-value = 1.0
+[sub_resource type="Resource" id="Resource_steadfast"]
+script = ExtResource("6_perm")
+permission = 3012
 
 [sub_resource type="Resource" id="Resource_qyqoo"]
 script = ExtResource("1_prshb")
 id = "bonuses"
-operations = Array[ExtResource("3_e40qu")]([SubResource("Resource_xbu03"), SubResource("Resource_2jy5h"), SubResource("Resource_3h3vq"), SubResource("Resource_klsqi"), SubResource("Resource_ifb7r")])
+operations = Array[ExtResource("3_e40qu")]([SubResource("Resource_xbu03"), SubResource("Resource_2jy5h"), SubResource("Resource_3h3vq"), SubResource("Resource_klsqi"), SubResource("Resource_steadfast")])
 
 [resource]
 script = ExtResource("5_jxt8l")

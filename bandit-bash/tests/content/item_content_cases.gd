@@ -6,7 +6,7 @@
 # File:     item_content_cases.gd
 # Author:
 # Created:  November 12, 2026
-# Modified: November 29, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -117,6 +117,12 @@ const TRINKETS: Dictionary[String, ItemDefinition.Rarity] = {
 	"resonant_ore": UNIQUE,
 }
 
+# The trinkets whose one effect has a trigger, by id: the Jester Mask's crits ignore armor and Block
+# through "that hit" (items.md). Every other trinket's effect is always on.
+const TRIGGERED_TRINKETS: Dictionary[String, int] = {
+	"jester_mask": EffectTerms.Trigger.CRIT_DEALT,
+}
+
 # items.md's Consumables, Stat boosters and Ingredients tables, and the Key and Lockpick of P03
 # decisions 5 and 11. Columns: use kind, amount, uses (0: never used up), when they refill,
 # rarity. Stat boosters and ingredients are single-use.
@@ -225,15 +231,15 @@ const TEXT: Dictionary[String, Array] = {
 	# It replaces the damage type's base, so a fixed damage type still wins.
 	"spirit_coating": ["Attacks deal Magic damage."],
 	# A shield's Before Combat Block comes in every exchange, attacking or defending.
-	"iron_shield": ["+2 DEF.", "Before each exchange, gain 1 Block."],
+	"iron_shield": ["+2 DEF and +1 armor."],
 	"iron_greatshield": ["+2 DEF and +1 max Stance."],
-	"buckler": ["+1 DEF and +1 RES.", "Before each exchange, gain 1 Block."],
-	"steel_shield": ["+3 DEF.", "Before each exchange, gain 1 Block."],
+	"buckler": ["+1 DEF, +1 RES and +1 armor."],
+	"steel_shield": ["+3 DEF and +1 armor."],
 	"steel_greatshield": ["+3 DEF and +1 max Stance."],
-	"knight_shield": ["+2 DEF and +2 RES.", "Before each exchange, gain 1 Block."],
+	"knight_shield": ["+2 DEF, +2 RES and +1 armor."],
 	"silver_greatshield": ["+4 DEF, +1 RES and +1 max Stance."],
-	"silver_shield": ["+4 DEF.", "Before each exchange, gain 2 Block."],
-	"eye_shield": ["+4 HP, -3 SPD, +4 DEF, +2 RES and +1 Parry."],
+	"silver_shield": ["+4 DEF and +2 armor."],
+	"eye_shield": ["+4 HP, -3 SPD, +4 DEF, +2 RES and Steadfast."],
 	"lucky_coin": ["+10 Crit."],
 	"mystifying_incense": ["+5 Avoid."],
 	"old_pendant": ["+1 RES."],
@@ -243,11 +249,11 @@ const TEXT: Dictionary[String, Array] = {
 	"family_ring": ["+25% XP."],
 	"band_of_fortune": ["+5 Crit and +5 Hit."],
 	"knights_token": ["+1 MGT, +1 DEF and -1 SPD."],
-	"loaded_die": ["+30 Crit and -1 CritX."],
+	"loaded_die": ["+30 Crit and CritX always 1.5."],
 	"null_sigil": ["+1 max Stance."],
 	# "Crits ignore the target's Defense" is Kukri's permission, which skips the whole
 	# Mitigation stage (Resistance against magic too).
-	"jester_mask": ["Crits skip Mitigation."],
+	"jester_mask": ["Whenever this unit lands a crit, that hit ignores armor and Block."],
 	"royal_crest": ["At least 3 stats raised per level-up."],
 	"ring_of_favor": ["+2 HP, +1 DEF and +1 RES."],
 	"oak_wood_charm": ["+10 Avoid."],
@@ -390,11 +396,12 @@ func _test_trinkets() -> void:
 		if trinket == null:
 			_ok("%s: a trinket in the catalog" % [item_id], false)
 			continue
-		_ok("%s: items.md's rarity, weightless, one always-on effect" % [item_id], (
+		var trigger: int = TRIGGERED_TRINKETS.get(item_id, EffectTerms.Trigger.ALWAYS)
+		_ok("%s: items.md's rarity, weightless, one effect, always-on or its trigger" % [item_id], (
 				trinket.rarity == TRINKETS[item_id]
 				and trinket.weight == 0
 				and trinket.effects.size() == 1
-				and trinket.effects[0].trigger == EffectTerms.Trigger.ALWAYS
+				and trinket.effects[0].trigger == trigger
 				and trinket.effects[0].charges == 0
 		))
 
@@ -527,9 +534,10 @@ func _test_training_weights() -> void:
 	], "5 5")
 
 
-# A Hakkapel's Simple Lance (7 + 4 MGT, Balance against Balance: no triangle change) against an
-# adjacent enemy Hakkapel (DEF 4, RES 0) on Plain: 11 - 4 DEF = 7 physical; with Spirit Coating
-# the hit is Magic, so 11 - 0 RES = 11. The enemy's counter is unchanged.
+# A Hakkapel's Simple Lance (7 + 4 MGT = 11) against an adjacent enemy Hakkapel (DEF 4, RES 0) on
+# Plain: the enemy's armor is its DEF 4 against the physical hit; with Spirit Coating the hit is
+# Magic, so its armor is RES 0, read from the damage type after the override. The enemy's counter
+# (11, physical) is unchanged.
 func _test_spirit_coating() -> void:
 	var results: PackedStringArray = []
 	for coating: String in ["", "spirit_coating"]:
@@ -545,8 +553,12 @@ func _test_spirit_coating() -> void:
 		if not forecast.is_legal:
 			_ok("spirit coating: the attack is legal", false, forecast.reason)
 			return
-		results.append("%d/%d" % [forecast.attacker.damage, forecast.defender.damage])
-	_same("spirit coating: damage dealt/taken, without and with", " ".join(results), "7/7 11/7")
+		results.append("%d/%d armor %d" % [
+			forecast.attacker.damage, forecast.defender.damage, forecast.defender.armor,
+		])
+	_same("spirit coating: damage dealt/taken and armor, without and with", " ".join(results), (
+			"11/11 armor 4 11/11 armor 0"
+	))
 
 
 # The real Elixir in a Hakkapel's Pouch at 3 HP: used on itself it heals to its full HP, and its
@@ -575,8 +587,9 @@ func _test_elixir() -> void:
 
 # The Simple Quiver's +1 damage on hits dealt at range 2 or more: an Archer's bow at 2 against an
 # enemy Archer, and a Hakkapel's lance at 1 against an enemy Hakkapel, which gains nothing. Each
-# row reads the damage dealt without the quiver, then with it: the Simple Bow's 6 + 5 MGT against
-# DEF 0 is 11, and 13 with Volley's +2, since 2 is the bow's maximum range.
+# row reads the damage dealt, before armor, without the quiver, then with it: the Simple Bow's
+# 6 + 5 MGT is 11, and 13 with Volley's +2, since 2 is the bow's maximum range; the lance's 7 + 4
+# is 11.
 func _test_simple_quiver() -> void:
 	var results: PackedStringArray = []
 	for row: Array in [["archer", 2], ["hakkapel", 1]]:
@@ -599,7 +612,7 @@ func _test_simple_quiver() -> void:
 			dealt.append(str(forecast.attacker.damage))
 		results.append("%s at %d: %s" % [type_id, distance, " ".join(dealt)])
 	_same("simple quiver: damage dealt without and with, by range", " | ".join(results), (
-			"archer at 2: 13 14 | hakkapel at 1: 7 7"
+			"archer at 2: 13 14 | hakkapel at 1: 11 11"
 	))
 
 

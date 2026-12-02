@@ -19,9 +19,10 @@ extends Node2D
 ## [method bind] builds it from state ([BoardViewModel]), skipping facts already queued; then
 ## facts reach it only through [member CombatSession.playback], which [method advance] steps each
 ## frame. Each fact plays its animation as it plays, never before: walks, pop-ups
-## ([DamageNumber]), the [StrikeFeedback] look of each strike result, fades, values on tokens and
-## the darkness. A fact's wait is its beat ([member strike_hold] and the rest of Pacing); the board
-## steps its own tweens with the same time, so fast-forward and [method skip_playback] apply.[br]
+## ([DamageNumber], Off-balance's over a counter it cancelled), the [StrikeFeedback] look of each
+## strike result, fades, values on tokens and the darkness. A fact's wait is its beat
+## ([member strike_hold] and the rest of Pacing); the board steps its own tweens with the same
+## time, so fast-forward and [method skip_playback] apply.[br]
 ## [b]Reading only:[/b] it changes no state and submits no command ([BattleController] does).
 ##
 ## @tutorial(Combat UI plan): docs/plans/2026-11-04-combat-ui.md
@@ -217,10 +218,20 @@ var _open_exchange: String = ""
 # pop-up; cleared at every Attack made.
 var _crit_shown: Dictionary[String, bool] = {}
 
-# Each struck unit's hit damage from its Hit taken, before Block and before HP runs out, which its
-# Damage taken (that carries only what Block took and what HP lost) reads to show the overkill;
-# cleared at every Attack made.
+# Each struck unit's hit damage from its Hit taken, before armor and Block, while its strike is
+# open: its Damage taken closes it, and a strike armor took whole, which has none, closes at the
+# next fact that ends it (_settle_absorbed()). Cleared at every Attack made.
 var _hit_damage: Dictionary[String, int] = {}
+
+# Each struck unit's Block number from its Damage taken and the Block it shows, which Smash's Block
+# lost naming the attacker adds to, so the spend reads as part of the hit; cleared at every Attack
+# made.
+var _strike_block: Dictionary[String, DamageNumber] = {}
+var _strike_block_amount: Dictionary[String, int] = {}
+
+# Whether the open exchange has shown its Off-balance beat (_note_off_balance()); cleared as the
+# attacker's Before Combat opens the next.
+var _is_off_balance_shown: bool = false
 
 # A strike's beat, moved from its Damage taken to the end of its tail: the struck unit's Stance
 # loss and Exposed follow its damage, and a fact's wait plays after it, so the beat waits for
@@ -354,8 +365,11 @@ func bind(session: CombatSession) -> void:
 	_connect_bus(_session.bus)
 	_is_settled = true
 	_open_exchange = ""
+	_is_off_balance_shown = false
 	_crit_shown.clear()
 	_hit_damage.clear()
+	_strike_block.clear()
+	_strike_block_amount.clear()
 	_release_beat(null)
 	_follow_info()
 
@@ -804,7 +818,7 @@ func mismatches() -> PackedStringArray:
 		if token.block != unit.block:
 			found.append("%s shows %d Block, has %d" % [unit_id, token.block, unit.block])
 		var held_id: String = state.equipped_weapon_id(unit_id)
-		var held: WeaponTriangle.Profile = state.weapon_profile_of(held_id)
+		var held: WeaponProfile.Profile = state.weapon_profile_of(held_id)
 		if token.profile != held:
 			found.append("%s shows the %s profile, holds %s" % [
 				unit_id, _profile_name(token.profile), _profile_name(held),
@@ -1186,21 +1200,23 @@ func _end_staged_walk() -> void:
 
 # A pop-up of style over token on the info layer, stacked on the unit's others (beside the newest
 # when is_beside); an amount style only when amount is above 0, a Stance change when it isn't 0.
+# Returns it; null when none shows.
 func _show_number(
 		token: UnitToken, amount: int, style: DamageNumber.Style, is_beside: bool = false,
-) -> void:
+) -> DamageNumber:
 	var is_amount: bool = style in [
 		DamageNumber.Style.DAMAGE, DamageNumber.Style.HEAL, DamageNumber.Style.BLOCK,
 		DamageNumber.Style.BLOCK_GAINED, DamageNumber.Style.BLOCK_LOST,
 	]
 	if damage_number_scene == null or (is_amount and amount <= 0):
-		return
+		return null
 	if style == DamageNumber.Style.STANCE and amount == 0:
-		return
+		return null
 	var number: DamageNumber = damage_number_scene.instantiate()
 	_info_layer.add_popup(number, token.global_position, token.unit_id, is_beside)
 	_cosmetic.append(number.show_style(style, amount))
 	number_shown.emit(token.unit_id, style)
+	return number
 
 
 # Plays kind's look on token ([StrikeFeedback]) with the board's other cosmetic tweens.
@@ -1332,12 +1348,13 @@ func _on_unit_darkness_damage_taken(fact: CombatFact) -> void:
 	_hold_for(fact, number_hold)
 
 
-# A struck unit's Hit taken: its amount is the hit's damage before Block and before HP runs out,
-# which the Damage taken that follows lacks (see _on_action_damage_taken()). A hit for 0 (fully
-# countered) has no Damage taken, so it shows "No damage" here and holds for miss_hold, as
-# Godot_FE's No Damage did.
+# A struck unit's Hit taken: its amount is the hit's damage before armor and Block, which opens the
+# strike (see _on_action_damage_taken() and _settle_absorbed()). A hit for 0 (fully countered) has
+# no Damage taken, so it shows "No damage" here and holds for miss_hold, as Godot_FE's No Damage
+# did.
 func _on_action_hit_taken(fact: CombatFact) -> void:
-	_hit_damage[fact.actor_id] = fact.amount
+	if fact.amount > 0:
+		_hit_damage[fact.actor_id] = fact.amount
 	var token: UnitToken = token_of(fact.actor_id)
 	if token == null or fact.amount > 0:
 		return
@@ -1346,11 +1363,12 @@ func _on_action_hit_taken(fact: CombatFact) -> void:
 	_hold_for(fact, miss_hold)
 
 
-# One rule for every hit's numbers (question 30 (c)): the number is the damage past Block,
-# overkill included (the Hit taken's damage less what Block absorbed), as a Critical pop-up after
-# a crit and a plain number otherwise; then a small Block number beside it when Block absorbed
-# any. A strike holds for strike_hold. Damage with no Hit taken before it (splash, a bump, a
-# spike, an effect) shows what reached HP, plays the splash look and holds for number_hold.
+# One rule for every hit's numbers: the number is what got past armor and Block, what reached HP
+# (armor's part folded in), as a Critical pop-up after a crit and a plain number otherwise; then a
+# small Block number beside it when Block absorbed any, which Smash's spend joins
+# (_on_unit_block_lost()). A strike holds for strike_hold. Damage with no Hit taken before it
+# (splash, a bump, a spike, an effect) shows what reached HP, plays the splash look and holds for
+# number_hold.
 func _on_action_damage_taken(fact: CombatFact) -> void:
 	var token: UnitToken = token_of(fact.actor_id)
 	if token == null:
@@ -1359,11 +1377,9 @@ func _on_action_damage_taken(fact: CombatFact) -> void:
 	token.show_block(token.block - fact.block_amount)
 	var is_strike: bool = _hit_damage.has(fact.actor_id)
 	var is_crit: bool = _crit_shown.has(fact.actor_id)
-	# ASSUMPTION: splash facts carry no damage before HP runs out (SplashResolver records only
-	# what Block took and HP lost), so a splash's overkill can't show; HP's loss stands for it.
+	# A strike's overkill no longer shows: its facts carry the hit before armor and
+	# what Block and HP took, not what armor absorbed, so HP's loss stands for what got through.
 	var past_block: int = fact.hp_amount
-	if is_strike:
-		past_block = maxi(_hit_damage[fact.actor_id] - fact.block_amount, 0)
 	if is_crit:
 		# ASSUMPTION: a crit Block took whole still shows "Critical 0", as a crit is news even
 		# when Block takes it; a plain hit Block took whole shows only the Block number.
@@ -1371,7 +1387,12 @@ func _on_action_damage_taken(fact: CombatFact) -> void:
 	else:
 		_show_number(token, past_block, DamageNumber.Style.DAMAGE)
 	var is_beside: bool = is_crit or past_block > 0
-	_show_number(token, fact.block_amount, DamageNumber.Style.BLOCK, is_beside)
+	var block_number: DamageNumber = _show_number(
+			token, fact.block_amount, DamageNumber.Style.BLOCK, is_beside
+	)
+	if is_strike and block_number != null:
+		_strike_block[fact.actor_id] = block_number
+		_strike_block_amount[fact.actor_id] = fact.block_amount
 	if not is_strike:
 		_play_feedback(token, StrikeFeedback.Kind.SPLASH)
 	elif not is_crit and past_block > 0:
@@ -1480,17 +1501,31 @@ func _on_unit_block_gained(fact: CombatFact) -> void:
 	_show_number(token, fact.amount, DamageNumber.Style.BLOCK_GAINED)
 
 
+# A Block loss naming an attacker during a strike is Smash's spend past what Block absorbed
+# (DamagePipeline.apply): it joins that hit's Block number, as part of the hit. Any other shows its
+# own "-N Block".
 func _on_unit_block_lost(fact: CombatFact) -> void:
 	var token: UnitToken = token_of(fact.actor_id)
 	if token == null:
 		return
 	token.show_block(token.block - fact.amount)
+	var number: DamageNumber = _strike_block.get(fact.actor_id, null)
+	if (
+			fact.source == CombatFact.Source.ATTACK
+			and not fact.target_id.is_empty()
+			and is_instance_valid(number)
+	):
+		var shown: int = _strike_block_amount.get(fact.actor_id, 0) + fact.amount
+		_strike_block_amount[fact.actor_id] = shown
+		number.set_amount(shown)
+		return
 	_show_number(token, fact.amount, DamageNumber.Style.BLOCK_LOST)
 
 
 # Its amount is the change, never taking Stance below 0. Its word rises with no wait (the hit's
 # own beat holds playback), and a loss plays the Stance-lost look.
 func _on_unit_stance_changed(fact: CombatFact) -> void:
+	_settle_absorbed(fact)
 	var token: UnitToken = token_of(fact.actor_id)
 	if token == null:
 		return
@@ -1566,9 +1601,19 @@ func _on_fact_played(fact: CombatFact) -> void:
 	# A strike's beat still waiting past a fact that isn't its tail plays after that fact.
 	if not _beat_unit.is_empty() and fact != _beat_fact:
 		_release_beat(fact)
+	if (
+			fact.kind == CombatFact.Kind.ATTACK_MADE
+			or fact.kind == CombatFact.Kind.AFTER_COMBAT
+			or fact.kind == CombatFact.Kind.COUNTER_CANCELLED
+	):
+		_settle_absorbed(fact)
 	if fact.kind == CombatFact.Kind.ATTACK_MADE:
 		_crit_shown.clear()
 		_hit_damage.clear()
+		_strike_block.clear()
+		_strike_block_amount.clear()
+	if fact.kind == CombatFact.Kind.COUNTER_CANCELLED:
+		_note_off_balance(fact)
 	var is_attack: bool = false
 	if fact.kind == CombatFact.Kind.BEFORE_COMBAT:
 		if _open_exchange == "%s>%s" % [fact.target_id, fact.actor_id]:
@@ -1576,6 +1621,7 @@ func _on_fact_played(fact: CombatFact) -> void:
 		else:
 			_open_exchange = "%s>%s" % [fact.actor_id, fact.target_id]
 			is_attack = true
+			_is_off_balance_shown = false
 	var token: UnitToken = token_of(fact.actor_id)
 	if token == null:
 		return
@@ -1598,6 +1644,48 @@ func _on_fact_played(fact: CombatFact) -> void:
 				pending = false
 	if acted != token.has_acted or pending != token.is_second_move_pending:
 		token.show_turn(acted, pending)
+
+
+# A strike armor took whole has no Damage taken: at the fact that ends it (fact: the struck unit's
+# Stance change, the next Attack made, a Counter cancelled, After Combat), it shows "No damage" (a
+# crit's "Critical 0") and holds for strike_hold, through its Stance tail when one follows.
+func _settle_absorbed(fact: CombatFact) -> void:
+	if _hit_damage.is_empty():
+		return
+	var struck: String = _hit_damage.keys()[0]
+	if fact.kind == CombatFact.Kind.STANCE_CHANGED and fact.actor_id != struck:
+		return
+	var is_crit: bool = _crit_shown.has(struck)
+	_hit_damage.erase(struck)
+	_crit_shown.erase(struck)
+	var token: UnitToken = token_of(struck)
+	if token == null:
+		return
+	if is_crit:
+		_show_number(token, 0, DamageNumber.Style.CRITICAL)
+	else:
+		_show_number(token, 0, DamageNumber.Style.NO_DAMAGE)
+		_play_feedback(token, StrikeFeedback.Kind.NO_DAMAGE)
+	if fact.kind == CombatFact.Kind.STANCE_CHANGED:
+		_defer_beat(fact, token, strike_hold)
+	else:
+		_hold_for(fact, strike_hold)
+
+
+# A Counter cancelled (profiles-and-defense.md, Exposure): "Off-balance" rises over the defender
+# whose turn Off-balance skipped and playback holds miss_hold, once per exchange however many of
+# its turns were skipped.
+func _note_off_balance(fact: CombatFact) -> void:
+	# One beat per exchange, at its first cancelled turn, not one per cancelled turn.
+	if _is_off_balance_shown:
+		return
+	var defender: UnitToken = token_of(fact.actor_id)
+	if defender == null:
+		return
+	_is_off_balance_shown = true
+	_show_number(defender, 0, DamageNumber.Style.OFF_BALANCE)
+	var own: float = _last_duration if fact == _last_fact else 0.0
+	_hold_for(fact, maxf(own, miss_hold))
 
 
 func _stance_max_of(unit_id: String, fallback: int) -> int:
@@ -1692,5 +1780,5 @@ static func _is_darkness_change(fact: CombatFact) -> bool:
 
 
 # profile's enum name, for mismatch lines.
-static func _profile_name(profile: WeaponTriangle.Profile) -> String:
-	return str(WeaponTriangle.Profile.find_key(profile))
+static func _profile_name(profile: WeaponProfile.Profile) -> String:
+	return str(WeaponProfile.Profile.find_key(profile))

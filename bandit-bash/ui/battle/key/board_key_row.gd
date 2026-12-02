@@ -6,14 +6,18 @@
 # File:     board_key_row.gd
 # Author:
 # Created:  November 23, 2026
-# Modified: November 23, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 class_name BoardKeyRow
 extends HBoxContainer
-## One line of the [BoardKey]: a [ProfileMark] drawn as the board draws it, then what it means.
-## The campaign [MapLegendRow]'s look, with the mark in its swatch's place. Filled by the key
-## ([method show_row]); takes no input.
+## One line of the [BoardKey]: a [ProfileMark] drawn as the board draws it, then what it means in
+## an [EffectText], its keywords coloured. The campaign [MapLegendRow]'s look, with the mark in its
+## swatch's place. Filled by the key ([method show_row]).[br]
+## A row whose text has keywords is a focus stop the key steps keys and pads through (the mouse
+## never focuses it), so key or pad focus shows its keywords beside it; it draws the theme's focus
+## look ([code]Button[/code]'s [code]focus[/code] style) on its edge while that focus is on it, its
+## contents [member focus_inset] inside, as the unit detail's rows do.
 
 ## The side of the mark's square.[br]
 ## [b]Units:[/b] pixels at the base size.
@@ -24,25 +28,51 @@ extends HBoxContainer
 			return
 		_mark.mark_size = mark_size
 
+## How far the row's contents sit inside its edge, where the focus outline draws, on every side,
+## so the outline never touches the text; the style guide's row gap.[br]
+## [b]Units:[/b] base units. [b]0.0:[/b] the contents reach the edge, under the outline.
+@export_range(0.0, 16.0, 1.0) var focus_inset: float = 4.0
+
+@onready var _inset: MarginContainer = %Inset
 @onready var _mark: ProfileMark = %ProfileMark
-@onready var _label: Label = %Label
+@onready var _text: EffectText = %Text
 
 
 func _ready() -> void:
 	_mark.mark_size = mark_size
+	for side: StringName in [&"margin_left", &"margin_top", &"margin_right", &"margin_bottom"]:
+		_inset.add_theme_constant_override(side, roundi(focus_inset))
+	focus_entered.connect(queue_redraw)
+	focus_exited.connect(queue_redraw)
 
 
-## Shows [param profile]'s shape in [param side]'s style, then [param text].
+func _draw() -> void:
+	if has_focus(true):
+		draw_style_box(get_theme_stylebox(&"focus", &"Button"), Rect2(Vector2.ZERO, size))
+
+
+## Shows [param profile]'s shape in [param side]'s style, then [param text], its keywords
+## coloured ([EffectTerms] markup; plain text shows as written). The row is a focus stop only
+## while the text has a keyword the glossary knows.
 func show_row(
-		side: CombatFact.CombatSide, profile: WeaponTriangle.Profile, text: String
+		side: CombatFact.CombatSide, profile: WeaponProfile.Profile, text: String
 ) -> void:
 	_mark.show_mark(side, profile)
-	_label.text = text
+	_text.marked_text = text
+	focus_mode = (
+			Control.FOCUS_ALL if not _text.get_keyword_ids().is_empty() else Control.FOCUS_NONE
+	)
 
 
-## The line's text ("Power — beats Balance").
+## The line's words, without keyword tags ("Power · Smash: Block and armor count half against
+## this unit's hits.").
 func get_text() -> String:
-	return _label.text
+	return _text.get_plain_text()
+
+
+## The line's text, for tests of its keywords and tooltips.
+func get_effect_text() -> EffectText:
+	return _text
 
 
 ## The mark, for tests.

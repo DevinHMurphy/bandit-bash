@@ -6,7 +6,7 @@
 # File:     fake_state.gd
 # Author:
 # Created:  October 26, 2026
-# Modified: November 29, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 extends SandboxState
@@ -24,7 +24,7 @@ const FakeState = preload("res://tests/effects/harness/fake_state.gd")
 var weapon_types: Dictionary[String, String] = {}
 
 ## Triangle profile by weapon instance id, for conditions that test it.
-var weapon_profiles: Dictionary[String, WeaponTriangle.Profile] = {}
+var weapon_profiles: Dictionary[String, WeaponProfile.Profile] = {}
 
 ## Each seat's commander, by seat.
 var commanders: Dictionary[int, String] = {}
@@ -156,8 +156,8 @@ func weapon_type_of(weapon_id: String) -> String:
 	return weapon_types.get(weapon_id, "")
 
 
-func weapon_profile_of(weapon_id: String) -> WeaponTriangle.Profile:
-	return weapon_profiles.get(weapon_id, WeaponTriangle.Profile.NONE)
+func weapon_profile_of(weapon_id: String) -> WeaponProfile.Profile:
+	return weapon_profiles.get(weapon_id, WeaponProfile.Profile.NONE)
 
 
 func commander_of(seat: int) -> String:

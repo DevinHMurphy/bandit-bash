@@ -8,24 +8,22 @@
 [ext_resource type="Script" path="res://scripts/content/heirloom_definition.gd" id="9_def"]
 [ext_resource type="Texture2D" path="res://assets/sprites/heirlooms/heirloom_commander.svg" id="20_icon"]
 
-[sub_resource type="Resource" id="Resource_foe_exposed"]
+[sub_resource type="Resource" id="Resource_full_stance"]
 script = ExtResource("5_state")
-state = 0
-subject = 1
+state = 6
 
-[sub_resource type="Resource" id="Resource_foe_hit"]
+[sub_resource type="Resource" id="Resource_avoid"]
 script = ExtResource("4_value")
-key = 4
+key = 5
 mode = 1
-value = -20.0
-holder = 1
+value = 10.0
 
 [sub_resource type="Resource" id="Resource_effect"]
 script = ExtResource("1_eff")
-id = "exposed_foes_hit"
+id = "full_stance_avoid"
 scope = 1
-conditions = Array[ExtResource("2_cond")]([SubResource("Resource_foe_exposed")])
-operations = Array[ExtResource("3_ops")]([SubResource("Resource_foe_hit")])
+conditions = Array[ExtResource("2_cond")]([SubResource("Resource_full_stance")])
+operations = Array[ExtResource("3_ops")]([SubResource("Resource_avoid")])
 
 [resource]
 script = ExtResource("9_def")

@@ -6,7 +6,7 @@
 # File:     bridge_cases.gd
 # Author:
 # Created:  November 9, 2026
-# Modified: November 30, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 extends "res://tests/sessions/sessions_case_base.gd"
@@ -264,9 +264,9 @@ func _loadout_battle(from_instances: bool) -> Array[String]:
 		army.bases[archer_id] = _hand_bases([13, 8, 12, 0, 0, 5, 6], 2)
 		army.weapons = [
 			_hand_weapon(
-					axe_id, "Simple Axe", "axe", 10, WeaponTriangle.Profile.POWER, 1, 65, 15, []
+					axe_id, "Simple Axe", "axe", 10, WeaponProfile.Profile.POWER, 1, 65, 15, []
 			),
-			_hand_weapon(bow_id, "Simple Bow", "bow", 6, WeaponTriangle.Profile.NONE, 3, 100, 5, [
+			_hand_weapon(bow_id, "Simple Bow", "bow", 6, WeaponProfile.Profile.NONE, 3, 100, 5, [
 				"flier",
 			]),
 		]
@@ -352,7 +352,7 @@ func _hand_weapon(
 		label: String,
 		weapon_type: String,
 		damage: int,
-		profile: WeaponTriangle.Profile,
+		profile: WeaponProfile.Profile,
 		range_max: int,
 		hit: int,
 		weight: int,
@@ -386,10 +386,10 @@ func _unit_lines(session: CombatSession, unit_id: String) -> Array[String]:
 	lines.append("%s ATTACK %d" % [unit_id, sheet.get_int(DamageStage.Key.ATTACK)])
 	var weapon: CombatState.WeaponStats = session.state.equipped_weapon(unit_id)
 	if weapon != null:
-		lines.append("%s weapon %s %s %d %d %d-%d %d %d %s %s" % [
+		lines.append("%s weapon %s %s %d %d %d-%d %d %d %s" % [
 			unit_id, weapon.label, weapon.weapon_type, weapon.damage, weapon.profile,
 			weapon.range_min, weapon.range_max, weapon.hit, weapon.weight,
-			weapon.effective_against, weapon.crit_x,
+			weapon.effective_against,
 		])
 	return lines
 

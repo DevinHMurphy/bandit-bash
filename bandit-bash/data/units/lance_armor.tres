@@ -3,18 +3,18 @@
 [ext_resource type="Script" path="res://scripts/effects/effect_definition.gd" id="1_eff"]
 [ext_resource type="Script" path="res://scripts/effects/blocks/operations/effect_operation.gd" id="3_ops"]
 [ext_resource type="Script" path="res://scripts/effects/blocks/operations/modify_value.gd" id="4_mod"]
+[ext_resource type="Script" path="res://scripts/effects/blocks/operations/set_permission.gd" id="5_perm"]
 [ext_resource type="Script" path="res://scripts/content/unit_type_definition.gd" id="9_def"]
 
-[sub_resource type="Resource" id="Resource_parry"]
-script = ExtResource("4_mod")
-key = 3
-mode = 1
-value = 1.0
+[sub_resource type="Resource" id="Resource_unsmashed"]
+script = ExtResource("5_perm")
+permission = 3013
+allow = false
 
 [sub_resource type="Resource" id="Resource_bulwark"]
 script = ExtResource("1_eff")
 id = "bulwark"
-operations = Array[ExtResource("3_ops")]([SubResource("Resource_parry")])
+operations = Array[ExtResource("3_ops")]([SubResource("Resource_unsmashed")])
 
 [sub_resource type="Resource" id="Resource_stance_plus"]
 script = ExtResource("4_mod")
@@ -25,7 +25,7 @@ value = 1.0
 [sub_resource type="Resource" id="Resource_bulwark_plus"]
 script = ExtResource("1_eff")
 id = "bulwark_plus"
-operations = Array[ExtResource("3_ops")]([SubResource("Resource_parry"), SubResource("Resource_stance_plus")])
+operations = Array[ExtResource("3_ops")]([SubResource("Resource_unsmashed"), SubResource("Resource_stance_plus")])
 
 [resource]
 script = ExtResource("9_def")
