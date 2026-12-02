@@ -6,7 +6,7 @@
 # File:     guildhall_screen_cases.gd
 # Author:
 # Created:  November 20, 2026
-# Modified: November 20, 2026
+# Modified: December 2, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -129,6 +129,8 @@ func _test_replace_by_mouse() -> void:
 	var panel: GuildhallPanel = screen.call(&"get_panel")
 	var index: int = _first_recruit(session)
 	var leaving: UnitInstance = seat_run.army[1]
+	# A real weapon, as an old save holds it, so the hand-over has an item to place.
+	Fixture.give_weapon(seat_run, leaving, leaving.default_weapon(_catalog).id, session.ids)
 	_click(view.card_for(index))
 	var commander: Button = _first_with(panel.get_choice_buttons(), "commander never leaves")
 	_check.call("mouse: a full army asks which unit leaves; the commander is greyed, saying why", (
@@ -139,7 +141,7 @@ func _test_replace_by_mouse() -> void:
 	if replace != null:
 		_click(replace)
 	var rows: Array[HandOverRow] = panel.get_rows()
-	_check.call("mouse: the hand-over lists the leaving unit's items and the recruit's own", (
+	_check.call("mouse: the hand-over lists the leaving unit's items; the recruit has none", (
 			panel.get_step() == GuildhallPanel.Step.HAND_OVER
 			and rows.size() == Guildhall.hand_over_items(
 					session.run, 0, leaving.instance_id,

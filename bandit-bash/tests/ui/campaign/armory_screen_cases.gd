@@ -6,7 +6,7 @@
 # File:     armory_screen_cases.gd
 # Author:
 # Created:  November 20, 2026
-# Modified: November 20, 2026
+# Modified: December 2, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -99,8 +99,9 @@ func _test_entry_and_resume() -> void:
 	var index: int = _first_item(reopened, kept)
 	var definition: ItemDefinition = _catalog.item(kept.entries[index].definition_id)
 	var unit_id: String = Armory.usable_units(reopened.run.seat_run(0), definition, _catalog)[0]
+	# Onto the unit's default: no trade-in, since a default is no item.
 	var bought: CampaignBatch = _service.call(&"submit_command", ArmoryPurchaseCommand.for_session(
-			reopened, 0, index, unit_id, true
+			reopened, 0, index, unit_id, false
 	))
 	var gold_after: int = reopened.run.seat_run(0).gold
 	var again: CampaignSession = _reopen()

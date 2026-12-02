@@ -6,7 +6,7 @@
 # File:     event_hand_over.gd
 # Author:
 # Created:  November 22, 2026
-# Modified: November 22, 2026
+# Modified: December 2, 2026
 # ==============================================================================
 
 class_name EventHandOver
@@ -18,9 +18,10 @@ extends RefCounted
 ## not named goes to the convoy ([member EventChoice.hand_over]).
 ##
 ## An item put on the unit joining sends what that unit held in the slot to the convoy, which must
-## have room for it: the joining unit's own items get no place of their own, since a recruit's ids
-## are minted only as it joins. The unit joining is a [RecruitOffer] (a recruit, or a fallen unit
-## with its items); null while it isn't known. Pure and static.
+## have room for it; a weapon put on an empty Weapon slot covers the unit's default and sends
+## nothing. The joining unit's own items get no place of their own, since a recruit's ids are
+## minted only as it joins. The unit joining is a [RecruitOffer] (a recruit, on its default with
+## no items, or a fallen unit with its items); null while it isn't known. Pure and static.
 ##
 ## @tutorial(Events): docs/design/events.md
 

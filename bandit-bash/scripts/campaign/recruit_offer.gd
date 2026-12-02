@@ -6,7 +6,7 @@
 # File:     recruit_offer.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: November 20, 2026
+# Modified: December 2, 2026
 # ==============================================================================
 
 class_name RecruitOffer
@@ -16,10 +16,10 @@ extends RefCounted
 ##
 ## [method make] builds one at a level ([method level_for]: the army's average, rounded down),
 ## its stats for the levels above 1 from its average growths, as enemies grow, so a preview shows
-## the real stats; it carries its type's starting weapon and nothing else. [method roll] draws
-## offers from the non-commander unit types, evenly, no type twice in one offer. Ids are minted
-## as it is made, so a saved offer keeps them. Plain data, saved by [method capture]; pure rules
-## code.
+## the real stats; it joins on its default ([method UnitInstance.default_weapon]) and holds no
+## item. [method roll] draws offers from the non-commander unit types, evenly, no type twice in one
+## offer. Ids are minted as it is made, so a saved offer keeps them, and a recruit saved before
+## defaults keeps its real Basic weapon. Plain data, saved by [method capture]; pure rules code.
 ##
 ## @tutorial(Unit roster, Recruiting): docs/design/unit-roster.md
 ## @tutorial(Campaign and run flow): docs/plans/2026-10-24-campaign-run-flow.md
@@ -36,7 +36,8 @@ const _PERCENT: float = 100.0
 ## The unit; it joins with this instance id.
 var unit: UnitInstance = null
 
-## The items it carries, by instance id: exactly the ones in its slots.
+## The items it carries, by instance id: exactly the ones in its slots. [b]Empty:[/b] none, as a
+## new recruit holds; a recruit saved before defaults holds its Basic weapon.
 var items: Dictionary[String, ItemInstance] = {}
 
 
@@ -75,7 +76,8 @@ func _raise_to(level: int, catalog: EffectCatalog.Index, unit_type: UnitTypeDefi
 
 
 ## A new recruit of the unit type [param type_id] with [param prefix_id] (empty: none) at
-## [param level], ids from [param ids]; null for a type [param catalog] lacks or a commander's.
+## [param level], on its default with no items, its unit id from [param ids]; null for a type
+## [param catalog] lacks or a commander's.
 static func make(
 		catalog: EffectCatalog.Index,
 		type_id: String,
@@ -89,13 +91,6 @@ static func make(
 	var made: RecruitOffer = RecruitOffer.new()
 	made.unit = UnitInstance.new(ids.next_unit_id(unit_type.display_name), type_id)
 	made.unit.prefix_id = prefix_id
-	var weapon: ItemDefinition = catalog.item(unit_type.starting_weapon_id)
-	if weapon != null:
-		var item: ItemInstance = ItemInstance.new(
-				ids.next_item_id(weapon.display_name), weapon.id
-		)
-		made.items[item.instance_id] = item
-		made.unit.weapon_id = item.instance_id
 	made._raise_to(level, catalog, unit_type)
 	return made
 

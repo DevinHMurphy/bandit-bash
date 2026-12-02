@@ -6,7 +6,7 @@
 # File:     campaign_wire_cases.gd
 # Author:
 # Created:  November 21, 2026
-# Modified: December 1, 2026
+# Modified: December 2, 2026
 # ==============================================================================
 
 extends "res://tests/net/net_case_base.gd"
@@ -385,7 +385,7 @@ func _scenarios() -> Array[Scenario]:
 		Scenario.new(TreasureCommand.WIRE_TYPE, _with_open_treasure, _treasure),
 		Scenario.new(FeastCommand.WIRE_TYPE, camp, _feast),
 		Scenario.new(TrainCommand.WIRE_TYPE, camp, _train),
-		Scenario.new(RegearCommand.WIRE_TYPE, camp, _regear),
+		Scenario.new(RegearCommand.WIRE_TYPE, _with_weapons, _regear),
 		Scenario.new(GiftItemCommand.WIRE_TYPE, _with_gift, _gift_item),
 		Scenario.new(ScrapItemCommand.WIRE_TYPE, _with_scrap, _scrap_item),
 		Scenario.new(OpenArmoryCommand.WIRE_TYPE, armory, _open_armory, _refill_open_armory),
@@ -505,6 +505,14 @@ func _with_open_guildhall() -> CampaignSession:
 
 
 # Two seats at a Camp, the first with an item in its convoy.
+# A run inside a Camp, every unit holding a real starting weapon as an old save does, so a re-gear
+# has an item to move.
+func _with_weapons() -> CampaignSession:
+	var made: CampaignSession = _inside(CampaignGraph.NodeType.CAMP)
+	NodeFixture.stage_starting_weapons(made.run, made.ids)
+	return made
+
+
 func _with_gift() -> CampaignSession:
 	var made: CampaignSession = _inside(CampaignGraph.NodeType.CAMP, 2)
 	_add_owned_to_convoy(made)
@@ -557,11 +565,11 @@ func _swap_unit(session: CampaignSession, seat: int) -> String:
 	return army[army.size() - 1].instance_id
 
 
-# A new item in seat 0's convoy of the same kind as an item its army holds.
+# A new item in seat 0's convoy: a real item of its commander's default weapon.
 func _add_owned_to_convoy(made: CampaignSession) -> void:
 	var seat_run: SeatRun = made.run.seat_run(0)
-	var first: ItemInstance = seat_run.items.values()[0]
-	NodeFixture.add_to_convoy(seat_run, first.definition_id, made.ids)
+	var weapon: WeaponDefinition = seat_run.army[0].default_weapon(EffectCatalog.index())
+	NodeFixture.add_to_convoy(seat_run, weapon.id, made.ids)
 
 
 func _goblet() -> EventPool:

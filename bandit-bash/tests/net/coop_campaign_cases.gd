@@ -6,7 +6,7 @@
 # File:     coop_campaign_cases.gd
 # Author:
 # Created:  November 23, 2026
-# Modified: December 1, 2026
+# Modified: December 2, 2026
 # ==============================================================================
 
 extends "res://tests/net/net_case_base.gd"
@@ -482,7 +482,8 @@ func _start(client_count: int, shaped: bool) -> Rig:
 	if shaped:
 		_shape_route(session.run)
 		var giver: SeatRun = session.run.seat_run(1)
-		var kind: String = (giver.items.values()[0] as ItemInstance).definition_id
+		# Starting units hold no items: gift real items of the commander's default weapon.
+		var kind: String = giver.army[0].default_weapon(EffectCatalog.index()).id
 		for _gift: int in GIFT_ITEMS:
 			rig.gifts.append(Fixture.add_to_convoy(giver, kind, session.ids))
 	rig.harness = NetHarness.new(_root)

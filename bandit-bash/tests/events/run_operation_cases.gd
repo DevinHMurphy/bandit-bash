@@ -6,7 +6,7 @@
 # File:     run_operation_cases.gd
 # Author:
 # Created:  November 20, 2026
-# Modified: November 20, 2026
+# Modified: December 2, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -161,8 +161,8 @@ func _test_recruit() -> void:
 			prefix != null and prefix.tier > 0 and joined.level == level
 			and RecruitOffer.pool(_fx.catalog).has(joined.unit_type_id)
 	), "%s level %d" % [joined.prefix_id, joined.level])
-	_check("recruit: it brings its type's starting weapon, and the roster stays whole", (
-			not joined.weapon_id.is_empty() and seat_run.items.has(joined.weapon_id)
+	_check("recruit: it joins on its default with no items, and the roster stays whole", (
+			joined.item_ids().is_empty() and joined.default_weapon(_fx.catalog) != null
 			and _fx.is_whole(seat_run)
 	))
 
@@ -204,7 +204,7 @@ func _test_recruit_named() -> void:
 			and joined.prefix_id == prefix_id and joined.level == NAMED_LEVEL
 			and equipment != null and equipment.definition_id == BUCKLER
 			and pouch != null and pouch.definition_id == BAND
-			and not joined.weapon_id.is_empty() and _fx.is_whole(seat_run)
+			and joined.weapon_id.is_empty() and _fx.is_whole(seat_run)
 	), result.rejected_reason)
 
 	var bad: Array[RecruitOutcome] = []
@@ -217,7 +217,7 @@ func _test_recruit_named() -> void:
 				block.unit_type_id = "no_such_unit"
 			"weapon gear":
 				block.gear_ids = PackedStringArray([
-					seat_run.items[seat_run.army[1].weapon_id].definition_id,
+					seat_run.army[1].default_weapon(_fx.catalog).id,
 				])
 			"two for a slot":
 				block.gear_ids = PackedStringArray([BUCKLER, BUCKLER])
@@ -236,6 +236,7 @@ func _test_recruit_named() -> void:
 
 func _test_recruit_full_army() -> void:
 	var made: CampaignSession = _fx.session()
+	_fx.stage_weapons(made)
 	var seat_run: SeatRun = made.run.seat_run(0)
 	var log_size: int = made.run.fact_log.size()
 	var hire: RecruitOutcome = _recruit(RecruitOutcome.PrefixRoll.NONE)
@@ -328,6 +329,7 @@ func _test_upgrade() -> void:
 
 func _test_revive_full_army() -> void:
 	var made: CampaignSession = _fx.session()
+	_fx.stage_weapons(made)
 	var seat_run: SeatRun = made.run.seat_run(0)
 	var lost: UnitInstance = seat_run.army[2]
 	_fx.fell(seat_run, lost)

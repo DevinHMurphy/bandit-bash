@@ -6,7 +6,7 @@
 # File:     armory_cases.gd
 # Author:
 # Created:  November 20, 2026
-# Modified: November 20, 2026
+# Modified: December 2, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -253,7 +253,8 @@ func _test_open_and_resume() -> void:
 	var unit_id: String = Armory.usable_units(
 			seat_run, _catalog.item(stock.entries[index].definition_id), _catalog
 	)[0]
-	var bought: CampaignBatch = session.submit(_buy(session, 0, index, unit_id, true))
+	# Onto the unit's default: no trade-in, since a default is no item.
+	var bought: CampaignBatch = session.submit(_buy(session, 0, index, unit_id, false))
 	var after: CampaignRunState = Fixture.through_json(session.run)
 	var after_stock: ArmoryStock = ArmoryStock.pending(after) if after != null else null
 	_check("resume (after buying): the entry stays sold, the gold and the item stay", (

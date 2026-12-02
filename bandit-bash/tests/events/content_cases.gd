@@ -6,7 +6,7 @@
 # File:     content_cases.gd
 # Author:
 # Created:  November 20, 2026
-# Modified: November 21, 2026
+# Modified: December 2, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -14,7 +14,8 @@ extends RefCounted
 ## its file name, and every id an event names exists in the catalog. Every option of each is
 ## played through the event commands (the chooser stage first, as the screen does) against a
 ## fresh solo Mercenary run in an Unknown node, checking its outcome (gold, HP, stats, items,
-## units, curses, heirlooms, runes, army size) and its facts. Each requirement's greyed-out case,
+## units, curses, heirlooms, runes, army size) and its facts; a weapon modified is a soldier's
+## showing default, made a real Basic item. Each requirement's greyed-out case,
 ## Bandit Toll's team vote over two seats, and the shrine's revive with and without a fallen unit.
 ## The values checked are events.md's. Touches no save files.
 
@@ -64,8 +65,11 @@ const HURT_HP: int = 1
 const COLD_PERCENT: int = 20
 const HEAL_PERCENT: int = 20
 const REVIVE_PERCENT: int = 10
-# What a Basic weapon scraps for at the default 20% rate once modified: items.md's Modified items
-# examples (Basic prices 10, 25 and 40). Infuse's needs its effect's item_points (BUG-021).
+# What a Basic weapon is worth, and scraps for at the default 20% rate, once modified: items.md's
+# Modified items examples. Infuse's needs its effect's item_points (BUG-021). Units: gold.
+const INFUSED_BASIC_PRICE: int = 10
+const UPGRADED_BASIC_PRICE: int = 25
+const RESONANT_BASIC_PRICE: int = 40
 const INFUSED_BASIC_SCRAP: int = 2
 const UPGRADED_BASIC_SCRAP: int = 5
 const RESONANT_BASIC_SCRAP: int = 8
@@ -163,7 +167,10 @@ func _test_dark_goblet() -> void:
 		CombatValue.Key.HP: -4,
 	})
 	var deltas: Dictionary[int, float] = {CombatValue.Key.NET_WEIGHT: 2.0}
-	_check_weapon(id, 1, deltas, PackedStringArray(["goblet_infusion"]), INFUSED_BASIC_SCRAP)
+	_check_weapon(
+			id, 1, deltas, PackedStringArray(["goblet_infusion"]), INFUSED_BASIC_PRICE,
+			INFUSED_BASIC_SCRAP
+	)
 	_check_item(id, 2, "cleansed_goblet")
 
 
@@ -173,7 +180,9 @@ func _test_cavern() -> void:
 		CombatValue.Key.ATK_X: 1.0,
 		CombatValue.Key.NET_WEIGHT: 4.0,
 	}
-	_check_weapon(id, 0, deltas, PackedStringArray(), RESONANT_BASIC_SCRAP)
+	_check_weapon(
+			id, 0, deltas, PackedStringArray(), RESONANT_BASIC_PRICE, RESONANT_BASIC_SCRAP
+	)
 	_check_stats(id, 1, EventOutcome.Target.CHOSEN, {CombatValue.Key.SPD: 2})
 	_check_item(id, 2, "resonant_ore")
 
@@ -185,7 +194,9 @@ func _test_clockwork_hermit() -> void:
 		CombatValue.Key.CRIT_CHANCE: 5.0,
 		CombatValue.Key.NET_WEIGHT: 1.0,
 	}
-	_check_weapon(id, 0, deltas, PackedStringArray(), UPGRADED_BASIC_SCRAP)
+	_check_weapon(
+			id, 0, deltas, PackedStringArray(), UPGRADED_BASIC_PRICE, UPGRADED_BASIC_SCRAP
+	)
 
 	var augment: Play = _open(id)
 	if augment != null:
@@ -580,24 +591,48 @@ func _check_stats(
 	), "%s found %s, wanted %s" % [_why(play), found, expected])
 
 
-# Plays option on the first soldier's weapon, a Basic one, and checks its deltas from the event,
-# its granted effects, and that it now scraps for basic_scrap at the default rate.
+# Plays option on the first soldier's showing default, a Basic weapon: checks a real item of it
+# is minted into the soldier's Weapon slot (GAINED, ITEM_EQUIPPED naming the soldier), then its
+# deltas from the event, its granted effects, and that it is worth basic_price and scraps for
+# basic_scrap at the default rate.
 func _check_weapon(
 		event_id: String,
 		option: int,
 		deltas: Dictionary[int, float],
 		effects: PackedStringArray,
+		basic_price: int,
 		basic_scrap: int
 ) -> void:
 	var play: Play = _open(event_id)
 	if play == null:
 		return
 	var seat_run: SeatRun = play.seat_run()
-	var weapon: ItemInstance = seat_run.items.get(_fx.soldier(seat_run).weapon_id, null)
-	if weapon == null:
-		_check("%s: a soldier holds a weapon" % [event_id], false)
+	var soldier: UnitInstance = _fx.soldier(seat_run)
+	var default: WeaponDefinition = soldier.default_weapon(_fx.catalog)
+	var default_id: String = InstanceIdAllocator.default_weapon_id(soldier.instance_id)
+	if not soldier.weapon_id.is_empty() or default == null:
+		_check("%s: a soldier shows its default" % [event_id], false, soldier.weapon_id)
 		return
-	var is_played: bool = _choose(play, option, EventChoice.new("", weapon.instance_id))
+	var is_played: bool = _choose(play, option, EventChoice.new("", default_id))
+	var weapon: ItemInstance = seat_run.items.get(soldier.weapon_id, null)
+	var equipped: CampaignFact = _first_fact(play.batch, CampaignFact.Kind.ITEM_EQUIPPED)
+	var modified: CampaignFact = _first_fact(play.batch, CampaignFact.Kind.ITEM_MODIFIED)
+	_check("%s: %s on a default mints a real %s into the soldier's Weapon slot" % [
+		event_id, _title(event_id, option), default.id,
+	], (
+			is_played and weapon != null and weapon.instance_id != default_id
+			and weapon.definition_id == default.id
+			and _facts_have(play.batch, [
+				CampaignFact.Kind.GAINED, CampaignFact.Kind.ITEM_EQUIPPED,
+				CampaignFact.Kind.ITEM_MODIFIED,
+			])
+			and equipped.actor_id == weapon.instance_id
+			and equipped.target_id == soldier.instance_id
+			and modified.actor_id == weapon.instance_id
+			and _fx.is_whole(seat_run)
+	), _why(play))
+	if weapon == null:
+		return
 	var found: Dictionary[int, float] = {}
 	for delta: ItemInstance.StatDelta in weapon.stat_deltas:
 		if delta.source_id == event_id:
@@ -611,13 +646,14 @@ func _check_weapon(
 			and _facts_have(play.batch, [CampaignFact.Kind.ITEM_MODIFIED])
 	), "%s found %s %s" % [_why(play), found, weapon.granted_effect_ids])
 	var definition: ItemDefinition = _fx.catalog.item(weapon.definition_id)
+	var worth: int = Prices.item_value(weapon, _fx.catalog)
 	var scrap: int = ItemPlacement.held_scrap_value(weapon, _fx.catalog)
-	_check("%s: %s makes a Basic weapon scrap for %d at the default rate" % [
-		event_id, _title(event_id, option), basic_scrap,
+	_check("%s: %s makes a Basic weapon worth %d, scrapping for %d at the default rate" % [
+		event_id, _title(event_id, option), basic_price, basic_scrap,
 	], (
 			definition != null and definition.rarity == ItemDefinition.Rarity.BASIC
-			and scrap == basic_scrap
-	), "%s scraps for %d" % [weapon.definition_id, scrap])
+			and worth == basic_price and scrap == basic_scrap
+	), "%s is worth %d, scraps for %d" % [weapon.definition_id, worth, scrap])
 
 
 # Plays option and checks it gives item_id into the convoy.
@@ -752,6 +788,16 @@ func _upgradable(play: Play) -> UnitInstance:
 
 
 # Whether batch starts with EVENT_CHOSEN and holds every kind in wanted.
+# batch's first fact of kind; null for none.
+func _first_fact(batch: CampaignBatch, kind: CampaignFact.Kind) -> CampaignFact:
+	if batch == null:
+		return null
+	for fact: CampaignFact in batch.facts:
+		if fact.kind == kind:
+			return fact
+	return null
+
+
 func _facts_have(batch: CampaignBatch, wanted: Array[CampaignFact.Kind]) -> bool:
 	if batch == null or batch.facts.is_empty():
 		return false

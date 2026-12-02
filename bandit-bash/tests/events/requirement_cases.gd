@@ -6,7 +6,7 @@
 # File:     requirement_cases.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: November 19, 2026
+# Modified: December 2, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -93,6 +93,7 @@ func _test_gold_and_units() -> void:
 
 func _test_items_and_fallen() -> void:
 	var made: CampaignSession = _fx.session()
+	_fx.stage_weapons(made)
 	var seat_run: SeatRun = made.run.seat_run(0)
 	var holder: UnitInstance = seat_run.army[-1]
 	var held: ItemInstance = seat_run.items[holder.weapon_id]
