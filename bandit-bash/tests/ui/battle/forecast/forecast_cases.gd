@@ -6,13 +6,14 @@
 # File:     forecast_cases.gd
 # Author:
 # Created:  November 4, 2026
-# Modified: December 1, 2026
+# Modified: December 2, 2026
 # ==============================================================================
 
 extends RefCounted
 ## The forecast's and move preview's cases for the ui/display suite (combat UI plan, UI3 and UI5F
 ## rows): forecast rows against [CombatForecast] for an attack, a staff and a shove; the counter
-## and the defeat's chance when the all-hits line defeats the target; every hit of a multi-hit
+## and the defeat's chance when the all-hits line defeats the target, none when the strikes before
+## it can't miss (100 Hit, or a mixed multi-hit attack's sure first hit); every hit of a multi-hit
 ## attack in the Hits row; the crit only once Stance is 0 (BUG-002); Hit 100 against a keg
 ## (UI12); the staff's label; the forecast panel as the confirm, its breakdown toggle against
 ## explain's stages; weapon cycling with a Sidearm unit, the forecast and the command sent; the
@@ -120,6 +121,8 @@ func run() -> void:
 		return
 	_test_rows_match_forecast()
 	_test_counter_on_kill()
+	_test_counter_at_sure_hit()
+	_test_counter_mixed_hits()
 	_test_multi_hit()
 	_test_crit_follows_stance()
 	_test_object_hit()
@@ -247,6 +250,96 @@ func _test_counter_on_kill() -> void:
 			and is_equal_approx(ForecastViewModel.defeat_chance(100, 1, 1), 1.0)
 			and is_equal_approx(ForecastViewModel.defeat_chance(0, 1, 2), 0.0)
 	))
+
+
+# BUG-084: _test_counter_on_kill's duel, p1 striking once a turn, its Hit set to exactly 100 and
+# then 99. At 100 its strike can't miss (2RN at 100 never does), so the Brute can't counter: no
+# counter line, no note, the defeat still read as a chance (100%) and the Brute's Hit still shown.
+# At 99 the counter line and its note are back.
+func _test_counter_at_sure_hit() -> void:
+	for hit: int in [100, 99]:
+		var world: AiWorld = _counter_world(1, 1)
+		var found: CombatForecast.ExchangeForecast = _with_hit(world, hit)
+		if found == null:
+			_check.call("counter at Hit %d: p1's Hit is set" % [hit], false)
+			continue
+		var model: ForecastViewModel = ForecastViewModel.build(world.session, _attack_e1())
+		var notes: PackedStringArray = _counter_notes(model)
+		var hp: String = model.row("HP").target
+		if hit == 100:
+			_check.call("counter at Hit 100: no counter line and no note; the odds as before", (
+					model.counter == null
+					and notes.is_empty()
+					and hp == "1 → 0" + ForecastViewModel.DEFEAT_ON_HIT % [100]
+					and model.row("Hit").target == "%d%%" % [found.defender.hit]
+			), "counter %s, notes %s, HP '%s'" % [model.counter != null, model.notes, hp])
+		else:
+			_check.call("counter at Hit 99: the counter line and its note", (
+					model.counter != null and notes.size() == 1
+			), "counter %s, notes %s" % [model.counter != null, model.notes])
+
+
+# BUG-084, a multi-hit attack that mixes certain and uncertain hits: p1 strikes twice in its turn,
+# the first at 100 (a next-attack Hit bonus) and the second at 80. The counter line follows what
+# the rolls can do: the first lands, the second misses. With the Brute at 1 HP the first defeats it
+# for certain, so there is no counter and no note; with HP the first leaves standing, the Brute
+# counters after the miss and the note gives it.
+func _test_counter_mixed_hits() -> void:
+	var sure: int = 100
+	var unsure: int = 80
+	var probe: AiWorld = _counter_world(-1, 2)
+	var full: CombatForecast.ExchangeForecast = _with_hit(probe, unsure)
+	if full == null:
+		_check.call("mixed hits: p1's Hit is set", false)
+		return
+	var first_damage: int = _p1_attacks(full)[0].hp_damage
+	for brute_hp: int in [1, first_damage + 1]:
+		var world: AiWorld = _counter_world(brute_hp, 2)
+		_with_hit(world, unsure)
+		world.engine().add_timed_modifier("p1", Modifier.new(
+				CombatValue.Key.HIT,
+				Modifier.Mode.ADD,
+				float(sure - unsure),
+				Modifier.SourceKind.UNIT_TRAIT,
+				"effect:test_aim",
+				"test aim",
+		), AddTimedModifier.End.THIS_COMBAT, 1)
+		var model: ForecastViewModel = ForecastViewModel.build(world.session, _attack_e1())
+		var found: CombatForecast.ExchangeForecast = (
+				model.forecast as CombatForecast.ExchangeForecast
+		)
+		var strikes: Array[CombatForecast.AttackForecast] = _p1_attacks(found)
+		var hits: Array[int] = []
+		for attack: CombatForecast.AttackForecast in strikes:
+			hits.append(attack.hit)
+		var defeated: bool = found.defender.outcome != null and found.defender.outcome.is_defeated
+		var notes: PackedStringArray = _counter_notes(model)
+		var detail: String = "Brute HP %d, p1's Hits %s, defeated %s, counter %s, notes %s" % [
+			brute_hp, hits, defeated, model.counter != null, model.notes,
+		]
+		# At 1 HP the sure first hit defeats the Brute, so the second is never made.
+		var is_mixed: bool = (
+				found.attacker.attacks_per_turn == 2
+				and hits == ([sure] if brute_hp == 1 else [sure, unsure])
+				and defeated
+				and found.defender.damage < 0
+		)
+		if brute_hp == 1:
+			_check.call("mixed hits: a certain first hit that defeats leaves no counter or note", (
+					is_mixed and model.counter == null and notes.is_empty()
+			), detail)
+			continue
+		var landed: Array[bool] = []
+		if model.counter != null:
+			for attack: CombatForecast.AttackForecast in _p1_attacks(model.counter):
+				landed.append(attack.is_hit)
+		_check.call("mixed hits: the counter line lands the certain hit and misses the other", (
+				is_mixed
+				and landed == [true, false]
+				and model.counter != null
+				and model.counter.defender.damage >= 0
+				and notes.size() == 1
+		), "%s, landed %s" % [detail, landed])
 
 
 # A sword user at AtkX 2 beside a Brute on a fixture board: the Hits row, under Damage, lists each
@@ -1107,6 +1200,75 @@ func _harness(heirlooms: PackedStringArray = PackedStringArray()) -> TurnInputCa
 	h.controller.request_start()
 	BattleViewCases.settle(h.view)
 	return h
+
+
+# _test_counter_on_kill's fixture duel, the battle open: p1 beside the Brute, striking atk_x times
+# in its turn (slowed by SLOW_BY, so it takes no bonus turn), the Brute at brute_hp (unchanged
+# below 1).
+func _counter_world(brute_hp: int, atk_x: int) -> AiWorld:
+	var catalog: EffectCatalog.Index = EffectCatalog.load_tree(FIXTURE_TREE)
+	var world: AiWorld = AiWorld.new(catalog, PLAIN_8X8)
+	world.add_enemy("e1", BRUTE, Vector2i(3, 2))
+	world.add_player("p1", Vector2i(2, 2))
+	if brute_hp > 0:
+		world.wound("e1", brute_hp)
+	world.engine().add_delta("p1", Modifier.new(
+			CombatValue.Key.ATTACK_SPEED,
+			Modifier.Mode.ADD,
+			-SLOW_BY,
+			Modifier.SourceKind.UNIT_TRAIT,
+			"",
+			"test",
+	))
+	world.state().weapon("w:p1").atk_x = atk_x
+	world.state().load_bases(world.engine(), "p1")
+	EnemyAI.register(world.session, catalog)
+	Intents.register(world.session, catalog)
+	world.session.open_battle()
+	return world
+
+
+# Moves p1's weapon Hit until its Hit against the Brute, as the forecast reads it, is exactly hit;
+# the forecast then, or null when it can't be reached.
+func _with_hit(world: AiWorld, hit: int) -> CombatForecast.ExchangeForecast:
+	var weapon: CombatState.WeaponStats = world.state().weapon("w:p1")
+	for _step: int in 4:
+		var found: CombatForecast.ExchangeForecast = CombatForecast.exchange(
+				world.engine(), _attack_e1()
+		)
+		if not found.is_legal:
+			return null
+		if found.attacker.hit == hit:
+			return found
+		weapon.hit += hit - found.attacker.hit
+		world.state().load_bases(world.engine(), "p1")
+	return null
+
+
+# p1's attack on e1, as the counter cases preview it.
+func _attack_e1() -> UnitTurnCommand:
+	return UnitTurnCommand.new(0, "p1", UnitTurnCommand.Action.ATTACK, "e1")
+
+
+# model's notes that are its COUNTER_NOTE.
+func _counter_notes(model: ForecastViewModel) -> PackedStringArray:
+	var found: PackedStringArray = []
+	var start: String = ForecastViewModel.COUNTER_NOTE.get_slice("%s", 0)
+	for note: String in model.notes:
+		if note.begins_with("%s%s misses" % [start, model.actor_label]):
+			found.append(note)
+	return found
+
+
+# p1's attacks in exchange, in order.
+func _p1_attacks(
+		exchange: CombatForecast.ExchangeForecast
+) -> Array[CombatForecast.AttackForecast]:
+	var made: Array[CombatForecast.AttackForecast] = []
+	for attack: CombatForecast.AttackForecast in exchange.attacks:
+		if attack.attacker_id == "p1":
+			made.append(attack)
+	return made
 
 
 # The preview of unit_id on tile through a threaded queue of its own: started, waited for on its

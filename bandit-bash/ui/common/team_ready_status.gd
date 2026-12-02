@@ -6,7 +6,7 @@
 # File:     team_ready_status.gd
 # Author:
 # Created:  November 24, 2026
-# Modified: December 1, 2026
+# Modified: December 2, 2026
 # ==============================================================================
 
 class_name TeamReadyStatus
@@ -83,9 +83,17 @@ var _states: Dictionary[int, State] = {}
 var _progress: Dictionary[int, float] = {}
 
 
+# Follows late Steam names while in the tree, so a status taken out of it is never called.
+func _enter_tree() -> void:
+	CampaignLink.follow_names(_on_steam_network_member_name_changed)
+
+
 func _ready() -> void:
 	visible = false
-	CampaignLink.follow_names(_on_steam_network_member_name_changed)
+
+
+func _exit_tree() -> void:
+	CampaignLink.unfollow_names(_on_steam_network_member_name_changed)
 
 
 ## Shows the gate's state: a row per seat of [param seat_names], ascending, each beside its seat's

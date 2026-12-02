@@ -6,7 +6,7 @@
 # File:     stock_view.gd
 # Author:
 # Created:  November 20, 2026
-# Modified: November 21, 2026
+# Modified: December 2, 2026
 # ==============================================================================
 
 class_name StockView
@@ -19,7 +19,8 @@ extends VBoxContainer
 ##
 ## Pressing a card asks to buy its entry ([signal entry_pressed]); the screen opens the purchase.
 ## Focus moves between the enabled cards by the GUI's own neighbours (key, d-pad, stick), so a
-## refused card is skipped. It reads no input action itself.
+## refused card is skipped. A Steam name that arrives late redraws, in place, each card whose
+## refusal names its player ("bought by"). It reads no input action itself.
 
 ## The player pressed the card of stock entry [param index].
 signal entry_pressed(index: int)
@@ -46,6 +47,22 @@ const _CARD_SCENE: PackedScene = preload("res://ui/campaign/stock_card.tscn")
 
 var _cards: Array[StockCard] = []
 
+# What show_stock last showed, each card's refusal read again from it when Steam reports a name
+# late; null before it.
+var _run: CampaignRunState = null
+var _seat: int = CampaignData.HOST_SEAT
+var _catalog: EffectCatalog.Index = null
+var _ids: InstanceIdAllocator = null
+
+
+# Follows late Steam names while in the tree, so a view taken out of it is never called.
+func _enter_tree() -> void:
+	CampaignLink.follow_names(_on_steam_network_member_name_changed)
+
+
+func _exit_tree() -> void:
+	CampaignLink.unfollow_names(_on_steam_network_member_name_changed)
+
 
 ## Shows the stock of [param run]'s Armory for seat [param seat], from [param catalog]: each
 ## entry's card, refused for [method ArmoryModel.entry_refusal] (a teammate's purchase reads
@@ -61,6 +78,10 @@ func show_stock(
 		remove_child(child)
 		child.queue_free()
 	_cards.clear()
+	_run = run
+	_seat = seat
+	_catalog = catalog
+	_ids = ids
 	var stock: ArmoryStock = ArmoryStock.pending(run)
 	if stock == null:
 		return
@@ -136,23 +157,54 @@ func _add_section(
 	cards.add_theme_constant_override(&"separation", roundi(gap))
 	section.add_child(cards)
 	for index: int in indexes:
-		var entry: ArmoryStock.Entry = stock.entries[index]
 		var card: StockCard = _CARD_SCENE.instantiate()
 		cards.add_child(card)
-		card.show_entry(
-				index,
-				ArmoryModel.entry_name(entry, catalog),
-				ArmoryModel.entry_details(entry, catalog),
-				ArmoryModel.price_text(seat_run, entry, catalog),
-				ArmoryModel.entry_icon(entry, catalog),
-				ArmoryModel.entry_refusal(run, seat, index, catalog)
-		)
-		if not entry.is_heirloom():
-			card.show_users(catalog.item(entry.definition_id), seat_run, catalog, ids)
+		_show_card(card, index, stock.entries[index], run, seat, seat_run, catalog, ids)
 		card.pressed.connect(_on_card_pressed.bind(index))
 		_cards.append(card)
 	return section
 
 
+# Draws entry, stock entry index of run, on card for seat (seat_run its part): its words, price
+# and refusal, and an item's users named through ids.
+func _show_card(
+		card: StockCard,
+		index: int,
+		entry: ArmoryStock.Entry,
+		run: CampaignRunState,
+		seat: int,
+		seat_run: SeatRun,
+		catalog: EffectCatalog.Index,
+		ids: InstanceIdAllocator
+) -> void:
+	card.show_entry(
+			index,
+			ArmoryModel.entry_name(entry, catalog),
+			ArmoryModel.entry_details(entry, catalog),
+			ArmoryModel.price_text(seat_run, entry, catalog),
+			ArmoryModel.entry_icon(entry, catalog),
+			ArmoryModel.entry_refusal(run, seat, index, catalog)
+	)
+	if not entry.is_heirloom():
+		card.show_users(catalog.item(entry.definition_id), seat_run, catalog, ids)
+
+
 func _on_card_pressed(index: int) -> void:
 	entry_pressed.emit(index)
+
+
+# Steam reported a name late: each card whose refusal now reads otherwise ("bought by" a player
+# whose name arrived) again, in place. Such a card is refused, so never focused.
+func _on_steam_network_member_name_changed(_steam_id: int) -> void:
+	var stock: ArmoryStock = ArmoryStock.pending(_run) if _run != null else null
+	if stock == null:
+		return
+	var seat_run: SeatRun = _run.seat_run(_seat)
+	for card: StockCard in _cards:
+		if not is_instance_valid(card):
+			continue
+		var index: int = card.entry_index
+		if index < 0 or index >= stock.entries.size():
+			continue
+		if ArmoryModel.entry_refusal(_run, _seat, index, _catalog) != card.problem:
+			_show_card(card, index, stock.entries[index], _run, _seat, seat_run, _catalog, _ids)

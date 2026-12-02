@@ -6,22 +6,21 @@
 # File:     starting_heirloom_screen.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: November 30, 2026
+# Modified: December 2, 2026
 # ==============================================================================
 
 extends Control
-## The run's starting heirloom offer, after New Run and before the first node (Slay the Spire's
-## first choice): the [StartingOfferView] over the run's header and [HeirloomBar]. The faction and
-## commander pickers before it are skipped while the MVP has one of each.
+## The run's starting heirloom offer, after New Run and before the first node: the
+## [StartingOfferView] over the run's header and [HeirloomBar] (no faction or commander picker
+## before it while the MVP has one of each).
 ##
-## The local seat's offer. The view's command goes through a [CampaignLink], which saves; a
-## refusal shows its reason on the view and changes nothing. Once the seat's pick resolves, the
-## run's facts play ([CampaignPlayback]) and the bar shows the new heirloom; while a teammate's
-## offer is open the view gives way to who the seat waits for. The resolved pick is the seat's
-## Ready at the ready gate ([ScreenGate]), whose state the [TeamReadyStatus] shows; once every
-## seat is through, the host takes the team to the map ([method RunScreen.go]). With no session,
-## the status reads the offers and the last pick moves on. A quit before then Continues here with
-## the same offer. Opened at another stage, it sends the run on.
+## The local seat's offer, sent through a [CampaignLink], which saves; a refusal shows on the
+## view. Once the pick resolves, the run's facts play ([CampaignPlayback]); while a teammate's
+## offer is open, a line naming who the seat waits for replaces the view, redrawn when a Steam
+## name arrives late. The resolved pick is the seat's Ready at the [ScreenGate], shown by the
+## [TeamReadyStatus]; once every seat is through, the host takes the team to the map
+## ([method RunScreen.go]); with no session, the last pick does. A quit Continues here with the
+## same offer; opened at another stage, it sends the run on.
 ##
 ## @tutorial(Campaign and run flow): docs/plans/2026-10-24-campaign-run-flow.md
 
@@ -66,6 +65,11 @@ var _gate: ScreenGate = null
 @onready var _hints: ScreenHints = %ScreenHints
 
 
+# Follows late Steam names while in the tree, so a screen taken out of it is never called.
+func _enter_tree() -> void:
+	CampaignLink.follow_names(_on_steam_network_member_name_changed)
+
+
 func _ready() -> void:
 	var session: CampaignSession = CampaignService.session
 	if RunScreen.of(session) != SceneRouter.Screen.STARTING_HEIRLOOM:
@@ -93,6 +97,7 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	CampaignLink.unfollow_names(_on_steam_network_member_name_changed)
 	if _link != null:
 		_link.close()
 	if _gate != null:
@@ -136,14 +141,20 @@ func _show_waiting() -> void:
 	_waiting_line.visible = is_waiting
 	if not is_waiting:
 		return
+	_waiting_line.text = _waiting_text()
+	_step_context = _WAITING_CONTEXT
+	if _hints.context != HeirloomBar.HINT_CONTEXT:
+		_hints.context = _step_context
+
+
+# "Waiting for" each teammate whose offer is still open, by name.
+func _waiting_text() -> String:
+	var run: CampaignRunState = _link.session.run
 	var open: PackedInt32Array = []
 	for teammate: int in _link.teammates():
 		if StartingOffer.is_open(run.seat_run(teammate)):
 			open.append(teammate)
-	_waiting_line.text = "Waiting for %s." % [EventScreenModel.seat_names(open)]
-	_step_context = _WAITING_CONTEXT
-	if _hints.context != HeirloomBar.HINT_CONTEXT:
-		_hints.context = _step_context
+	return "Waiting for %s." % [EventScreenModel.seat_names(open)]
 
 
 # With no session, each seat in the TeamReadyStatus: Ready once its offer is resolved, else
@@ -220,3 +231,10 @@ func _on_heirloom_bar_navigation_started() -> void:
 
 func _on_heirloom_bar_navigation_ended() -> void:
 	_hints.context = _step_context
+
+
+# Steam reported a name late: the "Waiting for" line again while it shows; nothing else.
+func _on_steam_network_member_name_changed(_steam_id: int) -> void:
+	if _is_leaving or _link == null or _link.session == null or not _waiting_line.visible:
+		return
+	_waiting_line.text = _waiting_text()

@@ -6,7 +6,7 @@
 # File:     map_vote_badge.gd
 # Author:
 # Created:  November 23, 2026
-# Modified: December 1, 2026
+# Modified: December 2, 2026
 # ==============================================================================
 
 class_name MapVoteBadge
@@ -14,9 +14,10 @@ extends Control
 ## Who voted for one node of the co-op campaign map: a pip per voting seat, numbered as its
 ## player (seat + 1), in a grid of [member columns] beside the node. The viewer's own pip is
 ## filled with [member own_color]; a Ready seat's vote is locked, its pip outlined thicker in
-## [member locked_color]; hovering names every voter and who is Ready. Sizes itself; placed
-## by [CampaignMapView]. Reads no input. Drawn, not built from labels, so its pips fit a map row
-## (about 36 base units tall at 1280×720) with no theme override.
+## [member locked_color]; hovering names every voter and who is Ready, a Steam name that arrives
+## late redrawing that tooltip. Sizes itself; placed by [CampaignMapView]. Reads no input. Drawn,
+## not built from labels, so its pips fit a map row (about 36 base units tall at 1280×720) with no
+## theme override.
 
 ## Each pip's size.[br]
 ## [b]Units:[/b] base units. At least the number's text height at [member font_size].
@@ -78,9 +79,18 @@ var _locked: PackedInt32Array = []
 var _viewer: int = CampaignData.HOST_SEAT
 
 
+# Follows late Steam names while in the tree, so a badge taken out of it is never called.
+func _enter_tree() -> void:
+	CampaignLink.follow_names(_on_steam_network_member_name_changed)
+
+
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_PASS
 	_resize()
+
+
+func _exit_tree() -> void:
+	CampaignLink.unfollow_names(_on_steam_network_member_name_changed)
 
 
 func _draw() -> void:
@@ -121,14 +131,7 @@ func show_seats(
 	_seats.sort()
 	_locked = locked.duplicate()
 	_viewer = viewer
-	var names: PackedStringArray = []
-	for seat: int in _seats:
-		var shown_name: String = CampaignLink.seat_name(seat)
-		names.append(
-				shown_name + (" (you)" if seat == viewer else "")
-				+ (", Ready" if _locked.has(seat) else "")
-		)
-	tooltip_text = "Voted for it: %s" % [", ".join(names)]
+	tooltip_text = _voters_tip()
 	_resize()
 	queue_redraw()
 
@@ -141,6 +144,18 @@ func get_seats() -> PackedInt32Array:
 ## Whether [param seat]'s pip shows its vote locked (the seat is Ready), for tests.
 func is_locked(seat: int) -> bool:
 	return _seats.has(seat) and _locked.has(seat)
+
+
+# "Voted for it: " and each voter by name ([method CampaignLink.seat_name]), the viewer marked
+# "(you)", each Ready seat ", Ready".
+func _voters_tip() -> String:
+	var names: PackedStringArray = []
+	for seat: int in _seats:
+		names.append(
+				CampaignLink.seat_name(seat) + (" (you)" if seat == _viewer else "")
+				+ (", Ready" if _locked.has(seat) else "")
+		)
+	return "Voted for it: %s" % [", ".join(names)]
 
 
 # The top-left of pip index i.
@@ -161,3 +176,9 @@ func _resize() -> void:
 	)
 	custom_minimum_size = grid
 	size = grid
+
+
+# Steam reported a name late: the tooltip again, the pips as they are.
+func _on_steam_network_member_name_changed(_steam_id: int) -> void:
+	if not _seats.is_empty():
+		tooltip_text = _voters_tip()

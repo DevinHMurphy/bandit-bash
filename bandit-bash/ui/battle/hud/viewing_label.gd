@@ -6,7 +6,7 @@
 # File:     viewing_label.gd
 # Author:
 # Created:  November 30, 2026
-# Modified: December 1, 2026
+# Modified: December 2, 2026
 # ==============================================================================
 
 class_name ViewingLabel
@@ -35,9 +35,17 @@ var owner_seat: int = -1
 @onready var _text: Label = %Text
 
 
+# Follows late Steam names while in the tree, so a chip taken out of it is never called.
+func _enter_tree() -> void:
+	CampaignLink.follow_names(_on_steam_network_member_name_changed)
+
+
 func _ready() -> void:
 	visible = false
-	CampaignLink.follow_names(_on_steam_network_member_name_changed)
+
+
+func _exit_tree() -> void:
+	CampaignLink.unfollow_names(_on_steam_network_member_name_changed)
 
 
 ## Shows the chip for the map of [param seat], a teammate's; below 0 hides it (the player's own

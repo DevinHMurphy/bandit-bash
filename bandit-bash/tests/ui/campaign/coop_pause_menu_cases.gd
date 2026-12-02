@@ -6,7 +6,7 @@
 # File:     coop_pause_menu_cases.gd
 # Author:
 # Created:  November 23, 2026
-# Modified: December 1, 2026
+# Modified: December 2, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -16,9 +16,10 @@ extends RefCounted
 ## screen: each role's buttons, walked by keys, mouse and pad; the tree never pausing, so the game
 ## goes on; the screen beneath taking no key meanwhile; the hint bar's co-op set, never PAUSED;
 ## Save & Quit's and Forfeit's questions, declined; Options and the board key in the buttons'
-## place; a forfeit sent while the run is paused, refused "paused" and shown. Solo unchanged: the
-## tree paused, PAUSED hints, Save & Quit first. Nothing here changes scene: the confirmed Save &
-## Quit and a resolved forfeit route, so the net suite covers them. Autoloads are reached as nodes.
+## place; a forfeit sent while the run is paused, refused "paused" and shown. Solo: the tree
+## paused, PAUSED hints, Save & Quit first; Options by keys, pad and mouse, Esc and B back; an
+## unapplied volume dropped on close, an applied one in effect while paused. Nothing here changes
+## scene: the confirmed Save & Quit and a resolved forfeit route, so the net suite covers them.
 
 # The suite that runs this file; tests/case_files.gd finds it by this line.
 const SUITE: String = "ui/campaign"
@@ -211,25 +212,106 @@ func _test_map_client() -> void:
 	_service.call(&"set_local_seat", CampaignData.HOST_SEAT)
 
 
-# Solo as before: the tree paused, PAUSED hints, Save & Quit focused first, no co-op buttons.
+# Solo: the tree paused, PAUSED hints, Save & Quit focused first, and Options where co-op has it.
+# Options by keys, pad and mouse: shown on its first slider with the options' hints, and Esc, B or
+# Back return to the buttons on Options, the tree still paused. Then by the tree still paused: a
+# volume moved and not applied goes when the menu closes; one applied takes effect at once.
 func _test_map_solo() -> void:
+	var kept: SettingsData = (_saves.get(&"settings") as SettingsData).copy()
 	var screen: Control = _add(MAP_SCENE)
 	var menu: PauseMenu = screen.get_node(^"PauseMenu") as PauseMenu
 	var bar: ControlHintBar = screen.get_node(^"ControlHintBar") as ControlHintBar
 	menu.open_as(PauseMenu.Role.SOLO)
 	menu.keep_focus()
+	_lay_out(screen)
 	bar.refresh()
-	_check.call("map solo: unchanged - paused, PAUSED hints, Save & Quit first", (
+	_check.call("map solo: paused, PAUSED hints, Save & Quit first, Options as in co-op", (
 			PauseMenu.role_now() == PauseMenu.Role.SOLO
 			and _root.get_tree().paused
-			and _shown_buttons(menu) == ["Resume", "Save & Quit"]
+			and _shown_buttons(menu) == ["Resume", "Options", "Save & Quit"]
 			and _title(menu) == "Paused"
 			and _button(menu, &"SaveQuitButton").has_focus()
 			and bar.get_context() == ScreenHints.PAUSED_CONTEXT
 	), "%s; %s" % [_shown_buttons(menu), bar.get_context()])
+	var options_button: Button = _button(menu, &"OptionsButton")
+	var options: OptionsPanel = menu.get_options_panel()
+	var slider: HSlider = options.get_volume_row(SettingsData.Channel.MASTER).get_slider()
+	_press_key(KEY_UP)
+	var on_options: bool = options_button.has_focus()
+	_press_key(KEY_ENTER)
+	bar.refresh()
+	var shown: bool = (
+			menu.is_options_open() and slider.has_focus()
+			and bar.get_context() == PauseMenu.HINT_OPTIONS
+			and bar.get_text().contains("Back") and not bar.get_text().contains("Resume")
+	)
+	_press_key(KEY_ESCAPE)
+	bar.refresh()
+	_check.call("map solo (keys): Up to Options, Enter shows them; Esc back to Options, paused", (
+			on_options and shown
+			and not menu.is_options_open() and menu.is_open() and options_button.has_focus()
+			and _root.get_tree().paused and bar.get_context() == ScreenHints.PAUSED_CONTEXT
+	), "on %s, shown %s; bar %s '%s'" % [on_options, shown, bar.get_context(), bar.get_text()])
+	_press_pad(JOY_BUTTON_A)
+	var pad_shown: bool = menu.is_options_open() and slider.has_focus()
+	_press_pad(JOY_BUTTON_B)
+	_check.call("map solo (pad): A shows the options on the first slider; B back to Options", (
+			pad_shown and not menu.is_options_open() and menu.is_open()
+			and options_button.has_focus() and _root.get_tree().paused
+	), "shown %s" % [pad_shown])
+	_click(options_button)
+	_lay_out(screen)
+	var mouse_shown: bool = menu.is_options_open() and slider.has_focus()
+	_click(options.get_back_button())
+	_check.call("map solo (mouse): a click shows the options; Back returns to Options", (
+			mouse_shown and not menu.is_options_open() and menu.is_open()
+			and options_button.has_focus() and _root.get_tree().paused
+	), "shown %s" % [mouse_shown])
+	_test_solo_volume(screen, menu)
 	menu.close()
 	_check.call("map solo: closing unpauses", not _root.get_tree().paused)
 	_remove(screen)
+	_saves.call(&"save_settings", kept)
+
+
+# On the solo menu open over screen, the tree paused: the master volume stepped down on the pad and
+# left unapplied is heard, then put back when the menu closes and gone when Options opens again;
+# stepped down and applied, it is the settings in effect and on the bus at once, the tree still
+# paused.
+func _test_solo_volume(screen: Control, menu: PauseMenu) -> void:
+	var options: OptionsPanel = menu.get_options_panel()
+	var master: SettingsData.Channel = SettingsData.Channel.MASTER
+	var applied: int = (_saves.get(&"settings") as SettingsData).get_volume(master)
+	menu.open_options()
+	_press_pad(JOY_BUTTON_DPAD_LEFT)
+	var heard: float = _master_db()
+	menu.close()
+	var back: float = _master_db()
+	menu.open_as(PauseMenu.Role.SOLO)
+	menu.open_options()
+	var row: VolumeRow = options.get_volume_row(master)
+	var in_effect: SettingsData = _saves.get(&"settings")
+	_check.call("map solo: an unapplied volume is dropped when the menu closes", (
+			not is_equal_approx(heard, in_effect.get_volume_db(master))
+			and is_equal_approx(back, in_effect.get_volume_db(master))
+			and row.get_volume() == applied and in_effect.get_volume(master) == applied
+	), "heard %.1f dB, then %.1f dB; row %d, applied %d" % [heard, back, row.get_volume(), applied])
+	_press_pad(JOY_BUTTON_DPAD_LEFT)
+	(options.get_node(^"%ApplyButton") as Button).grab_focus()
+	_press_key(KEY_ENTER)
+	_lay_out(screen)
+	in_effect = _saves.get(&"settings")
+	_check.call("map solo: Apply while paused takes effect at once, the tree still paused", (
+			_root.get_tree().paused
+			and in_effect.get_volume(master) == applied - 1
+			and is_equal_approx(_master_db(), in_effect.get_volume_db(master))
+	), "volume %d (was %d), bus %.1f dB" % [in_effect.get_volume(master), applied, _master_db()])
+	menu.close_options()
+
+
+# The Master bus's volume now, in dB.
+func _master_db() -> float:
+	return AudioServer.get_bus_volume_db(AudioServer.get_bus_index(AudioCue.MASTER_BUS_NAME))
 
 
 # The battle screen, the host's menu by mouse and keys: Board Key among its buttons; the board

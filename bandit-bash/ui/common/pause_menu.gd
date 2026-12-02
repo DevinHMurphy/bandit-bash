@@ -6,14 +6,14 @@
 # File:     pause_menu.gd
 # Author:
 # Created:  October 14, 2026
-# Modified: December 1, 2026
+# Modified: December 2, 2026
 # ==============================================================================
 
 class_name PauseMenu
 extends CanvasLayer
 ## The in-game menu, under the run's seed, by [enum Role]. [b]Solo[/b] pauses the tree: Resume,
-## Save & Quit (or Quit to Menu with no run). [b]Co-op[/b] never pauses: the game goes on beneath,
-## the screen beneath reads nothing meanwhile, and the hint bar shows the menu's own set
+## Options, Save & Quit (or Quit to Menu with no run). [b]Co-op[/b] never pauses: the game goes on
+## beneath, the screen beneath reads nothing meanwhile, and the hint bar shows the menu's own set
 ## ([method get_hint_context]). The host: Resume, Options, Save & Quit, which asks first, saves,
 ## and ends the match for everyone ([code]NetRelay.end_match()[/code]). A client: Resume, Options,
 ## Leave Match (a drop: everyone waits, and it can rejoin from the lobby) and Forfeit, which asks
@@ -26,16 +26,17 @@ extends CanvasLayer
 
 # ============================================================
 # INPUT MAP SETUP (built-in action, overridden in project.godot's [input] to add its pad buttons):
-#   "ui_cancel"  -> Escape; pad B [Circle],   (opens the menu; while open steps back one part:
-#                   Menu [Options]             a question, the options or the board key go back to
-#                                              the buttons, else the menu closes)
+#   "ui_cancel"  -> Escape; pad B [Circle],   (opens the menu; while open steps back one part, in
+#                   Menu [Options]             solo as in co-op: a question, the options or the
+#                                              board key go back to the buttons, else it closes)
 #   "ui_up" / "ui_down" / "ui_left" /         (not read here: the GUI moves focus between the
 #   "ui_right" / "ui_accept"                   buttons and presses the focused one, by key, d-pad,
 #                                              stick or A [Cross])
-# Solo reads ui_cancel in _unhandled_input, the tree paused beneath. Co-op reads it in _input while
-# open, before the screen's own handlers (this node is last in each screen), and takes every other
-# press and mouse motion in _unhandled_input, so the screen beneath acts on none; releases pass,
-# so a key held before opening (fast_forward) lets go.
+# Solo reads ui_cancel in _unhandled_input, the tree paused beneath; with the options shown, their
+# Back's ui_cancel shortcut takes it first, to the same end (close_options). Co-op reads it in
+# _input while open, before the screen's own handlers (this node is last in each screen), and takes
+# every other press and mouse motion in _unhandled_input, so the screen beneath acts on none;
+# releases pass, so a key held before opening (fast_forward) lets go.
 # On the battle screen, Esc is shared with turn input by stage (deliberate reuse of one key):
 # BattleController reads ui_cancel in _input, before this _unhandled_input, and takes it while
 # there is a stage to step back from (a unit selected, a menu, picker or dialog open, a swap
@@ -58,8 +59,9 @@ enum Role {
 ## hints ([method get_hint_context]); the bar names the group itself, so keep the two equal.
 const GROUP: StringName = &"pause_menu"
 
-## The hint contexts while open in co-op ([method get_hint_context]), each a key of
-## [constant LIVE_ACTIONS]; [ControlHintBar] names what each action does in them.
+## The hint contexts while open in co-op, and the options' in solo too
+## ([method get_hint_context]), each a key of [constant LIVE_ACTIONS]; [ControlHintBar] names what
+## each action does in them.
 const HINT_MENU: StringName = &"COOP_MENU"
 const HINT_BOARD_KEY: StringName = &"COOP_BOARD_KEY"
 const HINT_OPTIONS: StringName = &"COOP_OPTIONS"
@@ -166,10 +168,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not event.is_action_pressed(&"ui_cancel"):
 		return
 	get_viewport().set_input_as_handled()
-	if is_board_key_open():
-		close_board_key()
-	elif _root.visible:
-		close()
+	if _root.visible:
+		step_back()
 	else:
 		open()
 
@@ -192,7 +192,6 @@ func open_as(role: Role) -> void:
 	_status_label.text = _FORFEITING_TEXT if _is_forfeiting else ""
 	_title_label.text = _COOP_TITLE if is_coop else _SOLO_TITLE
 	var has_run: bool = SaveService.campaign != null
-	_options_button.visible = is_coop
 	_save_quit_button.visible = has_run and not is_client
 	_leave_button.visible = not _save_quit_button.visible
 	_leave_button.text = "Leave Match" if is_client else "Quit to Menu"
@@ -224,8 +223,8 @@ func close() -> void:
 	_focus_before = null
 
 
-## Goes back one part, as ui_cancel does in co-op: a question is declined, the options or the
-## board key give way to the buttons, else the menu closes.
+## Goes back one part, as ui_cancel does: a question is declined, the options or the board key
+## give way to the buttons, else the menu closes.
 func step_back() -> void:
 	if _save_quit_confirm.visible:
 		_save_quit_confirm.cancel()
@@ -348,11 +347,15 @@ func get_seed_text() -> String:
 	return _seed_label.text if _seed_label.visible else ""
 
 
-## The hint context while open in co-op, a key of [constant LIVE_ACTIONS], by the part shown;
-## empty while closed or in solo, where the screen's own hints show (PAUSED with the tree paused).
+## The hint context while open, a key of [constant LIVE_ACTIONS], by the part shown: in co-op every
+## part's, in solo only the options' ([constant HINT_OPTIONS]), as the screen's PAUSED set names Esc
+## Resume and has no volume step. Empty while closed, or in solo elsewhere, where the screen's own
+## hints show (PAUSED with the tree paused).
 func get_hint_context() -> StringName:
-	if not _root.visible or _role == Role.SOLO:
+	if not _root.visible:
 		return &""
+	if _role == Role.SOLO:
+		return HINT_OPTIONS if _options.visible else &""
 	if _save_quit_confirm.visible or _forfeit_confirm.visible:
 		return HINT_CONFIRM
 	if _options.visible:

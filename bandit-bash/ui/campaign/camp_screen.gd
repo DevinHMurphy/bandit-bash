@@ -6,7 +6,7 @@
 # File:     camp_screen.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: November 30, 2026
+# Modified: December 2, 2026
 # ==============================================================================
 
 extends Control
@@ -82,6 +82,11 @@ var _gate: ScreenGate = null
 @onready var _hint_bar: ControlHintBar = %ControlHintBar
 
 
+# Follows late Steam names while in the tree, so a screen taken out of it is never called.
+func _enter_tree() -> void:
+	CampaignLink.follow_names(_on_steam_network_member_name_changed)
+
+
 func _ready() -> void:
 	var session: CampaignSession = CampaignService.session
 	if RunScreen.of(session) != SceneRouter.Screen.CAMP:
@@ -121,6 +126,7 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	CampaignLink.unfollow_names(_on_steam_network_member_name_changed)
 	if _link != null:
 		_link.close()
 	if _gate != null:
@@ -404,3 +410,16 @@ func _on_heirloom_bar_navigation_started() -> void:
 
 func _on_heirloom_bar_navigation_ended() -> void:
 	_hints.context = _context
+
+# Steam reported a name late: the open Team view's notes again, each row redrawn in place so focus
+# on a teammate's heirlooms stays (TeamPanel.refresh() would rebuild the rows and drop it).
+func _on_steam_network_member_name_changed(_steam_id: int) -> void:
+	if _is_leaving or _link == null or _link.session == null or not _team_panel.visible:
+		return
+	var notes: Dictionary[int, String] = _team_notes()
+	var catalog: EffectCatalog.Index = EffectCatalog.index()
+	# The screen redraws the panel's rows (TeamPanel.get_rows()) in place, so no TeamPanel method
+	# takes the notes and focus on a teammate's heirlooms stays.
+	for row: TeammateRow in _team_panel.get_rows():
+		var note: String = notes.get(row.shown_seat, "")
+		row.show_seat(_link.session.run, row.shown_seat, catalog, note)

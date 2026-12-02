@@ -6,7 +6,7 @@
 # File:     forecast_view_model.gd
 # Author:
 # Created:  November 4, 2026
-# Modified: December 1, 2026
+# Modified: December 2, 2026
 # ==============================================================================
 
 class_name ForecastViewModel
@@ -21,8 +21,8 @@ extends RefCounted
 ## rules it met ([constant HITS_LABEL]), Stance after each hit, counters Off-balance cancels, and
 ## the crit line ([constant CRIT_LINE_LABEL]); it keeps each side's stages ([member breakdowns]).
 ## A defeat reads as a chance ([constant DEFEAT_ON_HIT]), its counter from [member counter] (the
-## actor's strikes before it missing, [CounterRolls]). [member flashes] gives the board each
-## unit's predicted HP and Stance. Reading only: previews run on sandboxes.
+## actor's strikes before it missing if they can, [CounterRolls]). [member flashes] gives the
+## board each unit's predicted HP and Stance. Reading only: previews run on sandboxes.
 ##
 ## @tutorial(Profiles and defense): docs/design/profiles-and-defense.md
 
@@ -201,8 +201,9 @@ var tiles: Array[Vector2i] = []
 var forecast: CombatForecast.Forecast = null
 
 ## For an exchange whose all-hits line defeats a defender that could counter: the same exchange
-## with the actor's strikes before the counter missing, which the target's Damage cell, its
-## breakdown and [constant COUNTER_NOTE] read. Null otherwise.
+## with the actor's strikes before the counter missing where they can ([CounterRolls]), which the
+## target's Damage cell, its breakdown and [constant COUNTER_NOTE] read. Null otherwise, and when
+## the counter can't happen (the strikes before it are at 100 Hit and defeat the target).
 var counter: CombatForecast.ExchangeForecast = null
 
 ## The left column's heading: the acting unit.
@@ -676,8 +677,9 @@ func _note_others(session: CombatSession, found: CombatForecast.Forecast) -> voi
 			notes.append(text.replace(outcome.unit_id, shown_name))
 
 
-# The exchange with the actor's strikes before the target's first turn missing, so the target
-# counters; null when the target has no turn, or lands no hit even so.
+# The exchange with the actor's strikes before the target's first turn missing where they can
+# (CounterRolls), so the target counters; null when the target has no turn, or lands no hit even
+# so, as when those strikes are all at 100 Hit and defeat it.
 func _counter_line(
 		session: CombatSession, found: CombatForecast.ExchangeForecast
 ) -> CombatForecast.ExchangeForecast:
@@ -1082,19 +1084,20 @@ class Breakdown:
 	var hit_number: int = 1
 
 
-## The counter line's rolls ([member ForecastViewModel.counter]): the first hit rolls miss, as
-## many as it is made with, then as [ForecastRolls] decides (hits land, chances fail, the first
-## candidate). Draws nothing, so it shifts no stream.
+## The counter line's rolls ([member ForecastViewModel.counter]): of the first hit rolls, as many
+## as it is made with, each that can miss does; a hit at 100 can't (2RN at 100 never misses), so it
+## lands. Then as [ForecastRolls] decides (hits land, chances fail, the first candidate). Draws
+## nothing, so it shifts no stream.
 class CounterRolls:
 	extends ForecastRolls
 
 	var _misses: int = 0
 	var _hit_rolls: int = 0
 
-	## [param misses]: how many hit rolls miss before every later one lands.
+	## [param misses]: how many hit rolls come first, each missing unless it is certain.
 	func _init(misses: int) -> void:
 		_misses = misses
 
-	func _draw_hit_2rn(_hit_percent: int, _odds: float) -> bool:
+	func _draw_hit_2rn(_hit_percent: int, odds: float) -> bool:
 		_hit_rolls += 1
-		return _hit_rolls > _misses
+		return _hit_rolls > _misses or odds >= 1.0

@@ -6,7 +6,7 @@
 # File:     unit_panel.gd
 # Author:
 # Created:  November 5, 2026
-# Modified: December 1, 2026
+# Modified: December 2, 2026
 # ==============================================================================
 
 class_name UnitPanel
@@ -91,11 +91,19 @@ var _view: HudViewModel.UnitView = null
 @onready var _details: Button = %DetailsButton
 
 
+# Follows late Steam names while in the tree, so a panel taken out of it is never called.
+func _enter_tree() -> void:
+	CampaignLink.follow_names(_on_steam_network_member_name_changed)
+
+
 func _ready() -> void:
 	_details.pressed.connect(_on_details_button_pressed)
 	_side_chip.text = enemy_chip_text
 	_side_chip.visible = false
-	CampaignLink.follow_names(_on_steam_network_member_name_changed)
+
+
+func _exit_tree() -> void:
+	CampaignLink.unfollow_names(_on_steam_network_member_name_changed)
 
 
 ## Shows [param view]; hides for null.

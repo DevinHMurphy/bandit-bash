@@ -6,7 +6,7 @@
 # File:     coop_battle.gd
 # Author:
 # Created:  November 23, 2026
-# Modified: December 1, 2026
+# Modified: December 2, 2026
 # ==============================================================================
 
 class_name CoopBattle
@@ -107,6 +107,11 @@ var _drawn: String = ""
 @onready var _send_panel: SendPanel = %SendPanel
 
 
+# Follows late Steam names while in the tree, so a layer taken out of it is never called.
+func _enter_tree() -> void:
+	CampaignLink.follow_names(_on_steam_network_member_name_changed)
+
+
 func _ready() -> void:
 	_show_parts(false)
 	_bar.maps_pressed.connect(_on_coop_bar_maps_pressed)
@@ -117,11 +122,11 @@ func _ready() -> void:
 	_maps_panel.closed.connect(_on_panel_closed)
 	_send_panel.send_confirmed.connect(_on_send_panel_send_confirmed)
 	_send_panel.closed.connect(_on_send_panel_closed)
-	CampaignLink.follow_names(_on_steam_network_member_name_changed)
 
 
 func _exit_tree() -> void:
 	unbind()
+	CampaignLink.unfollow_names(_on_steam_network_member_name_changed)
 
 
 func _unhandled_input(event: InputEvent) -> void:

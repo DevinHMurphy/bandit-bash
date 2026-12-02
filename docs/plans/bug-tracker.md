@@ -117,8 +117,9 @@ Not a bug.
 | [BUG-082](#bug-082-a-failed-route-load-cant-recover) | When a route's threaded load fails outright, `SceneRouter._poll_route()`'s plain load joins the failed load (a FAILED task stays registered while its request is uncollected), and `_stop_route_load()` never collects a FAILED request | P14 (SceneRouter) | S4 (found by reading the engine source; not seen in a run) | Fixed (BF34 merge, December 2, 2026) | December 1, 2026, BF25 report | Lane B (BF34) |
 | [BUG-087](#bug-087-an-abandoned-route-load-that-fails-is-never-collected) | `SceneRouter._collect_abandoned()` dropped an abandoned route load that later failed without collecting it, so a later plain load of that path joined the failure | P14 (SceneRouter) | S4 (found by reading the engine source; not seen in a run) | Fixed (BF34 merge, December 2, 2026) | December 2, 2026, BF34 report | Lane B (BF34) |
 | [BUG-083](#bug-083-the-lobby-list-shows-unknown-for-a-late-steam-name) | The lobby member list shows Steam's "[unknown]" or a blank for a joiner whose name hasn't arrived, until the member list or a Ready flag changes (`ui/screens/lobby_screen.gd` `_rebuild_member_list`) | P10 / P11 (co-op names) | S4 (display only) | Fixed (BF31 merge, December 1, 2026) | December 1, 2026, BF28 report | Lane E (BF31) |
-| [BUG-084](#bug-084-the-forecasts-counter-note-can-describe-a-counter-that-cant-happen) | `ForecastViewModel.CounterRolls` forces the attacker's hits to miss even at 100 Hit, so the "If X misses, Y counters" note can describe a counter that can't happen | P07 (forecast) | S3 (a misleading forecast note) | New | December 1, 2026, CR3 report | Lane A, on dev |
-| [BUG-085](#bug-085-a-resume-lobby-never-lists-missing-players) | A resume lobby never lists the campaign's players who haven't rejoined: since UL25 (`28926ba0`) the loop drawing "<name> · missing" sits after a `return` in `lobby_screen.gd`, so it never runs, though the status line still says it is waiting | P11 / P15 (lobby) | S3 | New | December 1, 2026, BF31 report | Lane E (BF33) |
+| [BUG-084](#bug-084-the-forecasts-counter-note-can-describe-a-counter-that-cant-happen) | `ForecastViewModel.CounterRolls` forces the attacker's hits to miss even at 100 Hit, so the "If X misses, Y counters" note can describe a counter that can't happen | P07 (forecast) | S3 (a misleading forecast note) | Fixed (BF32 merge, December 2, 2026) | December 1, 2026, CR3 report | Lane A (BF32) |
+| [BUG-085](#bug-085-a-resume-lobby-never-lists-missing-players) | A resume lobby never lists the campaign's players who haven't rejoined: since UL25 (`28926ba0`) the loop drawing "<name> · missing" sits after a `return` in `lobby_screen.gd`, so it never runs, though the status line still says it is waiting | P11 / P15 (lobby) | S3 | Fixed (BF33 merge, December 2, 2026) | December 1, 2026, BF31 report | Lane E (BF33) |
+| [BUG-088](#bug-088-the-maps-node-inspect-handler-reads-a-run-that-may-be-gone) | `campaign_map_screen.gd` `_on_map_view_node_inspected` reads `session.run` without a null check; play can't reach it (ending a run routes away from the map), only capture staging did | P08 (campaign map) | S4 | New | December 2, 2026, BF32 report | Any small Lane B step |
 | [BUG-086](#bug-086-two-capture-groups-fail-on-combat_rework) | On `combat_rework`, capture group 490_coop_map is refused at "skip starting heirloom" ("mercenary_contract can still be taken") and then calls `get_army_button` on the starting heirloom screen; group 496 finds no seed whose starting offer has keywords on its first and middle cards. Likely cause: CR2 removed Tactician's Manual, changing every seed's starting offer | P14 (captures) / P19 | S3 (capture tools only; the game passes every test) | New | December 1, 2026, CR7 report | after the playtest, with the rework's join |
 
 ### BUG-001 No Block at the start of combat
@@ -1304,6 +1305,9 @@ question 5; the results and unclaimed-chest cases).
 - **Expected:** the note shows only when the attacker can miss (Hit below 100), or says the counter
   can't happen.
 - **Fix:** a Lane A step on dev; the fix reaches `combat_rework` at the next dev merge. S3.
+- **Fixed** in BF32 (December 2, 2026): `CounterRolls` forces a miss only on a strike that can miss;
+  certain hits land, and no note shows when they defeat the target (P07 question 68).
+  Regression: `tests/ui/battle/forecast/forecast_cases.gd`.
 
 ### BUG-085 A resume lobby never lists missing players
 
@@ -1313,6 +1317,9 @@ question 5; the results and unclaimed-chest cases).
   says the lobby is waiting.
 - **Expected:** one row per campaign player not yet joined, named as the run names them.
 - **Fix:** BF33 (Lane E, P11 question 218); S3.
+- **Fixed** in BF33 (December 2, 2026): `_rebuild_member_list` lists a missing line per campaign
+  player not admitted, named by seat; a joiner's row replaces it (P11 questions 218 and 222).
+  Regression: `tests/ui/menus/lobby_missing_cases.gd`.
 
 ### BUG-086 Two capture groups fail on combat_rework
 
@@ -1334,3 +1341,11 @@ question 5; the results and unclaimed-chest cases).
   calling `load_threaded_get`, so the loader kept the failed task registered and a later plain
   load of that path joined the failure.
 - **Fixed** in BF34 (BUG-082's step): abandoned FAILED loads are collected too. S4.
+
+### BUG-088 The map's node-inspect handler reads a run that may be gone
+
+- **Found** by BF32 (December 2, 2026): `campaign_map_screen.gd:513`, `_on_map_view_node_inspected`,
+  reads `session.run` without a null check. Ending a run routes away from the map, so play can't
+  reach it; capture group 501 did, after group 500 ended the run (it now releases focus first).
+- **Expected:** the handler returns when the session has no run.
+- **Fix:** any small Lane B step (user, December 2, 2026). S4.

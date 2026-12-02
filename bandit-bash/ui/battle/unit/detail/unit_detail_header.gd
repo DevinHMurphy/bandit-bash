@@ -6,7 +6,7 @@
 # File:     unit_detail_header.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: December 1, 2026
+# Modified: December 2, 2026
 # ==============================================================================
 
 class_name UnitDetailHeader
@@ -74,11 +74,19 @@ var _view: UnitDetailViewModel = null
 @onready var _close: Button = %CloseButton
 
 
+# Follows late Steam names while in the tree, so a header taken out of it is never called.
+func _enter_tree() -> void:
+	CampaignLink.follow_names(_on_steam_network_member_name_changed)
+
+
 func _ready() -> void:
 	_previous.pressed.connect(_on_previous_button_pressed)
 	_next.pressed.connect(_on_next_button_pressed)
 	_close.pressed.connect(_on_close_button_pressed)
-	CampaignLink.follow_names(_on_steam_network_member_name_changed)
+
+
+func _exit_tree() -> void:
+	CampaignLink.unfollow_names(_on_steam_network_member_name_changed)
 
 
 ## Draws [param view]'s header.
