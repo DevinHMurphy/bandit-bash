@@ -17,8 +17,8 @@ extends RefCounted
 ## the pause menu; the Feast cooking by keys, Train by clicks (the commander greyed out), re-gearing
 ## and a bare Feast by pad, refused choices saying why; the heirloom taken by Enter and by click,
 ## B backing out; the army viewed from the map by Ctrl, a click and L3 (unit_detail), its size
-## shown, a convoy item scrapped in one press. Leaving for the map is the walk's (run_all.gd),
-## which routes; nothing here changes scene.
+## shown, a convoy item scrapped in one press; a node inspected once the run is gone ignored.
+## Leaving for the map is the walk's (run_all.gd), which routes; nothing here changes scene.
 ## Writes save files, so it runs only with a test user folder; it deletes user://saves/ before
 ## and after. It never names an autoload: they are reached as nodes.
 
@@ -44,6 +44,7 @@ const SCREEN_SIZE: Vector2 = Vector2(1280.0, 720.0)
 
 const HEARTBEET: String = "heartbeet"
 const LUCKY_COIN: String = "lucky_coin"
+const SIMPLE_BOW: String = "simple_bow"
 const ARCHER: int = 2
 
 var _check: Callable
@@ -243,6 +244,8 @@ func _test_camp_by_pad() -> void:
 	var session: CampaignSession = _session()
 	var seat_run: SeatRun = session.run.seat_run(0)
 	seat_run.pending_offers.erase(Camp.OFFER_KEY)
+	# A real bow, as an old save holds it, so the Archer's Weapon slot has an item to pick up.
+	Fixture.give_weapon(seat_run, seat_run.army[ARCHER], SIMPLE_BOW, session.ids)
 	var screen: Control = _add(CAMP_SCENE)
 	(screen.call(&"get_army_button") as Button).grab_focus()
 	_press_pad(JOY_BUTTON_A)
@@ -397,6 +400,18 @@ func _test_map_army_view() -> void:
 	_check.call("map army (pad): L3 opens it; B closes it, no pause menu", (
 			pad_open and not army.visible and not _root.get_tree().paused
 	))
+	# BUG-088: a node inspected once the run is gone is ignored. Unguarded, it raised a script
+	# error, which fails the suite.
+	var info: String = screen.call(&"get_info_text")
+	var run: CampaignRunState = session.run
+	session.run = null
+	(screen.call(&"get_map_view") as CampaignMapView).node_inspected.emit(
+			run.graph.nodes_on_floor(1)[0]
+	)
+	session.run = run
+	_check.call("map (BUG-088): a node inspected once the run is gone changes nothing", (
+			screen.call(&"get_info_text") == info
+	), screen.call(&"get_info_text") as String)
 	_remove(screen)
 
 

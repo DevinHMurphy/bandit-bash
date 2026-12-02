@@ -6,18 +6,18 @@
 # File:     item_slot_view_model.gd
 # Author:
 # Created:  December 1, 2026
-# Modified: December 1, 2026
+# Modified: December 2, 2026
 # ==============================================================================
 
 class_name ItemSlotViewModel
 extends RefCounted
 ## One of a unit's three inventory slots (game-vision.md, Inventory) as plain data for an
 ## [ItemSlotIcon] on its token and the slot's tooltip (RF-074): the item's id, name, icon and uses
-## left, or nothing. The Pouch shows a stowed weapon when it holds one, else its consumable or
-## trinket. Holds no rule: [method read_unit] reads the session's slots and the item's use effects
-## ([method ItemUseResolver.use_effects]); [method after_fact] carries the slots shown through one
-## played fact, so the icons never run ahead of playback, and the next read puts right anything
-## it can't know. The tooltip's text is the unit detail's gear row's ([method tip_body]).
+## left, and whether it is its unit's default weapon, or nothing. The Pouch shows a stowed weapon
+## when it holds one, else its consumable or trinket. Holds no rule: [method read_unit] reads the
+## session's slots and the item's use effects ([method ItemUseResolver.use_effects]);
+## [method after_fact] carries the slots shown through one played fact, so the icons never run
+## ahead of playback, and the next read puts right anything it can't know. The tooltip's text is the unit detail's gear row's ([method tip_body]).
 ##
 ## @tutorial(RF-074): docs/design/rebalance-and-features.md
 
@@ -65,6 +65,10 @@ var uses_left: int = -1
 ## Whether the item leaves its slot once its uses run out (campaign-lane uses: the Elixir, the
 ## Key); a potion's per-map uses refill, so it stays, spent, until the next map.
 var is_lost_when_spent: bool = false
+## Whether the item is [member unit_id]'s default weapon
+## ([method InstanceIdAllocator.default_weapon_id]): its tooltip shows the [DefaultTag], in the
+## Weapon slot or stowed in the Pouch after a swap.
+var is_default: bool = false
 ## Whether the slot shows a dim outline while it holds nothing: on a player unit's slots, so a
 ## missing item reads at a glance. An enemy shows only the slots it fills.
 var is_outlined: bool = false
@@ -91,6 +95,7 @@ func copy(to: Slot = slot) -> ItemSlotViewModel:
 	view.uses_left = uses_left
 	view.is_lost_when_spent = is_lost_when_spent
 	view.is_outlined = is_outlined
+	view.is_default = is_default
 	return view
 
 
@@ -188,7 +193,8 @@ static func read_unit(
 
 
 ## The slot [param at] of [param unit_id] holding [param item_id] (empty for nothing), read from
-## [param session]: its name, icon and, when [param charged] lists it, its uses.
+## [param session]: its name, icon, whether it is the unit's default and, when [param charged]
+## lists it, its uses.
 static func of_item(
 		session: CombatSession,
 		unit_id: String,
@@ -204,6 +210,7 @@ static func of_item(
 		return view
 	view.name = BattleText.name_of(session, item_id)
 	view.icon = BattleText.item_icon(session, item_id)
+	view.is_default = item_id == InstanceIdAllocator.default_weapon_id(unit_id)
 	if charged.has(item_id):
 		_read_uses(view, session.engine)
 	return view

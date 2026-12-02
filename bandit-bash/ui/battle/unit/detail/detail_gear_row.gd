@@ -6,15 +6,15 @@
 # File:     detail_gear_row.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: December 1, 2026
+# Modified: December 2, 2026
 # ==============================================================================
 
 class_name DetailGearRow
 extends HBoxContainer
 ## One slot in the [UnitDetailPanel]'s gear: its heading (Weapon, Stowed, Equipment, Pouch), the
-## item's 24-unit icon and name, and under it the weapon's profile or the item's effect text
-## (ui-lift.md, Unit detail pop-up), a weapon's led by its [ProfileMark] in its unit's side's
-## style (RF-039). Holds no rules: the panel formats the lines.[br]
+## item's 24-unit icon and name (a default weapon's at full colour with its [DefaultTag]), and
+## under it the weapon's profile or the item's effect text (ui-lift.md, Unit detail pop-up), a
+## weapon's led by its [ProfileMark] in its unit's side's style (RF-039). Holds no rules.[br]
 ## While it shows text it is a focus stop the panel steps keys and pads through (the mouse never
 ## focuses it), so key or pad focus shows its keywords beside it ([EffectText]); it draws the
 ## theme's focus look ([code]Button[/code]'s [code]focus[/code] style) on its edge while that focus
@@ -34,6 +34,7 @@ extends HBoxContainer
 @onready var _heading: Label = %Heading
 @onready var _icon: RewardIcon = %Icon
 @onready var _item: Label = %Item
+@onready var _default_tag: DefaultTag = %DefaultTag
 @onready var _detail: EffectText = %Detail
 @onready var _mark: ProfileMark = %ProfileMark
 
@@ -55,6 +56,8 @@ func _draw() -> void:
 ## [member empty_text] and no icon, a null icon the placeholder mark, and an empty detail hides
 ## its line and makes the row no focus stop. A weapon's [param profile] leads the detail as a
 ## [ProfileMark] in [param side]'s style; neither side (the default) shows no mark.
+## [param is_default]: the item is its unit's default weapon, so the [DefaultTag] shows by the
+## name.
 func show_gear(
 		heading: String,
 		item_name: String,
@@ -62,11 +65,13 @@ func show_gear(
 		item_icon: Texture2D = null,
 		side: CombatFact.CombatSide = CombatFact.CombatSide.NONE,
 		profile: WeaponProfile.Profile = WeaponProfile.Profile.NONE,
+		is_default: bool = false,
 ) -> void:
 	_heading.text = heading
 	_item.text = item_name if not item_name.is_empty() else empty_text
 	_icon.texture = item_icon
 	_icon.visible = not item_name.is_empty()
+	_default_tag.visible = is_default and not item_name.is_empty()
 	_detail.marked_text = detail
 	_detail.visible = not detail.is_empty()
 	_mark.show_mark(side, profile)
@@ -77,6 +82,11 @@ func show_gear(
 ## The profile mark, for tests; shown only on a weapon's row.
 func get_profile_mark() -> ProfileMark:
 	return _mark
+
+
+## Whether the [DefaultTag] shows by the item's name, for tests.
+func is_default_tag_shown() -> bool:
+	return _default_tag.visible
 
 
 ## The icon shown, for tests; null while hidden or the placeholder.

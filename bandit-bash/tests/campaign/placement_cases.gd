@@ -6,7 +6,7 @@
 # File:     placement_cases.gd
 # Author:
 # Created:  November 14, 2026
-# Modified: November 19, 2026
+# Modified: December 2, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -22,6 +22,8 @@ extends RefCounted
 
 # The suite that runs this file; tests/case_files.gd finds it by this line.
 const SUITE: String = "campaign"
+
+const NodeFixture = preload("res://tests/campaign/node_fixture.gd")
 
 const RULES_PATH: String = "res://data/campaign/campaign_map_rules.tres"
 const RUN_SEED: int = 0x5EA7C0DE
@@ -130,6 +132,8 @@ func _test_to_convoy() -> void:
 
 func _test_equip() -> void:
 	var session: CampaignSession = _session()
+	# Real weapons, as an old save holds them, so a placement has one to displace.
+	NodeFixture.stage_starting_weapons(session.run, session.ids)
 	var seat_run: SeatRun = session.run.seat_run(0)
 	seat_run.convoy.clear()
 	var unit: UnitInstance = null
@@ -208,6 +212,8 @@ func _test_equip() -> void:
 
 func _test_refusals() -> void:
 	var session: CampaignSession = _session()
+	# Real weapons, as an old save holds them, so a placement has one to displace.
+	NodeFixture.stage_starting_weapons(session.run, session.ids)
 	var seat_run: SeatRun = session.run.seat_run(0)
 	seat_run.convoy.clear()
 	var unit: UnitInstance = _armed_unit(seat_run)

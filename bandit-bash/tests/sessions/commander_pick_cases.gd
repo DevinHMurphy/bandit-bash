@@ -38,7 +38,6 @@ const BERSERKER: String = "berserker"
 const COMMANDERS: PackedStringArray = [SERJEANT, IRON_VIPER, BERSERKER]
 # Unlisted since the Serjeant took its place, kept in the catalog so its saved runs resume.
 const DRENGR: String = "drengr"
-const DRENGR_WEAPON: String = "simple_sword"
 const IRON_HEART: String = "iron_heart"
 # A unit type the faction doesn't list as a commander.
 const NOT_A_COMMANDER: String = "archer"
@@ -431,8 +430,8 @@ func _test_drengr_run_resumes() -> bool:
 	return true
 
 
-# Writes the Drengr's army over seat_run's fresh one in place, ids kept: the Drengr with its
-# Simple Sword, then its Hakkapel, Archer and Battle Medic, and Iron Heart for the Commander
+# Writes the Drengr's army over seat_run's fresh one in place, ids kept: the Drengr on its Simple
+# Sword default, then its Hakkapel, Archer and Battle Medic, and Iron Heart for the Commander
 # Heirloom. Returns what was wrong, empty when made.
 func _make_drengr_run(run: CampaignSession, seat_run: SeatRun) -> String:
 	var problem: String = M1Army.swap_in_run(run)
@@ -441,7 +440,6 @@ func _make_drengr_run(run: CampaignSession, seat_run: SeatRun) -> String:
 	var commander: UnitInstance = seat_run.unit(seat_run.commander_id)
 	commander.unit_type_id = DRENGR
 	run.ids.set_label(commander.instance_id, "Drengr")
-	seat_run.items[commander.weapon_id].definition_id = DRENGR_WEAPON
 	if seat_run.heirlooms.size() != 1:
 		return "%d heirlooms, not the Commander Heirloom alone" % [seat_run.heirlooms.size()]
 	seat_run.heirlooms[0] = SeatRun.OwnedHeirloom.new(IRON_HEART)

@@ -6,7 +6,7 @@
 # File:     battle_text.gd
 # Author:
 # Created:  November 5, 2026
-# Modified: November 19, 2026
+# Modified: December 2, 2026
 # ==============================================================================
 
 class_name BattleText
@@ -14,11 +14,12 @@ extends RefCounted
 ## The names the battle screen shows for ids: a unit, an item, a rune or a map object by its
 ## display text, never by its instance id or a content id.
 ##
-## The name is the display text [method CombatSession.describe] puts in brackets after the id
-## ([method InstanceIdAllocator.label_of]), else the unit type's display name from the content
-## catalog ([method type_name]), so a panel and a log line name a thing alike; ids are never taken
-## apart (gdscript.md, Event bus and effects). An id with neither falls back to
-## [method CombatSession.describe], so it still shows something. Reading only.
+## A weapon's name is its record's label ([member CombatState.WeaponStats.label]), which every
+## snapshot, spawn record and send carries; anything else's is the display text
+## [method CombatSession.describe] puts in brackets after the id
+## ([method InstanceIdAllocator.label_of]), else the unit type's display name ([method type_name]),
+## so a panel and a log line name a thing alike; ids are never taken apart (gdscript.md, Event bus
+## and effects). An id with none falls back to [method CombatSession.describe]. Reading only.
 ##
 ## @tutorial(Combat UI plan): docs/plans/2026-11-04-combat-ui.md
 
@@ -27,25 +28,27 @@ static var _icons_by_name: Dictionary[String, Texture2D] = {}
 static var _is_icon_index_built: bool = false
 
 
-## The display name of [param id] on [param session]: its label, else its unit type's name, else
-## [method CombatSession.describe]'s text. Empty for an empty id.
+## The display name of [param id] on [param session]: its label (a weapon's record's, else the
+## allocator's), else its unit type's name, else [method CombatSession.describe]'s text. Empty for
+## an empty id.
 static func name_of(session: CombatSession, id: String) -> String:
 	if id.is_empty():
 		return ""
-	var label: String = session.ids.label_of(id)
+	var label: String = _label_of(session, id)
 	if label.is_empty():
 		label = type_name(session.state.unit_type_of(id))
 	return label if not label.is_empty() else session.describe(id)
 
 
 ## The icon ([member ItemDefinition.icon]) of the item [param id] on [param session]: the catalog
-## item whose display name is the id's label. Combat keeps no content id for an item, but every
-## item is labelled with its definition's name when minted, and item names are unique (the ui/art
-## suite checks it). Null for an empty id, an id that is no item, or an item with no icon.
+## item whose display name is the id's label, as [method name_of] reads it. Combat keeps no
+## content id for an item, but a weapon's record and every minted item carry its definition's
+## name, and item names are unique (the ui/art suite checks it). Null for an empty id, an id that
+## is no item, or an item with no icon.
 static func item_icon(session: CombatSession, id: String) -> Texture2D:
 	if id.is_empty() or session == null:
 		return null
-	var label: String = session.ids.label_of(id)
+	var label: String = _label_of(session, id)
 	if label.is_empty():
 		return null
 	if not _is_icon_index_built:
@@ -67,6 +70,17 @@ static func type_name(type_id: String) -> String:
 	if unit_type != null and not unit_type.display_name.is_empty():
 		return unit_type.display_name
 	return type_id.capitalize()
+
+
+# The weapon record's label before the allocator's: a co-op client's battle is rebuilt on an
+# allocator that never learns the host's labels, and its own setup mints enemy ids that can equal a
+# host player item's id with another name (BUG-089), while the record comes from the host. Both are
+# the definition's name on the host, where they agree.
+static func _label_of(session: CombatSession, id: String) -> String:
+	var record: CombatState.WeaponStats = session.state.weapon(id)
+	if record != null and not record.label.is_empty():
+		return record.label
+	return session.ids.label_of(id)
 
 
 static func _build_icon_index() -> void:

@@ -11,18 +11,16 @@
 
 class_name UnitPanel
 extends PanelContainer
-## The hovered or selected unit: its HP, base stats, weapon, Block and Stance, and whether it can't
-## gain Block (combat UI plan, question 11 and UI12; Godot_FE FR-UI-3's unit footer, without XP,
-## which is P08's). A powder keg shows its tier beside its name and its blast for the weapon.
-##
-## Draws a [HudViewModel.UnitView]; [BattleHud] picks the unit (the one under the cursor, else the
-## selected one) and builds the view. Holds no rules. With no unit it hides.[br]
-## Its Details button is a mouse way to the unit's [UnitDetailPanel] ([signal details_pressed];
-## [BattleScreen] hands it to [method BattleController.request_unit_detail]); while the mouse is
-## over the panel ([method is_mouse_over]) [BattleHud] keeps it on its unit, so the button can be
-## reached. It never takes focus, so a click leaves accept with the board. An enemy's name is
-## [code]text[/code] with an "Enemy" chip beside it, as [code]danger[/code] text fails contrast. In
-## co-op a player unit's owner shows under its name, named, beside its seat's [SeatSwatch].
+## The hovered or selected unit: HP, base stats, weapon, Block and Stance, and whether it can't
+## gain Block (combat UI plan, question 11 and UI12; Godot_FE FR-UI-3's footer, XP left to P08). A
+## default weapon, in hand or stowed, has its [DefaultTag] beside its line; a powder keg shows its
+## tier by its name and its blast for the weapon. It draws the [HudViewModel.UnitView] [BattleHud]
+## builds for the unit under the cursor, else the selected one; no rules; with none it hides.[br]
+## Its Details button is a mouse way to the [UnitDetailPanel] ([signal details_pressed], which
+## [BattleScreen] hands on); while the mouse is over the panel ([method is_mouse_over]) [BattleHud]
+## keeps it on its unit. It never takes focus, so a click leaves accept with the board. An enemy's
+## name is [code]text[/code] with an "Enemy" chip, as [code]danger[/code] text fails contrast. In
+## co-op a player unit's owner shows under its name, beside its seat's [SeatSwatch].
 ##
 ## @tutorial(Combat UI plan): docs/plans/2026-11-04-combat-ui.md
 
@@ -87,7 +85,9 @@ var _view: HudViewModel.UnitView = null
 @onready var _guard: Label = %Guard
 @onready var _stats: Label = %Stats
 @onready var _weapon: Label = %Weapon
+@onready var _weapon_tag: DefaultTag = %WeaponTag
 @onready var _gear: Label = %Gear
+@onready var _stowed_tag: DefaultTag = %StowedTag
 @onready var _details: Button = %DetailsButton
 
 
@@ -140,6 +140,7 @@ func show_unit(view: HudViewModel.UnitView) -> void:
 	var half: int = ceili(stats.size() / 2.0)
 	_stats.text = "%s\n%s" % ["  ".join(stats.slice(0, half)), "  ".join(stats.slice(half))]
 	_weapon.text = _weapon_text(view)
+	_weapon_tag.visible = view.is_weapon_default and view.keg_tier <= 0
 	var gear: PackedStringArray = []
 	if not view.stowed_name.is_empty():
 		gear.append("Stowed: %s" % [view.stowed_name])
@@ -147,6 +148,8 @@ func show_unit(view: HudViewModel.UnitView) -> void:
 		gear.append("Pouch: %s" % [view.pouch_name])
 	_gear.text = " · ".join(gear)
 	_gear.visible = not gear.is_empty()
+	# The Pouch holds one thing, so a stowed weapon is the gear line's only entry.
+	_stowed_tag.visible = view.is_stowed_default and not view.stowed_name.is_empty()
 
 
 ## Whether the mouse is over the panel while it shows, so [BattleHud] keeps it on its unit.
@@ -157,6 +160,16 @@ func is_mouse_over() -> bool:
 ## Whether the "Enemy" chip shows, for tests.
 func is_enemy_chip_shown() -> bool:
 	return _side_chip.visible
+
+
+## Whether the [DefaultTag] shows beside the weapon line, for tests.
+func is_weapon_tag_shown() -> bool:
+	return _weapon_tag.visible
+
+
+## Whether the [DefaultTag] shows beside the stowed weapon, for tests.
+func is_stowed_tag_shown() -> bool:
+	return _stowed_tag.visible
 
 
 ## The owner line as shown ("Player 2's unit"), empty while hidden, for tests.

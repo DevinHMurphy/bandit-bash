@@ -6,7 +6,7 @@
 # File:     control_hint_bar.gd
 # Author:
 # Created:  November 6, 2026
-# Modified: December 1, 2026
+# Modified: December 2, 2026
 # ==============================================================================
 
 class_name ControlHintBar
@@ -476,7 +476,7 @@ func _glyph_id(action: StringName) -> String:
 	return "" if code == KEY_NONE else "key:%s" % [OS.get_keycode_string(code)]
 
 
-# The context the bar shows: the co-op pause menu's while one is open (_coop_menu()), else the
+# The context the bar shows: the open pause menu's while it has one (_coop_menu()), else the
 # controller's. Polled each frame: one group lookup, as BoardKey.is_open_in() is.
 func _shown_context() -> StringName:
 	var menu: Node = _coop_menu()
@@ -485,8 +485,9 @@ func _shown_context() -> StringName:
 	return controller.get_hint_context()
 
 
-# The pause menu open over a co-op game, whose hints replace the screen's; null when none is. Called
-# untyped: PauseMenu names autoloads, and this bar must compile before they exist (test suites).
+# The open pause menu whose hints replace the screen's: any in co-op, solo's while its options
+# show; null when none is. Called untyped: PauseMenu names autoloads, and this bar must compile
+# before they exist (test suites).
 func _coop_menu() -> Node:
 	if not is_inside_tree():
 		return null

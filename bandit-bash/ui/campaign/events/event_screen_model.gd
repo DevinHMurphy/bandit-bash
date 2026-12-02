@@ -6,7 +6,7 @@
 # File:     event_screen_model.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: December 1, 2026
+# Modified: December 2, 2026
 # ==============================================================================
 
 class_name EventScreenModel
@@ -35,6 +35,9 @@ const REVIVED_PLACE: String = "Revived"
 ## unit.
 const RECRUIT_NOUN: String = "recruit"
 const REVIVED_NOUN: String = "revived unit"
+
+# A showing default's name in the weapon chooser: "Simple Sword (default)".
+const _DEFAULT_FORMAT: String = "%s (default)"
 
 
 ## The lines [param shown] adds under its text on its card ([param is_done] false) or in the
@@ -150,8 +153,9 @@ static func chooser_question(kind: EventOutcome.Chooser, option_title: String) -
 
 ## The entries the chooser of option [param option_index] of [param event] lists for
 ## [param seat] of [param run], each greyed out with its own block's reason: the living units,
-## the fallen ones, or the weapons on living units then in the convoy. A full army greys no fallen
-## unit: [method leaving_entries] asks which unit makes room next. Empty for no chooser.
+## the fallen ones, or the weapons on living units (a showing default as "Simple Sword (default)")
+## then in the convoy. A full army greys no fallen unit: [method leaving_entries] asks which unit
+## makes room next. Empty for no chooser.
 static func chooser_entries(
 		run: CampaignRunState,
 		seat: int,
@@ -175,9 +179,8 @@ static func chooser_entries(
 				)))
 		EventOutcome.Chooser.WEAPON:
 			for item_id: String in _weapon_ids(seat_run, catalog):
-				var item: ItemInstance = seat_run.items[item_id]
 				var choice: EventChoice = EventChoice.new("", item_id)
-				var item_name: String = held_item_name(item, catalog)
+				var item_name: String = _weapon_name(seat_run, item_id, catalog)
 				var reason: String = _pick_reason(run, seat, event, option_index, catalog, choice)
 				entries.append(Entry.new(
 						item_id, "%s, %s" % [item_name, _holder_text(seat_run, item_id, catalog)],
@@ -450,24 +453,45 @@ static func _pick_reason(
 	return ""
 
 
-# Ids of seat_run's weapons and staves: on living units in roster order, then in the convoy.
+# Ids of seat_run's weapons and staves: on living units in roster order, a showing default by its
+# id, then in the convoy.
 static func _weapon_ids(seat_run: SeatRun, catalog: EffectCatalog.Index) -> PackedStringArray:
 	var held: PackedStringArray = []
 	for unit: UnitInstance in seat_run.army:
+		# Showing defaults are listed here as plain text, so a new run can pick one to modify.
+		if unit.weapon_id.is_empty() and unit.default_weapon(catalog) != null:
+			held.append(InstanceIdAllocator.default_weapon_id(unit.instance_id))
 		held.append_array(unit.item_ids())
 	held.append_array(seat_run.convoy)
 	var found: PackedStringArray = []
 	for item_id: String in held:
 		var item: ItemInstance = seat_run.items.get(item_id, null)
-		if item != null and catalog.item(item.definition_id) is WeaponDefinition:
+		if item == null:
+			if ItemPlacement.showing_default_of(seat_run, item_id) != null:
+				found.append(item_id)
+		elif catalog.item(item.definition_id) is WeaponDefinition:
 			found.append(item_id)
 	return found
 
 
-# Where item_id is: on which living unit, or in the convoy.
+# The weapon chooser's name for item_id: a held item's ([method held_item_name]), or a showing
+# default's weapon name with "(default)".
+static func _weapon_name(
+		seat_run: SeatRun, item_id: String, catalog: EffectCatalog.Index
+) -> String:
+	var holder: UnitInstance = ItemPlacement.showing_default_of(seat_run, item_id)
+	if holder == null:
+		return held_item_name(seat_run.items[item_id], catalog)
+	return _DEFAULT_FORMAT % [holder.default_weapon(catalog).display_name]
+
+
+# Where item_id is: on which living unit (a showing default on its own unit), or in the convoy.
 static func _holder_text(
 		seat_run: SeatRun, item_id: String, catalog: EffectCatalog.Index
 ) -> String:
+	var holder: UnitInstance = ItemPlacement.showing_default_of(seat_run, item_id)
+	if holder != null:
+		return "on %s" % [title_of(holder, catalog)]
 	for unit: UnitInstance in seat_run.army:
 		if unit.item_ids().has(item_id):
 			return "on %s" % [title_of(unit, catalog)]
@@ -521,7 +545,8 @@ static func _carrier_name(carrier: EffectCarrierDefinition, fallback: String) ->
 class Entry:
 	extends RefCounted
 
-	## What choosing it names: a unit's or item's instance id, or a rune slot's index.
+	## What choosing it names: a unit's or item's instance id, a showing default's id, or a rune
+	## slot's index.
 	var id: String = ""
 	## Its line on the chooser.
 	var text: String = ""

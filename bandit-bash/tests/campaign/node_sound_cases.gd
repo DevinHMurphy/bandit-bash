@@ -25,6 +25,7 @@ const Fixture = preload("res://tests/campaign/node_fixture.gd")
 const CUES_PATH: String = "res://data/audio/maps/campaign_facts.tres"
 const RUN_SEED: int = 4242
 const LUCKY_COIN: String = "lucky_coin"
+const SIMPLE_BOW: String = "simple_bow"
 const ARCHER: int = 2
 
 var _report: Callable
@@ -93,7 +94,11 @@ func _test_camp() -> void:
 	_check("camp: a Feast healing the whole army sounds unit_heal once", (
 			_played == [&"unit_heal"]
 	), str(_played))
-	_step(session, RegearCommand.new(0, seat_run.army[ARCHER].weapon_id, ""))
+	# A real bow to move, as an old save holds: starting units are on their defaults.
+	var bow: String = Fixture.give_weapon(
+			seat_run, seat_run.army[ARCHER], SIMPLE_BOW, session.ids
+	)
+	_step(session, RegearCommand.new(0, bow, ""))
 	_check("camp: re-gearing sounds nothing", _played.is_empty(), str(_played))
 	var trainer: CampaignSession = _listen(Fixture.m1_session(RUN_SEED))
 	Fixture.enter(trainer.run, CampaignGraph.NodeType.CAMP)

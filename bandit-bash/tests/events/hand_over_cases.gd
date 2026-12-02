@@ -12,13 +12,15 @@
 extends RefCounted
 ## The hand-over at events (EventHandOver), resolved against real runs: a recruit into a full army
 ## takes one item onto itself, sends one to the convoy and scraps one for the Guildhall's scrap
-## gold, with its facts in order; a weapon it wields displaces its own to the convoy; a revived
-## unit takes an item the same way. Refused, changing nothing: a weapon it can't wield, an item
-## not the leaving unit's, a hand-over with room, too much for the convoy (a displaced item
-## counted); question 38's refusals are unchanged with no hand-over. Best fit; the choice's wire
-## form round-trips and malformed ones are refused; a teammate's item is refused; each co-op seat
-## hands over its own unit's items. A rolled recruit: rolled at open, saved, previewed and joined
-## as rolled; a run saved before rolls draws at apply. EventRolls' optional prefixes.
+## gold, with its facts in order; a weapon it wields covers its default, needing no convoy room; a
+## revived unit takes an item the same way, its own displaced item needing the convoy's room. The
+## leaving units hold an old save's real weapons. Refused, changing nothing: a weapon it can't
+## wield, an item not the leaving unit's, a hand-over with room, too much for the convoy (a
+## displaced item counted); question 38's refusals are unchanged with no hand-over. Best fit; the
+## choice's wire form round-trips and malformed ones are refused; a teammate's item is refused;
+## each co-op seat hands over its own unit's items. A rolled recruit: rolled at open, saved,
+## previewed and joined as rolled; a run saved before rolls draws at apply. EventRolls' optional
+## prefixes.
 
 # The suite that runs this file; tests/case_files.gd finds it by this line.
 const SUITE: String = "events"
@@ -29,7 +31,6 @@ const M1Army = preload("res://tests/m1_army.gd")
 
 const ARCHER: String = "archer"
 const BUCKLER: String = "buckler"
-const SIMPLE_BOW: String = "simple_bow"
 
 var _report: Callable
 var _fx: Fixture = null
@@ -104,27 +105,36 @@ func _test_displaced() -> void:
 	var seat_run: SeatRun = made.run.seat_run(0)
 	var leaving: UnitInstance = _fx.unit_of_type(seat_run, ARCHER)
 	var bow: String = leaving.weapon_id
-	var choice: EventChoice = _replacing(leaving, {bow: Guildhall.HandOver.RECRUIT})
+	_fill_convoy(made, 0)
+	var convoy_before: PackedStringArray = seat_run.convoy.duplicate()
+	var choice: EventChoice = _replacing(leaving, {
+		bow: Guildhall.HandOver.RECRUIT,
+		leaving.pouch_id: Guildhall.HandOver.SCRAP,
+	})
 	var result: EventResult = _resolve(made, [_archer()], choice)
 	var joined: UnitInstance = seat_run.army[-1]
-	var own: String = _last_convoy(seat_run)
-	_check("displaced: a bow onto the new archer sends its own Simple Bow to the convoy", (
+	_check("displaced: a bow onto the new archer covers its default; a full convoy is no matter", (
 			not result.is_rejected() and joined.weapon_id == bow
-			and seat_run.items.has(own) and seat_run.items[own].definition_id == SIMPLE_BOW
-			and own != bow and _fx.is_whole(seat_run)
+			and seat_run.convoy == convoy_before and _fx.is_whole(seat_run)
 	), result.rejected_reason)
 
 	var full: CampaignSession = _session()
 	var full_run: SeatRun = full.run.seat_run(0)
+	var lost: UnitInstance = _fx.soldier(full_run)
+	_fx.fell(full_run, lost)
+	RunOperations.recruit(full.run, 0, RecruitOffer.make(
+			_fx.catalog, ARCHER, "", 1, full.ids
+	), "test")
 	var archer: UnitInstance = _fx.unit_of_type(full_run, ARCHER)
 	_fill_convoy(full, 0)
 	var crowded: EventChoice = _replacing(archer, {
-		archer.weapon_id: Guildhall.HandOver.RECRUIT,
-		archer.pouch_id: Guildhall.HandOver.SCRAP,
+		archer.pouch_id: Guildhall.HandOver.RECRUIT,
+		archer.weapon_id: Guildhall.HandOver.SCRAP,
 	})
+	crowded.unit_id = lost.instance_id
 	var log_size: int = full.run.fact_log.size()
-	var refused: EventResult = _resolve(full, [_archer()], crowded)
-	_check("displaced: the displaced item needs the convoy's room, or it is refused", (
+	var refused: EventResult = _resolve(full, [ReviveOutcome.new()], crowded)
+	_check("displaced: a revived unit's displaced item needs the convoy's room, or is refused", (
 			refused.is_rejected() and refused.rejected_reason.contains("the convoy can't take 1")
 			and full.run.fact_log.size() == log_size and full_run.army.has(archer)
 	), refused.rejected_reason)
@@ -467,19 +477,23 @@ func _test_rolls_capture() -> void:
 
 
 # A new solo run on the M1 army, which has an Archer, with the cases' Pouch items
-# ([method EventFixture.stage_pouches]).
+# ([method EventFixture.stage_pouches]) and an old save's real weapons
+# ([method EventFixture.stage_weapons]).
 func _session() -> CampaignSession:
 	var made: CampaignSession = _fx.session()
 	_m1_armies(made)
 	_fx.stage_pouches(made)
+	_fx.stage_weapons(made)
 	return made
 
 
-# A run of seat_count seats on the M1 army in an Unknown node, with the cases' Pouch items.
+# A run of seat_count seats on the M1 army in an Unknown node, with the cases' Pouch items and
+# real weapons.
 func _unknown_session(seat_count: int = 1) -> CampaignSession:
 	var made: CampaignSession = _fx.unknown_session(seat_count)
 	_m1_armies(made)
 	_fx.stage_pouches(made)
+	_fx.stage_weapons(made)
 	return made
 
 
@@ -539,10 +553,6 @@ func _fill_convoy(made: CampaignSession, room: int) -> void:
 # Where hand_over sends item_id; -1 when it doesn't name it.
 func _place(hand_over: Dictionary[String, int], item_id: String) -> int:
 	return hand_over.get(item_id, -1)
-
-
-func _last_convoy(seat_run: SeatRun) -> String:
-	return "" if seat_run.convoy.is_empty() else seat_run.convoy[-1]
 
 
 func _first(facts: Array[CampaignFact], kind: CampaignFact.Kind) -> CampaignFact:

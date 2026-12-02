@@ -11,10 +11,11 @@
 
 extends RefCounted
 ## Weapon modification cases for tests/events/run_all.gd, with test-only prefixes (+2 weight,
-## +2 damage): a sword in the convoy made Heavy (prefix_id set, ITEM_MODIFIED); the archer's bow
-## made Heavy and loaded by Loadout with both deltas sourced to the prefix; refusals for a prefix
-## of another weapon type, a staff of another kind, a weapon that already has a prefix, an
-## unknown prefix, a fallen unit's weapon, and no weapon chosen, each changing nothing.
+## +2 damage): a sword in the convoy made Heavy (prefix_id set, ITEM_MODIFIED); the archer's
+## showing default bow made a real item, made Heavy and loaded by Loadout with both deltas sourced
+## to the prefix; refusals, on an old save's real weapons, for a prefix of another weapon type, a
+## staff of another kind, a weapon that already has a prefix, an unknown prefix, a fallen unit's
+## weapon, and no weapon chosen, each changing nothing.
 ## Touches no save files.
 
 # The suite that runs this file; tests/case_files.gd finds it by this line.
@@ -64,10 +65,14 @@ func _test_loadout() -> void:
 	var made: CampaignSession = _fx.m1_session()
 	var seat_run: SeatRun = made.run.seat_run(0)
 	var archer: UnitInstance = _fx.unit_of_type(seat_run, "archer")
-	var result: EventResult = _apply(made, Fixture.HEAVY_BOW, archer.weapon_id)
-	_check("weapon prefix: the archer's bow takes a bow prefix", not result.is_rejected(), (
-			result.rejected_reason
-	))
+	var result: EventResult = _apply(
+			made, Fixture.HEAVY_BOW, InstanceIdAllocator.default_weapon_id(archer.instance_id)
+	)
+	var bow: ItemInstance = seat_run.items.get(archer.weapon_id, null)
+	_check("weapon prefix: the archer's default bow is made a real bow and takes a bow prefix", (
+			not result.is_rejected() and bow != null and bow.prefix_id == Fixture.HEAVY_BOW
+			and bow.definition_id == archer.default_weapon(_fx.catalog).id
+	), result.rejected_reason)
 	var loaded: Loadout.LoadedUnit = Loadout.load_unit(
 			_fx.catalog, archer, seat_run.items, CombatFact.CombatSide.PLAYER, 0, made.ids
 	)
@@ -90,6 +95,7 @@ func _test_loadout() -> void:
 
 func _test_refusals() -> void:
 	var made: CampaignSession = _fx.m1_session()
+	_fx.stage_weapons(made)
 	var seat_run: SeatRun = made.run.seat_run(0)
 	var archer: UnitInstance = _fx.unit_of_type(seat_run, "archer")
 	var bow: ItemInstance = seat_run.items[archer.weapon_id]

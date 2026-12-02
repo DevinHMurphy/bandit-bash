@@ -157,8 +157,8 @@ static func add_to_convoy(
 
 
 ## A new item of [param definition_id] in [param unit]'s Pouch and [param seat_run]'s items, its id
-## from [param ids]. Starting units carry their weapon only, so a case that needs a Pouch item
-## gives one. Returns the item's id.
+## from [param ids]. Starting units hold no items, so a case that needs a Pouch item gives one.
+## Returns the item's id.
 static func give_pouch(
 		seat_run: SeatRun, unit: UnitInstance, definition_id: String, ids: InstanceIdAllocator
 ) -> String:
@@ -166,3 +166,27 @@ static func give_pouch(
 	seat_run.items[item_id] = ItemInstance.new(item_id, definition_id)
 	unit.pouch_id = item_id
 	return item_id
+
+
+## A new item of [param definition_id] in [param unit]'s Weapon slot and [param seat_run]'s items,
+## its id from [param ids], covering its default. Returns the item's id.
+static func give_weapon(
+		seat_run: SeatRun, unit: UnitInstance, definition_id: String, ids: InstanceIdAllocator
+) -> String:
+	var item_id: String = ids.next_item_id(definition_id)
+	seat_run.items[item_id] = ItemInstance.new(item_id, definition_id)
+	unit.weapon_id = item_id
+	return item_id
+
+
+## Gives each living or fallen unit of every seat of [param run] on its default a real item of its
+## type's starting weapon, minted from [param ids], as a save from before defaults holds them: for
+## cases about moving a weapon, since starting units hold none.
+static func stage_starting_weapons(run: CampaignRunState, ids: InstanceIdAllocator) -> void:
+	var catalog: EffectCatalog.Index = EffectCatalog.index()
+	for seat: int in run.seat_numbers():
+		var seat_run: SeatRun = run.seat_run(seat)
+		for unit: UnitInstance in seat_run.army + seat_run.fallen:
+			var weapon: WeaponDefinition = unit.default_weapon(catalog)
+			if unit.weapon_id.is_empty() and weapon != null:
+				give_weapon(seat_run, unit, weapon.id, ids)

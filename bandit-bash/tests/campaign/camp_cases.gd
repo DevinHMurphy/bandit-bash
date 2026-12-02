@@ -14,11 +14,12 @@ extends RefCounted
 ## (35% of max HP, halves up, never past full, Cursed Blood halving it); cooking an ingredient from
 ## the convoy or a Pouch (every living unit's next level-up, Hit at once, the ingredient used up);
 ## Train through RunOperations (the commander, a basic unit and an upgraded unit refused), on the
-## M1 army (node_fixture.gd's m1_session) but for the basics; one choice per visit
-## and Leave waiting for it; re-gearing (swaps, stowing, refusals, a fallen unit's items, outside a
-## Camp); scrapping from the convoy with and without Scrapper's Tongs, at pickup too; a quit and
-## Continue before and after the choice; co-op's per-seat choices, stacking heals, the cook's own
-## gains, and convoy-to-convoy gifting.
+## M1 army (node_fixture.gd's m1_session) but for the basics; one choice per visit and Leave
+## waiting for it; re-gearing old saves' real starting weapons (swaps, stowing a Common bow but
+## no Basic one, revealing a default, refusals, a fallen unit's items, outside a Camp); scrapping
+## from the convoy with and without Scrapper's Tongs, at pickup too; a quit and Continue before
+## and after the choice; co-op's per-seat choices, stacking heals, the cook's own gains, and
+## convoy-to-convoy gifting.
 
 # The suite that runs this file; tests/case_files.gd finds it by this line.
 const SUITE: String = "campaign"
@@ -31,7 +32,7 @@ const HEARTBEET: String = "heartbeet"
 const HAWKWEED: String = "hawkweed"
 const POTION: String = "potion"
 const GUARD_TONIC: String = "guard_tonic"
-const SIMPLE_BOW: String = "simple_bow"
+const HUNTERS_BOW: String = "hunters_bow"
 const SIMPLE_SWORD: String = "simple_sword"
 const IRON_SHIELD: String = "iron_shield"
 const LUCKY_COIN: String = "lucky_coin"
@@ -248,7 +249,7 @@ func _test_regear() -> void:
 	var archer: UnitInstance = seat_run.army[ARCHER]
 	var hakkapel: UnitInstance = seat_run.army[HAKKAPEL]
 	var old_bow: String = archer.weapon_id
-	var bow: String = Fixture.add_to_convoy(seat_run, SIMPLE_BOW, session.ids)
+	var bow: String = Fixture.add_to_convoy(seat_run, HUNTERS_BOW, session.ids)
 	var swap: CampaignBatch = session.submit(
 			RegearCommand.new(0, bow, archer.instance_id, Loadout.Slot.WEAPON)
 	)
@@ -274,24 +275,30 @@ func _test_regear() -> void:
 	), "%s / %s" % [wrong_type.rejected_reason, shield_in_pouch.rejected_reason])
 	# The Archer's Guard Tonic, which no starting unit carries any more.
 	var old_pouch: String = Fixture.give_pouch(seat_run, archer, GUARD_TONIC, session.ids)
-	var stow: CampaignBatch = session.submit(
+	var basic_stow: CampaignBatch = session.submit(
 			RegearCommand.new(0, old_bow, archer.instance_id, Loadout.Slot.POUCH)
 	)
-	_check("regear: a wieldable weapon stows in the Pouch, the trinket there to the convoy", (
-			not stow.is_rejected()
-			and archer.pouch_id == old_bow
+	var spare: String = Fixture.add_to_convoy(seat_run, HUNTERS_BOW, session.ids)
+	var stow: CampaignBatch = session.submit(
+			RegearCommand.new(0, spare, archer.instance_id, Loadout.Slot.POUCH)
+	)
+	_check("regear: a Common bow stows, the Pouch's trinket to the convoy; a Basic one can't", (
+			basic_stow.is_rejected()
+			and not stow.is_rejected()
+			and archer.pouch_id == spare
 			and seat_run.convoy.has(old_pouch)
 			and Fixture.is_whole(seat_run)
-	), stow.rejected_reason)
+	), "%s / %s" % [basic_stow.rejected_reason, stow.rejected_reason])
 	var trade: CampaignBatch = session.submit(
 			RegearCommand.new(0, archer.pouch_id, archer.instance_id, Loadout.Slot.WEAPON)
 	)
 	_check("regear: one unit's Pouch and Weapon swap", (
-			not trade.is_rejected() and archer.weapon_id == old_bow and archer.pouch_id == bow
+			not trade.is_rejected() and archer.weapon_id == spare and archer.pouch_id == bow
 	), trade.rejected_reason)
 	var unarmed: CampaignBatch = session.submit(RegearCommand.new(0, hakkapel.weapon_id, ""))
-	_check("regear: a unit may be left unarmed (its weapon to the convoy)", (
+	_check("regear: a unit's weapon to the convoy reveals its default", (
 			not unarmed.is_rejected() and hakkapel.weapon_id.is_empty()
+			and hakkapel.default_weapon(_catalog) != null
 	), unarmed.rejected_reason)
 	var full_run: SeatRun = seat_run
 	while not ItemPlacement.is_convoy_full(full_run, _catalog):
@@ -473,10 +480,13 @@ func _test_gifting() -> void:
 
 
 # A new solo run inside a Camp.
+# A run inside a Camp, every unit holding a real starting weapon as an old save does, so re-gearing
+# has weapons to move.
 func _at_camp() -> CampaignSession:
 	var session: CampaignSession = Fixture.m1_session(RUN_SEED)
 	if not Fixture.enter(session.run, CampaignGraph.NodeType.CAMP):
 		_check("camp: the map has a Camp route", false)
+	Fixture.stage_starting_weapons(session.run, session.ids)
 	return session
 
 

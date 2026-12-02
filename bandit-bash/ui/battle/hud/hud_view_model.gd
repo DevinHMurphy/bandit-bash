@@ -6,7 +6,7 @@
 # File:     hud_view_model.gd
 # Author:
 # Created:  November 5, 2026
-# Modified: November 30, 2026
+# Modified: December 2, 2026
 # ==============================================================================
 
 class_name HudViewModel
@@ -109,6 +109,7 @@ static func unit_view(session: CombatSession, unit_id: String) -> UnitView:
 	var held: CombatState.WeaponStats = state.equipped_weapon(unit_id)
 	if held != null:
 		view.weapon_name = BattleText.name_of(session, held.id)
+		view.is_weapon_default = held.id == InstanceIdAllocator.default_weapon_id(unit_id)
 		view.is_staff = held.is_staff()
 		view.weapon_damage = held.damage
 		view.weapon_hit = sheet.get_int(CombatValue.Key.HIT)
@@ -116,6 +117,9 @@ static func unit_view(session: CombatSession, unit_id: String) -> UnitView:
 		view.range_max = sheet.get_int(CombatValue.Key.RANGE_MAX)
 	if not unit.stowed_weapon_id.is_empty() and unit.stowed_weapon_id != unit.equipped_weapon_id:
 		view.stowed_name = BattleText.name_of(session, unit.stowed_weapon_id)
+		view.is_stowed_default = (
+				unit.stowed_weapon_id == InstanceIdAllocator.default_weapon_id(unit_id)
+		)
 	view.pouch_name = BattleText.name_of(session, unit.pouch_item_id)
 	view.keg_tier = MapObjects.keg_tier_of(state, unit_id)
 	if view.keg_tier > 0:
@@ -299,6 +303,9 @@ class UnitView:
 	var has_acted: bool = false
 	## The Weapon slot's name; empty when it holds nothing.
 	var weapon_name: String = ""
+	## Whether the weapon in hand is the unit's default
+	## ([method InstanceIdAllocator.default_weapon_id]), which [UnitPanel] tags.
+	var is_weapon_default: bool = false
 	## Whether that is a staff, which never counters.
 	var is_staff: bool = false
 	## The weapon's damage, before Might.
@@ -311,6 +318,9 @@ class UnitView:
 	var range_max: int = 0
 	## The stowed weapon's name; empty for none.
 	var stowed_name: String = ""
+	## Whether the stowed weapon is the unit's default, swapped to the Pouch, which [UnitPanel]
+	## tags.
+	var is_stowed_default: bool = false
 	## The Pouch item's name; empty for none.
 	var pouch_name: String = ""
 	## A powder keg's tier, 1 to 3 ([method MapObjects.keg_tier_of]); 0 for anything else.

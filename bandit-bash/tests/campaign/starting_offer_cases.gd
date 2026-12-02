@@ -14,8 +14,9 @@ extends RefCounted
 ## pool of six against heirlooms.md; the draw seeded, three different heirlooms each time, all six
 ## reached, stored before the first save and absent without a stream; each of the six taken end to
 ## end with its facts (War Chest's gold, Family Relic's Uncommon heirloom, Abundance's room and
-## recruit, Ancestral Weapon's usable Rares, Veteran Company's upgrade, Mercenary Contract's
-## prefixed recruit replacing a unit, never the commander), the first
+## recruit on its default, Ancestral Weapon's usable Rares covering a default or sending an old
+## weapon to the convoy, Veteran Company's upgrade, Mercenary Contract's prefixed recruit replacing
+## a unit, never the commander), the first
 ## node refused until then; a quit and Continue at the offer and inside each sub-choice (the run
 ## through JSON) showing the same offer and taking the same; refused options and the skip; every
 ## run operation and its fact; and recruit offers (level, average growths, no type twice, saved).
@@ -42,6 +43,8 @@ const SEEDS: int = 300
 # A recruit's level for the average-growth case, and its type.
 const RECRUIT_LEVEL: int = 3
 const FIGHTER: String = "fighter"
+
+const Fixture = preload("res://tests/campaign/node_fixture.gd")
 
 var _report: Callable
 var _catalog: EffectCatalog.Index = null
@@ -181,13 +184,13 @@ func _test_abundance() -> void:
 	var session: CampaignSession = _session_offering("abundance")
 	var seat_run: SeatRun = session.run.seat_run(0)
 	var option: StartingOffer.Option = _option_of(session, "abundance")
-	_check("abundance: two recruits of different types, no prefix, level 1, a starting weapon", (
+	_check("abundance: two recruits of different types, no prefix, level 1, on their defaults", (
 			option.recruits.size() == 2
 			and option.recruits[0].unit.unit_type_id != option.recruits[1].unit.unit_type_id
 			and option.recruits[0].unit.prefix_id.is_empty()
 			and option.recruits[1].unit.prefix_id.is_empty()
 			and option.recruits[0].unit.level == 1
-			and _brings_starting_weapon(option.recruits[0])
+			and _is_on_default(option.recruits[0])
 	))
 	_check("abundance: before it, the army is full at 4, the convoy holds 4", (
 			RunOperations.max_army_size(seat_run, _catalog) == 4
@@ -256,16 +259,32 @@ func _test_ancestral_weapon() -> void:
 		if ItemPlacement.weapon_types_of(unit, _catalog).has(definition.weapon_type):
 			holder = unit.instance_id
 			break
-	var old_weapon: String = equipped.run.seat_run(0).unit(holder).weapon_id
-	var on_unit: CampaignBatch = _take(
+	var on_default: CampaignBatch = _take(
 			equipped, "ancestral_weapon", -1, 0, "",
 			ItemPlacement.new(ItemPlacement.Destination.EQUIP, holder)
 	)
-	_check("ancestral weapon: equipped, its old weapon to the convoy", (
-			not on_unit.is_rejected()
+	_check("ancestral weapon: equipped over a default, nothing to the convoy", (
+			not on_default.is_rejected()
 			and equipped.run.seat_run(0).unit(holder).weapon_id == offered.weapons[0].instance_id
-			and equipped.run.seat_run(0).convoy.has(old_weapon)
+			and equipped.run.seat_run(0).convoy.is_empty()
 			and _is_whole(equipped.run.seat_run(0))
+	), on_default.rejected_reason)
+	var old_save: CampaignSession = _session_offering("ancestral_weapon")
+	var old_run: SeatRun = old_save.run.seat_run(0)
+	var old_holder: UnitInstance = old_run.unit(holder)
+	var old_weapon: String = Fixture.give_weapon(
+			old_run, old_holder, old_holder.default_weapon(_catalog).id, old_save.ids
+	)
+	var old_offer: StartingOffer.Option = _option_of(old_save, "ancestral_weapon")
+	var on_unit: CampaignBatch = _take(
+			old_save, "ancestral_weapon", -1, 0, "",
+			ItemPlacement.new(ItemPlacement.Destination.EQUIP, holder)
+	)
+	_check("ancestral weapon: equipped over an old save's weapon, which goes to the convoy", (
+			not on_unit.is_rejected()
+			and old_holder.weapon_id == old_offer.weapons[0].instance_id
+			and old_run.convoy.has(old_weapon)
+			and _is_whole(old_run)
 	), on_unit.rejected_reason)
 
 
@@ -321,6 +340,8 @@ func _test_mercenary_contract() -> void:
 			and seat_run.unit(commander_id) != null
 	), on_commander.rejected_reason)
 	var leaving: UnitInstance = seat_run.army[2]
+	# A real weapon, as an old save holds it, so the leaving unit has an item to send.
+	Fixture.give_weapon(seat_run, leaving, leaving.default_weapon(_catalog).id, session.ids)
 	var leaving_items: PackedStringArray = leaving.item_ids()
 	var joining: String = option.recruits[0].unit.instance_id
 	var took: CampaignBatch = _take(session, "mercenary_contract", 0, -1, leaving.instance_id)
@@ -444,7 +465,7 @@ func _test_operations() -> void:
 	))
 	first = run.fact_log.size()
 	RunOperations.recruit(run, 0, recruit, "test")
-	_check("operations: recruit adds the unit and its weapon, UNIT_RECRUITED", (
+	_check("operations: recruit adds the unit, UNIT_RECRUITED", (
 			_kinds_from(run, first) == [CampaignFact.Kind.UNIT_RECRUITED]
 			and seat_run.army[-1] == recruit.unit and _is_whole(seat_run)
 	))
@@ -472,6 +493,8 @@ func _test_operations() -> void:
 			and _kinds_from(run, first) == [CampaignFact.Kind.UNIT_UPGRADED]
 	))
 	var leaving: UnitInstance = seat_run.army[2]
+	# A real weapon, as an old save holds it: a unit on its default carries nothing to send.
+	Fixture.give_weapon(seat_run, leaving, leaving.default_weapon(_catalog).id, session.ids)
 	var carried: PackedStringArray = leaving.item_ids()
 	for index: int in RunOperations.max_army_size(seat_run, _catalog) - carried.size() + 1:
 		seat_run.convoy.append("item:filler%d" % [index])
@@ -554,11 +577,13 @@ func _test_recruit_offers() -> void:
 	var restored: RecruitOffer = (
 			RecruitOffer.restore(data as Dictionary) if data is Dictionary else null
 	)
-	_check("recruits: an offer reads back through JSON, gear and level deltas included", (
+	var armed: Dictionary = leveled.unit.capture()
+	armed["weapon_id"] = "item:9999"
+	_check("recruits: an offer reads back through JSON with its level deltas; lost items refused", (
 			restored != null
 			and _as_saved(JSON.stringify(restored.capture()))
 					== _as_saved(JSON.stringify(leveled.capture()))
-			and RecruitOffer.restore({"unit": leveled.unit.capture(), "items": {}}) == null
+			and RecruitOffer.restore({"unit": armed, "items": {}}) == null
 	))
 
 
@@ -707,12 +732,13 @@ func _ids_of(offer: StartingOffer) -> PackedStringArray:
 	return ids
 
 
-func _brings_starting_weapon(recruit: RecruitOffer) -> bool:
+# Whether recruit holds no items and shows its type's starting weapon as its default.
+func _is_on_default(recruit: RecruitOffer) -> bool:
 	var unit_type: UnitTypeDefinition = recruit.unit.definition(_catalog)
-	var weapon: ItemInstance = recruit.items.get(recruit.unit.weapon_id, null)
+	var default: WeaponDefinition = recruit.unit.default_weapon(_catalog)
 	return (
-			weapon != null and weapon.definition_id == unit_type.starting_weapon_id
-			and recruit.items.size() == 1
+			recruit.items.is_empty() and recruit.unit.item_ids().is_empty()
+			and default != null and default.id == unit_type.starting_weapon_id
 	)
 
 

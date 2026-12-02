@@ -14,8 +14,9 @@ extends RefCounted
 ## recruits of different types, never a basic, and 2 different runes, Guild Charter's extra
 ## recruit), rolled and
 ## saved before it shows and the same after a quit and Continue; recruit and rune prices with and
-## without Membership Seal; a recruit matching its preview at the army's average level; a full
-## army's replacement with its hand-over and each hand-over refusal; Muster Roll's extra slot;
+## without Membership Seal; a recruit on its default matching its preview at the army's average
+## level; a full army's replacement, the leaving unit holding an old save's real weapon, with its
+## hand-over and each hand-over refusal; Muster Roll's extra slot;
 ## runes into a free slot or discarding one; re-roll prices and their repeat rise, Tinker's Token's
 ## free re-roll; each refusal; co-op's shared stock, first purchase wins, per-seat re-rolls and
 ## gifting; and the purchase sounds, each once.
@@ -113,8 +114,8 @@ func _test_stock() -> void:
 			):
 				wrong.append("recruit %s" % [entry.definition_id])
 			types[entry.definition_id] = true
-			if entry.recruit.unit.level != 1 or entry.recruit.unit.weapon_id.is_empty():
-				wrong.append("%s isn't a level-1 recruit with its weapon" % [entry.instance_id])
+			if entry.recruit.unit.level != 1 or not entry.recruit.items.is_empty():
+				wrong.append("%s isn't a level-1 recruit on its default" % [entry.instance_id])
 			if not entry.recruit.unit.prefix_id.is_empty():
 				prefixed += 1
 		var rune_ids: Dictionary[String, bool] = {}
@@ -230,13 +231,13 @@ func _test_recruit_into_room() -> void:
 	var size_before: int = seat_run.army.size()
 	var batch: CampaignBatch = session.submit(_buy(0, index))
 	var joined: UnitInstance = seat_run.unit(preview.unit.instance_id)
-	_check("recruit: joins the army with its weapon; UNIT_BOUGHT then UNIT_RECRUITED", (
+	_check("recruit: joins the army on its default; UNIT_BOUGHT then UNIT_RECRUITED", (
 			not batch.is_rejected()
 			and Fixture.kinds(batch) == [
 				CampaignFact.Kind.UNIT_BOUGHT, CampaignFact.Kind.UNIT_RECRUITED,
 			]
 			and seat_run.army.size() == size_before + 1
-			and joined != null and seat_run.items.has(joined.weapon_id)
+			and joined != null and joined.item_ids().is_empty()
 			and Fixture.is_whole(seat_run)
 	), batch.rejected_reason)
 	_check("recruit: the price is paid, and the fact carries it", (
@@ -366,17 +367,18 @@ func _test_hand_over_refusals() -> void:
 	_check("hand-over: the convoy option is refused when it can't take them", (
 			full.contains("convoy")
 	), full)
-	var own_weapon: String = joining.unit.weapon_id
+	# A second weapon of the recruit's type in the leaving unit's Pouch: both can't go in its slot.
+	var stowed: String = Fixture.give_pouch(
+			seat_run, leaving, joining.unit.default_weapon(_catalog).id, session.ids
+	)
 	var two: Dictionary[String, int] = {}
 	for item_id: String in leaving.item_ids():
-		two[item_id] = Guildhall.HandOver.SCRAP
-	var weapon_id: String = leaving.weapon_id
-	var problem: String = ""
-	if not weapon_id.is_empty() and not own_weapon.is_empty():
-		two[weapon_id] = Guildhall.HandOver.RECRUIT
-		problem = Guildhall.recruit_problem(
-				session.run, 0, index, leaving.instance_id, two, _catalog
-		)
+		two[item_id] = Guildhall.HandOver.RECRUIT
+	var problem: String = Guildhall.recruit_problem(
+			session.run, 0, index, leaving.instance_id, two, _catalog
+	)
+	seat_run.items.erase(stowed)
+	leaving.pouch_id = ""
 	var wield_case: bool = problem.contains("both go") or problem.contains("can't wield")
 	_check("hand-over: two items for one Weapon slot, or an unwieldable weapon, refused", (
 			wield_case
@@ -607,10 +609,13 @@ func _test_sounds() -> void:
 
 
 # A solo run inside a Guildhall with its stock rolled and gold enough for anything.
+# A run inside a Guildhall, its stock open, every unit holding a real starting weapon as an old
+# save does, so a leaving unit has items to hand over.
 func _at_guildhall() -> CampaignSession:
 	var session: CampaignSession = Fixture.session(RUN_SEED)
 	Fixture.enter(session.run, _guildhall())
 	session.submit(OpenGuildhallCommand.for_session(session, _catalog))
+	Fixture.stage_starting_weapons(session.run, session.ids)
 	session.run.seat_run(0).gold = RICH
 	return session
 

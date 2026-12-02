@@ -188,7 +188,8 @@ static func recruit(
 
 
 ## Why seat [param seat]'s unit [param unit_id] can't leave the army for good now: it isn't a
-## living unit there, it is the commander, or the convoy can't take its items. Empty when it can.
+## living unit there, it is the commander, or the convoy can't take its items (its default is no
+## item, so a unit on it needs no room for it). Empty when it can.
 static func dismiss_problem(
 		run: CampaignRunState, seat: int, unit_id: String, catalog: EffectCatalog.Index
 ) -> String:
@@ -211,7 +212,7 @@ static func dismiss_problem(
 
 ## Takes seat [param seat]'s unit [param unit_id] out of the army for good, once
 ## [method dismiss_problem] passed: each of its items to the convoy, Weapon, Equipment then
-## Pouch ([constant CampaignFact.Kind.ITEM_EQUIPPED] each, no unit), then
+## Pouch ([constant CampaignFact.Kind.ITEM_EQUIPPED] each, no unit; a default stays behind), then
 ## [constant CampaignFact.Kind.UNIT_DISMISSED] by [param source_id], naming [param replaced_by].
 static func dismiss(
 		run: CampaignRunState, seat: int, unit_id: String, source_id: String,

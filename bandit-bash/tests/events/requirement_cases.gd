@@ -93,6 +93,7 @@ func _test_gold_and_units() -> void:
 
 func _test_items_and_fallen() -> void:
 	var made: CampaignSession = _fx.session()
+	_fx.stage_weapons(made)
 	var seat_run: SeatRun = made.run.seat_run(0)
 	var holder: UnitInstance = _sole_holder(seat_run)
 	var held: ItemInstance = seat_run.items[holder.weapon_id]

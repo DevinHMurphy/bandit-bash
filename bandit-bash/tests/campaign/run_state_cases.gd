@@ -22,6 +22,8 @@ extends RefCounted
 # The suite that runs this file; tests/case_files.gd finds it by this line.
 const SUITE: String = "campaign"
 
+const NodeFixture = preload("res://tests/campaign/node_fixture.gd")
+
 const RULES_PATH: String = "res://data/campaign/campaign_map_rules.tres"
 
 # Any fixed run seeds: the cases compare runs with each other, never with golden numbers.
@@ -646,6 +648,8 @@ func _test_partial_and_empty_runs() -> void:
 # shared state and one node chosen by both seats' votes, which stay after their draw.
 func _fill_every_part(session: CampaignSession) -> void:
 	var run: CampaignRunState = session.run
+	# Real weapons in the slots, as an old save holds them: starting units hold no items.
+	NodeFixture.stage_starting_weapons(run, session.ids)
 	var seat_zero: SeatRun = run.seat_run(0)
 	seat_zero.army[1].stat_deltas.append(
 			ItemInstance.StatDelta.new(CombatValue.Key.HIT, 5.0, "hit_booster", "Hit Booster")

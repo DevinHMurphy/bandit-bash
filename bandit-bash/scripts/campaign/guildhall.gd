@@ -6,7 +6,7 @@
 # File:     guildhall.gd
 # Author:
 # Created:  November 20, 2026
-# Modified: November 20, 2026
+# Modified: December 2, 2026
 # ==============================================================================
 
 class_name Guildhall
@@ -16,19 +16,20 @@ extends RefCounted
 ## [GuildhallStock]. Every price is a list price times the seat's
 ## [constant CampaignValue.Key.PRICE_PERCENT] (Membership Seal), rounded once, halves up.
 ##
-## A recruit joins at the buyer's army's average level ([method recruit_for]); a full army names a
-## unit to replace (never the commander), and the leaving unit's items are handed over
-## ([enum HandOver]). A rune goes in an empty slot, or one the buyer names is discarded. A re-roll
-## changes only a living non-commander unit's prefix; the first
-## [constant CampaignValue.Key.FREE_REROLLS] each visit are free and don't raise the price. Each
-## [code]*_problem[/code] check changes nothing. Pure and static.
+## A recruit joins at the buyer's army's average level ([method recruit_for]), on its default with
+## no items; a full army names a unit to replace (never the commander), and the leaving unit's
+## items are handed over ([enum HandOver]): a weapon given to the recruit covers its default. A
+## rune goes in an empty slot, or one the buyer names is discarded. A re-roll changes only a living
+## non-commander unit's prefix; the first [constant CampaignValue.Key.FREE_REROLLS] each visit are
+## free and don't raise the price. Each [code]*_problem[/code] check changes nothing. Pure and
+## static.
 ##
 ## @tutorial(Campaign and run flow): docs/plans/2026-10-24-campaign-run-flow.md
 
 ## Where one of the items in a hand-over goes when a recruit replaces a unit.
 enum HandOver {
-	## Into the recruit's slot for it ([method ItemPlacement.slot_for]); the recruit's own items
-	## stay there by default.
+	## Into the recruit's slot for it ([method ItemPlacement.slot_for]). A recruit saved before
+	## defaults holds its own Basic weapon, which stays there unless named.
 	RECRUIT = 0,
 	## Into the seat's convoy.
 	CONVOY = 1,
@@ -199,8 +200,8 @@ static func replaceable_units(seat_run: SeatRun) -> PackedStringArray:
 
 
 ## The items a recruit replacing seat [param seat]'s unit [param replaced_id] hands over, by
-## instance id: the leaving unit's (Weapon, Equipment, Pouch), then [param joining]'s own. Empty
-## for no such unit.
+## instance id: the leaving unit's (Weapon, Equipment, Pouch), then [param joining]'s own, which
+## only a recruit saved before defaults has. Empty for no such unit.
 static func hand_over_items(
 		run: CampaignRunState, seat: int, replaced_id: String, joining: RecruitOffer
 ) -> PackedStringArray:
@@ -215,8 +216,9 @@ static func hand_over_items(
 
 ## The suggested hand-over ("Best fit") when stock entry [param index]'s recruit replaces seat
 ## [param seat]'s unit [param replaced_id]: each of the leaving unit's items the recruit can use
-## into its slot (displacing the recruit's own to the convoy, or scrapping it when that is full),
-## then the rest to the convoy while it has room, then scrapped. Empty when no hand-over applies.
+## into its slot (covering its default, or sending an old save's own item to the convoy, or
+## scrapping it when that is full), then the rest to the convoy while it has room, then scrapped.
+## Empty when no hand-over applies.
 static func best_fit(
 		run: CampaignRunState,
 		seat: int,

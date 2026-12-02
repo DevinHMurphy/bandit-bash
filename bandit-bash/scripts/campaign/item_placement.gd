@@ -6,7 +6,7 @@
 # File:     item_placement.gd
 # Author:
 # Created:  November 14, 2026
-# Modified: November 19, 2026
+# Modified: December 2, 2026
 # ==============================================================================
 
 class_name ItemPlacement
@@ -15,13 +15,13 @@ extends RefCounted
 ## or scrapped for gold (items.md, Scrapping; unit-roster.md, Recruiting and item transfer).
 ##
 ## Equipping into a full slot sends the item there to the convoy or scraps it
-## ([member is_displaced_scrapped]). The convoy holds [method convoy_capacity] items, a hard cap:
-## an item entering a full convoy needs one of its items scrapped first ([member convoy_scrap_id]),
-## and a convoy over the cap counts as full. A weapon goes only in the Weapon slot of a unit that
-## can wield it ([method slot_for]); stowing one in the Pouch is left to re-gearing at Camps.
+## ([member is_displaced_scrapped]). A Weapon slot showing the unit's default is empty: a weapon
+## put there covers the default and displaces nothing. The convoy holds [method convoy_capacity]
+## items, a hard cap: an item entering a full convoy needs one of its items scrapped first
+## ([member convoy_scrap_id]), and a convoy over the cap counts as full. A weapon goes only in the
+## Weapon slot of a unit that can wield it ([method slot_for]); stowing is left to [Regear].
 ## [method validate], then [method apply], which records a fact for every change. Pure rules
-## code, for every screen that hands out a new item. Scrap pays the seat's rate
-## ([method RunOperations.scrap_percent]), so Scrapper's Tongs counts.
+## code. Scrap pays the seat's rate ([method RunOperations.scrap_percent]), Tongs included.
 ##
 ## @tutorial(Campaign and run flow): docs/plans/2026-10-24-campaign-run-flow.md
 
@@ -177,7 +177,8 @@ static func slot_for(definition: ItemDefinition) -> Loadout.Slot:
 	return Loadout.Slot.POUCH
 
 
-## Instance id of the item in [param unit]'s [param slot]; empty for an empty slot or no unit.
+## Instance id of the item in [param unit]'s [param slot]; empty for an empty slot or no unit. An
+## empty Weapon slot shows the unit's default, which is no item ([method showing_default_of]).
 static func item_in(unit: UnitInstance, slot: Loadout.Slot) -> String:
 	if unit == null:
 		return ""
@@ -199,6 +200,21 @@ static func put_item(unit: UnitInstance, slot: Loadout.Slot, item_id: String) ->
 			unit.equipment_id = item_id
 		Loadout.Slot.POUCH:
 			unit.pouch_id = item_id
+
+
+## The living unit of [param seat_run] whose default [param weapon_id] names
+## ([method InstanceIdAllocator.default_weapon_id]) while it shows: its Weapon slot is empty. Null
+## for a covered default, a fallen unit's, or an id that names no default.
+static func showing_default_of(seat_run: SeatRun, weapon_id: String) -> UnitInstance:
+	if seat_run == null or weapon_id.is_empty():
+		return null
+	for unit: UnitInstance in seat_run.army:
+		if (
+				unit.weapon_id.is_empty()
+				and InstanceIdAllocator.default_weapon_id(unit.instance_id) == weapon_id
+		):
+			return unit
+	return null
 
 
 ## The weapon types [param unit] can wield: its type's, and its upgrade's once upgraded (never a

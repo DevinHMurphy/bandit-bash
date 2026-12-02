@@ -119,8 +119,10 @@ Not a bug.
 | [BUG-083](#bug-083-the-lobby-list-shows-unknown-for-a-late-steam-name) | The lobby member list shows Steam's "[unknown]" or a blank for a joiner whose name hasn't arrived, until the member list or a Ready flag changes (`ui/screens/lobby_screen.gd` `_rebuild_member_list`) | P10 / P11 (co-op names) | S4 (display only) | Fixed (BF31 merge, December 1, 2026) | December 1, 2026, BF28 report | Lane E (BF31) |
 | [BUG-084](#bug-084-the-forecasts-counter-note-can-describe-a-counter-that-cant-happen) | `ForecastViewModel.CounterRolls` forces the attacker's hits to miss even at 100 Hit, so the "If X misses, Y counters" note can describe a counter that can't happen | P07 (forecast) | S3 (a misleading forecast note) | Fixed (BF32 merge, December 2, 2026) | December 1, 2026, CR3 report | Lane A (BF32) |
 | [BUG-085](#bug-085-a-resume-lobby-never-lists-missing-players) | A resume lobby never lists the campaign's players who haven't rejoined: since UL25 (`28926ba0`) the loop drawing "<name> · missing" sits after a `return` in `lobby_screen.gd`, so it never runs, though the status line still says it is waiting | P11 / P15 (lobby) | S3 | Fixed (BF33 merge, December 2, 2026) | December 1, 2026, BF31 report | Lane E (BF33) |
-| [BUG-088](#bug-088-the-maps-node-inspect-handler-reads-a-run-that-may-be-gone) | `campaign_map_screen.gd` `_on_map_view_node_inspected` reads `session.run` without a null check; play can't reach it (ending a run routes away from the map), only capture staging did | P08 (campaign map) | S4 | New | December 2, 2026, BF32 report | DW2 (folded in, user, December 2, 2026) |
-| [BUG-089](#bug-089-a-co-op-clients-battle-ui-shows-bare-ids-for-player-items) | A co-op client's battle UI shows a bare id and no icon for every player item (defaults included): its labels load on a throwaway allocator | P10 / P11 (co-op battle) / P07 | S3 | New | December 2, 2026, DW1 report | DW4 (user, December 2, 2026) |
+| [BUG-088](#bug-088-the-maps-node-inspect-handler-reads-a-run-that-may-be-gone) | `campaign_map_screen.gd` `_on_map_view_node_inspected` reads `session.run` without a null check; play can't reach it (ending a run routes away from the map), only capture staging did | P08 (campaign map) | S4 | Fixed (DW2 merge, December 2, 2026) | December 2, 2026, BF32 report | DW2 |
+| [BUG-089](#bug-089-a-co-op-clients-battle-ui-shows-bare-ids-for-player-items) | A co-op client's battle UI shows a bare id and no icon for every player item (defaults included): its labels load on a throwaway allocator | P10 / P11 (co-op battle) / P07 | S3 | Partly fixed (DW4 merge, December 2, 2026: every weapon reads its record's label); equipment and Pouch items open | December 2, 2026, DW1 report | DW4; the rest a Lane E step (user, December 2, 2026) |
+| [BUG-090](#bug-090-a-co-op-client-has-no-labels-for-the-hosts-enemies) | A co-op client has no labels for the host's enemy units (its own enemy setup minted other ids), so a prefixed enemy shows its type name only | P10 / P11 (co-op battle) | S4 | New | December 2, 2026, DW4 report | With BUG-089's Lane E step |
+| [BUG-091](#bug-091-map-loot-is-labelled-by-content-id) | Map loot is labelled by its content id (`campaign_run_state.gd:742`, `ids.next_item_id(definition_id)`), so a map-loot Equipment or Pouch item shows `iron_cloak` and no icon in battle | P08 (campaign run) | S3 | New | December 2, 2026, DW4 report | Any small Lane B step |
 | [BUG-086](#bug-086-two-capture-groups-fail-on-combat_rework) | On `combat_rework`, capture group 490_coop_map is refused at "skip starting heirloom" ("mercenary_contract can still be taken") and then calls `get_army_button` on the starting heirloom screen; group 496 finds no seed whose starting offer has keywords on its first and middle cards. Likely cause: CR2 removed Tactician's Manual, changing every seed's starting offer | P14 (captures) / P19 | S3 (capture tools only; the game passes every test) | New | December 1, 2026, CR7 report | after the playtest, with the rework's join |
 
 ### BUG-001 No Block at the start of combat
@@ -1350,6 +1352,8 @@ question 5; the results and unclaimed-chest cases).
   reach it; capture group 501 did, after group 500 ended the run (it now releases focus first).
 - **Expected:** the handler returns when the session has no run.
 - **Fix:** folded into DW2 (user, December 2, 2026). S4.
+- **Fixed** in DW2 (December 2, 2026): the handler returns when the session or its run is gone.
+  Regression: `tests/ui/campaign/node_screen_cases.gd`.
 
 ### BUG-089 A co-op client's battle UI shows bare ids for player items
 
@@ -1361,3 +1365,24 @@ question 5; the results and unclaimed-chest cases).
 - **Worth checking:** a client's own enemy setup mints ids into its allocator, so one could clash with
   a host player item's id. Not observed.
 - **Fix:** DW4, `BattleText` falls back to the weapon record's label (P22 question 18). S3.
+- **Partly fixed** in DW4 (December 2, 2026): `BattleText` reads a weapon's record label first (P22
+  question 19), so every weapon shows its name and icon on a client. The clash is real: a client's
+  `_set_up_battle` runs `EnemySetup` on a fresh allocator, so its enemy weapons take `item:2`,
+  `item:5`…, the host's early player item ids (the host's Simple Sword read "Simple Axe").
+  Equipment and Pouch items have no record and still show the client's label. **Rest:** a Lane E
+  step carries the host's item labels to the client mirror (user, December 2, 2026).
+
+### BUG-090 A co-op client has no labels for the host's enemies
+
+- **Found** by DW4 (December 2, 2026): a client's labels for the host's enemy units are missing,
+  since its own enemy setup minted other ids, so a prefixed enemy's name falls back to its type.
+- **Fix:** with BUG-089's Lane E label step. S4.
+
+### BUG-091 Map loot is labelled by content id
+
+- **Found** by DW4 (December 2, 2026): `CampaignRunState` labels map loot with
+  `ids.next_item_id(definition_id)` (`scripts/campaign/campaign_run_state.gd:742`), not its display
+  name. Weapons show correctly in battle through their record; a map-loot Equipment or Pouch item
+  shows its content id (`iron_cloak`) and no icon.
+- **Expected:** the item's display name, as for every other item.
+- **Fix:** any small Lane B step. S3.

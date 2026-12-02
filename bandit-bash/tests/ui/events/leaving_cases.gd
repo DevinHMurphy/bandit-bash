@@ -6,7 +6,7 @@
 # File:     leaving_cases.gd
 # Author:
 # Created:  November 20, 2026
-# Modified: November 22, 2026
+# Modified: December 2, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -63,7 +63,7 @@ func run() -> void:
 
 
 func _test_room(device: String) -> void:
-	var made: CampaignSession = _fx.session_with(Fixture.camp(), 1, true)
+	var made: CampaignSession = _session_with(Fixture.camp(), 1, true)
 	var seat_run: SeatRun = made.run.seat_run(0)
 	var size: int = seat_run.army.size()
 	var log_size: int = made.run.fact_log.size()
@@ -80,7 +80,7 @@ func _test_room(device: String) -> void:
 
 
 func _test_recruit(device: String) -> void:
-	var made: CampaignSession = _fx.session_with(Fixture.camp())
+	var made: CampaignSession = _session_with(Fixture.camp())
 	var seat_run: SeatRun = made.run.seat_run(0)
 	var size: int = seat_run.army.size()
 	var leaving: UnitInstance = _fx.base.soldier(seat_run)
@@ -132,7 +132,7 @@ func _test_recruit(device: String) -> void:
 
 
 func _test_revive(device: String) -> void:
-	var made: CampaignSession = _fx.session_with(Fixture.shrine(), 1, true)
+	var made: CampaignSession = _session_with(Fixture.shrine(), 1, true)
 	var seat_run: SeatRun = made.run.seat_run(0)
 	_fx.fill_army(made, seat_run)
 	var fallen: UnitInstance = seat_run.fallen[0]
@@ -167,7 +167,7 @@ func _test_revive(device: String) -> void:
 
 
 func _test_back(device: String) -> void:
-	var made: CampaignSession = _fx.session_with(Fixture.shrine(), 1, true)
+	var made: CampaignSession = _session_with(Fixture.shrine(), 1, true)
 	var seat_run: SeatRun = made.run.seat_run(0)
 	_fx.fill_army(made, seat_run)
 	var army: Array[UnitInstance] = seat_run.army.duplicate()
@@ -189,7 +189,7 @@ func _test_back(device: String) -> void:
 	), _state(panel))
 	_fx.close_panel(panel)
 
-	var hire_run: CampaignSession = _fx.session_with(Fixture.camp())
+	var hire_run: CampaignSession = _session_with(Fixture.camp())
 	var hire: EventPanel = _open(hire_run)
 	var sent: int = _fx.commands.size()
 	hire.get_cards()[Fixture.HIRE].pressed.emit()
@@ -202,7 +202,7 @@ func _test_back(device: String) -> void:
 	), _state(hire))
 	_fx.close_panel(hire)
 
-	var armed_run: CampaignSession = _fx.session_with(Fixture.camp())
+	var armed_run: CampaignSession = _session_with(Fixture.camp())
 	var armed: EventPanel = _open(armed_run)
 	var leaving: UnitInstance = _fx.base.soldier(armed_run.run.seat_run(0))
 	armed.get_cards()[Fixture.HIRE_ARMED].pressed.emit()
@@ -233,7 +233,7 @@ func _test_back(device: String) -> void:
 
 
 func _test_greyed() -> void:
-	var made: CampaignSession = _fx.session_with(Fixture.camp())
+	var made: CampaignSession = _session_with(Fixture.camp())
 	var seat_run: SeatRun = made.run.seat_run(0)
 	var loaded: UnitInstance = _fx.base.soldier(seat_run)
 	_fx.overload_convoy(made, loaded)
@@ -258,7 +258,7 @@ func _test_greyed() -> void:
 
 
 func _test_full_convoy() -> void:
-	var made: CampaignSession = _fx.session_with(Fixture.camp())
+	var made: CampaignSession = _session_with(Fixture.camp())
 	var seat_run: SeatRun = made.run.seat_run(0)
 	while seat_run.convoy.size() < ItemPlacement.convoy_capacity(seat_run, _fx.base.catalog):
 		_fx.base.add_to_convoy(made, Fixture.EQUIPMENT_ID)
@@ -279,7 +279,7 @@ func _test_full_convoy() -> void:
 
 
 func _test_refused() -> void:
-	var made: CampaignSession = _fx.session_with(Fixture.camp())
+	var made: CampaignSession = _session_with(Fixture.camp())
 	var seat_run: SeatRun = made.run.seat_run(0)
 	var leaving: UnitInstance = _fx.base.soldier(seat_run)
 	var army: Array[UnitInstance] = seat_run.army.duplicate()
@@ -305,7 +305,7 @@ func _test_refused() -> void:
 
 
 func _test_continue() -> void:
-	var made: CampaignSession = _fx.session_with(Fixture.shrine(), 1, true)
+	var made: CampaignSession = _session_with(Fixture.shrine(), 1, true)
 	_fx.fill_army(made, made.run.seat_run(0))
 	var panel: EventPanel = _open(made)
 	panel.get_cards()[Fixture.PRAYER].pressed.emit()
@@ -337,6 +337,16 @@ func _test_hint() -> void:
 
 
 # --- Helpers -----------------------------------------------------------------------------------
+
+
+# A run with event open, as the fixture's session_with, every unit holding an old save's real
+# starting weapon, so a leaving unit has items to hand over: starting units hold none.
+func _session_with(
+		event: EventDefinition, seat_count: int = 1, fallen: bool = false
+) -> CampaignSession:
+	var made: CampaignSession = _fx.session_with(event, seat_count, fallen)
+	_fx.base.stage_weapons(made)
+	return made
 
 
 # A panel on made's open event, its steps recorded in _steps from now on.

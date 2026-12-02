@@ -6,7 +6,7 @@
 # File:     event_outcome.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: November 22, 2026
+# Modified: December 2, 2026
 # ==============================================================================
 
 class_name EventOutcome
@@ -39,7 +39,8 @@ enum Chooser {
 	NONE = 0,
 	## A living unit ([member EventChoice.unit_id]).
 	UNIT = 1,
-	## A weapon or staff on a living unit or in the convoy ([member EventChoice.weapon_id]).
+	## A weapon or staff on a living unit or in the convoy, or a living unit's showing default
+	## ([member EventChoice.weapon_id]).
 	WEAPON = 2,
 	## A fallen unit ([member EventChoice.unit_id]); only the revive shrine asks for one.
 	FALLEN_UNIT = 3,

@@ -99,7 +99,7 @@ static func begin_m1(
 		pouches: Dictionary[String, String] = {},
 ) -> CombatEncounter:
 	var mercenary: StartingArmy = StartingArmy.build(catalog, "mercenary", "", run.ids)
-	var problem: String = M1Army.swap_in(mercenary.units, mercenary.items, run.ids, catalog)
+	var problem: String = M1Army.swap_in(mercenary.units, run.ids, catalog)
 	if not problem.is_empty():
 		push_error("BattleViewCases: the M1 army - %s" % [problem])
 		return null

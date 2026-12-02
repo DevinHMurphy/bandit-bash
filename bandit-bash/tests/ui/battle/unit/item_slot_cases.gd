@@ -6,7 +6,7 @@
 # File:     item_slot_cases.gd
 # Author:
 # Created:  December 1, 2026
-# Modified: December 1, 2026
+# Modified: December 2, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -140,13 +140,13 @@ func _test_off_and_on() -> void:
 
 
 # An item whose label names no catalog item has no icon: it draws the fallback glyph, which the
-# icon font has.
+# icon font has. The Equipment slot's Cloak: a weapon is named by its record, which always does.
 func _test_fallback_glyph() -> void:
 	var session: CombatSession = _battle()
 	var unit_id: String = _place(session, PLAYER, Vector2i(0, 0), LANCE, CLOAK, "", false)
 	var rig: Rig = _rig(session, [unit_id])
 	rig.layer.set_items_shown(true)
-	var icon: ItemSlotIcon = rig.info(unit_id).get_item_slots().icon_of(WEAPON)
+	var icon: ItemSlotIcon = rig.info(unit_id).get_item_slots().icon_of(EQUIPMENT)
 	var font: FontFile = load(MDI_FONT) as FontFile
 	var code: int = ModifierGlyphTable.codepoint_of(icon.fallback_glyph)
 	_check.call("item slots: an item with no icon draws the fallback glyph, in the icon font", (
@@ -377,7 +377,8 @@ func _battle() -> CombatSession:
 
 # Loads a new Hakkapel for side holding weapon_id, equipment_id and pouch_id (empty for none) at
 # tile; its id, or empty with a failed case. Items are labelled by name, as a run's are, so their
-# icons are found; is_named false labels them by content id, which no icon is found for.
+# icons are found; is_named false labels them by content id, which no icon is found for (a
+# weapon's still is, by its record's label).
 func _place(
 		session: CombatSession,
 		side: CombatFact.CombatSide,

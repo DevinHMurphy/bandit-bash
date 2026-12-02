@@ -6,7 +6,7 @@
 # File:     swap_battle_cases.gd
 # Author:
 # Created:  November 22, 2026
-# Modified: November 22, 2026
+# Modified: December 2, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -63,12 +63,15 @@ func run() -> void:
 func _test_request(seat_count: int) -> void:
 	var made: CampaignSession = _swapped(seat_count)
 	var run: CampaignRunState = made.run
+	# Real weapons, as an old save holds them, so each visitor has items to travel with.
+	Fixture.stage_starting_weapons(run, made.ids)
 	var request: CampaignSession.BattleRequest = _enter_combat(made)
 	var label: String = "request %d seats" % [seat_count]
 	if request == null:
 		_check("%s: the run's combat node has a request" % [label], false)
 		return
 	var problems: PackedStringArray = []
+	var carried: int = 0
 	for swap: UnitSwap in run.flow.swaps:
 		for side: Array in [
 			[swap.seat_a, swap.unit_a, swap.seat_b], [swap.seat_b, swap.unit_b, swap.seat_a],
@@ -84,6 +87,7 @@ func _test_request(seat_count: int) -> void:
 			if host.visitor_seats.get(unit_id, -1) != owner or host.owner_of(unit_id, -1) != owner:
 				problems.append("%s isn't owned by seat %d" % [unit_id, owner])
 			for item_id: String in unit.item_ids():
+				carried += 1
 				if not host.item_instances.has(item_id) or home.item_instances.has(item_id):
 					problems.append("%s's item %s didn't travel" % [unit_id, item_id])
 	for seat: int in run.seat_numbers():
@@ -91,7 +95,10 @@ func _test_request(seat_count: int) -> void:
 			problems.append("seat %d's army changed size" % [seat])
 	_check("%s: each visitor is last in its partner's army, with its items, still its seat's" % [
 		label,
-	], problems.is_empty() and run.flow.swaps.size() * 2 == seat_count, str(problems))
+	], (
+			problems.is_empty() and carried == seat_count
+			and run.flow.swaps.size() * 2 == seat_count
+	), str(problems))
 	made.close()
 
 

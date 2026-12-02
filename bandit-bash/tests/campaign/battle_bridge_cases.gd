@@ -41,6 +41,7 @@ const HIT_GAIN: float = 5.0
 const STAT_DAMAGE: int = 7
 
 const SessionsCaseBase = preload("res://tests/sessions/sessions_case_base.gd")
+const NodeFixture = preload("res://tests/campaign/node_fixture.gd")
 
 const PLAYER: CombatFact.CombatSide = CombatFact.CombatSide.PLAYER
 const ENEMY: CombatFact.CombatSide = CombatFact.CombatSide.ENEMY
@@ -122,6 +123,8 @@ func _test_pools() -> void:
 func _test_request() -> void:
 	var session: CampaignSession = new_session()
 	var run: CampaignRunState = session.run
+	# Real weapons, as an old save holds them, so a fall has items to keep.
+	NodeFixture.stage_starting_weapons(run, session.ids)
 	print("    (an error about a run that isn't inside a node follows)")
 	var on_map: CampaignSession.BattleRequest = run.battle_request(_pools, _catalog)
 	session.submit(ChooseNodeCommand.new(0, run.graph.nodes_on_floor(1)[0]))
@@ -152,6 +155,8 @@ func _test_request() -> void:
 func _test_apply() -> void:
 	var session: CampaignSession = new_session()
 	var run: CampaignRunState = session.run
+	# Real weapons, as an old save holds them, so a fall has items to keep.
+	NodeFixture.stage_starting_weapons(run, session.ids)
 	session.submit(ChooseNodeCommand.new(0, run.graph.nodes_on_floor(1)[0]))
 	var seat_run: SeatRun = run.seat_run(0)
 	var hit_unit: UnitInstance = seat_run.army[1]
@@ -286,6 +291,8 @@ func _test_apply_loss_and_commander() -> void:
 func _test_real_battle_carries_over() -> void:
 	var session: CampaignSession = new_session()
 	var run: CampaignRunState = session.run
+	# Real weapons, as an old save holds them, so a fall has items to keep.
+	NodeFixture.stage_starting_weapons(run, session.ids)
 	session.submit(ChooseNodeCommand.new(0, run.graph.nodes_on_floor(1)[0]))
 	var seat_run: SeatRun = run.seat_run(0)
 	var hit_id: String = seat_run.army[1].instance_id
