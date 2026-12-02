@@ -118,6 +118,7 @@ Not a bug.
 | [BUG-083](#bug-083-the-lobby-list-shows-unknown-for-a-late-steam-name) | The lobby member list shows Steam's "[unknown]" or a blank for a joiner whose name hasn't arrived, until the member list or a Ready flag changes (`ui/screens/lobby_screen.gd` `_rebuild_member_list`) | P10 / P11 (co-op names) | S4 (display only) | Fixed (BF31 merge, December 1, 2026) | December 1, 2026, BF28 report | Lane E (BF31) |
 | [BUG-084](#bug-084-the-forecasts-counter-note-can-describe-a-counter-that-cant-happen) | `ForecastViewModel.CounterRolls` forces the attacker's hits to miss even at 100 Hit, so the "If X misses, Y counters" note can describe a counter that can't happen | P07 (forecast) | S3 (a misleading forecast note) | New | December 1, 2026, CR3 report | Lane A, on dev |
 | [BUG-085](#bug-085-a-resume-lobby-never-lists-missing-players) | A resume lobby never lists the campaign's players who haven't rejoined: since UL25 (`28926ba0`) the loop drawing "<name> · missing" sits after a `return` in `lobby_screen.gd`, so it never runs, though the status line still says it is waiting | P11 / P15 (lobby) | S3 | New | December 1, 2026, BF31 report | Lane E (BF33) |
+| [BUG-086](#bug-086-two-capture-groups-fail-on-combat_rework) | On `combat_rework`, capture group 490_coop_map is refused at "skip starting heirloom" ("mercenary_contract can still be taken") and then calls `get_army_button` on the starting heirloom screen; group 496 finds no seed whose starting offer has keywords on its first and middle cards. Likely cause: CR2 removed Tactician's Manual, changing every seed's starting offer | P14 (captures) / P19 | S3 (capture tools only; the game passes every test) | New | December 1, 2026, CR7 report | after the playtest, with the rework's join |
 
 ### BUG-001 No Block at the start of combat
 
@@ -1311,3 +1312,15 @@ question 5; the results and unclaimed-chest cases).
   says the lobby is waiting.
 - **Expected:** one row per campaign player not yet joined, named as the run names them.
 - **Fix:** BF33 (Lane E, P11 question 218); S3.
+
+### BUG-086 Two capture groups fail on combat_rework
+
+- **Found** by CR7's capture run (December 1, 2026), on `combat_rework` at ad853df7 and after: group
+  490_coop_map's seat 1 is refused at "skip starting heirloom" ("mercenary_contract can still be
+  taken"), then the group calls `get_army_button` on the starting heirloom screen
+  (`SCRIPT ERROR`); group 496_playtest_ui_fixes fails "no seed's starting offer has keywords on
+  its first and middle cards". Every size's capture verdict reads FAIL; the layout scan is clean.
+- **Likely cause:** CR2 removed Tactician's Manual (the pool is 6), so each seed's starting offer
+  changed and the groups' seeds and staging no longer fit. Not checked on dev.
+- **Fix:** re-pick the two groups' seeds and staging on the branch; with the rework's join to dev,
+  after the playtest (user, December 1, 2026). S3.
