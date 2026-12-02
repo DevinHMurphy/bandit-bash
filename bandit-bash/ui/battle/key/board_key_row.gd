@@ -40,7 +40,7 @@ func show_row(
 	_label.text = text
 
 
-## The line's text ("Power — beats Balance").
+## The line's text ("Power · Smash: Block and armor count half against this unit's hits.").
 func get_text() -> String:
 	return _label.text
 

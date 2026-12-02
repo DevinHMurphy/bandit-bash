@@ -115,7 +115,8 @@ var combat_values: PackedInt32Array = []
 var combat_rows: Array[ValueRow] = []
 ## Crit chance against an Exposed foe, effects included.
 var crit_chance: int = 0
-## The crit multiplier, effects included.
+## The crit multiplier of the weapon in hand: its type's ([method DamagePipeline.crit_base]),
+## effects included ([method crit_multiplier_of]); a base saved before the type set it is ignored.
 var crit_x: float = 0.0
 ## The Weapon slot; null when it holds nothing.
 var weapon: WeaponLine = null
@@ -239,7 +240,9 @@ static func build(
 	for row: Array in WEAPON_ROWS:
 		view.combat_rows.append(_value_row(sheet, row[0] as String, row[1] as int))
 	view.crit_chance = sheet.get_int(CombatValue.Key.CRIT_CHANCE)
-	view.crit_x = sheet.get_value(CombatValue.Key.CRIT_X)
+	view.crit_x = crit_multiplier_of(
+			session.engine, unit_id, state.weapon_type_of(unit.equipped_weapon_id)
+	)
 	view.movement_name = (
 			CombatGrid.MovementType.find_key(unit.movement_type) as String
 	).capitalize()
@@ -254,6 +257,21 @@ static func build(
 	if unit.side == CombatFact.CombatSide.ENEMY:
 		_add_enemy(view, session, unit, catalog, shows_intent)
 	return view
+
+
+## [param unit_id]'s crit multiplier with a weapon of [param weapon_type] in hand, read through
+## [param engine]: the type's base ([method DamagePipeline.crit_base]: ×2, daggers ×3) and every
+## [constant CombatValue.Key.CRIT_X] modifier on the unit (Loaded Die's ×1.5 replaces the base), as
+## [method DamagePipeline.crit_multiplier] reads it for a hit. The sheet's own base is never read,
+## so a battle saved with a per-weapon multiplier shows the type's.
+static func crit_multiplier_of(
+		engine: EffectEngine, unit_id: String, weapon_type: String
+) -> float:
+	var label: String = weapon_type if not weapon_type.is_empty() else "rule"
+	return DamagePipeline.value_with_base(
+			engine, unit_id, CombatValue.Key.CRIT_X, DamagePipeline.crit_base(weapon_type), label,
+			null
+	).total
 
 
 ## The base stats as "MGT 7" pairs, for one line.
@@ -315,14 +333,14 @@ static func _add_gear(
 	var effects: Dictionary[String, Array] = _effects_by_owner(session, unit)
 	var held: CombatState.WeaponStats = state.equipped_weapon(unit.id)
 	if held != null:
-		view.weapon = _weapon_line(session, held, effects)
+		view.weapon = _weapon_line(session, unit.id, held, effects)
 		view.weapon.hit = sheet.get_int(CombatValue.Key.HIT)
 		view.weapon.range_min = sheet.get_int(CombatValue.Key.RANGE_MIN)
 		view.weapon.range_max = sheet.get_int(CombatValue.Key.RANGE_MAX)
 	if not unit.stowed_weapon_id.is_empty() and unit.stowed_weapon_id != unit.equipped_weapon_id:
 		var stowed_stats: CombatState.WeaponStats = state.weapon(unit.stowed_weapon_id)
 		if stowed_stats != null:
-			view.stowed = _weapon_line(session, stowed_stats, effects)
+			view.stowed = _weapon_line(session, unit.id, stowed_stats, effects)
 			# The range it will have in hand: a quivered bow reaches what the Short Quiver gives.
 			var reach: Vector2i = ExchangeResolver.weapon_range(
 					session.engine, unit.id, unit.stowed_weapon_id
@@ -445,8 +463,11 @@ static func _lines_of(effects: Dictionary[String, Array], key: String) -> Array[
 	return lines
 
 
+# held's line for unit_id: its numbers, its profile's rule, and the crit multiplier it would have
+# in unit_id's hand (crit_multiplier_of), never the record's own per-weapon CritX.
 static func _weapon_line(
 		session: CombatSession,
+		unit_id: String,
 		held: CombatState.WeaponStats,
 		effects: Dictionary[String, Array],
 ) -> WeaponLine:
@@ -455,8 +476,10 @@ static func _weapon_line(
 	line.name = BattleText.name_of(session, held.id)
 	line.icon = BattleText.item_icon(session, held.id)
 	line.weapon_type = held.weapon_type.capitalize()
-	line.profile = (WeaponProfile.Profile.find_key(held.profile) as String).capitalize()
+	line.profile = WeaponProfile.name_of(held.profile)
 	line.triangle_profile = held.profile
+	line.rule_name = ProfileMark.rule_name(held.profile)
+	line.rule_text = ProfileMark.rule_text(held.profile)
 	line.is_staff = held.is_staff()
 	line.staff_kind = (CombatState.WeaponStats.Staff.find_key(held.staff) as String).capitalize()
 	line.staff_amount = held.staff_amount
@@ -465,7 +488,7 @@ static func _weapon_line(
 	line.atk_x = held.atk_x
 	line.hit = held.hit
 	line.crit = held.crit
-	line.crit_x = DamagePipeline.crit_base(held.weapon_type)
+	line.crit_x = crit_multiplier_of(session.engine, unit_id, held.weapon_type)
 	line.weight = held.weight
 	line.range_min = held.range_min
 	line.range_max = held.range_max
@@ -505,10 +528,14 @@ class WeaponLine:
 	var icon: Texture2D = null
 	## Its weapon type, readable ("Sword").
 	var weapon_type: String = ""
-	## Its triangle profile, readable ("Nimble"; "None" outside the triangle).
+	## Its profile, readable ("Nimble"; "None" for a weapon with no rule).
 	var profile: String = ""
-	## Its triangle profile, which its gear row's [ProfileMark] shows.
+	## Its profile, which its gear row's [ProfileMark] shows.
 	var triangle_profile: WeaponProfile.Profile = WeaponProfile.Profile.NONE
+	## Its profile's rule name ("Slip"; [method ProfileMark.rule_name]); empty for None.
+	var rule_name: String = ""
+	## Its profile's rule ([method ProfileMark.rule_text]); "No rule." for None.
+	var rule_text: String = ""
 	## Whether it is a staff, which never counters; [member staff_kind] says which.
 	var is_staff: bool = false
 	## The staff's kind, readable ("Block", "Heal"); "None" for a weapon.
@@ -519,13 +546,14 @@ class WeaponLine:
 	var damage: int = 0
 	## Its damage type, readable ("Physical", "Magic").
 	var damage_type: String = ""
-	## Attacks per turn before the defender's Parry.
+	## Attacks per turn.
 	var atk_x: int = 1
 	## Hit: on the Weapon slot the unit's, effects included; on a stowed weapon its own.
 	var hit: int = 0
 	## The weapon's own crit chance.
 	var crit: int = 0
-	## Its weapon type's crit multiplier ([method DamagePipeline.crit_base]), before effects.
+	## The crit multiplier it has in the unit's hand: its type's, the unit's effects included
+	## ([method UnitDetailViewModel.crit_multiplier_of]).
 	var crit_x: float = 0.0
 	## Its weight.
 	var weight: int = 0

@@ -6,14 +6,14 @@
 # File:     damage_number.gd
 # Author:
 # Created:  November 4, 2026
-# Modified: November 19, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 class_name DamageNumber
 extends Node2D
 ## A pop-up that rises from a unit, holds, shrinks away and frees itself (Godot_FE's
 ## [code]DamageNumbers[/code]): a damage, heal or Block-absorbed number, a "Critical", a "Miss",
-## "No damage", "Exposed", a Block gain or loss, or a Stance change ([enum Style]).
+## "No damage", "Exposed", a Block gain or loss, a Stance change, or "Off-balance" ([enum Style]).
 ##
 ## [BattleView] places one per fact it shows on the [UnitInfoLayer]
 ## ([method UnitInfoLayer.add_popup]), which keeps it over its unit through the camera and stacks
@@ -47,6 +47,8 @@ enum Style {
 	BLOCK_LOST = 8,
 	## A Stance change outside a refresh: [member stance_format] with the signed change.
 	STANCE = 9,
+	## Off-balance cancelled the unit's counter: [member off_balance_text] on the Exposed chip.
+	OFF_BALANCE = 10,
 }
 
 # The styles drawn as words, which hold for text_lifetime, as Godot_FE's display_text did for its
@@ -54,7 +56,7 @@ enum Style {
 # ASSUMPTION: Exposed, Block and Stance words take Godot_FE's text timing; it had none of them.
 const _WORD_STYLES: Array[Style] = [
 	Style.HEAL, Style.MISS, Style.NO_DAMAGE, Style.EXPOSED,
-	Style.BLOCK_GAINED, Style.BLOCK_LOST, Style.STANCE,
+	Style.BLOCK_GAINED, Style.BLOCK_LOST, Style.STANCE, Style.OFF_BALANCE,
 ]
 
 # The minus sign the signed words use (U+2212), wider than a hyphen.
@@ -125,6 +127,10 @@ const _MINUS: String = "−"
 ## A Stance change's text; [code]%s[/code] is the signed change, such as [code]−1[/code].
 @export var stance_format: String = "Stance %s"
 
+# The word, on the Exposed chip's look; profiles-and-defense.md names the rule only.
+## The text of the pop-up over a unit whose counter Off-balance cancelled.
+@export var off_balance_text: String = "Off-balance"
+
 @export_group("Motion")
 
 ## How far the pop-up rises before it holds (Godot_FE's [code]DamageNumbers[/code], 24 px).[br]
@@ -188,6 +194,12 @@ func show_style(shown_style: Style, amount: int) -> Tween:
 	return tween
 
 
+## Shows [param amount] in place of the amount shown, in the same style, without restarting the
+## pop-up: a hit's Block number taking the Block Smash spent past what it absorbed.
+func set_amount(amount: int) -> void:
+	_label.text = text_of(style, amount)
+
+
 ## How long [param shown_style] stays: [member text_lifetime] for words, else [member lifetime].
 func lifetime_of(shown_style: Style) -> float:
 	return text_lifetime if _WORD_STYLES.has(shown_style) else lifetime
@@ -206,6 +218,8 @@ func text_of(shown_style: Style, amount: int) -> String:
 			return no_damage_text
 		Style.EXPOSED:
 			return exposed_text
+		Style.OFF_BALANCE:
+			return off_balance_text
 		Style.BLOCK_GAINED:
 			return block_gained_format % [amount]
 		Style.BLOCK_LOST:
@@ -227,7 +241,7 @@ func label_style_of(shown_style: Style) -> StringName:
 			return &"DamageNumberBlockLabel"
 		Style.NO_DAMAGE:
 			return &"DamageNumberWordLabel"
-		Style.EXPOSED:
+		Style.EXPOSED, Style.OFF_BALANCE:
 			return &"DamageNumberExposedLabel"
 	return &"DamageNumberLabel"
 
@@ -245,7 +259,7 @@ func color_of(shown_style: Style) -> Color:
 			return block_color
 		Style.NO_DAMAGE:
 			return no_damage_color
-		Style.EXPOSED:
+		Style.EXPOSED, Style.OFF_BALANCE:
 			return exposed_color
 		Style.STANCE:
 			return stance_color

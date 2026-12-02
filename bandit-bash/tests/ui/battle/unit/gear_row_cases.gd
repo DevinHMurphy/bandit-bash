@@ -6,7 +6,7 @@
 # File:     gear_row_cases.gd
 # Author:
 # Created:  November 20, 2026
-# Modified: November 20, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -64,6 +64,10 @@ func _test_weapon(type_id: String, weapon_id: String, strikes: int) -> void:
 	if texts.size() == 3:
 		detail = texts[2].split("\n")
 	var expected: PackedStringArray = []
+	# A weapon with a profile rule shows it first, under the profile line.
+	var rule: String = ProfileMark.rule_name(weapon.profile)
+	if not rule.is_empty():
+		expected.append("%s: %s" % [rule, ProfileMark.rule_text(weapon.profile)])
 	for line: String in weapon.describe():
 		expected.append("%s: %s" % [weapon.display_name, line])
 	_check.call("gear row %s: its name, then its profile with AtkX %d" % [weapon_id, strikes], (

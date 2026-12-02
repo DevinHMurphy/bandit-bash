@@ -11,15 +11,18 @@
 
 class_name ProfileMark
 extends Control
-## A unit's held weapon's triangle profile by its shape, and the unit's side by its style, so both
-## read without colour (RF-039; ui-style.md, Profile marks): Power a square, Balance a circle,
-## Nimble an upward triangle, None a short bar; the player side's filled in its colour, the
-## enemy's a thick hollow outline in its colour, each edged in [member edge_color] so it reads on
-## any tile. A unit on neither side shows nothing. It sits at the end of each [UnitInfo]'s HP bar,
-## in the unit detail's weapon rows and in the [BoardKey]. Drawn in a [member mark_size] square
-## centred in its rect, its edge just outside that, so a hollow keeps all its room; no rules.
+## A unit's held weapon's profile by its shape, and the unit's side by its style, so both read
+## without colour (RF-039; ui-style.md, Profile marks): Power a square, Balance a circle, Nimble an
+## upward triangle, None a short bar; the player side's filled in its colour, the enemy's a thick
+## hollow outline in its colour, each edged in [member edge_color] so it reads on any tile. A unit
+## on neither side shows nothing. It sits at the end of each [UnitInfo]'s HP bar, in the unit
+## detail's weapon rows and in the [BoardKey]. Drawn in a [member mark_size] square centred in its
+## rect, its edge just outside that, so a hollow keeps all its room; no rules.[br]
+## [method rule_name] and [method rule_text] hold each profile's rule as players read it
+## (profiles-and-defense.md, Weapon profiles): the mark's tooltip, the key, the unit detail and
+## the Armory read them from here.
 ##
-## @tutorial(UI lift, UL11): docs/design/ui-lift.md
+## @tutorial(Profiles and defense): docs/design/profiles-and-defense.md
 
 ## The shape drawn for a profile ([method shape_of]).
 enum Shape {
@@ -29,9 +32,30 @@ enum Shape {
 	CIRCLE = 1,
 	## An upward triangle: Nimble.
 	TRIANGLE = 2,
-	## A short horizontal bar: None, outside the triangle.
+	## A short horizontal bar: None, a profile with no rule.
 	BAR = 3,
 }
+
+## Each profile's rule name, by [enum WeaponProfile.Profile] value; None has none.
+const RULE_NAMES: Dictionary[int, String] = {
+	WeaponProfile.Profile.POWER: "Smash",
+	WeaponProfile.Profile.NIMBLE: "Slip",
+	WeaponProfile.Profile.BALANCE: "Steadfast",
+}
+
+## Each profile's rule, worded as profiles-and-defense.md's Weapon profiles table words it, by
+## [enum WeaponProfile.Profile] value; None's is [constant NO_RULE_TEXT].
+const RULE_TEXTS: Dictionary[int, String] = {
+	WeaponProfile.Profile.POWER: "Block and armor count half against this unit's hits.",
+	WeaponProfile.Profile.NIMBLE: (
+			"This unit's hit costs the target 1 Stance even when it doesn't reach HP. "
+			+ "Once per exchange."
+	),
+	WeaponProfile.Profile.BALANCE: "This unit loses at most 1 Stance per exchange.",
+}
+
+## The rule text of None (bows, gauntlets, staves).
+const NO_RULE_TEXT: String = "No rule."
 
 # Points in a drawn circle: smooth at any mark size.
 const _CIRCLE_POINTS: int = 32
@@ -257,3 +281,21 @@ static func shape_of(of_profile: WeaponProfile.Profile) -> Shape:
 		WeaponProfile.Profile.NIMBLE:
 			return Shape.TRIANGLE
 	return Shape.BAR
+
+
+## [param of_profile]'s rule name ("Smash"); empty for None.
+static func rule_name(of_profile: WeaponProfile.Profile) -> String:
+	return RULE_NAMES.get(of_profile, "")
+
+
+## [param of_profile]'s rule as one sentence or two ([constant RULE_TEXTS]); None's is
+## [constant NO_RULE_TEXT].
+static func rule_text(of_profile: WeaponProfile.Profile) -> String:
+	return RULE_TEXTS.get(of_profile, NO_RULE_TEXT)
+
+
+## The mark's tooltip heading: the profile and its rule, "Power: Smash"; "None" for None.
+static func tip_title(of_profile: WeaponProfile.Profile) -> String:
+	var shown: String = WeaponProfile.name_of(of_profile)
+	var rule: String = rule_name(of_profile)
+	return shown if rule.is_empty() else "%s: %s" % [shown, rule]

@@ -152,7 +152,8 @@ func _profile_text(session: CombatSession, record: CombatState.WeaponStats) -> S
 			(WeaponProfile.Profile.find_key(record.profile) as String).capitalize(),
 			record.damage,
 			(CombatFact.DamageType.find_key(record.damage_type) as String).capitalize(),
-			record.atk_x, hit, record.crit, DamagePipeline.crit_base(record.weapon_type),
+			record.atk_x, hit, record.crit,
+			UnitDetailViewModel.crit_multiplier_of(session.engine, unit_id, record.weapon_type),
 			range_text, record.weight,
 		]
 	if not record.effective_against.is_empty():

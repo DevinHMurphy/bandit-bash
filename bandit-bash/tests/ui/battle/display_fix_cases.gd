@@ -6,7 +6,7 @@
 # File:     display_fix_cases.gd
 # Author:
 # Created:  November 7, 2026
-# Modified: November 19, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -144,8 +144,9 @@ func _test_popups_on_info_layer() -> void:
 
 
 # The fixture hit into Block (12 damage, 4 Block, 5 HP): Block takes 4, HP the 5 it has. The
-# number is the 8 past Block (overkill included, though only 5 HP were left) and a blue 4 beside
-# it; a crit shows "Critical 8" and the same 4; a hit Block takes whole shows only its Block.
+# number is the 5 that got past armor and Block (the facts carry no armor, so no overkill) and a
+# blue 4 beside it; a crit shows "Critical 5" and the same 4; a hit Block takes whole shows only
+# its Block.
 func _test_hit_into_block() -> void:
 	var board: BattleViewCases.Board = _board("hit into Block: the M1 battle begins")
 	if board == null:
@@ -164,7 +165,6 @@ func _test_hit_into_block() -> void:
 	view.number_shown.connect(on_shown)
 	var absorbed: int = mini(HIT_BLOCK, HIT_DAMAGE)
 	var to_hp: int = mini(HIT_HP, HIT_DAMAGE - absorbed)
-	var past_block: int = HIT_DAMAGE - absorbed
 
 	_play(board, _strike(attacker, defender, HIT_DAMAGE, to_hp, absorbed, false))
 	var plain: Array[String] = shown.duplicate()
@@ -183,13 +183,13 @@ func _test_hit_into_block() -> void:
 	view.number_shown.disconnect(on_shown)
 
 	var expected_plain: Array[String] = [
-		"defender DAMAGE '%d'" % [past_block], "defender BLOCK '%d'" % [absorbed],
+		"defender DAMAGE '%d'" % [to_hp], "defender BLOCK '%d'" % [absorbed],
 	]
-	_check.call("hit into Block: the number past Block, overkill included, and a Block number", (
-			plain == expected_plain and past_block > HIT_HP and block_color
+	_check.call("hit into Block: the number is what reached HP, then a Block number", (
+			plain == expected_plain and block_color
 	), "%s, expected %s" % [plain, expected_plain])
 	var expected_crit: Array[String] = [
-		"defender CRITICAL 'Critical %d'" % [past_block], "defender BLOCK '%d'" % [absorbed],
+		"defender CRITICAL 'Critical %d'" % [to_hp], "defender BLOCK '%d'" % [absorbed],
 	]
 	_check.call("hit into Block: a crit follows the same rule, as Critical", (
 			crit == expected_crit

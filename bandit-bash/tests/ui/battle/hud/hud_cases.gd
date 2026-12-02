@@ -6,7 +6,7 @@
 # File:     hud_cases.gd
 # Author:
 # Created:  November 5, 2026
-# Modified: November 19, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -137,9 +137,12 @@ func _test_tile_info() -> void:
 				wrong.append("%s: view differs from the layout" % [tile])
 				continue
 			var texts: PackedStringArray = info.get_texts()
-			var bonuses: String = info.bonus_format % [
+			# The tile's DEF and RES bonus reads as armor: one figure when they match.
+			var bonuses: String = info.split_bonus_format % [
 				terrain.bonus.avoid, terrain.bonus.defense, terrain.bonus.resistance,
 			]
+			if terrain.bonus.defense == terrain.bonus.resistance:
+				bonuses = info.bonus_format % [terrain.bonus.avoid, terrain.bonus.defense]
 			if texts[0] != view.terrain_name or texts[1] != bonuses:
 				wrong.append("%s: shows %s" % [tile, texts])
 			if occupant.is_empty():
