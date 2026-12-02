@@ -80,7 +80,7 @@ the old Fangs' 3 damage folded into its 4, so each of its two bites deals what i
 | Cutthroat | **Backstab:** +2 damage against Exposed foes | Aggressive | Exposed foes first, then lowest HP. The only enemy that loots: with no attack worth taking, it opens a chest or searches a searchable to deny it, and drops what it took when defeated ([map-objects.md](map-objects.md#enemy-ai)) |
 | Brute | **Cleave:** Hit dealt: every other unit adjacent to the Brute, friend or foe, takes 2 splash damage | Aggressive | Nearest foe it can hit; swings even with its own allies beside it |
 | Goblin (all three) | **Flank:** While the target is adjacent to another ally of this unit: +2 damage | Aggressive | Nearest foe it can hit |
-| Armored Goblin | **Shield Up:** Before Combat, while it is the defender: gain 3 armor for that exchange (the Duelist's Riposte; anything gained at Before Combat lasts only for that exchange) | Guard | Holds its ground; attacks only foes that come within reach |
+| Armored Goblin | **Shield Up:** While it is the defender, +3 armor (the Duelist's Riposte; armor lasts only for that exchange, so no Block is left after it) | Guard | Holds its ground; attacks only foes that come within reach |
 | Sapper | **Sabotage:** This unit can use an object once a turn, using an object does not take its action. The only enemy that works levers, Braziers, Passages and kegs; it sets off a powder keg from beside it as an object use (a rule of its turn, not in the text) | Saboteur | Objects that catch the most foes first, then the nearest foe: kills first; then the object use that catches the most of your units (a keg's blast, a Brazier's light, a lever that lengthens your route to a Seize or Defend tile), and its attack after from that tile; then the nearest foe it can hit, a Passage taken if that reaches one. See [The Sapper](#the-sapper) |
 | Crossbowman | **Steady Aim:** while it hasn't moved this turn: +10 Hit | Hold | Lowest Defense in range; moves only if nothing is in range |
 | Stonelet | **Bedrock**: +2 DEF and +1 damage per point of current Stance | Guard | Stays next to its pack's back-line ally |
@@ -241,7 +241,7 @@ Duelist stood (RF-060).
 | Brigand Captain | Brute | Every 3rd Phase Start this combat: Command, every ally gains 1 Stance, even above its maximum | Command comes after the refresh, so its pack holds one Stance over its maximum until their next Phase Start: every break takes an extra hit. Strike between Commands, or take the Captain first |
 | Bloodhound | Hound | Defeated an enemy: may move again | Never leave a wounded unit in its reach |
 | Hex Matron | Hexer | Every 3rd Phase Start this combat: Hex Storm, every unit within 2 tiles of its target, friend or foe, but the Hex Matron itself, loses 1 Stance | Bait it into catching its own pack, then crit them |
-| Stone Golem | Stonelet (a big one: keeps Bedrock, the Stone Fists and the Stonelet's stats, gear folded in) | Every 2nd Phase Start this combat: Fortify, adjacent units, friend or foe, gain 4 Block and Steadfast until Phase End | Strip its Stance to open up its DEF, then break the formation, or stand in the wall and share it |
+| Stone Golem | Stonelet (a big one: keeps Bedrock, the Stone Fists and the Stonelet's stats, gear folded in) | Every 2nd Phase Start this combat: Fortify, adjacent units, friend or foe, gain 4 Block, and Steadfast through the next player phase | Strip its Stance to open up its DEF, then break the formation, or stand in the wall and share it |
 
 **The boss: the Powder Baron.** The MVP's one boss. The boss map is fully scripted (fixed enemies, placement
 and scripted beats), a developed level of 15–20 minutes; key maps field the key pack built around
@@ -258,8 +258,8 @@ their mini-boss ([enemy-packs.md](enemy-packs.md#pack-lists)).
   sooner if anything hits it, splash or the darkness included. Either side can detonate one early.
 - **How it changes the map:** the arena fills with hazards both sides can use. Throwing the
   Baron's own kegs back at its guards is the intended outplay.
-- **The darkness:** the boss's tile is the drain. Once the throne floods, it stops healing the Baron
-  and the darkness wears it down, so outlasting it is a valid, slow plan.
+- **The darkness:** the boss's tile is the drain. Once the throne floods, the darkness wears the
+  Baron down (no tile heals it), so outlasting it is a valid, slow plan.
 - **First pass:** the 2-phase cadence, 5-tile reach and 2-phase fuse are starting values to tune.
 
 ## Open questions

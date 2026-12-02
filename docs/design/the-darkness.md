@@ -110,7 +110,7 @@ The drain is never shown; players read the flow from the darkness itself.
 
 Everything the darkness does happens in a **darkness phase** of its own at the end of every turn:
 after the enemy side's [Phase End](game-vision.md#combat), before reinforcements arrive and the
-player side's next Phase Start (Block and Stance refresh, terrain healing). It is not a side's
+player side's next Phase Start (Block and Stance refresh). It is not a side's
 phase: no Phase Start or Phase End effects fire in it. In order:
 
 1. **Damage:** every unit standing on a flooded tile takes its layer's damage
@@ -171,7 +171,7 @@ lingering hurts, are fixed. How the hurt is dealt may change. Candidates:
 | | Not an attack (MVP) | Counts as an attack |
 |---|---|---|
 | Damage stages | Skipped: no Mitigation, crit or Block | Passes through them, so Block and Mitigation reduce it |
-| Stance | Never lost | Lost as for any hit that deals real damage, so lingering makes units Exposed to crits |
+| Stance | Never lost | Lost as for any hit whose damage reaches HP, so lingering makes units Exposed to crits |
 | Triggers | Only Darkness damage taken | Also Hit taken and Damage taken, so on-hit effects fire |
 | Feel | A clean clock; Block can't make lingering free | Defensive builds can sit in it; lingering sets up enemy crits |
 
@@ -182,9 +182,9 @@ lingering hurts, are fixed. How the hurt is dealt may change. Candidates:
   both sides.
 - **Locked doors don't erode.** They stay closed until opened with a Key, a lock picker's Lockpick or a lever, so the
   darkness can't open loot rooms for free; a closed door blocks the darkness like a wall.
-- **Healing terrain** (Fort, Castle Gate, Throne, Camp tiles) doesn't heal a unit while its tile is
-  flooded.
-- Everything else works normally in the darkness: houses, chests, terrain avoid and DEF/RES bonuses,
+- No tile heals ([profiles-and-defense.md](profiles-and-defense.md#terrain)), so flooding takes no
+  heal away.
+- Everything else works normally in the darkness: houses, chests, terrain Avoid and armor bonuses,
   and movement costs.
 
 ### What the darkness does not do

@@ -75,7 +75,9 @@ On a hit, damage passes through these stages, in order:
 - **At Before Combat, both units in the exchange gain armor** against the other's damage type:
   DEF against Physical, RES against Magic, half of each against Split (rounded half up, like other
   combat values), none against Pure. The damage type is the attacker's after any override (Spirit
-  Coating). The tile's armor bonus and "+armor" effects add to it.
+  Coating). The tile's armor bonus and "+armor" effects add to it, except against Pure, which meets
+  no armor at all (P19 question 17). A breakable object as the defender has its own DEF/RES as
+  armor, with no tile bonus (question 22).
 - **Armor absorbs first** and lasts only for that exchange: leftover armor is lost when it ends.
   It never carries over, is never saved, and isn't shown on the Block bar. The forecast shows it.
 - **Single-hit exchanges play as DEF did:** armor stops the first DEF damage of the exchange. The
@@ -90,8 +92,9 @@ On a hit, damage passes through these stages, in order:
 - **Block is the lasting layer:** staves, traits, items, heirlooms and runes grant it; it absorbs
   after armor and clears at its side's Phase Start (Garrison, after the MVP, can keep it).
 - **Anything gained at Before Combat lasts only for that exchange.** Block granted at Before Combat
-  is armor. This is why shields' "Before Combat: gain Block" lines and the Armored Goblin's Shield
-  Up read as armor.
+  becomes armor for the exchange's two units and is refused for any other unit (P19 question 16).
+  Content says "+armor" instead: the shields' "+N armor" and the Armored Goblin's Shield Up ("while
+  it is the defender, +3 armor"; questions 27 and 31).
 - **Guardrail:** nothing makes a unit stronger beyond the exchange for being attacked and not hit.
   An effect such as "Dodged: gain Block" grants armor, or fires once per phase.
 - **Staves are unchanged in how they work, and worth more:** staff Block now protects Stance as
@@ -104,7 +107,10 @@ On a hit, damage passes through these stages, in order:
   costs no Stance. This replaces both "real damage to Block or HP costs Stance" and "fully
   mitigated hits cost no Stance".
 - **Effects that make a unit lose Stance apply whether or not the hit reached HP:** Slip, Breaker,
-  the Hexer's Curse, the Shatter rune.
+  the Hexer's Curse, the Shatter rune. A hit that lands and deals 0 still counts as landed (P19
+  question 18).
+- **Steadfast's exchange** runs from Before Combat through After Combat's reactions, so a Steadfast
+  target of the Hexer's Curse loses only the hit's 1 (P19 question 19).
 - **Every player unit type has at least 2 Stance** (user, December 1, 2026). The Berserker keeps
   1, by design. Without the floor, an enemy's first hit would Expose a Stance-1 unit before its
   counter turn. Enemy classes keep their Stance, 1 included: a light enemy's first damaging hit
@@ -146,13 +152,14 @@ attacks matters: **the first attacker trades blows, the next attacks free.**
 - **The terrain table's DEF/RES bonus is an armor bonus,** added at Before Combat while the unit
   stands on the tile (DEF against physical, RES against magic).
 - **No tile heals.** Camp, Fort, Castle Gate and Throne lose their heals and get a bigger armor
-  bonus instead (values open). Healing tiles rewarded sitting still to heal; armor rewards holding
-  ground only while it matters.
+  bonus instead (values open; until the playtest they keep their old DEF/RES). Healing tiles
+  rewarded sitting still to heal; armor rewards holding ground only while it matters.
 
 ### Attacks per turn
 
-A turn makes **AtkX** attacks. Parry is gone; Steadfast took over its job of protecting Stance
-from multi-hit attackers, in a system players already read.
+A turn makes **AtkX** attacks, at least 1 even when an effect lowers AtkX below 1 (P19 question
+21). Parry is gone; Steadfast took over its job of protecting Stance from multi-hit attackers, in a
+system players already read.
 
 ## What it means for each role
 
@@ -173,9 +180,9 @@ Recorded in each system's doc on December 1, 2026.
 |-----|--------|
 | [unit-roster.md](unit-roster.md) | Stance floor (Archer, Thief, Battle Medic, Freewing, Suncaster 1 → 2). Professional: "After Combat, if the target was Exposed: gain 3 Block" (5 for Professional+). Bulwark: "Smash doesn't halve this unit's armor or Block" (Bulwark+ adds +1 Stance). Breaker: "the target loses 1 Stance" (Breaker+ 2), no longer "extra". Iron Viper: Exposed hits ignore armor and Block. Berserker: counters while Exposed. Sidearm and big-upgrade text: a swap changes the profile rule. Terrain table: armor bonus, no heals |
 | [enemy-roster.md](enemy-roster.md) | Stance unchanged (the floor of 2 is for player units only; user, December 1, 2026). Shield Up: +3 armor while defending. Stone Golem's Fortify: 4 Block and Steadfast. Stone Fists and the profile paragraph lose the triangle |
-| [items.md](items.md) | Shields' Before Combat Block lines become armor. Eye Shield: Steadfast instead of Parry. Jester Mask: crits ignore armor and Block. Loaded Die: +30 crit chance, crits deal ×1.5. Parry leaves the premium stats |
+| [items.md](items.md) | Shields' Before Combat Block lines become "+N armor". Eye Shield: Steadfast instead of Parry. Jester Mask: crits ignore armor and Block. Loaded Die: +30 crit chance, crits deal ×1.5. Parry leaves the premium stats |
 | [weapons.md](weapons.md) | Crit multiplier by type (×2, daggers ×3); the CritX column is retired. Kukri: crits ignore armor and Block. Daggers pick a profile for its rule, not to fill a triangle gap |
-| [heirlooms.md](heirlooms.md) | Tactician's Manual retired; the starting pool is 6 |
+| [heirlooms.md](heirlooms.md) | Tactician's Manual retired; the starting pool is 6. Viper Clan Training: "While Your Unit is at full Stance: +10 Avoid" |
 | [effect-text.md](effect-text.md) | The wording of every item above |
 | [effect-triggers.md](effect-triggers.md), [map-objects.md](map-objects.md), [meta-progression.md](meta-progression.md) | Parry and the triangle removed from comparable values, the Ballista and the training yard |
 
@@ -216,14 +223,18 @@ rules as grantable flags, so an item or a status can give a unit Smash or Slip.
 
 ## Open
 
-Needs the user's answer before the step that builds it:
+Items 1 and 3 wait for the playtest; 2 and 4 are settled
+([P19 decisions](../plans/decisions/P19-combat-rework.md)).
 
-1. **Terrain armor values** for Camp, Fort, Castle Gate and Throne, now that they don't heal.
-2. **Viper Clan Training** ("Exposed foes have −20 Hit against your units") rarely fires once
-   Exposed foes can't counter; it needs a new effect. Idea: "While Your Unit is at full Stance: +10
-   Avoid".
+1. **Terrain armor values** for Camp, Fort, Castle Gate and Throne, now that they don't heal. Until
+   the playtest they keep their old DEF/RES as their armor bonus (P19 question 10).
+2. **Viper Clan Training. Settled:** "While Your Unit is at full Stance: +10 Avoid" (P19 questions
+   12, 24 and 25). Full Stance is Stance at its maximum or above, read live, so Triage's surplus
+   counts.
 3. **The starting-heirloom slot** Tactician's Manual left: leave the pool at 6, or design a 7th.
-4. **Mandate's crit chance:** it loses its ×5 multiplier and has 5 crit chance.
+   The pool is 6 until then.
+4. **Mandate's crit chance. Settled:** it keeps 5 and crits ×2 like every non-dagger; tuned at the
+   playtest (P19 question 14).
 
 ## Tune in playtesting
 
@@ -231,8 +242,8 @@ Needs the user's answer before the step that builds it:
   Sellsword, Fighter and Lancer currently don't; raise their HP if that becomes the target); how
   often units are Exposed; how often Sheltered units are Exposed (lower Shelter first if rarely).
 - **First-pass values:** the Stance floor of 2; the crit multipliers; Slip once per exchange;
-  Smash's half; Shelter's amount.
-- **Held:** Power's miss drawback.
+  Smash's half; Shelter's amount; Mandate's crit chance.
+- **Held:** Power's miss drawback; the HP target (HP is unchanged for the first playtest).
 
 ## Superseded
 

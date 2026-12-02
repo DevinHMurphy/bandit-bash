@@ -79,7 +79,7 @@ The Mercenary's three commanders are three ways to play (RF-071):
 - The faction gates faction-locked heirlooms, weapons and unit types.
 - Each commander carries a unique **Commander Heirloom**: the Drengr's Iron Heart (every 7th attack
   by the army each combat heals the attacker for its damage), the Iron Viper's Viper Clan Training
-  (Exposed foes have −20 Hit against your units) and the Berserker's Blood Mead (at the end of each
+  (while your unit is at full Stance, +10 Avoid) and the Berserker's Blood Mead (at the end of each
   combat, heal your units for 9 HP). Commanders and factions set the base army size. The
   commanders are defined in [unit-roster.md](unit-roster.md#commander).
 - Design intent: the commander's unit type is good and worth building around but doesn't win a run
@@ -428,7 +428,7 @@ budgets, stacking and price effect are still open.
   typical profile; daggers have none, so each dagger's profile picks its rule.
 - **Magic** comes in three weapon types, each with a typical profile: Anima (Balance), Holy, the
   old Light (Nimble), and Dark (Power). A specific tome can differ, as with daggers. Magic scales
-  with Might and deals Magic damage, mitigated by Resistance.
+  with Might and deals Magic damage, met by armor from Resistance.
 - **Staves** favour Block over healing, and all scale with Might. **Block staves** (five, from the
   Basic Shelter, 3 + Might Block, up to the Legendary Everwall) mostly have unlimited uses. **Heal
   staves** are few and limited per map (Minor Heal: 5 + Might, 3 per map). **Attack staves** (Harm,
@@ -478,7 +478,7 @@ done. This is classic Fire Emblem: one decision per unit, and every utility acti
   on an adjacent ally replaces Fire Emblem's "trade a potion over" without a trading screen.
 
 **Turn phases.** Six named phases. The UI shows them, and every timed effect is written against one
-of them (e.g. "Before Combat: +2 Block").
+of them (e.g. "Unit Turn Start: +2 Block").
 
 | Phase | When | Happens here |
 |-------|------|--------------|
@@ -597,8 +597,9 @@ for that exchange:** Block granted there is armor. As a guardrail for every effe
 nothing makes a unit stronger beyond the exchange for being attacked and not hit.
 
 **Stance and Exposure.** Stance is a per-unit stat: hits of margin before the unit is Exposed. Its
-base value comes from the unit type, **at least 2 for every unit type and enemy class** (the
-Berserker keeps 1, by design); equipment such as shields, heirlooms and statuses add to it.
+base value comes from the unit type, **at least 2 for every player unit type** (the Berserker
+keeps 1, by design); enemy classes keep theirs, 1 included. Equipment such as shields, heirlooms
+and statuses add to it.
 It refreshes with Block at its side's Phase Start, and a refresh always restores at least 1 Stance,
 whatever lowers it. **Stance falls by 1 only when a hit's damage reaches HP:** a hit that armor and
 Block fully absorb costs no Stance, so high-Defense tanks still beat many weak attackers, and Block
@@ -648,7 +649,8 @@ Phase End, then loses a stack). Rules for when they arrive:
 - **A weapon profile's signature status comes only from named weapons,** never Simple ones.
 - **Every combat rule a status may change is built as a combat value or permission,** so a status
   is effect data, not a new rule: how much Stance a refresh restores, how much Block it keeps, how
-  much Stance a unit can lose in one exchange, whether it can counter, and its mitigation.
+  much Stance a unit can lose in one exchange, whether it can counter, its armor and its
+  Mitigation.
 - **Statuses that change Attack Speed** reopen the uncapped bonus-turn ladder; it is decided with
   the status effects plan.
 
@@ -1003,8 +1005,8 @@ playtesting** is a first pass that is safe to build as written.
 - **Bonus turns:** the ladder is uncapped; revisit it when statuses that change Attack Speed are
   designed (the status effects plan).
 - **Profiles and defense** ([profiles-and-defense.md](profiles-and-defense.md#open)): armor bonuses
-  for Camp, Fort, Castle Gate and Throne now that they don't heal; a new effect for Viper Clan
-  Training; the starting-heirloom slot Tactician's Manual left; Mandate's crit chance.
+  for Camp, Fort, Castle Gate and Throne now that they don't heal; the starting-heirloom slot
+  Tactician's Manual left. Both wait for the playtest.
 
 **Tune in playtesting**
 
@@ -1018,9 +1020,10 @@ playtesting** is a first pass that is safe to build as written.
 - **Content values:** heirlooms, weapons, items, runes, events, curses, mini-bosses and the Powder
   Baron.
 - **Profiles and defense:** the Stance floor of 2, the crit multipliers, Slip once per exchange,
-  Smash's half and Shelter's amount. Measure HP lost per combat, whether a full-HP front-liner
-  survives one bad swarm, and how often units (Sheltered ones especially) are Exposed. Power's miss
-  drawback is held for this playtest ([profiles-and-defense.md](profiles-and-defense.md)).
+  Smash's half, Shelter's amount and Mandate's crit chance (kept at 5). Measure HP lost per combat,
+  whether a full-HP front-liner survives one bad swarm, and how often units (Sheltered ones
+  especially) are Exposed. Power's miss drawback and the HP target are held for this playtest
+  ([profiles-and-defense.md](profiles-and-defense.md)).
 - **Watch list:** turtling in Block formations (Block lasts through the enemy phase); Constitution
   against weapon weight; run length against the 60–80 minute target; item rarities ported from
   `Godot_FE` that sit above or below their rarity's budget.

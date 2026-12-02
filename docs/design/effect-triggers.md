@@ -21,8 +21,8 @@ question 61). Every effect reads the same way:
 - **No "Always".** An always-on effect has no head: "+2 DEF.", "Enemy intents are hidden."
   Conditions still lead: "While the opponent is Exposed, +2 Attack."
 - **Unit triggers** read "Whenever <subject> <does it>": "**Whenever this unit lands a crit**,
-  that hit skips Mitigation." The subject is the scope in plain words: this unit, **one of your
-  units**, **an ally**, **any unit** ("Whenever one of your units is defeated, give your units
+  that hit ignores armor and Block." The subject is the scope in plain words: this unit, **one of
+  your units**, **an ally**, **any unit** ("Whenever one of your units is defeated, give your units
   4 Block."). This unit's own turn and exchange read "At the start of this unit's turn",
   "Before each exchange", "After each exchange"; its defeat "When this unit is defeated".
 - **A phase** is a side's, not a unit's: "**At Phase Start**" (This unit and Your Unit),
@@ -34,7 +34,7 @@ question 61). Every effect reads the same way:
   "Whenever one of your units levels up".
 - **Foes as the subject:** an always-on modifier held by the opponent names the foes it sits on,
   folding a test of the opponent's state into them: "Exposed foes have -20 Hit against your
-  units." ([effects-system.md](effects-system.md#anatomy-of-an-effect)).
+  units." ([effects-system.md](effects-system.md#anatomy-of-an-effect); no content uses it now).
 - **Charges** close the sentence: "(once per combat)", "(twice per run)", "(3 times per combat)".
 - **Lead-ins** come from the carrier: an ingredient's eat effect opens "**When eaten**" (it can
   also be cooked); a starting heirloom's bonus "**At the start of the run**". A Pouch item reads
@@ -52,8 +52,9 @@ question 61). Every effect reads the same way:
 - **Written text.** An effect the blocks can't say (an opener such as Burglar's Roll or the Key,
   which `MapObjects` reads by id) carries its sentence in `EffectDefinition.written_text`, shown
   in place of the built text.
-- **Keywords** (`EffectTerms.KEYWORDS`: Block, Stance, Exposed, Mitigation, Phase Start, Gold,
-  the stat names, damage, heal, Darkness and the rest) are spelled and capitalized the same
+- **Keywords** (`EffectTerms.KEYWORDS`: Block, armor, Stance, Exposed, Smash, Slip, Steadfast,
+  Mitigation, Phase Start, Gold, the stat names, damage, heal, Darkness and the rest) are spelled
+  and capitalized the same
   everywhere, and the generator and written text mark each one, `[kw=<id>]Word[/kw]`, by its
   stable id (`EffectTerms.KEYWORD_IDS`), so an `EffectText` colours it and explains it in a
   tooltip ([keywords.md](keywords.md)). `describe_marked()` gives the marked text, `describe()`
@@ -120,9 +121,9 @@ step. The content test fails an inline operation on a trigger without a window.
 | Trigger | Fires when | Inline window | Notes |
 |---------|------------|---------------|-------|
 | Attack made | A unit makes an attack, hit or miss | Yes: that attack's Hit, damage stages and flags (lifesteal) | Each attack counts, so AtkX 2 is two attacks |
-| Hit dealt / Hit taken | The attack's hit roll succeeds | Yes: every damage stage of that hit, through Stance loss | Counts even if the damage is fully countered (0) or absorbed by Block |
+| Hit dealt / Hit taken | The attack's hit roll succeeds | Yes: every damage stage of that hit, through Stance loss | Counts even if the damage is fully countered (0) or absorbed by armor or Block |
 | Missed / Dodged | The attack's hit roll fails | No | Missed is the attacker; Dodged is the defender |
-| Damage dealt / Damage taken | Real damage gets through, to Block or HP | No | The same test that costs the defender Stance |
+| Damage dealt / Damage taken | Real damage gets through, to Block or HP | No | What armor absorbs doesn't count. Stance is lost only when damage reaches HP |
 | Crit dealt / Crit taken | A hit is a critical hit | Yes: that hit, from the Critical stage on | Only possible against an Exposed unit |
 | Exposed | A unit's Stance reaches 0 | No | Fires once each time it happens |
 | Defeated an enemy / Defeated | A unit defeats an enemy / a unit is defeated | No | |
@@ -228,7 +229,9 @@ at anything in the way, bumping a unit it runs into (see Shove in
 [game-vision.md](game-vision.md#combat)).
 
 **Exchange role.** "While it is the defender" / "while it is the initiator" test this unit's role in
-the current combat exchange, e.g. "Before Combat, while it is the defender: gain 3 Block".
+the current combat exchange, e.g. "While it is the defender, +3 armor" (the Armored Goblin's
+Shield Up). Block granted at Before Combat becomes armor
+([profiles-and-defense.md](profiles-and-defense.md#block)).
 
 **Friend or foe.** Effect text that says "every unit … friend or foe" uses the Any Unit scope: it
 applies to every unit in the area, whichever side it is on. Enemy traits use this on purpose so
