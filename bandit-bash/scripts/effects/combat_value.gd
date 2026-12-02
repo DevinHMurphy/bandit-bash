@@ -113,7 +113,10 @@ enum Permission {
 	MAY_MOVE_AFTER_ACTING = 3002,
 	## Swaps weapons for free once per unit turn, before acting (Sidearm). Off by default.
 	FREE_WEAPON_SWAP = 3003,
-	## A crit skips the Mitigation stage (Kukri). Off by default.
+	# The name stays, documented as retired (as PARRY), not removed with only the
+	# number noted; awaiting confirmation.
+	## Retired: nothing grants or reads it, and its number is never reused, so a saved modifier on
+	## it can't change meaning. Off by default.
 	SKIP_MITIGATION_ON_CRIT = 3004,
 	## Opens a chest or door with a Lockpick (the Thief's innate grant). Denied by default.
 	CAN_PICK_LOCKS = 3005,

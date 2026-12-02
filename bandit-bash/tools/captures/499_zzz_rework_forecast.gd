@@ -190,6 +190,9 @@ func _beat_shot(view: BattleView, session: CombatSession, actor: String, target:
 			shown[0] = true
 	view.number_shown.connect(on_shown)
 	var stance: int = view.token_of(target).stance
+	# The target's counter, turn 1 of the order, which Off-balance skips.
+	var cancelled: CombatFact = _fact(CombatFact.Kind.COUNTER_CANCELLED, target, actor)
+	cancelled.key = 1
 	var facts: Array[CombatFact] = [
 		_fact(CombatFact.Kind.BEFORE_COMBAT, actor, target),
 		_fact(CombatFact.Kind.BEFORE_COMBAT, target, actor),
@@ -198,6 +201,7 @@ func _beat_shot(view: BattleView, session: CombatSession, actor: String, target:
 		_damage(target, actor, 1),
 		_fact(CombatFact.Kind.STANCE_CHANGED, target, actor, -stance),
 		_fact(CombatFact.Kind.EXPOSED, target, actor),
+		cancelled,
 		_fact(CombatFact.Kind.AFTER_COMBAT, actor, target),
 		_fact(CombatFact.Kind.AFTER_COMBAT, target, actor),
 	]

@@ -6,7 +6,7 @@
 # File:     combat_fact.gd
 # Author:
 # Created:  October 26, 2026
-# Modified: November 23, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 class_name CombatFact
@@ -43,21 +43,24 @@ enum Kind {
 	PHASE_END = 5,
 	## The actor attacked the target, hit or miss. Each attack counts, so AtkX 2 is two facts.
 	ATTACK_MADE = 6,
-	## The actor's attack hit the target, even if the damage was fully countered or absorbed.
+	## The actor's attack hit the target. [member amount] is the hit's damage after stage 5, before
+	## armor and Block, with its [member damage_type]; armor or Block may take all of it.
 	HIT_DEALT = 7,
-	## The actor was hit by the target's attack, even if the damage was fully countered or absorbed.
+	## The actor was hit by the target's attack; [member amount] as on [constant HIT_DEALT].
 	HIT_TAKEN = 8,
 	## The actor's attack missed the target.
 	MISSED = 9,
 	## The actor dodged the target's attack.
 	DODGED = 10,
-	## Real damage from the actor got through to the target's Block or HP.
+	## Damage from the actor reached the target's Block or HP: [member amount] is the sum,
+	## [member block_amount] and [member hp_amount] the parts. Armor's part is in neither, and an
+	## attack records one only when Block or HP took some, so a hit armor took whole has none.
 	DAMAGE_DEALT = 11,
-	## Real damage from the target got through to the actor's Block or HP.
+	## Damage from the target reached the actor's Block or HP, as [constant DAMAGE_DEALT].
 	DAMAGE_TAKEN = 12,
-	## The actor's hit on the target was a critical hit.
+	## The actor's hit on the target was a critical hit; [member amount] as on [constant HIT_DEALT].
 	CRIT_DEALT = 13,
-	## The actor took a critical hit from the target.
+	## The actor took a critical hit from the target; [member amount] as on [constant HIT_DEALT].
 	CRIT_TAKEN = 14,
 	## The actor's Stance reached 0.
 	EXPOSED = 15,
@@ -130,7 +133,9 @@ enum Kind {
 	RUNE_USED = 39,
 	## The actor waited, ending its turn.
 	UNIT_WAITED = 40,
-	## The actor lost Block outside damage (a negative Block gain). No inline window.
+	## The actor lost Block outside damage: a negative Block gain, or Smash spending Block past what
+	## it absorbed, where the target is the attacker and [member source] [constant Source.ATTACK]
+	## (that hit's [constant DAMAGE_TAKEN] keeps only what Block absorbed). No inline window.
 	BLOCK_LOST = 41,
 	## The actor's base stat [member key] (an [enum CombatValue.Stat]) changed permanently by
 	## [member amount], such as a stat booster's +1 MGT.
@@ -178,6 +183,11 @@ enum Kind {
 	## The seat [member amount] sent its Start in the opening swap window ([StartCommand]), before
 	## turn 1's Phase Start its Start may run; no actor, no trigger. Mirrors follow it.
 	SEAT_STARTED = 53,
+	## Off-balance skipped the actor's turn as the defender against the target, the exchange's
+	## attacker ([method ExchangeResolver.is_off_balance]); [member key] is the turn's index in
+	## [method ExchangeResolver.turn_order]. One per skipped turn, none when a permission lets it
+	## counter. Presentation only: it changes no state and fires no trigger.
+	COUNTER_CANCELLED = 54,
 }
 
 ## What produced an amount. Sent over the network as an int: [b]append only[/b].
@@ -316,7 +326,8 @@ var item_id: String = ""
 
 ## A small number whose meaning each [enum Kind] that uses it gives: a counter's lane, a stat, the
 ## turns won early, a map object change, a modifier's operation index, a walk's movement cost, a
-## darkness source or wave index, a map's session id, a raised call for aid. 0 on other kinds.
+## darkness source or wave index, a map's session id, a raised call for aid, a cancelled turn's
+## index. 0 on other kinds.
 var key: int = 0
 
 ## The unit type ([member CombatUnitState.unit_type]) of each unit in a coming wave, in arrival
@@ -362,8 +373,8 @@ func to_wire() -> Array:
 ## attack[/code], or [code]s0#1 PHASE_START side player amount 3[/code]
 ##
 ## Empty fields are left out, and amounts print only when one is non-zero. [member key] prints as
-## "lane N", "stat N", "change N" or "wave N" on the kinds that use it; [member unit_types] last,
-## as "types A, B".
+## "lane N", "stat N", "change N", "wave N" or "turn N" on the kinds that use it;
+## [member unit_types] last, as "types A, B".
 ## [param describe]: turns an id into display text (the session's describe); when invalid, ids
 ## print bare.
 func to_log_line(describe: Callable = Callable()) -> String:
@@ -386,6 +397,8 @@ func to_log_line(describe: Callable = Callable()) -> String:
 		parts.append("change %d" % [key])
 	elif kind == Kind.DARKNESS_WAVE_SPREAD:
 		parts.append("wave %d" % [key])
+	elif kind == Kind.COUNTER_CANCELLED:
+		parts.append("turn %d" % [key])
 	if amount != 0 or hp_amount != 0 or block_amount != 0:
 		parts.append("amount %d" % [amount])
 		if hp_amount != 0 or block_amount != 0:
