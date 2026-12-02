@@ -147,7 +147,7 @@ The Freewing keeps its stats (decision 23) and the Hakkapel is unchanged (decisi
 - **Content ids only otherwise:** the new types and the Serjeant are saved by id like any unit
   (`unit_instance.gd:204`); ids are never checked against the faction on load
   (`seat_run.gd:158-191`), so a run started with the Drengr resumes and plays (its type stays in
-  the catalog, question 31). Iron Heart stays an heirloom id; only its tier changes.
+  the catalog, decision 31). Iron Heart stays an heirloom id; only its tier changes.
 
 ## Work Breakdown
 
