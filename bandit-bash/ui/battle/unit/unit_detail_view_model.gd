@@ -6,7 +6,7 @@
 # File:     unit_detail_view_model.gd
 # Author:
 # Created:  November 7, 2026
-# Modified: December 1, 2026
+# Modified: December 2, 2026
 # ==============================================================================
 
 class_name UnitDetailViewModel
@@ -463,8 +463,9 @@ static func _lines_of(effects: Dictionary[String, Array], key: String) -> Array[
 	return lines
 
 
-# held's line for unit_id: its numbers, its profile's rule, and the crit multiplier it would have
-# in unit_id's hand (crit_multiplier_of), never the record's own per-weapon CritX.
+# held's line for unit_id: its numbers, its profile's rule, whether it is unit_id's default, and
+# the crit multiplier it would have in unit_id's hand (crit_multiplier_of), never the record's own
+# per-weapon CritX.
 static func _weapon_line(
 		session: CombatSession,
 		unit_id: String,
@@ -473,6 +474,7 @@ static func _weapon_line(
 ) -> WeaponLine:
 	var line: WeaponLine = WeaponLine.new()
 	line.weapon_id = held.id
+	line.is_default = held.id == InstanceIdAllocator.default_weapon_id(unit_id)
 	line.name = BattleText.name_of(session, held.id)
 	line.icon = BattleText.item_icon(session, held.id)
 	line.weapon_type = held.weapon_type.capitalize()
@@ -522,6 +524,9 @@ class WeaponLine:
 
 	## Its instance id.
 	var weapon_id: String = ""
+	## Whether it is the unit's default weapon ([method InstanceIdAllocator.default_weapon_id]),
+	## in hand or stowed: its gear row shows the [DefaultTag].
+	var is_default: bool = false
 	## Its name.
 	var name: String = ""
 	## Its icon ([method BattleText.item_icon]); null when it has none.

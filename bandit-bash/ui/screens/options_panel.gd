@@ -6,14 +6,14 @@
 # File:     options_panel.gd
 # Author:
 # Created:  November 23, 2026
-# Modified: December 1, 2026
+# Modified: December 2, 2026
 # ==============================================================================
 
 class_name OptionsPanel
 extends VBoxContainer
 ## The open save file's settings: one [VolumeRow] per [enum SettingsData.Channel], the opening
-## swap and unit inventory toggles, Apply and Back. The Options screen shows it, and the co-op
-## pause menu shows it in its buttons' place, so both edit settings alike.[br]
+## swap and unit inventory toggles, Apply and Back. The Options screen shows it, and the pause
+## menu, solo or co-op, shows it in its buttons' place, so both edit settings alike.[br]
 ## Edits a copy of [code]SaveService.settings[/code] ([method reload]). A volume is heard as its
 ## slider moves; Apply writes only the save file's settings file
 ## ([code]SaveService.save_settings()[/code]), which replaces the settings object, so a co-op

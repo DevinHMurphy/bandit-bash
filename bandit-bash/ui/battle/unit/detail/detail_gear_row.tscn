@@ -1,10 +1,11 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://ui/battle/unit/detail/detail_gear_row.gd" id="1_row"]
 [ext_resource type="Theme" path="res://ui/theme/battle_theme.tres" id="2_theme"]
 [ext_resource type="PackedScene" path="res://ui/campaign/victory/reward_icon.tscn" id="3_icon"]
 [ext_resource type="PackedScene" path="res://ui/common/text/effect_text.tscn" id="4_text"]
 [ext_resource type="PackedScene" path="res://ui/battle/unit/profile_mark.tscn" id="5_mark"]
+[ext_resource type="PackedScene" path="res://ui/common/default_tag.tscn" id="6_tag"]
 
 [node name="DetailGearRow" type="HBoxContainer"]
 focus_mode = 2
@@ -41,12 +42,22 @@ layout_mode = 2
 size_flags_horizontal = 3
 mouse_filter = 2
 
-[node name="Item" type="Label" parent="Inset/Content/Lines"]
+[node name="NameLine" type="HBoxContainer" parent="Inset/Content/Lines"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Item" type="Label" parent="Inset/Content/Lines/NameLine"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(160, 0)
 layout_mode = 2
+size_flags_horizontal = 3
 theme_type_variation = &"HudText"
 autowrap_mode = 3
+
+[node name="DefaultTag" parent="Inset/Content/Lines/NameLine" instance=ExtResource("6_tag")]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
 
 [node name="DetailLine" type="HBoxContainer" parent="Inset/Content/Lines"]
 layout_mode = 2
