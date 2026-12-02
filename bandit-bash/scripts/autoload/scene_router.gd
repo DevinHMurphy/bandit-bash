@@ -6,7 +6,7 @@
 # File:     scene_router.gd
 # Author:
 # Created:  October 9, 2026
-# Modified: December 1, 2026
+# Modified: December 2, 2026
 # ==============================================================================
 
 extends Node
@@ -176,9 +176,12 @@ var _stall_progress: float = -1.0
 var _stall_since_msec: int = 0
 var _has_warned_stall: bool = false
 
-# Reads a route load's status, filling the progress array as
-# ResourceLoader.load_threaded_get_status() does; the cases swap in their own to stage a stall.
+# The loader's calls for route loads: a status read filling the progress array as
+# ResourceLoader.load_threaded_get_status() does, the collection of a request, and the plain load
+# a failed one falls back to. The cases swap in their own to stage a stall or a failure.
 var _read_load_status: Callable = Callable(ResourceLoader, &"load_threaded_get_status")
+var _collect_load: Callable = Callable(ResourceLoader, &"load_threaded_get")
+var _load_now: Callable = Callable(ResourceLoader, &"load")
 
 
 func _ready() -> void:
@@ -425,8 +428,10 @@ func _load_route(screen: Screen) -> void:
 
 
 # The route's load so far: its progress to NetRelay while it loads, watched for a stall, then the
-# swap to its scene, the frozen screen going with the change. A failed load loads at once instead
-# (goto_screen()).
+# swap to its scene, the frozen screen going with the change. A failed load is collected first
+# (_collect_failed()), so its plain load starts afresh instead of joining it; if that fails too,
+# the error is logged and the screen showing thaws, NetRelay told nothing more, as when
+# goto_screen() fails. A load the loader doesn't know loads at once (goto_screen()).
 func _poll_route() -> void:
 	var progress: Array = []
 	var status: ResourceLoader.ThreadLoadStatus = _read_load_status.call(_loading_path, progress)
@@ -441,9 +446,20 @@ func _poll_route() -> void:
 	var path: String = _loading_path
 	var scene: PackedScene = null
 	if status == ResourceLoader.THREAD_LOAD_LOADED:
-		scene = ResourceLoader.load_threaded_get(path) as PackedScene
+		scene = _collect_load.call(path) as PackedScene
 		# Collected: nothing is left for _stop_route_load() to give up.
 		_loading_path = ""
+	elif status == ResourceLoader.THREAD_LOAD_FAILED:
+		_collect_failed(path)
+		_loading_path = ""
+		push_warning("SceneRouter: %s failed to load on a thread; loading it now." % [path])
+		scene = _load_now.call(path) as PackedScene
+		if scene == null:
+			push_error("SceneRouter: %s failed on a thread and at once; staying on %s." % [
+				path, Screen.find_key(current_screen),
+			])
+			_stop_route_load()
+			return
 	if scene == null:
 		push_warning("SceneRouter: %s didn't load on a thread (status %d); loading it now." % [
 			path, status,
@@ -482,13 +498,14 @@ func _watch_stall(fraction: float, status: ResourceLoader.ThreadLoadStatus) -> v
 
 
 # Stops following a route's load, if one is under way, and thaws the screen it froze. A load still
-# running or done but not collected is given up, to be collected by _collect_abandoned().
+# running or done but not collected is given up, to be collected by _collect_abandoned(); a failed
+# one is collected now, as a plain load of its path may follow at once (goto_screen()).
 func _stop_route_load() -> void:
 	if not _loading_path.is_empty():
-		var status: ResourceLoader.ThreadLoadStatus = ResourceLoader.load_threaded_get_status(
-				_loading_path
-		)
-		if (
+		var status: ResourceLoader.ThreadLoadStatus = _read_load_status.call(_loading_path, [])
+		if status == ResourceLoader.THREAD_LOAD_FAILED:
+			_collect_failed(_loading_path)
+		elif (
 				status == ResourceLoader.THREAD_LOAD_IN_PROGRESS
 				or status == ResourceLoader.THREAD_LOAD_LOADED
 		):
@@ -500,17 +517,30 @@ func _stop_route_load() -> void:
 	_frozen = null
 
 
-# Collects each abandoned load that is done, dropping what it loaded; one still running waits for
-# a later frame, so the main thread never blocks on it. One the loader no longer knows is dropped.
+# Collects each abandoned load that is done, loaded or failed, dropping what it loaded; one still
+# running waits for a later frame, so the main thread never blocks on it. One the loader no longer
+# knows is dropped.
 func _collect_abandoned() -> void:
 	var waiting: PackedStringArray = []
 	for path: String in _abandoned_paths:
-		var status: ResourceLoader.ThreadLoadStatus = ResourceLoader.load_threaded_get_status(path)
+		var status: ResourceLoader.ThreadLoadStatus = _read_load_status.call(path, [])
 		if status == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
 			waiting.append(path)
-		elif status == ResourceLoader.THREAD_LOAD_LOADED:
-			ResourceLoader.load_threaded_get(path)
+		elif (
+				status == ResourceLoader.THREAD_LOAD_LOADED
+				or status == ResourceLoader.THREAD_LOAD_FAILED
+		):
+			_collect_load.call(path)
 	_abandoned_paths = waiting
+
+
+# Collects a failed load's request, then every abandoned one, which takes any other request of its
+# path: requests of one path share one loader task, and Godot 4.7.1 keeps a failed task registered
+# until all of them are collected, joining any plain load of the path to it meanwhile
+# (resource_loader.cpp, load_threaded_get() and _load_start()).
+func _collect_failed(path: String) -> void:
+	_collect_load.call(path)
+	_collect_abandoned()
 
 
 func _freeze_shown() -> void:

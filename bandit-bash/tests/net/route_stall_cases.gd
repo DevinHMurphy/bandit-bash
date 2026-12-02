@@ -6,18 +6,20 @@
 # File:     route_stall_cases.gd
 # Author:
 # Created:  December 1, 2026
-# Modified: December 1, 2026
+# Modified: December 2, 2026
 # ==============================================================================
 
 extends "res://tests/net/net_case_base.gd"
-## A route's threaded load that stops making progress (BUG-076), for tests/net/run_all.gd, on the
-## real [code]SceneRouter[/code]: the worker pool runs one low-priority task at a time, so no
-## second pool thread can take a scene preloaded by a script the load compiles (the engine
-## deadlock behind the stall); a load staged as stalled, through the router's status seam, warns
-## once, routes nothing again and enters its screen once when it finishes; one whose progress
-## moves never warns, nor any at 0 s; in co-op a stalled load still reports its progress, and the
-## host's seat loads the gate once its screen is in. The cases pump the router's frame step and
-## put its state, seam and limit back.
+## A route's threaded load that stops making progress (BUG-076) or fails (BUG-082), for
+## tests/net/run_all.gd, on the real [code]SceneRouter[/code]: the worker pool runs one
+## low-priority task at a time, so no second pool thread can take a scene preloaded by a script
+## the load compiles (the engine deadlock behind the stall); a load staged as stalled, through the
+## router's loader seams, warns once, routes nothing again and enters its screen once when it
+## finishes; one whose progress moves never warns, nor any at 0 s; in co-op a stalled load still
+## reports its progress, and the host's seat loads the gate once its screen is in. A load staged
+## as failed is collected, then loads at once; failing again, it logs an error and thaws the
+## screen; stopped, it is collected; the other statuses keep their paths. The cases pump the
+## router's frame step and put its state, seams and limit back.
 
 # The suite that runs this file; tests/case_files.gd finds it by this line.
 const SUITE: String = "net"
@@ -46,6 +48,13 @@ const ROUTED: SceneRouter.Screen = SceneRouter.Screen.RESULTS
 const WARNING_PART: String = "has made no progress for"
 const LOADING_LINE: String = "Loading RESULTS for the route."
 const ENTERED_LINE: String = "Entered screen RESULTS."
+# The router's lines for a failed load, one failing again, and one the loader doesn't know
+# (THREAD_LOAD_INVALID_RESOURCE is 0).
+const FAILED_PART: String = "failed to load on a thread; loading it now"
+const FAILED_AGAIN_PART: String = "failed on a thread and at once"
+const UNKNOWN_PART: String = "didn't load on a thread (status 0)"
+# How long a held load is pumped before it is let go: under any stall limit the cases set.
+const HELD_MSEC: int = 100
 
 const WAIT_LIMIT_MSEC: int = 10000
 const POLL_PAUSE_MSEC: int = 10
@@ -56,6 +65,8 @@ const SEAT_COUNT: int = 2
 const HOST_SEAT: int = 0
 
 var _lines: LineCatcher = LineCatcher.new()
+# The tree's current scene while a probe stands in for it (_show_probe()).
+var _kept_scene: Node = null
 
 
 func run() -> void:
@@ -63,13 +74,21 @@ func run() -> void:
 	var kept_previous: SceneRouter.Screen = SceneRouter.previous_screen
 	var kept_seconds: float = SceneRouter.stall_warning_seconds
 	var kept_reader: Callable = SceneRouter._read_load_status
+	var kept_collector: Callable = SceneRouter._collect_load
+	var kept_loader: Callable = SceneRouter._load_now
 	OS.add_logger(_lines)
 	_test_one_low_priority_slot()
 	_test_stalled()
 	_test_moving()
+	_test_failed_then_loaded()
+	_test_failed_twice()
+	_test_failed_stopped()
+	_test_other_statuses()
 	_test_coop_gate()
 	OS.remove_logger(_lines)
 	SceneRouter._read_load_status = kept_reader
+	SceneRouter._collect_load = kept_collector
+	SceneRouter._load_now = kept_loader
 	SceneRouter.stall_warning_seconds = kept_seconds
 	# Back where the suite was, so no later case or the exit follows a route made here.
 	SceneRouter.goto_screen(SceneRouter.Screen.LOADING)
@@ -168,6 +187,137 @@ func _test_moving() -> void:
 	_unstage()
 
 
+# A route load that ends FAILED: the router collects it, so the loader knows the path no more,
+# then loads the screen at once and enters it, with one warning and no error.
+func _test_failed_then_loaded() -> void:
+	var ending: Ending = _stage_end(ResourceLoader.THREAD_LOAD_FAILED)
+	SceneRouter._networked_goto_screen(ROUTED)
+	var finished: bool = _finish_route()
+	var lines: PackedStringArray = _lines.take()
+	var left: ResourceLoader.ThreadLoadStatus = _loader_status()
+	_check((
+			"route failure: a failed route load is collected, then loads at once and enters its"
+			+ " screen (BUG-082)"
+	), (
+			finished and SceneRouter.current_screen == ROUTED
+			and ending.collects == 1 and ending.plain_loads == 1
+			and left == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE
+			and _count(lines, FAILED_PART) == 1 and _count(lines, FAILED_AGAIN_PART) == 0
+			and _count(lines, ENTERED_LINE) == 1
+	), "finished %s, now %s; collects %d, plain loads %d; loader status after %d; %s" % [
+		finished, SceneRouter.Screen.find_key(SceneRouter.current_screen), ending.collects,
+		ending.plain_loads, left, lines,
+	])
+	_unstage()
+
+
+# A failed route load whose plain load fails too: one error, the route ends, the screen it froze
+# thaws and stays, and nothing is left with the loader.
+func _test_failed_twice() -> void:
+	var ending: Ending = _stage_end(ResourceLoader.THREAD_LOAD_FAILED)
+	ending.fails_plain_load = true
+	var probe: Node = _show_probe()
+	SceneRouter._networked_goto_screen(ROUTED)
+	var froze: bool = probe.process_mode == Node.PROCESS_MODE_DISABLED
+	var finished: bool = _finish_route()
+	var lines: PackedStringArray = _lines.take()
+	var thawed: bool = (
+			probe.process_mode == Node.PROCESS_MODE_INHERIT and SceneRouter._frozen == null
+	)
+	var left: ResourceLoader.ThreadLoadStatus = _loader_status()
+	_hide_probe(probe)
+	_check((
+			"route failure: a failed route load that fails again at once logs an error, thaws"
+			+ " the screen and leaves nothing with the loader (BUG-082)"
+	), (
+			froze and finished and thawed
+			and SceneRouter.current_screen == SceneRouter.Screen.START
+			and ending.collects == 1 and ending.plain_loads == 1
+			and left == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE
+			and _count(lines, FAILED_AGAIN_PART) == 1 and _count(lines, ENTERED_LINE) == 0
+	), "froze %s, finished %s, thawed %s, now %s; collects %d, plain loads %d; loader %d; %s" % [
+		froze, finished, thawed, SceneRouter.Screen.find_key(SceneRouter.current_screen),
+		ending.collects, ending.plain_loads, left, lines,
+	])
+	_unstage()
+
+
+# A route whose load ended FAILED, stopped by a route to the screen showing before the router
+# polled it: the load is collected there and then, nothing waits to be collected, and the screen
+# thaws.
+func _test_failed_stopped() -> void:
+	var ending: Ending = _stage_end(ResourceLoader.THREAD_LOAD_FAILED)
+	var probe: Node = _show_probe()
+	SceneRouter._networked_goto_screen(ROUTED)
+	var done: bool = _wait(func() -> bool:
+		return _loader_status() == ResourceLoader.THREAD_LOAD_LOADED
+	)
+	SceneRouter._networked_goto_screen(SceneRouter.Screen.START)
+	var lines: PackedStringArray = _lines.take()
+	var thawed: bool = (
+			probe.process_mode == Node.PROCESS_MODE_INHERIT and SceneRouter._frozen == null
+	)
+	var left: ResourceLoader.ThreadLoadStatus = _loader_status()
+	_hide_probe(probe)
+	_check((
+			"route failure: stopping a route whose load failed collects it at once, leaving"
+			+ " nothing registered (BUG-082)"
+	), (
+			done and thawed and not SceneRouter.is_route_loading()
+			and SceneRouter._abandoned_paths.is_empty()
+			and ending.collects == 1 and ending.plain_loads == 0
+			and left == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE
+			and _count(lines, ENTERED_LINE) == 0
+	), "done %s, thawed %s; abandoned %s; collects %d, plain loads %d; loader %d; %s" % [
+		done, thawed, SceneRouter._abandoned_paths, ending.collects, ending.plain_loads, left,
+		lines,
+	])
+	_unstage()
+
+
+# The statuses the fix leaves alone: IN_PROGRESS waits, collecting nothing; LOADED is collected
+# once and swapped in with no plain load; INVALID_RESOURCE warns and loads at once with nothing
+# collected. The staged INVALID_RESOURCE hides a real request, which the case collects itself.
+func _test_other_statuses() -> void:
+	var ending: Ending = _stage_end(ResourceLoader.THREAD_LOAD_LOADED)
+	ending.is_held = true
+	SceneRouter._networked_goto_screen(ROUTED)
+	_pump(HELD_MSEC)
+	var waited: bool = (
+			SceneRouter.is_route_loading() and ending.collects == 0
+			and SceneRouter.current_screen != ROUTED
+	)
+	ending.is_held = false
+	var loaded: bool = _finish_route()
+	var loaded_lines: PackedStringArray = _lines.take()
+	var loaded_ok: bool = (
+			loaded and SceneRouter.current_screen == ROUTED
+			and ending.collects == 1 and ending.plain_loads == 0
+			and _loader_status() == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE
+			and _count(loaded_lines, ENTERED_LINE) == 1 and _count(loaded_lines, FAILED_PART) == 0
+	)
+	_unstage()
+	ending = _stage_end(ResourceLoader.THREAD_LOAD_INVALID_RESOURCE)
+	SceneRouter._networked_goto_screen(ROUTED)
+	var unknown: bool = _finish_route()
+	var unknown_lines: PackedStringArray = _lines.take()
+	var unknown_ok: bool = (
+			unknown and SceneRouter.current_screen == ROUTED
+			and ending.collects == 0 and ending.plain_loads == 0
+			and _count(unknown_lines, UNKNOWN_PART) == 1
+			and _count(unknown_lines, ENTERED_LINE) == 1
+	)
+	_unstage()
+	if _loader_status() != ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
+		ResourceLoader.load_threaded_get(SceneRouter.SCREEN_PATHS[ROUTED])
+	_check((
+			"route failure: IN_PROGRESS waits, LOADED is collected once, INVALID_RESOURCE loads"
+			+ " at once collecting nothing, as before the failure fix"
+	), waited and loaded_ok and unknown_ok, "waited %s; loaded %s: %s; unknown %s: %s" % [
+		waited, loaded_ok, loaded_lines, unknown_ok, unknown_lines,
+	])
+
+
 # A two-seat co-op run, the host's peer on the tree's own API so the NetRelay autoload is the
 # host, with its gate open for the routed screen: while the route's load stands still the host's
 # seat reports its progress and isn't Loaded; once the load finishes and the screen is in, it is.
@@ -223,8 +373,48 @@ func _stage(step: float) -> Stall:
 	return stall
 
 
+# The router's reads, collections and plain loads go to a staged load that ends at status, with no
+# stall limit, from a screen that isn't ROUTED.
+func _stage_end(status: ResourceLoader.ThreadLoadStatus) -> Ending:
+	var ending: Ending = Ending.new()
+	ending.status = status
+	SceneRouter._read_load_status = ending.read
+	SceneRouter._collect_load = ending.collect
+	SceneRouter._load_now = ending.load_now
+	SceneRouter.stall_warning_seconds = 0.0
+	SceneRouter.current_screen = SceneRouter.Screen.START
+	_lines.take()
+	return ending
+
+
 func _unstage() -> void:
 	SceneRouter._read_load_status = Callable(ResourceLoader, &"load_threaded_get_status")
+	SceneRouter._collect_load = Callable(ResourceLoader, &"load_threaded_get")
+	SceneRouter._load_now = Callable(ResourceLoader, &"load")
+
+
+# The loader's own status for ROUTED's path: INVALID_RESOURCE once no request of it is left.
+func _loader_status() -> ResourceLoader.ThreadLoadStatus:
+	return ResourceLoader.load_threaded_get_status(SceneRouter.SCREEN_PATHS[ROUTED])
+
+
+# A node made the tree's current scene, so a route freezes it. The cases pump no frames, so the
+# scene a route swapped in may still be pending, the current scene none.
+func _show_probe() -> Node:
+	var probe: Node = Node.new()
+	probe.name = &"RouteFailureProbe"
+	_root.add_child(probe)
+	_kept_scene = _root.get_tree().current_scene
+	_root.get_tree().current_scene = probe
+	return probe
+
+
+func _hide_probe(probe: Node) -> void:
+	if _root.get_tree().current_scene == probe:
+		_root.get_tree().current_scene = _kept_scene if is_instance_valid(_kept_scene) else null
+	_kept_scene = null
+	_root.remove_child(probe)
+	probe.free()
 
 
 # The router's frame step, every POLL_PAUSE_MSEC for msec.
@@ -356,6 +546,41 @@ class Stall:
 		progress.append(fraction)
 		fraction = minf(fraction + step, 0.99)
 		return ResourceLoader.THREAD_LOAD_IN_PROGRESS
+
+
+# A route load as the router reads it while staged with an end: in progress while is_held, else
+# the loader's own status until the real load is done, then status. Each collection and plain
+# load is counted and passed to the loader; the plain load returns null when fails_plain_load.
+class Ending:
+	extends RefCounted
+
+	var status: ResourceLoader.ThreadLoadStatus = ResourceLoader.THREAD_LOAD_FAILED
+	var is_held: bool = false
+	var fails_plain_load: bool = false
+	var collects: int = 0
+	var plain_loads: int = 0
+
+	func read(path: String, progress: Array) -> ResourceLoader.ThreadLoadStatus:
+		if is_held:
+			progress.clear()
+			progress.append(STALL_FRACTION)
+			return ResourceLoader.THREAD_LOAD_IN_PROGRESS
+		var real: ResourceLoader.ThreadLoadStatus = ResourceLoader.load_threaded_get_status(
+				path, progress
+		)
+		if real != ResourceLoader.THREAD_LOAD_LOADED:
+			return real
+		return status
+
+	func collect(path: String) -> Resource:
+		collects += 1
+		return ResourceLoader.load_threaded_get(path)
+
+	func load_now(path: String) -> Resource:
+		plain_loads += 1
+		if fails_plain_load:
+			return null
+		return ResourceLoader.load(path)
 
 
 # Two low-priority pool tasks: hold() keeps its slot until release(), mark() only notes it ran.
