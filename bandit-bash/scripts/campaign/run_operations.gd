@@ -6,7 +6,7 @@
 # File:     run_operations.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: November 30, 2026
+# Modified: December 2, 2026
 # ==============================================================================
 
 class_name RunOperations
@@ -260,7 +260,8 @@ static func replace(
 
 
 ## Why seat [param seat]'s unit [param unit_id] can't be upgraded now: it isn't a living unit
-## there, it is a commander (never upgraded), or it is upgraded already. Empty when it can.
+## there, it is a commander (never upgraded) or a basic unit (never trained,
+## [member UnitTypeDefinition.is_basic]), or it is upgraded already. Empty when it can.
 static func upgrade_problem(
 		run: CampaignRunState, seat: int, unit_id: String, catalog: EffectCatalog.Index
 ) -> String:
@@ -275,6 +276,8 @@ static func upgrade_problem(
 		return "%s's unit type isn't in the catalog" % [unit_id]
 	if unit_type.is_commander:
 		return "a commander is never upgraded"
+	if unit_type.is_basic:
+		return "a basic unit is never trained"
 	if unit.is_upgraded:
 		return "it is upgraded already"
 	return ""

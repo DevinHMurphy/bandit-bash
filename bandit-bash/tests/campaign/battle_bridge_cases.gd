@@ -6,7 +6,7 @@
 # File:     battle_bridge_cases.gd
 # Author:
 # Created:  November 13, 2026
-# Modified: November 19, 2026
+# Modified: December 2, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -27,7 +27,7 @@ const RULES_PATH: String = "res://data/campaign/campaign_map_rules.tres"
 const M1_ID: String = "m1_greybox"
 const RUN_SEED: int = 0x3F9A12C077E1A
 const MERCENARY: String = "mercenary"
-const COMMANDER_HEIRLOOM: String = "iron_heart"
+const COMMANDER_HEIRLOOM: String = "parade_ground_lungs"
 
 # A fixture curse with one effect, which the shipped content doesn't have yet.
 const CURSE_ID: String = "test_curse"
@@ -170,7 +170,7 @@ func _test_apply() -> void:
 	var lane: CampaignSession.HeirloomLane = CampaignSession.HeirloomLane.new(
 			0, COMMANDER_HEIRLOOM, 0
 	)
-	lane.counters = {"iron_heart_strike": 3}
+	lane.counters = {"stance_after_combat": 3}
 	result.heirlooms.append(lane)
 	result.grants.assign([
 		_grant(CampaignGrant.Grant.GOLD, 40, ""),
@@ -215,7 +215,7 @@ func _test_apply() -> void:
 			and SeatRun.new(0).restore_roster(after.capture_roster()) == OK
 	))
 	_check("apply: the heirloom copy's campaign lane is saved on its entry", (
-			(after.heirlooms[0].counters.get("iron_heart_strike", 0) as int) == 3
+			(after.heirlooms[0].counters.get("stance_after_combat", 0) as int) == 3
 	))
 	var rune: SeatRun.RuneSlot = after.rune_slots[0]
 	_check("apply: gold, a named curse and a rune are granted; the recruit isn't", (

@@ -20,7 +20,8 @@ extends EffectCarrierDefinition
 ## from these bases plus its prefix, upgrade and permanent deltas, never stored here.[br]
 ## [b]Commanders[/b] ([member is_commander]) keep these stats every run, never roll a prefix and
 ## are never upgraded, so their upgrade fields stay empty; each brings a Commander Heirloom and
-## its starting army. Enemy classes extend this class (P05).
+## its starting army. [b]Basics[/b] ([member is_basic]) appear only in starting armies. Enemy
+## classes extend this class (P05).
 ##
 ## @tutorial(Unit roster): docs/design/unit-roster.md
 ## @tutorial(Content catalog plan): docs/plans/2026-10-29-content-catalog.md
@@ -61,6 +62,11 @@ const KEEP_MOVEMENT: int = -1
 ## Always-on effects that aren't trait text, such as the Thief's lock-picking permission. They
 ## apply whether or not the unit is upgraded. [b]Empty:[/b] none.
 @export var innate_effects: Array[EffectDefinition] = []
+
+## Whether this is a basic unit: it appears only in starting armies, is never recruited
+## ([method RecruitOffer.pool]) and never trained ([method RunOperations.upgrade_problem]), so its
+## upgrade fields stay empty. [b]Off:[/b] a recruitable, trainable type.
+@export var is_basic: bool = false
 
 @export_group("Stats")
 

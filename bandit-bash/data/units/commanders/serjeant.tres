@@ -1,0 +1,46 @@
+[gd_resource type="Resource" script_class="UnitTypeDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/effects/effect_definition.gd" id="1_eff"]
+[ext_resource type="Script" path="res://scripts/effects/blocks/operations/effect_operation.gd" id="3_ops"]
+[ext_resource type="Script" path="res://scripts/effects/blocks/operations/modify_value.gd" id="4_mod"]
+[ext_resource type="Script" path="res://scripts/effects/blocks/values/level_of.gd" id="5_lvl"]
+[ext_resource type="Script" path="res://scripts/content/unit_type_definition.gd" id="9_def"]
+
+[sub_resource type="Resource" id="Resource_level"]
+script = ExtResource("5_lvl")
+per_level = 1.0
+
+[sub_resource type="Resource" id="Resource_armor"]
+script = ExtResource("4_mod")
+key = 22
+value = 1.0
+per = SubResource("Resource_level")
+
+[sub_resource type="Resource" id="Resource_level_armor"]
+script = ExtResource("1_eff")
+id = "level_armor"
+operations = Array[ExtResource("3_ops")]([SubResource("Resource_armor")])
+written_text = "Before Combat: +[kw=armor]armor[/kw] equal to this unit's level."
+
+[resource]
+script = ExtResource("9_def")
+trait_name = "Discipline"
+role = ""
+weapon_types = PackedStringArray("lance")
+movement_type = 0
+tags = PackedStringArray()
+stance = 3
+starting_weapon_id = "simple_lance"
+innate_effects = Array[ExtResource("1_eff")]([])
+base_stats = Dictionary[int, int]({0: 40, 1: 5, 2: 6, 3: 5, 4: 4, 5: 13, 6: 3})
+growths = Dictionary[int, int]({0: 85, 1: 55, 2: 40, 3: 35, 4: 15})
+upgraded_effects = Array[ExtResource("1_eff")]([])
+upgrade_stat_gains = Dictionary[int, int]({})
+upgrade_weapon_types = PackedStringArray()
+upgrade_tags = PackedStringArray()
+is_commander = true
+commander_heirloom_id = "parade_ground_lungs"
+starting_unit_type_ids = PackedStringArray("fighter", "militia", "chopper")
+id = "serjeant"
+display_name = "Serjeant"
+effects = Array[ExtResource("1_eff")]([SubResource("Resource_level_armor")])

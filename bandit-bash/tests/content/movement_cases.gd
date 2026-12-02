@@ -6,7 +6,7 @@
 # File:     movement_cases.gd
 # Author:
 # Created:  November 24, 2026
-# Modified: November 30, 2026
+# Modified: December 2, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -40,10 +40,10 @@ const HEAVY_MOVEMENT: int = 2
 # The tag RF-054 sets at the Heavy value.
 const ARMORED_TAG: String = "armored"
 
-# unit-roster.md's 14 types and its 3 commanders; enemy-roster.md's 14 class files (the Goblin's
-# three loadouts each one), their 4 elites and mini-bosses, and the boss. Every one is checked, so
-# a missing file fails here.
-const UNIT_TYPE_COUNT: int = 17
+# unit-roster.md's 14 types and its 3 commanders, with the starting armies plan's 3 basics and
+# the Serjeant; enemy-roster.md's 14 class files (the Goblin's three loadouts each one), their 4
+# elites and mini-bosses, and the boss. Every one is checked, so a missing file fails here.
+const UNIT_TYPE_COUNT: int = 21
 const ENEMY_CLASS_COUNT: int = 19
 
 # A level well past the first, so an enemy's level growths are counted: MOV never grows.

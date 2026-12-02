@@ -6,14 +6,18 @@
 # File:     node_fixture.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: December 1, 2026
+# Modified: December 2, 2026
 # ==============================================================================
 
 extends RefCounted
 ## Shared setup for the Treasure and Camp cases (treasure_cases.gd, camp_cases.gd): real runs from
-## the real catalog and map rules, solo or two-seat, put inside a node of a wanted type on a route
-## the run's own checks accept, or moved there as its team does; a run through JSON, as a quit and
-## Continue gives it back; and the fact kinds a run recorded. Static; never instanced.
+## the real catalog and map rules, solo or two-seat, with the default army or the M1 army, put
+## inside a node of a wanted type on a route the run's own checks accept, or moved there as its
+## team does; a run through JSON, as a quit and Continue gives it back; and the fact kinds a run
+## recorded. Static; never instanced.
+
+# Turns a fresh army's three units into a Hakkapel, an Archer and a Battle Medic.
+const M1Army = preload("res://tests/m1_army.gd")
 
 const RULES_PATH: String = "res://data/campaign/campaign_map_rules.tres"
 const MERCENARY: String = "mercenary"
@@ -38,6 +42,17 @@ static func session(run_seed: int, seat_count: int = 1) -> CampaignSession:
 			made.ids
 	)
 	made.run = start.run
+	return made
+
+
+## [method session] with every seat's army the M1 army ([code]tests/m1_army.gd[/code]): its
+## commander, then a Hakkapel, an Archer and a Battle Medic, ids kept, for cases that need them.
+static func m1_session(run_seed: int, seat_count: int = 1) -> CampaignSession:
+	var made: CampaignSession = session(run_seed, seat_count)
+	for seat: int in seat_count:
+		var problem: String = M1Army.swap_in_run(made, seat)
+		if not problem.is_empty():
+			push_error("node_fixture: seat %d - %s" % [seat, problem])
 	return made
 
 

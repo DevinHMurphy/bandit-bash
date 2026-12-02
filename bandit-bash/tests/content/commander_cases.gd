@@ -6,18 +6,19 @@
 # File:     commander_cases.gd
 # Author:
 # Created:  November 30, 2026
-# Modified: December 1, 2026
+# Modified: December 2, 2026
 # ==============================================================================
 
 extends RefCounted
 ## The commanders' content cases for tests/content/run_all.gd, over the real
-## [code]res://data/[/code] (commanders plan, CT19 Cases): each commander's stats, Stance, growths,
-## weapons, movement, trait and Commander Heirloom; each army as [method StartingArmy.build] makes
-## it, every unit with its type's starting weapon and nothing else; a commander the faction doesn't
-## list; [method RunStart.build] giving each seat its pick; Viper Clan Training and Blood Mead as
-## defined; and the generated text of the four effects. Reports through the check callable.
+## [code]res://data/[/code] (commanders plan, CT19 Cases; starting armies plan): each commander's
+## stats, Stance, growths, weapons, movement, trait and Commander Heirloom; each army of four as
+## [method StartingArmy.build] makes it, every unit with its type's starting weapon only; a
+## commander the faction doesn't list, the Drengr included; [method RunStart.build] giving each
+## seat its pick; the Commander Heirlooms as defined; the Serjeant's armor at levels 1 and 3; and
+## the effect text. Reports through the check callable.
 ##
-## The expected values are transcribed from the commanders plan, never read from the data.
+## The expected values are transcribed from the plans, never read from the data.
 
 # The suite that runs this file; tests/case_files.gd finds it by this line.
 const SUITE: String = "content"
@@ -26,9 +27,15 @@ const RULES_PATH: String = "res://data/campaign/campaign_map_rules.tres"
 const MERCENARY: String = "mercenary"
 const RUN_SEED: int = 0xC7_0019
 
-# The plan's commander table. Columns: weapons, movement, Stance, HP, MGT, SPD, DEF, RES, MOV, CON,
-# growths HP, MGT, SPD, DEF, RES, trait, Commander Heirloom, starting weapon.
+# The plans' commander tables (the commanders plan; the starting armies plan for the Serjeant, whose
+# trait name is a draft). Columns: weapons, movement, Stance, HP, MGT, SPD, DEF, RES, MOV, CON,
+# growths HP, MGT, SPD, DEF, RES, trait, Commander Heirloom, starting weapon. The Drengr stays in
+# the catalog, unlisted and unchanged.
 const COMMANDERS: Dictionary[String, Array] = {
+	"serjeant": [
+		"lance", "DEFAULT", 3, 40, 5, 6, 5, 4, 3, 13, 85, 55, 40, 35, 15,
+		"Discipline", "parade_ground_lungs", "simple_lance",
+	],
 	"drengr": [
 		"axe/sword", "DEFAULT", 3, 40, 5, 6, 3, 2, 3, 13, 85, 55, 40, 35, 15,
 		"Vanguard", "iron_heart", "simple_sword",
@@ -43,24 +50,40 @@ const COMMANDERS: Dictionary[String, Array] = {
 	],
 }
 
-# The plan's starting armies, as "type [weapon, equipment, pouch]", the commander first.
+# The starting armies plan's armies (the commander, its partner and two basics), as "type [weapon,
+# equipment, pouch]", the commander first.
 const ARMIES: Dictionary[String, String] = {
-	"drengr": (
-			"drengr [simple_sword, -, -]; hakkapel [simple_lance, -, -]; "
-			+ "archer [simple_bow, -, -]; battle_medic [shelter, -, -]"
+	"serjeant": (
+			"serjeant [simple_lance, -, -]; fighter [simple_axe, -, -]; "
+			+ "militia [simple_sword, -, -]; chopper [simple_axe, -, -]"
 	),
 	"iron_viper": (
 			"iron_viper [simple_dagger, -, -]; brawler [simple_gauntlets, -, -]; "
-			+ "lancer [simple_lance, -, -]; suncaster [simple_holy, -, -]"
+			+ "levy [simple_lance, -, -]; chopper [simple_axe, -, -]"
 	),
 	"berserker": (
-			"berserker [simple_axe, -, -]; fighter [simple_axe, -, -]; "
-			+ "ward [simple_lance, -, -]; mage [simple_anima, -, -]"
+			"berserker [simple_axe, -, -]; archer [simple_bow, -, -]; "
+			+ "militia [simple_sword, -, -]; chopper [simple_axe, -, -]"
 	),
 }
 
-# Reviewed effect text, one line per effect, in each list's order.
+# Each army's size: the commander and three units.
+const ARMY_SIZE: int = 4
+
+# The levels the Serjeant's armor is checked at: the first and a mid-run one.
+const SERJEANT_LEVELS: Array[int] = [1, 3]
+
+# Parade-Ground Lungs' Stance gain (the starting armies plan).
+const LUNGS_STANCE: int = 1
+
+# Any fixed seed: the exchanges below force their hits.
+const BATTLE_SEED: int = 0xC7_0023
+
+# Reviewed effect text, one line per effect, in each list's order. The Serjeant's and Parade-Ground
+# Lungs' are the plan's drafts, written for the wording pass.
 const TEXT: Dictionary[String, Array] = {
+	"serjeant": ["Before Combat: +armor equal to this unit's level."],
+	"parade_ground_lungs": ["After Combat: if Your Unit has 0 Stance, it gains 1 Stance."],
 	"iron_viper": [
 		"+20 Crit.",
 		(
@@ -115,6 +138,8 @@ func run() -> void:
 	_test_run_start_picks()
 	_test_viper_clan_training()
 	_test_blood_mead()
+	_test_parade_ground_lungs()
+	_test_serjeant_armor()
 	_test_text()
 
 
@@ -161,8 +186,8 @@ func _test_armies() -> void:
 				str(army.problems)
 		))
 		_same("%s's army: weapons only" % [commander_id], _describe(army), ARMIES[commander_id])
-		_ok("%s's army: the commander's id and heirloom" % [commander_id], (
-				not army.units.is_empty()
+		_ok("%s's army: the commander's id and heirloom, four units" % [commander_id], (
+				army.units.size() == ARMY_SIZE
 				and army.commander_id == army.units[0].instance_id
 				and army.heirloom_ids == PackedStringArray([COMMANDERS[commander_id][16]])
 				and army.items.size() == army.units.size()
@@ -176,19 +201,27 @@ func _test_armies() -> void:
 		_ok("%s's army: every unit loads" % [commander_id], problems.is_empty(), str(problems))
 
 
-# A commander the faction doesn't list builds nothing and says so; the empty pick is the Drengr.
+# A commander the faction doesn't list builds nothing and says so, the Drengr included, though it
+# stays in the catalog for saved runs; the empty pick is the Serjeant.
 func _test_unlisted_commander() -> void:
-	var army: StartingArmy = StartingArmy.build(
-			_catalog, MERCENARY, "sellsword", InstanceIdAllocator.new()
-	)
-	_ok("starting army: a commander the faction doesn't list builds nothing", (
-			army.units.is_empty() and army.problems.size() == 1
-	), str(army.problems))
+	for type_id: String in ["sellsword", "drengr"]:
+		var army: StartingArmy = StartingArmy.build(
+				_catalog, MERCENARY, type_id, InstanceIdAllocator.new()
+		)
+		_ok("starting army: %s, which the faction doesn't list, builds nothing" % [type_id], (
+				army.units.is_empty() and army.problems.size() == 1
+		), str(army.problems))
+	var faction: FactionDefinition = _catalog.faction(MERCENARY)
+	_ok("drengr: in the catalog as a commander, not in the faction's list", (
+			_catalog.commander("drengr") != null
+			and faction != null
+			and not faction.commander_ids.has("drengr")
+	))
 	var fallback: StartingArmy = StartingArmy.build(
 			_catalog, MERCENARY, "", InstanceIdAllocator.new()
 	)
 	_same("starting army: no pick is the faction's first commander", _describe(fallback), (
-			ARMIES["drengr"]
+			ARMIES["serjeant"]
 	))
 
 
@@ -219,8 +252,8 @@ func _test_run_start_picks() -> void:
 			", ".join(seat_run.heirloom_ids()),
 		])
 	_same("run start: each seat's commander, its army and its heirloom", " | ".join(seats), (
-			"berserker, fighter, ward, mage berserker blood_mead"
-			+ " | drengr, hakkapel, archer, battle_medic drengr iron_heart"
+			"berserker, archer, militia, chopper berserker blood_mead"
+			+ " | serjeant, fighter, militia, chopper serjeant parade_ground_lungs"
 	))
 	_ok("run start: no problems", start.problems.is_empty(), str(start.problems))
 
@@ -286,7 +319,74 @@ func _test_blood_mead() -> void:
 	))
 
 
-# The generated text of the two traits and the two heirlooms, keyword-tagged and well formed.
+# A Commander Heirloom whose one effect, After Combat and scoped Your Unit, gives that unit 1
+# Stance while it is Exposed (0 Stance). Its battle cases are in heirloom_content_cases.gd.
+func _test_parade_ground_lungs() -> void:
+	var heirloom: HeirloomDefinition = _catalog.heirloom("parade_ground_lungs")
+	var effect: EffectDefinition = _only_effect(heirloom)
+	var condition: WhileStateCondition = (
+			null if effect == null or effect.conditions.size() != 1
+			else effect.conditions[0] as WhileStateCondition
+	)
+	var gain: GainResource = (
+			null if effect == null or effect.operations.size() != 1
+			else effect.operations[0] as GainResource
+	)
+	var amount: Constant = null if gain == null else gain.amount as Constant
+	_ok("parade ground lungs: Commander tier, After Combat, Your Unit, no charges", (
+			heirloom != null
+			and heirloom.tier == ContentIds.HEIRLOOM_COMMANDER
+			and effect != null
+			and effect.trigger == EffectTerms.Trigger.AFTER_COMBAT
+			and effect.scope == EffectTerms.Scope.YOUR_UNIT
+			and effect.charges == 0
+	))
+	_ok("parade ground lungs: while that unit is Exposed, it gains 1 Stance", (
+			condition != null
+			and condition.state == WhileStateCondition.State.EXPOSED
+			and condition.subject == WhileStateCondition.Subject.THIS_UNIT
+			and gain != null
+			and gain.pool == GainResource.Pool.STANCE
+			and gain.target is FactActor
+			and not gain.can_exceed_maximum
+			and amount != null
+			and is_equal_approx(amount.value, float(LUNGS_STANCE))
+	))
+
+
+# The Serjeant's armor above its DEF, in an exchange it starts against a Fighter, equals its level
+# at levels 1 and 3: an always-on armor modifier, so it holds in every exchange.
+func _test_serjeant_armor() -> void:
+	var results: PackedStringArray = []
+	for level: int in SERJEANT_LEVELS:
+		var session: CombatSession = CombatSession.new(
+				0, PackedInt32Array([0]), MapGrid.new(_plain_row()),
+				LiveRolls.new(RngStream.new(BATTLE_SEED)), InstanceIdAllocator.new()
+		)
+		var serjeant: String = _place(session, "serjeant", CombatFact.CombatSide.PLAYER, 0, (
+				Vector2i(0, 0)
+		), level)
+		var foe: String = _place(session, "fighter", CombatFact.CombatSide.ENEMY, -1, (
+				Vector2i(1, 0)
+		), 1)
+		if serjeant.is_empty() or foe.is_empty():
+			_ok("serjeant level %d: the battle loads" % [level], false)
+			continue
+		session.open_battle()
+		var forecast: CombatForecast.ExchangeForecast = CombatForecast.exchange(
+				session.engine,
+				UnitTurnCommand.new(0, serjeant, UnitTurnCommand.Action.ATTACK, foe)
+		)
+		var defense: int = session.engine.stats(serjeant).get_int(CombatValue.Key.DEF)
+		results.append("level %d: armor %d over DEF %d" % [
+			level, forecast.attacker.armor - defense, defense,
+		])
+	_same("serjeant: its armor above DEF in an exchange equals its level", " | ".join(results), (
+			"level 1: armor 1 over DEF 5 | level 3: armor 3 over DEF 5"
+	))
+
+
+# The text of the listed traits and Commander Heirlooms, keyword-tagged and well formed.
 func _test_text() -> void:
 	for key: String in TEXT:
 		var carrier: EffectCarrierDefinition = _catalog.definition(key) as EffectCarrierDefinition
@@ -305,6 +405,56 @@ func _test_text() -> void:
 	_same("text viper_clan_training: Stance and Avoid are keywords", (
 			"" if clan == null else clan.describe_marked()
 	), "While at full [kw=stance]Stance[/kw], +10 [kw=avoid]Avoid[/kw].")
+
+
+# Loads a new unit of type_id at level with its type's starting weapon, its weapons and effects
+# added to session, and places it on tile; its id, or empty when it didn't load.
+func _place(
+		session: CombatSession,
+		type_id: String,
+		side: CombatFact.CombatSide,
+		seat: int,
+		tile: Vector2i,
+		level: int
+) -> String:
+	var unit_type: UnitTypeDefinition = _catalog.unit_type(type_id)
+	if unit_type == null:
+		return ""
+	var ids: InstanceIdAllocator = session.ids
+	var unit_id: String = (
+			ids.next_unit_id(type_id) if side == CombatFact.CombatSide.PLAYER
+			else ids.next_enemy_id(type_id)
+	)
+	var unit: UnitInstance = UnitInstance.new(unit_id, type_id)
+	unit.level = level
+	var items: Dictionary[String, ItemInstance] = {}
+	var weapon: ItemInstance = ItemInstance.new(
+			ids.next_item_id(unit_type.starting_weapon_id), unit_type.starting_weapon_id
+	)
+	items[weapon.instance_id] = weapon
+	unit.weapon_id = weapon.instance_id
+	var loaded: Loadout.LoadedUnit = Loadout.load_unit(_catalog, unit, items, side, seat, ids)
+	if not loaded.is_loaded() or not loaded.problems.is_empty():
+		_ok("%s: loads" % [type_id], false, str(loaded.problems))
+		return ""
+	for record: CombatState.WeaponStats in loaded.weapons:
+		session.state.add_weapon(record)
+	for instance: EffectInstance in loaded.effects:
+		session.engine.register(instance)
+	loaded.state.tile = tile
+	return unit_id if session.add_unit(loaded.state, loaded.bases) else ""
+
+
+# A plain row three tiles across, for the armor case.
+func _plain_row() -> MapLayout:
+	var layout: MapLayout = MapLayout.new()
+	layout.map_id = "commander_cases"
+	var plain: MapLayout.Terrain = MapLayout.Terrain.from_definition(
+			MapLoader.load_terrain("plain")
+	)
+	for x: int in 3:
+		layout.set_terrain(Vector2i(x, 0), plain)
+	return layout
 
 
 func _only_effect(carrier: EffectCarrierDefinition) -> EffectDefinition:

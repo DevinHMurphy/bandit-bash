@@ -52,13 +52,15 @@ const NODE: int = 1
 # The combat state section's version, which a default leaves alone (save-system.md).
 const COMBAT_STATE_VERSION: int = 4
 
-# unit-roster.md's Starting weapons table and each commander's entry: every player type's default,
-# the 14 roster types and the 3 commanders.
+# unit-roster.md's Starting weapons table and each commander's entry, with the starting armies
+# plan's basics and the Serjeant: every player type's default, the 14 roster types, the 3 basics
+# and the 4 commanders (the Drengr unlisted).
 const DEFAULTS: Dictionary[String, String] = {
 	"archer": "simple_bow",
 	"battle_medic": "shelter",
 	"berserker": "simple_axe",
 	"brawler": "simple_gauntlets",
+	"chopper": "simple_axe",
 	"drengr": "simple_sword",
 	"fighter": "simple_axe",
 	"freewing": "simple_sword",
@@ -66,8 +68,11 @@ const DEFAULTS: Dictionary[String, String] = {
 	"iron_viper": "simple_dagger",
 	"lance_armor": "simple_lance",
 	"lancer": "simple_lance",
+	"levy": "simple_lance",
 	"mage": "simple_anima",
+	"militia": "simple_sword",
 	"sellsword": "simple_sword",
+	"serjeant": "simple_lance",
 	"shaman": "simple_dark",
 	"suncaster": "simple_holy",
 	"thief": "simple_dagger",
