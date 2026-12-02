@@ -6,7 +6,7 @@
 # File:     roster_enemy_cases.gd
 # Author:
 # Created:  November 13, 2026
-# Modified: December 1, 2026
+# Modified: December 2, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -49,7 +49,7 @@ const ROSTER: Dictionary[String, Array] = {
 	"hexer": [17, 8, 3, 3, 4, 3, 12, 1, 75, 65, 22, 18, 30],
 	"warcaller": [24, 6, 5, 4, 3, 3, 10, 2, 80, 45, 35, 25, 20],
 	"raider": [21, 6, 4, 5, 1, 4, 12, 2, 85, 40, 27, 25, 10],
-	"hound": [20, 7, 6, 1, 0, 4, 10, 1, 70, 30, 45, 5, 8],
+	"hound": [20, 5, 6, 1, 0, 4, 10, 1, 70, 30, 45, 5, 8],
 }
 
 # The stat value keys in ROSTER's order.
@@ -118,7 +118,7 @@ const NEW_WEAPONS: Dictionary[String, Array] = {
 		ItemDefinition.Rarity.COMMON,
 	],
 	"fangs": [
-		0, 2, WeaponProfile.Profile.NIMBLE, 1, 1, 90, 0, 2.0, 0, "monster",
+		0, 2, WeaponProfile.Profile.NONE, 1, 1, 90, 0, 2.0, 0, "monster",
 		ItemDefinition.Rarity.BASIC,
 	],
 	"stone_fists": [
@@ -130,7 +130,7 @@ const NEW_WEAPONS: Dictionary[String, Array] = {
 		ItemDefinition.Rarity.BASIC,
 	],
 	"sappers_wrench": [
-		7, 1, WeaponProfile.Profile.POWER, 1, 1, 80, 0, 2.0, 10, "axe",
+		7, 1, WeaponProfile.Profile.POWER, 1, 1, 85, 0, 2.0, 10, "axe",
 		ItemDefinition.Rarity.BASIC,
 	],
 }
@@ -149,10 +149,8 @@ const BEDROCK_DEF: String = "9, 7, 5, 3"
 # per point of current Stance.
 const BEDROCK_ATTACK: String = "8, 7, 6, 5"
 
-# The Hound's Fangs before they became a Monster weapon: Might 4 and Dmg 3. Each bite must attack
-# with what this pair did.
-const OLD_HOUND_MIGHT: int = 4
-const OLD_FANGS_DAMAGE: int = 3
+# The Hound's attack per bite: Might 5 and the Fangs' Dmg 0 (enemy-roster.md).
+const HOUND_ATTACK: int = 5
 
 const BASIC: PackDefinition.Pool = PackDefinition.Pool.BASIC
 const HARD: PackDefinition.Pool = PackDefinition.Pool.HARD
@@ -371,8 +369,8 @@ func _test_text_snapshots() -> void:
 		_same("text %s" % [class_id], " | ".join(enemy_class.describe()), " | ".join(expected))
 
 
-# The Javelin (a lance), the Fangs (Monster, Nimble) and the Stone Fists (Monster, outside the
-# triangle) with their sources' numbers, all physical. The Javelin is Common, so it is sold and
+# The Javelin (a lance), and the Fangs and the Stone Fists (Monster, outside the triangle) with
+# their sources' numbers, all physical. The Javelin is Common, so it is sold and
 # found like any lance; the enemy-only weapons are Basic, so no pool, shop or reward ever offers
 # them, and no player unit type or starting army carries them.
 func _test_new_weapons() -> void:
@@ -659,7 +657,7 @@ func _test_bedrock_attack() -> void:
 
 
 # A crit on an Exposed foe doubles the Monster weapons' attack, as every weapon type's but the
-# dagger's: the Stonelet at full Stance (Attack 8) and the Hound (Attack 7, one bite) against an
+# dagger's: the Stonelet at full Stance (Attack 8) and the Hound (Attack 5, one bite) against an
 # Exposed Archer, every roll forced to land; armor comes after.
 func _test_bedrock_crit() -> void:
 	var rows: PackedStringArray = []
@@ -685,7 +683,7 @@ func _test_bedrock_crit() -> void:
 			first = foreseen[0].attacks[0]
 		rows.append("-" if first == null else "%s crit %s, %s" % [
 			class_id, first.is_crit, "x2" if first.damage == 2 * (
-					8 if class_id == "stonelet" else 7
+					8 if class_id == "stonelet" else HOUND_ATTACK
 			) else "dealt %d" % [first.damage],
 		])
 	_same("monster weapons: a crit on an Exposed foe deals ×2", "; ".join(rows), (
@@ -901,9 +899,9 @@ func _test_pack_trait() -> void:
 	_same("pack: read live, the bonus leaves with the ally", str(attack[0] - attack[1]), "2")
 
 
-# The Hound bites twice a turn, each bite with the old Fangs' attack (Might 4 and Dmg 3, no
-# triangle any more), against an Archer, a Fighter and a Hakkapel: the first bite meets the
-# target's armor, the second what is left of it.
+# The Hound bites twice a turn, each bite at [constant HOUND_ATTACK] (profile None), against an
+# Archer, a Fighter and a Hakkapel: the first bite meets the target's armor, the second what is
+# left of it.
 func _test_hound_bites() -> void:
 	var rows: PackedStringArray = []
 	var expected: PackedStringArray = []
@@ -935,13 +933,13 @@ func _test_hound_bites() -> void:
 		rows.append("%s: %d a turn, %s" % [target_type, per_turn, ", ".join(bites)])
 		# The target's DEF is its armor for the exchange: the first bite meets it, the second
 		# meets what is left. A bite armor stops whole records no damage.
-		var attack: int = OLD_HOUND_MIGHT + OLD_FANGS_DAMAGE
+		var attack: int = HOUND_ATTACK
 		var shown: PackedStringArray = []
 		for bite: int in [attack - mini(def, attack), attack - maxi(def - attack, 0)]:
 			if bite > 0:
 				shown.append(str(bite))
 		expected.append("%s: 2 a turn, %s" % [target_type, ", ".join(shown)])
-	_same("hound: two bites a turn of the old Fangs' attack, through armor", "; ".join(rows), (
+	_same("hound: two bites a turn at its attack, through armor", "; ".join(rows), (
 			"; ".join(expected)
 	))
 

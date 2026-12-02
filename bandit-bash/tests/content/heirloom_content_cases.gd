@@ -6,7 +6,7 @@
 # File:     heirloom_content_cases.gd
 # Author:
 # Created:  November 14, 2026
-# Modified: December 1, 2026
+# Modified: December 2, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -224,8 +224,8 @@ const GOLDEN: Dictionary[String, Array] = {
 		"s0#14 ATTACK_MADE enemy:5 -> unit:2",
 		"s0#15 HIT_DEALT enemy:5 -> unit:2 amount 10 type physical",
 		"s0#16 HIT_TAKEN unit:2 <- enemy:5 amount 10 type physical",
-		"s0#17 DAMAGE_DEALT enemy:5 -> unit:2 amount 7 (hp 7, block 0) source attack type physical",
-		"s0#18 DAMAGE_TAKEN unit:2 <- enemy:5 amount 7 (hp 7, block 0) source attack type physical",
+		"s0#17 DAMAGE_DEALT enemy:5 -> unit:2 amount 6 (hp 6, block 0) source attack type physical",
+		"s0#18 DAMAGE_TAKEN unit:2 <- enemy:5 amount 6 (hp 6, block 0) source attack type physical",
 		"s0#19 STANCE_CHANGED unit:2 -> enemy:5 amount -1",
 		"s0#20 AFTER_COMBAT unit:2 -> enemy:5",
 		"s0#21 AFTER_COMBAT enemy:5 -> unit:2",

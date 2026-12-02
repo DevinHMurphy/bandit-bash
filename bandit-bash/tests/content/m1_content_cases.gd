@@ -79,7 +79,7 @@ const GROWTH_STATS: Array[int] = [
 # range min, range max, Hit, crit, Crit × (the type's), weight, effective against.
 const SIMPLE_WEAPONS: Dictionary[String, Array] = {
 	"simple_sword": ["sword", NIMBLE, 5, 1, PHYSICAL, 1, 1, 80, 0, 2.0, 8, []],
-	"simple_axe": ["axe", POWER, 10, 1, PHYSICAL, 1, 1, 65, 0, 2.0, 15, []],
+	"simple_axe": ["axe", POWER, 10, 1, PHYSICAL, 1, 1, 70, 0, 2.0, 15, []],
 	"simple_lance": ["lance", BALANCE, 7, 1, PHYSICAL, 1, 1, 80, 0, 2.0, 12, []],
 	"simple_bow": ["bow", NO_PROFILE, 6, 1, PHYSICAL, 2, 2, 100, 0, 2.0, 5, [ContentIds.TAG_FLIER]],
 	"simple_gauntlets": ["gauntlets", NO_PROFILE, 2, 2, PHYSICAL, 1, 1, 100, 0, 2.0, 1, []],

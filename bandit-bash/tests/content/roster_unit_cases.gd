@@ -6,7 +6,7 @@
 # File:     roster_unit_cases.gd
 # Author:
 # Created:  November 14, 2026
-# Modified: December 1, 2026
+# Modified: December 2, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -40,7 +40,7 @@ const SPRITE_TABLE: String = "res://assets/sprites/units/unit_sprites.tres"
 # first pass (unit-roster.md, Open questions).
 const ROSTER: Dictionary[String, Array] = {
 	"sellsword": [22, 5, 7, 4, 1, 3, 11, 2, 110, 42, 34, 18, 20],
-	"fighter": [22, 6, 4, 3, 2, 3, 12, 3, 85, 55, 35, 32, 15],
+	"fighter": [22, 6, 4, 4, 2, 3, 18, 3, 85, 55, 35, 32, 15],
 	"lancer": [19, 3, 6, 3, 2, 3, 8, 2, 85, 42, 55, 15, 17],
 	"brawler": [25, 6, 4, 1, 3, 3, 7, 2, 65, 50, 22, 22, 15],
 	"thief": [14, 3, 9, 2, 1, 4, 6, 2, 65, 30, 65, 25, 20],
