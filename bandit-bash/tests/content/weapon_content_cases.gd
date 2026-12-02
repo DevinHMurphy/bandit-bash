@@ -320,12 +320,12 @@ func _test_forecasts() -> void:
 
 # Lifesteal pays out of the damage that reached HP, at range 2 where the Ward can't counter and
 # with no bonus turn either way: damage, the heal, then the attacker's HP. Both are Power, so Smash
-# halves the Ward's RES 1 armor to nothing and the whole hit reaches HP. Life Tap (Shaman at 2 HP,
-# max 17): 10 + 8 = 18 to HP heals 18, capped at 17. Dark Sword (Sellsword at 5 HP): Magic,
+# halves the Ward's RES 1 armor to nothing and the whole hit reaches HP. Life Tap (Shaman at 5 HP,
+# max 22): 10 + 8 = 18 to HP heals 18, capped at 22. Dark Sword (Sellsword at 5 HP): Magic,
 # 12 + 5 = 17, half is 8.5, rounded half up to 9, to 14.
 func _test_lifesteal() -> void:
 	var rows: Array[Array] = [
-		["shaman", "life_tap", 2, "18 18 17"], ["sellsword", "dark_sword", 5, "17 9 14"],
+		["shaman", "life_tap", 5, "18 18 22"], ["sellsword", "dark_sword", 5, "17 9 14"],
 	]
 	for row: Array in rows:
 		var type_id: String = row[0]

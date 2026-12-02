@@ -43,8 +43,8 @@ const SEED: int = 0xC7_0003
 # Stance, then growths HP, MGT, SPD, DEF, RES.
 const ROSTER: Dictionary[String, Array] = {
 	"drengr": [40, 5, 6, 3, 2, 3, 13, 3, 85, 55, 40, 35, 15],
-	"archer": [21, 5, 8, 0, 0, 3, 6, 2, 55, 38, 58, 8, 17],
-	"battle_medic": [16, 4, 5, 1, 1, 4, 7, 2, 65, 35, 35, 18, 18],
+	"archer": [26, 5, 8, 0, 0, 3, 6, 2, 55, 38, 58, 8, 17],
+	"battle_medic": [25, 4, 5, 1, 1, 4, 7, 2, 65, 35, 35, 18, 18],
 	"hakkapel": [36, 4, 5, 4, 0, 4, 10, 2, 70, 30, 40, 20, 12],
 }
 
