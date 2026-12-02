@@ -304,8 +304,9 @@ func get_pointed_mark() -> ProfileMark:
 
 
 ## Shows [param mark]'s tooltip under it, as the mouse over it does: its profile and rule name as
-## the heading ([method ProfileMark.tip_title]), the rule below ([method ProfileMark.rule_text]);
-## null or a mark that shows nothing hides it. For tests and captures, which have no mouse.
+## the heading ([method ProfileMark.tip_title]), the rule below with its keywords marked
+## ([method ProfileMark.marked_rule_text]), their own tooltips beside it as a modifier's are; null
+## or a mark that shows nothing hides it. For tests and captures, which have no mouse.
 func point_at_mark(mark: ProfileMark) -> void:
 	if mark == null or not mark.is_shown():
 		_hide_tip()
@@ -314,8 +315,12 @@ func point_at_mark(mark: ProfileMark) -> void:
 	_pointed = null
 	_pointed_slot = null
 	_pointed_mark = mark
+	# ASSUMPTION: the rule's keywords open their tooltips beside it, as the board's other mouse
+	# tooltips do, not styled text only; the heading's rule name stays plain, as its entry repeats
+	# the rule.
 	_tip.show_tip(
-			ProfileMark.tip_title(mark.profile), ProfileMark.rule_text(mark.profile), mark_footer
+			ProfileMark.tip_title(mark.profile), ProfileMark.marked_rule_text(mark.profile),
+			mark_footer
 	)
 	_show_tip_now()
 

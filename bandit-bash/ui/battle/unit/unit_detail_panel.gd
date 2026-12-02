@@ -77,7 +77,8 @@ signal step_requested(forward: bool)
 
 # The rule line's layout; ui-style.md asks for the rule with the weapon, not its words.
 ## A weapon's profile rule under its profile line: [code]%s[/code] the rule's name, then the rule
-## ([method ProfileMark.rule_text]). A weapon with no rule (None, a staff) shows no line.
+## ([method ProfileMark.rule_text]); in the gear row both have their keywords marked. A weapon
+## with no rule (None, a staff) shows no line.
 @export var rule_format: String = "%s: %s"
 
 ## The line when a slot holds nothing.
@@ -462,7 +463,9 @@ func _weapon_detail(line: UnitDetailViewModel.WeaponLine) -> String:
 	if not line.effective_against.is_empty():
 		text += " · Effective vs %s" % [", ".join(line.effective_against)]
 	if not line.is_staff and not line.rule_name.is_empty():
-		text += "\n" + rule_format % [line.rule_name, line.rule_text]
+		text += "\n" + rule_format % [
+			EffectTerms.mark(line.rule_name), ProfileMark.marked_rule_text(line.triangle_profile),
+		]
 	for effect: UnitDetailViewModel.EffectLine in line.effects:
 		text += "\n" + _effect_text(effect, true)
 	return text
