@@ -229,14 +229,9 @@ var _hit_damage: Dictionary[String, int] = {}
 var _strike_block: Dictionary[String, DamageNumber] = {}
 var _strike_block_amount: Dictionary[String, int] = {}
 
-# The open exchange's attacker and defender, the defender's turns in the turn order and the turns
-# it has taken as played, and the unit the last Attack made played for, which tell a counter
-# Off-balance cancelled (_note_off_balance()); _exchange_defender is empty between exchanges.
-var _exchange_attacker: String = ""
-var _exchange_defender: String = ""
-var _expected_turns: int = 0
-var _played_turns: int = 0
-var _last_attack_actor: String = ""
+# Whether the open exchange has shown its Off-balance beat (_note_off_balance()); cleared as the
+# attacker's Before Combat opens the next.
+var _is_off_balance_shown: bool = false
 
 # A strike's beat, moved from its Damage taken to the end of its tail: the struck unit's Stance
 # loss and Exposed follow its damage, and a fact's wait plays after it, so the beat waits for
@@ -370,7 +365,7 @@ func bind(session: CombatSession) -> void:
 	_connect_bus(_session.bus)
 	_is_settled = true
 	_open_exchange = ""
-	_exchange_defender = ""
+	_is_off_balance_shown = false
 	_crit_shown.clear()
 	_hit_damage.clear()
 	_strike_block.clear()
@@ -1606,15 +1601,18 @@ func _on_fact_played(fact: CombatFact) -> void:
 	# A strike's beat still waiting past a fact that isn't its tail plays after that fact.
 	if not _beat_unit.is_empty() and fact != _beat_fact:
 		_release_beat(fact)
-	if fact.kind == CombatFact.Kind.ATTACK_MADE or fact.kind == CombatFact.Kind.AFTER_COMBAT:
+	if (
+			fact.kind == CombatFact.Kind.ATTACK_MADE
+			or fact.kind == CombatFact.Kind.AFTER_COMBAT
+			or fact.kind == CombatFact.Kind.COUNTER_CANCELLED
+	):
 		_settle_absorbed(fact)
 	if fact.kind == CombatFact.Kind.ATTACK_MADE:
 		_crit_shown.clear()
 		_hit_damage.clear()
 		_strike_block.clear()
 		_strike_block_amount.clear()
-		_count_turn(fact)
-	if fact.kind == CombatFact.Kind.AFTER_COMBAT:
+	if fact.kind == CombatFact.Kind.COUNTER_CANCELLED:
 		_note_off_balance(fact)
 	var is_attack: bool = false
 	if fact.kind == CombatFact.Kind.BEFORE_COMBAT:
@@ -1623,7 +1621,7 @@ func _on_fact_played(fact: CombatFact) -> void:
 		else:
 			_open_exchange = "%s>%s" % [fact.actor_id, fact.target_id]
 			is_attack = true
-			_open_turns(fact)
+			_is_off_balance_shown = false
 	var token: UnitToken = token_of(fact.actor_id)
 	if token == null:
 		return
@@ -1649,8 +1647,8 @@ func _on_fact_played(fact: CombatFact) -> void:
 
 
 # A strike armor took whole has no Damage taken: at the fact that ends it (fact: the struck unit's
-# Stance change, the next Attack made, After Combat), it shows "No damage" (a crit's "Critical 0")
-# and holds for strike_hold, through its Stance tail when one follows, as a struck hit does.
+# Stance change, the next Attack made, a Counter cancelled, After Combat), it shows "No damage" (a
+# crit's "Critical 0") and holds for strike_hold, through its Stance tail when one follows.
 func _settle_absorbed(fact: CombatFact) -> void:
 	if _hit_damage.is_empty():
 		return
@@ -1674,48 +1672,17 @@ func _settle_absorbed(fact: CombatFact) -> void:
 		_hold_for(fact, strike_hold)
 
 
-# The attacker's Before Combat opens fact's exchange: its defender's turns in the turn order, read
-# from the session as the rules order them (ExchangeResolver.turn_order), none played yet.
-func _open_turns(fact: CombatFact) -> void:
-	_exchange_attacker = fact.actor_id
-	_exchange_defender = fact.target_id
-	_played_turns = 0
-	_last_attack_actor = ""
-	_expected_turns = 0
-	var state: CombatState = _session.state
-	# The turn order is read from the session as the exchange plays, as no fact names
-	# a cancelled turn; the state may run ahead of playback, so a unit moved, re-armed or
-	# defeated since can show the beat wrongly or miss it.
-	if state.has_unit(fact.actor_id) and state.has_unit(fact.target_id):
-		_expected_turns = ExchangeResolver.turn_order(
-				_session.engine, state, fact.actor_id, fact.target_id
-		).count(fact.target_id)
-
-
-# An Attack made by the open exchange's defender after one by anyone else starts one of its turns.
-func _count_turn(fact: CombatFact) -> void:
-	if _exchange_defender.is_empty():
-		return
-	if fact.actor_id == _exchange_defender and _last_attack_actor != _exchange_defender:
-		_played_turns += 1
-	_last_attack_actor = fact.actor_id
-
-
-# At the open exchange's first After Combat: a defender left standing Exposed that took fewer
-# turns than the turn order gave it, with its attacker standing, had them cancelled by Off-balance
-# (profiles-and-defense.md, Exposure): "Off-balance" rises over it and playback holds miss_hold.
+# A Counter cancelled (profiles-and-defense.md, Exposure): "Off-balance" rises over the defender
+# whose turn Off-balance skipped and playback holds miss_hold, once per exchange however many of
+# its turns were skipped.
 func _note_off_balance(fact: CombatFact) -> void:
-	if _exchange_defender.is_empty():
+	# One beat per exchange, at its first cancelled turn, not one per cancelled turn.
+	if _is_off_balance_shown:
 		return
-	var defender: UnitToken = token_of(_exchange_defender)
-	var attacker: UnitToken = token_of(_exchange_attacker)
-	var is_cancelled: bool = (
-			defender != null and attacker != null and defender.stance == 0
-			and _played_turns < _expected_turns
-	)
-	_exchange_defender = ""
-	if not is_cancelled:
+	var defender: UnitToken = token_of(fact.actor_id)
+	if defender == null:
 		return
+	_is_off_balance_shown = true
 	_show_number(defender, 0, DamageNumber.Style.OFF_BALANCE)
 	var own: float = _last_duration if fact == _last_fact else 0.0
 	_hold_for(fact, maxf(own, miss_hold))

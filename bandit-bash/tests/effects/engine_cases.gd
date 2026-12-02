@@ -51,7 +51,6 @@ func run() -> void:
 	_test_base_stat_keys()
 	_test_per_stat_modifiers()
 	_test_command_target_and_mend()
-	_test_while_matchup()
 	_test_while_attack()
 	_test_extra_stance_loss()
 	_test_registration_and_indexes()
@@ -158,36 +157,6 @@ func _test_command_target_and_mend() -> void:
 
 	var empty: EffectContext = _context(engine, rune)
 	_ok("f4: no command target selects nothing", CommandTarget.new().select(empty).is_empty())
-
-
-func _test_while_matchup() -> void:
-	var engine: EffectEngine = _world()
-	var advantage: WhileMatchupCondition = WhileMatchupCondition.new()
-	var ctx: EffectContext = _context(engine, null)
-	ctx.attacker_id = "p1"
-	ctx.defender_id = "e1"
-	ctx.initiator_id = "p1"
-	ctx.matchup = WhileMatchupCondition.Matchup.ADVANTAGE
-	ctx.subject_id = "p1"
-	_ok("f4: the attacker has Advantage", advantage.test(ctx))
-	ctx.subject_id = "e1"
-	_ok("f4: the defender's result is the mirror", not advantage.test(ctx))
-	var disadvantage: WhileMatchupCondition = WhileMatchupCondition.new()
-	disadvantage.matchup = WhileMatchupCondition.Matchup.DISADVANTAGE
-	_ok("f4: the defender has Disadvantage", disadvantage.test(ctx))
-	ctx.subject_id = "p2"
-	_ok("f4: a unit outside the exchange has no matchup", not advantage.test(ctx))
-
-	var professional: EffectDefinition = _definition(
-			EffectTerms.Trigger.BEFORE_COMBAT,
-			[advantage],
-			[_block(3.0)]
-	)
-	_same(
-			"f4: Professional text",
-			professional.describe(),
-			"Before each exchange, while this unit has triangle Advantage, gain 3 Block."
-	)
 
 
 func _test_while_attack() -> void:

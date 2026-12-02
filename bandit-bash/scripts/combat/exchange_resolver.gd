@@ -17,7 +17,7 @@ extends RefCounted
 ## [member EffectEngine.exchange]. Before Combat fires for both units and the queue drains (Block
 ## granted there becomes armor); each unit's armor is then read against the other's damage type.
 ## The attacker takes the first turn, the defender the second if it can counter, then the faster
-## unit its [BonusTurns]; a defender turn is skipped while it is Off-balance
+## unit its [BonusTurns]; a defender turn is skipped, with a fact, while it is Off-balance
 ## ([method is_off_balance]). Each turn makes AtkX attacks: 2RN Hit, a crit roll against an Exposed
 ## defender, then [DamagePipeline]. It stops at the first defeat. After Combat fires, "this
 ## exchange" modifiers expire, the queue drains and the tracker goes. A map object as defender is
@@ -78,6 +78,7 @@ static func resolve(
 			break
 		if turn_unit == defender_id and is_off_balance(engine, state, defender_id, attacker_id):
 			tracker.cancelled_turns.append(turn)
+			_record_cancelled(engine, state, defender_id, attacker_id, turn)
 			continue
 		var count: int = attacks_per_turn(engine, state, turn_unit, target, attacker_id)
 		for i: int in count:
@@ -305,8 +306,7 @@ static func attack(engine: EffectEngine, state: CombatState, ctx: EffectContext)
 
 
 ## A context for [param attacker_id]'s attack on [param defender_id] in the exchange
-## [param initiator_id] started: weapon, origin tile, distance and the retired triangle's result
-## ([member EffectContext.matchup]) filled in.
+## [param initiator_id] started: weapon, origin tile and distance filled in.
 ## [param index]: the attack's position in the exchange, or -1 outside an attack.
 static func context(
 		engine: EffectEngine,
@@ -325,10 +325,6 @@ static func context(
 	ctx.origin_tile = state.tile_of(attacker_id)
 	ctx.distance = state.grid.distance(ctx.origin_tile, state.tile_of(defender_id))
 	ctx.attack_index = index
-	var own: CombatState.WeaponStats = state.equipped_weapon(attacker_id)
-	var theirs: CombatState.WeaponStats = state.equipped_weapon(defender_id)
-	if own != null and theirs != null:
-		ctx.matchup = WhileMatchupCondition.of(own.profile, theirs.profile)
 	return ctx
 
 
@@ -370,6 +366,24 @@ static func _range_now(engine: EffectEngine, unit_id: String) -> Vector2i:
 	return Vector2i(
 			sheet.get_int(CombatValue.Key.RANGE_MIN), sheet.get_int(CombatValue.Key.RANGE_MAX)
 	)
+
+
+# Records that Off-balance skipped defender_id's turn at index turn of the order against
+# attacker_id, so playback shows the cancel exactly, wherever it runs behind the state.
+static func _record_cancelled(
+		engine: EffectEngine,
+		state: CombatState,
+		defender_id: String,
+		attacker_id: String,
+		turn: int
+) -> void:
+	# The defender as actor, the attacker as target (the pair its Before Combat
+	# names), the turn's index in turn_order() as key, no amount; the fields await confirmation.
+	var fact: CombatFact = CombatFact.new(
+			CombatFact.Kind.COUNTER_CANCELLED, defender_id, attacker_id
+	)
+	fact.key = turn
+	engine.record(fact, context(engine, state, defender_id, attacker_id, attacker_id, -1))
 
 
 # Whether id is a map object on the map: a breakable, of side NONE.

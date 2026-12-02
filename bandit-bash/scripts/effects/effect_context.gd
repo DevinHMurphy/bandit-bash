@@ -76,10 +76,6 @@ var defender_was_exposed: bool = false
 ## Whether this hit is a critical hit.
 var is_crit: bool = false
 
-## The attacker's result in the retired weapon triangle against the defender
-## ([method WhileMatchupCondition.of]). Read only by [WhileMatchupCondition]; no rule uses it.
-var matchup: WhileMatchupCondition.Matchup = WhileMatchupCondition.Matchup.STANDOFF
-
 ## The unit or object a command (a rune, a Pouch item) targets; empty otherwise.
 var command_target_id: String = ""
 
@@ -163,22 +159,6 @@ func role_of(unit_id: String) -> int:
 	return WhileRoleCondition.Role.DEFENDER
 
 
-## [param unit_id]'s triangle result, or -1 when it isn't the attacker or the defender.
-func matchup_of(unit_id: String) -> int:
-	if unit_id.is_empty():
-		return -1
-	if unit_id == attacker_id:
-		return matchup
-	if unit_id != defender_id:
-		return -1
-	match matchup:
-		WhileMatchupCondition.Matchup.ADVANTAGE:
-			return WhileMatchupCondition.Matchup.DISADVANTAGE
-		WhileMatchupCondition.Matchup.DISADVANTAGE:
-			return WhileMatchupCondition.Matchup.ADVANTAGE
-	return WhileMatchupCondition.Matchup.STANDOFF
-
-
 ## The owner's unit of [member instance]: the unit holding it, or empty.
 func owner_unit_id() -> String:
 	return "" if instance == null else instance.owner.holder_id
@@ -202,7 +182,6 @@ func copy_for_reaction() -> EffectContext:
 	copy.attack_index = attack_index
 	copy.defender_was_exposed = defender_was_exposed
 	copy.is_crit = is_crit
-	copy.matchup = matchup
 	copy.command_target_id = command_target_id
 	copy.owner_tile = owner_tile
 	copy.fact_actor_tile = fact_actor_tile

@@ -235,7 +235,6 @@ const PERMISSION_ALLOWED_TEXT: Dictionary[int, String] = {
 	CombatValue.Permission.CAN_BE_SHOVED: "can be shoved",
 	CombatValue.Permission.MAY_MOVE_AFTER_ACTING: "may move after acting",
 	CombatValue.Permission.FREE_WEAPON_SWAP: "may swap weapons for free once per turn",
-	CombatValue.Permission.SKIP_MITIGATION_ON_CRIT: "crits skip [kw=mitigation]Mitigation[/kw]",
 	CombatValue.Permission.CAN_PICK_LOCKS: "can pick locks",
 	CombatValue.Permission.CAN_GAIN_BLOCK: "can gain [kw=block]Block[/kw]",
 	CombatValue.Permission.CAN_LOOT: "can loot",
@@ -259,9 +258,6 @@ const PERMISSION_DENIED_TEXT: Dictionary[int, String] = {
 	CombatValue.Permission.CAN_BE_SHOVED: "can't be shoved",
 	CombatValue.Permission.MAY_MOVE_AFTER_ACTING: "can't move after acting",
 	CombatValue.Permission.FREE_WEAPON_SWAP: "can't swap weapons for free",
-	CombatValue.Permission.SKIP_MITIGATION_ON_CRIT: (
-			"crits don't skip [kw=mitigation]Mitigation[/kw]"
-	),
 	CombatValue.Permission.CAN_PICK_LOCKS: "can't pick locks",
 	CombatValue.Permission.CAN_GAIN_BLOCK: "can't gain [kw=block]Block[/kw]",
 	CombatValue.Permission.CAN_LOOT: "can't loot",

@@ -73,16 +73,14 @@ func phase_end(side: CombatFact.CombatSide) -> void:
 ## the attacker, "d" for the defender; a defender that may not counter skips its letters, and so
 ## does one Exposed when its letter comes unless it may counter while Exposed), After Combat for
 ## each survivor, the exchange boundary, then the drain. Stops at a defeat.
-## [param matchup]: the attacker's triangle result.
 func exchange(
 		attacker: String,
 		defender: String,
 		order: String = "ad",
-		matchup: WhileMatchupCondition.Matchup = WhileMatchupCondition.Matchup.STANDOFF,
 		distance: int = 1
 ) -> void:
 	engine.begin_step()
-	var before: EffectContext = _context(attacker, defender, attacker, matchup, distance, -1)
+	var before: EffectContext = _context(attacker, defender, attacker, distance, -1)
 	engine.record(CombatFact.new(CombatFact.Kind.BEFORE_COMBAT, attacker, defender), before)
 	engine.record(CombatFact.new(CombatFact.Kind.BEFORE_COMBAT, defender, attacker), before)
 	engine.drain()
@@ -96,11 +94,10 @@ func exchange(
 			continue
 		var from: String = attacker if by_attacker else defender
 		var to: String = defender if by_attacker else attacker
-		var result: WhileMatchupCondition.Matchup = matchup if by_attacker else _mirror(matchup)
-		if attack(_context(from, to, attacker, result, distance, index)):
+		if attack(_context(from, to, attacker, distance, index)):
 			break
 
-	var after: EffectContext = _context(attacker, defender, attacker, matchup, distance, -1)
+	var after: EffectContext = _context(attacker, defender, attacker, distance, -1)
 	for unit_id: String in [attacker, defender]:
 		if engine.state.has_unit(unit_id):
 			var other: String = defender if unit_id == attacker else attacker
@@ -274,7 +271,6 @@ func _context(
 		attacker: String,
 		defender: String,
 		initiator: String,
-		matchup: WhileMatchupCondition.Matchup,
 		distance: int,
 		index: int
 ) -> EffectContext:
@@ -282,7 +278,6 @@ func _context(
 	ctx.attacker_id = attacker
 	ctx.defender_id = defender
 	ctx.initiator_id = initiator
-	ctx.matchup = matchup
 	ctx.distance = distance
 	ctx.attack_index = index
 	return ctx
@@ -294,12 +289,3 @@ func _units_of(side: CombatFact.CombatSide) -> PackedStringArray:
 		if engine.state.side_of(unit_id) == side:
 			units.append(unit_id)
 	return units
-
-
-static func _mirror(matchup: WhileMatchupCondition.Matchup) -> WhileMatchupCondition.Matchup:
-	match matchup:
-		WhileMatchupCondition.Matchup.ADVANTAGE:
-			return WhileMatchupCondition.Matchup.DISADVANTAGE
-		WhileMatchupCondition.Matchup.DISADVANTAGE:
-			return WhileMatchupCondition.Matchup.ADVANTAGE
-	return WhileMatchupCondition.Matchup.STANDOFF

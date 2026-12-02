@@ -13,8 +13,9 @@ extends RefCounted
 ## The profiles-and-defense rules' cases for tests/combat/run_all.gd: Smash's rounding and spend
 ## and Bulwark's refusal; Slip once per exchange and never on a miss; Steadfast's cap through
 ## multi-hit attacks, bonus turns and extra loss; Stance kept when armor or Block absorbs a hit;
-## extra loss on absorbed hits; Off-balance skipping the counter and the bonus turns, and the
-## Berserker's permission; armor per damage type, Split's rounding, the tile bonus and leftover
+## extra loss on absorbed hits; Off-balance skipping the counter and the bonus turns, a Counter
+## cancelled fact per skipped turn, and the Berserker's permission; 3004 reserved (a granted crit
+## still meets Mitigation); armor per damage type, Split's rounding, the tile bonus and leftover
 ## armor lost; the crit order and the type's multiplier; Before Combat Block as armor and refused
 ## for a third unit; SKIP_BLOCK past armor and Block; the refresh hooks; and, for each rule, the
 ## forecast equal to the exchange it previews. Rolls are forced ([ForcedRolls]), the same list for
@@ -59,6 +60,8 @@ func run() -> void:
 	_test_extra_loss_on_absorbed_hits()
 	_test_off_balance()
 	_test_berserker_counters_exposed()
+	_test_counter_cancelled_fact()
+	_test_skip_mitigation_on_crit_reserved()
 	_test_armor_per_damage_type()
 	_test_leftover_armor_lost()
 	_test_crit_order()
@@ -296,6 +299,93 @@ func _test_berserker_counters_exposed() -> void:
 	)
 	_ok("berserker: three counter turns", _count_lines(world, "ATTACK_MADE e1") == 3)
 	_ok("berserker: the forecast is the exchange", report.is_empty(), report)
+
+
+# Counter cancelled: one fact per turn Off-balance skips, the defender its actor, the attacker its
+# target and the turn's index its key; none when the Berserker's permission lets the turns go
+# ahead, and none when nothing is cancelled. A mirror following one changes nothing.
+func _test_counter_cancelled_fact() -> void:
+	var skipped: CombatWorld = _duel(
+			"gauntlets", "sword", {}, {
+				CombatValue.Key.SPD: 15.0, CombatValue.Key.STANCE_MAX: 1.0,
+				CombatValue.Key.DEF: 0.0,
+			}
+	)
+	_never_crits(skipped, "p1")
+	_rolls(skipped, [1, 1, 0])
+	_exchange(skipped)
+	_same("cancelled: one fact per skipped turn, in order", "\n".join(_lines_of(
+			skipped, "COUNTER_CANCELLED"
+	)), "\n".join([
+		"s0#15 COUNTER_CANCELLED e1 -> p1 turn 1",
+		"s0#16 COUNTER_CANCELLED e1 -> p1 turn 2",
+		"s0#17 COUNTER_CANCELLED e1 -> p1 turn 3",
+	]))
+	_quiet(skipped)
+
+	var berserker: CombatWorld = _duel(
+			"gauntlets", "sword", {CombatValue.Key.HP: 60.0}, {
+				CombatValue.Key.SPD: 15.0, CombatValue.Key.STANCE_MAX: 1.0,
+				CombatValue.Key.DEF: 0.0,
+			}
+	)
+	berserker.state.set_hp("p1", 60)
+	berserker.add_effect(
+			"effect:reckless",
+			_permission(CombatValue.Permission.CAN_COUNTER_WHILE_EXPOSED, true),
+			"e1"
+	)
+	_never_crits(berserker, "p1")
+	_rolls(berserker, [1, 1, 0, 1, 1, 1, 0])
+	_exchange(berserker)
+	_ok("cancelled: none when the Berserker counters while Exposed", (
+			_count_lines(berserker, "COUNTER_CANCELLED") == 0
+			and _count_lines(berserker, "ATTACK_MADE e1") == 3
+	), "\n".join(berserker.log_lines()))
+
+	var steady: CombatWorld = _duel("sword", "sword")
+	_rolls(steady, [1, 1])
+	_exchange(steady)
+	_ok("cancelled: none when the defender keeps its Stance and counters", (
+			_count_lines(steady, "COUNTER_CANCELLED") == 0
+			and _count_lines(steady, "ATTACK_MADE e1") == 1
+	), "\n".join(steady.log_lines()))
+
+	var mirror: CombatWorld = _duel("sword", "sword")
+	var before: String = JSON.stringify(mirror.state.capture(), "", true)
+	var fact: CombatFact = CombatFact.new(CombatFact.Kind.COUNTER_CANCELLED, "e1", "p1")
+	fact.key = 1
+	fact.seq = 1
+	var followed: Array[CombatFact] = [fact]
+	mirror.state.follow(mirror.engine, followed)
+	_ok("cancelled: a mirror following it changes no state", (
+			JSON.stringify(mirror.state.capture(), "", true) == before
+			and mirror.engine.fact_log.size() == 1
+	))
+	_quiet(mirror)
+
+
+# SKIP_MITIGATION_ON_CRIT (3004) is reserved: granted, a crit still meets Mitigation; only Pure
+# damage and the SKIP_MITIGATION flag skip it.
+func _test_skip_mitigation_on_crit_reserved() -> void:
+	var world: CombatWorld = _duel("dagger", "sword")
+	world.add_effect(
+			"effect:old_kukri",
+			_permission(CombatValue.Permission.SKIP_MITIGATION_ON_CRIT, true),
+			"p1"
+	)
+	var ctx: EffectContext = ExchangeResolver.context(
+			world.engine, world.state, "p1", "e1", "p1", 0
+	)
+	ctx.is_crit = true
+	var physical: bool = DamagePipeline.skips_mitigation(
+			world.engine, ctx, CombatFact.DamageType.PHYSICAL
+	)
+	var pure: bool = DamagePipeline.skips_mitigation(world.engine, ctx, CombatFact.DamageType.PURE)
+	_ok("reserved 3004: a granted crit still meets Mitigation; Pure skips it", (
+			not physical and pure
+	))
+	_quiet(world)
 
 
 # Armor against each damage type from DEF 2 and RES 1: Physical 2, Magic 1, Split 1.5 rounded half
@@ -604,6 +694,15 @@ static func _order(world: CombatWorld) -> PackedStringArray:
 # Whether any logged fact's line contains text.
 static func _has_line(world: CombatWorld, text: String) -> bool:
 	return _count_lines(world, text) > 0
+
+
+# Every logged fact's line that contains text, in order.
+static func _lines_of(world: CombatWorld, text: String) -> PackedStringArray:
+	var found: PackedStringArray = []
+	for line: String in world.log_lines():
+		if line.contains(text):
+			found.append(line)
+	return found
 
 
 static func _count_lines(world: CombatWorld, text: String) -> int:
