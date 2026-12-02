@@ -6,12 +6,12 @@
 # File:     unit_detail_cases.gd
 # Author:
 # Created:  November 7, 2026
-# Modified: December 1, 2026
+# Modified: December 2, 2026
 # ==============================================================================
 
 extends RefCounted
 ## Unit detail's cases for the ui/input suite (combat UI plan, UI11 row): [UnitDetailViewModel]
-## against the session for a player unit (the Drengr) and an enemy (HP, Stance and its maximum,
+## against the session for a player unit (the Serjeant) and an enemy (HP, Stance and its maximum,
 ## Block, the stats through [method CombatSession.stats], the weapon and its profile, each effect
 ## the unit carries as text, its army's heirlooms, none for the enemy); the [UnitDetailPanel]
 ## drawing it; opening it from IDLE by Ctrl and closing it by Esc and by Ctrl again; from MOVE on
@@ -96,20 +96,20 @@ func run() -> void:
 	rig.close()
 
 
-# The Drengr's and an enemy's detail against the session, and the panel drawing them.
+# The Serjeant's and an enemy's detail against the session, and the panel drawing them.
 func _test_view_models(rig: Rig) -> void:
 	var session: CombatSession = rig.h.session
-	var drengr: String = _unit_of_type(session, "drengr")
+	var serjeant: String = _unit_of_type(session, "serjeant")
 	var enemy: String = session.state.units_of(ENEMY)[0]
-	for unit_id: String in [drengr, enemy]:
+	for unit_id: String in [serjeant, enemy]:
 		var view: UnitDetailViewModel = UnitDetailViewModel.build(session, unit_id)
 		var problems: PackedStringArray = _view_problems(session, unit_id, view)
 		_check.call("unit detail: %s's view is the session's" % [
 			BattleText.name_of(session, unit_id),
 		], problems.is_empty(), "; ".join(problems))
-	var player_view: UnitDetailViewModel = UnitDetailViewModel.build(session, drengr)
+	var player_view: UnitDetailViewModel = UnitDetailViewModel.build(session, serjeant)
 	var enemy_view: UnitDetailViewModel = UnitDetailViewModel.build(session, enemy)
-	_check.call("unit detail: the Drengr commands, with its army's heirlooms; the enemy has none", (
+	_check.call("unit detail: the Serjeant commands, with its army's heirlooms; the enemy has none", (
 			player_view.is_commander
 			and not player_view.heirlooms.is_empty()
 			and enemy_view.heirlooms.is_empty()
@@ -145,19 +145,19 @@ func _test_view_models(rig: Rig) -> void:
 	panel.free()
 
 
-# IDLE, the cursor on the Drengr: Ctrl opens its detail with Close focused; Esc closes it, then
+# IDLE, the cursor on the Serjeant: Ctrl opens its detail with Close focused; Esc closes it, then
 # Ctrl opens and Ctrl closes it; each time IDLE, the cursor and focus are back as they were.
 func _test_keyboard(rig: Rig) -> void:
 	var h: TurnInputCases.Harness = rig.h
-	var drengr: String = _unit_of_type(h.session, "drengr")
-	h.controller.move_cursor(h.session.state.tile_of(drengr))
+	var serjeant: String = _unit_of_type(h.session, "serjeant")
+	h.controller.move_cursor(h.session.state.tile_of(serjeant))
 	var before: String = _state_line(rig)
 	_press_key(KEY_CTRL)
-	var opened: String = _open_problem(rig, drengr)
+	var opened: String = _open_problem(rig, serjeant)
 	_press_key(KEY_ESCAPE)
 	var after_esc: String = _state_line(rig)
 	_press_key(KEY_CTRL)
-	var reopened: String = _open_problem(rig, drengr)
+	var reopened: String = _open_problem(rig, serjeant)
 	_press_key(KEY_CTRL)
 	var after_ctrl: String = _state_line(rig)
 	_check.call("unit detail (keys): Ctrl opens it in IDLE; Esc and Ctrl close it, all as it was", (
@@ -250,14 +250,14 @@ func _test_hints(rig: Rig) -> void:
 	), "on unit %s, on empty %s, %s %s" % [on_unit, on_empty, context, live])
 
 
-# Every stat and combat value of the Drengr and an enemy is the session's, its sources the
+# Every stat and combat value of the Serjeant and an enemy is the session's, its sources the
 # applied lines of StatSheet.explain (base first) when anything changes it and none otherwise, and
 # the panel's rows show them as the view has them.
 func _test_sources(rig: Rig) -> void:
 	var session: CombatSession = rig.h.session
 	var problems: PackedStringArray = []
-	var drengr: String = _unit_of_type(session, "drengr")
-	for unit_id: String in [drengr, session.state.units_of(ENEMY)[0]]:
+	var serjeant: String = _unit_of_type(session, "serjeant")
+	for unit_id: String in [serjeant, session.state.units_of(ENEMY)[0]]:
 		var view: UnitDetailViewModel = UnitDetailViewModel.build(session, unit_id)
 		var sheet: StatSheet = session.stats(unit_id)
 		var rows: Array[UnitDetailViewModel.ValueRow] = view.stat_rows + view.combat_rows
@@ -283,7 +283,7 @@ func _test_sources(rig: Rig) -> void:
 				])
 	var panel: UnitDetailPanel = DETAIL_SCENE.instantiate()
 	rig.h.hud.add_child(panel)
-	var player_view: UnitDetailViewModel = UnitDetailViewModel.build(session, drengr)
+	var player_view: UnitDetailViewModel = UnitDetailViewModel.build(session, serjeant)
 	panel.open_with(player_view)
 	var drawn: Array[DetailStatRow] = panel.get_value_rows()
 	var expected: Array[UnitDetailViewModel.ValueRow] = (
@@ -325,26 +325,26 @@ func _test_names(rig: Rig) -> void:
 	), "; ".join(wrong))
 
 
-# With the Drengr's run record (level 3, 40 XP) the view carries its level, XP, XP per level and
+# With the Serjeant's run record (level 3, 40 XP) the view carries its level, XP, XP per level and
 # each growing stat's growth, and the header shows "Lv 3" and the XP; without one, none shows.
 # Through the controller, run_units hands the record over.
 func _test_run_record(rig: Rig) -> void:
 	var h: TurnInputCases.Harness = rig.h
-	var drengr: String = _unit_of_type(h.session, "drengr")
-	var record: UnitInstance = UnitInstance.new(drengr, "drengr")
+	var serjeant: String = _unit_of_type(h.session, "serjeant")
+	var record: UnitInstance = UnitInstance.new(serjeant, "serjeant")
 	record.level = 3
 	record.xp = 40
 	var rules: CombatRewardRules = CombatRewardRules.load_default()
-	var view: UnitDetailViewModel = UnitDetailViewModel.build(h.session, drengr, record)
+	var view: UnitDetailViewModel = UnitDetailViewModel.build(h.session, serjeant, record)
 	var growths: PackedStringArray = []
-	var unit_type: UnitTypeDefinition = _catalog.unit_type("drengr")
+	var unit_type: UnitTypeDefinition = _catalog.unit_type("serjeant")
 	for row: UnitDetailViewModel.ValueRow in view.stat_rows:
 		for stat: int in CombatValue.STAT_KEYS:
 			if CombatValue.STAT_KEYS[stat] != row.key or not unit_type.growths.has(stat):
 				continue
 			if row.growth != record.growth(_catalog, stat):
 				growths.append("%s %d" % [row.label, row.growth])
-	var plain: UnitDetailViewModel = UnitDetailViewModel.build(h.session, drengr)
+	var plain: UnitDetailViewModel = UnitDetailViewModel.build(h.session, serjeant)
 	var panel: UnitDetailPanel = DETAIL_SCENE.instantiate()
 	h.hud.add_child(panel)
 	panel.open_with(view)
@@ -352,8 +352,8 @@ func _test_run_record(rig: Rig) -> void:
 	panel.show_detail(plain)
 	var without: PackedStringArray = panel.get_header().get_texts()
 	panel.free()
-	h.controller.run_units = {drengr: record}
-	h.controller.move_cursor(h.session.state.tile_of(drengr))
+	h.controller.run_units = {serjeant: record}
+	h.controller.move_cursor(h.session.state.tile_of(serjeant))
 	h.controller.request_unit_detail()
 	var opened: UnitDetailPanel = h.controller.get_detail_panel()
 	var through_controller: bool = opened != null and opened.get_view().level == 3
@@ -389,7 +389,7 @@ func _test_enemy_section(rig: Rig) -> void:
 	panel.open_with(view)
 	var shown: PackedStringArray = panel.get_enemy_section().get_texts()
 	var enemy_visible: bool = panel.get_enemy_section().visible
-	panel.show_detail(UnitDetailViewModel.build(session, _unit_of_type(session, "drengr")))
+	panel.show_detail(UnitDetailViewModel.build(session, _unit_of_type(session, "serjeant")))
 	var player_hidden: bool = not panel.get_enemy_section().visible
 	panel.free()
 	var expected: String = ""

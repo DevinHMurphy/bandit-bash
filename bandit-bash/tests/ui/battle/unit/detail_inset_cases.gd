@@ -6,12 +6,12 @@
 # File:     detail_inset_cases.gd
 # Author:
 # Created:  November 23, 2026
-# Modified: November 23, 2026
+# Modified: December 2, 2026
 # ==============================================================================
 
 extends "res://tests/ui/battle/unit/detail_keywords_cases.gd"
 ## The unit detail rows' focus inset, for the ui/input suite (ui-style.md, the 4-unit row gap):
-## in the Drengr's detail, each focus row the d-pad steps onto (gear with text, traits and
+## in the Serjeant's detail, each focus row the d-pad steps onto (gear with text, traits and
 ## heirlooms) holds key focus with its contents [constant INSET] units inside its edge, where the
 ## focus outline draws, on every side, so the outline never touches the name's first letter; the
 ## enemy section, shown for an enemy, the same. The rig and drivers are unit_detail_cases.gd's and
@@ -40,7 +40,7 @@ func run() -> void:
 
 # Down steps onto each focus row in turn: each holds key focus, its contents inset on every side.
 func _test_focus_rows(rig: Rig) -> void:
-	var panel: UnitDetailPanel = _open_drengr(rig)
+	var panel: UnitDetailPanel = _open_serjeant(rig)
 	if panel == null:
 		return
 	var rows: Array[Control] = panel.get_focus_rows()

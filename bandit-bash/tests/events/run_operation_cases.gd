@@ -6,7 +6,7 @@
 # File:     run_operation_cases.gd
 # Author:
 # Created:  November 20, 2026
-# Modified: November 20, 2026
+# Modified: December 2, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -305,22 +305,30 @@ func _test_upgrade() -> void:
 	var commander: EventResult = _resolve(
 			made, [augment], EventChoice.new(seat_run.commander_id)
 	)
-	_check("upgrade: a unit upgraded already, and the commander, are refused", (
+	# The Serjeant's army: its Fighter (the soldier), then the Militia and the Chopper, basics.
+	var basic: EventResult = _resolve(
+			made, [augment], EventChoice.new(seat_run.army[2].instance_id)
+	)
+	_check("upgrade: a unit upgraded already, the commander and a basic unit are refused", (
 			again.rejected_reason.contains("already")
 			and commander.rejected_reason.contains("commander")
-	), "%s / %s" % [again.rejected_reason, commander.rejected_reason])
+			and basic.rejected_reason.contains("basic")
+	), "%s / %s / %s" % [again.rejected_reason, commander.rejected_reason, basic.rejected_reason])
 
 	var every: UpgradeOutcome = UpgradeOutcome.new()
 	every.target = EventOutcome.Target.EVERY
-	var all: EventResult = _resolve(made, [every])
-	var upgraded: int = 0
-	for unit: UnitInstance in seat_run.army:
-		upgraded += 1 if unit.is_upgraded else 0
-	_check("upgrade: every unit upgrades each one that can be, skipping the commander", (
-			not all.is_rejected() and upgraded == seat_run.army.size() - 1
-			and all.facts.size() == seat_run.army.size() - 2
-	), "%s %d" % [all.rejected_reason, upgraded])
-	var none: EventResult = _resolve(made, [every])
+	var fresh: CampaignSession = _fx.session()
+	var all: EventResult = _resolve(fresh, [every])
+	var upgraded: PackedStringArray = []
+	for unit: UnitInstance in fresh.run.seat_run(0).army:
+		if unit.is_upgraded:
+			upgraded.append(unit.unit_type_id)
+	_check("upgrade: every unit upgrades each one that can be, not the commander or a basic", (
+			not all.is_rejected()
+			and upgraded == PackedStringArray(["fighter"])
+			and all.facts.size() == upgraded.size()
+	), "%s %s" % [all.rejected_reason, upgraded])
+	var none: EventResult = _resolve(fresh, [every])
 	_check("upgrade: every unit, with none left to upgrade, is refused", (
 			none.is_rejected() and none.rejected_reason.contains("no unit")
 	), none.rejected_reason)

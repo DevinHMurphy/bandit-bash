@@ -6,7 +6,7 @@
 # File:     battle_view_cases.gd
 # Author:
 # Created:  November 4, 2026
-# Modified: November 30, 2026
+# Modified: December 2, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -15,7 +15,9 @@ extends RefCounted
 ## playback, the darkness overlay and the darkness phase's playback, held fast-forward and the
 ## faded skip. No autoload is named or needed.
 ##
-## [b]The battle:[/b] the Mercenary army ([method StartingArmy.build]) against the M1 pack on the
+## [b]The battle:[/b] the M1 army (the Mercenary's default, [method StartingArmy.build], its units
+## after the commander a Hakkapel, an Archer and a Battle Medic: [code]tests/m1_army.gd[/code])
+## against the M1 pack on the
 ## greybox map, begun through [method CampaignSession.begin_battle] on the real catalog with the M1
 ## pack its only pack ([code]tests/enemies/pack_catalog.gd[/code]), as in
 ## [code]tests/enemies/m1_battle_cases.gd[/code], with a driver of the same shape: in the opening
@@ -31,6 +33,8 @@ const SUITE: String = "ui/board"
 
 # A preloaded script used as a type (gdscript.md, Naming): the helper has no class name.
 const PackCatalog = preload("res://tests/enemies/pack_catalog.gd")
+# Turns a fresh army's three units into a Hakkapel, an Archer and a Battle Medic.
+const M1Army = preload("res://tests/m1_army.gd")
 
 const M1_DEFINITION: String = "res://maps/standard/m1_greybox.tres"
 const VIEW_SCENE: PackedScene = preload("res://ui/battle/board/battle_view.tscn")
@@ -82,10 +86,11 @@ func run() -> void:
 	_test_skip_stops(map)
 
 
-## Begins the M1 battle for a new solo run, on [param catalog] with the M1 pack its only pack;
-## null, with the problem reported, when it can't. [param extra_heirlooms]: heirloom ids the army
-## holds after the faction's own. [param pouches]: a Pouch item for each unit of a type, unit type
-## id to item content id; starting units carry their weapon only, so a case that needs one asks.
+## Begins the M1 battle for a new solo run on the M1 army, on [param catalog] with the M1 pack its
+## only pack; null, with the problem reported, when it can't. [param extra_heirlooms]: heirloom ids
+## the army holds after the faction's own. [param pouches]: a Pouch item for each unit of a type,
+## unit type id to item content id; starting units carry their weapon only, so a case that needs
+## one asks.
 static func begin_m1(
 		catalog: EffectCatalog.Index,
 		map: CombatMapDefinition,
@@ -94,6 +99,10 @@ static func begin_m1(
 		pouches: Dictionary[String, String] = {},
 ) -> CombatEncounter:
 	var mercenary: StartingArmy = StartingArmy.build(catalog, "mercenary", "", run.ids)
+	var problem: String = M1Army.swap_in(mercenary.units, mercenary.items, run.ids, catalog)
+	if not problem.is_empty():
+		push_error("BattleViewCases: the M1 army - %s" % [problem])
+		return null
 	for unit: UnitInstance in mercenary.units:
 		var pouch_item: String = pouches.get(unit.unit_type_id, "")
 		if not pouch_item.is_empty():

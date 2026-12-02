@@ -6,13 +6,14 @@
 # File:     event_fixture.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: November 30, 2026
+# Modified: December 2, 2026
 # ==============================================================================
 
 extends RefCounted
 ## Shared setup for the event cases: the loaded catalog plus test-only content (weapon prefixes,
-## a standalone effect, a faction at the army-size ceiling), a fresh solo Mercenary run, one-
-## option events built from blocks, and contexts drawing from the seat's EVENT_OUTCOME stream.
+## a standalone effect, a faction at the army-size ceiling), a fresh solo Mercenary run (or one on
+## the M1 army, for cases that need its Archer or Hakkapel), one-option events built from blocks,
+## and contexts drawing from the seat's EVENT_OUTCOME stream.
 ## For the draw: three test-only events built in code (a goblet with a chooser and a tier curse,
 ## a shrine needing a fallen unit, a team-choice toll with a surprise combat), runs standing in an
 ## Unknown node, and the commands EventNode builds (team votes included), submitted to the
@@ -20,6 +21,8 @@ extends RefCounted
 ## test content is real content: CT12 authors the weapon prefix list, EV4 the 13 events.
 
 const NodeFixture = preload("res://tests/campaign/node_fixture.gd")
+# Turns a fresh army's three units into a Hakkapel, an Archer and a Battle Medic.
+const M1Army = preload("res://tests/m1_army.gd")
 
 const RULES_PATH: String = "res://data/campaign/campaign_map_rules.tres"
 const RUN_SEED: int = 0x5EA7C0DE
@@ -95,6 +98,16 @@ func session() -> CampaignSession:
 			made.ids
 	)
 	made.run = start.run
+	return made
+
+
+## [method session] on the M1 army ([code]tests/m1_army.gd[/code]): its commander, then a
+## Hakkapel, an Archer and a Battle Medic, ids kept.
+func m1_session() -> CampaignSession:
+	var made: CampaignSession = session()
+	var problem: String = M1Army.swap_in_run(made)
+	if not problem.is_empty():
+		push_error("event_fixture: %s" % [problem])
 	return made
 
 

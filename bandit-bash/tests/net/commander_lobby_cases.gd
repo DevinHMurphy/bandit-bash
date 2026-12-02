@@ -6,7 +6,7 @@
 # File:     commander_lobby_cases.gd
 # Author:
 # Created:  November 30, 2026
-# Modified: November 30, 2026
+# Modified: December 2, 2026
 # ==============================================================================
 
 extends "res://tests/net/net_case_base.gd"
@@ -14,9 +14,10 @@ extends "res://tests/net/net_case_base.gd"
 ## [method set_commander], [method member_commander], [code]_request_commander[/code] and the
 ## members broadcast), on a host and three clients, each branch with its own SteamNetwork whose
 ## Steam ids stand in by branch, two clients admitted and one not: a client's pick and the host's
-## own reach every peer, each firing lobby_state_changed, and a seat with none reads as the Drengr;
-## a Ready member's pick is locked, on its machine and on the host, and taking Ready back unlocks
-## it; an unlisted, empty or oversized pick, a pick from a machine not admitted and a malformed
+## own reach every peer, each firing lobby_state_changed, and a seat with none reads as the
+## Serjeant; a Ready member's pick is locked, on its machine and on the host, and taking Ready back
+## unlocks it; an unlisted (the Drengr's among them), empty or oversized pick, a pick from a
+## machine not admitted and a malformed
 ## member list are ignored; a resume lobby takes no picks; a client's pick survives its drop and
 ## readmission; and the host starts a run from the lobby's picks (skipped without a test user
 ## folder).
@@ -41,10 +42,12 @@ const LOBBY_ID: int = 1
 # A branch's stand-in Steam id is this plus its index.
 const FIRST_STEAM_ID: int = 76561198000000001
 
-const DRENGR: String = "drengr"
+const SERJEANT: String = "serjeant"
 const IRON_VIPER: String = "iron_viper"
 const BERSERKER: String = "berserker"
 const NOT_A_COMMANDER: String = "archer"
+# A commander in the catalog the faction no longer lists.
+const DRENGR: String = "drengr"
 # Longer than any content id: an untrusted pick of any size is only ever compared.
 const OVERSIZED_LENGTH: int = 4096
 
@@ -59,7 +62,7 @@ func run() -> void:
 
 
 # A client's pick and the host's own reach every machine, each change firing lobby_state_changed
-# once there; the seat with none reads as the faction's first, the Drengr.
+# once there; the seat with none reads as the faction's first, the Serjeant.
 func _test_picks_reach_everyone() -> void:
 	var rig: Rig = _start()
 	if rig == null:
@@ -73,7 +76,7 @@ func _test_picks_reach_everyone() -> void:
 	_check("commander lobby: a client's pick reaches every machine once the host sends it", (
 			admitted
 			and sent
-			and shown_early == DRENGR
+			and shown_early == SERJEANT
 			and _everyone_sees(rig, FIRST, BERSERKER)
 			and rig.changes == PackedInt32Array([1, 1, 1, 1])
 	), "%s; changes %s" % [_views(rig, FIRST), rig.changes])
@@ -82,7 +85,7 @@ func _test_picks_reach_everyone() -> void:
 			members.size() == 3
 			and members[1].commander_type_id == BERSERKER
 			and members[2].commander_type_id.is_empty()
-			and _everyone_sees(rig, SECOND, DRENGR)
+			and _everyone_sees(rig, SECOND, SERJEANT)
 	), str(_views(rig, SECOND)))
 
 	rig.changes.fill(0)
@@ -116,8 +119,8 @@ func _test_ready_lock() -> void:
 	rig.harness.step_until_idle()
 	_check("commander lobby: a Ready member's pick is refused, by its machine and by the host", (
 			local_refused and host_refused
-			and _everyone_sees(rig, SECOND, DRENGR)
-			and _everyone_sees(rig, HOST, DRENGR)
+			and _everyone_sees(rig, SECOND, SERJEANT)
+			and _everyone_sees(rig, HOST, SERJEANT)
 	), "%s / %s" % [_views(rig, SECOND), _views(rig, HOST)])
 
 	rig.net(SECOND).set_local_ready(false)
@@ -142,14 +145,15 @@ func _test_untrusted() -> void:
 	rig.harness.step_until_idle()
 	rig.changes.fill(0)
 	var local_unlisted: bool = rig.net(FIRST).set_commander(NOT_A_COMMANDER)
+	var local_drengr: bool = rig.net(FIRST).set_commander(DRENGR)
 	var local_empty: bool = rig.net(FIRST).set_commander("")
 	var outsider_call: bool = rig.net(OUTSIDER).set_commander(IRON_VIPER)
-	for pick: String in [NOT_A_COMMANDER, "", "x".repeat(OVERSIZED_LENGTH)]:
+	for pick: String in [NOT_A_COMMANDER, DRENGR, "", "x".repeat(OVERSIZED_LENGTH)]:
 		rig.net(FIRST)._request_commander.rpc_id(1, pick)
 	rig.net(OUTSIDER)._request_commander.rpc_id(1, IRON_VIPER)
 	rig.harness.step_until_idle()
 	_check("commander lobby: an unlisted, empty or oversized pick, or an outsider's, is ignored", (
-			not local_unlisted and not local_empty and not outsider_call
+			not local_unlisted and not local_drengr and not local_empty and not outsider_call
 			and _everyone_sees(rig, FIRST, BERSERKER)
 			and rig.net(HOST).get_members().size() == 3
 			and rig.changes == PackedInt32Array([0, 0, 0, 0])
@@ -183,8 +187,8 @@ func _test_resume_lobby() -> void:
 	rig.harness.step_until_idle()
 	_check("commander lobby: a resume lobby takes no picks, the host's or a client's", (
 			not host_pick
-			and _everyone_sees(rig, HOST, DRENGR)
-			and _everyone_sees(rig, FIRST, DRENGR)
+			and _everyone_sees(rig, HOST, SERJEANT)
+			and _everyone_sees(rig, FIRST, SERJEANT)
 	), "%s / %s" % [_views(rig, HOST), _views(rig, FIRST)])
 	_stop(rig)
 
@@ -216,7 +220,7 @@ func _test_reconnect() -> void:
 
 
 # The host starts a run from the lobby's picks, as the lobby screen's Start does: each seat's
-# commander and army as picked, the seat with no pick the Drengr's.
+# commander and army as picked, the seat with no pick the Serjeant's.
 func _test_run_from_picks() -> void:
 	const CASE_NAME: String = "commander lobby: the host starts a run from the lobby's picks"
 	if not _has_test_user_dir():
@@ -244,7 +248,7 @@ func _test_run_from_picks() -> void:
 			var seat_run: SeatRun = session.run.seat_run(seat)
 			commanders.append(seat_run.unit(seat_run.commander_id).unit_type_id)
 	_check(CASE_NAME, (
-			picks == PackedStringArray([IRON_VIPER, BERSERKER, DRENGR])
+			picks == PackedStringArray([IRON_VIPER, BERSERKER, SERJEANT])
 			and commanders == picks
 	), "%s: picks %s, built %s" % [error_string(started), picks, commanders])
 	if SaveService.has_multiplayer_campaign():
