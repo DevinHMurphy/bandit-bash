@@ -6,7 +6,7 @@
 # File:     control_hint_bar.gd
 # Author:
 # Created:  November 6, 2026
-# Modified: November 29, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 class_name ControlHintBar
@@ -84,6 +84,8 @@ const COOP_MENU_LABELS: Dictionary[String, String] = {
 	"COOP_MENU/ui_down": "Choose",
 	"COOP_MENU/ui_accept": "Select",
 	"COOP_MENU/ui_cancel": "Close",
+	"COOP_BOARD_KEY/ui_up": "Choose",
+	"COOP_BOARD_KEY/ui_down": "Choose",
 	"COOP_BOARD_KEY/ui_accept": "Back",
 	"COOP_BOARD_KEY/ui_cancel": "Back",
 	"COOP_OPTIONS/ui_up": "Move",
@@ -261,6 +263,8 @@ const _PAUSE_MENU_GROUP: StringName = &"pause_menu"
 	"PAUSED/ui_up": "Choose",
 	"PAUSED/ui_down": "Choose",
 	"PAUSED/ui_cancel": "Resume",
+	"BOARD_KEY/ui_up": "Choose",
+	"BOARD_KEY/ui_down": "Choose",
 	"BOARD_KEY/ui_accept": "Back",
 	"BOARD_KEY/ui_cancel": "Back",
 	"DETAIL/ui_up": "Choose",

@@ -19,8 +19,8 @@ extends Control
 ## detail's weapon rows and in the [BoardKey]. Drawn in a [member mark_size] square centred in its
 ## rect, its edge just outside that, so a hollow keeps all its room; no rules.[br]
 ## [method rule_name] and [method rule_text] hold each profile's rule as players read it
-## (profiles-and-defense.md, Weapon profiles): the mark's tooltip, the key, the unit detail and
-## the Armory read them from here.
+## (profiles-and-defense.md, Weapon profiles), [method marked_rule_text] with its keywords marked:
+## the mark's tooltip, the key, the unit detail and the Armory read them from here.
 ##
 ## @tutorial(Profiles and defense): docs/design/profiles-and-defense.md
 
@@ -43,15 +43,23 @@ const RULE_NAMES: Dictionary[int, String] = {
 	WeaponProfile.Profile.BALANCE: "Steadfast",
 }
 
+# Every glossary keyword in a rule is marked (Block, Stance, HP too), not only armor,
+# as keywords.md marks every keyword in effect text.
 ## Each profile's rule, worded as profiles-and-defense.md's Weapon profiles table words it, by
-## [enum WeaponProfile.Profile] value; None's is [constant NO_RULE_TEXT].
+## [enum WeaponProfile.Profile] value, its keywords marked as [EffectTerms] marks them
+## ([method marked_rule_text]; [method rule_text] reads the words alone). None's is
+## [constant NO_RULE_TEXT].
 const RULE_TEXTS: Dictionary[int, String] = {
-	WeaponProfile.Profile.POWER: "Block and armor count half against this unit's hits.",
-	WeaponProfile.Profile.NIMBLE: (
-			"This unit's hit costs the target 1 Stance even when it doesn't reach HP. "
-			+ "Once per exchange."
+	WeaponProfile.Profile.POWER: (
+			"[kw=block]Block[/kw] and [kw=armor]armor[/kw] count half against this unit's hits."
 	),
-	WeaponProfile.Profile.BALANCE: "This unit loses at most 1 Stance per exchange.",
+	WeaponProfile.Profile.NIMBLE: (
+			"This unit's hit costs the target 1 [kw=stance]Stance[/kw] even when it doesn't "
+			+ "reach [kw=hp]HP[/kw]. Once per exchange."
+	),
+	WeaponProfile.Profile.BALANCE: (
+			"This unit loses at most 1 [kw=stance]Stance[/kw] per exchange."
+	),
 }
 
 ## The rule text of None (bows, gauntlets, staves).
@@ -288,9 +296,15 @@ static func rule_name(of_profile: WeaponProfile.Profile) -> String:
 	return RULE_NAMES.get(of_profile, "")
 
 
-## [param of_profile]'s rule as one sentence or two ([constant RULE_TEXTS]); None's is
-## [constant NO_RULE_TEXT].
+## [param of_profile]'s rule as one sentence or two, its words alone, for plain labels and logs;
+## None's is [constant NO_RULE_TEXT].
 static func rule_text(of_profile: WeaponProfile.Profile) -> String:
+	return EffectTerms.plain_text(marked_rule_text(of_profile))
+
+
+## [param of_profile]'s rule with its keywords marked ([constant RULE_TEXTS]), for an
+## [EffectText]; None's is [constant NO_RULE_TEXT].
+static func marked_rule_text(of_profile: WeaponProfile.Profile) -> String:
 	return RULE_TEXTS.get(of_profile, NO_RULE_TEXT)
 
 
