@@ -6,7 +6,7 @@
 # File:     unit_info_layer.gd
 # Author:
 # Created:  November 6, 2026
-# Modified: December 1, 2026
+# Modified: December 2, 2026
 # ==============================================================================
 
 class_name UnitInfoLayer
@@ -282,9 +282,9 @@ func get_pointed_slot() -> ItemSlotIcon:
 	return _pointed_slot if is_instance_valid(_pointed_slot) and _tip.visible else null
 
 
-## Shows [param slot]'s tooltip under it, as the mouse over it does: the item's name, its gear
-## row's text ([method ItemSlotViewModel.tip_body]) and its slot and uses; null or an empty slot
-## hides it. For tests and captures, which have no mouse.
+## Shows [param slot]'s tooltip under it, as the mouse over it does: the item's name, with the
+## [DefaultTag] for a default weapon, its gear row's text ([method ItemSlotViewModel.tip_body]) and
+## its slot and uses; null or an empty slot hides it. For tests and captures, which have no mouse.
 func point_at_slot(slot: ItemSlotIcon) -> void:
 	if slot == null or not slot.is_filled():
 		_hide_tip()
@@ -294,7 +294,7 @@ func point_at_slot(slot: ItemSlotIcon) -> void:
 	_pointed_mark = null
 	_pointed_slot = slot
 	var view: ItemSlotViewModel = slot.view
-	_tip.show_tip(view.name, view.tip_body(_session), view.tip_footer())
+	_tip.show_tip(view.name, view.tip_body(_session), view.tip_footer(), view.is_default)
 	_show_tip_now()
 
 
