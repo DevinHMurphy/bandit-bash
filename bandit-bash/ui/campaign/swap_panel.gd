@@ -6,7 +6,7 @@
 # File:     swap_panel.gd
 # Author:
 # Created:  November 23, 2026
-# Modified: November 23, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 class_name SwapPanel
@@ -18,7 +18,7 @@ extends Control
 ## screen, which sends it; the screen calls [method refresh] after any batch and
 ## [method show_refusal] with the reason of a refused one, shown with the teammate named
 ## ([method SwapText.refusal]). Sets [member hints]' context while open and gives back the
-## context and focus it found when it closes.
+## context and focus it found when it closes. A Steam name that arrives late redraws in place.
 ##
 ## @tutorial(Unit swaps): docs/design/coop-unit-swaps.md
 
@@ -60,12 +60,19 @@ var _seat: int = CampaignData.HOST_SEAT
 var _acting_partner: int = -1
 var _context_before: StringName = &""
 var _focus_before: Control = null
+# The reason of the refusal the status line shows; empty while it shows none.
+var _refusal_reason: String = ""
 
 @onready var _backdrop: ColorRect = %Backdrop
 @onready var _rows: VBoxContainer = %Rows
 @onready var _picker: SwapPicker = %SwapPicker
 @onready var _status_label: Label = %Status
 @onready var _close_button: Button = %CloseButton
+
+
+# Follows late Steam names while in the tree, so a panel taken out of it is never called.
+func _enter_tree() -> void:
+	CampaignLink.follow_names(_on_steam_network_member_name_changed)
 
 
 func _ready() -> void:
@@ -75,6 +82,14 @@ func _ready() -> void:
 	_close_button.pressed.connect(close)
 	_picker.picked.connect(_on_picker_picked)
 	_picker.cancelled.connect(_on_picker_cancelled)
+
+
+func _exit_tree() -> void:
+	var steam: Node = get_node_or_null(^"/root/SteamNetwork")
+	if steam != null and steam.is_connected(
+			&"member_name_changed", _on_steam_network_member_name_changed
+	):
+		steam.disconnect(&"member_name_changed", _on_steam_network_member_name_changed)
 
 
 func _input(event: InputEvent) -> void:
@@ -135,6 +150,7 @@ func refresh() -> void:
 func show_refusal(reason: String) -> void:
 	if _session == null or _session.run == null:
 		return
+	_refusal_reason = reason
 	_status_label.text = SwapText.refusal(
 			reason, _session.run, _seat, _acting_partner, EffectCatalog.index()
 	)
@@ -265,3 +281,17 @@ func _on_picker_cancelled() -> void:
 	_rows.visible = true
 	refresh()
 	_focus_row(get_rows().find(get_row(partner)))
+
+
+# Steam reported a name late: each row's summary in place, from the run as last refreshed, so the
+# rows, their buttons and the focus stay; and a refusal still shown. Closed, the next open draws.
+func _on_steam_network_member_name_changed(_steam_id: int) -> void:
+	if not visible or _session == null or _session.run == null:
+		return
+	var catalog: EffectCatalog.Index = EffectCatalog.index()
+	for row: SwapRow in get_rows():
+		row.show_swap(_session.run, _seat, row.partner, catalog)
+	if not _status_label.text.is_empty() and not _refusal_reason.is_empty():
+		_status_label.text = SwapText.refusal(
+				_refusal_reason, _session.run, _seat, _acting_partner, catalog
+		)

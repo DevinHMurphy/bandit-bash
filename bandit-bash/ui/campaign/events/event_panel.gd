@@ -6,7 +6,7 @@
 # File:     event_panel.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: November 29, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 class_name EventPanel
@@ -150,6 +150,12 @@ var _column_ids: PackedStringArray = []
 @onready var _hand_over: EventHandOverPanel = %EventHandOverPanel
 
 
+# Follows late Steam names while in the tree, for the summary's "Waiting for" line; the vote and
+# team statuses follow them on their own.
+func _enter_tree() -> void:
+	CampaignLink.follow_names(_on_steam_network_member_name_changed)
+
+
 func _ready() -> void:
 	_chooser.entry_chosen.connect(_on_event_chooser_entry_chosen)
 	_chooser.cancelled.connect(step_back)
@@ -168,6 +174,14 @@ func _ready() -> void:
 	lines.meta_hover_started.connect(_on_summary_meta_hover_changed)
 	lines.meta_hover_ended.connect(_on_summary_meta_hover_changed)
 	lines.mouse_exited.connect(_refresh_keywords)
+
+
+func _exit_tree() -> void:
+	var steam: Node = get_node_or_null(^"/root/SteamNetwork")
+	if steam != null and steam.is_connected(
+			&"member_name_changed", _on_steam_network_member_name_changed
+	):
+		steam.disconnect(&"member_name_changed", _on_steam_network_member_name_changed)
 
 
 func _input(event: InputEvent) -> void:
@@ -547,18 +561,23 @@ func _next_pick() -> void:
 
 
 func _show_outcome() -> void:
-	var shown: EventView.OptionView = _view.options[_view.chosen]
 	_story.show_event(_view.event)
 	_show_team_parts()
-	_summary.show_outcome(shown.option.title, EventScreenModel.summary_lines(
-			_view, _session.run.seat_run(_seat), _catalog
-	))
+	_show_summary()
 	_leave_button.solo_text = "Fight" if _view.is_combat_pending else "Leave"
 	_leave_button.ready_text = _READY_TO_FIGHT_TEXT if _view.is_combat_pending else _READY_TEXT
 	_set_enabled(_leave_button, _view.is_finished)
 	_enter(Step.OUTCOME)
 	# New lines hide the column; focus kept on Leave or Team across a batch brings it back.
 	_refresh_keywords()
+
+
+# The chosen option's summary as the view stands, the seats still choosing named.
+func _show_summary() -> void:
+	var shown: EventView.OptionView = _view.options[_view.chosen]
+	_summary.show_outcome(shown.option.title, EventScreenModel.summary_lines(
+			_view, _session.run.seat_run(_seat), _catalog
+	))
 
 
 # Shows the parts step uses, clears the status line and focuses the step's first control a frame
@@ -753,6 +772,15 @@ func _on_leave_button_pressed() -> void:
 	if _leave_button.is_taking_back():
 		return
 	leave_requested.emit()
+
+
+# Steam reported a name late: the summary's "Waiting for" line again, on the outcome only; the
+# cards' refusals keep their names until the next batch rebuilds them.
+func _on_steam_network_member_name_changed(_steam_id: int) -> void:
+	if _step != Step.OUTCOME or _view.chosen == EventRunState.NO_OPTION:
+		return
+	_show_summary()
+	_refresh_keywords()
 
 
 func _on_team_button_pressed() -> void:

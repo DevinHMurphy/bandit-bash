@@ -115,7 +115,9 @@ Not a bug.
 | [BUG-080](#bug-080-a-clients-run-restore-warns-after-a-forfeit) | At every 3- or 4-seat battle end after a forfeit, a client's `ClientMirror._restore_run()` logs "RunSaveSections: the save holds N of the run's M parts; the run can't load"; the cases still pass | P11 / P00 (mirrors, run saves) | S4 (until checked) | New | December 1, 2026, BF26 report | Lane E, a look later |
 | [BUG-081](#bug-081-haunteds-block-line-pushed-the-huds-left-column-over-the-map) | With Haunted's ban the unit panel's Block line (" · Can't gain Block") was 262 units wide, so the HUD's left column covered the map area's left 46 units at every size | P15 (HUD) | S3 (layout) | Fixed (BF27 merge, December 1, 2026) | December 1, 2026, BF27 report | Lane A (BF27) |
 | [BUG-082](#bug-082-a-failed-route-load-cant-recover) | When a route's threaded load fails outright, `SceneRouter._poll_route()`'s plain load joins the failed load (a FAILED task stays registered while its request is uncollected), and `_stop_route_load()` never collects a FAILED request | P14 (SceneRouter) | S4 (found by reading the engine source; not seen in a run) | New | December 1, 2026, BF25 report | Lane B, after RC8 |
-| [BUG-083](#bug-083-the-lobby-list-shows-unknown-for-a-late-steam-name) | The lobby member list shows Steam's "[unknown]" or a blank for a joiner whose name hasn't arrived, until the member list or a Ready flag changes (`ui/screens/lobby_screen.gd` `_rebuild_member_list`) | P10 / P11 (co-op names) | S4 (display only) | New | December 1, 2026, BF28 report | Lane E, the late-names follow-up after BUG-079 |
+| [BUG-083](#bug-083-the-lobby-list-shows-unknown-for-a-late-steam-name) | The lobby member list shows Steam's "[unknown]" or a blank for a joiner whose name hasn't arrived, until the member list or a Ready flag changes (`ui/screens/lobby_screen.gd` `_rebuild_member_list`) | P10 / P11 (co-op names) | S4 (display only) | Fixed (BF31 merge, December 1, 2026) | December 1, 2026, BF28 report | Lane E (BF31) |
+| [BUG-084](#bug-084-the-forecasts-counter-note-can-describe-a-counter-that-cant-happen) | `ForecastViewModel.CounterRolls` forces the attacker's hits to miss even at 100 Hit, so the "If X misses, Y counters" note can describe a counter that can't happen | P07 (forecast) | S3 (a misleading forecast note) | New | December 1, 2026, CR3 report | Lane A, on dev |
+| [BUG-085](#bug-085-a-resume-lobby-never-lists-missing-players) | A resume lobby never lists the campaign's players who haven't rejoined: since UL25 (`28926ba0`) the loop drawing "<name> · missing" sits after a `return` in `lobby_screen.gd`, so it never runs, though the status line still says it is waiting | P11 / P15 (lobby) | S3 | New | December 1, 2026, BF31 report | Lane E (BF33) |
 
 ### BUG-001 No Block at the start of combat
 
@@ -1283,3 +1285,29 @@ question 5; the results and unclaimed-chest cases).
   arrived, and redraws only when the member list or a Ready flag changes.
 - **Fix:** the late-names follow-up (P11 question 213): the lobby list and the other screens BF28
   didn't reach call `CampaignLink.follow_names`. Lane E after BUG-079; S4.
+- **Fixed** in BF31 (merged December 1, 2026; P11 questions 215 to 219): lobby rows and the title
+  use `CampaignLink.shown_name` ("Player N" by seat until Steam has the name, never "[unknown]")
+  and rebuild on `member_name_changed`; the route vote, Camp and event team statuses, the event
+  vote status and waiting line, the swap panel and picker and the Team view rows follow names
+  while in the tree. The rest (the vote badge tooltip, the starting heirloom's waiting line, event
+  card refusals, Team view notes, swap status lines, the Armory and Guildhall "bought by" lines)
+  and `CampaignLink.unfollow_names` for BF28's five are BF33.
+
+### BUG-084 The forecast's counter note can describe a counter that can't happen
+
+- **Found** by CR3 (December 1, 2026, on `combat_rework`; the code is the same on dev):
+  `ForecastViewModel.CounterRolls` forces the attacker's hits to miss to preview the counter, even
+  when the attacker's Hit is 100, so the "If X misses, Y counters" note can describe a counter that
+  can't happen. CR3 avoids it only for counters Off-balance cancels for certain.
+- **Expected:** the note shows only when the attacker can miss (Hit below 100), or says the counter
+  can't happen.
+- **Fix:** a Lane A step on dev; the fix reaches `combat_rework` at the next dev merge. S3.
+
+### BUG-085 A resume lobby never lists missing players
+
+- **Found** by BF31 (December 1, 2026): since UL25 (`28926ba0`), the loop in
+  `ui/screens/lobby_screen.gd` that draws a "<name> · missing" row for each campaign player not yet
+  rejoined sits after `_can_focus_own_pick()`'s `return`, so it never runs. The status line still
+  says the lobby is waiting.
+- **Expected:** one row per campaign player not yet joined, named as the run names them.
+- **Fix:** BF33 (Lane E, P11 question 218); S3.

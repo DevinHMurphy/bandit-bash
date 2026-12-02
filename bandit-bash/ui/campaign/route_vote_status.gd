@@ -16,7 +16,7 @@ extends VBoxContainer
 ## the seat's Ready, a [ReadyToggle] the map screen sends to the ready gate; a press that takes
 ## Ready back reports nothing. A Ready seat's vote reads as locked, and one Ready with no vote as
 ## following the host's. Then, for a moment, the node the votes drew ([method show_draw]), with no
-## Ready. Hidden in solo.
+## Ready. Hidden in solo. A Steam name that arrives late redraws the last vote or draw shown.
 ##
 ## @tutorial(Campaign and run flow, Co-op): docs/design/campaign-run.md
 
@@ -41,10 +41,19 @@ signal continued()
 
 var _is_drawing: bool = false
 
+# The last show_vote or show_draw with its arguments, shown again when Steam reports a name late;
+# empty before either.
+var _last_shown: Callable = Callable()
+
 @onready var _heading_label: Label = %Heading
 @onready var _detail_label: Label = %Detail
 @onready var _seats_label: Label = %Seats
 @onready var _continue_button: ReadyToggle = %ContinueButton
+
+
+# Follows late Steam names while in the tree, so a status taken out of it is never called.
+func _enter_tree() -> void:
+	CampaignLink.follow_names(_on_steam_network_member_name_changed)
 
 
 func _ready() -> void:
@@ -52,6 +61,14 @@ func _ready() -> void:
 	_continue_button.visible = false
 	_continue_button.custom_minimum_size = continue_size
 	_continue_button.pressed.connect(_on_continue_button_pressed)
+
+
+func _exit_tree() -> void:
+	var steam: Node = get_node_or_null(^"/root/SteamNetwork")
+	if steam != null and steam.is_connected(
+			&"member_name_changed", _on_steam_network_member_name_changed
+	):
+		steam.disconnect(&"member_name_changed", _on_steam_network_member_name_changed)
 
 
 ## Shows [param run]'s open vote for [param viewer]: the count, the rule, every seat's vote, which
@@ -62,6 +79,7 @@ func show_vote(
 		viewer: int,
 		ready_seats: PackedInt32Array = PackedInt32Array(),
 ) -> void:
+	_last_shown = show_vote.bind(run, viewer, ready_seats)
 	_is_drawing = false
 	visible = run != null and run.seats.size() > 1
 	_continue_button.visible = visible
@@ -95,6 +113,7 @@ func show_draw(
 		drawn: int,
 		followers: PackedInt32Array = PackedInt32Array(),
 ) -> void:
+	_last_shown = show_draw.bind(run, viewer, drawn, followers)
 	_is_drawing = true
 	visible = true
 	_continue_button.visible = false
@@ -167,6 +186,12 @@ func _who(seat: int, viewer: int) -> String:
 func _on_continue_button_pressed() -> void:
 	if not _is_drawing and not _continue_button.is_taking_back():
 		continued.emit()
+
+
+# Steam reported a name late: the last vote or draw again, with the same run and seats.
+func _on_steam_network_member_name_changed(_steam_id: int) -> void:
+	if _last_shown.is_valid():
+		_last_shown.call()
 
 
 ## Node [param node_id] of [param graph] as the map names it: "Floor 3 · Camp".
