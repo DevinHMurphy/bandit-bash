@@ -232,7 +232,7 @@ func _test_tags() -> void:
 
 
 # An Exposed target with DEF 2: a dagger's crit is 5 × 3 − 2 = 13, a sword's 8 × 2 − 2 = 14, the
-# record's own CritX ignored; an effect replacing the multiplier (Loaded Die's ×1.5) shows it.
+# weapon type's multiplier; an effect replacing the multiplier (Loaded Die's ×1.5) shows it.
 # The exchange with the crit passing deals what the line says.
 func _test_crit_line() -> void:
 	var lines: PackedStringArray = []
@@ -241,7 +241,6 @@ func _test_crit_line() -> void:
 		var session: CombatSession = duel(preset, "bow")
 		var held: CombatState.WeaponStats = session.state.weapon("w:p1")
 		held.crit = 75
-		held.crit_x = 5.0
 		session.state.load_bases(session.engine, "p1")
 		session.state.set_stance("e1", 0)
 		var model: ForecastViewModel = _model(session)
