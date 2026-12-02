@@ -15,7 +15,7 @@ extends RefCounted
 ## growths), their traits' text, the shared Javelin (Common) and the enemy-only weapons (Basic,
 ## never carried by a player unit), every pack against enemy-packs.md's lists, every class
 ## loaded through the loadout, and each trait in a battle: Backstab, Shield Up, Bedrock
-## (DEF and Attack from current Stance, the Stone Fists' Standoff, a crit at CritX 3), Curse,
+## (DEF and Attack from current Stance, the Stone Fists' profile None, a crit at CritX 3), Curse,
 ## Trample and Pack, the Hound's two bites, and a killing blow still splashing and cursing as its
 ## forecast showed. Reports each case through the check callable it is given.
 ##
@@ -291,7 +291,7 @@ func run() -> void:
 	_test_bedrock_attack()
 	_test_bedrock_crit()
 	_test_bedrock_estimates_agree()
-	_test_stone_fists_standoff()
+	_test_stone_fists_profile()
 	_test_stone_golem_base()
 	_test_curse()
 	_test_trample()
@@ -750,10 +750,9 @@ func _test_bedrock_estimates_agree() -> void:
 			))
 
 
-# The Stone Fists have profile None, so against a sword (Nimble), a lance (Balance) and an axe
-# (Power) both sides get a Standoff in the matchup table Professional still reads. The triangle
-# itself is retired: no Hit or damage changes for it.
-func _test_stone_fists_standoff() -> void:
+# The Stone Fists have profile None, so they carry no profile rule against a sword (Nimble), a
+# lance (Balance) or an axe (Power). The triangle is retired: no Hit or damage changes for it.
+func _test_stone_fists_profile() -> void:
 	var fists: WeaponDefinition = _catalog.weapon("stone_fists")
 	if fists == null:
 		_ok("stone fists: in the catalog", false)
@@ -772,17 +771,16 @@ func _test_stone_fists_standoff() -> void:
 		if held == null:
 			rows.append("%s unarmed" % [attacker_type])
 			continue
-		rows.append("%s %s/%s" % [
+		rows.append("%s against %s" % [
 			WeaponProfile.Profile.find_key(held.profile),
-			_matchup_name(WhileMatchupCondition.of(held.profile, fists.profile)),
-			_matchup_name(WhileMatchupCondition.of(fists.profile, held.profile)),
+			WeaponProfile.Profile.find_key(fists.profile),
 		])
-	_same("stone fists: a Standoff against Nimble, Balance and Power, both ways", (
+	_same("stone fists: profile None against Nimble, Balance and Power", (
 			"; ".join(rows)
 	), "; ".join([
-		"NIMBLE STANDOFF/STANDOFF",
-		"BALANCE STANDOFF/STANDOFF",
-		"POWER STANDOFF/STANDOFF",
+		"NIMBLE against NONE",
+		"BALANCE against NONE",
+		"POWER against NONE",
 	]))
 
 
@@ -1159,11 +1157,6 @@ static func _def_of(session: CombatSession, unit_id: String) -> String:
 # unit_id's current Stance and DEF, as "Stance S DEF D".
 static func _stance_and_def(session: CombatSession, unit_id: String) -> String:
 	return "Stance %d DEF %s" % [session.state.get_stance(unit_id), _def_of(session, unit_id)]
-
-
-# A matchup result's enum name.
-static func _matchup_name(result: WhileMatchupCondition.Matchup) -> String:
-	return str(WhileMatchupCondition.Matchup.find_key(result))
 
 
 # What an enemy class shares with the class it is built on: base stats, growths, Stance, trait,

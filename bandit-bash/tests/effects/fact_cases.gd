@@ -6,7 +6,7 @@
 # File:     fact_cases.gd
 # Author:
 # Created:  November 9, 2026
-# Modified: November 23, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 extends "res://tests/effects/effects_case_base.gd"
@@ -168,7 +168,7 @@ func _test_combat_fact_amendments() -> void:
 	_check(
 			"amendments: old kind values unchanged",
 			CombatFact.Kind.PHASE_START == 0 and CombatFact.Kind.MODIFIER_EXPIRED == 34
-			and CombatFact.Kind.size() == 54
+			and CombatFact.Kind.size() == 55
 	)
 	_check(
 			"amendments: the reinforcement kinds appended (combat map plan, New facts)",
@@ -184,6 +184,10 @@ func _test_combat_fact_amendments() -> void:
 			CombatFact.Kind.UNIT_SENT == 47
 			and CombatFact.Kind.UNIT_RETURNED == 48
 			and CombatFact.Kind.AID_CALLED == 49
+	)
+	_check(
+			"amendments: Counter cancelled appended last (combat rework, Off-balance)",
+			CombatFact.Kind.COUNTER_CANCELLED == 54
 	)
 
 

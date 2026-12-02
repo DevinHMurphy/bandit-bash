@@ -121,58 +121,38 @@ func _test_board_numbers() -> void:
 	board.close()
 
 
-# Off-balance's beat: a defender that can counter, Exposed by the attacker's hit before its turn,
-# shows "Off-balance" once at the exchange's end; one that countered first, or kept its Stance,
-# shows none.
+# Off-balance's beat plays from the Counter cancelled fact alone: a defender Exposed by the
+# attacker's hit, its counter and a bonus turn cancelled, shows "Off-balance" once in that
+# exchange, and again in the next; one Exposed the same way with no such fact shows none.
 func _test_off_balance_beat() -> void:
 	var board: BattleViewCases.Board = _board("off-balance: the M1 battle begins")
 	if board == null:
 		return
-	var pair: PackedStringArray = _counter_pair(board.session)
-	if pair.is_empty():
-		_check.call("off-balance: an M1 enemy can counter a player unit beside it", false)
-		board.close()
-		return
-	var a: String = pair[0]
-	var d: String = pair[1]
+	var a: String = board.session.state.units_of(PLAYER)[0]
+	var d: String = board.session.state.units_of(ENEMY)[0]
 	var stance: int = board.view.token_of(d).stance
 	var beats: Array[String] = []
 	var on_shown: Callable = func(unit_id: String, style: DamageNumber.Style) -> void:
 		if style == DamageNumber.Style.OFF_BALANCE:
 			beats.append(unit_id)
 	board.view.number_shown.connect(on_shown)
-	var exposing: Array[CombatFact] = _opening(a, d)
-	exposing.append_array(_hit(a, d, 1))
-	exposing.append(_fact(CombatFact.Kind.STANCE_CHANGED, d, a, -stance))
-	exposing.append(_fact(CombatFact.Kind.EXPOSED, d, a))
-	exposing.append_array(_closing(a, d))
-	_play(board, exposing)
-	_check.call("off-balance: Exposed before its counter, the defender shows the beat once", (
-			beats == [d]
+	for _exchange: int in 2:
+		var cancelled: Array[CombatFact] = _exposing(a, d, stance)
+		cancelled.append(_cancelled(d, a, 1))
+		cancelled.append_array(_hit(a, d, 1))
+		cancelled.append(_cancelled(d, a, 3))
+		cancelled.append_array(_closing(a, d))
+		_play(board, cancelled)
+		_play(board, [_fact(CombatFact.Kind.BLOCK_STANCE_REFRESHED, d)])
+	_check.call("off-balance: two turns cancelled show the beat once per exchange", (
+			beats == [d, d]
 	), str(beats))
 	beats.clear()
-	_play(board, [_fact(CombatFact.Kind.BLOCK_STANCE_REFRESHED, d)])
-	# Every turn the order gives the defender taken, then Exposed by the attacker's last hit.
-	var turns: int = ExchangeResolver.turn_order(
-			board.session.engine, board.session.state, a, d
-	).count(d)
-	var countered: Array[CombatFact] = _opening(a, d)
-	for _turn: int in turns:
-		countered.append_array(_hit(a, d, 1))
-		countered.append_array(_hit(d, a, 1))
-	countered.append_array(_hit(a, d, 1))
-	countered.append(_fact(CombatFact.Kind.STANCE_CHANGED, d, a, -stance))
-	countered.append(_fact(CombatFact.Kind.EXPOSED, d, a))
-	countered.append_array(_closing(a, d))
-	var steady: Array[CombatFact] = _opening(a, d)
-	steady.append_array(_hit(a, d, 1))
-	steady.append_array(_hit(d, a, 1))
-	steady.append_array(_closing(a, d))
-	_play(board, countered)
-	_play(board, [_fact(CombatFact.Kind.BLOCK_STANCE_REFRESHED, d)])
-	_play(board, steady)
+	var unannounced: Array[CombatFact] = _exposing(a, d, stance)
+	unannounced.append_array(_closing(a, d))
+	_play(board, unannounced)
 	board.view.number_shown.disconnect(on_shown)
-	_check.call("off-balance: no beat after a counter, nor while the defender keeps Stance", (
+	_check.call("off-balance: an Exposed defender with no Counter cancelled shows none", (
 			beats.is_empty()
 	), str(beats))
 	board.close()
@@ -340,26 +320,6 @@ func _board(case_name: String) -> BattleViewCases.Board:
 	return board
 
 
-# A player unit and an enemy that can counter it once the player unit stands beside it in the
-# state (the board's tokens stay put; only the rules' turn order reads the state); empty for none.
-func _counter_pair(session: CombatSession) -> PackedStringArray:
-	var state: CombatState = session.state
-	var a: String = state.units_of(PLAYER)[0]
-	for d: String in state.units_of(ENEMY):
-		var tile: Vector2i = state.tile_of(d)
-		for step: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
-			var beside: Vector2i = tile + step
-			if state.grid.step(beside, Vector2i.ZERO) == CombatFact.NO_TILE:
-				continue
-			var standing: String = state.occupant_at(beside)
-			if not standing.is_empty() and standing != a:
-				continue
-			state.move_unit(a, beside)
-			if ExchangeResolver.turn_order(session.engine, state, a, d).has(d):
-				return PackedStringArray([a, d])
-	return PackedStringArray()
-
-
 func _play(board: BattleViewCases.Board, facts: Array[CombatFact]) -> void:
 	board.session.playback.enqueue(facts)
 	BattleViewCases.settle(board.view)
@@ -371,6 +331,22 @@ static func _opening(a: String, d: String) -> Array[CombatFact]:
 		_fact(CombatFact.Kind.BEFORE_COMBAT, a, d), _fact(CombatFact.Kind.BEFORE_COMBAT, d, a),
 	]
 	return facts
+
+
+# a's exchange on d opened, and a's hit taking d's stance to 0: Exposed before its counter.
+static func _exposing(a: String, d: String, stance: int) -> Array[CombatFact]:
+	var facts: Array[CombatFact] = _opening(a, d)
+	facts.append_array(_hit(a, d, 1))
+	facts.append(_fact(CombatFact.Kind.STANCE_CHANGED, d, a, -stance))
+	facts.append(_fact(CombatFact.Kind.EXPOSED, d, a))
+	return facts
+
+
+# Off-balance skipping d's turn at index turn of a's exchange, as ExchangeResolver records it.
+static func _cancelled(d: String, a: String, turn: int) -> CombatFact:
+	var fact: CombatFact = _fact(CombatFact.Kind.COUNTER_CANCELLED, d, a)
+	fact.key = turn
+	return fact
 
 
 static func _closing(a: String, d: String) -> Array[CombatFact]:

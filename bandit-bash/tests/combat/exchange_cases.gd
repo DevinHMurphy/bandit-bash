@@ -29,9 +29,6 @@ const CombatWorld = preload("res://tests/combat/combat_world.gd")
 const PLAYER: CombatFact.CombatSide = CombatFact.CombatSide.PLAYER
 const ENEMY: CombatFact.CombatSide = CombatFact.CombatSide.ENEMY
 const ADD: Modifier.Mode = Modifier.Mode.ADD
-const ADVANTAGE: WhileMatchupCondition.Matchup = WhileMatchupCondition.Matchup.ADVANTAGE
-const STANDOFF: WhileMatchupCondition.Matchup = WhileMatchupCondition.Matchup.STANDOFF
-const DISADVANTAGE: WhileMatchupCondition.Matchup = WhileMatchupCondition.Matchup.DISADVANTAGE
 
 # The seed of every fixture's stream.
 const SEED: int = 20261027
@@ -185,8 +182,9 @@ const GOLDEN: Dictionary[String, Array] = {
 		"s0#7 CRIT_TAKEN e1 <- p1 amount 15 type physical",
 		"s0#8 DAMAGE_DEALT p1 -> e1 amount 13 (hp 13, block 0) source attack type physical",
 		"s0#9 DAMAGE_TAKEN e1 <- p1 amount 13 (hp 13, block 0) source attack type physical",
-		"s0#10 AFTER_COMBAT p1 -> e1",
-		"s0#11 AFTER_COMBAT e1 -> p1",
+		"s0#10 COUNTER_CANCELLED e1 -> p1 turn 1",
+		"s0#11 AFTER_COMBAT p1 -> e1",
+		"s0#12 AFTER_COMBAT e1 -> p1",
 	],
 	"parry cutting nothing": [
 		"s0#1 BEFORE_COMBAT p1 -> e1",
@@ -446,7 +444,6 @@ func run() -> void:
 	_test_property_damage_never_negative()
 	_test_property_exchanges()
 	_test_property_bonus_turns_never_fall()
-	_test_property_triangle_mirror()
 	_test_2rn_distribution()
 
 
@@ -464,11 +461,10 @@ func _test_plain_exchange() -> void:
 
 
 # The triangle is retired: a lance that had Advantage over a sword changes no Hit and no damage,
-# either way. The context still carries the old result for Professional's condition alone.
+# either way.
 func _test_triangle_advantage() -> void:
 	var world: CombatWorld = _duel("lance", "sword")
 	var ctx: EffectContext = _context(world, "p1", "e1", "p1", 0)
-	_ok("no triangle: the old Advantage stays for Professional", ctx.matchup == ADVANTAGE)
 	_ok(
 			"no triangle: weapon Hit only",
 			ExchangeResolver.hit_chance(world.engine, world.state, ctx) == 80
@@ -989,40 +985,6 @@ func _test_property_bonus_turns_never_fall() -> void:
 	for gap: int in table:
 		table_ok = table_ok and BonusTurns.count(gap) == table[gap]
 	_ok("bonus: the vision's table, no cap", table_ok)
-
-
-# Professional's matchup table, all that is left of the triangle: mirror images, the three old
-# wins, and None never taking part. No Hit or damage reads it.
-func _test_property_triangle_mirror() -> void:
-	var mirrored: bool = true
-	var profiles: Array = WeaponProfile.Profile.values()
-	for own: int in profiles:
-		for theirs: int in profiles:
-			var forward: WhileMatchupCondition.Matchup = WhileMatchupCondition.of(own, theirs)
-			var backward: WhileMatchupCondition.Matchup = WhileMatchupCondition.of(theirs, own)
-			var swapped: bool = (
-					(forward == ADVANTAGE and backward == DISADVANTAGE)
-					or (forward == DISADVANTAGE and backward == ADVANTAGE)
-					or (forward == STANDOFF and backward == STANDOFF)
-			)
-			mirrored = mirrored and swapped
-	_ok("property: Advantage and Disadvantage are mirror images", mirrored)
-	_ok(
-			"matchup: the three old wins",
-			WhileMatchupCondition.of(WeaponProfile.Profile.BALANCE, WeaponProfile.Profile.NIMBLE)
-			== ADVANTAGE
-			and WhileMatchupCondition.of(WeaponProfile.Profile.POWER, WeaponProfile.Profile.BALANCE)
-			== ADVANTAGE
-			and WhileMatchupCondition.of(WeaponProfile.Profile.NIMBLE, WeaponProfile.Profile.POWER)
-			== ADVANTAGE
-	)
-	_ok(
-			"matchup: profile None never takes part",
-			WhileMatchupCondition.of(WeaponProfile.Profile.NONE, WeaponProfile.Profile.POWER)
-			== STANDOFF
-			and WhileMatchupCondition.of(WeaponProfile.Profile.NIMBLE, WeaponProfile.Profile.NONE)
-			== STANDOFF
-	)
 
 
 func _test_2rn_distribution() -> void:

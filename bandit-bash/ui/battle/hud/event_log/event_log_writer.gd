@@ -6,7 +6,7 @@
 # File:     event_log_writer.gd
 # Author:
 # Created:  November 18, 2026
-# Modified: November 23, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 class_name EventLogWriter
@@ -61,6 +61,7 @@ const GROUP_OF_KIND: Dictionary[CombatFact.Kind, Group] = {
 	CombatFact.Kind.SHOVED_A_UNIT: Group.COMBAT,
 	CombatFact.Kind.EXPOSED: Group.COMBAT,
 	CombatFact.Kind.DEFEATED: Group.COMBAT,
+	CombatFact.Kind.COUNTER_CANCELLED: Group.COMBAT,
 	CombatFact.Kind.UNIT_MOVED: Group.MOVEMENT,
 	CombatFact.Kind.UNIT_SPAWNED: Group.MOVEMENT,
 	CombatFact.Kind.REINFORCEMENT_INCOMING: Group.MOVEMENT,
@@ -132,6 +133,11 @@ const PHASE_NAMES: Dictionary[CombatFact.CombatSide, String] = {
 ## The darkness phase's name in [constant PHASE_HEADER_FORMAT].
 const DARKNESS_PHASE_NAME: String = "Darkness"
 
+# ASSUMPTION: a draft for the wording pass, written once per exchange; awaiting confirmation.
+## The line of a defender whose counter Off-balance cancelled: [code]%s[/code] its name. One per
+## exchange, however many of its turns were skipped, as the board's beat.
+const OFF_BALANCE_FORMAT: String = "%s is Off-balance and can't counter"
+
 ## The words for damage by its [enum CombatFact.Source], outside a strike.
 const DAMAGE_WORDS: Dictionary[CombatFact.Source, String] = {
 	CombatFact.Source.SPLASH: "splash damage",
@@ -168,9 +174,10 @@ var _is_darkness_written: bool = false
 var _spread: Entry = null
 var _spread_tiles: int = 0
 
-# The exchange as its Before Combat facts opened it.
+# The exchange as its Before Combat facts opened it, and whether its Off-balance line is written.
 var _exchange_attacker: String = ""
 var _exchange_defender: String = ""
+var _is_off_balance_written: bool = false
 
 # The strike under way, from its Attack made to its outcome; _strike_attacker empty when none.
 var _strike_attacker: String = ""
@@ -225,6 +232,7 @@ func write(fact: CombatFact) -> Array[Entry]:
 			if not is_reply:
 				_exchange_attacker = fact.actor_id
 				_exchange_defender = fact.target_id
+				_is_off_balance_written = false
 		_:
 			_write_kind(fact, written)
 	return written
@@ -316,6 +324,11 @@ func _write_combat(fact: CombatFact, written: Array[Entry]) -> void:
 			else:
 				entry.add("%s defeats %s" % [_name(fact.target_id), _name(fact.actor_id)])
 			_append(written, entry)
+		CombatFact.Kind.COUNTER_CANCELLED:
+			if _is_off_balance_written:
+				return
+			_is_off_balance_written = true
+			_append(written, _line(Group.COMBAT).add(OFF_BALANCE_FORMAT % [_name(fact.actor_id)]))
 
 
 # A strike's damage as the board shows it: past Block, overkill included, with what Block took.
@@ -715,7 +728,7 @@ func _ends_strike(kind: CombatFact.Kind) -> bool:
 	return kind in [
 		CombatFact.Kind.ATTACK_MADE, CombatFact.Kind.AFTER_COMBAT, CombatFact.Kind.BEFORE_COMBAT,
 		CombatFact.Kind.PHASE_START, CombatFact.Kind.PHASE_END, CombatFact.Kind.UNIT_TURN_END,
-		CombatFact.Kind.COMBAT_ENDED,
+		CombatFact.Kind.COMBAT_ENDED, CombatFact.Kind.COUNTER_CANCELLED,
 	]
 
 

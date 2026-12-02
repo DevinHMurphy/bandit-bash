@@ -917,8 +917,9 @@ class WhatIfRolls:
 ## contexts they are recorded with: a context observer on the sandbox engine
 ## ([method EffectEngine.add_context_observer]), so it reads the state between the resolver's steps
 ## and changes nothing. It keeps the exchange's [ExchangeTracker] once the first attack starts and
-## reads armor, each hit's stages 6 to 9, the rules that fired and the cancelled turns from it
-## ([method finish]): the very record execution kept, so the forecast can't differ from it.
+## reads armor, each hit's stages 6 to 9 and the rules that fired from it ([method finish]), and
+## the cancelled turns from their [constant CombatFact.Kind.COUNTER_CANCELLED] facts: the very
+## record execution kept, so the forecast can't differ from it.
 class Recorder:
 	extends RefCounted
 
@@ -928,7 +929,7 @@ class Recorder:
 	var turn_order: PackedStringArray = []
 	## Whether the defender can counter, read then.
 	var can_counter: bool = false
-	## Indices into [member turn_order] of the turns Off-balance skipped, once [method finish] ran.
+	## Indices into [member turn_order] of the turns Off-balance skipped, as their facts came.
 	var cancelled_turns: PackedInt32Array = []
 	## Each side's numbers, read then, by unit id.
 	var sides: Dictionary[String, SideForecast] = {}
@@ -989,9 +990,11 @@ class Recorder:
 			CombatFact.Kind.DEFEATED:
 				if _current != null and fact.actor_id == _current.defender_id:
 					_current.defeated = true
+			CombatFact.Kind.COUNTER_CANCELLED:
+				cancelled_turns.append(fact.key)
 
-	## Takes what the exchange's tracker recorded once it has resolved: each hit's stages 6 to 9
-	## and rules, and the turns Off-balance skipped, also per side. Does nothing without a tracker
+	## Takes what the exchange's tracker recorded once it has resolved, each hit's stages 6 to 9
+	## and rules, and counts the turns Off-balance skipped per side. Does nothing without a tracker
 	## (no attack started).
 	func finish() -> void:
 		if _tracker == null:
@@ -1000,7 +1003,6 @@ class Recorder:
 			var hit: ExchangeTracker.Hit = _tracker.hits.get(attack.index, null)
 			if hit != null:
 				attack.take_hit(hit)
-		cancelled_turns = _tracker.cancelled_turns.duplicate()
 		for turn: int in cancelled_turns:
 			var side: SideForecast = sides.get(turn_order[turn], null)
 			if side != null:

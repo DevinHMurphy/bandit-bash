@@ -6,7 +6,7 @@
 # File:     golden_cases.gd
 # Author:
 # Created:  October 26, 2026
-# Modified: November 15, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 extends "res://tests/effects/engine_cases.gd"
@@ -24,7 +24,6 @@ const FakeExchange = preload("res://tests/effects/harness/fake_exchange.gd")
 const ENEMY_SIDE: CombatFact.CombatSide = CombatFact.CombatSide.ENEMY
 const HEIRLOOM: Modifier.SourceKind = Modifier.SourceKind.HEIRLOOM
 const CURSE: Modifier.SourceKind = Modifier.SourceKind.CURSE
-const ADVANTAGE: WhileMatchupCondition.Matchup = WhileMatchupCondition.Matchup.ADVANTAGE
 const POUCH: Modifier.SourceKind = Modifier.SourceKind.POUCH_ITEM
 
 # Reviewed golden fact logs, one CombatFact.to_log_line() per fact, keyed by the name _golden() is
@@ -196,16 +195,16 @@ const GOLDEN: Dictionary[String, Array] = {
 		"s0#17 AFTER_COMBAT p1 -> e1",
 		"s0#18 AFTER_COMBAT e1 -> p1",
 	],
-	"Professional (Advantage only)": [
+	"Professional (opponent Exposed only)": [
 		"s0#1 BEFORE_COMBAT p1 -> e1",
-		"s0#2 EFFECT_ACTIVATED p1 effect effect:pr1",
-		"s0#3 BEFORE_COMBAT e1 -> p1",
-		"s0#4 BLOCK_GAINED p1 amount 3 (hp 0, block 3) source effect effect effect:pr1",
-		"s0#5 ATTACK_MADE p1 -> e1",
-		"s0#6 MISSED p1 -> e1",
-		"s0#7 DODGED e1 <- p1",
-		"s0#8 AFTER_COMBAT p1 -> e1",
-		"s0#9 AFTER_COMBAT e1 -> p1",
+		"s0#2 BEFORE_COMBAT e1 -> p1",
+		"s0#3 ATTACK_MADE p1 -> e1",
+		"s0#4 MISSED p1 -> e1",
+		"s0#5 DODGED e1 <- p1",
+		"s0#6 AFTER_COMBAT p1 -> e1",
+		"s0#7 EFFECT_ACTIVATED p1 effect effect:pr1",
+		"s0#8 AFTER_COMBAT e1 -> p1",
+		"s0#9 BLOCK_GAINED p1 amount 3 (hp 0, block 3) source effect effect effect:pr1",
 	],
 	"STAT_CHANGED from a stat booster": [
 		"s0#1 EFFECT_ACTIVATED p1 effect effect:mt",
@@ -479,17 +478,21 @@ func _test_golden_breaker() -> void:
 	_golden("Breaker (first hit only)", engine)
 
 
+# Professional as the Sellsword carries it: After Combat, while the opponent is Exposed, gain 3
+# Block. Both units have it; only e1 ends the exchange Exposed, so only p1 gains.
 func _test_golden_professional() -> void:
 	var engine: EffectEngine = _battle(["p1", "e1"], [0])
+	var exposed: WhileStateCondition = WhileStateCondition.new()
+	exposed.state = WhileStateCondition.State.EXPOSED
+	exposed.subject = WhileStateCondition.Subject.OPPONENT
 	var professional: EffectDefinition = _definition(
-			EffectTerms.Trigger.BEFORE_COMBAT,
-			[WhileMatchupCondition.new()],
-			[_block(3.0)]
+			EffectTerms.Trigger.AFTER_COMBAT, [exposed], [_block(3.0)]
 	)
 	engine.register(_instance("effect:pr1", professional, _owner("p1"), TRAIT, "Professional"))
 	engine.register(_instance("effect:pr2", professional, _owner("e1"), TRAIT, "Professional"))
-	_harness(engine).exchange("p1", "e1", "a", ADVANTAGE)
-	_golden("Professional (Advantage only)", engine)
+	engine.state.set_stance("e1", 0)
+	_harness(engine).exchange("p1", "e1", "a")
+	_golden("Professional (opponent Exposed only)", engine)
 
 
 func _test_inline_window_per_trigger() -> void:

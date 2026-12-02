@@ -6,7 +6,7 @@
 # File:     combat_bus.gd
 # Author:
 # Created:  October 26, 2026
-# Modified: November 23, 2026
+# Modified: December 1, 2026
 # ==============================================================================
 
 class_name CombatBus
@@ -197,6 +197,8 @@ class ActionChannel:
 	signal rune_discarded(fact: CombatFact)
 	## [constant CombatFact.UNIT_WAITED].
 	signal waited(fact: CombatFact)
+	## [constant CombatFact.COUNTER_CANCELLED]: Off-balance skipped a defender's turn.
+	signal counter_cancelled(fact: CombatFact)
 
 	func _init() -> void:
 		_route(CombatFact.Kind.BEFORE_COMBAT, exchange_started)
@@ -221,6 +223,7 @@ class ActionChannel:
 		_route(CombatFact.Kind.RUNE_USED, rune_used)
 		_route(CombatFact.Kind.RUNE_DISCARDED, rune_discarded)
 		_route(CombatFact.Kind.UNIT_WAITED, waited)
+		_route(CombatFact.Kind.COUNTER_CANCELLED, counter_cancelled)
 
 
 ## The map itself: the darkness, map objects and reinforcement points.

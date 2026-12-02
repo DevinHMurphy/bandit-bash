@@ -84,21 +84,15 @@ static func compute(engine: EffectEngine, state: CombatState, ctx: EffectContext
 	return hit
 
 
-## Whether the hit in [param ctx], of [param damage_type], skips stage 2: Pure damage, a hit with
-## [constant ModifyThat.Flag.SKIP_MITIGATION], or a crit by a unit allowed
-## [constant CombatValue.Permission.SKIP_MITIGATION_ON_CRIT].
+## Whether the hit in [param ctx], of [param damage_type], skips stage 2: Pure damage, or a hit
+## with [constant ModifyThat.Flag.SKIP_MITIGATION]. [param _engine] is read for nothing; the
+## signature stays as its callers use it.
 static func skips_mitigation(
-		engine: EffectEngine, ctx: EffectContext, damage_type: CombatFact.DamageType
+		_engine: EffectEngine, ctx: EffectContext, damage_type: CombatFact.DamageType
 ) -> bool:
 	return (
 			damage_type == CombatFact.DamageType.PURE
 			or ctx.has_flag(ModifyThat.Flag.SKIP_MITIGATION)
-			or (
-					ctx.is_crit
-					and engine.stats(ctx.attacker_id).is_allowed(
-							CombatValue.Permission.SKIP_MITIGATION_ON_CRIT, ctx
-					)
-			)
 	)
 
 
