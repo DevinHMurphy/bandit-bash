@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="WeaponDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/effects/effect_definition.gd" id="1_eff"]
+[ext_resource type="Script" path="res://scripts/effects/blocks/operations/effect_operation.gd" id="2_op"]
+[ext_resource type="Script" path="res://scripts/effects/blocks/operations/modify_value.gd" id="3_mod"]
+[ext_resource type="Script" path="res://scripts/content/weapon_definition.gd" id="4_def"]
+
+[sub_resource type="Resource" id="Resource_edge_op"]
+script = ExtResource("3_mod")
+key = 19
+value = 1.0
+
+[sub_resource type="Resource" id="Resource_edge"]
+script = ExtResource("1_eff")
+id = "fixture_sword_edge"
+operations = Array[ExtResource("2_op")]([SubResource("Resource_edge_op")])
+
+[resource]
+script = ExtResource("4_def")
+weapon_type = "sword"
+damage = 5
+hit = 80
+range_min = 1
+range_max = 1
+rarity = 0
+weight = 8
+id = "fixture_sword"
+display_name = "Fixture Sword"
+effects = Array[ExtResource("1_eff")]([SubResource("Resource_edge")])

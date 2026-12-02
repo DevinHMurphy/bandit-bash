@@ -6,7 +6,7 @@
 # File:     content_rules.gd
 # Author:
 # Created:  October 29, 2026
-# Modified: November 30, 2026
+# Modified: December 2, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -14,29 +14,11 @@ extends RefCounted
 ## folder's, loaded the same way ([method EffectCatalog.load_tree]).
 ##
 ## [method check] returns one [code]Finding[/code] per broken rule per place; a warning doesn't
-## fail the test. P01's rules (event bus plan, Definitions and instances): the id is the file
-## name, no id repeats, every reference resolves, every block has text, no heirloom is scoped
-## This unit, no inline operation sits on a trigger with no inline window, and a warning for a
-## heirloom scoped Any Ally Unit or wider without the unique tag. P03's rules (content catalog
-## plan, Data layout): the folder matches the data, weapons and staves have a range and attacks
-## start at 1, string ids are in their [ContentIds] list (a while-attack condition's id and a
-## held-weapon-type condition's too; a
-## unit type it names is a unit type or enemy class in the tree), every sellable item has a price,
-## no Basic, Legendary or Unique item has one, and an item with uses has no charged use effect of
-## its own (enemies and AI plan, question 18 (d)), every [Area] reuses a shape file from
-## [code]shapes/[/code] (question 17); and (event bus plan, question 50) no effect lacks
-## operations but an opener (a key's or lockpick's use effect, Burglar's Roll), only a commander
-## brings a starting army, never naming a commander, and a modifier held by the opponent sits on
-## an Always effect scoped This unit or Your Unit (commanders plan). P05's rules (enemies
-## and AI plan, EN1): enemy classes live in enemies/ and packs in enemies/packs/, a pack names
-## only enemy classes, each at least once at every step, and an enemy class has target rule text
-## and is never a commander or given a role; and (EN17) a drawn pack fields its step's size at
-## every step, a basic or hard pack names a leader it fields at every step, and only a key pack
-## names a mini-boss; and (EN8) that mini-boss is a class built on a base class it matches, with
-## a signature move, in no pack; and a Monster weapon is Basic with no damage, weight,
-## effects or effectiveness, and no player unit type, starting army or weapon prefix names one.
-## P02's rule (event bus plan, question 60): every effect inside a carrier has an id unique within
-## it, which saves name it by. [constant LOAD] fails a file the catalog turned away.[br]
+## fail the test. Each rule is a constant below, whose doc says what breaks it, and
+## [constant FAILURE_RULES] lists the ones that fail: ids, references and text, folders, ranges,
+## prices and uses, areas, effect scopes and triggers, starting armies and starting weapons,
+## enemy classes, packs and mini-bosses, and Monster weapons. [constant LOAD] fails a file the
+## catalog turned away.[br]
 ## The price rules read the price through a callable, so their fixtures can run against a table
 ## with a row missing or a price for an unsold rarity, which [Prices] itself never has.
 ##
@@ -105,6 +87,10 @@ const MINI_BOSS: String = "mini_boss"
 ## type, starting army or weapon prefix naming a Monster weapon or the Monster type: Monster
 ## weapons are enemies only (enemy-roster.md, Non-humanoid enemies).
 const MONSTER_WEAPON: String = "monster_weapon"
+## A player unit type whose starting weapon, its default in battle, is unnamed, not Basic, of a
+## type it can't wield, or carries effects. A name the tree lacks breaks
+## [constant DANGLING_REFERENCE] instead, a Monster weapon [constant MONSTER_WEAPON].
+const STARTING_WEAPON: String = "starting_weapon"
 
 ## Every rule that fails the test.
 const FAILURE_RULES: PackedStringArray = [
@@ -132,6 +118,7 @@ const FAILURE_RULES: PackedStringArray = [
 	AREA_SHAPE,
 	MINI_BOSS,
 	MONSTER_WEAPON,
+	STARTING_WEAPON,
 ]
 
 # The one folder of each kind whose folder doesn't depend on its data, relative to the root.
@@ -192,6 +179,9 @@ func _check_definition(path: String, resource: Resource) -> void:
 	_check_string_ids(path, resource)
 	_check_effects(path, resource)
 	_check_monster_holders(path, resource)
+	if resource is UnitTypeDefinition and not resource is EnemyClassDefinition:
+		var unit: UnitTypeDefinition = resource
+		_check_starting_weapon(path, unit)
 	if resource is WeaponDefinition:
 		var weapon: WeaponDefinition = resource
 		_check_range(path, weapon)
@@ -634,6 +624,34 @@ func _check_monster_holders(path: String, resource: Resource) -> void:
 	if not named.is_empty():
 		_fail(MONSTER_WEAPON, path, "Monster weapons are enemies only; it names one in %s" % [
 			", ".join(named),
+		])
+
+
+# A player unit's empty Weapon slot holds its type's starting weapon in battle (Loadout), so every
+# player type names one: Basic, as all starting gear is, of a type it wields before any upgrade,
+# and with no effects, since a default has no item to keep their counters and charges on. A
+# staff's per-map uses live in the battle, so they don't count. A missing or Monster weapon is
+# another rule's, so neither is reported twice.
+func _check_starting_weapon(path: String, unit: UnitTypeDefinition) -> void:
+	var weapon_id: String = unit.starting_weapon_id
+	if weapon_id.is_empty():
+		_fail(STARTING_WEAPON, path, "a player unit type names no starting weapon, its default")
+		return
+	var weapon: WeaponDefinition = _index.weapon(weapon_id)
+	if weapon == null or weapon.weapon_type == ContentIds.WEAPON_MONSTER:
+		return
+	var broken: PackedStringArray = []
+	if weapon.rarity != ItemDefinition.Rarity.BASIC:
+		broken.append("it is %s, not Basic" % [
+			(ItemDefinition.Rarity.find_key(weapon.rarity) as String).capitalize(),
+		])
+	if not unit.weapon_types.has(weapon.weapon_type):
+		broken.append("the type can't wield its weapon type, %s" % [weapon.weapon_type])
+	if not weapon.effects.is_empty():
+		broken.append("it has %d effect(s)" % [weapon.effects.size()])
+	if not broken.is_empty():
+		_fail(STARTING_WEAPON, path, "starting weapon \"%s\": %s" % [
+			weapon_id, "; ".join(broken),
 		])
 
 

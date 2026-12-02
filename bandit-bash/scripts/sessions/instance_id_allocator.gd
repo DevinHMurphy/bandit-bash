@@ -6,7 +6,7 @@
 # File:     instance_id_allocator.gd
 # Author:
 # Created:  October 28, 2026
-# Modified: November 18, 2026
+# Modified: December 2, 2026
 # ==============================================================================
 
 class_name InstanceIdAllocator
@@ -159,3 +159,13 @@ static func object_effect_id(spot_index: int, reaction: int) -> String:
 ## [code]point:N[/code]. Named with [method set_label] when its waves are loaded.
 static func point_id(point_index: int) -> String:
 	return "point:%d" % [point_index]
+
+
+# Not minted: a default is no item. A derived id is the same on every load, a resume's scratch
+# load and every mirror, and after a send, so the relink matches it and anything can name it.
+## The id of [param unit_id]'s default weapon, [code]default:<unit id>[/code]: the weapon its empty
+## Weapon slot holds in battle ([method UnitInstance.default_weapon]). Named with
+## [method set_label] when [Loadout] loads it. Find a default's unit by comparing this id for
+## each candidate unit, never by taking it apart.
+static func default_weapon_id(unit_id: String) -> String:
+	return "default:%s" % [unit_id]

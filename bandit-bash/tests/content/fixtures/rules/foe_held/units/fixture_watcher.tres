@@ -21,5 +21,7 @@ operations = Array[ExtResource("2_ops")]([SubResource("Resource_op")])
 [resource]
 script = ExtResource("9_def")
 id = "fixture_watcher"
+weapon_types = PackedStringArray("sword")
+starting_weapon_id = "fixture_sword"
 display_name = "Fixture Watcher"
 effects = Array[ExtResource("1_eff")]([SubResource("Resource_effect")])

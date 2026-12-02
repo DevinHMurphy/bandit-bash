@@ -6,7 +6,7 @@
 # File:     unit_type_definition.gd
 # Author:
 # Created:  October 29, 2026
-# Modified: November 30, 2026
+# Modified: December 2, 2026
 # ==============================================================================
 
 @tool
@@ -52,8 +52,10 @@ const KEEP_MOVEMENT: int = -1
 ## [b]1:[/b] fragile or evasive. [b]2:[/b] standard. [b]3:[/b] bulky.
 @export_range(1, 3, 1, "or_greater") var stance: int = 2
 
-## Content id of the weapon a new unit of this type carries, such as [code]simple_bow[/code].
-## [b]Empty:[/b] it starts unarmed.
+## Content id of the weapon a new unit of this type carries, such as [code]simple_bow[/code], and
+## its default: what a player unit's empty Weapon slot holds in battle
+## ([method UnitInstance.default_weapon]). The content test requires a Basic, wieldable weapon with
+## no effects on a player type. [b]Empty:[/b] it starts unarmed, and an empty slot stays unarmed.
 @export var starting_weapon_id: String = ""
 
 ## Always-on effects that aren't trait text, such as the Thief's lock-picking permission. They

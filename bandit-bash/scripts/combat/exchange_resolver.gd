@@ -6,7 +6,7 @@
 # File:     exchange_resolver.gd
 # Author:
 # Created:  October 27, 2026
-# Modified: December 1, 2026
+# Modified: December 2, 2026
 # ==============================================================================
 
 class_name ExchangeResolver
@@ -110,7 +110,9 @@ static func resolve(
 
 ## Why [param attacker_id] can't attack [param defender_id] now; empty when it can. Legal: both on
 ## the map, the defender an enemy or a map object, the attacker holds a weapon that isn't a Block
-## or heal staff (an attack staff needs a use left), and its range covers the distance.
+## or heal staff (an attack staff needs a use left), and its range covers the distance. A player
+## unit's empty Weapon slot holds its default ([Loadout]), so "no weapon" is a unit whose type
+## names none (a test-built unit, a map object).
 static func check(
 		engine: EffectEngine, state: CombatState, attacker_id: String, defender_id: String
 ) -> String:

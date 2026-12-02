@@ -6,7 +6,7 @@
 # File:     auto_deploy.gd
 # Author:
 # Created:  October 27, 2026
-# Modified: November 22, 2026
+# Modified: December 2, 2026
 # ==============================================================================
 
 class_name AutoDeploy
@@ -107,7 +107,8 @@ static func deploy(
 ## [param unit]'s role from its data: a staff makes it support; then an equipped weapon that can't
 ## attack at distance 1 or deals magic damage makes it ranged; then Armored, Heavy or the
 ## [constant ContentIds.ROLE_SHOVER] role ([member CombatUnitState.role]) make it front; every
-## other unit is a striker. A unit with no weapon counts as melee.
+## other unit is a striker. A player unit's default is read like any weapon ([Loadout]), so a Mage
+## on its default is ranged; a unit with no weapon (its type names none) counts as melee.
 static func role_of(state: CombatState, unit: CombatUnitState) -> Role:
 	var held: CombatState.WeaponStats = state.weapon(unit.equipped_weapon_id)
 	var stowed: CombatState.WeaponStats = state.weapon(unit.stowed_weapon_id)
