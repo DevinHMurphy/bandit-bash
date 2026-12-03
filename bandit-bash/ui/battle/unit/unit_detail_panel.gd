@@ -84,6 +84,10 @@ signal step_requested(forward: bool)
 ## The line when a slot holds nothing.
 @export var empty_slot_text: String = "—"
 
+## The line above the heirlooms when the unit's type has no trait, such as a basic unit.[br]
+## [b]Empty:[/b] no line shows.
+@export var no_trait_text: String = "No trait"
+
 ## One effect line: [code]%s[/code] the carrier's name, then its text.
 @export var effect_format: String = "%s: %s"
 
@@ -365,7 +369,7 @@ func _show_modifiers(view: UnitDetailViewModel) -> void:
 			row.show_modifier(view.modifiers[i])
 
 
-# One reused row per trait, then per heirloom and curse; "—" with none.
+# One reused row per trait, then per heirloom and curse; with no trait, no_trait_text above them.
 func _show_effects(view: UnitDetailViewModel) -> void:
 	if effect_row_scene == null:
 		push_error("UnitDetailPanel: no effect row scene set")
@@ -381,8 +385,9 @@ func _show_effects(view: UnitDetailViewModel) -> void:
 		row.visible = i < lines.size()
 		if row.visible:
 			row.show_effect(lines[i], i >= view.traits.size())
-	_no_effects.visible = lines.is_empty()
-	_no_effects.text = empty_slot_text
+	# ASSUMPTION: every unit with no trait line reads no_trait_text, enemies too (P23 row 52).
+	_no_effects.visible = view.traits.is_empty() and not no_trait_text.is_empty()
+	_no_effects.text = no_trait_text
 
 
 # The lines get_texts() reports, as one string each.
@@ -405,7 +410,7 @@ func _report_texts(view: UnitDetailViewModel) -> PackedStringArray:
 		"Stowed: " + _weapon_text(view.stowed) if view.stowed != null else "",
 		_slot_text("Equipment", view.equipment_name, view.equipment_effects),
 		_slot_text("Pouch", view.pouch_name, view.pouch_effects),
-		_list_text("Traits", view.traits),
+		_list_text("Traits", view.traits, no_trait_text),
 		_list_text("Heirlooms", view.heirlooms) if is_player else "",
 		_tags.text,
 		_modifiers_text(view.modifiers),
@@ -515,9 +520,13 @@ func _slot_text(
 	return text
 
 
-func _list_text(heading: String, effects: Array[UnitDetailViewModel.EffectLine]) -> String:
+# heading and each of effects on its own line; heading and none_text (empty: empty_slot_text)
+# with none.
+func _list_text(
+		heading: String, effects: Array[UnitDetailViewModel.EffectLine], none_text: String = ""
+) -> String:
 	if effects.is_empty():
-		return "%s: %s" % [heading, empty_slot_text]
+		return "%s: %s" % [heading, empty_slot_text if none_text.is_empty() else none_text]
 	var lines: PackedStringArray = [heading + ":"]
 	for effect: UnitDetailViewModel.EffectLine in effects:
 		lines.append("  " + _effect_text(effect))

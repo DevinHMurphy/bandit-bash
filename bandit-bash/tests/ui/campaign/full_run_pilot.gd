@@ -12,8 +12,9 @@
 extends RefCounted
 ## Plays one seeded solo run from its start to the Boss's end through the real SaveService and
 ## CampaignService, as a player would with fixed choices, for full_run_cases.gd. The route is the
-## one that visits the most kinds of node; each node is played by its own commands, and each
-## battle is set up on its real map and pack, then won by recording its end, not played. With
+## one that visits the most kinds of node; each node is played by its own commands (a Key combat's
+## recruit pick through its picker, [KeyRecruitPicker]), and each battle is set up on its real
+## map and pack, then won by recording its end, not played. With
 ## [member is_quitting], it saves, quits and continues at every stop (see [enum Stop]); without,
 ## it plays straight through, saving at the same stops. After each node it keeps a snapshot of
 ## the whole run, for comparing two plays. It never names an autoload: they are reached as nodes.
@@ -38,6 +39,8 @@ const SAVE_NUMBER: int = 2
 const MAX_NODES: int = 18
 
 const SAVES_DIR: String = "user://saves/"
+
+const RECRUIT_PICKER_SCENE: String = "res://ui/campaign/victory/key_recruit_picker.tscn"
 
 const PLAYER: CombatFact.CombatSide = CombatFact.CombatSide.PLAYER
 const HOST_SEAT: int = 0
@@ -69,6 +72,10 @@ var quit_in: Dictionary[String, int] = {}
 ## after Results took it (it must not be).
 var results_seed_text: String = ""
 var is_record_left: bool = false
+
+## The Key combat recruits taken through the picker ([method _take_recruit]), in order: each
+## recruit's unit type id.
+var recruits_taken: PackedStringArray = []
 
 ## Milliseconds the play took, from the new run to the Results screen.
 var elapsed_msec: int = 0
@@ -248,7 +255,7 @@ func _play_combat(type_name: String) -> bool:
 
 
 # A combat's rewards: the item pick taken to the convoy, else scrapped, else skipped; a Key
-# combat's heirloom taken, and its first recruit taken while the army has room, else skipped.
+# combat's heirloom taken, and its recruit pick through its picker (_take_recruit).
 func _take_rewards() -> void:
 	var seat_run: SeatRun = _seat_run()
 	var pick: ItemPick = ItemPick.pending(seat_run)
@@ -266,8 +273,35 @@ func _take_rewards() -> void:
 	if KeyHeirloom.is_open(_seat_run()):
 		_try(KeyHeirloomCommand.new(HOST_SEAT, true))
 	if KeyRecruit.is_open(_seat_run()):
-		if not _try(KeyRecruitCommand.new(HOST_SEAT, 0)):
-			_try(KeyRecruitCommand.new(HOST_SEAT, KeyRecruitCommand.SKIP))
+		_take_recruit()
+
+
+# A Key combat's recruit pick through its picker, as a player would press it: the first recruit,
+# with a full army in place of the first unit that may leave, its items at Best fit; skipped by
+# command when the picker leaves it open.
+func _take_recruit() -> void:
+	var picker: KeyRecruitPicker = (load(RECRUIT_PICKER_SCENE) as PackedScene).instantiate()
+	_root.add_child(picker)
+	picker.open(null, HOST_SEAT)
+	var pick: KeyRecruit = KeyRecruit.pending(_seat_run())
+	var cards: Array[RecruitOfferCard] = picker.get_pick_panel().get_cards()
+	if not cards.is_empty():
+		cards[0].pressed.emit()
+	if picker.visible and picker.get_step() == KeyRecruitPicker.Step.REPLACE:
+		for button: Button in picker.get_chooser().get_choice_buttons():
+			if not button.disabled:
+				button.pressed.emit()
+				break
+	if picker.visible and picker.get_step() == KeyRecruitPicker.Step.HAND_OVER:
+		var choices: Array[Button] = picker.get_hand_over_panel().get_choice_buttons()
+		if choices.size() > 1 and not choices[1].disabled:
+			choices[1].pressed.emit()
+	_root.remove_child(picker)
+	picker.free()
+	if KeyRecruit.is_open(_seat_run()):
+		_try(KeyRecruitCommand.new(HOST_SEAT, KeyRecruitCommand.SKIP))
+	elif _seat_run().unit(pick.recruits[0].unit.instance_id) != null:
+		recruits_taken.append(pick.recruits[0].unit.unit_type_id)
 
 
 func _play_treasure(type_name: String) -> bool:

@@ -33,8 +33,9 @@ defends', there to be replaced" (game-vision.md, Run structure). The code doesn'
 
 ## Open Questions
 
-None. Questions 1 to 48 are answered in the decisions file (46 to 48 on December 2, 2026, as SA2
-built them).
+Questions 1 to 48 are answered in the decisions file (46 to 48 on December 2, 2026, as SA2
+built them). 49 to 53 (SA3's screens: wording, Leave with the pick open, the hand-over's start,
+where "No trait" shows, Train's reasons) are open, built as recommended.
 
 ## Scope
 

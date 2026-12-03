@@ -285,10 +285,18 @@ func _on_train_card_pressed() -> void:
 	var catalog: EffectCatalog.Index = EffectCatalog.index()
 	var seat_run: SeatRun = run.seat_run(_seat)
 	var eligible: PackedStringArray = Camp.trainable_units(run, _seat, catalog)
+	# ASSUMPTION: each unit that can't be upgraded says why in the rules' words: the commander, a
+	# basic unit, one upgraded already (P23 row 53).
+	var refusals: Dictionary[String, String] = {}
+	for unit: UnitInstance in seat_run.army:
+		if not eligible.has(unit.instance_id):
+			refusals[unit.instance_id] = RunOperations.upgrade_problem(
+					run, _seat, unit.instance_id, catalog
+			)
 	_train_overlay.visible = true
 	_unit_choice.show_units(
 			"Upgrade which unit?", seat_run, catalog, eligible, "Upgrade", "can't be upgraded",
-			UpgradePreviewModel.lines_for(seat_run, catalog, eligible)
+			UpgradePreviewModel.lines_for(seat_run, catalog, eligible), refusals
 	)
 	_set_context(HINT_ASK)
 

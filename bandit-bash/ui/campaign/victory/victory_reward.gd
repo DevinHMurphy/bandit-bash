@@ -6,7 +6,7 @@
 # File:     victory_reward.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: November 19, 2026
+# Modified: December 2, 2026
 # ==============================================================================
 
 class_name VictoryReward
@@ -15,9 +15,9 @@ extends RefCounted
 ## [RewardPicker] that takes it. Built from the run as saved ([VictoryRewards]), so whether it is
 ## taken survives a quit.
 ##
-## Each kind of reward is a subclass that fills the fields and answers [method is_taken] and
-## [method skip_command]; its picker sends the commands that take it. The overlay knows no kind,
-## so a new reward joins with a subclass and a picker scene.
+## Each kind of reward is a subclass that fills the fields and answers [method is_taken],
+## [method skip_command] and [method leave_problem]; its picker sends the commands that take it.
+## The overlay knows no kind, so a new reward joins with a subclass and a picker scene.
 ##
 ## @tutorial(UL5 plan): docs/plans/2026-11-19-ul5-victory-sequence.md
 
@@ -43,3 +43,9 @@ func is_taken() -> bool:
 ## The command Leave sends to give it up while it is open; null for none needed.
 func skip_command(_seat: int) -> CampaignCommand:
 	return null
+
+
+## Why Leave is refused while it is open, as the overlay's status line says it after "Can't do
+## that: "; empty when Leave may go past it (giving it up with [method skip_command]).
+func leave_problem() -> String:
+	return ""

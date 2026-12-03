@@ -6,7 +6,7 @@
 # File:     victory_overlay.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: November 30, 2026
+# Modified: December 2, 2026
 # ==============================================================================
 
 class_name VictoryOverlay
@@ -16,11 +16,11 @@ extends CanvasLayer
 ## ([CombatResultsModel], [VictoryRewards]) and rebuilt after every command. Over the board after
 ## a win ([BattleScreen]); on a resumed run over a plain backdrop, on Rewards once one is taken.[br]
 ## One seat's results; a co-op seat whose map was lost sees only that and Leave. A picker sends
-## its reward's commands. Leave (a [ReadyToggle], Ready in co-op at Rewards) asks first while
-## rewards are open, skips them ([CampaignLink]) and is the seat's Ready at the ready gate
-## ([ScreenGate], shown in the [TeamReadyStatus]); once every seat is through (solo: at once)
-## [LeaveNodeCommand] goes, or after the Boss (End run) the run ends as won and everyone goes to
-## Results. XP fills run on playback time; facts play ([CampaignPlayback]) as the stages show.
+## its reward's commands. Leave (a [ReadyToggle], Ready in co-op at Rewards) is refused while a
+## reward must be settled by hand ([method VictoryReward.leave_problem]), asks first while others
+## are open, skips them and is the seat's Ready at the gate ([ScreenGate], [TeamReadyStatus]);
+## once all are through (solo: at once) [LeaveNodeCommand] goes, or after the Boss (End run) the
+## run ends as won, for Results. XP fills run on playback time; facts play ([CampaignPlayback]).
 ##
 ## @tutorial(UL5 plan): docs/plans/2026-11-19-ul5-victory-sequence.md
 
@@ -39,7 +39,8 @@ extends CanvasLayer
 #                             run fast_forward_speed times faster; inert elsewhere)
 #   Mouse: clicks on the button and rows; the wheel scrolls the recap; the backdrop takes the rest.
 # Hint contexts: GRADE, FILL, RECAP, REWARDS (BOSS after the Boss), the picker's own (PICK and
-# PLACE for the item pick, HEIRLOOM for a Key combat's heirloom), CONFIRM.
+# PLACE for the item pick, HEIRLOOM for a Key combat's heirloom, PICK and HEIRLOOM for its
+# recruit pick's cards and unit column), CONFIRM.
 # ============================================================
 
 # --- Victory stage (meaningful only after open()) -------------------------------------------
@@ -51,9 +52,10 @@ extends CanvasLayer
 #                  RECAP_DONE.
 # RECAP_DONE:      the rows, still. Continue -> REWARDS.
 # REWARDS:         a row per open reward and Leave (End run after the Boss). A row -> PICKING;
-#                  Leave -> CONFIRM_LEAVE while rewards are open, else the skips and the seat's
-#                  Ready; once the gate lets the team through, LEAVING as the Leave resolves (or
-#                  the run ends). A second co-op press takes Ready back.
+#                  Leave stays in REWARDS, refused with the reason, while a reward must be settled
+#                  by hand; else -> CONFIRM_LEAVE while rewards are open, else the skips and the
+#                  seat's Ready; once the gate lets the team through, LEAVING as the Leave
+#                  resolves (or the run ends). A second co-op press takes Ready back.
 # PICKING:         the reward's picker over the stage; the button is out of reach. Resolved or
 #                  cancelled -> REWARDS, rebuilt from the saved run.
 # CONFIRM_LEAVE:   the LeaveConfirmDialog. Leave (co-op: Skip) -> the skips and the seat's Ready,
@@ -439,9 +441,15 @@ func _send_next_leave_command(_resolved: CampaignBatch = null) -> void:
 	_link.send(command, _send_next_leave_command)
 
 
-# Asks first while rewards are open (in co-op: skip them and ready), else readies.
+# Refuses while an open reward must be settled by hand, through the refusal path a rejected command
+# takes; asks first while other rewards are open (in co-op: skip them and ready), else readies.
 func _request_leave() -> void:
 	var open: Array[VictoryReward] = VictoryRewards.open_of(_rewards)
+	for reward: VictoryReward in open:
+		var problem: String = reward.leave_problem()
+		if not problem.is_empty():
+			_on_link_refused(problem)
+			return
 	if open.is_empty():
 		_leave()
 		return
