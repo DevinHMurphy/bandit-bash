@@ -41,6 +41,9 @@
 [ext_resource type="Texture2D" uid="uid://po4xjvsv1iaj" path="res://assets/sprites/units/iron_viper.png" id="42_iron_viper"]
 [ext_resource type="Texture2D" uid="uid://lvxycuh405wg" path="res://assets/sprites/units/berserker.png" id="43_berserker"]
 [ext_resource type="Texture2D" uid="uid://bhhgx8bna61qk" path="res://assets/sprites/units/Serjeant.png" id="44_serjeant"]
+[ext_resource type="Texture2D" uid="uid://8an1yb6lcxt4" path="res://assets/sprites/units/militia.png" id="45_militia"]
+[ext_resource type="Texture2D" uid="uid://cf8i8qetlua48" path="res://assets/sprites/units/levy.png" id="46_levy"]
+[ext_resource type="Texture2D" uid="uid://ctq1xbwifiy87" path="res://assets/sprites/units/chopper.png" id="47_chopper"]
 
 [resource]
 script = ExtResource("1_table")
@@ -56,7 +59,7 @@ sprites = Dictionary[String, Texture2D]({
 "brawler": ExtResource("9_brawler"),
 "brigand_captain": ExtResource("27_destroyer"),
 "brute": ExtResource("4_goblin_brute"),
-"chopper": ExtResource("6_drengr"),
+"chopper": ExtResource("47_chopper"),
 "crossbowman": ExtResource("5_goblin_bow"),
 "cutthroat": ExtResource("21_goblin_cutthroat"),
 "drengr": ExtResource("6_drengr"),
@@ -73,9 +76,9 @@ sprites = Dictionary[String, Texture2D]({
 "iron_viper": ExtResource("42_iron_viper"),
 "lance_armor": ExtResource("12_lance_armor"),
 "lancer": ExtResource("13_lancer"),
-"levy": ExtResource("13_lancer"),
+"levy": ExtResource("46_levy"),
 "mage": ExtResource("14_mage"),
-"militia": ExtResource("15_sellsword"),
+"militia": ExtResource("45_militia"),
 "powder_baron": ExtResource("31_gunner"),
 "raider": ExtResource("24_goblin_rider"),
 "sapper": ExtResource("41_goblin_sapper"),

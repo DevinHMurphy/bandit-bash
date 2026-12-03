@@ -42,6 +42,10 @@ tile sheet one 32 px cell at a time.
 | brawler, fighter, freewing, lance_armor, lancer, mage, sellsword, shaman, suncaster, thief, ward | same name | `units/<name>.png` | Exact |
 | iron_viper | `iron_viper.png` | Godot_FE `resources/definitions/unit_types/commanders/iron_viper/iron_viper.png` | Exact (P03 57) |
 | berserker | `berserker.png` | the user's own art (November 30, 2026) | The user's pick (P03 57) |
+| serjeant | `Serjeant.png` | the user's own art (December 2, 2026) | The user's pick (P23); to be renamed `serjeant.png` in the next art step (P23 38) |
+| militia | `militia.png` | Godot_FE `units/tier1/hewman.png` (a sword) | The user's pick (December 2, 2026), for the sword basic |
+| levy | `levy.png` | Godot_FE `units/tier1/farmer.png` (a pitchfork) | The user's pick (December 2, 2026), for the lance basic |
+| chopper | `chopper.png` | Godot_FE `units/tier1/chopper.png` (an axe) | The user's pick (December 2, 2026), for the axe basic |
 | brute | `goblin_brute.png` | the user's own art (November 29, 2026) | The user's pick (RF-058); replaced Godot_FE's `vandal.png` |
 | crossbowman | `goblin_bow.png` | the user's own art (November 29, 2026) | The user's pick (RF-058); replaced Godot_FE's `crossbowman.png` |
 | hedge_healer | `goblin_cleric.png` | the user's own art (November 29, 2026) | The user's pick (RF-058); replaced Godot_FE's `healer.png` |
