@@ -33,7 +33,8 @@ defends', there to be replaced" (game-vision.md, Run structure). The code doesn'
 
 ## Open Questions
 
-None. Questions 27 to 33 are answered in the decisions file.
+None. Questions 1 to 48 are answered in the decisions file (46 to 48 on December 2, 2026, as SA2
+built them).
 
 ## Scope
 

@@ -6,7 +6,7 @@
 # File:     treasure_cases.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: November 19, 2026
+# Modified: December 2, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -335,6 +335,7 @@ func _test_key_heirloom() -> void:
 	), early.rejected_reason)
 	var taken: CampaignBatch = session.submit(KeyHeirloomCommand.new(0))
 	var twice: CampaignBatch = session.submit(KeyHeirloomCommand.new(0))
+	session.submit(KeyRecruitCommand.new(0, KeyRecruitCommand.SKIP))
 	var left: CampaignBatch = session.submit(LeaveNodeCommand.new(0))
 	_check("key: taken (GAINED) once; then Leave clears it", (
 			not taken.is_rejected()

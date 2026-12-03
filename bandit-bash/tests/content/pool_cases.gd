@@ -6,16 +6,16 @@
 # File:     pool_cases.gd
 # Author:
 # Created:  November 15, 2026
-# Modified: November 29, 2026
+# Modified: December 2, 2026
 # ==============================================================================
 
 extends RefCounted
 ## The unit prefix and item pool cases for tests/content/run_all.gd: the twelve prefixes against
 ## unit-roster.md (each field, each tier's budget, the prefix rules), the tier odds, seeded rolls
-## and re-rolls; the pools by kind and rarity (never a Basic, Legendary or Unique item, the
-## fallbacks, seeded draws); and container contents drawn from the real catalog (each kind's pool,
-## the house's odds, the gold and rarity unchanged by the catalog). Reports each case through the
-## check callable it is given.
+## and re-rolls, a recruit's roll (no negative tier, the rest renormalized); the pools by kind and
+## rarity (never a Basic, Legendary or Unique item, the fallbacks, seeded draws); and container
+## contents drawn from the real catalog (each kind's pool, the house's odds, the gold and rarity
+## unchanged by the catalog). Reports each case through the check callable it is given.
 ##
 ## The expected values are transcribed from the design docs, never read from the data, so a
 ## changed .tres fails here until the docs and this file agree. The goldens pin today's catalog:
@@ -111,6 +111,7 @@ func run() -> void:
 	_test_roll_seeded()
 	_test_rerolls()
 	_test_roll_edges()
+	_test_recruit_roll()
 	_test_never_unsellable()
 	_test_draw_fallbacks()
 	_test_draw_seeded()
@@ -320,6 +321,58 @@ func _test_roll_edges() -> void:
 			UnitPrefixDefinition.roll(null, _catalog) == ""
 			and UnitPrefixDefinition.roll(stream, null) == ""
 	))
+
+
+# A recruit's roll: the negative tiers dropped and the rest renormalized (no prefix 30, +1 35 and
+# +2 10 of 75: 40%, 47%, 13%), never a negative prefix, seeded; the full odds stay for roll().
+func _test_recruit_roll() -> void:
+	var by_tier: Dictionary[int, int] = {}
+	var by_id: Dictionary[String, int] = {}
+	var stream: RngStream = RngStream.new(23)
+	for draw: int in DRAWS:
+		var id: String = UnitPrefixDefinition.roll_recruit(stream, _catalog)
+		var tier: int = 0 if id.is_empty() else _catalog.unit_prefix(id).tier
+		by_tier[tier] = by_tier.get(tier, 0) + 1
+		by_id[id] = by_id.get(id, 0) + 1
+	_check("recruit roll: no prefix 40%, +1 47%, +2 13%", (
+			_near((by_tier.get(0, 0) as int), DRAWS, 3000.0 / 75.0)
+			and _near((by_tier.get(1, 0) as int), DRAWS, 3500.0 / 75.0)
+			and _near((by_tier.get(2, 0) as int), DRAWS, 1000.0 / 75.0)
+	), str(by_tier))
+	_check("recruit roll: never a negative prefix", (
+			not by_tier.has(-1) and not by_tier.has(-2)
+			and not by_id.has("frail") and not by_id.has("sluggish") and not by_id.has("feeble")
+	), str(by_tier))
+	var plus_one: Array[UnitPrefixDefinition] = UnitPrefixDefinition.of_tier(_catalog, 1)
+	var even: bool = plus_one.size() == 7
+	for prefix: UnitPrefixDefinition in plus_one:
+		even = even and _near((by_id.get(prefix.id, 0) as int), DRAWS, 3500.0 / 75.0 / 7.0)
+	_check("recruit roll: within a tier every prefix has equal odds", even, str(by_id))
+	var texts: PackedStringArray = []
+	for attempt: int in 2:
+		var seeded: RngStream = RngStream.new(7)
+		var ids: PackedStringArray = []
+		for draw: int in 12:
+			ids.append(_shown(UnitPrefixDefinition.roll_recruit(seeded, _catalog)))
+		texts.append(",".join(ids))
+	_check("recruit roll: the same seed rolls the same prefixes", texts[0] == texts[1], texts[0])
+	var negatives_only: EffectCatalog.Index = _index_of([_prefix("low", -1), _prefix("lower", -2)])
+	var none_only: bool = true
+	for draw: int in 200:
+		none_only = none_only and UnitPrefixDefinition.roll_recruit(stream, negatives_only) == ""
+	_check("recruit roll: with only negative prefixes it always rolls none", none_only)
+	_check("recruit roll: a null stream or catalog rolls none", (
+			UnitPrefixDefinition.roll_recruit(null, _catalog) == ""
+			and UnitPrefixDefinition.roll_recruit(stream, null) == ""
+	))
+	var full: Dictionary[int, int] = {}
+	for draw: int in DRAWS:
+		var id: String = UnitPrefixDefinition.roll(stream, _catalog)
+		var tier: int = 0 if id.is_empty() else _catalog.unit_prefix(id).tier
+		full[tier] = full.get(tier, 0) + 1
+	_check("roll: enemies and events keep the full odds, negatives 25%", (
+			_near((full.get(-1, 0) as int) + (full.get(-2, 0) as int), DRAWS, 25.0)
+	), str(full))
 
 
 # Done when: a Basic or Legendary item never appears in a sellable pool. Unique items neither.

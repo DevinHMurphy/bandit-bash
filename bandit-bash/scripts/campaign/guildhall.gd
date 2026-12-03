@@ -253,9 +253,7 @@ static func best_fit(
 
 
 ## Why seat [param seat] can't buy stock entry [param index], a recruit, now: any offer problem;
-## a full army with no unit named (or the commander, or no such living unit), or room left with
-## one named; a recruit whose ids the seat holds; then the [param hand_over] (see
-## [method hand_over_problem]); then too little gold. Empty when it can.
+## then why it can't join ([method join_problem]); then too little gold. Empty when it can.
 static func recruit_problem(
 		run: CampaignRunState,
 		seat: int,
@@ -274,6 +272,28 @@ static func recruit_problem(
 	var joining: RecruitOffer = recruit_for(run, seat, index, catalog)
 	if joining == null:
 		return "the recruit's unit type isn't in the catalog"
+	problem = join_problem(run, seat, joining, replaced_id, hand_over, catalog)
+	if not problem.is_empty():
+		return problem
+	return _gold_problem(seat_run, recruit_price(seat_run, joining.unit.prefix_id, catalog))
+
+
+## Why [param joining] can't join seat [param seat]'s army now, on the Guildhall's terms, which a
+## Key combat's recruit pick shares ([KeyRecruitCommand]): the seat holds its unit id already; a
+## full army with no unit named (or the commander, or no such living unit), or room left with one
+## named or items handed over; then the [param hand_over] ([method hand_over_problem]). Price is
+## the caller's. Empty when it can.
+static func join_problem(
+		run: CampaignRunState,
+		seat: int,
+		joining: RecruitOffer,
+		replaced_id: String,
+		hand_over: Dictionary[String, int],
+		catalog: EffectCatalog.Index
+) -> String:
+	var seat_run: SeatRun = run.seat_run(seat)
+	if seat_run == null:
+		return "seat %d isn't in the run" % [seat]
 	if seat_run.unit(joining.unit.instance_id) != null:
 		return "the seat already has a unit %s" % [joining.unit.instance_id]
 	var limit: int = RunOperations.max_army_size(seat_run, catalog)
@@ -284,19 +304,16 @@ static func recruit_problem(
 			]
 		if not hand_over.is_empty():
 			return "no unit is replaced, so nothing is handed over"
-	else:
-		if replaced_id.is_empty():
-			return "the army is full (%d of %d), so a unit must be replaced" % [
-				seat_run.army.size(), limit,
-			]
-		if replaced_id == seat_run.commander_id:
-			return "the commander never leaves the army"
-		if _living(seat_run, replaced_id) == null:
-			return "seat %d has no living unit %s" % [seat, replaced_id]
-		problem = hand_over_problem(run, seat, replaced_id, joining, hand_over, catalog)
-		if not problem.is_empty():
-			return problem
-	return _gold_problem(seat_run, recruit_price(seat_run, joining.unit.prefix_id, catalog))
+		return ""
+	if replaced_id.is_empty():
+		return "the army is full (%d of %d), so a unit must be replaced" % [
+			seat_run.army.size(), limit,
+		]
+	if replaced_id == seat_run.commander_id:
+		return "the commander never leaves the army"
+	if _living(seat_run, replaced_id) == null:
+		return "seat %d has no living unit %s" % [seat, replaced_id]
+	return hand_over_problem(run, seat, replaced_id, joining, hand_over, catalog)
 
 
 ## Why [param hand_over] (item id to [enum HandOver]) can't settle the items when [param joining]
@@ -412,10 +429,8 @@ static func empty_rune_slot(seat_run: SeatRun) -> int:
 
 
 ## Buys stock entry [param index], a recruit, for seat [param seat], once
-## [method recruit_problem] passed: [constant CampaignFact.Kind.UNIT_BOUGHT], then, replacing
-## [param replaced_id], the [param hand_over]'s scraps, the dismissal
-## ([method RunOperations.replace]: the convoy's items), the recruit's own items moved, and the
-## leaving items it takes; else [method RunOperations.recruit].
+## [method recruit_problem] passed: [constant CampaignFact.Kind.UNIT_BOUGHT], then it joins
+## ([method join]).
 static func buy_recruit(
 		run: CampaignRunState,
 		seat: int,
@@ -437,9 +452,27 @@ static func buy_recruit(
 	bought.definition_id = joining.unit.unit_type_id
 	bought.amount = paid
 	run.record(bought)
+	join(run, seat, joining, replaced_id, hand_over, catalog, SOURCE_ID)
+	stock.store(run)
+
+
+## Adds [param joining] to seat [param seat]'s army by [param source_id], once
+## [method join_problem] passed: into room left ([method RunOperations.recruit]), or replacing
+## [param replaced_id]: the [param hand_over]'s scraps, the dismissal
+## ([method RunOperations.replace]: the convoy's items), the recruit's own items moved, and the
+## leaving items it takes.
+static func join(
+		run: CampaignRunState,
+		seat: int,
+		joining: RecruitOffer,
+		replaced_id: String,
+		hand_over: Dictionary[String, int],
+		catalog: EffectCatalog.Index,
+		source_id: String
+) -> void:
+	var seat_run: SeatRun = run.seat_run(seat)
 	if replaced_id.is_empty():
-		RunOperations.recruit(run, seat, joining, SOURCE_ID)
-		stock.store(run)
+		RunOperations.recruit(run, seat, joining, source_id)
 		return
 	var leaving: UnitInstance = _living(seat_run, replaced_id)
 	var taken: PackedStringArray = []
@@ -453,7 +486,7 @@ static func buy_recruit(
 			HandOver.RECRUIT:
 				_take_out(leaving, item_id)
 				taken.append(item_id)
-	RunOperations.replace(run, seat, replaced_id, joining, SOURCE_ID)
+	RunOperations.replace(run, seat, replaced_id, joining, source_id)
 	var recruit: UnitInstance = joining.unit
 	for item_id: String in joining.items:
 		match hand_over.get(item_id, HandOver.RECRUIT):
@@ -481,7 +514,6 @@ static func buy_recruit(
 		equipped.target_id = recruit.instance_id
 		equipped.definition_id = item.definition_id
 		run.record(equipped)
-	stock.store(run)
 
 
 ## Buys stock entry [param index], a rune, for seat [param seat], once [method rune_problem]

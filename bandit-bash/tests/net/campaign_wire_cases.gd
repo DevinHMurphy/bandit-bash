@@ -36,7 +36,7 @@ const BREAK_THE_ICE: int = 1
 const WEAPON_BLOCK: int = 0
 const FIGHT: int = 1
 # Every campaign and event command type built so far; a lower count means one went missing.
-const COMMAND_TYPES: int = 28
+const COMMAND_TYPES: int = 29
 # Seats of the route vote's round trip: two vote before the sent one, which draws.
 const ROUTE_SEATS: int = 3
 # Classes whose values are plain picks, which travel; any other object is host state.
@@ -226,6 +226,12 @@ func _test_malformed_commands() -> void:
 		["item_pick", 0, 0, 0, [0, "", 0, ""]],
 		["item_pick", 0, 0, 0, "convoy"],
 		["key_heirloom", 0, 0, 1],
+		["key_recruit", 0, 0, -2, "", []],
+		["key_recruit", 0, 0, 0.5, "", []],
+		["key_recruit", 0, 0, 0, 4, []],
+		["key_recruit", 0, 0, 0, "u", {}],
+		["key_recruit", 0, 0, 0, "u", [["item:1", 7]]],
+		["key_recruit", 0, 0, 0, "u", [["item:1", 1], ["item:1", 2]]],
 		["regear", 0, 0, "item:1", "unit:1", 3],
 		["regear", 0, 0, "item:1", "unit:1", -1],
 		["starting_heirloom", 0, 0, 0, -2, -1, "", []],
@@ -378,6 +384,7 @@ func _scenarios() -> Array[Scenario]:
 		),
 		Scenario.new(ItemPickCommand.WIRE_TYPE, _with_item_pick, _item_pick),
 		Scenario.new(KeyHeirloomCommand.WIRE_TYPE, _with_key_heirloom, _key_heirloom),
+		Scenario.new(KeyRecruitCommand.WIRE_TYPE, _with_key_recruit, _key_recruit),
 		Scenario.new(
 				OpenTreasureCommand.WIRE_TYPE, _inside.bind(CampaignGraph.NodeType.TREASURE),
 				_open_treasure, _refill_open_treasure
@@ -480,6 +487,18 @@ func _with_key_heirloom() -> CampaignSession:
 	var seat_run: SeatRun = made.run.seat_run(0)
 	var offer: KeyHeirloom = KeyHeirloom.roll(
 			RngStream.new(KEY_SEED), seat_run, EffectCatalog.index(), false
+	)
+	if offer != null:
+		offer.store(seat_run)
+	return made
+
+
+func _with_key_recruit() -> CampaignSession:
+	var made: CampaignSession = _inside(CampaignGraph.NodeType.KEY)
+	made.run.flow.stage = RunFlow.Stage.RESULTS
+	var seat_run: SeatRun = made.run.seat_run(0)
+	var offer: KeyRecruit = KeyRecruit.roll(
+			RngStream.new(KEY_SEED), seat_run, EffectCatalog.index(), made.ids
 	)
 	if offer != null:
 		offer.store(seat_run)
@@ -619,6 +638,14 @@ func _item_pick(session: CampaignSession) -> CampaignCommand:
 
 func _key_heirloom(_session: CampaignSession) -> CampaignCommand:
 	return KeyHeirloomCommand.new(0)
+
+
+func _key_recruit(session: CampaignSession) -> CampaignCommand:
+	var offer: KeyRecruit = KeyRecruit.pending(session.run.seat_run(0))
+	var candidates: Array[CampaignCommand] = []
+	for index: int in (offer.recruits.size() if offer != null else 0):
+		candidates.append(KeyRecruitCommand.new(0, index, _swap_unit(session, 0)))
+	return _first_valid(session.run, candidates)
 
 
 func _open_treasure(session: CampaignSession) -> CampaignCommand:
