@@ -14,12 +14,12 @@ extends RefCounted
 ## The names the battle screen shows for ids: a unit, an item, a rune or a map object by its
 ## display text, never by its instance id or a content id.
 ##
-## A weapon's name is its record's label ([member CombatState.WeaponStats.label]), which every
-## snapshot, spawn record and send carries; anything else's is the display text
-## [method CombatSession.describe] puts in brackets after the id
-## ([method InstanceIdAllocator.label_of]), else the unit type's display name ([method type_name]),
-## so a panel and a log line name a thing alike; ids are never taken apart (gdscript.md, Event bus
-## and effects). An id with none falls back to [method CombatSession.describe]. Reading only.
+## Lookup order: a weapon's record label ([member CombatState.WeaponStats.label]), which every
+## snapshot, spawn record and send carries; else the allocator's label
+## ([method InstanceIdAllocator.label_of]), the text [method CombatSession.describe] brackets, which
+## a co-op client's [ClientMirror] sets to the host's; else the unit type's display name
+## ([method type_name]); else [method CombatSession.describe]. A panel and a log line name a thing
+## alike, and ids are never taken apart (gdscript.md, Event bus and effects). Reading only.
 ##
 ## @tutorial(Combat UI plan): docs/plans/2026-11-04-combat-ui.md
 
@@ -28,8 +28,7 @@ static var _icons_by_name: Dictionary[String, Texture2D] = {}
 static var _is_icon_index_built: bool = false
 
 
-## The display name of [param id] on [param session]: its label (a weapon's record's, else the
-## allocator's), else its unit type's name, else [method CombatSession.describe]'s text. Empty for
+## The display name of [param id] on [param session], in the class doc's lookup order. Empty for
 ## an empty id.
 static func name_of(session: CombatSession, id: String) -> String:
 	if id.is_empty():
@@ -72,10 +71,10 @@ static func type_name(type_id: String) -> String:
 	return type_id.capitalize()
 
 
-# The weapon record's label before the allocator's: a co-op client's battle is rebuilt on an
-# allocator that never learns the host's labels, and its own setup mints enemy ids that can equal a
-# host player item's id with another name (BUG-089), while the record comes from the host. Both are
-# the definition's name on the host, where they agree.
+# The weapon record's label before the allocator's: the record arrives from the host with the
+# weapon itself, while a client's allocator holds the host's text only once ClientMirror has
+# labelled the battle, and its own setup mints ids that can equal the host's with another name
+# (BUG-089). Both are the definition's name on the host, where they agree.
 static func _label_of(session: CombatSession, id: String) -> String:
 	var record: CombatState.WeaponStats = session.state.weapon(id)
 	if record != null and not record.label.is_empty():

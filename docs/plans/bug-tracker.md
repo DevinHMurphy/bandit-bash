@@ -120,11 +120,13 @@ Not a bug.
 | [BUG-084](#bug-084-the-forecasts-counter-note-can-describe-a-counter-that-cant-happen) | `ForecastViewModel.CounterRolls` forces the attacker's hits to miss even at 100 Hit, so the "If X misses, Y counters" note can describe a counter that can't happen | P07 (forecast) | S3 (a misleading forecast note) | Fixed (BF32 merge, December 2, 2026) | December 1, 2026, CR3 report | Lane A (BF32) |
 | [BUG-085](#bug-085-a-resume-lobby-never-lists-missing-players) | A resume lobby never lists the campaign's players who haven't rejoined: since UL25 (`28926ba0`) the loop drawing "<name> · missing" sits after a `return` in `lobby_screen.gd`, so it never runs, though the status line still says it is waiting | P11 / P15 (lobby) | S3 | Fixed (BF33 merge, December 2, 2026) | December 1, 2026, BF31 report | Lane E (BF33) |
 | [BUG-088](#bug-088-the-maps-node-inspect-handler-reads-a-run-that-may-be-gone) | `campaign_map_screen.gd` `_on_map_view_node_inspected` reads `session.run` without a null check; play can't reach it (ending a run routes away from the map), only capture staging did | P08 (campaign map) | S4 | Fixed (DW2 merge, December 2, 2026) | December 2, 2026, BF32 report | DW2 |
-| [BUG-089](#bug-089-a-co-op-clients-battle-ui-shows-bare-ids-for-player-items) | A co-op client's battle UI shows a bare id and no icon for every player item (defaults included): its labels load on a throwaway allocator | P10 / P11 (co-op battle) / P07 | S3 | Partly fixed (DW4 merge, December 2, 2026: every weapon reads its record's label); equipment and Pouch items open | December 2, 2026, DW1 report | DW4; the rest a Lane E step (user, December 2, 2026) |
-| [BUG-090](#bug-090-a-co-op-client-has-no-labels-for-the-hosts-enemies) | A co-op client has no labels for the host's enemy units (its own enemy setup minted other ids), so a prefixed enemy shows its type name only | P10 / P11 (co-op battle) | S4 | New | December 2, 2026, DW4 report | With BUG-089's Lane E step |
+| [BUG-089](#bug-089-a-co-op-clients-battle-ui-shows-bare-ids-for-player-items) | A co-op client's battle UI shows a bare id and no icon for every player item (defaults included): its labels load on a throwaway allocator | P10 / P11 (co-op battle) / P07 | S3 | Fixed (DW4 and BF35 merges, December 2, 2026) | December 2, 2026, DW1 report | DW4, BF35 |
+| [BUG-090](#bug-090-a-co-op-client-has-no-labels-for-the-hosts-enemies) | A co-op client has no labels for the host's enemy units (its own enemy setup minted other ids), so a prefixed enemy shows its type name only | P10 / P11 (co-op battle) | S4 | Fixed (BF35 merge, December 2, 2026) | December 2, 2026, DW4 report | BF35 |
 | [BUG-091](#bug-091-map-loot-is-labelled-by-content-id) | Map loot is labelled by its content id (`campaign_run_state.gd:742`, `ids.next_item_id(definition_id)`), so a map-loot Equipment or Pouch item shows `iron_cloak` and no icon in battle | P08 (campaign run) | S3 | New | December 2, 2026, DW4 report | Any small Lane B step |
 | [BUG-092](#bug-092-a-wide-tag-tooltip-on-the-starting-offers-middle-card-covers-the-next-card) | On the starting offer, a 5-column tag tooltip on the middle card covers the next card (x 428–748 against the next card at 732.5) at all three window sizes; the Serjeant's seed-0 Ancestral Weapon offer (Tomahawk, Dark Sword, Spear) shows it | P15 (UI) | S3 | Fixed (SA1 merge, December 2, 2026) | December 2, 2026, SA1 report | SA1 |
 | [BUG-093](#bug-093-a-level-only-per-amount-shows-a-permanent-modifier-row) | `ModifierViewModel._is_conditional` treats any `per` amount as reading the board, so an amount that reads only the unit's level would show a permanent modifier row; nothing shows it today (P23 35 built the Serjeant's trait as a Block grant) | P07 / P15 (UI) | S4 | New | December 2, 2026, SA1 report | Any small Lane A step |
+| [BUG-094](#bug-094-some-runes-are-labelled-by-content-id-on-the-host) | A rune minted by a battle grant, map loot or an event is labelled by its content id on the host (`campaign_run_state.gd:520`, `:739`; `rune_outcome.gd:79`), so the battle rune picker shows "mend", not "Mend" | P08 / P09 | S3 | New | December 2, 2026, BF35 report (by reading) | With BUG-091's Lane B step |
+| [BUG-095](#bug-095-a-co-op-clients-unit-detail-showed-the-hosts-commander-sprite) | On a co-op client's combat unit detail panel, the text was right but the sprite showed the host's commander, and the item icons showed the host's items (user, seen on dev before BF35) | P10 / P11 / P07 | S3 | New: re-check in the playtest build | December 2, 2026, user playtest | Re-check after BF35; then a Lane E step if it persists |
 | [BUG-086](#bug-086-two-capture-groups-fail-on-combat_rework) | On `combat_rework`, capture group 490_coop_map is refused at "skip starting heirloom" ("mercenary_contract can still be taken") and then calls `get_army_button` on the starting heirloom screen; group 496 finds no seed whose starting offer has keywords on its first and middle cards. Likely cause: CR2 removed Tactician's Manual, changing every seed's starting offer | P14 (captures) / P19 | S3 (capture tools only; the game passes every test) | New | December 1, 2026, CR7 report | after the playtest, with the rework's join |
 
 ### BUG-001 No Block at the start of combat
@@ -1373,12 +1375,17 @@ question 5; the results and unclaimed-chest cases).
   `item:5`…, the host's early player item ids (the host's Simple Sword read "Simple Axe").
   Equipment and Pouch items have no record and still show the client's label. **Rest:** a Lane E
   step carries the host's item labels to the client mirror (user, December 2, 2026).
+- **Fixed** in BF35 (December 2, 2026): `ClientMirror` labels every player unit, item and rune from
+  the mirror run and every map's units and weapons from the battle state, after each build and batch,
+  over the client's own labels. No wire change. Regression: `tests/net/client_label_cases.gd`.
 
 ### BUG-090 A co-op client has no labels for the host's enemies
 
 - **Found** by DW4 (December 2, 2026): a client's labels for the host's enemy units are missing,
   since its own enemy setup minted other ids, so a prefixed enemy's name falls back to its type.
 - **Fix:** with BUG-089's Lane E label step. S4.
+- **Fixed** in BF35 (December 2, 2026): the client labels enemy units from the battle state, class
+  and prefix, as `EnemySetup` does. Regression: `tests/net/client_label_cases.gd`.
 
 ### BUG-091 Map loot is labelled by content id
 
@@ -1408,3 +1415,22 @@ question 5; the results and unclaimed-chest cases).
   modifier row all battle and take the unit detail's opening focus. Nothing shows it today: the
   Serjeant's trait is a Before Combat Block grant (P23 question 35).
 - **Fix:** any small Lane A step. S4.
+
+### BUG-094 Some runes are labelled by content id on the host
+
+- **Found** by BF35 (December 2, 2026), by reading: `campaign_run_state.gd:520` (a battle grant),
+  `:739` (map loot) and `rune_outcome.gd:79` (an event) mint `next_rune_id(definition_id)`, so the
+  host's battle rune picker shows "mend". `guildhall_stock.gd:140` labels a rune by its display name.
+- **Expected:** "Mend". The client already shows the display name (BF35, P11 question 225).
+- **Fix:** with BUG-091's Lane B step. S3.
+
+### BUG-095 A co-op client's unit detail showed the host's commander sprite
+
+- **Found** by the user (December 2, 2026, two machines on dev before BF35): on the client's combat
+  unit detail panel the text was right, but the sprite showed the host's commander and the item
+  icons the host's items.
+- **Likely:** the item icons are BUG-089's (icons are found by label, and the client's labels
+  clashed with the host's ids), fixed by BF35. The sprite isn't explained by labels: the detail
+  header takes it from the unit's type (`UnitSpriteTable.sprite_for(view.type_id)`).
+- **Next:** re-check in the playtest build (user, December 2, 2026); if it persists, a Lane E step
+  reproduces it with a client mirror. S3.
