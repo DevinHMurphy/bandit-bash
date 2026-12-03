@@ -39,12 +39,12 @@ const HOST: int = NetHarness.HOST
 const HOST_SEAT: int = CampaignData.HOST_SEAT
 const CLIENT: int = 1
 
-# Seeds on which one map freezes and the winner sends: s1 freezes on the first (crossroads, on
-# turn 5), s0 on the second (ruined_chapel), each the first small seed to do so with the
-# Serjeant's army as the default (the starting armies plan). They replace the seeds BUG-046 was
-# seen on (9456-F0E2-B5D2-6, B072-5FA4-D5CB-1). Retuned content or rules can win or lose both
-# maps instead: pick another seed with the same seat frozen then.
-const SEEDS: Array[String] = ["0000-0000-0000-0", "0000-0000-0003-2"]
+# Seeds on which one map freezes and the winner sends: s1 freezes on the first (on turn 8), s0
+# on the second, each the first small seed to do so with the Serjeant's army as the default and
+# the combat tuning plan's values. They replace the seeds BUG-046 was seen on (9456-F0E2-B5D2-6,
+# B072-5FA4-D5CB-1). Retuned content or rules can win or lose both maps instead: pick another
+# seed with the same seat frozen then.
+const SEEDS: Array[String] = ["0000-0000-0006-B", "0000-0000-000D-6"]
 # Seeds on which both maps freeze with none to send, as BUG-050's (4EC9-C868-1610-B) did with the
 # two-instance ENet case's driver, which never took a lost run for an end; it now wins both maps.
 # The first small seed that loses both (watch_post, both frozen on turn 13); and BUG-064's, both
@@ -52,10 +52,11 @@ const SEEDS: Array[String] = ["0000-0000-0000-0", "0000-0000-0003-2"]
 # turn 19.
 const LOST_SEEDS: Array[String] = ["0000-0000-0000-6", "0000-0000-0000-C"]
 # Seeds on which one map is won, its seat sends every unit to the frozen map, and they fall there,
-# so it freezes again with none to send: crossroads, s1 frozen on turn 4, s0 won on turn 3 and s1
-# frozen again on turn 10.
+# so it freezes again with none to send. None for now: under the combat tuning plan's values no
+# seed up to 0000-0000-003C-5 does this (every send wins the frozen map), so the case doesn't run
+# until a seed is found.
 # Retuned content can change any lost seed: pick another with the same outcome then.
-const SENT_LOST_SEEDS: Array[String] = ["0000-0000-0001-0"]
+const SENT_LOST_SEEDS: Array[String] = []
 
 # Every relay's name under its branch: the same on each, so RPC paths match.
 const RELAY_NAME: StringName = &"NetRelay"
