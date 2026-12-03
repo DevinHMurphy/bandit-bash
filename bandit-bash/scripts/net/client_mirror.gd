@@ -6,7 +6,7 @@
 # File:     client_mirror.gd
 # Author:
 # Created:  November 23, 2026
-# Modified: November 29, 2026
+# Modified: December 2, 2026
 # ==============================================================================
 
 class_name ClientMirror
@@ -16,13 +16,13 @@ extends RefCounted
 ## flagged [member CampaignSession.is_mirror]: each campaign batch restores its run, events and
 ## open swap proposals from the run's capture, gives the relay the seq held for its Loaded
 ## ([method NetRelay.hold_seq]) and announces itself on the session's signals. Only a battle's end
-## (a batch of no seat) closes its battle, adding the facts it recorded; a seat that left the run
-## leaves the session's seats once a capture no longer holds it. Its battle is rebuilt as a resume's
+## (a batch of no seat) closes its battle, adding its facts; a seat that left the run leaves the
+## session's seats once a capture lacks it. Its battle is rebuilt as a resume's
 ## ([method CampaignSession.resume_battle]) from the host's snapshot, then follows every map's and
-## the encounter's batches, a seat's leave included ([constant CombatFact.Kind.UNIT_LEFT]).[br]
-## [b]Sync:[/b] state it lacks (no run, a battle, a gap, a debug hash mismatch) is asked for with
-## [code]NetRelay.request_sync()[/code] every [constant SYNC_INTERVAL] s, at most
-## [constant SYNC_ATTEMPTS] times. [method advance] runs that clock, so its owner sets the time.
+## the encounter's batches, a leave's [constant CombatFact.Kind.UNIT_LEFT] included; after each,
+## its allocator names the battle's ids as the host's does, for the battle UI.[br]
+## [b]Sync:[/b] state it lacks (no run, a battle, a gap, a hash mismatch) is asked for every
+## [constant SYNC_INTERVAL] s, at most [constant SYNC_ATTEMPTS] times; [method advance] runs it.
 ##
 ## @tutorial(Net transport plan): docs/plans/2026-11-19-net-transport.md
 
@@ -328,8 +328,8 @@ func _restore_run(run: Dictionary, batch: CampaignBatch) -> bool:
 
 
 # Rebuilds the battle from snapshot, the host's encounter snapshot, as a resume would: from the
-# mirror run's request and the run seed, with the snapshot loaded instead of a save. False,
-# leaving no battle, when it can't.
+# mirror run's request and the run seed, with the snapshot loaded instead of a save; then labels
+# its ids as the host's allocator does (_label_battle). False, leaving no battle, when it can't.
 func _build_battle(snapshot: Dictionary) -> bool:
 	if session == null or session.run == null:
 		return false
@@ -344,14 +344,23 @@ func _build_battle(snapshot: Dictionary) -> bool:
 		return false
 	var load_snapshot: Callable = func(battle: CombatEncounter) -> Error:
 		return battle.load_snapshot(snapshot)
-	return session.resume_battle(request, load_snapshot) != null
+	if session.resume_battle(request, load_snapshot) == null:
+		return false
+	_label_battle()
+	return true
 
 
-# What applying a batch to map (null: the encounter) returned: a gap asks for the facts missed,
-# a debug hash mismatch dumps the map and asks for a fresh snapshot.
+# What applying a batch to map (null: the encounter) returned: an applied one labels the units it
+# may have brought (a spawn, an arrival); a gap asks for the facts missed, a debug hash mismatch
+# dumps the map and asks for a fresh snapshot.
 func _after_apply(map: CombatSession, batch: CombatSession.FactBatch, err: Error) -> void:
 	match err:
 		OK:
+			var maps: Array[CombatSession] = [map]
+			if map == null:
+				maps = _battle().get_sessions()
+			for applied: CombatSession in maps:
+				_label_map(applied, EffectCatalog.index())
 			return
 		ERR_PARAMETER_RANGE_ERROR:
 			# The encounter keeps no facts to catch up from, so its gap needs a snapshot.
@@ -369,6 +378,22 @@ func _after_apply(map: CombatSession, batch: CombatSession.FactBatch, err: Error
 			_need(true, true)
 		_:
 			_need(true, true)
+
+
+# Names the battle's ids on the session's allocator as the host's allocator names them: the run's
+# units, items and runes wherever they are (_label_seat), then every map's units and weapons
+# (_label_map). Overrides the labels the client's own setup minted, whose ids count from the
+# allocator's first value and so can equal the host's early player item ids. The host's labels
+# are never sent; each is derived the way the host minted it.
+func _label_battle() -> void:
+	var held: CombatEncounter = _battle()
+	if held == null or session.run == null:
+		return
+	var catalog: EffectCatalog.Index = EffectCatalog.index()
+	for seat: int in session.run.seat_numbers():
+		_label_seat(session.run.seat_run(seat), session.ids, catalog)
+	for map: CombatSession in held.get_sessions():
+		_label_map(map, catalog)
 
 
 func _on_relay_campaign_batch_received(facts: Array, run: Dictionary) -> void:
@@ -517,3 +542,68 @@ static func _read_proposals(data: Variant, into: Array[UnitSwap]) -> bool:
 			return false
 		into.append(proposal)
 	return true
+
+
+# Labels seat_run's units by their type's display name and its items and runes by their
+# definition's, as the host mints them (StartingArmy, RecruitOffer, ItemPick, the outcomes, the
+# stocks). A modification never relabels an item on the host, so a modified one takes its
+# definition's name too, and its icon is found by it. An id whose definition the catalog lacks
+# keeps the label it has.
+static func _label_seat(
+		seat_run: SeatRun, ids: InstanceIdAllocator, catalog: EffectCatalog.Index
+) -> void:
+	if seat_run == null:
+		return
+	for unit: UnitInstance in seat_run.army:
+		var unit_type: UnitTypeDefinition = catalog.unit_type(unit.unit_type_id)
+		if unit_type != null:
+			ids.set_label(unit.instance_id, unit_type.display_name)
+	# ASSUMPTION: map loot and runes the host labelled by content id (BUG-091; a battle grant's, an
+	# event's or map loot's rune) show their display name here, not the host's text (P11 225).
+	for item_id: String in seat_run.items:
+		var item: ItemDefinition = catalog.item(seat_run.items[item_id].definition_id)
+		if item != null:
+			ids.set_label(item_id, item.display_name)
+	for slot: SeatRun.RuneSlot in seat_run.rune_slots:
+		var rune: RuneDefinition = catalog.rune(slot.definition_id)
+		if rune != null:
+			ids.set_label(slot.instance_id, rune.display_name)
+
+
+# Labels map's living units and their gear as the host mints them: every weapon by its record's
+# label (the host sent the record), a player unit by its type, an enemy by its prefix and class
+# (_enemy_label) and its equipment by its class's starting equipment, the only equipment
+# EnemySetup gives one. A unit whose type the catalog lacks (a breakable) keeps its label.
+static func _label_map(map: CombatSession, catalog: EffectCatalog.Index) -> void:
+	for unit_id: String in map.state.unit_ids():
+		var unit: CombatUnitState = map.state.unit(unit_id)
+		for weapon_id: String in [unit.equipped_weapon_id, unit.stowed_weapon_id]:
+			var record: CombatState.WeaponStats = map.state.weapon(weapon_id)
+			if record != null and not record.label.is_empty():
+				map.ids.set_label(weapon_id, record.label)
+		if unit.side == CombatFact.CombatSide.PLAYER:
+			var unit_type: UnitTypeDefinition = catalog.unit_type(unit.unit_type)
+			if unit_type != null:
+				map.ids.set_label(unit_id, unit_type.display_name)
+			continue
+		var enemy_class: EnemyClassDefinition = catalog.enemy_class(unit.unit_type)
+		if unit.side != CombatFact.CombatSide.ENEMY or enemy_class == null:
+			continue
+		map.ids.set_label(unit_id, _enemy_label(catalog, enemy_class, unit.prefix_id))
+		var equipment: ItemDefinition = catalog.item(enemy_class.starting_equipment_id)
+		if equipment != null:
+			map.ids.set_label(unit.equipment_id, equipment.display_name)
+
+
+# An enemy's name as EnemySetup mints it (its _label_of): its prefix before its class ("Sturdy
+# Warcaller"), or the class alone with no prefix or one the catalog lacks. The client-label cases
+# compare the two on every enemy of a host's battle, so a change to either shows there.
+static func _enemy_label(
+		catalog: EffectCatalog.Index, enemy_class: EnemyClassDefinition, prefix_id: String
+) -> String:
+	var prefix: UnitPrefixDefinition = (
+			null if prefix_id.is_empty() else catalog.unit_prefix(prefix_id)
+	)
+	if prefix == null:
+		return enemy_class.display_name
+	return "%s %s" % [prefix.display_name, enemy_class.display_name]
