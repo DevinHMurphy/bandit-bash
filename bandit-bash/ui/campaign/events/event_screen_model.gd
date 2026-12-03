@@ -36,9 +36,6 @@ const REVIVED_PLACE: String = "Revived"
 const RECRUIT_NOUN: String = "recruit"
 const REVIVED_NOUN: String = "revived unit"
 
-# A showing default's name in the weapon chooser: "Simple Sword (default)".
-const _DEFAULT_FORMAT: String = "%s (default)"
-
 
 ## The lines [param shown] adds under its text on its card ([param is_done] false) or in the
 ## summary once taken (true): each block's rolled or named item, rune and heirloom and rolled
@@ -182,10 +179,15 @@ static func chooser_entries(
 				var choice: EventChoice = EventChoice.new("", item_id)
 				var item_name: String = _weapon_name(seat_run, item_id, catalog)
 				var reason: String = _pick_reason(run, seat, event, option_index, catalog, choice)
-				entries.append(Entry.new(
-						item_id, "%s, %s" % [item_name, _holder_text(seat_run, item_id, catalog)],
-						reason.replace(item_id, item_name)
-				))
+				var place: String = _holder_text(seat_run, item_id, catalog)
+				var entry: Entry = Entry.new(
+						item_id, "%s, %s" % [item_name, place], reason.replace(item_id, item_name)
+				)
+				entry.holder_text = place
+				var holder: UnitInstance = ItemPlacement.showing_default_of(seat_run, item_id)
+				if holder != null:
+					entry.default_weapon = holder.default_weapon(catalog)
+				entries.append(entry)
 	return entries
 
 
@@ -458,7 +460,8 @@ static func _pick_reason(
 static func _weapon_ids(seat_run: SeatRun, catalog: EffectCatalog.Index) -> PackedStringArray:
 	var held: PackedStringArray = []
 	for unit: UnitInstance in seat_run.army:
-		# Showing defaults are listed here as plain text, so a new run can pick one to modify.
+		# A showing default is listed before the unit's items, so a new run can pick one to modify;
+		# the chooser draws it greyed with its tag (Entry.default_weapon).
 		if unit.weapon_id.is_empty() and unit.default_weapon(catalog) != null:
 			held.append(InstanceIdAllocator.default_weapon_id(unit.instance_id))
 		held.append_array(unit.item_ids())
@@ -482,7 +485,7 @@ static func _weapon_name(
 	var holder: UnitInstance = ItemPlacement.showing_default_of(seat_run, item_id)
 	if holder == null:
 		return held_item_name(seat_run.items[item_id], catalog)
-	return _DEFAULT_FORMAT % [holder.default_weapon(catalog).display_name]
+	return DefaultWeaponEntry.named(holder.default_weapon(catalog))
 
 
 # Where item_id is: on which living unit (a showing default on its own unit), or in the convoy.
@@ -552,6 +555,12 @@ class Entry:
 	var text: String = ""
 	## Why it can't be chosen; empty when it can.
 	var reason: String = ""
+	## A weapon's place, after its name in [member text]: "on Sellsword" or "in the convoy"; empty
+	## for a unit or a rune slot.
+	var holder_text: String = ""
+	## The weapon a showing default entry names, which the chooser draws greyed with its
+	## [DefaultTag] ([DefaultWeaponEntry]); null for any other entry.
+	var default_weapon: WeaponDefinition = null
 
 	func _init(entry_id: String = "", entry_text: String = "", refusal: String = "") -> void:
 		id = entry_id

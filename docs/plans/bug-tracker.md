@@ -127,6 +127,8 @@ Not a bug.
 | [BUG-093](#bug-093-a-level-only-per-amount-shows-a-permanent-modifier-row) | `ModifierViewModel._is_conditional` treats any `per` amount as reading the board, so an amount that reads only the unit's level would show a permanent modifier row; nothing shows it today (P23 35 built the Serjeant's trait as a Block grant) | P07 / P15 (UI) | S4 | New | December 2, 2026, SA1 report | Any small Lane A step |
 | [BUG-094](#bug-094-some-runes-are-labelled-by-content-id-on-the-host) | A rune minted by a battle grant, map loot or an event is labelled by its content id on the host (`campaign_run_state.gd:520`, `:739`; `rune_outcome.gd:79`), so the battle rune picker shows "mend", not "Mend" | P08 / P09 | S3 | New | December 2, 2026, BF35 report (by reading) | With BUG-091's Lane B step |
 | [BUG-095](#bug-095-a-co-op-clients-unit-detail-showed-the-hosts-commander-sprite) | On a co-op client's combat unit detail panel, the text was right but the sprite showed the host's commander, and the item icons showed the host's items (user, seen on dev before BF35) | P10 / P11 / P07 | S3 | New: re-check in the playtest build | December 2, 2026, user playtest | Re-check after BF35; then a Lane E step if it persists |
+| [BUG-096](#bug-096-capture-group-485-cant-skip-a-co-op-starting-offer) | Capture group 485_coop_screens can't skip a co-op starting offer ("veteran_company can still be taken, so the offer can't be skipped"), then calls `get_army_button` on the starting heirloom screen (`tools/captures/485_coop_screens.gd:101`); also on plain dev | P14 (captures) | S4 | New | December 2, 2026, DW3 report | The capture-fix step, with BUG-086 and BUG-097 (Lane G) |
+| [BUG-097](#bug-097-capture-group-499-looks-for-units-the-new-armies-dont-hold) | Capture group 499_worst_case_hud looks for a Hakkapel or Drengr on `maps/key/gatehouse.tres` and `hall.tres`, which SA1's starting armies no longer hold | P14 (captures) | S4 | New | December 2, 2026, DW3 report | The capture-fix step, with BUG-086 and BUG-096 (Lane G) |
 | [BUG-086](#bug-086-two-capture-groups-fail-on-combat_rework) | On `combat_rework`, capture group 490_coop_map is refused at "skip starting heirloom" ("mercenary_contract can still be taken") and then calls `get_army_button` on the starting heirloom screen; group 496 finds no seed whose starting offer has keywords on its first and middle cards. Likely cause: CR2 removed Tactician's Manual, changing every seed's starting offer | P14 (captures) / P19 | S3 (capture tools only; the game passes every test) | New | December 1, 2026, CR7 report | after the playtest, with the rework's join |
 
 ### BUG-001 No Block at the start of combat
@@ -1434,3 +1436,18 @@ question 5; the results and unclaimed-chest cases).
   header takes it from the unit's type (`UnitSpriteTable.sprite_for(view.type_id)`).
 - **Next:** re-check in the playtest build (user, December 2, 2026); if it persists, a Lane E step
   reproduces it with a client mirror. S3.
+
+### BUG-096 Capture group 485 can't skip a co-op starting offer
+
+- **Found** by DW3's capture run (December 2, 2026), also on plain dev at 490d6756: the rules refuse
+  to skip a co-op starting offer ("veteran_company can still be taken, so the offer can't be
+  skipped"), so the group never reaches the map and calls `get_army_button` on the starting
+  heirloom screen (`tools/captures/485_coop_screens.gd:101`).
+- **Fix:** one Lane G capture-fix step with BUG-086 and BUG-097 (user, December 2, 2026). S4.
+
+### BUG-097 Capture group 499 looks for units the new armies don't hold
+
+- **Found** by DW3's capture run (December 2, 2026), after SA1: 499_worst_case_hud fails "no
+  hakkapel or drengr" on `maps/key/gatehouse.tres` and `hall.tres`; SA1's starting armies hold
+  neither.
+- **Fix:** with BUG-096. S4.

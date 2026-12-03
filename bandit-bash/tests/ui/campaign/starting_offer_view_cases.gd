@@ -123,6 +123,16 @@ func _test_pad() -> void:
 	_press_pad(JOY_BUTTON_A)
 	var buttons: Array[Button] = view.get_unit_panel().get_choice_buttons()
 	var commander_button: Button = buttons[0] if not buttons.is_empty() else null
+	var recruit: RecruitOffer = (
+			StartingOffer.pending(session.run.seat_run(0)).options[index].recruits[0]
+	)
+	var question: String = (view.get_unit_panel().get_node(^"%Question") as Label).text
+	_ok("pad: Mercenary Contract's line names the recruit's default", question.contains(
+			"%s, with %s, replace?" % [
+				RecruitOfferCard.title_of(recruit.unit, _catalog),
+				DefaultWeaponEntry.named(recruit.unit.default_weapon(_catalog)),
+			]
+	), question)
 	_ok("pad: A to the recruits, B back to the three, A through a recruit to the units", (
 			to_recruits and back_to_three
 			and view.get_step() == StartingOfferView.Step.UNIT

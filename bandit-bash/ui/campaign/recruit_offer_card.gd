@@ -6,14 +6,14 @@
 # File:     recruit_offer_card.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: November 20, 2026
+# Modified: December 2, 2026
 # ==============================================================================
 
 class_name RecruitOfferCard
 extends Button
 ## One unit on offer to recruit: a pressable card with its full preview (unit-roster.md,
 ## Recruiting): its name with its prefix and the prefix's tier, its level, trait, stats and the
-## weapon it brings.
+## weapon it brings ([method GuildhallModel.brought_weapon]: "Brings Simple Sword (default)").
 ##
 ## The stats are [method UnitInstance.stats], so they are what the unit joins with. At a shop
 ## ([method show_price]) it adds its price, and a recruit the seat can't buy says why and is
@@ -62,17 +62,11 @@ func show_recruit(offer: RecruitOffer, catalog: EffectCatalog.Index) -> void:
 	var stats: PackedStringArray = []
 	for key: int in SHOWN_STATS:
 		stats.append("%s %d" % [SHOWN_STATS[key], sheet.get_int(key)])
-	var weapon: ItemInstance = offer.items.get(unit.weapon_id, null)
-	var weapon_name: String = "no weapon"
-	if weapon != null:
-		weapon_name = CombatResultsModel.item_name(
-				catalog.item(weapon.definition_id), weapon.definition_id
-		)
 	var lines: PackedStringArray = [
 		"%s · level %d" % [unit_title, unit.level],
 		"Trait: %s" % ["—" if unit_type == null else unit_type.trait_name],
 		" · ".join(stats),
-		"Brings %s" % [weapon_name],
+		"Brings %s" % [GuildhallModel.brought_weapon(offer, catalog)],
 	]
 	_preview = "\n".join(lines)
 	text = _preview

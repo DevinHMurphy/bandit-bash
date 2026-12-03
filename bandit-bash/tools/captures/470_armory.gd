@@ -6,12 +6,13 @@
 # File:     470_armory.gd
 # Author:
 # Created:  November 20, 2026
-# Modified: November 20, 2026
+# Modified: December 2, 2026
 # ==============================================================================
 
 extends "res://tools/captures/capture_group.gd"
 ## From the map: an Armory (its stock as rolled on entry), a weapon's before/after comparison and
-## deal, and a refused purchase (the convoy full, so the old weapon can only be traded in; then
+## deal against a staged real weapon the unit holds (units start on their defaults), and a refused
+## purchase (the convoy full, so the old weapon can only be traded in; then
 ## every card the seat can't afford). The node is staged on the run (the screens route by the
 ## run's stage), then left, so the group ends on the map.[br]
 ## Needs: the map, as the treasure and camp shots leave it (460_treasure_and_camp).
@@ -34,12 +35,19 @@ func run() -> bool:
 	seat_run.gold = STAGED_GOLD
 	note("armory shots: the seat's gold staged at %d" % [STAGED_GOLD])
 	await goto(SCREEN_ARMORY, "armory")
+	# Units start on their defaults, so the unit the comparison uses holds a staged real weapon,
+	# once the stock is rolled: the shots are about replacing one (a default's compare is
+	# 502_default_weapon's).
+	var held: Array[String] = _stage_held_weapon(seat_run)
 	var card: StockCard = _first_weapon_card()
 	if card == null:
 		note("no weapon card can be bought, so the comparison isn't shot")
 	else:
 		await _compare(card)
 	await _refused(seat_run)
+	if not held.is_empty():
+		seat_run.unit(held[0]).weapon_id = ""
+		seat_run.items.erase(held[1])
 	seat_run.gold = gold
 	node(^"CampaignService").call(&"submit_command", LeaveNodeCommand.new(0))
 	node(^"SceneRouter").call(&"goto_screen", SCREEN_MAP)
@@ -108,6 +116,41 @@ func _first_weapon_card() -> StockCard:
 		if entry.category == ArmoryStock.CATEGORY_WEAPON and not card.disabled:
 			return card
 	return null
+
+
+# Gives the first unit that can use the stock's first weapon a real Common weapon of its own type,
+# covering its default. Returns [unit id, item id]; empty, with a NOTE, when none can.
+func _stage_held_weapon(seat_run: SeatRun) -> Array[String]:
+	var staged: Array[String] = []
+	var catalog: EffectCatalog.Index = EffectCatalog.index()
+	var stock: ArmoryStock = ArmoryStock.pending(campaign().run)
+	var offered: ItemDefinition = null
+	if stock != null:
+		for entry: ArmoryStock.Entry in stock.entries:
+			if entry.category == ArmoryStock.CATEGORY_WEAPON and not entry.is_sold():
+				offered = catalog.item(entry.definition_id)
+				break
+	var usable: PackedStringArray = Armory.usable_units(seat_run, offered, catalog)
+	if offered == null or usable.is_empty():
+		note("no unit can take a stocked weapon, so none holds a staged one")
+		return staged
+	var unit: UnitInstance = seat_run.unit(usable[0])
+	var types: PackedStringArray = ItemPlacement.weapon_types_of(unit, catalog)
+	var kinds: Array[EffectCatalog.Kind] = [EffectCatalog.Kind.WEAPON]
+	for definition: ItemDefinition in ItemPools.items_of(catalog, kinds):
+		var weapon: WeaponDefinition = definition as WeaponDefinition
+		if (
+				weapon != null and weapon.rarity == ItemDefinition.Rarity.COMMON
+				and types.has(weapon.weapon_type) and unit.weapon_id.is_empty()
+		):
+			var item_id: String = campaign().ids.next_item_id(weapon.id)
+			seat_run.items[item_id] = ItemInstance.new(item_id, weapon.id)
+			unit.weapon_id = item_id
+			note("armory shots: the unit compared holds a staged %s" % [weapon.display_name])
+			staged.append_array([unit.instance_id, item_id])
+			return staged
+	note("no Common weapon fits the unit compared, so it stays on its default")
+	return staged
 
 
 # The first unit the panel's unit step offers that has a weapon to replace, else any it offers.

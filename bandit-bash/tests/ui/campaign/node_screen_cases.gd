@@ -369,9 +369,13 @@ func _test_map_army_view() -> void:
 			size_label.text == "Army %d / %d" % [seat_run.army.size(), max_size]
 	), size_label.text)
 	var rows: Array[UnitGearRow] = army.get_rows()
+	# Every slot is locked but a default, which stays focusable for its tooltip.
 	var slots_locked: bool = not rows.is_empty() and rows[0].get_slot_button(
-			Loadout.Slot.WEAPON
-	).disabled
+			Loadout.Slot.EQUIPMENT
+	).disabled and (
+			rows[0].is_showing_default()
+			!= rows[0].get_slot_button(Loadout.Slot.WEAPON).disabled
+	)
 	var gold_before: int = seat_run.gold
 	var held: int = seat_run.convoy.size()
 	var scrap: Array[Button] = army.get_convoy_panel().get_scrap_buttons()

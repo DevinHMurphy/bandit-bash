@@ -6,12 +6,13 @@
 # File:     460_treasure_and_camp.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: November 19, 2026
+# Modified: December 2, 2026
 # ==============================================================================
 
 extends "res://tools/captures/capture_group.gd"
 ## From the map: the army view; a Treasure (its chest, the leave question); a Camp (its choices,
-## the Feast's ingredients, Train's units, re-gearing and an item being moved); a Key combat's
+## the Feast's ingredients, Train's units, re-gearing with the first unit holding a staged real
+## weapon beside the others' defaults, and that weapon being moved); a Key combat's
 ## Results at Rewards and its heirloom offer. Each node is staged on the run (the screens route by
 ## the run's stage), then left, so the group ends on the map.[br]
 ## Needs: the map reached by the victory's Leave (400_victory).
@@ -79,6 +80,9 @@ func _camp() -> void:
 	await capture("camp_train")
 	(scene().call(&"get_unit_choice") as UnitChoicePanel).cancelled.emit()
 	await frames(SETTLE_FRAMES)
+	# Units start on their defaults, so the first is given a real weapon to pick up; the other
+	# rows show their defaults beside it.
+	var held: String = _give_weapon(seat_run.army[0])
 	(scene().call(&"get_army_button") as Button).pressed.emit()
 	await frames(SETTLE_FRAMES)
 	await capture("camp_army")
@@ -88,6 +92,9 @@ func _camp() -> void:
 	await capture("camp_army_moving")
 	army.close()
 	await frames(SETTLE_FRAMES)
+	if not held.is_empty():
+		seat_run.army[0].weapon_id = ""
+		seat_run.items.erase(held)
 	node(^"CampaignService").call(&"submit_command", FeastCommand.new(0))
 	(scene().call(&"get_leave_button") as Button).pressed.emit()
 	await frames(SETTLE_FRAMES)
@@ -158,6 +165,30 @@ func _stage_node(type: CampaignGraph.NodeType) -> bool:
 			routes.append(longer)
 	note("the map has no %s node to stage" % [CampaignGraph.NodeType.find_key(type)])
 	return false
+
+
+# Puts a new Common weapon unit wields in its Weapon slot, covering its default; returns its id,
+# empty with a NOTE when none fits or the slot is already filled.
+func _give_weapon(unit: UnitInstance) -> String:
+	if not unit.weapon_id.is_empty():
+		note("camp shots: the first unit already holds a real weapon to move")
+		return ""
+	var catalog: EffectCatalog.Index = EffectCatalog.index()
+	var types: PackedStringArray = ItemPlacement.weapon_types_of(unit, catalog)
+	var kinds: Array[EffectCatalog.Kind] = [EffectCatalog.Kind.WEAPON]
+	for definition: ItemDefinition in ItemPools.items_of(catalog, kinds):
+		var weapon: WeaponDefinition = definition as WeaponDefinition
+		if (
+				weapon != null and weapon.rarity == ItemDefinition.Rarity.COMMON
+				and types.has(weapon.weapon_type)
+		):
+			var item_id: String = campaign().ids.next_item_id(weapon.id)
+			campaign().run.seat_run(0).items[item_id] = ItemInstance.new(item_id, weapon.id)
+			unit.weapon_id = item_id
+			note("camp shots: the first unit given a staged %s to move" % [weapon.display_name])
+			return item_id
+	note("no Common weapon the first unit wields, so its slot shows its default")
+	return ""
 
 
 # The victory sequence shown: the Results screen's.
