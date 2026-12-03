@@ -6,7 +6,7 @@
 # File:     starting_offer_view.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: December 1, 2026
+# Modified: December 2, 2026
 # ==============================================================================
 
 class_name StartingOfferView
@@ -341,9 +341,10 @@ func _open_tags_below(card: Button) -> void:
 
 # Every text on each card in the row keeps its keyword column off the row's other cards and off
 # Back and Skip: where under or over its card would cover one (a tall column), it takes another
-# side.
+# side, which the row's gaps leave room for (_space_for_tags).
 func _avoid_other_choices() -> void:
 	var cards: Array[Button] = get_cards()
+	_space_for_tags(cards)
 	for card: Button in cards:
 		var others: Array[Control] = [_back_button, _skip_button]
 		for other: Button in cards:
@@ -353,6 +354,31 @@ func _avoid_other_choices() -> void:
 			var text: EffectText = node as EffectText
 			if text != null:
 				text.tooltip_avoid = others
+
+
+# Widens the gaps between cards so a keyword column as wide as a tooltip can be, lined up with
+# either edge of its card and a tooltip gap to spare, clears the card's neighbours. A column wider
+# than its card and too tall to fit over or under the row otherwise has no spot clear of both.
+# Only ever widens, so a later row keeps the widest gap any row needed.
+func _space_for_tags(cards: Array[Button]) -> void:
+	var text: EffectText = null
+	var narrowest: float = INF
+	for card: Button in cards:
+		narrowest = minf(narrowest, card.get_combined_minimum_size().x)
+		for node: Node in card.find_children("*", "RichTextLabel", true, false):
+			if text == null and node is EffectText and (node as EffectText).tooltip_scene != null:
+				text = node as EffectText
+	if text == null:
+		return
+	var tooltip: KeywordTooltip = text.tooltip_scene.instantiate() as KeywordTooltip
+	if tooltip == null:
+		return
+	var column: float = tooltip.max_width
+	tooltip.free()
+	var needed: int = ceili(column - narrowest + text.tooltip_gap)
+	var gap: int = _cards.get_theme_constant(&"separation")
+	if needed > gap:
+		_cards.add_theme_constant_override(&"separation", needed)
 
 
 func _clear_cards() -> void:

@@ -6,7 +6,7 @@
 # File:     unit_display_cases.gd
 # Author:
 # Created:  November 5, 2026
-# Modified: November 30, 2026
+# Modified: December 2, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -41,9 +41,9 @@ const TARGET_PICKER_SCENE: PackedScene = preload("res://ui/battle/input/target_p
 const CONFIRM_SCENE: PackedScene = preload("res://ui/battle/menus/confirm_dialog.tscn")
 const FORECAST_SCENE: PackedScene = preload("res://ui/battle/forecast/forecast_panel.tscn")
 
-# The unit types and enemy classes of M1's battle: the Mercenary army and the M1 pack.
+# The unit types and enemy classes of M1's battle: the M1 army (tests/m1_army.gd) and the M1 pack.
 const M1_TYPES: Array[String] = [
-	"archer", "battle_medic", "brute", "crossbowman", "drengr", "hakkapel", "hedge_healer",
+	"archer", "battle_medic", "brute", "crossbowman", "hakkapel", "hedge_healer", "serjeant",
 ]
 
 # A fixed seed whose driven M1 battle has a hit into Block, which the values case needs; no case

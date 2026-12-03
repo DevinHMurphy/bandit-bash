@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="UnitTypeDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/effects/effect_definition.gd" id="1_eff"]
+[ext_resource type="Script" path="res://scripts/content/unit_type_definition.gd" id="9_def"]
+
+[resource]
+script = ExtResource("9_def")
+trait_name = ""
+role = "lance"
+weapon_types = PackedStringArray("lance")
+movement_type = 0
+tags = PackedStringArray()
+stance = 2
+starting_weapon_id = "simple_lance"
+innate_effects = Array[ExtResource("1_eff")]([])
+is_basic = true
+base_stats = Dictionary[int, int]({0: 22, 1: 2, 2: 3, 3: 5, 4: 0, 5: 12, 6: 3})
+growths = Dictionary[int, int]({0: 35, 1: 12, 2: 14, 3: 22, 4: 5})
+upgraded_effects = Array[ExtResource("1_eff")]([])
+upgrade_stat_gains = Dictionary[int, int]({})
+upgrade_weapon_types = PackedStringArray()
+upgrade_tags = PackedStringArray()
+is_commander = false
+id = "levy"
+display_name = "Levy"
+effects = Array[ExtResource("1_eff")]([])

@@ -17,9 +17,10 @@ extends RefCounted
 ## [method make] builds one at a level ([method level_for]: the army's average, rounded down),
 ## its stats for the levels above 1 from its average growths, as enemies grow, so a preview shows
 ## the real stats; it joins on its default ([method UnitInstance.default_weapon]) and holds no
-## item. [method roll] draws offers from the non-commander unit types, evenly, no type twice in one
-## offer. Ids are minted as it is made, so a saved offer keeps them, and a recruit saved before
-## defaults keeps its real Basic weapon. Plain data, saved by [method capture]; pure rules code.
+## item. [method roll] draws offers from the recruitable unit types ([method pool]), evenly, no
+## type twice in one offer. Ids are minted as it is made, so a saved offer keeps them, and a
+## recruit saved before defaults keeps its real Basic weapon. Plain data, saved by
+## [method capture]; pure rules code.
 ##
 ## @tutorial(Unit roster, Recruiting): docs/design/unit-roster.md
 ## @tutorial(Campaign and run flow): docs/plans/2026-10-24-campaign-run-flow.md
@@ -124,13 +125,14 @@ static func roll(
 	return offered
 
 
-## Ids of every unit type a recruit can be, in id order: each non-commander type in
-## [param catalog] (no faction gates a type yet).
+## Ids of every unit type a recruit can be, in id order: each type in [param catalog] that is
+## neither a commander nor a basic ([member UnitTypeDefinition.is_basic], starting armies only).
+## No faction gates a type yet.
 static func pool(catalog: EffectCatalog.Index) -> PackedStringArray:
 	var found: PackedStringArray = []
 	for resource: Resource in catalog.all_of(EffectCatalog.Kind.UNIT_TYPE):
 		var unit_type: UnitTypeDefinition = resource as UnitTypeDefinition
-		if unit_type != null and not unit_type.is_commander:
+		if unit_type != null and not unit_type.is_commander and not unit_type.is_basic:
 			found.append(unit_type.id)
 	found.sort()
 	return found

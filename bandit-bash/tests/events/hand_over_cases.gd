@@ -26,6 +26,8 @@ extends RefCounted
 const SUITE: String = "events"
 
 const Fixture = preload("res://tests/events/event_fixture.gd")
+# Turns a fresh army's three units into a Hakkapel, an Archer and a Battle Medic.
+const M1Army = preload("res://tests/m1_army.gd")
 
 const ARCHER: String = "archer"
 const BUCKLER: String = "buckler"
@@ -474,21 +476,33 @@ func _test_rolls_capture() -> void:
 # --- Helpers -----------------------------------------------------------------------------------
 
 
-# A new solo run with the cases' Pouch items ([method EventFixture.stage_pouches]) and an old
-# save's real weapons ([method EventFixture.stage_weapons]).
+# A new solo run on the M1 army, which has an Archer, with the cases' Pouch items
+# ([method EventFixture.stage_pouches]) and an old save's real weapons
+# ([method EventFixture.stage_weapons]).
 func _session() -> CampaignSession:
 	var made: CampaignSession = _fx.session()
+	_m1_armies(made)
 	_fx.stage_pouches(made)
 	_fx.stage_weapons(made)
 	return made
 
 
-# A run of seat_count seats in an Unknown node, with the cases' Pouch items and real weapons.
+# A run of seat_count seats on the M1 army in an Unknown node, with the cases' Pouch items and
+# real weapons.
 func _unknown_session(seat_count: int = 1) -> CampaignSession:
 	var made: CampaignSession = _fx.unknown_session(seat_count)
+	_m1_armies(made)
 	_fx.stage_pouches(made)
 	_fx.stage_weapons(made)
 	return made
+
+
+# Gives every seat of made the M1 army (tests/m1_army.gd), ids kept.
+func _m1_armies(made: CampaignSession) -> void:
+	for seat: int in made.run.seat_numbers():
+		var problem: String = M1Army.swap_in_run(made, seat)
+		if not problem.is_empty():
+			_check("seat %d: the M1 army" % [seat], false, problem)
 
 
 func _resolve(

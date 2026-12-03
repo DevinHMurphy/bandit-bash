@@ -95,7 +95,7 @@ func _test_items_and_fallen() -> void:
 	var made: CampaignSession = _fx.session()
 	_fx.stage_weapons(made)
 	var seat_run: SeatRun = made.run.seat_run(0)
-	var holder: UnitInstance = seat_run.army[-1]
+	var holder: UnitInstance = _sole_holder(seat_run)
 	var held: ItemInstance = seat_run.items[holder.weapon_id]
 	var needs: EventRequirements = EventRequirements.new()
 	needs.item_id = held.definition_id
@@ -121,6 +121,21 @@ func _test_items_and_fallen() -> void:
 	_check("requirements: a fallen unit, with one fallen, is met", (
 			needs.unmet_reason(seat_run, _fx.catalog).is_empty()
 	))
+
+
+# The last unit after the commander whose weapon no other unit carries a copy of, so its fall
+# leaves no living holder (the Serjeant's Fighter and Chopper share the Simple Axe).
+func _sole_holder(seat_run: SeatRun) -> UnitInstance:
+	var found: UnitInstance = seat_run.army[-1]
+	for unit: UnitInstance in seat_run.army.slice(1):
+		var definition_id: String = seat_run.items[unit.weapon_id].definition_id
+		var copies: int = 0
+		for other: UnitInstance in seat_run.army:
+			if seat_run.items[other.weapon_id].definition_id == definition_id:
+				copies += 1
+		if copies == 1:
+			found = unit
+	return found
 
 
 func _test_army_room() -> void:

@@ -32,9 +32,11 @@ const SHOVE: UnitTurnCommand.Action = UnitTurnCommand.Action.SHOVE
 const HEIRLOOM_DIR: String = "res://data/heirlooms/"
 const CURSE_DIR: String = "res://data/curses/"
 
-# The Commander Heirlooms in heirlooms/, outside the pool: the Drengr's, the Iron Viper's and the
+# The Commander Heirlooms in heirlooms/, outside the pool: the Serjeant's, the Iron Viper's and the
 # Berserker's (heirlooms.md, Commander Heirlooms).
-const COMMANDER_HEIRLOOMS: PackedStringArray = ["iron_heart", "viper_clan_training", "blood_mead"]
+const COMMANDER_HEIRLOOMS: PackedStringArray = [
+	"parade_ground_lungs", "viper_clan_training", "blood_mead",
+]
 
 # The six starting heirlooms in heirlooms/, outside the pool (heirlooms.md, Starting heirlooms).
 const STARTING_HEIRLOOMS: PackedStringArray = [
@@ -87,14 +89,15 @@ const HEIRLOOMS: Dictionary[String, Array] = {
 	"champions_belt": ["rare", "behavior", false],
 	"commanders_standard": ["rare", "behavior", false],
 	"gilded_purse": ["rare", "economy", false],
+	"iron_heart": ["rare", "behavior", false],
 	"merchants_ledger": ["shop", "", false],
 	"guild_charter": ["shop", "", false],
 	"membership_seal": ["shop", "", false],
 	"tinkers_token": ["shop", "", false],
 }
 
-# heirlooms.md's tier sizes: Common (14), Uncommon (11), Rare (7), Shop (4).
-const TIER_SIZES: Dictionary[String, int] = {"common": 14, "uncommon": 11, "rare": 7, "shop": 4}
+# heirlooms.md's tier sizes: Common (14), Uncommon (11), Rare (8, Iron Heart joining it), Shop (4).
+const TIER_SIZES: Dictionary[String, int] = {"common": 14, "uncommon": 11, "rare": 8, "shop": 4}
 
 # events.md's Curses table: tier.
 const CURSES: Dictionary[String, String] = {
@@ -183,6 +186,9 @@ const TEXT: Dictionary[String, Array] = {
 		+ " Block.",
 	],
 	"gilded_purse": ["+25% grade bonus."],
+	"iron_heart": [
+		"Every 7th time one of your units attacks each combat, that attack gains lifesteal.",
+	],
 	"merchants_ledger": ["+1 Armory item."],
 	"guild_charter": ["+1 Guildhall recruit."],
 	"membership_seal": ["-20% shop prices."],
@@ -322,6 +328,8 @@ func run() -> void:
 	_test_bloodhounds_collar()
 	_test_champions_belt()
 	_test_commander_and_pouch()
+	_test_iron_heart_open()
+	_test_parade_ground_lungs()
 	_test_haunted()
 	_test_shaken_footing()
 	_test_seat_values()
@@ -969,6 +977,92 @@ func _test_commander_and_pouch() -> void:
 	))
 
 
+# Iron Heart is a Rare heirloom open from the start: a fresh seat's Rare draw may give it, and no
+# Commander Heirloom is ever drawn.
+func _test_iron_heart_open() -> void:
+	var fresh: SeatRun = SeatRun.new(0)
+	var rare: PackedStringArray = HeirloomDraw.candidates(
+			fresh, _catalog, PackedStringArray([ContentIds.HEIRLOOM_RARE]), false
+	)
+	var drawn: PackedStringArray = HeirloomDraw.candidates(
+			fresh, _catalog, HeirloomDraw.TIERS, false
+	)
+	var commanders: PackedStringArray = []
+	for heirloom_id: String in COMMANDER_HEIRLOOMS:
+		if drawn.has(heirloom_id):
+			commanders.append(heirloom_id)
+	_ok("iron_heart: in a fresh seat's Rare draw; no Commander Heirloom in any draw", (
+			rare.has("iron_heart") and commanders.is_empty()
+	), "%s %s" % [rare, commanders])
+
+
+# Parade-Ground Lungs, held by seat 0. Its Militia at Stance 1 attacks a Levy whose sure-hit
+# counter leaves it at 0: After Combat it gains 1 Stance, once. Seat 1's Militia in the same
+# exchange, a foe Your Unit leaves at 0, and Your Unit ending above 0 gain none; without the
+# heirloom the Militia stays at 0.
+func _test_parade_ground_lungs() -> void:
+	var results: PackedStringArray = []
+	for is_owned: bool in [false, true]:
+		var session: CombatSession = _session(9, PackedInt32Array([0, 1]))
+		var lungs: Array[EffectInstance] = []
+		if is_owned:
+			lungs = _own(session, "parade_ground_lungs")
+		var mine: String = _place(session, "militia", PLAYER, 0, Vector2i(0, 0))
+		var mate: String = _place(session, "militia", PLAYER, 1, Vector2i(0, 1))
+		var steady: String = _place(session, "militia", PLAYER, 0, Vector2i(3, 0))
+		var foe: String = _place(session, "levy", ENEMY, -1, Vector2i(1, 0))
+		var mate_foe: String = _place(session, "levy", ENEMY, -1, Vector2i(1, 1))
+		var broken_foe: String = _place(session, "levy", ENEMY, -1, Vector2i(4, 0))
+		session.open_battle()
+		for unit_id: String in [foe, mate_foe, broken_foe]:
+			session.state.set_hp(unit_id, 99)
+		for unit_id: String in [foe, mate_foe, steady]:
+			_sure_hit(session, unit_id)
+			session.state.set_stance(unit_id, 9)
+		for unit_id: String in [mine, mate, broken_foe]:
+			session.state.set_stance(unit_id, 1)
+		var rejected: PackedStringArray = []
+		for exchange: Array in [[0, mine, foe], [1, mate, mate_foe], [0, steady, broken_foe]]:
+			var batch: CombatSession.FactBatch = _attack_as(
+					session, exchange[0] as int, exchange[1] as String, exchange[2] as String
+			)
+			if batch.is_rejected():
+				rejected.append(batch.rejected_reason)
+		var gains: PackedStringArray = []
+		var lung_ids: PackedStringArray = []
+		for instance: EffectInstance in lungs:
+			lung_ids.append(instance.instance_id)
+		for fact: CombatFact in session.engine.fact_log:
+			if fact.kind == CombatFact.Kind.STANCE_CHANGED and lung_ids.has(fact.source_effect_id):
+				gains.append("%s %+d" % [_role_of(fact.actor_id, mine, mate, steady), fact.amount])
+		results.append("%s: mine %d, teammate's %d, foe %d, steady %d; gains [%s]%s" % [
+			"with" if is_owned else "without",
+			session.state.get_stance(mine),
+			session.state.get_stance(mate),
+			session.state.get_stance(broken_foe),
+			session.state.get_stance(steady),
+			", ".join(gains),
+			"" if rejected.is_empty() else " rejected %s" % [rejected],
+		])
+	_same("parade_ground_lungs: 1 Stance after an exchange ending at 0, owner's units only", (
+			" | ".join(results)
+	), (
+			"without: mine 0, teammate's 0, foe 0, steady 9; gains []"
+			+ " | with: mine 1, teammate's 0, foe 0, steady 9; gains [mine +1]"
+	))
+
+
+# Names a unit of the Parade-Ground Lungs case for its expected text.
+func _role_of(unit_id: String, mine: String, mate: String, steady: String) -> String:
+	if unit_id == mine:
+		return "mine"
+	if unit_id == mate:
+		return "teammate's"
+	if unit_id == steady:
+		return "steady"
+	return unit_id
+
+
 # Haunted with Iron Rations: the golden log, its random pick through the roll source. The ban
 # resolves first, so the picked unit gets none of Iron Rations' Block, nor any later gain that
 # turn (nothing recorded); it ends at the enemy Phase End, and the next Phase Start picks again.
@@ -1169,6 +1263,15 @@ func _attack(
 ) -> CombatSession.FactBatch:
 	session.state.unit(attacker_id).has_acted = false
 	session.submit(UnitTurnCommand.new(0, attacker_id, ATTACK, defender_id))
+	return session.resolve_next()
+
+
+# _attack for seat's unit: a test shortcut, never a rule.
+func _attack_as(
+		session: CombatSession, seat: int, attacker_id: String, defender_id: String
+) -> CombatSession.FactBatch:
+	session.state.unit(attacker_id).has_acted = false
+	session.submit(UnitTurnCommand.new(seat, attacker_id, ATTACK, defender_id))
 	return session.resolve_next()
 
 

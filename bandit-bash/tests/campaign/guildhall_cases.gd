@@ -11,7 +11,8 @@
 
 extends RefCounted
 ## The Guildhall for tests/campaign/run_all.gd, on real runs from the real catalog: the stock (3
-## recruits of different types and 2 different runes, Guild Charter's extra recruit), rolled and
+## recruits of different types, never a basic, and 2 different runes, Guild Charter's extra
+## recruit), rolled and
 ## saved before it shows and the same after a quit and Continue; recruit and rune prices with and
 ## without Membership Seal; a recruit on its default matching its preview at the army's average
 ## level; a full army's replacement, the leaving unit holding an old save's real weapon, with its
@@ -35,6 +36,9 @@ const MUSTER_ROLL: String = "muster_roll"
 
 # Stocks rolled for the count and repeat checks. Units: stocks.
 const STOCK_ROLLS: int = 300
+
+# The basic units, which appear only in starting armies (the starting armies plan).
+const BASICS: PackedStringArray = ["militia", "levy", "chopper"]
 
 # Gold a staged seat holds, enough for anything stocked. Units: gold.
 const RICH: int = 1000
@@ -102,7 +106,12 @@ func _test_stock() -> void:
 		for index: int in recruits:
 			var entry: GuildhallStock.Entry = stock.entries[index]
 			var unit_type: UnitTypeDefinition = _catalog.unit_type(entry.definition_id)
-			if unit_type == null or unit_type.is_commander or types.has(entry.definition_id):
+			if (
+					unit_type == null
+					or unit_type.is_commander
+					or unit_type.is_basic
+					or types.has(entry.definition_id)
+			):
 				wrong.append("recruit %s" % [entry.definition_id])
 			types[entry.definition_id] = true
 			if entry.recruit.unit.level != 1 or not entry.recruit.items.is_empty():
@@ -115,9 +124,17 @@ func _test_stock() -> void:
 			if _catalog.rune(rune.definition_id) == null or rune_ids.has(rune.definition_id):
 				wrong.append("rune %s" % [rune.definition_id])
 			rune_ids[rune.definition_id] = true
-	_check("stock: 3 recruits of different types and 2 different runes every roll", (
+	_check("stock: 3 recruits of different types, none a commander or a basic, and 2 runes", (
 			wrong.is_empty()
 	), ", ".join(wrong.slice(0, 5)))
+	var pool: PackedStringArray = RecruitOffer.pool(_catalog)
+	var in_pool: PackedStringArray = []
+	for basic_id: String in BASICS:
+		if pool.has(basic_id) or _catalog.unit_type(basic_id) == null:
+			in_pool.append(basic_id)
+	_check("stock: the Militia, Levy and Chopper are never in the recruit pool", (
+			in_pool.is_empty() and not pool.is_empty()
+	), str(in_pool))
 	# The recruit odds roll no prefix 30% of the time; prefixed ones are the rest, far above 0.
 	_check("stock: recruits roll prefixes at the recruit odds (most have one)", (
 			prefixed * 2 > STOCK_ROLLS * GuildhallStock.RECRUITS

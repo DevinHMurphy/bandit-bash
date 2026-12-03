@@ -406,8 +406,10 @@ func _test_old_items() -> void:
 	))
 
 
+# A new run on the M1 army (node_fixture.gd's m1_session), whose commander has a lance wielder to
+# pass a weapon to, inside a Camp.
 func _at_camp() -> CampaignSession:
-	var session: CampaignSession = Fixture.session(RUN_SEED)
+	var session: CampaignSession = Fixture.m1_session(RUN_SEED)
 	Fixture.enter(session.run, CampaignGraph.NodeType.CAMP)
 	return session
 

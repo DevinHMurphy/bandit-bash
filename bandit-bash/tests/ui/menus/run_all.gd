@@ -6,7 +6,7 @@
 # File:     run_all.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: November 30, 2026
+# Modified: December 2, 2026
 # ==============================================================================
 
 extends "res://tests/ui/ui_suite.gd"
@@ -195,7 +195,7 @@ func _walk_lobby(device: String) -> bool:
 	return await _back(device, scene, SCREEN_MAIN_MENU)
 
 
-# New Run: the title, the MENU hints, the carousel focused on the Drengr and Start run the primary
+# New Run: the title, the MENU hints, the carousel focused on the Serjeant and Start run the primary
 # button; the device changes the commander (keys and pad: next twice and back once; mouse: the
 # right side card, then the next arrow) and confirms (Enter, A, a click on Start run), which
 # reaches Loading with a run whose commander and army are the picked commander's.
@@ -205,12 +205,12 @@ func _walk_new_run(device: String) -> void:
 	var carousel: Control = picker.call(&"get_carousel")
 	var start: Button = picker.call(&"get_confirm_button")
 	var opened: String = picker.call(&"get_selected_type_id")
-	_check("new run (%s): title styled, carousel focused on the Drengr, Start run primary" % [
+	_check("new run (%s): title styled, carousel focused on the Serjeant, Start run primary" % [
 		device,
 	], (
 			_is_title(scene)
 			and carousel.has_focus()
-			and opened == "drengr"
+			and opened == "serjeant"
 			and start.theme_type_variation == PRIMARY_TYPE
 			and _hint_context(scene) == &"MENU"
 			and (device != "pad" or _has_glyphs(scene))

@@ -37,11 +37,11 @@ const SPRITE_TABLE: String = "res://assets/sprites/units/unit_sprites.tres"
 
 # unit-roster.md's MVP roster table, the types after M1. Columns: HP, MGT, SPD, DEF, RES, MOV, CON,
 # Stance, then growths HP, MGT, SPD, DEF, RES. The Lancer's growths are Godot_FE's, kept as the
-# first pass (unit-roster.md, Open questions).
+# first pass (unit-roster.md, Open questions); its SPD 8 is the starting armies plan's.
 const ROSTER: Dictionary[String, Array] = {
 	"sellsword": [23, 5, 7, 4, 1, 3, 11, 2, 110, 42, 34, 18, 20],
 	"fighter": [25, 6, 4, 4, 2, 3, 18, 3, 85, 55, 35, 32, 15],
-	"lancer": [31, 3, 6, 3, 2, 3, 8, 2, 85, 42, 55, 15, 17],
+	"lancer": [31, 3, 8, 3, 2, 3, 8, 2, 85, 42, 55, 15, 17],
 	"brawler": [30, 6, 4, 1, 3, 3, 7, 2, 65, 50, 22, 22, 15],
 	"thief": [24, 3, 9, 2, 1, 4, 6, 2, 65, 30, 65, 25, 20],
 	"freewing": [23, 3, 7, 2, 2, 4, 5, 2, 60, 40, 48, 9, 27],
