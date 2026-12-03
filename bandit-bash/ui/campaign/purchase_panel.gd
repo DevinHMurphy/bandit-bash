@@ -6,15 +6,15 @@
 # File:     purchase_panel.gd
 # Author:
 # Created:  November 20, 2026
-# Modified: November 22, 2026
+# Modified: December 2, 2026
 # ==============================================================================
 
 class_name PurchasePanel
 extends Control
 ## Buying one Armory entry, asked over the screen ([enum Step]): an item's unit, then the deal
-## with a before/after [ItemComparison] (trade the replaced item in, or send it to the convoy); an
-## heirloom's price alone. Every choice shows its gold; one [Armory] refuses is greyed out and says
-## why, as [PlacementPanel] greys out gear a unit can't use.
+## with a before/after [ItemComparison] (trade the replaced item in, or send it to the convoy; a
+## weapon onto a default covers it, compared against it, with one Buy); an heirloom's price alone.
+## Every choice shows its gold; one [Armory] refuses is greyed out and says why.
 ##
 ## It emits [signal purchase_chosen] once the deal is settled; the screen sends the command, which
 ## checks it again, and a rejection shows here ([method show_problem]). Each step lists its choices
@@ -43,8 +43,8 @@ signal cancelled()
 
 # --- Purchase step (meaningful only while the panel is shown, after open()) ----------------
 # UNIT:      an item's living units (greyed out when one can't use it). Back closes (cancelled).
-# DEAL:      the comparison and the deal: buy into an empty slot, or trade the replaced item in,
-#            or send it to the convoy. Back returns to UNIT.
+# DEAL:      the comparison and the deal: buy into an empty slot or onto a default, or trade the
+#            replaced item in, or send it to the convoy. Back returns to UNIT.
 # HEIRLOOM:  an heirloom's price. Back closes (cancelled).
 # DEAL and HEIRLOOM end by emitting purchase_chosen; the panel stays shown until the screen closes
 # it, so a rejection can be shown on it. ui_cancel acts as Back in every step.
@@ -179,9 +179,14 @@ func _show_units() -> void:
 				seat_run, unit.instance_id, _definition, _catalog
 		)
 		var held: ItemInstance = Armory.replaced_item(seat_run, unit.instance_id, _definition)
+		var covered: WeaponDefinition = ArmoryModel.covered_default(
+				seat_run, unit.instance_id, _definition, _catalog
+		)
 		var text: String = "Onto %s" % [_unit_name(unit.instance_id)]
 		if not problem.is_empty():
 			text += " (can't use it)"
+		elif held == null and covered != null:
+			text += ", covering its default %s" % [covered.display_name]
 		elif held == null:
 			text += " (slot empty)"
 		else:
@@ -194,11 +199,14 @@ func _show_deal() -> void:
 	_step = Step.DEAL
 	var seat_run: SeatRun = _run.seat_run(_seat)
 	var held: ItemInstance = Armory.replaced_item(seat_run, _unit_id, _definition)
+	var covered: WeaponDefinition = ArmoryModel.covered_default(
+			seat_run, _unit_id, _definition, _catalog
+	)
 	_comparison.visible = true
 	_comparison.show_comparison(
-			ArmoryModel.held_name(held, _catalog),
+			ArmoryModel.before_name(held, covered, _catalog),
 			ArmoryModel.entry_name(_entry, _catalog),
-			ArmoryModel.comparison_rows(held, _definition, _catalog)
+			ArmoryModel.comparison_rows(held, _definition, _catalog, covered)
 	)
 	for text: EffectText in _comparison.get_effect_texts():
 		_watch_hover(text)

@@ -118,6 +118,9 @@ func _test_entry_and_resume() -> void:
 func _test_buy_by_key() -> void:
 	var session: CampaignSession = _at_armory()
 	var unit: UnitInstance = session.run.seat_run(0).army[0]
+	# Back on its default: the resume case bought a weapon onto this unit.
+	session.run.seat_run(0).items.erase(unit.weapon_id)
+	unit.weapon_id = ""
 	var weapon: WeaponDefinition = _wieldable(unit)
 	_stage(session, [_new_item(session, weapon.id, ArmoryStock.CATEGORY_WEAPON)])
 	var screen: Control = _add(ARMORY_SCENE)
@@ -137,11 +140,14 @@ func _test_buy_by_key() -> void:
 			and comparison.visible and rows.has("Damage") and rows.has("Hit")
 	), str(rows))
 	var gold_before: int = session.run.seat_run(0).gold
-	_focus_starting(panel.get_choice_buttons(), "Trade in")
+	# The unit is on its default, so the deal is one Buy: no trade-in for a default.
+	var buy: Button = _starting(panel.get_choice_buttons(), "Buy for")
+	if buy != null:
+		buy.grab_focus()
 	_press_key(KEY_ENTER)
 	var stock: ArmoryStock = ArmoryStock.pending(session.run)
-	_check.call("keys: Enter on the deal buys it; the card shows sold, the status the price", (
-			stock.entries[0].buyer == 0 and not panel.visible
+	_check.call("keys: Enter on Buy buys it; the card shows sold, the status the price", (
+			buy != null and stock.entries[0].buyer == 0 and not panel.visible
 			and unit.weapon_id == stock.entries[0].instance_id
 			and session.run.seat_run(0).gold < gold_before
 			and (screen.call(&"get_status_text") as String).begins_with("Bought")

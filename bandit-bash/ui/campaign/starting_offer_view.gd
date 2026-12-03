@@ -6,7 +6,7 @@
 # File:     starting_offer_view.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: December 1, 2026
+# Modified: December 2, 2026
 # ==============================================================================
 
 class_name StartingOfferView
@@ -50,7 +50,8 @@ const ITEM_CARD_SCENE: PackedScene = preload("res://ui/campaign/item_offer_card.
 # RECRUIT:   Abundance's or Mercenary Contract's recruits. Back returns to HEIRLOOM. Choosing one
 #            emits for Abundance, goes to UNIT for Mercenary Contract.
 # UNIT:      the unit to upgrade (Veteran Company) or the unit the recruit replaces (Mercenary
-#            Contract). Back returns to RECRUIT for a replacement, else to HEIRLOOM. Choosing emits.
+#            Contract, its question naming the recruit's weapon, a default by name). Back returns
+#            to RECRUIT for a replacement, else to HEIRLOOM. Choosing emits.
 # WEAPON:    Ancestral Weapon's weapons. Back returns to HEIRLOOM. Choosing goes to PLACEMENT.
 # PLACEMENT: where the weapon goes; the PlacementPanel's own Back from its first step returns to
 #            WEAPON, and its choice emits command_ready.
@@ -275,12 +276,13 @@ func _show_units() -> void:
 	)
 	_enter(Step.UNIT, false)
 	if is_replacing:
-		var joining: String = RecruitOfferCard.title_of(
-				_offer.options[_option].recruits[_recruit].unit, _catalog
-		)
+		var recruit: RecruitOffer = _offer.options[_option].recruits[_recruit]
 		_units.show_units(
-				"Which unit does %s replace? Its items go to the convoy." % [joining], seat_run,
-				_catalog, eligible, "Replace", "can't leave"
+				"Which unit does %s, with %s, replace? Its items go to the convoy." % [
+					RecruitOfferCard.title_of(recruit.unit, _catalog),
+					GuildhallModel.brought_weapon(recruit, _catalog),
+				],
+				seat_run, _catalog, eligible, "Replace", "can't leave"
 		)
 	else:
 		_units.show_units(

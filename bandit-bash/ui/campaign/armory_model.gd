@@ -6,14 +6,15 @@
 # File:     armory_model.gd
 # Author:
 # Created:  November 20, 2026
-# Modified: December 1, 2026
+# Modified: December 2, 2026
 # ==============================================================================
 
 class_name ArmoryModel
 extends RefCounted
 ## What the Armory's screens show, read from the run: each stock entry's name, details, price and
-## refusal for its card, and the before/after rows of an item against the one it replaces
-## ([ItemComparison]). Prices and refusals come from [Armory]'s rules, never worked out here; in
+## refusal for its card, and the before/after rows of an item against the one it replaces, or the
+## default it covers ([ItemComparison]). A default has no price or scrap line: nothing is traded
+## for it. Prices and refusals come from [Armory]'s rules, never worked out here; in
 ## co-op a refusal names the teammate it is about. Presentation only; static, never instantiated.
 ##
 ## @tutorial(Campaign and run flow): docs/plans/2026-10-24-campaign-run-flow.md
@@ -115,15 +116,44 @@ static func held_name(item: ItemInstance, catalog: EffectCatalog.Index) -> Strin
 	return EventScreenModel.held_item_name(item, catalog)
 
 
-## The rows comparing [param current] (null: an empty slot) with the offered [param offered]: for
-## weapons their numbers, a modified item's changes included, each with the change it makes; for
-## other items their kind and effect text, the effects' keywords marked for an [EffectText]
-## ([member Row.is_marked]).
+## The default the offered [param offered] covers on [param seat_run]'s unit [param unit_id]: its
+## starting weapon, when [param offered] is a weapon and the unit's Weapon slot shows its default
+## ([method ItemPlacement.showing_default_of]). Null otherwise.
+static func covered_default(
+		seat_run: SeatRun, unit_id: String, offered: ItemDefinition, catalog: EffectCatalog.Index
+) -> WeaponDefinition:
+	if not (offered is WeaponDefinition) or seat_run == null:
+		return null
+	var unit: UnitInstance = ItemPlacement.showing_default_of(
+			seat_run, InstanceIdAllocator.default_weapon_id(unit_id)
+	)
+	return null if unit == null else unit.default_weapon(catalog)
+
+
+## The heading over the replaced side of a comparison: [param held]'s name ([method held_name]),
+## else [param covered]'s as a default ("Simple Sword (default)"), else [constant NONE].
+static func before_name(
+		held: ItemInstance, covered: WeaponDefinition, catalog: EffectCatalog.Index
+) -> String:
+	if held == null and covered != null:
+		return DefaultWeaponEntry.named(covered)
+	return held_name(held, catalog)
+
+
+## The rows comparing [param current] (null: an empty slot, or the default [param covered] when
+## one shows) with the offered [param offered]: for weapons their numbers, a modified item's
+## changes included, each with the change it makes; for other items their kind and effect text,
+## the effects' keywords marked for an [EffectText] ([member Row.is_marked]).
 static func comparison_rows(
-		current: ItemInstance, offered: ItemDefinition, catalog: EffectCatalog.Index
+		current: ItemInstance,
+		offered: ItemDefinition,
+		catalog: EffectCatalog.Index,
+		covered: WeaponDefinition = null
 ) -> Array[Row]:
 	var rows: Array[Row] = []
 	var held: ItemDefinition = null if current == null else catalog.item(current.definition_id)
+	if held == null and current == null:
+		held = covered
 	var held_weapon: WeaponDefinition = held as WeaponDefinition
 	var new_weapon: WeaponDefinition = offered as WeaponDefinition
 	if new_weapon != null:

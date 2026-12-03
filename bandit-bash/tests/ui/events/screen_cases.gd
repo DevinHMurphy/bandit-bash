@@ -6,7 +6,7 @@
 # File:     screen_cases.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: November 22, 2026
+# Modified: December 2, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -124,13 +124,16 @@ func _test_chooser() -> void:
 	var question: String = panel.get_chooser().get_question()
 	var before: PackedStringArray = _button_texts(panel.get_chooser().get_choice_buttons())
 	var context: StringName = screen.call(&"get_hint_context")
+	# A new run's units are on their defaults, so focus lands on one under the CHOOSE hints.
+	var focused: Button = screen.get_viewport().gui_get_focus_owner() as Button
+	var on_default: bool = focused != null and EventChooser.default_entry_of(focused) != null
 	_close(screen)
 	var after_screen: Control = _quit_and_continue()
 	var after: EventPanel = null if after_screen == null else after_screen.call(&"get_panel")
 	if after != null:
 		_reopen(after)
 	_ok("continue: in the saved weapon chooser, the screen reopens in it with the same choices", (
-			pressed and context == &"CHOOSE" and after != null
+			pressed and context == &"CHOOSE" and on_default and after != null
 			and after.get_step() == EventPanel.Step.CHOOSER
 			and after.get_chooser().get_question() == question
 			and _button_texts(after.get_chooser().get_choice_buttons()) == before

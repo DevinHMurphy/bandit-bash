@@ -6,15 +6,16 @@
 # File:     480_guildhall.gd
 # Author:
 # Created:  November 20, 2026
-# Modified: November 20, 2026
+# Modified: December 2, 2026
 # ==============================================================================
 
 extends "res://tools/captures/capture_group.gd"
 ## From the map: a Guildhall (its stock as rolled on entry), a full army's recruit (the unit to
-## replace, then the hand-over at Best fit), a rune with every slot full (the discard choice), the
-## re-roll list, and every card the seat can't afford. The node is staged on the run (the screens
-## route by the run's stage), then left, so the group ends on the map; staged gold and runes are
-## put back first.[br]
+## replace, units carrying nothing priced to recruit at once, then the hand-over at Best fit of
+## the first, which carries a staged real weapon), a rune with every slot full (the discard
+## choice), the re-roll list, and every card the seat can't afford. The node is staged on the run
+## (the screens route by the run's stage), then left, so the group ends on the map; staged gold,
+## runes and the weapon are put back first.[br]
 ## Needs: the map, as the armory shots leave it (470_armory).
 
 # SceneRouter.Screen.GUILDHALL (the script can't name the autoload; see the base).
@@ -63,15 +64,20 @@ func _replace() -> void:
 	if indexes.is_empty():
 		note("no recruit is stocked, so the hand-over isn't shot")
 		return
+	var seat_run: SeatRun = campaign().run.seat_run(0)
+	var leaving: PackedStringArray = Guildhall.replaceable_units(seat_run)
+	# Units start on their defaults, and replacing one that carries nothing recruits at once, so
+	# the first that can leave carries a staged real weapon for the hand-over.
+	var held: String = "" if leaving.is_empty() else _give_weapon(seat_run.unit(leaving[0]))
 	view.card_for(indexes[0]).pressed.emit()
 	await frames(SETTLE_FRAMES)
 	if panel.get_step() != GuildhallPanel.Step.REPLACE:
 		note("the army has room, so the replacement isn't shot")
 		panel.step_back()
+		_take_weapon(seat_run, leaving, held)
 		return
 	await capture("guildhall_replace")
-	var leaving: PackedStringArray = Guildhall.replaceable_units(campaign().run.seat_run(0))
-	if leaving.is_empty():
+	if held.is_empty():
 		panel.step_back()
 		return
 	panel.choose_replaced(leaving[0])
@@ -80,6 +86,36 @@ func _replace() -> void:
 	panel.step_back()
 	panel.step_back()
 	await frames(SETTLE_FRAMES)
+	_take_weapon(seat_run, leaving, held)
+
+
+# Puts a new Common weapon unit wields in its Weapon slot; returns its id, empty with a NOTE
+# when none fits.
+func _give_weapon(unit: UnitInstance) -> String:
+	var catalog: EffectCatalog.Index = EffectCatalog.index()
+	var types: PackedStringArray = ItemPlacement.weapon_types_of(unit, catalog)
+	var kinds: Array[EffectCatalog.Kind] = [EffectCatalog.Kind.WEAPON]
+	for definition: ItemDefinition in ItemPools.items_of(catalog, kinds):
+		var weapon: WeaponDefinition = definition as WeaponDefinition
+		if (
+				weapon != null and weapon.rarity == ItemDefinition.Rarity.COMMON
+				and types.has(weapon.weapon_type) and unit.weapon_id.is_empty()
+		):
+			var item_id: String = campaign().ids.next_item_id(weapon.id)
+			campaign().run.seat_run(0).items[item_id] = ItemInstance.new(item_id, weapon.id)
+			unit.weapon_id = item_id
+			note("hand-over shot: the leaving unit carries a staged %s" % [weapon.display_name])
+			return item_id
+	note("no Common weapon fits the leaving unit, so the hand-over isn't shot")
+	return ""
+
+
+# Takes the staged weapon held back off the first unit of leaving.
+func _take_weapon(seat_run: SeatRun, leaving: PackedStringArray, held: String) -> void:
+	if held.is_empty() or leaving.is_empty():
+		return
+	seat_run.unit(leaving[0]).weapon_id = ""
+	seat_run.items.erase(held)
 
 
 # Every rune slot filled, then the first rune's card pressed: the discard choice; backed out.

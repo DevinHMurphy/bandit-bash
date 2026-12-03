@@ -6,15 +6,16 @@
 # File:     event_chooser.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: November 19, 2026
+# Modified: December 2, 2026
 # ==============================================================================
 
 class_name EventChooser
 extends VBoxContainer
 ## What an event option acts on, or which rune makes room: one column of choices
-## ([EventScreenModel.Entry]: a living unit, a fallen one, a weapon, a rune slot), then Back. An
-## entry that can't be chosen is greyed out with its reason and left out of the focus order, as
-## [UnitChoicePanel]'s are.
+## ([EventScreenModel.Entry]: a living unit, a fallen one, a weapon, a rune slot), then Back. A
+## showing default is drawn by a [DefaultWeaponEntry] (greyed, tagged, its tooltip on focus or
+## hover) and chosen like any weapon. An entry that can't be chosen is greyed out with its reason
+## and left out of the focus order, as [UnitChoicePanel]'s are.
 ##
 ## The column links up and down and stops at its ends; left and right stay put. It scrolls once
 ## it outgrows [member list_height], following focus. It only asks: [signal entry_chosen] and
@@ -25,6 +26,8 @@ signal entry_chosen(entry_id: String)
 
 ## The player pressed Back.
 signal cancelled()
+
+const DEFAULT_ENTRY_SCENE: PackedScene = preload("res://ui/campaign/default_weapon_entry.tscn")
 
 ## Each choice's least width, so a unit's name, HP and reason fit on one line at 1280×720.[br]
 ## [b]Units:[/b] base units. [b]0:[/b] as wide as its text.
@@ -59,9 +62,15 @@ func show_entries(question: String, entries: Array[EventScreenModel.Entry]) -> v
 		child.queue_free()
 	for entry: EventScreenModel.Entry in entries:
 		var text: String = entry.text
-		if not entry.is_available():
-			text += " (%s)" % [entry.reason]
-		_add_choice(text, entry.is_available(), _on_entry_pressed.bind(entry.id))
+		var reason: String = "" if entry.is_available() else " (%s)" % [entry.reason]
+		var button: Button = _add_choice(
+				text + reason, entry.is_available(), _on_entry_pressed.bind(entry.id)
+		)
+		if entry.default_weapon != null:
+			var shown: DefaultWeaponEntry = DEFAULT_ENTRY_SCENE.instantiate()
+			button.add_child(shown)
+			button.text = ""
+			shown.show_weapon(entry.default_weapon, ", %s%s" % [entry.holder_text, reason])
 	_add_choice("Back", true, _on_back_pressed)
 	var column: Array[Button] = []
 	for button: Button in get_choice_buttons():
@@ -103,7 +112,7 @@ func focus_first() -> bool:
 	return false
 
 
-func _add_choice(text: String, is_enabled: bool, chosen: Callable) -> void:
+func _add_choice(text: String, is_enabled: bool, chosen: Callable) -> Button:
 	var button: Button = Button.new()
 	button.text = text
 	button.custom_minimum_size = Vector2(choice_width, 0.0)
@@ -113,6 +122,7 @@ func _add_choice(text: String, is_enabled: bool, chosen: Callable) -> void:
 	button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	button.pressed.connect(chosen)
 	_choices.add_child(button)
+	return button
 
 
 func _on_entry_pressed(entry_id: String) -> void:
@@ -121,3 +131,12 @@ func _on_entry_pressed(entry_id: String) -> void:
 
 func _on_back_pressed() -> void:
 	cancelled.emit()
+
+
+## The default entry drawn on choice [param button] (its text is then empty); null for any other
+## choice. For the panel and tests.
+static func default_entry_of(button: Button) -> DefaultWeaponEntry:
+	for child: Node in button.get_children():
+		if child is DefaultWeaponEntry:
+			return child as DefaultWeaponEntry
+	return null

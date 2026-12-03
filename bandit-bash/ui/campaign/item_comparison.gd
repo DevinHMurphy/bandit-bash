@@ -6,12 +6,13 @@
 # File:     item_comparison.gd
 # Author:
 # Created:  November 20, 2026
-# Modified: November 22, 2026
+# Modified: December 2, 2026
 # ==============================================================================
 
 class_name ItemComparison
 extends GridContainer
-## A before/after comparison of the item a purchase replaces and the one bought
+## A before/after comparison of the item a purchase replaces (or the default it covers, by the
+## default's own numbers) and the one bought
 ## ([method ArmoryModel.comparison_rows]): a column each under their names, one row per number or
 ## line, the change after the offer's value (+2), in [member better_color] or
 ## [member worse_color]. An effect row ([member ArmoryModel.Row.is_marked]) shows each side in an
@@ -40,8 +41,9 @@ const EFFECT_TEXT_SCENE: PackedScene = preload("res://ui/common/text/effect_text
 var shown: Array[PackedStringArray] = []
 
 
-## Shows [param rows] under [param before_name] (the replaced item, [constant ArmoryModel.NONE]
-## for an empty slot) and [param after_name] (the offer).
+## Shows [param rows] under [param before_name] (the replaced item, the covered default as
+## [method ArmoryModel.before_name] heads it, or [constant ArmoryModel.NONE] for an empty slot)
+## and [param after_name] (the offer).
 func show_comparison(before_name: String, after_name: String, rows: Array) -> void:
 	for child: Node in get_children():
 		remove_child(child)

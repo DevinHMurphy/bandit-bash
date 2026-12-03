@@ -6,19 +6,19 @@
 # File:     459_event_hand_over.gd
 # Author:
 # Created:  November 23, 2026
-# Modified: November 30, 2026
+# Modified: December 2, 2026
 # ==============================================================================
 
 extends "res://tools/captures/capture_group.gd"
 ## The event screen's hand-over and the outcome's keyword column, over the game's events
 ## (data/events/). The Mirror of Doubt opens at the run's next node made an Unknown one; the shots
 ## are runs built in memory, shown on the same screen, so the throwaway run's roster is untouched:
-## the Mercenary Camp's volunteer replacing a soldier carrying a buckler and a Potion, as the
-## hand-over opens and after Best fit; the Broken Shrine of Valor's revived unit taking the leaving
-## archer's Guard Tonic, its own Potion noted for the convoy (starting units carry their weapon
-## only, so the shots give these); then the volunteer's outcome with Leave focused as by a
-## pad, its curse's keywords as one column beside the summary. The mirror's Walk Away and Leave
-## return to the map for the next group.[br]
+## the Mercenary Camp's volunteer replacing a soldier carrying a Common weapon, a buckler and a
+## Potion, as the hand-over opens and after Best fit (the weapon covering the volunteer's
+## default); the Broken Shrine of Valor's revived unit taking the leaving archer's Guard Tonic,
+## its own Potion noted for the convoy (starting units carry nothing, so the shots give these);
+## then the volunteer's outcome with Leave focused as by a pad, its curse's keywords as one column
+## beside the summary. The mirror's Walk Away and Leave return to the map for the next group.[br]
 ## Needs: the map left by the co-op event shots (458_coop_events).
 
 # SceneRouter.Screen.EVENT (the script can't name the autoload; see the base).
@@ -61,6 +61,7 @@ func run() -> bool:
 	if hiring != null:
 		var seat_run: SeatRun = hiring.run.seat_run(0)
 		var leaving: UnitInstance = _soldier(seat_run)
+		_give_weapon(hiring, leaving)
 		_give_equipment(hiring, leaving)
 		_give_pouch(hiring, leaving, SOLDIER_POUCH_ID)
 		panel.open(hiring, 0, events, catalog)
@@ -228,6 +229,28 @@ func _fill_army(made: CampaignSession, seat_run: SeatRun) -> void:
 			fail("no %s to fill the army with" % [FILL_TYPE])
 			return
 		RunOperations.recruit(made.run, seat_run.seat, joining, FILL_SOURCE)
+
+
+# Gives unit a new Common weapon of a type it wields in its Weapon slot, covering its default; a
+# NOTE for no unit or no such weapon.
+func _give_weapon(made: CampaignSession, unit: UnitInstance) -> void:
+	if unit == null:
+		note("no soldier to give a weapon, so the hand-over shows fewer rows")
+		return
+	var catalog: EffectCatalog.Index = EffectCatalog.index()
+	var types: PackedStringArray = ItemPlacement.weapon_types_of(unit, catalog)
+	var kinds: Array[EffectCatalog.Kind] = [EffectCatalog.Kind.WEAPON]
+	for definition: ItemDefinition in ItemPools.items_of(catalog, kinds):
+		var weapon: WeaponDefinition = definition as WeaponDefinition
+		if (
+				weapon != null and weapon.rarity == ItemDefinition.Rarity.COMMON
+				and types.has(weapon.weapon_type)
+		):
+			var item: ItemInstance = ItemInstance.new(made.ids.next_item_id(weapon.id), weapon.id)
+			made.run.seat_run(0).items[item.instance_id] = item
+			ItemPlacement.put_item(unit, Loadout.Slot.WEAPON, item.instance_id)
+			return
+	note("no Common weapon the soldier wields, so the hand-over shows fewer rows")
 
 
 # Gives unit a new EQUIPMENT_ID item in its Equipment slot; a NOTE for no unit.

@@ -17,12 +17,12 @@ extends Control
 ## the army can only be viewed and items scrapped (game-vision.md, Inventory): [enum Mode].
 ##
 ## Re-gearing is pick up, then put down: a filled slot or convoy item, then a living unit's slot
-## or the convoy ([RegearCommand]); a move [Regear] refuses says why. Scrapping is one press. It
-## only asks: [signal command_ready] goes to the screen, which sends it and calls [method refresh]
-## or [method show_problem]. In co-op its Team button ([member offers_team]) asks for the
-## [TeamPanel], its Swaps button ([member offers_swaps]) for the [SwapPanel]; accepted swaps
-## show on their units' rows and in a line naming both units ([SwapText]), redrawn in place when a
-## Steam name arrives late.
+## or the convoy ([RegearCommand]); a move [Regear] refuses says why, as does picking up a default
+## (a weapon put on it covers it). Scrapping is one press. It only asks: [signal command_ready]
+## goes to the screen, which sends it and calls [method refresh] or [method show_problem]. In
+## co-op its Team button ([member offers_team]) asks for the [TeamPanel], its Swaps button
+## ([member offers_swaps]) for the [SwapPanel]; accepted swaps show on their units' rows and in a
+## line naming both units ([SwapText]), redrawn in place when a Steam name arrives late.
 
 # ============================================================
 # INPUT MAP SETUP:
@@ -293,6 +293,13 @@ func _on_row_slot_pressed(unit_id: String, slot: Loadout.Slot) -> void:
 	var unit: UnitInstance = seat_run.unit(unit_id)
 	var held: String = ItemPlacement.item_in(unit, slot)
 	if _carrying.is_empty():
+		var default_id: String = InstanceIdAllocator.default_weapon_id(unit_id)
+		var is_default: bool = ItemPlacement.showing_default_of(seat_run, default_id) != null
+		if slot == Loadout.Slot.WEAPON and is_default:
+			_status_label.text = "Can't pick it up: %s." % [Regear.move_problem(
+					_session.run, _seat, default_id, unit_id, slot, EffectCatalog.index()
+			)]
+			return
 		if held.is_empty():
 			_status_label.text = "That slot is empty: pick up an item to move first."
 			return

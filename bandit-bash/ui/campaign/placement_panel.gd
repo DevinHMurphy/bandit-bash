@@ -6,7 +6,7 @@
 # File:     placement_panel.gd
 # Author:
 # Created:  November 14, 2026
-# Modified: November 19, 2026
+# Modified: December 2, 2026
 # ==============================================================================
 
 class_name PlacementPanel
@@ -14,7 +14,7 @@ extends Control
 ## Where a newly gained item goes, asked over the screen ([enum Step]): equip it on a living unit
 ## that can use it, send it to the convoy, or scrap it; then, as needed, what happens to the item
 ## it displaces, and which convoy item to scrap to make room (unit-roster.md's hand-over: gear a
-## unit can't use is greyed out).
+## unit can't use is greyed out). A weapon equipped onto a default covers it, displacing nothing.
 ##
 ## It builds one [ItemPlacement] by [ItemPlacement]'s own rules and emits
 ## [signal placement_chosen]; the screen sends the command, which checks it again. Each step lists
@@ -42,8 +42,8 @@ signal cancelled()
 # --- Placement step (meaningful only while the panel is shown, after open()) ---------------
 # DESTINATION:  equip on a unit (greyed out when it can't use the item), the convoy, or scrap.
 #               Back closes the panel (cancelled).
-# DISPLACED:    only after equipping into a full slot: the item there goes to the convoy or is
-#               scrapped. Back returns to DESTINATION.
+# DISPLACED:    only after equipping into a full slot (never onto a default): the item there goes
+#               to the convoy or is scrapped. Back returns to DESTINATION.
 # CONVOY_SCRAP: only when an item must enter a full convoy (the new one, or a displaced one kept):
 #               one convoy item to scrap. Back returns to the step that led here.
 # Any step ends by emitting placement_chosen once nothing more is needed; the panel stays shown
@@ -160,9 +160,14 @@ func _show_destination() -> void:
 				_seat_run, unit.instance_id, _definition, _catalog
 		)
 		var held: String = ItemPlacement.item_in(unit, slot)
+		var covered: WeaponDefinition = ArmoryModel.covered_default(
+				_seat_run, unit.instance_id, _definition, _catalog
+		)
 		var text: String = "Equip on %s" % [unit_name]
 		if not problem.is_empty():
 			text += " (can't use it)"
+		elif held.is_empty() and covered != null:
+			text += ", covering its default %s" % [covered.display_name]
 		elif held.is_empty():
 			text += " (%s slot empty)" % [(Loadout.Slot.find_key(slot) as String).to_lower()]
 		else:

@@ -6,23 +6,23 @@
 # File:     guildhall_panel.gd
 # Author:
 # Created:  November 20, 2026
-# Modified: November 22, 2026
+# Modified: December 2, 2026
 # ==============================================================================
 
 class_name GuildhallPanel
 extends Control
 ## One Guildhall purchase, asked over the screen ([enum Step]): a recruit's price, or with a full
-## army the unit it replaces and then the hand-over ([HandOverRow] per item, with Best fit); a
-## rune's price, or with every slot full the rune it discards; or which unit's prefix to re-roll,
-## each priced. Every choice shows its gold; one [Guildhall] refuses is greyed out and says why.
+## army the unit it replaces and then the hand-over ([HandOverRow] per item, with Best fit; none
+## when no item changes hands); a rune's price, or with every slot full the rune it discards; or
+## which unit's prefix to re-roll, each priced. Every choice shows its gold; one [Guildhall]
+## refuses is greyed out and says why.
 ##
 ## It emits [signal recruit_chosen], [signal rune_chosen] or [signal reroll_chosen] once settled;
 ## the screen sends the command, which checks it again, and a rejection shows here
 ## ([method show_problem]). The re-roll step stays open for another ([method refresh]). Choices
 ## are one column a pad moves up and down; the dimmed backdrop takes every click outside it.
-## While anything in the panel holds key or pad focus, the Details' keywords (a rune's) show as
-## one column of tooltips beside the panel, as focus on a card shows its keywords ([EffectText]);
-## with mouse focus, hovering a keyword shows its own.
+## While the panel holds key or pad focus, the Details' keywords (a rune's) show as one column of
+## tooltips beside it ([EffectText]); with mouse focus, hovering a keyword shows its own.
 # ============================================================
 # INPUT MAP SETUP:
 #   "ui_cancel" -> Esc; pad B [Circle], Menu [Options]   (read in _input while shown: steps back
@@ -50,9 +50,11 @@ signal cancelled()
 
 # --- Purchase step (meaningful only while the panel is shown, after open_*()) -----------------
 # RECRUIT:   a recruit's price into an army with room. Back closes (cancelled).
-# REPLACE:   a full army's units to replace (the commander greyed out). Back closes.
-# HAND_OVER: the leaving unit's items and the recruit's, each placed, Best fit and the price.
-#            Back returns to REPLACE.
+# REPLACE:   a full army's units to replace (the commander greyed out). A unit with nothing to
+#            hand over carries the price and emits at once; any other goes to HAND_OVER. Back
+#            closes.
+# HAND_OVER: the leaving unit's items and the recruit's (an old save's), each placed, Best fit and
+#            the price. Back returns to REPLACE.
 # RUNE:      a rune's price, or with every slot full the rune each choice discards. Back closes.
 # REROLL:    the living units, each with its re-roll price; stays open after one. Back closes.
 # RECRUIT, HAND_OVER and RUNE end by emitting their signal; the panel stays shown until the
@@ -135,7 +137,7 @@ func open_entry(
 	_joining = Guildhall.recruit_for(run, seat, index, catalog)
 	_title_label.text = "Recruit %s" % [RecruitOfferCard.title_of(_joining.unit, catalog)]
 	_details_text.marked_text = "Joins at level %d, with %s." % [
-		_joining.unit.level, _brought(_joining),
+		_joining.unit.level, GuildhallModel.brought_weapon(_joining, catalog),
 	]
 	if Guildhall.is_army_full(run, seat, catalog):
 		_show_replace()
@@ -215,9 +217,14 @@ func step_back() -> void:
 
 
 ## Chooses the unit [param unit_id] for the recruit to replace, as pressing its choice does: the
-## hand-over opens at Best fit.
+## hand-over opens at Best fit, or, with no item to hand over (the leaving unit and the recruit
+## both on their defaults), [signal recruit_chosen] is emitted at once.
 func choose_replaced(unit_id: String) -> void:
 	_replaced_id = unit_id
+	if not _has_hand_over(unit_id):
+		_hand_over = {}
+		recruit_chosen.emit(unit_id, _hand_over.duplicate())
+		return
 	_hand_over = Guildhall.best_fit(_run, _seat, _index, unit_id, _catalog)
 	_show_hand_over()
 
@@ -262,13 +269,29 @@ func _show_replace() -> void:
 	_question_label.text = "Your army is full (%d of %d). Which unit leaves?" % [
 		seat_run.army.size(), RunOperations.max_army_size(seat_run, _catalog),
 	]
+	var none: Dictionary[String, int] = {}
 	for unit: UnitInstance in seat_run.army:
 		var is_commander: bool = unit.instance_id == seat_run.commander_id
 		var text: String = "Replace %s" % [_unit_name(unit.instance_id)]
+		var problem: String = ""
 		if is_commander:
-			text += " - can't: the commander never leaves the army"
-		_add_choice(text, not is_commander, choose_replaced.bind(unit.instance_id))
+			problem = "the commander never leaves the army"
+		elif not _has_hand_over(unit.instance_id):
+			# Nothing to hand over: this choice settles the recruit, so it carries the price.
+			text += ", recruit for %s" % [_price_text()]
+			problem = Guildhall.recruit_problem(
+					_run, _seat, _index, unit.instance_id, none, _catalog
+			)
+		_add_choice(
+				_with_problem(text, problem), problem.is_empty(),
+				choose_replaced.bind(unit.instance_id)
+		)
 	_finish_column()
+
+
+# Whether replacing unit_id hands any item over: the leaving unit's or the recruit's own.
+func _has_hand_over(unit_id: String) -> bool:
+	return not Guildhall.hand_over_items(_run, _seat, unit_id, _joining).is_empty()
 
 
 func _show_hand_over() -> void:
@@ -438,13 +461,6 @@ func _recruit_can_use(item_id: String) -> bool:
 
 func _price_text() -> String:
 	return GuildhallModel.entry_price_text(_run, _seat, _index, _catalog)
-
-
-func _brought(offer: RecruitOffer) -> String:
-	var weapon: ItemInstance = offer.items.get(offer.unit.weapon_id, null)
-	if weapon == null:
-		return "no weapon"
-	return CombatResultsModel.item_name(_catalog.item(weapon.definition_id), weapon.definition_id)
 
 
 func _unit_name(unit_id: String) -> String:
