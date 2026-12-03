@@ -6,14 +6,14 @@
 # File:     victory_rewards.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: November 19, 2026
+# Modified: December 2, 2026
 # ==============================================================================
 
 class_name VictoryRewards
 extends RefCounted
 ## The rewards of a won combat for the Rewards stage, read from the saved run through a
 ## [CombatResultsModel]: the item pick, while the combat offered one, then a Key combat's
-## heirloom. Static; never instanced.
+## heirloom and recruit pick. Static; never instanced.
 ##
 ## Gold is not a reward here: it is granted as the combat ends and shows as collected in the
 ## Grade stage (ui-lift.md, decision 4).
@@ -21,8 +21,13 @@ extends RefCounted
 ## @tutorial(UL5 plan): docs/plans/2026-11-19-ul5-victory-sequence.md
 ## @todo: TOD-001 - List rune rewards once they are rolled.
 
+## The table of the units' map sprites, which the recruit pick's row icon is read from.
+const UNIT_SPRITES_PATH: String = "res://assets/sprites/units/unit_sprites.tres"
+
+
 ## Every reward of [param model], taken ones included, in the order shown; empty for null. The
-## item pick's row shows its first offer's icon (the placeholder when no offer has one).
+## item pick's row shows its first offer's icon, the recruit pick's its first recruit's map sprite
+## (each the placeholder when there is none).
 static func build(model: CombatResultsModel) -> Array[VictoryReward]:
 	var rewards: Array[VictoryReward] = []
 	if model == null:
@@ -38,6 +43,8 @@ static func build(model: CombatResultsModel) -> Array[VictoryReward]:
 		rewards.append(item_pick)
 	if model.key_heirloom != null:
 		rewards.append(KeyHeirloomReward.new(model.key_heirloom, model.key_heirloom_definition))
+	if model.key_recruit != null:
+		rewards.append(KeyRecruitReward.new(model.key_recruit, _first_sprite(model.key_recruit)))
 	# TODO(TOD-001): rune rewards join here.
 	return rewards
 
@@ -57,3 +64,14 @@ static func has_taken(rewards: Array[VictoryReward]) -> bool:
 		if reward.is_taken():
 			return true
 	return false
+
+
+# The map sprite of pick's first recruit's type; null when the table or the sprite is missing.
+static func _first_sprite(pick: KeyRecruit) -> Texture2D:
+	if pick.recruits.is_empty():
+		return null
+	var table: UnitSpriteTable = load(UNIT_SPRITES_PATH) as UnitSpriteTable
+	if table == null:
+		push_error("VictoryRewards: no unit sprite table at %s" % [UNIT_SPRITES_PATH])
+		return null
+	return table.sprite_for(pick.recruits[0].unit.unit_type_id)

@@ -145,15 +145,15 @@ layout_mode = 2
 theme_type_variation = &"HudHeading"
 text = "Traits and heirlooms"
 
-[node name="EffectRows" type="VBoxContainer" parent="Modal/Dim/Center/Popup/Column/Body/Lines/Columns/Gear/Effects"]
-unique_name_in_owner = true
-layout_mode = 2
-
 [node name="NoEffects" type="Label" parent="Modal/Dim/Center/Popup/Column/Body/Lines/Columns/Gear/Effects"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"HudNote"
-text = "—"
+text = "No trait"
+
+[node name="EffectRows" type="VBoxContainer" parent="Modal/Dim/Center/Popup/Column/Body/Lines/Columns/Gear/Effects"]
+unique_name_in_owner = true
+layout_mode = 2
 
 [node name="Tags" type="Label" parent="Modal/Dim/Center/Popup/Column/Body/Lines"]
 unique_name_in_owner = true

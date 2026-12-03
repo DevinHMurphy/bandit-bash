@@ -6,16 +6,16 @@
 # File:     unit_choice_panel.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: November 30, 2026
+# Modified: December 2, 2026
 # ==============================================================================
 
 class_name UnitChoicePanel
 extends VBoxContainer
 ## Which of the army's living units a choice names: the one to upgrade, the one a recruit
 ## replaces. One column of buttons, a unit each in roster order, then Back; a unit that can't be
-## named (the commander, one upgraded already) is greyed out with the reason and left out of the
-## focus order, as [PlacementPanel]'s choices are. Given previews (the Camp's Train), a unit's
-## [UpgradePreviewLine] sits under its button, outside the focus order.
+## named (the commander, a basic unit, one upgraded already) is greyed out with the reason, its own
+## when given, and left out of the focus order, as [PlacementPanel]'s choices are. Given previews
+## (the Camp's Train), a unit's [UpgradePreviewLine] sits under its button, outside the focus order.
 ##
 ## The column links up and down and stops at its ends; left and right stay put. It only asks:
 ## [signal unit_chosen] and [signal cancelled] go to its screen ([StartingOfferView], the Camp, an
@@ -42,7 +42,8 @@ signal cancelled()
 
 ## Asks [param question] about [param seat_run]'s living units, each shown as [param verb] and
 ## its name ([method RecruitOfferCard.title_of]); only those in [param eligible] can be pressed,
-## the rest show [param refusal]. Focuses the first that can.[br]
+## the rest show their reason in [param refusals] (by instance id), else [param refusal]. Focuses
+## the first that can.[br]
 ## [param previews]: a line under a unit's button, by instance id ([UpgradePreviewModel]); empty,
 ## as the starting offer and events pass, shows none.
 func show_units(
@@ -53,6 +54,7 @@ func show_units(
 		verb: String,
 		refusal: String,
 		previews: Dictionary[String, String] = {},
+		refusals: Dictionary[String, String] = {},
 ) -> void:
 	_question_label.text = question
 	for child: Node in _choices.get_children():
@@ -62,7 +64,7 @@ func show_units(
 		var can: bool = eligible.has(unit.instance_id)
 		var text: String = "%s %s" % [verb, RecruitOfferCard.title_of(unit, catalog)]
 		if not can:
-			text += " (%s)" % [refusal]
+			text += " (%s)" % [refusals.get(unit.instance_id, refusal)]
 		var button: Button = _add_choice(text, can, _on_unit_pressed.bind(unit.instance_id))
 		if previews.has(unit.instance_id):
 			_add_preview(previews[unit.instance_id], unit.instance_id, button)

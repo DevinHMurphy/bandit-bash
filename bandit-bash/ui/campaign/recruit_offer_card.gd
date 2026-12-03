@@ -12,8 +12,9 @@
 class_name RecruitOfferCard
 extends Button
 ## One unit on offer to recruit: a pressable card with its full preview (unit-roster.md,
-## Recruiting): its name with its prefix and the prefix's tier, its level, trait, stats and the
-## weapon it brings ([method GuildhallModel.brought_weapon]: "Brings Simple Sword (default)").
+## Recruiting): its name with its prefix and the prefix's tier, its level, trait ("No trait" for a
+## type with none, such as a basic unit), stats and the weapon it brings
+## ([method GuildhallModel.brought_weapon]: "Brings Simple Sword (default)").
 ##
 ## The stats are [method UnitInstance.stats], so they are what the unit joins with. At a shop
 ## ([method show_price]) it adds its price, and a recruit the seat can't buy says why and is
@@ -30,6 +31,9 @@ const SHOWN_STATS: Dictionary[int, String] = {
 	CombatValue.Key.RES: "RES",
 	CombatValue.Key.MOVEMENT: "MOV",
 }
+
+## The trait line of a unit whose type has no trait, such as a basic unit.
+const NO_TRAIT_TEXT: String = "No trait"
 
 ## The card's width and least height, so three sit in a row at 1280×720 with room to spare.[br]
 ## [b]Units:[/b] base units. [b]0:[/b] sized by its text alone.
@@ -53,7 +57,8 @@ func _ready() -> void:
 	custom_minimum_size = card_size
 
 
-## Shows [param offer]'s unit and gear, read from [param catalog].
+## Shows [param offer]'s unit and gear, read from [param catalog]; a type with no trait reads
+## [constant NO_TRAIT_TEXT], one missing from the catalog "Trait: —".
 func show_recruit(offer: RecruitOffer, catalog: EffectCatalog.Index) -> void:
 	var unit: UnitInstance = offer.unit
 	unit_title = title_of(unit, catalog)
@@ -62,9 +67,15 @@ func show_recruit(offer: RecruitOffer, catalog: EffectCatalog.Index) -> void:
 	var stats: PackedStringArray = []
 	for key: int in SHOWN_STATS:
 		stats.append("%s %d" % [SHOWN_STATS[key], sheet.get_int(key)])
+	var trait_line: String = "Trait: —"
+	if unit_type != null:
+		trait_line = (
+				NO_TRAIT_TEXT if unit_type.trait_name.is_empty()
+				else "Trait: %s" % [unit_type.trait_name]
+		)
 	var lines: PackedStringArray = [
 		"%s · level %d" % [unit_title, unit.level],
-		"Trait: %s" % ["—" if unit_type == null else unit_type.trait_name],
+		trait_line,
 		" · ".join(stats),
 		"Brings %s" % [GuildhallModel.brought_weapon(offer, catalog)],
 	]

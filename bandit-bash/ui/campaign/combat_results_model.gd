@@ -6,16 +6,17 @@
 # File:     combat_results_model.gd
 # Author:
 # Created:  November 14, 2026
-# Modified: November 30, 2026
+# Modified: December 2, 2026
 # ==============================================================================
 
 class_name CombatResultsModel
 extends RefCounted
 ## What the victory sequence shows for one seat after a won combat, or that its co-op map was
 ## lost ([member is_lost]), read from the run as saved: its combat report
-## ([method CampaignRunState.read_combat_report]) and item pick, with units and items named, and
-## each unit's XP and level before the combat, for the recap's bars, and the heals its heirlooms
-## gave after the combat, as saved, never read from the run's facts.
+## ([method CampaignRunState.read_combat_report]) and offers (the item pick, a Key combat's
+## heirloom and recruit pick), with units and items named, and each unit's XP and level before
+## the combat, for the recap's bars, and the heals its heirlooms gave after the combat, as saved,
+## never read from the run's facts.
 ##
 ## Built afresh after every command the sequence sends, so a quit and Continue shows the same
 ## report and offers. Units are named as the run minted them
@@ -58,6 +59,9 @@ var key_heirloom: KeyHeirloom = null
 
 ## The definition of [member key_heirloom]'s heirloom; null with none or one not in the catalog.
 var key_heirloom_definition: HeirloomDefinition = null
+
+## A Key combat's recruit pick ([KeyRecruit]), this seat's own; null after any other combat.
+var key_recruit: KeyRecruit = null
 
 ## Whether this is the Boss's Results, after which the run ends.
 var is_boss: bool = false
@@ -166,6 +170,7 @@ static func build(
 	model.key_heirloom = KeyHeirloom.pending(seat_run)
 	if model.key_heirloom != null:
 		model.key_heirloom_definition = contents.heirloom(model.key_heirloom.heirloom_id)
+	model.key_recruit = KeyRecruit.pending(seat_run)
 	return model
 
 

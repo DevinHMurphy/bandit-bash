@@ -6,7 +6,7 @@
 # File:     full_run_cases.gd
 # Author:
 # Created:  November 20, 2026
-# Modified: November 20, 2026
+# Modified: December 2, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -17,8 +17,9 @@ extends RefCounted
 ## repeating before its pool is used; Results shows the run's seed, once. Played again with a quit
 ## and Continue at every stop (on the map, mid-battle, at each combat's results, inside each other
 ## node), it ends the same, and after every node, of each kind, the whole run (its sections,
-## events, streams and id counter) equals the straight play's. Battles are won by recording their
-## end, not played. Writes save files, so it runs only with a test user folder.
+## events, streams and id counter) equals the straight play's. A Key combat's recruit is taken
+## through its picker. Battles are won by recording their end, not played. Writes save files, so
+## it runs only with a test user folder.
 
 # The suite that runs this file; tests/case_files.gd finds it by this line.
 const SUITE: String = "ui/campaign"
@@ -67,6 +68,9 @@ func run() -> void:
 		return
 	_test_route(straight)
 	_test_battles(straight)
+	_check.call("full run: each Key combat's recruit is taken through its picker", (
+			not straight.recruits_taken.is_empty()
+	), ", ".join(straight.recruits_taken))
 	_check.call("full run: Results shows the run's seed (RunSeed.format), and takes the run once", (
 			straight.results_seed_text == "Seed %s" % [RunSeed.format(RUN_SEED)]
 			and not straight.is_record_left
