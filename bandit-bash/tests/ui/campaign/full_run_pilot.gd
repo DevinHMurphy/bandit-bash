@@ -6,7 +6,7 @@
 # File:     full_run_pilot.gd
 # Author:
 # Created:  November 20, 2026
-# Modified: November 20, 2026
+# Modified: December 2, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -248,7 +248,7 @@ func _play_combat(type_name: String) -> bool:
 
 
 # A combat's rewards: the item pick taken to the convoy, else scrapped, else skipped; a Key
-# combat's heirloom taken.
+# combat's heirloom taken, and its first recruit taken while the army has room, else skipped.
 func _take_rewards() -> void:
 	var seat_run: SeatRun = _seat_run()
 	var pick: ItemPick = ItemPick.pending(seat_run)
@@ -265,6 +265,9 @@ func _take_rewards() -> void:
 			_try(ItemPickCommand.new(HOST_SEAT, ItemPickCommand.SKIP))
 	if KeyHeirloom.is_open(_seat_run()):
 		_try(KeyHeirloomCommand.new(HOST_SEAT, true))
+	if KeyRecruit.is_open(_seat_run()):
+		if not _try(KeyRecruitCommand.new(HOST_SEAT, 0)):
+			_try(KeyRecruitCommand.new(HOST_SEAT, KeyRecruitCommand.SKIP))
 
 
 func _play_treasure(type_name: String) -> bool:

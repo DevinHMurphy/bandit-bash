@@ -6,7 +6,7 @@
 # File:     leave_node_command.gd
 # Author:
 # Created:  November 13, 2026
-# Modified: November 30, 2026
+# Modified: December 2, 2026
 # ==============================================================================
 
 class_name LeaveNodeCommand
@@ -15,9 +15,9 @@ extends CampaignCommand
 ## [constant CampaignFact.Kind.NODE_LEFT]. The node stays visited and its floor locked.
 ##
 ## Valid only inside a node, and only once every seat has settled what the node waits on: at a
-## combat's results its [ItemPick] and a Key combat's [KeyHeirloom]; at a Treasure its rolled
-## [TreasureChest]; at a Camp its choice ([Camp]); at an open event its choice, and then the
-## surprise combat it chose, which leaves through that combat's results ([EventRunState]); an
+## combat's results its [ItemPick], a Key combat's [KeyHeirloom] and [KeyRecruit]; at a Treasure
+## its rolled [TreasureChest]; at a Camp its choice ([Camp]); at an open event its choice, and then
+## the surprise combat it chose, which leaves through that combat's results ([EventRunState]); an
 ## Armory or a Guildhall never waits. It runs no node rules: each node's screen settles them and
 ## then sends it. Leaving clears those offers from every seat's pending offers, the Armory's
 ## [ArmoryStock] and the Guildhall's [GuildhallStock] from the run's shop stock, and an Unknown
@@ -51,6 +51,8 @@ func validate(run: CampaignRunState) -> String:
 				return "seat %d hasn't taken or skipped its item pick" % [seat_number]
 			if KeyHeirloom.is_open(seat_run):
 				return "seat %d hasn't taken or given up its heirloom" % [seat_number]
+			if KeyRecruit.is_open(seat_run):
+				return "seat %d hasn't taken or skipped its recruit pick" % [seat_number]
 		elif OpenTreasureCommand.is_at_treasure(run) and TreasureChest.is_open(seat_run):
 			return "seat %d hasn't taken or given up its chest" % [seat_number]
 		elif Camp.is_at_camp(run) and Camp.choice_of(seat_run) == Camp.Choice.NONE:
@@ -66,6 +68,7 @@ func resolve(run: CampaignRunState) -> void:
 			offers.erase(CampaignRunState.LOST_MAP_HEALS_KEY)
 			offers.erase(ItemPick.OFFER_KEY)
 			offers.erase(KeyHeirloom.OFFER_KEY)
+			offers.erase(KeyRecruit.OFFER_KEY)
 		offers.erase(TreasureChest.OFFER_KEY)
 		offers.erase(Camp.OFFER_KEY)
 	run.flow.shop_stock.erase(ArmoryStock.OFFER_KEY)

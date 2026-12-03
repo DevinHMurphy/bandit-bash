@@ -6,7 +6,7 @@
 # File:     campaign_run_state.gd
 # Author:
 # Created:  November 13, 2026
-# Modified: November 30, 2026
+# Modified: December 2, 2026
 # ==============================================================================
 
 class_name CampaignRunState
@@ -621,10 +621,11 @@ static func _visitor_hosts(flow_state: RunFlow) -> Dictionary[String, int]:
 
 # The seat's rewards from a won map of result: grades and gold, XP for each unit still standing on
 # any map, their level-ups in roster order (one LEVELED_UP each), the item pick (none after a
-# Boss), a Key combat's heirloom from the same stream after it, and the combat report under
-# COMBAT_REPORT_KEY, with every seat unit's battle stats and heals (_run_combat_ended's, kept only
-# when not empty), then its map's loot. A visitor on a partner's map that failed (hosts: visitor id
-# to that map's seat) earns no shared XP. A seat whose map was lost gets nothing.
+# Boss), then a Key combat's heirloom and recruit pick (KeyRecruit), in that order from the same
+# stream, and the combat report under COMBAT_REPORT_KEY, with every seat unit's battle stats and
+# heals (_run_combat_ended's, kept only when not empty), then its map's loot. A visitor on a
+# partner's map that failed (hosts: visitor id to that map's seat) earns no shared XP. A seat
+# whose map was lost gets nothing.
 static func _reward_seat(
 		run: CampaignRunState,
 		seat: int,
@@ -693,6 +694,9 @@ static func _reward_seat(
 		)
 		if heirloom != null:
 			heirloom.store(seat_run)
+		var recruits: KeyRecruit = KeyRecruit.roll(reward_stream, seat_run, catalog, ids)
+		if recruits != null:
+			recruits.store(seat_run)
 	var report: Dictionary = {
 		_KEY_GRADES: grades.capture(),
 		_KEY_XP: xp_data,

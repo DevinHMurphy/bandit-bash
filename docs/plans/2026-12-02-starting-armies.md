@@ -33,7 +33,9 @@ defends', there to be replaced" (game-vision.md, Run structure). The code doesn'
 
 ## Open Questions
 
-None. Questions 27 to 33 are answered in the decisions file.
+Decisions 46 to 48 (SA2: the order of a Key combat's draws, a short recruit pool, the `economy`
+section's version) are open; SA2 built each as recommended. Questions 27 to 45 are answered in the
+decisions file.
 
 ## Scope
 

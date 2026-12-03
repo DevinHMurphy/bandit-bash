@@ -6,7 +6,7 @@
 # File:     guildhall_stock.gd
 # Author:
 # Created:  November 20, 2026
-# Modified: November 20, 2026
+# Modified: December 2, 2026
 # ==============================================================================
 
 class_name GuildhallStock
@@ -16,12 +16,11 @@ extends RefCounted
 ## confirmed purchase ([Guildhall]).
 ##
 ## [method roll] draws it all from the node's shared [code]SHOP_STOCK[/code] stream, in order: per
-## recruit a unit type not yet offered (evenly, [method RecruitOffer.pool]) and its prefix at the
-## recruit odds ([method UnitPrefixDefinition.roll]), then per rune one not yet stocked, evenly. A
-## recruit is kept at level 1; [method Guildhall.recruit_for] levels it for the seat that views or
-## buys it. Ids are minted at the roll. Saved in [member RunFlow.shop_stock] under
+## recruit a unit type not yet offered (evenly, [method RecruitOffer.pool]) and its prefix, never
+## negative ([method UnitPrefixDefinition.roll_recruit]), then per rune one not yet stocked,
+## evenly. A recruit is kept at level 1; [method Guildhall.recruit_for] levels it for the seat that
+## views or buys it. Ids are minted at the roll. Saved in [member RunFlow.shop_stock] under
 ## [constant OFFER_KEY] when the Guildhall opens ([OpenGuildhallCommand]), cleared on leaving.
-## Pure rules code.
 ##
 ## @tutorial(Campaign and run flow): docs/plans/2026-10-24-campaign-run-flow.md
 
@@ -121,7 +120,7 @@ static func roll(
 			break
 		var type_id: String = types[stream.pick_index(types.size())]
 		types.remove_at(types.find(type_id))
-		var prefix_id: String = UnitPrefixDefinition.roll(stream, catalog)
+		var prefix_id: String = UnitPrefixDefinition.roll_recruit(stream, catalog)
 		var made: RecruitOffer = RecruitOffer.make(catalog, type_id, prefix_id, 1, ids)
 		if made != null:
 			var entry: Entry = Entry.new(CATEGORY_RECRUIT)
