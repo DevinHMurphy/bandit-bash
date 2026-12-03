@@ -100,12 +100,13 @@ func run() -> bool:
 	var praying: CampaignSession = _session_with(events.event(SHRINE), true)
 	if praying != null:
 		var seat_run: SeatRun = praying.run.seat_run(0)
-		var leaving: UnitInstance = _first_of_type(seat_run, FILL_TYPE)
-		_give_pouch(praying, leaving, ARCHER_POUCH_ID)
 		_give_pouch(praying, seat_run.fallen[0] if not seat_run.fallen.is_empty() else null, (
 				SOLDIER_POUCH_ID
 		))
+		# Filled first: a starting army may hold no archer, and the fill adds one.
 		_fill_army(praying, seat_run)
+		var leaving: UnitInstance = _first_of_type(seat_run, FILL_TYPE)
+		_give_pouch(praying, leaving, ARCHER_POUCH_ID)
 		praying.submit(EventNode.open_chooser(praying, 0, PRAYER, events, catalog))
 		panel.open(praying, 0, events, catalog)
 		await frames(SETTLE_FRAMES)
