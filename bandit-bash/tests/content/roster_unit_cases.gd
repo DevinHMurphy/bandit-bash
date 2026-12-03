@@ -39,17 +39,17 @@ const SPRITE_TABLE: String = "res://assets/sprites/units/unit_sprites.tres"
 # Stance, then growths HP, MGT, SPD, DEF, RES. The Lancer's growths are Godot_FE's, kept as the
 # first pass (unit-roster.md, Open questions); its SPD 8 is the starting armies plan's.
 const ROSTER: Dictionary[String, Array] = {
-	"sellsword": [22, 5, 7, 4, 1, 3, 11, 2, 110, 42, 34, 18, 20],
-	"fighter": [22, 6, 4, 3, 2, 3, 12, 3, 85, 55, 35, 32, 15],
-	"lancer": [19, 3, 8, 3, 2, 3, 8, 2, 85, 42, 55, 15, 17],
-	"brawler": [25, 6, 4, 1, 3, 3, 7, 2, 65, 50, 22, 22, 15],
-	"thief": [14, 3, 9, 2, 1, 4, 6, 2, 65, 30, 65, 25, 20],
-	"freewing": [17, 3, 7, 2, 2, 4, 5, 2, 60, 40, 48, 9, 27],
+	"sellsword": [23, 5, 7, 4, 1, 3, 11, 2, 110, 42, 34, 18, 20],
+	"fighter": [25, 6, 4, 4, 2, 3, 18, 3, 85, 55, 35, 32, 15],
+	"lancer": [31, 3, 8, 3, 2, 3, 8, 2, 85, 42, 55, 15, 17],
+	"brawler": [30, 6, 4, 1, 3, 3, 7, 2, 65, 50, 22, 22, 15],
+	"thief": [24, 3, 9, 2, 1, 4, 6, 2, 65, 30, 65, 25, 20],
+	"freewing": [23, 3, 7, 2, 2, 4, 5, 2, 60, 40, 48, 9, 27],
 	"lance_armor": [23, 7, 2, 7, 1, 2, 14, 3, 75, 47, 15, 48, 20],
 	"ward": [25, 2, 2, 7, 1, 2, 14, 3, 70, 25, 28, 45, 10],
-	"mage": [16, 3, 7, 1, 3, 3, 5, 2, 55, 45, 45, 8, 30],
-	"shaman": [17, 8, 3, 3, 4, 3, 12, 2, 75, 65, 22, 18, 30],
-	"suncaster": [18, 1, 7, 1, 4, 3, 6, 2, 55, 37, 55, 10, 35],
+	"mage": [25, 3, 7, 1, 3, 3, 5, 2, 55, 45, 45, 8, 30],
+	"shaman": [22, 8, 3, 3, 4, 3, 12, 2, 75, 65, 22, 18, 30],
+	"suncaster": [25, 1, 7, 1, 4, 3, 6, 2, 55, 37, 55, 10, 35],
 }
 
 # unit-roster.md's Upgrades table: stat gains as HP, MGT, SPD, DEF, RES, MOV. Lancer+'s Movement

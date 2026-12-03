@@ -288,7 +288,7 @@ func _test_battle_opens(definition: CombatMapDefinition) -> void:
 			and session.state.units_of(ENEMY).size() == 5
 	))
 	_same("battle: the army as loaded, in roster order", _describe_army(session, army), (
-			"serjeant Simple Lance 40/40 Stance 3; fighter Simple Axe 22/22 Stance 3; "
+			"serjeant Simple Lance 40/40 Stance 3; fighter Simple Axe 25/25 Stance 3; "
 			+ "militia Simple Sword 23/23 Stance 2; chopper Simple Axe 23/23 Stance 2"
 	))
 	var commander: String = session.commander_ids.get(0, "")

@@ -6,7 +6,7 @@
 # File:     weapon_content_cases.gd
 # Author:
 # Created:  November 15, 2026
-# Modified: December 1, 2026
+# Modified: December 2, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -61,7 +61,7 @@ const ENEMY_ONLY: PackedStringArray = ["fangs", "stone_fists", "war_lute", "sapp
 # its own), weight, rarity, effective against.
 const WEAPONS: Dictionary[String, Array] = {
 	"simple_sword": ["sword", NIMBLE, 5, PHYSICAL, 1, 1, 1, 80, 0, 2.0, 8, BASIC, ""],
-	"simple_axe": ["axe", POWER, 10, PHYSICAL, 1, 1, 1, 65, 0, 2.0, 15, BASIC, ""],
+	"simple_axe": ["axe", POWER, 10, PHYSICAL, 1, 1, 1, 70, 0, 2.0, 15, BASIC, ""],
 	"simple_lance": ["lance", BALANCE, 7, PHYSICAL, 1, 1, 1, 80, 0, 2.0, 12, BASIC, ""],
 	"simple_bow": ["bow", NONE, 6, PHYSICAL, 1, 2, 2, 100, 0, 2.0, 5, BASIC, "flier"],
 	"simple_gauntlets": ["gauntlets", NONE, 2, PHYSICAL, 2, 1, 1, 100, 0, 2.0, 1, BASIC, ""],
@@ -70,8 +70,8 @@ const WEAPONS: Dictionary[String, Array] = {
 	"simple_holy": ["holy", NIMBLE, 4, MAGIC, 1, 1, 2, 100, 0, 2.0, 6, BASIC, ""],
 	"simple_dark": ["dark", POWER, 7, MAGIC, 1, 1, 2, 80, 0, 2.0, 8, BASIC, ""],
 	"gladius": ["sword", NIMBLE, 3, PHYSICAL, 1, 1, 1, 100, 15, 2.0, 8, COMMON, ""],
-	"woodsmans_axe": ["axe", NIMBLE, 8, PHYSICAL, 1, 1, 1, 80, 5, 2.0, 12, COMMON, ""],
-	"throwing_hatchet": ["axe", POWER, 6, PHYSICAL, 1, 1, 2, 70, 0, 2.0, 10, COMMON, ""],
+	"woodsmans_axe": ["axe", NIMBLE, 8, PHYSICAL, 1, 1, 1, 85, 5, 2.0, 12, COMMON, ""],
+	"throwing_hatchet": ["axe", POWER, 6, PHYSICAL, 1, 1, 2, 75, 0, 2.0, 10, COMMON, ""],
 	"ash_spear": ["lance", NIMBLE, 4, PHYSICAL, 1, 1, 1, 85, 0, 2.0, 8, COMMON, ""],
 	# weapons.md's Pilum, renamed and entered by EN6.
 	"javelin": ["lance", BALANCE, 5, PHYSICAL, 1, 1, 2, 80, 0, 2.0, 9, COMMON, ""],
@@ -82,9 +82,9 @@ const WEAPONS: Dictionary[String, Array] = {
 	"arming_sword": ["sword", NIMBLE, 8, PHYSICAL, 1, 1, 1, 80, 0, 2.0, 13, UNCOMMON, ""],
 	"rapier": ["sword", NIMBLE, 6, PHYSICAL, 1, 1, 1, 80, 10, 2.0, 8, UNCOMMON, "armored"],
 	"sabre": ["sword", BALANCE, 9, PHYSICAL, 1, 1, 1, 80, 0, 2.0, 14, UNCOMMON, "mounted"],
-	"bearded_axe": ["axe", POWER, 15, PHYSICAL, 1, 1, 1, 65, 0, 2.0, 20, UNCOMMON, ""],
-	"halberd": ["axe", BALANCE, 12, PHYSICAL, 1, 1, 1, 65, 0, 2.0, 20, UNCOMMON, "mounted"],
-	"hand_axe": ["axe", POWER, 9, PHYSICAL, 1, 1, 2, 65, 0, 2.0, 17, UNCOMMON, ""],
+	"bearded_axe": ["axe", POWER, 15, PHYSICAL, 1, 1, 1, 70, 0, 2.0, 20, UNCOMMON, ""],
+	"halberd": ["axe", BALANCE, 12, PHYSICAL, 1, 1, 1, 70, 0, 2.0, 20, UNCOMMON, "mounted"],
+	"hand_axe": ["axe", POWER, 9, PHYSICAL, 1, 1, 2, 70, 0, 2.0, 17, UNCOMMON, ""],
 	"boar_spear": ["lance", BALANCE, 11, PHYSICAL, 1, 1, 1, 80, 0, 2.0, 17, UNCOMMON, ""],
 	"heavy_lance": ["lance", POWER, 11, PHYSICAL, 1, 1, 1, 80, 0, 2.0, 18, UNCOMMON, "armored"],
 	"recurve_bow": ["bow", NONE, 12, PHYSICAL, 1, 2, 2, 100, 0, 2.0, 10, UNCOMMON, "flier"],
@@ -101,8 +101,8 @@ const WEAPONS: Dictionary[String, Array] = {
 	"heartseeker": ["sword", NIMBLE, 8, PHYSICAL, 1, 1, 1, 80, 30, 2.0, 8, RARE, ""],
 	"twin_fang": ["sword", NIMBLE, 9, PHYSICAL, 2, 1, 1, 80, 0, 2.0, 15, RARE, ""],
 	"dark_sword": ["sword", POWER, 12, MAGIC, 1, 1, 2, 80, 0, 2.0, 15, RARE, ""],
-	"headsmans_axe": ["axe", POWER, 17, PHYSICAL, 1, 1, 1, 65, 0, 2.0, 17, RARE, ""],
-	"tomahawk": ["axe", POWER, 15, PHYSICAL, 1, 1, 2, 65, 5, 2.0, 19, RARE, ""],
+	"headsmans_axe": ["axe", POWER, 17, PHYSICAL, 1, 1, 1, 70, 0, 2.0, 17, RARE, ""],
+	"tomahawk": ["axe", POWER, 15, PHYSICAL, 1, 1, 2, 70, 5, 2.0, 19, RARE, ""],
 	"wyvern_pike": ["lance", BALANCE, 15, PHYSICAL, 1, 1, 1, 80, 0, 2.0, 14, RARE, ""],
 	"spear": ["lance", BALANCE, 13, PHYSICAL, 1, 1, 2, 80, 5, 2.0, 14, RARE, ""],
 	"steppe_hornbow": ["bow", NONE, 15, PHYSICAL, 1, 2, 2, 100, 0, 2.0, 6, RARE, "flier"],
@@ -114,7 +114,7 @@ const WEAPONS: Dictionary[String, Array] = {
 	"torrent": ["anima", BALANCE, 10, MAGIC, 1, 1, 3, 90, 30, 2.0, 10, RARE, ""],
 	"lumen": ["holy", NIMBLE, 15, MAGIC, 1, 1, 2, 100, 25, 2.0, 14, RARE, ""],
 	"life_tap": ["dark", POWER, 10, MAGIC, 1, 1, 2, 80, 0, 2.0, 14, RARE, ""],
-	"colossus": ["axe", POWER, 27, PHYSICAL, 1, 1, 1, 65, 20, 2.0, 25, LEGENDARY, ""],
+	"colossus": ["axe", POWER, 27, PHYSICAL, 1, 1, 1, 70, 20, 2.0, 25, LEGENDARY, ""],
 	"zweihander": ["sword", POWER, 22, PHYSICAL, 1, 1, 1, 100, 20, 2.0, 16, LEGENDARY, ""],
 	"titans_will": ["lance", BALANCE, 12, PHYSICAL, 1, 1, 2, 100, 5, 2.0, 24, LEGENDARY, ""],
 	"ebonflight": ["bow", NONE, 12, PHYSICAL, 2, 2, 2, 100, 30, 2.0, 10, LEGENDARY, "flier"],
@@ -274,8 +274,8 @@ func _test_forecasts() -> void:
 	var rows: Array[Array] = [
 		# 13 + 5; 80 - 5.
 		["sword", "sellsword", "starforged_blade", 1, "ward", "hit 75 dmg 18 armor 7 x1"],
-		# 15 + 6; 65 - 5.
-		["axe", "fighter", "bearded_axe", 1, "ward", "hit 60 dmg 21 armor 7 x1"],
+		# 15 + 6; 70 - 5.
+		["axe", "fighter", "bearded_axe", 1, "ward", "hit 65 dmg 21 armor 7 x1"],
 		# 15 + 3; 80 - 5.
 		["lance", "lancer", "wyvern_pike", 1, "ward", "hit 75 dmg 18 armor 7 x1"],
 		# Range 2, not the Long Bow's maximum 3. 5 + 5; 85 - 5.
@@ -320,12 +320,12 @@ func _test_forecasts() -> void:
 
 # Lifesteal pays out of the damage that reached HP, at range 2 where the Ward can't counter and
 # with no bonus turn either way: damage, the heal, then the attacker's HP. Both are Power, so Smash
-# halves the Ward's RES 1 armor to nothing and the whole hit reaches HP. Life Tap (Shaman at 2 HP,
-# max 17): 10 + 8 = 18 to HP heals 18, capped at 17. Dark Sword (Sellsword at 5 HP): Magic,
+# halves the Ward's RES 1 armor to nothing and the whole hit reaches HP. Life Tap (Shaman at 5 HP,
+# max 22): 10 + 8 = 18 to HP heals 18, capped at 22. Dark Sword (Sellsword at 5 HP): Magic,
 # 12 + 5 = 17, half is 8.5, rounded half up to 9, to 14.
 func _test_lifesteal() -> void:
 	var rows: Array[Array] = [
-		["shaman", "life_tap", 2, "18 18 17"], ["sellsword", "dark_sword", 5, "17 9 14"],
+		["shaman", "life_tap", 5, "18 18 22"], ["sellsword", "dark_sword", 5, "17 9 14"],
 	]
 	for row: Array in rows:
 		var type_id: String = row[0]

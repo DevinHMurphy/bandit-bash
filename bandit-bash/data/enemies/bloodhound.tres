@@ -56,7 +56,7 @@ stance = 1
 starting_weapon_id = "fangs"
 base_stats = Dictionary[int, int]({
 0: 20,
-1: 7,
+1: 5,
 2: 6,
 3: 1,
 4: 0,

@@ -43,8 +43,8 @@ const SEED: int = 0xC7_0003
 # Stance, then growths HP, MGT, SPD, DEF, RES.
 const ROSTER: Dictionary[String, Array] = {
 	"drengr": [40, 5, 6, 3, 2, 3, 13, 3, 85, 55, 40, 35, 15],
-	"archer": [21, 5, 8, 0, 0, 3, 6, 2, 55, 38, 58, 8, 17],
-	"battle_medic": [16, 4, 5, 1, 1, 4, 7, 2, 65, 35, 35, 18, 18],
+	"archer": [26, 5, 8, 0, 0, 3, 6, 2, 55, 38, 58, 8, 17],
+	"battle_medic": [25, 4, 5, 1, 1, 4, 7, 2, 65, 35, 35, 18, 18],
 	"hakkapel": [36, 4, 5, 4, 0, 4, 10, 2, 70, 30, 40, 20, 12],
 }
 
@@ -79,7 +79,7 @@ const GROWTH_STATS: Array[int] = [
 # range min, range max, Hit, crit, Crit × (the type's), weight, effective against.
 const SIMPLE_WEAPONS: Dictionary[String, Array] = {
 	"simple_sword": ["sword", NIMBLE, 5, 1, PHYSICAL, 1, 1, 80, 0, 2.0, 8, []],
-	"simple_axe": ["axe", POWER, 10, 1, PHYSICAL, 1, 1, 65, 0, 2.0, 15, []],
+	"simple_axe": ["axe", POWER, 10, 1, PHYSICAL, 1, 1, 70, 0, 2.0, 15, []],
 	"simple_lance": ["lance", BALANCE, 7, 1, PHYSICAL, 1, 1, 80, 0, 2.0, 12, []],
 	"simple_bow": ["bow", NO_PROFILE, 6, 1, PHYSICAL, 2, 2, 100, 0, 2.0, 5, [ContentIds.TAG_FLIER]],
 	"simple_gauntlets": ["gauntlets", NO_PROFILE, 2, 2, PHYSICAL, 1, 1, 100, 0, 2.0, 1, []],

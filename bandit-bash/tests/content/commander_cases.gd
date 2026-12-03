@@ -45,7 +45,7 @@ const COMMANDERS: Dictionary[String, Array] = {
 		"Critical Precision", "viper_clan_training", "simple_dagger",
 	],
 	"berserker": [
-		"axe", "DEFAULT", 1, 40, 7, 4, 5, 5, 3, 12, 90, 50, 20, 25, 20,
+		"axe", "DEFAULT", 1, 60, 7, 4, 3, 5, 3, 15, 90, 50, 20, 25, 20,
 		"Reckless Abandon", "blood_mead", "simple_axe",
 	],
 }
