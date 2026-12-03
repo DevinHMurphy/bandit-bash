@@ -6,7 +6,7 @@
 # File:     commander_select_cases.gd
 # Author:
 # Created:  November 30, 2026
-# Modified: November 30, 2026
+# Modified: December 2, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -26,11 +26,11 @@ const PICKER_SCENE: String = "res://ui/run_setup/commander_picker.tscn"
 const NEW_RUN_SCENE: String = "res://ui/screens/new_run_screen.tscn"
 
 const FACTION: String = "mercenary"
-const DRENGR: String = "drengr"
+const SERJEANT: String = "serjeant"
 const IRON_VIPER: String = "iron_viper"
 const BERSERKER: String = "berserker"
 # The faction's commanders in its order (data/factions/mercenary.tres).
-const ORDER: PackedStringArray = [DRENGR, IRON_VIPER, BERSERKER]
+const ORDER: PackedStringArray = [SERJEANT, IRON_VIPER, BERSERKER]
 
 # The fallback portrait's scale and the map sprites' edge (P15 question 48).
 const FALLBACK_SCALE: int = 4
@@ -76,17 +76,17 @@ func _test_model_order() -> void:
 	), "%s" % [model.type_ids()])
 
 
-# The picker opens on the Drengr, the centre card selected with its neighbours either side; it
+# The picker opens on the Serjeant, the centre card selected with its neighbours either side; it
 # wraps back from the first to the last and on from the last to the first.
 func _test_opens_and_wraps() -> void:
 	var picker: CommanderPicker = _add_picker()
 	var carousel: CommanderCarousel = picker.get_carousel()
 	var cards: Array[CommanderCard] = carousel.get_cards()
 	var opened: String = picker.get_selected_type_id()
-	_check.call("commander select: it opens on the Drengr, centred, its neighbours either side", (
-			opened == DRENGR
+	_check.call("commander select: it opens on the Serjeant, centred, its neighbours either side", (
+			opened == SERJEANT
 			and cards.size() == 3
-			and cards[1].get_type_id() == DRENGR and cards[1].is_selected()
+			and cards[1].get_type_id() == SERJEANT and cards[1].is_selected()
 			and cards[0].get_type_id() == BERSERKER and not cards[0].is_selected()
 			and cards[2].get_type_id() == IRON_VIPER and not cards[2].is_selected()
 			and cards[1].get_sprite_side() > cards[0].get_sprite_side()
@@ -97,7 +97,7 @@ func _test_opens_and_wraps() -> void:
 		carousel.step(1)
 		seen.append(picker.get_selected_type_id())
 	_check.call("commander select: next walks the faction's order and wraps to the first", (
-			seen == PackedStringArray([IRON_VIPER, BERSERKER, DRENGR])
+			seen == PackedStringArray([IRON_VIPER, BERSERKER, SERJEANT])
 	), str(seen))
 	carousel.step(-1)
 	var back: String = picker.get_selected_type_id()
@@ -170,10 +170,10 @@ func _test_portrait_fallback() -> void:
 	var detail: CommanderDetail = picker.get_detail()
 	var portrait_rect: TextureRect = detail.get_portrait_rect()
 	var side: float = SPRITE_SIDE * float(FALLBACK_SCALE)
-	var sprite: Texture2D = detail.sprites.sprite_for(DRENGR)
+	var sprite: Texture2D = detail.sprites.sprite_for(SERJEANT)
 	_check.call("commander select: a commander with no portrait shows its sprite ×4, nearest", (
 			detail.portraits != null
-			and detail.portraits.portrait_for(DRENGR) == null
+			and detail.portraits.portrait_for(SERJEANT) == null
 			and detail.is_portrait_fallback()
 			and sprite != null
 			and detail.get_portrait() == sprite
@@ -187,7 +187,7 @@ func _test_portrait_fallback() -> void:
 	var art: ImageTexture = ImageTexture.create_from_image(
 			Image.create_empty(8, 8, false, Image.FORMAT_RGBA8)
 	)
-	staged.portraits[DRENGR] = art
+	staged.portraits[SERJEANT] = art
 	detail.portraits = staged
 	detail.show_entry(detail.get_entry())
 	_check.call("commander select: a commander with a portrait shows it instead", (
@@ -212,7 +212,7 @@ func _test_keyboard() -> void:
 		seen.append(picker.get_selected_type_id())
 	_check.call("commander select (keyboard): arrows, A / D and Q / E step and wrap", (
 			seen == PackedStringArray([
-				IRON_VIPER, BERSERKER, IRON_VIPER, DRENGR, IRON_VIPER, DRENGR, BERSERKER,
+				IRON_VIPER, BERSERKER, IRON_VIPER, SERJEANT, IRON_VIPER, SERJEANT, BERSERKER,
 			])
 	), str(seen))
 	for key: Key in [KEY_DOWN, KEY_UP, KEY_TAB]:
@@ -251,7 +251,7 @@ func _test_pad() -> void:
 	seen.append(picker.get_selected_type_id())
 	_check.call("commander select (pad): the d-pad, the left stick and LB / RB step and wrap", (
 			seen == PackedStringArray([
-				IRON_VIPER, BERSERKER, DRENGR, BERSERKER, IRON_VIPER, DRENGR,
+				IRON_VIPER, BERSERKER, SERJEANT, BERSERKER, IRON_VIPER, SERJEANT,
 			])
 	), str(seen))
 	_press_pad(JOY_BUTTON_DPAD_RIGHT)
@@ -272,7 +272,7 @@ func _test_new_run_screen() -> void:
 	var start: Button = picker.get_confirm_button()
 	_check.call("new run: the picker opens on the faction's default; Start run is primary", (
 			picker.get_selected_type_id() == CampaignService.default_commander_type_id()
-			and picker.get_selected_type_id() == DRENGR
+			and picker.get_selected_type_id() == SERJEANT
 			and start.text == "Start run"
 			and start.theme_type_variation == &"PrimaryButton"
 			and start.focus_mode == Control.FOCUS_NONE
@@ -285,7 +285,7 @@ func _add_picker() -> CommanderPicker:
 	var scene: PackedScene = load(PICKER_SCENE) as PackedScene
 	var picker: CommanderPicker = scene.instantiate() as CommanderPicker
 	_root.add_child(picker)
-	picker.show_model(CommanderSelectModel.build(FACTION), DRENGR)
+	picker.show_model(CommanderSelectModel.build(FACTION), SERJEANT)
 	return picker
 
 

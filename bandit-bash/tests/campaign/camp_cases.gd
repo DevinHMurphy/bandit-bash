@@ -13,11 +13,12 @@ extends RefCounted
 ## The Camp for tests/campaign/run_all.gd, on real runs from the real catalog: the Feast's heal
 ## (35% of max HP, halves up, never past full, Cursed Blood halving it); cooking an ingredient from
 ## the convoy or a Pouch (every living unit's next level-up, Hit at once, the ingredient used up);
-## Train through RunOperations (the commander and an upgraded unit refused); one choice per visit
-## and Leave waiting for it; re-gearing old saves' real starting weapons (swaps, stowing a Common
-## bow but no Basic one, revealing a default, refusals, a fallen unit's items, outside a Camp);
-## scrapping from the convoy with and without Scrapper's Tongs, at pickup too; a quit and Continue
-## before and after the choice; co-op's per-seat choices, stacking heals, the cook's own gains, and
+## Train through RunOperations (the commander, a basic unit and an upgraded unit refused), on the
+## M1 army (node_fixture.gd's m1_session) but for the basics; one choice per visit and Leave
+## waiting for it; re-gearing old saves' real starting weapons (swaps, stowing a Common bow but
+## no Basic one, revealing a default, refusals, a fallen unit's items, outside a Camp); scrapping
+## from the convoy with and without Scrapper's Tongs, at pickup too; a quit and Continue before
+## and after the choice; co-op's per-seat choices, stacking heals, the cook's own gains, and
 ## convoy-to-convoy gifting.
 
 # The suite that runs this file; tests/case_files.gd finds it by this line.
@@ -38,11 +39,13 @@ const LUCKY_COIN: String = "lucky_coin"
 const CURSED_BLOOD: String = "cursed_blood"
 const SCRAPPERS_TONGS: String = "scrappers_tongs"
 
-# The army's roster order in a new Mercenary run.
+# The M1 army's roster order (node_fixture.gd's m1_session).
 const COMMANDER: int = 0
 const HAKKAPEL: int = 1
 const ARCHER: int = 2
 const MEDIC: int = 3
+# The default army's first basic, the Militia (the Serjeant's army: Fighter, Militia, Chopper).
+const BASIC: int = 2
 
 var _report: Callable
 var _catalog: EffectCatalog.Index = null
@@ -189,6 +192,27 @@ func _test_train() -> void:
 			and trained.facts[0].definition_id == Camp.TRAIN_SOURCE
 			and Camp.choice_of(seat_run) == Camp.Choice.TRAIN
 	), trained.rejected_reason)
+	# The default army: the Serjeant, its Fighter, and the Militia and Chopper, basics.
+	var basics: CampaignSession = Fixture.session(RUN_SEED)
+	Fixture.enter(basics.run, CampaignGraph.NodeType.CAMP)
+	var refusals: PackedStringArray = []
+	var trainable: PackedStringArray = []
+	for unit: UnitInstance in basics.run.seat_run(0).army:
+		var problem: String = Camp.train_problem(basics.run, 0, unit.instance_id, _catalog)
+		if unit.definition(_catalog).is_basic:
+			refusals.append("%s: %s" % [unit.unit_type_id, problem])
+		elif problem.is_empty():
+			trainable.append(unit.unit_type_id)
+	var basic: UnitInstance = basics.run.seat_run(0).army[BASIC]
+	var refused: CampaignBatch = basics.submit(TrainCommand.new(0, basic.instance_id))
+	_check("train: a basic unit is never trained; the Fighter is the one choice", (
+			refusals == PackedStringArray([
+				"militia: a basic unit is never trained", "chopper: a basic unit is never trained",
+			])
+			and trainable == PackedStringArray(["fighter"])
+			and refused.is_rejected()
+			and not basic.is_upgraded
+	), "%s; trainable %s; %s" % [refusals, trainable, refused.rejected_reason])
 	var none_left: CampaignSession = _at_camp()
 	for unit: UnitInstance in none_left.run.seat_run(0).army:
 		unit.is_upgraded = true
@@ -213,7 +237,7 @@ func _test_one_choice_and_leave() -> void:
 			and not left.is_rejected()
 			and not session.run.seat_run(0).pending_offers.has(Camp.OFFER_KEY)
 	), "%s / %s" % [early.rejected_reason, left.rejected_reason])
-	var outside: CampaignSession = Fixture.session(RUN_SEED)
+	var outside: CampaignSession = Fixture.m1_session(RUN_SEED)
 	_check("choice: Feast and Train are refused outside a Camp", (
 			outside.submit(FeastCommand.new(0)).is_rejected()
 	))
@@ -305,7 +329,7 @@ func _test_regear() -> void:
 	), "%s / %s / %s" % [
 		into_filled.rejected_reason, taken.rejected_reason, onto_fallen.rejected_reason,
 	])
-	var on_map: CampaignSession = Fixture.session(RUN_SEED)
+	var on_map: CampaignSession = Fixture.m1_session(RUN_SEED)
 	var map_run: SeatRun = on_map.run.seat_run(0)
 	var map_move: CampaignBatch = on_map.submit(
 			RegearCommand.new(0, map_run.army[ARCHER].weapon_id, "")
@@ -316,7 +340,7 @@ func _test_regear() -> void:
 
 
 func _test_scrapping() -> void:
-	var session: CampaignSession = Fixture.session(RUN_SEED)
+	var session: CampaignSession = Fixture.m1_session(RUN_SEED)
 	var seat_run: SeatRun = session.run.seat_run(0)
 	var coin: String = Fixture.add_to_convoy(seat_run, LUCKY_COIN, session.ids)
 	var coin_definition: ItemDefinition = _catalog.item(LUCKY_COIN)
@@ -387,7 +411,7 @@ func _test_resume() -> void:
 
 
 func _test_coop() -> void:
-	var session: CampaignSession = Fixture.session(RUN_SEED, 2)
+	var session: CampaignSession = Fixture.m1_session(RUN_SEED, 2)
 	Fixture.enter(session.run, CampaignGraph.NodeType.CAMP)
 	var mine: SeatRun = session.run.seat_run(0)
 	var theirs: SeatRun = session.run.seat_run(1)
@@ -415,7 +439,7 @@ func _test_coop() -> void:
 			)
 			and not left.is_rejected()
 	), "%s / %s" % [fed.rejected_reason, left.rejected_reason])
-	var split: CampaignSession = Fixture.session(RUN_SEED, 2)
+	var split: CampaignSession = Fixture.m1_session(RUN_SEED, 2)
 	Fixture.enter(split.run, CampaignGraph.NodeType.CAMP)
 	split.submit(FeastCommand.new(0))
 	var trained: CampaignBatch = split.submit(
@@ -430,7 +454,7 @@ func _test_coop() -> void:
 
 
 func _test_gifting() -> void:
-	var session: CampaignSession = Fixture.session(RUN_SEED, 2)
+	var session: CampaignSession = Fixture.m1_session(RUN_SEED, 2)
 	var giver: SeatRun = session.run.seat_run(0)
 	var receiver: SeatRun = session.run.seat_run(1)
 	var gift: String = Fixture.add_to_convoy(giver, SIMPLE_SWORD, session.ids)
@@ -459,7 +483,7 @@ func _test_gifting() -> void:
 # A run inside a Camp, every unit holding a real starting weapon as an old save does, so re-gearing
 # has weapons to move.
 func _at_camp() -> CampaignSession:
-	var session: CampaignSession = Fixture.session(RUN_SEED)
+	var session: CampaignSession = Fixture.m1_session(RUN_SEED)
 	if not Fixture.enter(session.run, CampaignGraph.NodeType.CAMP):
 		_check("camp: the map has a Camp route", false)
 	Fixture.stage_starting_weapons(session.run, session.ids)

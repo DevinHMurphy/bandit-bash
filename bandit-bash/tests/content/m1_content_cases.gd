@@ -11,7 +11,7 @@
 
 extends RefCounted
 ## The M1 content cases for tests/content/run_all.gd, over the real [code]res://data/[/code]: the
-## Mercenary faction, the Drengr's army [method StartingArmy.build] makes, each unit type's stats
+## Mercenary faction, the default army [method StartingArmy.build] makes, each unit type's stats
 ## against unit-roster.md, the Simple weapons, Shelter, Minor Heal, the Potion and the Guard Tonic
 ## against game-vision.md and items.md, the Potion used once per map over two battles, Triage
 ## taking an ally past its Stance maximum until its next Phase Start, effect text snapshots of
@@ -162,9 +162,9 @@ func _test_faction() -> void:
 	if faction == null:
 		return
 	_same(
-			"m1 faction: the Drengr, the Iron Viper and the Berserker, the Drengr by default",
+			"m1 faction: the Serjeant, the Iron Viper and the Berserker, the Serjeant by default",
 			"%s / %s" % [", ".join(faction.commander_ids), faction.default_commander_id()],
-			"drengr, iron_viper, berserker / drengr"
+			"serjeant, iron_viper, berserker / serjeant"
 	)
 	var drengr: UnitTypeDefinition = _catalog.commander("drengr")
 	_same(
@@ -181,16 +181,16 @@ func _test_starting_army() -> void:
 	var ids: InstanceIdAllocator = InstanceIdAllocator.new()
 	var army: StartingArmy = StartingArmy.build(_catalog, "mercenary", "", ids)
 	_ok("starting army: no problems", army.problems.is_empty(), str(army.problems))
-	_same("starting army: the Drengr first, then its army, each on its default with no items", (
+	_same("starting army: the Serjeant first, then its army, each on its default with no items", (
 			_describe(army)
 	), (
-			"drengr [(simple_sword), -, -]; hakkapel [(simple_lance), -, -]; "
-			+ "archer [(simple_bow), -, -]; battle_medic [(shelter), -, -]"
+			"serjeant [(simple_lance), -, -]; fighter [(simple_axe), -, -]; "
+			+ "militia [(simple_sword), -, -]; chopper [(simple_axe), -, -]"
 	))
 	_ok("starting army: the commander's id and heirloom", (
 			not army.units.is_empty()
 			and army.commander_id == army.units[0].instance_id
-			and army.heirloom_ids == PackedStringArray(["iron_heart"])
+			and army.heirloom_ids == PackedStringArray(["parade_ground_lungs"])
 	), "%s %s" % [army.commander_id, army.heirloom_ids])
 	var fresh: bool = true
 	for unit: UnitInstance in army.units:
@@ -239,8 +239,8 @@ func _test_starting_army_loads() -> void:
 		weapons.append("%s: %s" % [unit.unit_type_id, ", ".join(labels)])
 	_ok("starting army: every unit loads without problems", problems.is_empty(), str(problems))
 	_same("starting army: each unit's weapon records", "; ".join(weapons), (
-			"drengr: Simple Sword; hakkapel: Simple Lance; archer: Simple Bow; "
-			+ "battle_medic: Shelter"
+			"serjeant: Simple Lance; fighter: Simple Axe; militia: Simple Sword; "
+			+ "chopper: Simple Axe"
 	))
 
 
@@ -415,9 +415,9 @@ func _test_potion_per_map() -> void:
 
 func _test_iron_heart() -> void:
 	var heart: HeirloomDefinition = _catalog.heirloom("iron_heart")
-	_ok("iron heart: a commander heirloom scoped Your Unit, not unique", (
+	_ok("iron heart: a Rare heirloom scoped Your Unit, not unique", (
 			heart != null
-			and heart.tier == ContentIds.HEIRLOOM_COMMANDER
+			and heart.tier == ContentIds.HEIRLOOM_RARE
 			and heart.effects.size() == 1
 			and heart.effects[0].scope == EffectTerms.Scope.YOUR_UNIT
 			and not heart.has_effect_tag(EffectDefinition.Tag.UNIQUE)

@@ -115,7 +115,7 @@ func _test_refusals() -> void:
 
 
 func _test_prefix() -> void:
-	var made: CampaignSession = _fx.session()
+	var made: CampaignSession = _fx.m1_session()
 	var seat_run: SeatRun = made.run.seat_run(0)
 	var archer: UnitInstance = _fx.unit_of_type(seat_run, "archer")
 	var default_id: String = InstanceIdAllocator.default_weapon_id(archer.instance_id)
@@ -136,7 +136,7 @@ func _test_prefix() -> void:
 
 
 func _test_two_blocks() -> void:
-	var made: CampaignSession = _fx.session()
+	var made: CampaignSession = _fx.m1_session()
 	var seat_run: SeatRun = made.run.seat_run(0)
 	var archer: UnitInstance = _fx.unit_of_type(seat_run, "archer")
 	var default_id: String = InstanceIdAllocator.default_weapon_id(archer.instance_id)

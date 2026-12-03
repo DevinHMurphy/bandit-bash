@@ -62,7 +62,7 @@ func _test_applied() -> void:
 
 
 func _test_loadout() -> void:
-	var made: CampaignSession = _fx.session()
+	var made: CampaignSession = _fx.m1_session()
 	var seat_run: SeatRun = made.run.seat_run(0)
 	var archer: UnitInstance = _fx.unit_of_type(seat_run, "archer")
 	var result: EventResult = _apply(
@@ -94,7 +94,7 @@ func _test_loadout() -> void:
 
 
 func _test_refusals() -> void:
-	var made: CampaignSession = _fx.session()
+	var made: CampaignSession = _fx.m1_session()
 	_fx.stage_weapons(made)
 	var seat_run: SeatRun = made.run.seat_run(0)
 	var archer: UnitInstance = _fx.unit_of_type(seat_run, "archer")

@@ -6,7 +6,7 @@
 # File:     lobby_commander_cases.gd
 # Author:
 # Created:  November 30, 2026
-# Modified: November 30, 2026
+# Modified: December 2, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -30,7 +30,7 @@ const LOBBY_SCENE: String = "res://ui/screens/lobby_screen.tscn"
 # The dev transport's host flag, on any free port.
 const HOST_FLAG: String = "--enet-host=0"
 
-const DRENGR: String = "drengr"
+const SERJEANT: String = "serjeant"
 const IRON_VIPER: String = "iron_viper"
 const BERSERKER: String = "berserker"
 
@@ -77,13 +77,13 @@ func _test_new_lobby() -> void:
 	var chips: Array[LobbyCommanderChip] = _chips(screen)
 	_check.call("lobby commanders: each row shows its member's pick; the own row is a button", (
 			chips.size() == 2
-			and chips[0].get_type_id() == DRENGR
-			and chips[1].get_type_id() == DRENGR
+			and chips[0].get_type_id() == SERJEANT
+			and chips[1].get_type_id() == SERJEANT
 			and chips[0].get_pick_button().visible
 			and not chips[0].get_pick_button().disabled
-			and chips[0].get_pick_button().text.contains("Drengr")
+			and chips[0].get_pick_button().text.contains("Serjeant")
 			and not chips[1].get_pick_button().visible
-			and chips[1].get_commander_name() == "Drengr"
+			and chips[1].get_commander_name() == "Serjeant"
 			and chips[1].get_sprite() != null
 	), _describe(chips))
 
@@ -94,7 +94,7 @@ func _test_new_lobby() -> void:
 	_check.call("lobby commanders: the Commander button opens the picker over the screen", (
 			overlay.visible
 			and picker.get_carousel().has_focus()
-			and picker.get_selected_type_id() == DRENGR
+			and picker.get_selected_type_id() == SERJEANT
 			and picker.get_confirm_button().text == "Choose"
 			and hints.get_hint_context() == &"COMMANDER"
 	), "overlay %s, focus %s" % [overlay.visible, _root.gui_get_focus_owner()])

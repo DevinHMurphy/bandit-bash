@@ -6,7 +6,7 @@
 # File:     train_preview_cases.gd
 # Author:
 # Created:  November 30, 2026
-# Modified: November 30, 2026
+# Modified: December 2, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -27,6 +27,8 @@ const SUITE: String = "ui/campaign"
 const NEEDS_TEST_USER_FOLDER: bool = true
 
 const Fixture = preload("res://tests/campaign/node_fixture.gd")
+# Turns a fresh army's three units into a Hakkapel, an Archer and a Battle Medic.
+const M1Army = preload("res://tests/m1_army.gd")
 
 const CAMP_SCENE: String = "res://ui/campaign/camp_screen.tscn"
 const PANEL_SCENE: PackedScene = preload("res://ui/campaign/unit_choice_panel.tscn")
@@ -251,6 +253,7 @@ func _unit(seat_run: SeatRun, unit_id: String) -> UnitInstance:
 	return null
 
 
+# A new solo run on the M1 army, whose three units can each be trained, past its starting offer.
 func _new_run() -> CampaignSession:
 	var err: Error = _saves.call(&"start_new_solo_run", RUN_SEED)
 	var session: CampaignSession = _session()
@@ -259,6 +262,8 @@ func _new_run() -> CampaignSession:
 	))
 	if session == null:
 		return null
+	var problem: String = M1Army.swap_in_run(session)
+	_check.call("train preview: the run takes the M1 army", problem.is_empty(), problem)
 	session.run.seat_run(0).pending_offers.erase(StartingOffer.OFFER_KEY)
 	return session
 
