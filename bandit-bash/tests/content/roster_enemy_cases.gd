@@ -13,8 +13,8 @@ extends RefCounted
 ## The roster's enemy cases for tests/content/run_all.gd, over the real [code]res://data/[/code]:
 ## the classes after M1 against enemy-roster.md (behavior, target rule, weapon, gear, stats and
 ## growths), their traits' text, the shared Javelin (Common) and the enemy-only weapons (Basic,
-## never carried by a player unit), every pack against enemy-packs.md's lists, every class
-## loaded through the loadout, and each trait in a battle: Backstab, Shield Up, Bedrock
+## never carried by a player unit), every pack against enemy-packs.md's lists and the ranged cap,
+## every class loaded through the loadout, and each trait in a battle: Backstab, Shield Up, Bedrock
 ## (DEF and Attack from current Stance, the Stone Fists' profile None, a crit at CritX 3), Curse,
 ## Trample and Pack, the Hound's two bites, and a killing blow still splashing and cursing as its
 ## forecast showed. Reports each case through the check callable it is given.
@@ -169,14 +169,14 @@ const GARRISON: String = (
 # Powder Keep Garrison is the boss map's.
 const PACKS: Dictionary[String, Array] = {
 	"shield_and_bolt": [BASIC,
-		"stonelet, crossbowman, crossbowman",
-		"stonelet, crossbowman, crossbowman, crossbowman",
-		"stonelet, stonelet, crossbowman, crossbowman, crossbowman",
+		"stonelet, stonelet, crossbowman",
+		"stonelet, stonelet, stonelet, crossbowman",
+		"stonelet, stonelet, stonelet, stonelet, crossbowman",
 		"stonelet", ""],
 	"hex_and_knife": [BASIC,
 		"hexer, cutthroat, cutthroat",
 		"hexer, cutthroat, cutthroat, cutthroat",
-		"hexer, cutthroat, cutthroat, cutthroat, crossbowman",
+		"hexer, cutthroat, cutthroat, cutthroat, cutthroat",
 		"hexer", ""],
 	"field_hospital": [BASIC,
 		"hedge_healer, brute, stonelet",
@@ -246,7 +246,7 @@ const PACKS: Dictionary[String, Array] = {
 	"stone_golem_escort": [KEY,
 		"crossbowman, crossbowman, armored_goblin",
 		"crossbowman, crossbowman, armored_goblin, hedge_healer",
-		"crossbowman, crossbowman, crossbowman, armored_goblin, hedge_healer",
+		"crossbowman, crossbowman, armored_goblin, armored_goblin, hedge_healer",
 		"", "stone_golem"],
 	"m1_pack": [NONE,
 		"brute, crossbowman, hedge_healer",
@@ -262,6 +262,17 @@ const PACKS: Dictionary[String, Array] = {
 
 # Units a drawn pack fields at steps 1, 2 and 3 (game-vision.md, Run structure).
 const STEP_SIZES: Array[int] = [3, 4, 5]
+
+# The ranged cap's classes (the combat tuning plan, change 7): Crossbowmen, Hexers and Hex
+# Matrons. Healers don't count.
+const RANGED_CLASSES: Array[String] = ["crossbowman", "hexer", "hex_matron"]
+
+# The most ranged enemies a drawn pack fields at any step, by pool: basic 1, hard and key 2.
+const RANGED_CAP: Dictionary[int, int] = {
+	BASIC: 1,
+	HARD: 2,
+	KEY: 2,
+}
 
 var _check: Callable
 var _catalog: EffectCatalog.Index = null
@@ -280,6 +291,7 @@ func run() -> void:
 	_test_text_snapshots()
 	_test_new_weapons()
 	_test_packs()
+	_test_ranged_cap()
 	_test_classes_load()
 	_test_backstab()
 	_test_shield_up()
@@ -438,6 +450,29 @@ func _test_packs() -> void:
 	_ok("packs: the catalog holds exactly the listed packs", (
 			unlisted.is_empty() and _catalog.all_of(EffectCatalog.Kind.PACK).size() == PACKS.size()
 	), str(unlisted))
+
+
+# The ranged cap: no drawn pack fields more [constant RANGED_CLASSES] at any step than its pool's
+# [constant RANGED_CAP]. A key pack's mini-boss counts with its escorts, since the Hex Matron only
+# comes as one. Never-drawn packs (the M1 Pack, the keep's garrison) are outside the cap.
+func _test_ranged_cap() -> void:
+	var over: PackedStringArray = []
+	var checked: int = 0
+	for resource: Resource in _catalog.all_of(EffectCatalog.Kind.PACK):
+		var pack: PackDefinition = resource as PackDefinition
+		if pack == null or not pack.is_drawn():
+			continue
+		checked += 1
+		var cap: int = RANGED_CAP.get(pack.pool, 0)
+		for step: int in range(1, PackDefinition.STEPS + 1):
+			var ranged: int = 1 if RANGED_CLASSES.has(pack.mini_boss_id) else 0
+			for class_id: String in pack.units(step):
+				ranged += 1 if RANGED_CLASSES.has(class_id) else 0
+			if ranged > cap:
+				over.append("%s step %d: %d of %d" % [pack.id, step, ranged, cap])
+	_ok("packs: every drawn pack within its pool's ranged cap", (
+			checked > 0 and over.is_empty()
+	), "%d checked; %s" % [checked, over])
 
 
 # Every new class through the loadout as setup builds it: no problems, its weapon, no use limit,
