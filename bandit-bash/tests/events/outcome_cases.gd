@@ -314,7 +314,7 @@ func _test_random_items() -> void:
 
 
 func _test_item_modification() -> void:
-	var made: CampaignSession = _fx.session()
+	var made: CampaignSession = _fx.m1_session()
 	_fx.stage_pouches(made)
 	_fx.stage_weapons(made)
 	var seat_run: SeatRun = made.run.seat_run(0)

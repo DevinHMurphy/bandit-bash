@@ -6,7 +6,7 @@
 # File:     run_all.gd
 # Author:
 # Created:  November 7, 2026
-# Modified: December 1, 2026
+# Modified: December 2, 2026
 # ==============================================================================
 
 extends "res://tests/ui/ui_suite.gd"
@@ -193,7 +193,8 @@ func _run_continue_case() -> void:
 			(screen.call(&"get_hud") as BattleHud).get_heirloom_bar()
 	)
 	var expected_bar: PackedStringArray = [
-		"iron_heart 0", "war_ledger %d" % [LEDGER_COUNT], "breakers_maul %d ready" % [MAUL_READY],
+		"parade_ground_lungs ", "war_ledger %d" % [LEDGER_COUNT],
+		"breakers_maul %d ready" % [MAUL_READY],
 		"burglars_roll 0 spent",
 	]
 	_check("continue: the heirloom bar shows the saved counts, ready and spent looks as before", (

@@ -6,7 +6,7 @@
 # File:     enet_dev_cases.gd
 # Author:
 # Created:  November 23, 2026
-# Modified: December 1, 2026
+# Modified: December 2, 2026
 # ==============================================================================
 
 extends "res://tests/net/net_case_base.gd"
@@ -56,7 +56,7 @@ const COMMANDERS_ARG: String = "--pair-commanders"
 const COMMANDERS_ORDER: String = "client"
 const HOST_PICK: String = "iron_viper"
 const CLIENT_PICK: String = "berserker"
-const DEFAULT_COMMANDER: String = "drengr"
+const DEFAULT_COMMANDER: String = "serjeant"
 # What an offer pair prints on the map: each seat's commander type, in seat order.
 const COMMANDERS_LINE: String = "PAIR COMMANDERS "
 

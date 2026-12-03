@@ -23,6 +23,8 @@ extends RefCounted
 const SUITE: String = "ui/campaign"
 
 const VIEW_SCENE: PackedScene = preload("res://ui/campaign/starting_offer_view.tscn")
+# Turns a fresh army's three units into a Hakkapel, an Archer and a Battle Medic.
+const M1Army = preload("res://tests/m1_army.gd")
 const RULES_PATH: String = "res://data/campaign/campaign_map_rules.tres"
 const MERCENARY: String = "mercenary"
 
@@ -181,8 +183,12 @@ func _test_weapon_by_key() -> void:
 	_close(view)
 
 
+# On the M1 army, whose three units can each be upgraded; a basic never can.
 func _test_upgrade_column() -> void:
 	var session: CampaignSession = _session_offering("veteran_company")
+	var problem: String = M1Army.swap_in_run(session)
+	if not problem.is_empty():
+		_ok("key: Veteran Company's column: the run takes the M1 army", false, problem)
 	var view: StartingOfferView = _open(session)
 	view.get_cards()[_index_of(session, "veteran_company")].grab_focus()
 	_press_key(KEY_ENTER)

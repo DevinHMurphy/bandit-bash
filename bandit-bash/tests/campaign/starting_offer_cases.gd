@@ -292,8 +292,9 @@ func _test_veteran_company() -> void:
 	var session: CampaignSession = _session_offering("veteran_company")
 	var seat_run: SeatRun = session.run.seat_run(0)
 	var eligible: PackedStringArray = StartingOffer.eligible_units(session.run, 0, _catalog, false)
-	_check("veteran company: every starting unit but the commander may be upgraded", (
-			eligible.size() == 3 and not eligible.has(seat_run.commander_id)
+	# The Serjeant's army: its Fighter, then the Militia and the Chopper, basics never upgraded.
+	_check("veteran company: any starting unit but the commander and the basics", (
+			eligible == PackedStringArray([seat_run.army[1].instance_id])
 	), str(eligible))
 	var commander: CampaignBatch = _take(session, "veteran_company", -1, -1, seat_run.commander_id)
 	var nobody: CampaignBatch = _take(session, "veteran_company")
@@ -301,11 +302,18 @@ func _test_veteran_company() -> void:
 			commander.is_rejected() and commander.rejected_reason.contains("commander")
 			and nobody.is_rejected()
 	), commander.rejected_reason)
-	var took: CampaignBatch = _take(session, "veteran_company", -1, -1, eligible[1])
+	var basic: CampaignBatch = _take(
+			session, "veteran_company", -1, -1, seat_run.army[2].instance_id
+	)
+	_check("veteran company: a basic unit is refused", (
+			basic.is_rejected() and basic.rejected_reason.contains("basic")
+	), basic.rejected_reason)
+	var chosen: String = seat_run.army[1].instance_id
+	var took: CampaignBatch = _take(session, "veteran_company", -1, -1, chosen)
 	_check("veteran company: the unit is upgraded, GAINED then UNIT_UPGRADED", (
-			not took.is_rejected() and seat_run.unit(eligible[1]).is_upgraded
+			not took.is_rejected() and seat_run.unit(chosen).is_upgraded
 			and _kinds(took) == [CampaignFact.Kind.GAINED, CampaignFact.Kind.UNIT_UPGRADED]
-			and took.facts[1].actor_id == eligible[1]
+			and took.facts[1].actor_id == chosen
 			and took.facts[1].definition_id == "veteran_company"
 	), took.rejected_reason)
 
@@ -668,8 +676,10 @@ func _command(
 
 
 # The third unit of run's army, which every unit sub-choice may name in a new run.
+# The army's partner, after the commander: every sub-choice may name it, where a basic is never
+# upgraded.
 func _choice_unit(run: CampaignRunState) -> String:
-	return run.seat_run(0).army[2].instance_id
+	return run.seat_run(0).army[1].instance_id
 
 
 func _resolved_then_map(session: CampaignSession, what: String) -> void:

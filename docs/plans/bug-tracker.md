@@ -123,6 +123,8 @@ Not a bug.
 | [BUG-089](#bug-089-a-co-op-clients-battle-ui-shows-bare-ids-for-player-items) | A co-op client's battle UI shows a bare id and no icon for every player item (defaults included): its labels load on a throwaway allocator | P10 / P11 (co-op battle) / P07 | S3 | Partly fixed (DW4 merge, December 2, 2026: every weapon reads its record's label); equipment and Pouch items open | December 2, 2026, DW1 report | DW4; the rest a Lane E step (user, December 2, 2026) |
 | [BUG-090](#bug-090-a-co-op-client-has-no-labels-for-the-hosts-enemies) | A co-op client has no labels for the host's enemy units (its own enemy setup minted other ids), so a prefixed enemy shows its type name only | P10 / P11 (co-op battle) | S4 | New | December 2, 2026, DW4 report | With BUG-089's Lane E step |
 | [BUG-091](#bug-091-map-loot-is-labelled-by-content-id) | Map loot is labelled by its content id (`campaign_run_state.gd:742`, `ids.next_item_id(definition_id)`), so a map-loot Equipment or Pouch item shows `iron_cloak` and no icon in battle | P08 (campaign run) | S3 | New | December 2, 2026, DW4 report | Any small Lane B step |
+| [BUG-092](#bug-092-a-wide-tag-tooltip-on-the-starting-offers-middle-card-covers-the-next-card) | On the starting offer, a 5-column tag tooltip on the middle card covers the next card (x 428–748 against the next card at 732.5) at all three window sizes; the Serjeant's seed-0 Ancestral Weapon offer (Tomahawk, Dark Sword, Spear) shows it | P15 (UI) | S3 | Fixed (SA1 merge, December 2, 2026) | December 2, 2026, SA1 report | SA1 |
+| [BUG-093](#bug-093-a-level-only-per-amount-shows-a-permanent-modifier-row) | `ModifierViewModel._is_conditional` treats any `per` amount as reading the board, so an amount that reads only the unit's level would show a permanent modifier row; nothing shows it today (P23 35 built the Serjeant's trait as a Block grant) | P07 / P15 (UI) | S4 | New | December 2, 2026, SA1 report | Any small Lane A step |
 | [BUG-086](#bug-086-two-capture-groups-fail-on-combat_rework) | On `combat_rework`, capture group 490_coop_map is refused at "skip starting heirloom" ("mercenary_contract can still be taken") and then calls `get_army_button` on the starting heirloom screen; group 496 finds no seed whose starting offer has keywords on its first and middle cards. Likely cause: CR2 removed Tactician's Manual, changing every seed's starting offer | P14 (captures) / P19 | S3 (capture tools only; the game passes every test) | New | December 1, 2026, CR7 report | after the playtest, with the rework's join |
 
 ### BUG-001 No Block at the start of combat
@@ -1386,3 +1388,23 @@ question 5; the results and unclaimed-chest cases).
   shows its content id (`iron_cloak`) and no icon.
 - **Expected:** the item's display name, as for every other item.
 - **Fix:** any small Lane B step. S3.
+
+### BUG-092 A wide tag tooltip on the starting offer's middle card covers the next card
+
+- **Found** by SA1 (December 2, 2026): run seed 0 with the Serjeant, whose Ancestral Weapon offer is
+  the Tomahawk, Dark Sword and Spear. The middle card's tag tooltip is 5 columns wide (x 428–748) and
+  the next card starts at 732.5, at 1280x720, 1920x1080 and 1280x800. The same placement as BUG-054,
+  in `ui/campaign/starting_offer_view`. Three ui/campaign cases fail on it.
+- **Expected:** the tooltip column covers no other card, Choice or Back.
+- **Fix:** SA1, approved outside its lane (user, December 2, 2026; P23 question 45). S3.
+- **Fixed** in SA1 (December 2, 2026): `_space_for_tags()` widens the gap between cards until a
+  full-width tag column clears both neighbours (28 px at today's sizes; three cards and Back still fit
+  at 1280). Regression: the three `tags:` cases in ui/campaign.
+
+### BUG-093 A level-only per amount shows a permanent modifier row
+
+- **Found** by SA1 (December 2, 2026): `ModifierViewModel._is_conditional` treats any `per` amount
+  as board-reading, so an amount that reads only the unit's level (fixed for a battle) would show a
+  modifier row all battle and take the unit detail's opening focus. Nothing shows it today: the
+  Serjeant's trait is a Before Combat Block grant (P23 question 35).
+- **Fix:** any small Lane A step. S4.

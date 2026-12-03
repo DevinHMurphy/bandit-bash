@@ -6,7 +6,7 @@
 # File:     commander_pick_cases.gd
 # Author:
 # Created:  November 30, 2026
-# Modified: November 30, 2026
+# Modified: December 2, 2026
 # ==============================================================================
 
 extends "res://tests/sessions/sessions_case_base.gd"
@@ -14,10 +14,11 @@ extends "res://tests/sessions/sessions_case_base.gd"
 ## [code]CampaignService[/code], for tests/sessions/run_all.gd: a new solo run as each commander
 ## builds its army and Commander Heirloom and saves the pick in its first save; a crash between
 ## that save and the run sections rebuilds the same commander; a schema 1 campaign migrates with an
-## empty pick and rebuilds the Drengr's army; an unlisted pick, or more picks than players, is
-## refused before anything is written; the host builds a co-op run with two different picks, two
-## equal picks and a missing one; the Berserker's Blood Mead heals its hurt units 9 HP after a won
-## node battle, capped at max HP, and the healed HP is what Continue loads.
+## empty pick and rebuilds the default army; an unlisted pick (the Drengr's included), or more
+## picks than players, is refused before anything is written; the host builds a co-op run with two
+## different picks, two equal picks and a missing one; the Berserker's Blood Mead heals its hurt
+## units 9 HP after a won node battle, capped at max HP, and the healed HP is what Continue loads;
+## a run saved with the Drengr, now unlisted, resumes and begins a battle.
 ## Skipped without a test user folder.
 
 # The suite that runs this file; tests/case_files.gd finds it by this line.
@@ -27,12 +28,17 @@ const SUITE: String = "sessions"
 const RunStateCases = preload("res://tests/campaign/run_state_cases.gd")
 # The net suite's base, for its logger that keeps engine errors.
 const NetCaseBase = preload("res://tests/net/net_case_base.gd")
+# Turns a fresh army's three units into the Drengr's Hakkapel, Archer and Battle Medic.
+const M1Army = preload("res://tests/m1_army.gd")
 
 const FACTION_ID: String = "mercenary"
-const DRENGR: String = "drengr"
+const SERJEANT: String = "serjeant"
 const IRON_VIPER: String = "iron_viper"
 const BERSERKER: String = "berserker"
-const COMMANDERS: PackedStringArray = [DRENGR, IRON_VIPER, BERSERKER]
+const COMMANDERS: PackedStringArray = [SERJEANT, IRON_VIPER, BERSERKER]
+# Unlisted since the Serjeant took its place, kept in the catalog so its saved runs resume.
+const DRENGR: String = "drengr"
+const IRON_HEART: String = "iron_heart"
 # A unit type the faction doesn't list as a commander.
 const NOT_A_COMMANDER: String = "archer"
 const BLOOD_MEAD: String = "blood_mead"
@@ -58,6 +64,7 @@ func run() -> void:
 	_run(_test_unlisted_refused)
 	_run(_test_coop_picks)
 	_run(_test_blood_mead)
+	_run(_test_drengr_run_resumes)
 
 
 # A new solo run as each commander: its army in order (the commander, then its starting units), its
@@ -95,9 +102,9 @@ func _test_each_commander() -> bool:
 	_open_fresh(saves)
 	saves.call(&"start_new_solo_run", RUN_SEED)
 	var default_run: CampaignSession = service.get(&"session")
-	_check("commander pick: no pick saves an empty one and builds the Drengr's army", (
+	_check("commander pick: no pick saves an empty one and builds the Serjeant's army", (
 			default_run != null and default_run.run != null
-			and _army_types(default_run.run.seat_run(0)) == _expected_army(DRENGR)
+			and _army_types(default_run.run.seat_run(0)) == _expected_army(SERJEANT)
 			and _read_campaign(saves).players[0].commander_type_id.is_empty()
 	))
 	_finish(saves)
@@ -136,8 +143,9 @@ func _test_crash_rebuilds_commander() -> bool:
 	return true
 
 
-# A campaign written at schema 1 (no picks) loads at schema 2 with an empty pick, which rebuilds
-# the Drengr's army, as every run before picks had; written back, it is at schema 2 with the key.
+# A campaign written at schema 1 (no picks) loads at schema 2 with an empty pick; with its run
+# sections gone it rebuilds the default army, the faction's first commander's (the Serjeant's);
+# written back, it is at schema 2 with the key.
 func _test_v1_migrates() -> bool:
 	if _skipped("commander pick v1 migration"):
 		return true
@@ -179,11 +187,11 @@ func _test_v1_migrates() -> bool:
 	if continued != null and continued.run != null:
 		seat_run = continued.run.seat_run(0)
 	var saved: CampaignData = _read_campaign(saves)
-	_check("commander pick: a migrated schema 1 save rebuilds the Drengr's army", (
+	_check("commander pick: a migrated schema 1 save rebuilds the default army", (
 			continued_err == OK
 			and seat_run != null
-			and _army_types(seat_run) == _expected_army(DRENGR)
-			and seat_run.heirloom_ids() == PackedStringArray([_heirloom_of(DRENGR)])
+			and _army_types(seat_run) == _expected_army(SERJEANT)
+			and seat_run.heirloom_ids() == PackedStringArray([_heirloom_of(SERJEANT)])
 			and saved.players.size() == 1
 			and saved.players[0].commander_type_id.is_empty()
 	), "%s: %s" % [
@@ -193,8 +201,9 @@ func _test_v1_migrates() -> bool:
 	return true
 
 
-# A pick the faction doesn't list, solo or for any co-op seat, and more picks than players, are
-# refused with an error before anything is written: no campaign, no file.
+# A pick the faction doesn't list, solo or for any co-op seat (the Drengr, unlisted, among them),
+# and more picks than players, are refused with an error before anything is written: no campaign,
+# no file.
 func _test_unlisted_refused() -> bool:
 	if _skipped("commander pick unlisted"):
 		return true
@@ -210,7 +219,7 @@ func _test_unlisted_refused() -> bool:
 	)
 	var extra: Error = saves.call(
 			&"start_new_multiplayer_run", steam_ids,
-			PackedStringArray([DRENGR, DRENGR, DRENGR])
+			PackedStringArray([SERJEANT, SERJEANT, SERJEANT])
 	)
 	OS.remove_logger(catcher)
 	var reported: int = 0
@@ -224,7 +233,7 @@ func _test_unlisted_refused() -> bool:
 			solo == ERR_INVALID_PARAMETER
 			and coop == ERR_INVALID_PARAMETER
 			and extra == ERR_INVALID_PARAMETER
-			and reported == 3
+			and reported == 4
 			and not has_campaign
 			and not has_solo
 			and not has_multi
@@ -238,7 +247,7 @@ func _test_unlisted_refused() -> bool:
 
 
 # The host builds a co-op run from the lobby's picks: two different, two equal (each seat its own
-# units), and one seat with no pick (the Drengr's). The picks are in the first save.
+# units), and one seat with no pick (the Serjeant's). The picks are in the first save.
 func _test_coop_picks() -> bool:
 	if _skipped("commander pick co-op"):
 		return true
@@ -249,7 +258,7 @@ func _test_coop_picks() -> bool:
 	var rows: Array = [
 		[PackedStringArray([IRON_VIPER, BERSERKER]), [IRON_VIPER, BERSERKER], "different picks"],
 		[PackedStringArray([BERSERKER, BERSERKER]), [BERSERKER, BERSERKER], "equal picks"],
-		[PackedStringArray([IRON_VIPER]), [IRON_VIPER, DRENGR], "a pick missing"],
+		[PackedStringArray([IRON_VIPER]), [IRON_VIPER, SERJEANT], "a pick missing"],
 	]
 	for row: Array in rows:
 		_open_fresh(saves)
@@ -362,6 +371,79 @@ func _test_blood_mead() -> bool:
 	), "%s" % ["no run" if kept == null else str(kept.unit(commander).hp)])
 	_finish(saves)
 	return true
+
+
+# A run saved with the Drengr before it left the faction's list: its commander, army and Iron
+# Heart, and its pick, written over a fresh run's and saved at a checkpoint. Continue loads it as
+# saved, since saved ids are never checked against the faction, and its node battle begins with the
+# Drengr on the map.
+func _test_drengr_run_resumes() -> bool:
+	if _skipped("commander pick drengr run"):
+		return true
+	var saves: Node = root.get_node(^"SaveService")
+	var service: Node = root.get_node(^"CampaignService")
+	_open_fresh(saves)
+	saves.call(&"start_new_solo_run", RUN_SEED)
+	var run: CampaignSession = service.get(&"session")
+	var problem: String = _make_drengr_run(run, run.run.seat_run(0))
+	var campaign: CampaignData = saves.get(&"campaign")
+	campaign.players[0].commander_type_id = DRENGR
+	var saved: Error = saves.call(&"save_checkpoint")
+	saves.call(&"close_save_file")
+	saves.call(&"open_save_file", 1)
+	var continued_err: Error = saves.call(&"continue_solo_run")
+	var continued: CampaignSession = service.get(&"session")
+	var kept: SeatRun = null
+	if continued != null and continued.run != null:
+		kept = continued.run.seat_run(0)
+	_check("commander pick: a saved Drengr run resumes with its army and Iron Heart", (
+			problem.is_empty()
+			and saved == OK
+			and continued_err == OK
+			and kept != null
+			and _army_types(kept) == _expected_army(DRENGR)
+			and kept.unit(kept.commander_id).unit_type_id == DRENGR
+			and kept.heirloom_ids() == PackedStringArray([IRON_HEART])
+			and _read_campaign(saves).players[0].commander_type_id == DRENGR
+	), "%s; saved %s, continued %s: %s" % [
+		problem, error_string(saved), error_string(continued_err),
+		"no run" if kept == null else "%s %s" % [_army_types(kept), kept.heirloom_ids()],
+	])
+	if kept == null:
+		_finish(saves)
+		return true
+	kept.pending_offers.erase(StartingOffer.OFFER_KEY)
+	service.call(&"submit_command", ChooseNodeCommand.new(
+			0, continued.run.graph.nodes_on_floor(1)[0]
+	))
+	var request: CampaignSession.BattleRequest = continued.run.battle_request(
+			CombatMapPools.load_default(), EffectCatalog.index()
+	)
+	var began: Error = ERR_UNCONFIGURED
+	if request != null:
+		began = service.call(&"begin_battle", request)
+	var map: CombatSession = null if began != OK else continued.encounter.get_session(0)
+	_check("commander pick: the resumed Drengr run's battle begins with the Drengr", (
+			map != null and map.state.has_unit(kept.commander_id)
+	), error_string(began))
+	_finish(saves)
+	return true
+
+
+# Writes the Drengr's army over seat_run's fresh one in place, ids kept: the Drengr on its Simple
+# Sword default, then its Hakkapel, Archer and Battle Medic, and Iron Heart for the Commander
+# Heirloom. Returns what was wrong, empty when made.
+func _make_drengr_run(run: CampaignSession, seat_run: SeatRun) -> String:
+	var problem: String = M1Army.swap_in_run(run)
+	if not problem.is_empty():
+		return problem
+	var commander: UnitInstance = seat_run.unit(seat_run.commander_id)
+	commander.unit_type_id = DRENGR
+	run.ids.set_label(commander.instance_id, "Drengr")
+	if seat_run.heirlooms.size() != 1:
+		return "%d heirlooms, not the Commander Heirloom alone" % [seat_run.heirlooms.size()]
+	seat_run.heirlooms[0] = SeatRun.OwnedHeirloom.new(IRON_HEART)
+	return ""
 
 
 # Counts a skip and says so when this run has no test user folder.

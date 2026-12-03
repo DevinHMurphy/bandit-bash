@@ -32,11 +32,12 @@ const OTHER_SEED: int = 0x123456789ABCD
 
 const SEATS: PackedInt32Array = [0, 1]
 
-# The Mercenary (game-vision.md, Run structure: the faction table).
+# The Mercenary (game-vision.md, Run structure: the faction table) and its default army, the
+# Serjeant's (the starting armies plan).
 const MERCENARY: String = "mercenary"
-const MERCENARY_TYPES: PackedStringArray = ["drengr", "hakkapel", "archer", "battle_medic"]
+const MERCENARY_TYPES: PackedStringArray = ["serjeant", "fighter", "militia", "chopper"]
 const MERCENARY_GOLD: int = 100
-const COMMANDER_HEIRLOOM: String = "iron_heart"
+const COMMANDER_HEIRLOOM: String = "parade_ground_lungs"
 
 # Content ids the save sections carry without looking them up (no curse or rune exists yet).
 const CURSE_ID: String = "test_curse"
@@ -238,7 +239,11 @@ func _test_new_run() -> void:
 		var empty_slots: int = 0
 		for slot: SeatRun.RuneSlot in seat_run.rune_slots:
 			empty_slots += 1 if slot.is_empty() else 0
-		_check("new run seat %d: 100 gold, Iron Heart, 3 empty rune slots, offset -5" % [seat], (
+		var case_name: String = (
+				"new run seat %d: 100 gold, its Commander Heirloom, 3 empty rune slots, offset -5"
+				% [seat]
+		)
+		_check(case_name, (
 				seat_run.gold == MERCENARY_GOLD
 				and seat_run.heirloom_ids() == PackedStringArray([COMMANDER_HEIRLOOM])
 				and empty_slots == SeatRun.RUNE_SLOT_COUNT

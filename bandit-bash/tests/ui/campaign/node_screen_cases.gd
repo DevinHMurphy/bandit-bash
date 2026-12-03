@@ -28,6 +28,8 @@ const SUITE: String = "ui/campaign"
 const NEEDS_TEST_USER_FOLDER: bool = true
 
 const Fixture = preload("res://tests/campaign/node_fixture.gd")
+# Turns a fresh army's three units into a Hakkapel, an Archer and a Battle Medic.
+const M1Army = preload("res://tests/m1_army.gd")
 
 const TREASURE_SCENE: String = "res://ui/campaign/treasure_screen.tscn"
 const CAMP_SCENE: String = "res://ui/campaign/camp_screen.tscn"
@@ -417,13 +419,16 @@ func _test_map_army_view() -> void:
 	_remove(screen)
 
 
-# A new solo run through SaveService, past its starting offer; null, checked, if none starts.
+# A new solo run through SaveService on the M1 army, which has the Archer these cases train and
+# feed, past its starting offer; null, checked, if none starts.
 func _new_run() -> CampaignSession:
 	var err: Error = _saves.call(&"start_new_solo_run", RUN_SEED)
 	var session: CampaignSession = _session()
 	_check.call("screens: a new solo run starts", err == OK and session != null, error_string(err))
 	if session == null:
 		return null
+	var problem: String = M1Army.swap_in_run(session)
+	_check.call("screens: the run takes the M1 army", problem.is_empty(), problem)
 	session.run.seat_run(0).pending_offers.erase(StartingOffer.OFFER_KEY)
 	return session
 

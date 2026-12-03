@@ -6,12 +6,12 @@
 # File:     detail_keywords_cases.gd
 # Author:
 # Created:  November 22, 2026
-# Modified: November 25, 2026
+# Modified: December 2, 2026
 # ==============================================================================
 
 extends "res://tests/ui/battle/unit/unit_detail_cases.gd"
 ## Keyword tooltips in unit detail by keyboard and pad, for the ui/input suite (docs/design/
-## keywords.md): the Drengr's detail opened with Close focused; the d-pad's down stepping focus
+## keywords.md): the Serjeant's detail opened with Close focused; the d-pad's down stepping focus
 ## through every row with text (gear first, then traits and heirlooms), each showing its own
 ## keywords' column and no other row any, up stepping back to Close with none and the body at its
 ## top; the arrow keys doing the same; up and down listed in DETAIL; the pad's A on a row closing
@@ -53,7 +53,7 @@ func run() -> void:
 # The d-pad steps focus Close -> each row with text -> back to Close; each focused row shows its
 # own keywords and no other row any; back at Close none shows and the body is at its top.
 func _test_pad_reach(rig: Rig) -> void:
-	var panel: UnitDetailPanel = _open_drengr(rig)
+	var panel: UnitDetailPanel = _open_serjeant(rig)
 	if panel == null:
 		return
 	var rows: Array[Control] = panel.get_focus_rows()
@@ -100,7 +100,7 @@ func _test_pad_reach(rig: Rig) -> void:
 
 # The arrow keys step the same rows; DETAIL lists up and down while the detail has focus rows.
 func _test_keys_and_hints(rig: Rig) -> void:
-	var panel: UnitDetailPanel = _open_drengr(rig)
+	var panel: UnitDetailPanel = _open_serjeant(rig)
 	if panel == null:
 		return
 	var rows: Array[Control] = panel.get_focus_rows()
@@ -125,10 +125,10 @@ func _test_keys_and_hints(rig: Rig) -> void:
 # E on a focused row shows the next unit with focus back on Close and no row's tooltips left; A on
 # a focused row closes the detail, IDLE as it was before it opened, as Close does.
 func _test_accept_and_stepping(rig: Rig) -> void:
-	var drengr: String = _unit_of_type(rig.h.session, "drengr")
-	rig.h.controller.move_cursor(rig.h.session.state.tile_of(drengr))
+	var serjeant: String = _unit_of_type(rig.h.session, "serjeant")
+	rig.h.controller.move_cursor(rig.h.session.state.tile_of(serjeant))
 	var before: String = _state_line(rig)
-	var panel: UnitDetailPanel = _open_drengr(rig)
+	var panel: UnitDetailPanel = _open_serjeant(rig)
 	if panel == null:
 		return
 	_press_pad(PAD_DOWN)
@@ -156,7 +156,7 @@ func _test_accept_and_stepping(rig: Rig) -> void:
 
 # Mouse focus (hidden) on a row shows none; hovering its keyword still shows that one.
 func _test_mouse_focus(rig: Rig) -> void:
-	var panel: UnitDetailPanel = _open_drengr(rig)
+	var panel: UnitDetailPanel = _open_serjeant(rig)
 	if panel == null:
 		return
 	var row: Control = _first_keyworded(panel.get_focus_rows())
@@ -226,14 +226,14 @@ func _test_signature() -> void:
 	layer.free()
 
 
-# Opens the Drengr's detail from IDLE with Close focused; null, with a failed check, when it can't.
-func _open_drengr(rig: Rig) -> UnitDetailPanel:
-	var drengr: String = _unit_of_type(rig.h.session, "drengr")
-	rig.h.controller.move_cursor(rig.h.session.state.tile_of(drengr))
+# Opens the Serjeant's detail from IDLE with Close focused; null, with a failed check, if it can't.
+func _open_serjeant(rig: Rig) -> UnitDetailPanel:
+	var serjeant: String = _unit_of_type(rig.h.session, "serjeant")
+	rig.h.controller.move_cursor(rig.h.session.state.tile_of(serjeant))
 	rig.h.controller.request_unit_detail()
-	var problem: String = _open_problem(rig, drengr)
+	var problem: String = _open_problem(rig, serjeant)
 	if not problem.is_empty():
-		_check.call("detail keywords: the Drengr's detail opens on Close", false, problem)
+		_check.call("detail keywords: the Serjeant's detail opens on Close", false, problem)
 		return null
 	return rig.h.controller.get_detail_panel()
 

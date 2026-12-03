@@ -100,7 +100,7 @@ func _test_camp() -> void:
 	)
 	_step(session, RegearCommand.new(0, bow, ""))
 	_check("camp: re-gearing sounds nothing", _played.is_empty(), str(_played))
-	var trainer: CampaignSession = _listen(Fixture.session(RUN_SEED))
+	var trainer: CampaignSession = _listen(Fixture.m1_session(RUN_SEED))
 	Fixture.enter(trainer.run, CampaignGraph.NodeType.CAMP)
 	trainer.run.seat_run(0).army[ARCHER].hp = 1
 	_step(trainer, TrainCommand.new(0, trainer.run.seat_run(0).army[ARCHER].instance_id))

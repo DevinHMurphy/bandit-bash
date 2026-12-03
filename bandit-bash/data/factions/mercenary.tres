@@ -4,7 +4,7 @@
 
 [resource]
 script = ExtResource("1_def")
-commander_ids = PackedStringArray("drengr", "iron_viper", "berserker")
+commander_ids = PackedStringArray("serjeant", "iron_viper", "berserker")
 max_army_size = 4
 starting_gold = 100
 id = "mercenary"
