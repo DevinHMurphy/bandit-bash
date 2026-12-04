@@ -6,7 +6,7 @@
 # File:     item_reward_picker.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: November 21, 2026
+# Modified: December 4, 2026
 # ==============================================================================
 
 class_name ItemRewardPicker
@@ -27,7 +27,7 @@ extends RewardPicker
 #   "ui_up" / "ui_down"    -> Up / Down arrows; d-pad, left stick      (PICK: between the row and
 #                             Back; PLACE: the panel's column)
 #   "ui_accept"            -> Enter, Space; pad A [Cross]              (press the focused choice)
-#   "ui_cancel"            -> Esc; pad B [Circle], Menu [Options]      (read in _input while shown:
+#   "ui_cancel"            -> Esc; pad B [Circle] (read in _input while shown:
 #                             PICK closes the picker; PLACE: the panel reads it first and steps
 #                             back; taken first, so the pause menu doesn't open over it)
 #   Mouse: clicks on the same buttons; the backdrop takes clicks outside the panel.

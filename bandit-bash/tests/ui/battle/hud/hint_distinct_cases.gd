@@ -6,17 +6,18 @@
 # File:     hint_distinct_cases.gd
 # Author:
 # Created:  November 29, 2026
-# Modified: November 29, 2026
+# Modified: December 4, 2026
 # ==============================================================================
 
 extends RefCounted
 ## The battle hint bar's keys told apart, for the ui/display suite: in every battle hint context's
 ## row (hint_fit_cases.gd's rows), on keyboard and mouse, an Xbox pad, a PlayStation pad and another
-## pad, no two actions with different labels draw the same key. The right stick's five actions
-## read their own binding from the [InputMap]: on Xbox and other pads Runes "RS" (the press), Log
-## "RS →", Heirlooms "RS ←", Scroll "RS ↑" and "RS ↓"; on PlayStation the R3 glyph and the stick
-## glyph with each push's arrow. The stick's table label alone is the same for every push, so the
-## arrow is what tells them apart.
+## pad, no two actions with different labels draw the same key (X and LT carry two actions, read
+## by stage, never both in one row). The right stick's four actions read their own binding from
+## the [InputMap]: on Xbox and other pads Danger zone "RS" (the press), Heirlooms "RS ←", Scroll
+## "RS ↑" and "RS ↓" (RS → is unbound); on PlayStation the R3 glyph and the stick glyph with each
+## push's arrow. The stick's table label alone is the same for every push, so the arrow is what
+## tells them apart.
 
 # The suite that runs this file; tests/case_files.gd finds it by this line.
 const SUITE: String = "ui/display"
@@ -28,8 +29,7 @@ const HELPER_PATH: NodePath = ^"/root/InputHelper"
 
 # The right stick's actions and the text each shows on an Xbox pad and another pad.
 const STICK_TEXT: Dictionary[StringName, String] = {
-	&"open_runes": "RS",
-	&"event_log_focus": "RS →",
+	&"toggle_danger_zone": "RS",
 	&"heirloom_bar_focus": "RS ←",
 	&"event_log_scroll_up": "RS ↑",
 	&"event_log_scroll_down": "RS ↓",
@@ -37,7 +37,6 @@ const STICK_TEXT: Dictionary[StringName, String] = {
 
 # The arrow after the PlayStation stick glyph of each push.
 const STICK_ARROWS: Dictionary[StringName, String] = {
-	&"event_log_focus": "→",
 	&"heirloom_bar_focus": "←",
 	&"event_log_scroll_up": "↑",
 	&"event_log_scroll_down": "↓",
@@ -106,7 +105,7 @@ func _test_rows(
 	], adapter.get_family() == family and clashes.is_empty(), "; ".join(clashes))
 
 
-# The right stick's five actions on family, each by its own binding.
+# The right stick's four actions on family, each by its own binding.
 func _test_stick(bar: ControlHintBar, family: InputDeviceAdapter.Family) -> void:
 	var device: String = HintFitCases.DEVICES[family]
 	match family:
@@ -115,12 +114,12 @@ func _test_stick(bar: ControlHintBar, family: InputDeviceAdapter.Family) -> void
 			for action: StringName in STICK_TEXT:
 				if bar.key_text(action) != STICK_TEXT[action]:
 					wrong.append("%s '%s'" % [action, bar.key_text(action)])
-			_check.call("distinct hints (%s): RS press, then RS → ← ↑ ↓ by binding" % [device], (
+			_check.call("distinct hints (%s): RS press, then RS ← ↑ ↓ by binding" % [device], (
 					wrong.is_empty() and _labels_alike(bar, family)
 			), "; ".join(wrong))
 		InputDeviceAdapter.Family.PLAYSTATION:
 			var wrong: PackedStringArray = []
-			var press: Texture2D = bar.glyph_of(&"open_runes")
+			var press: Texture2D = bar.glyph_of(&"toggle_danger_zone")
 			for action: StringName in STICK_ARROWS:
 				var glyph: Texture2D = bar.glyph_of(action)
 				var markup: String = bar.key_markup(action)
@@ -131,7 +130,7 @@ func _test_stick(bar: ControlHintBar, family: InputDeviceAdapter.Family) -> void
 						or not markup.ends_with(" " + STICK_ARROWS[action])
 				):
 					wrong.append("%s '%s'" % [action, markup])
-			_check.call("distinct hints (%s): R3, then the stick glyph with → ← ↑ ↓" % [device], (
+			_check.call("distinct hints (%s): R3, then the stick glyph with ← ↑ ↓" % [device], (
 					press != null and wrong.is_empty() and _labels_alike(bar, family)
 			), "; ".join(wrong))
 
@@ -150,7 +149,7 @@ func _labels_alike(bar: ControlHintBar, family: InputDeviceAdapter.Family) -> bo
 
 
 # hint_fit_cases.gd's rows: BattleController's, a co-op battle's own panels', and the contexts
-# where a co-op battle adds cycle_weapon to open the maps panel.
+# where a co-op battle adds ally_maps to open the maps panel.
 func _collect_rows() -> void:
 	for context: StringName in BattleController.LIVE_ACTIONS:
 		_add_row(String(context), context, BattleController.LIVE_ACTIONS[context])
@@ -158,7 +157,7 @@ func _collect_rows() -> void:
 		_add_row("co-op %s" % [context], context, CoopBattle.LIVE_ACTIONS[context])
 	for context: StringName in CoopBattle.MAPS_CONTEXTS:
 		var row: Array = (BattleController.LIVE_ACTIONS.get(context, []) as Array).duplicate()
-		row.append(&"cycle_weapon")
+		row.append(&"ally_maps")
 		_add_row("co-op %s with Maps" % [context], context, row)
 
 

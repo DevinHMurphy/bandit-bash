@@ -6,7 +6,7 @@
 # File:     run_all.gd
 # Author:
 # Created:  November 7, 2026
-# Modified: November 19, 2026
+# Modified: December 4, 2026
 # ==============================================================================
 
 extends "res://tests/ui/ui_suite.gd"
@@ -145,7 +145,10 @@ func _pause_round(
 	var opened: bool = paused and menu.visible
 	hinted.append(hints.get_context())
 	var paused_actions: Array[StringName] = hints.get_shown_actions()
-	var paused_live: Array[StringName] = hints.controller.get_live_actions()
+	# The live actions the keyboard can press: Menu has no key, so the bar leaves it out.
+	var paused_live: Array[StringName] = hints.controller.get_live_actions().filter(
+			func(action: StringName) -> bool: return hints.is_bound(action)
+	)
 	var held_at: Vector2 = token.position if token != null else Vector2.ZERO
 	var hold_start: int = Time.get_ticks_msec()
 	while Time.get_ticks_msec() - hold_start < PAUSE_HOLD_MSEC:

@@ -6,14 +6,16 @@
 # File:     499_hint_bars.gd
 # Author:
 # Created:  November 29, 2026
-# Modified: November 29, 2026
+# Modified: December 4, 2026
 # ==============================================================================
 
 extends "res://tools/captures/capture_group.gd"
 ## The hint bars, each staged on a seeded solo run standing in for the run in CampaignService, as
 ## 498's are, which saves nothing. First a Standard combat's player phase, its bar shot in IDLE and
 ## in MOVE for keyboard, an Xbox pad, a PlayStation pad and another pad (glyphs on every pad, one
-## line inside the bar). Then a won Standard combat's Results at Rewards, its item pick open on
+## line inside the bar), then IDLE with a hold halfway: T on keyboard, Menu on an Xbox pad, its
+## hint half filled (the controller's frames stopped while shot, so the hold stays where it was
+## put). Then a won Standard combat's Results at Rewards, its item pick open on
 ## three axes, the bar's PICK moves (up, down, left and right) shot by keyboard and by an Xbox pad.
 ## The run comes back after, so the next group starts on the map as 498 left it.[br]
 ## Needs: the map, as the Warcaller song shots leave it (498_warcaller_song).
@@ -31,6 +33,12 @@ const PICK_ITEMS: PackedStringArray = ["hand_axe", "bearded_axe", "halberd"]
 
 # VictoryOverlay.Stage's Rewards can't be named (the overlay's script names autoloads).
 const STAGE_REWARDS: int = 4
+
+# How far the hold shots hold: half its length.
+const HOLD_SHOWN: float = 0.5
+
+# Preloaded script used as a type (gdscript.md, Naming): its Duration names the hold's length.
+const MotionScript = preload("res://scripts/autoload/motion.gd")
 
 
 func run() -> bool:
@@ -77,9 +85,50 @@ func _battle_shots() -> void:
 	var tile: Vector2i = session.state.tile_of(first_player(session))
 	controller.move_cursor(tile)
 	await _shoot_families("hint_bar_idle")
+	await _shoot_hold(controller, "keyboard", &"end_turn", "hint_bar_hold_keys")
+	await _shoot_hold(controller, "xbox", &"open_menu", "hint_bar_hold_xbox")
+	_set_family("keyboard")
 	controller.confirm_tile(tile)
 	await _shoot_families("hint_bar_move")
 	staged.close()
+
+
+# IDLE with action held halfway to its hold, shot for device as shot_name; then let go (a tap: End
+# Turn's question, or the pause menu) and put back to IDLE.
+func _shoot_hold(
+		controller: BattleController, device: String, action: StringName, shot_name: String
+) -> void:
+	_set_family(device)
+	controller.set_process(false)
+	_push_action(action, true)
+	controller.advance_hold(HOLD_SHOWN * _hold_length())
+	await frames(SETTLE_FRAMES)
+	await capture(shot_name)
+	_push_action(action, false)
+	controller.set_process(true)
+	await frames(SETTLE_FRAMES)
+	var pause: Node = scene().get_node_or_null(^"PauseMenu")
+	if pause != null and pause.call(&"is_open"):
+		pause.call(&"close")
+	if controller.get_hint_context() == &"END_CONFIRM":
+		controller.step_back()
+	await frames(SETTLE_FRAMES)
+	if controller.get_hint_context() != &"IDLE":
+		fail("the %s hold shot left the battle in %s" % [action, controller.get_hint_context()])
+
+
+# Presses or lets go of action as an event, as its key or button does.
+func _push_action(action: StringName, is_down: bool) -> void:
+	var event: InputEventAction = InputEventAction.new()
+	event.action = action
+	event.pressed = is_down
+	tree.root.push_input(event, true)
+
+
+# Motion's Reveal length, the hold's.
+func _hold_length() -> float:
+	var length: float = node(^"Motion").call(&"seconds", MotionScript.Duration.REVEAL)
+	return length
 
 
 # Shots the screen as it stands once per family, named prefix_<device>.

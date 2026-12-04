@@ -6,7 +6,7 @@
 # File:     coop_battle.gd
 # Author:
 # Created:  November 23, 2026
-# Modified: December 2, 2026
+# Modified: December 4, 2026
 # ==============================================================================
 
 class_name CoopBattle
@@ -26,19 +26,25 @@ extends HintSource
 
 # ============================================================
 # INPUT MAP SETUP (named actions in project.godot; ui_* are Godot's built-in actions):
-#   "cycle_weapon"  -> C; X [Square]   (read in _unhandled_input while bound, no panel here is
-#                                        open and BattleController.can_open_maps() allows it: its
-#                                        SWAP, SWAP_PICKED, IDLE, MOVE and INACTIVE, or nothing
-#                                        bound once the viewed map has ended: opens the maps
-#                                        panel. Deliberate reuse by stage, as the controller does
-#                                        nothing with it there; its forecast use is untouched)
+#   "ally_maps"     -> M; LT [L2]      (read in _unhandled_input while bound and no panel here is
+#                                        open: a press opens the maps panel in the controller's
+#                                        SWAP, IDLE and INACTIVE (MAPS_CONTEXTS, nothing selected
+#                                        or picked) where BattleController.can_open_maps() allows
+#                                        it, or in WAITING once nothing is bound. Only the
+#                                        released-to-pressed edge is a press, and only one begun
+#                                        once playback settled: a trigger pressed to skip and
+#                                        still held as playback ends opens nothing. LT is the
+#                                        controller's skip_playback during playback -- deliberate
+#                                        reuse by stage)
+#   "open_menu"     -> no key; Menu    (not read here: a tap opens the pause menu over the panels,
+#                      [Options]         as in every battle stage)
 #   ui_up / ui_down / ui_left / ui_right / ui_accept / ui_cancel   (in the panels, through the
 #                                        GUI and their own _input: see MapsPanel and SendPanel)
-#   Mouse: the CoopBar's Maps and call for aid; the panels' rows and buttons.
-# ASSUMPTION: no pad button is free, so cycle_weapon is reused (P11 question 130); no basis in
-# Godot_FE, which had no co-op battle screen.
+#   Mouse: the CoopBar's Maps and call for aid (Maps wherever can_open_maps() allows, a unit
+#   selected included); the panels' rows and buttons.
+# Bindings follow the redesign's Bindings table (the P24 plan); Godot_FE had no co-op battle.
 # Hint contexts: MAPS, SEND, SEND_CONFIRM while a panel is open; otherwise the controller's
-# context with cycle_weapon added where it opens the panel; WAITING once nothing is bound.
+# context with ally_maps added where it opens the panel; WAITING once nothing is bound.
 # ============================================================
 
 ## The seat asked to view the map [param session_id].
@@ -49,14 +55,20 @@ signal run_lost()
 
 ## The actions live in each of this node's own hint contexts, in the hint bar's order.
 const LIVE_ACTIONS: Dictionary[StringName, Array] = {
-	&"MAPS": [&"ui_up", &"ui_down", &"ui_left", &"ui_right", &"ui_accept", &"ui_cancel"],
-	&"SEND": [&"ui_up", &"ui_down", &"ui_left", &"ui_right", &"ui_accept", &"ui_cancel"],
-	&"SEND_CONFIRM": [&"ui_left", &"ui_right", &"ui_accept", &"ui_cancel"],
-	&"WAITING": [&"cycle_weapon", &"ui_cancel", &"toggle_save_debug"],
+	&"MAPS": [
+		&"ui_up", &"ui_down", &"ui_left", &"ui_right", &"ui_accept", &"ui_cancel", &"open_menu",
+	],
+	&"SEND": [
+		&"ui_up", &"ui_down", &"ui_left", &"ui_right", &"ui_accept", &"ui_cancel", &"open_menu",
+	],
+	&"SEND_CONFIRM": [&"ui_left", &"ui_right", &"ui_accept", &"ui_cancel", &"open_menu"],
+	&"WAITING": [&"ally_maps", &"ui_cancel", &"open_menu", &"toggle_save_debug"],
 }
 
-## The controller's hint contexts in which cycle_weapon opens the maps panel.
-const MAPS_CONTEXTS: Array[StringName] = [&"SWAP", &"SWAP_PICKED", &"IDLE", &"MOVE", &"INACTIVE"]
+## The controller's hint contexts in which ally_maps opens the maps panel: those with no unit
+## selected or picked, settled. MOVE and SWAP_PICKED are left out, so LT does nothing there and
+## its hint hides; the CoopBar's Maps button still opens the panel in them.
+const MAPS_CONTEXTS: Array[StringName] = [&"SWAP", &"IDLE", &"INACTIVE"]
 
 ## The turn input whose stage the panels respect, held off while a panel is open.[br]
 ## [b]Unset:[/b] [method bind] reports an error and nothing shows.
@@ -98,6 +110,9 @@ var _kept_margin: float = 0.0
 var _has_kept_hints: bool = false
 # What the panels last drew from: refreshed only when it changes.
 var _drawn: String = ""
+# Whether the ally_maps input is down, as its last non-echo event said: only a change of it is a
+# press, so a held trigger's motion events never press again.
+var _is_maps_down: bool = false
 
 @onready var _bar: CoopBar = %CoopBar
 @onready var _banners: Control = %Banners
@@ -130,10 +145,21 @@ func _exit_tree() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if _encounter == null or not event.is_action_pressed(&"cycle_weapon"):
+	if not event.is_action(&"ally_maps") or event.is_echo():
+		return
+	var is_down: bool = event.is_action_pressed(&"ally_maps")
+	var is_press: bool = is_down and not _is_maps_down
+	_is_maps_down = is_down
+	if _encounter == null or not is_press or not _can_open_by_press():
 		return
 	if open_maps():
 		get_viewport().set_input_as_handled()
+
+
+func _notification(what: int) -> void:
+	# A release while the tree was paused never reached this node: read the input again.
+	if what == NOTIFICATION_UNPAUSED:
+		_is_maps_down = Input.is_action_pressed(&"ally_maps")
 
 
 func _process(_delta: float) -> void:
@@ -341,11 +367,23 @@ func get_live_actions() -> Array[StringName]:
 				actions.append(action)
 		return actions
 	actions = controller.get_live_actions()
-	if context in MAPS_CONTEXTS and controller.can_open_maps():
+	if _can_open_by_press():
 		# Before the pause menu's Esc, which every one of these rows ends with.
 		var at: int = actions.find(&"ui_cancel")
-		actions.insert(at if at >= 0 else actions.size(), &"cycle_weapon")
+		actions.insert(at if at >= 0 else actions.size(), &"ally_maps")
 	return actions
+
+
+func get_hold_action() -> StringName:
+	if _encounter == null or is_panel_open():
+		return &""
+	return controller.get_hold_action()
+
+
+func get_hold_progress() -> float:
+	if _encounter == null or is_panel_open():
+		return 0.0
+	return controller.get_hold_progress()
 
 
 ## Reads the encounter: the run's loss, the strip, the banners, an open panel and the send offer;
@@ -510,6 +548,17 @@ func _settle(session_id: int, reason: String) -> void:
 		_dismissed_offer = _offer_key()
 	if _encounter != null:
 		refresh()
+
+
+# Whether an ally_maps press opens the maps panel now: no panel here is open, and the controller
+# is in MAPS_CONTEXTS where can_open_maps() allows it, or nothing is bound (WAITING).
+func _can_open_by_press() -> bool:
+	if is_panel_open() or _is_run_lost:
+		return false
+	var context: StringName = get_hint_context()
+	if context == &"WAITING":
+		return controller.can_open_maps()
+	return context in MAPS_CONTEXTS and controller.can_open_maps()
 
 
 # The CampaignService autoload, reached as a node, as BattleController does: this script compiles

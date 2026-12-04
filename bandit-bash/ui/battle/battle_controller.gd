@@ -6,7 +6,7 @@
 # File:     battle_controller.gd
 # Author:
 # Created:  November 4, 2026
-# Modified: December 1, 2026
+# Modified: December 4, 2026
 # ==============================================================================
 
 class_name BattleController
@@ -60,27 +60,45 @@ extends HintSource
 #                                                Harmless elsewhere and with one target)
 #   "target_prev"           -> Q; LB [L1]     (as target_next, backwards)
 #   "ui_cancel"             -> Escape;        (step back one stage. Read in _input, before the
-#                              B [Circle],       pause menu's _unhandled_input, and only consumed
-#                              Menu [Options]    when there is a stage to step back from: in IDLE
+#                              B [Circle]        pause menu's _unhandled_input, and only consumed
+#                                                when there is a stage to step back from: in IDLE
 #                                                and SWAP, and while input is ignored (below, WALK
 #                                                included), it is left to open the pause menu --
 #                                                deliberate reuse of one key by stage. From ACTION
 #                                                it snaps the walked token back. B is Godot_FE's
-#                                                back and Menu its pause; both act as Escape does)
+#                                                back and acts as Escape does)
+#   "open_menu"             -> no key;        (a tap, acting on release, opens the pause menu in
+#                              Menu [Options]    every stage: the pause menu reads it, never this
+#                                                node. SWAP, SWAP_PICKED, IDLE, MOVE: held for the
+#                                                hold length it acts once, as end_turn held does,
+#                                                and its release is taken here in _input so the
+#                                                menu doesn't open; let go sooner it is a tap)
 #   (Right Mouse Button)                      (SWAP, SWAP_PICKED, IDLE, MOVE on a unit, no HUD
 #                                                control under the mouse: opens its detail
 #                                                (DETAIL), the selection kept. Elsewhere: step
 #                                                back one stage, as
 #                                                ui_cancel; nothing in IDLE, SWAP and WALK)
-#   "end_turn"              -> T; Y           (IDLE, MOVE: End Turn, asking first while units can
-#                              [Triangle]        act. SWAP, SWAP_PICKED: Start -- deliberate reuse,
-#                                                the keyboard's and pad's way to Start. Harmless
-#                                                elsewhere)
+#   "end_turn"              -> T; no pad      (IDLE, MOVE: a tap, acting on release, is End Turn,
+#                              binding (the      asking first while units can act; held for the
+#                              pad holds         hold length it ends the turn with no question.
+#                              open_menu)        SWAP, SWAP_PICKED: a tap or a hold is Start --
+#                                                deliberate reuse, the keyboard's way to Start.
+#                                                Harmless elsewhere)
+#   (the hold)                                (end_turn and open_menu: a press in SWAP,
+#                                                SWAP_PICKED, IDLE or MOVE starts it; it acts once,
+#                                                when it has been held Motion's Reveal length
+#                                                (600 ms); a release before is a tap. It is dropped,
+#                                                and its release then acts as nothing more than a
+#                                                tap of open_menu, when input stops being taken,
+#                                                the stage leaves those four or moves between the
+#                                                swap window and the turn, or the tree pauses.
+#                                                Its hint fills as it goes: get_hold_progress())
 #   "fast_forward"          -> F (hold);      (any stage, even during playback: while held, the
 #                              RT [R2] (hold)    board plays its waits and animations, WALK's walk
 #                                                included, BattleView.fast_forward_speed times
-#                                                faster, in order; released, normal speed. The
-#                                                trigger counts as held past halfway. A key
+#                                                faster, in order, and while playback runs Motion's
+#                                                speed is that multiplier; released, normal speed.
+#                                                The trigger counts as held past halfway. A key
 #                                                moment (a player unit's defeat, an attack with
 #                                                the Boss) lets the hold go until it is released
 #                                                and pressed again, solo and co-op: only the
@@ -90,31 +108,33 @@ extends HintSource
 #                                                players have units on, fast only while each of
 #                                                them holds too (their NetRelay FAST_FORWARD
 #                                                notices))
-#   "skip_playback"         -> X; LT [L2]     (any stage, while playback runs: the board skips it
+#   "skip_playback"         -> X; LT [L2]     (read only while playback runs: the board skips it
 #                                                behind a fade to black, BattleView.skip_playback,
 #                                                stopping before a key moment, which then plays
-#                                                at normal speed. Harmless with nothing playing
-#                                                or during a skip, so a trigger's stream of
-#                                                motion events is too)
-#   "toggle_danger_zone"    -> R; View        (any stage, even during playback, while a session is
-#                              [Create]          bound and still fought: shows or hides the danger
+#                                                at normal speed. Harmless during a skip, so a
+#                                                trigger's stream of motion events is too. LT is
+#                                                ally_maps once playback settles)
+#   "ally_maps"             -> M; LT [L2]     (not read here: CoopBattle reads it in a co-op
+#                                                battle, on a press begun once playback settled,
+#                                                with no unit selected or picked)
+#   "toggle_danger_zone"    -> R; RS press    (any stage, even during playback, while a session is
+#                              [R3]              bound and still fought: shows or hides the danger
 #                                                zone. It changes no state, so it isn't held back)
-#   "cycle_weapon"          -> C; X [Square]  (CONFIRM with the forecast panel open: the forecast
-#                                                and the command move to the target's next weapon,
-#                                                wrapping. Harmless elsewhere, and with one weapon;
-#                                                Q / E are targets, not weapons, unlike Godot_FE.
-#                                                In a co-op battle CoopBattle reads it to open the
-#                                                maps panel where can_open_maps() allows, as this
-#                                                node does nothing with it there)
+#   "cycle_weapon"          -> C; X [Square]  (FORECAST, the forecast panel open in CONFIRM: the
+#                                                forecast and the command move to the target's next
+#                                                weapon, wrapping. Harmless elsewhere, and with one
+#                                                weapon; Q / E are targets, not weapons, unlike
+#                                                Godot_FE. X is open_runes in every other stage)
 #   "toggle_save_debug"     -> F3; no pad     (read by the save debug panel, in debug builds; not
-#                              binding           read here. RS went to open_runes: the panel is a
-#                                                developer's tool, and the bar hides its hint on
-#                                                a pad)
-#   "open_runes"            -> V; RS [R3]     (IDLE, MOVE: focuses the rune bar (RUNE_SLOTS) on its
+#                              binding           read here. The panel is a developer's tool, and
+#                                                the bar hides its hint on a pad)
+#   "open_runes"            -> V; X [Square]  (IDLE, MOVE: focuses the rune bar (RUNE_SLOTS) on its
 #                                                first rune that can be cast. RUNE_SLOTS: closes
-#                                                it, as cancel does. Anywhere else, or while the bar
-#                                                is refused (rune_bar_reason), the message says
-#                                                why and nothing changes, playback included)
+#                                                it, as cancel does. Anywhere else but FORECAST, or
+#                                                while the bar is refused (rune_bar_reason), the
+#                                                message says why and nothing changes, playback
+#                                                included. Not read in FORECAST, where X is
+#                                                cycle_weapon)
 #   (Left Mouse Button on the rune bar)       (a rune: as accept on it in RUNE_SLOTS, from IDLE,
 #                                                MOVE or RUNE_SLOTS; its corner X: the discard
 #                                                question. Refused, the message says why. A click
@@ -133,17 +153,17 @@ extends HintSource
 #                                                in, Right Mouse Button its way out, as everywhere)
 #   ui_up / ui_down in DETAIL                 (scroll the detail's body while it overflows; the
 #                                                Close button keeps focus. Harmless otherwise)
-#   "event_log_focus"       -> L; RS pushed   (IDLE, MOVE: focuses the event log (EVENT_LOG) on its
-#                              right [R stick]   header. EVENT_LOG: closes it, as cancel does.
-#                                                Harmless elsewhere. The stick counts only when its
-#                                                horizontal push is past the deadzone and larger
-#                                                than its vertical one, so a slanted scroll never
-#                                                grabs focus; once per push, until it is let back)
+#   "event_log_focus"       -> L; View        (IDLE, MOVE: focuses the event log (EVENT_LOG) on its
+#                              [Create]          header. EVENT_LOG: closes it, as cancel does.
+#                                                Harmless elsewhere)
 #   "heirloom_bar_focus"    -> H; RS pushed   (IDLE, MOVE: focuses the heirloom bar (HEIRLOOM_BAR)
 #                              left [R stick]    on its last focused icon. HEIRLOOM_BAR: closes it,
 #                                                as cancel does. Harmless elsewhere and with no
-#                                                icons. The stick counts as event_log_focus's does;
-#                                                its push's side picks the bar or the log)
+#                                                icons. The stick counts only when its horizontal
+#                                                push is past the deadzone and larger than its
+#                                                vertical one, so a slanted scroll never grabs
+#                                                focus; once per push, until it is let back. Pushed
+#                                                right it does nothing: RS right is unbound)
 #   ui_left / ui_right in   HEIRLOOM_BAR      (GUI focus moves between the icons, wrapping; up and
 #                                                down stay. The bar's own focus links; never read
 #                                                here. Hovering an icon shows its tooltip anywhere)
@@ -161,24 +181,23 @@ extends HintSource
 #                                                it, a filter toggles, "↓ N new" returns to the
 #                                                newest line: the GUI's own, in any stage. A click
 #                                                on the board in EVENT_LOG closes it)
-# ASSUMPTION: Godot_FE bound none of end_turn, toggle_danger_zone, cycle_weapon, fast_forward or
-# skip_playback to a pad; their pad buttons above have no basis. V for open_runes and L for
-# event_log_focus have no basis either.
-# unit_detail took L3, the last pad button left free, so the event log took the right stick's
-# axes, and the heirloom bar shares its sideways push, by the user's choice, as H is. Every pad
-# input is bound to one action only, as this file reads them in one chain and the first match
-# wins, except the stick's sideways push, read once for both actions by its side.
+#   Y [Triangle]                              (unbound in battle: Find and the forecast's details
+#                                                come with their own steps)
+# Bindings follow the redesign's Bindings table (the P24 plan). X (open_runes, cycle_weapon) and
+# LT (skip_playback, ally_maps) each carry two actions, read by stage as LB and RB are: each stage
+# reads only its own (LIVE_ACTIONS' rows), so the chain in _unhandled_input checks the stage
+# before the action wherever a button is shared. Every other pad input is bound to one action.
 # While a command's playback runs, the token walks to its picked tile (WALK), the map's combat is
 # over, or the seat has no turn, every input but fast_forward, skip_playback, toggle_danger_zone,
-# the event log's scrolling and open_runes (which only says why it can't) is ignored: that guard
-# is deliberate, not a missing check (Godot_FE took no input until a walk arrived either).
-# skip_playback does nothing in WALK, as no fact plays.
+# the event log's scrolling, open_runes (which only says why it can't) and open_menu's tap (the
+# pause menu's) is ignored: that guard is deliberate, not a missing check (Godot_FE took no input
+# until a walk arrived either). skip_playback does nothing in WALK, as no fact plays.
 # pad_repeat still sees the d-pad and stick then, so a direction released during playback stops
 # repeating.
 # Control hints: LIVE_ACTIONS (below the state block) lists, per stage, the actions above that act
-# there, with the panels' focus moves, the pause menu's Esc and the save debug panel's F3; the
-# hint bar shows them with their keys or glyphs. A binding whose meaning or stage changes here
-# changes that table in the same edit.
+# there, with the panels' focus moves, the pause menu's Esc and open_menu and the save debug
+# panel's F3; the hint bar shows them with their keys or glyphs, filling the held one's. A binding
+# whose meaning or stage changes here changes that table in the same edit.
 # ============================================================
 
 # --- Turn input stage (meaningful once bind() has a session) -------------------------------
@@ -187,8 +206,9 @@ extends HintSource
 #              and the board shows no selection.
 # SWAP:        the opening swap window, before the seat's Start. Cursor free. Accept on one of
 #              the seat's units that has a swap partner, or a swap visitor that has a free
-#              deployment tile, picks it (SWAP_PICKED). end_turn or the window's Start sends
-#              StartCommand. Cancel is left to the pause menu. No intents
+#              deployment tile, picks it (SWAP_PICKED). end_turn (tapped or held), open_menu
+#              held or the window's Start sends StartCommand. Cancel is left to the pause menu.
+#              No intents
 #              exist yet; the danger zone shows unless toggled off, and goes off at Start.
 #              unit_detail or a right click on a unit opens its detail (DETAIL), as in IDLE.
 # SWAP_PICKED: a unit picked to swap; its partners' tiles, or a visitor's free deployment tiles
@@ -327,12 +347,13 @@ extends HintSource
 # the session stands.
 # Hint contexts (LIVE_ACTIONS, get_hint_context()) are these stages' names and three more:
 # FORECAST is CONFIRM on the forecast panel; PLAYBACK is any stage while a command's playback runs
-# (only fast_forward, skip_playback, toggle_danger_zone and the pause menu's Esc act), the final
-# playback after the battle is decided included, until it settles and the end banner shows;
-# PAUSED is the pause menu open over any stage, where this node is paused and the menu takes the
-# arrows, accept and Esc; BOARD_KEY is PAUSED with the menu's board key shown, where up and down
-# step through its rule rows and accept and Esc go back to the menu. In multiplayer the menu doesn't pause, so neither ever comes. With
-# nothing bound, or the combat over and its playback settled, there is no context.
+# (only fast_forward, skip_playback, toggle_danger_zone and the pause menu's Esc and open_menu
+# act), the final playback after the battle is decided included, until it settles and the end
+# banner shows; PAUSED is the pause menu open over any stage, where this node is paused and the
+# menu takes the arrows, accept, Esc and open_menu; BOARD_KEY is PAUSED with the menu's board key
+# shown, where up and down step through its rule rows and accept and Esc go back to the menu. In
+# multiplayer the menu doesn't pause, so neither ever comes. With nothing bound, or the combat
+# over and its playback settled, there is no context.
 ## The steps of turn input; see the block above.
 enum Stage {
 	## Nothing to do; input is ignored.
@@ -379,9 +400,12 @@ const ENEMY: CombatFact.CombatSide = CombatFact.CombatSide.ENEMY
 # where they move the cursor or a panel's focus (a menu's and the picker's rows go up and down
 # only; the forecast's and the dialogs' buttons sit side by side), Q / E in IDLE, DETAIL, TARGET,
 # PAIR_TARGET and CONFIRM, accept wherever it picks, presses or confirms, cycle_weapon on the
-# forecast only. ui_cancel is the pause menu's in SWAP, IDLE, PLAYBACK and INACTIVE (this node
-# leaves Esc to it there), and toggle_save_debug is the save debug panel's. Order is the bar's
-# display order.
+# forecast only, open_runes in IDLE, MOVE and RUNE_SLOTS. ui_cancel is the pause menu's in SWAP,
+# IDLE, PLAYBACK and INACTIVE (this node leaves Esc to it there), open_menu's tap is its in every
+# row (its hold End Turn's or Start's in SWAP, SWAP_PICKED, IDLE and MOVE), and toggle_save_debug
+# is the save debug panel's. A pad button shared by stage (X, LT) has only one of its actions in
+# any row. Order is the bar's display order: open_menu stands after end_turn, whose pad hint it
+# is, and after ui_cancel elsewhere.
 # get_live_actions() leaves out what a row lists but can do nothing now (question 31 (a)): Q / E
 # with one target and C with one weapon in TARGET, PAIR_TARGET, CONFIRM and FORECAST, end_turn
 # where no Start or End Turn would be accepted (a co-op map with none of the seat's units), the
@@ -405,92 +429,93 @@ const ENEMY: CombatFact.CombatSide = CombatFact.CombatSide.ENEMY
 const LIVE_ACTIONS: Dictionary[StringName, Array] = {
 	&"SWAP": [
 		&"ui_up", &"ui_down", &"ui_left", &"ui_right", &"ui_accept", &"unit_detail", &"end_turn",
-		&"event_log_scroll_up", &"event_log_scroll_down", &"toggle_danger_zone", &"fast_forward",
-		&"ui_cancel", &"toggle_save_debug",
+		&"open_menu", &"event_log_scroll_up", &"event_log_scroll_down", &"toggle_danger_zone",
+		&"fast_forward", &"ui_cancel", &"toggle_save_debug",
 	],
 	&"SWAP_PICKED": [
 		&"ui_up", &"ui_down", &"ui_left", &"ui_right", &"ui_accept", &"ui_cancel", &"unit_detail",
-		&"end_turn", &"event_log_scroll_up", &"event_log_scroll_down", &"toggle_danger_zone",
-		&"fast_forward", &"toggle_save_debug",
+		&"end_turn", &"open_menu", &"event_log_scroll_up", &"event_log_scroll_down",
+		&"toggle_danger_zone", &"fast_forward", &"toggle_save_debug",
 	],
 	&"IDLE": [
 		&"ui_up", &"ui_down", &"ui_left", &"ui_right", &"ui_accept", &"target_prev",
 		&"target_next", &"unit_detail", &"open_runes", &"event_log_focus", &"heirloom_bar_focus",
-		&"event_log_scroll_up", &"event_log_scroll_down", &"end_turn", &"toggle_danger_zone",
-		&"fast_forward", &"ui_cancel", &"toggle_save_debug",
+		&"event_log_scroll_up", &"event_log_scroll_down", &"end_turn", &"open_menu",
+		&"toggle_danger_zone", &"fast_forward", &"ui_cancel", &"toggle_save_debug",
 	],
 	&"MOVE": [
 		&"ui_up", &"ui_down", &"ui_left", &"ui_right", &"ui_accept", &"ui_cancel", &"unit_detail",
 		&"open_runes", &"event_log_focus", &"heirloom_bar_focus", &"event_log_scroll_up",
-		&"event_log_scroll_down", &"end_turn", &"toggle_danger_zone", &"fast_forward",
-		&"toggle_save_debug",
+		&"event_log_scroll_down", &"end_turn", &"open_menu", &"toggle_danger_zone",
+		&"fast_forward", &"toggle_save_debug",
 	],
 	&"RUNE_SLOTS": [
 		&"ui_left", &"ui_right", &"ui_up", &"ui_down", &"ui_accept", &"ui_cancel", &"open_runes",
 		&"event_log_scroll_up", &"event_log_scroll_down", &"toggle_danger_zone", &"fast_forward",
-		&"toggle_save_debug",
+		&"open_menu", &"toggle_save_debug",
 	],
 	&"EVENT_LOG": [
 		&"ui_up", &"ui_down", &"ui_left", &"ui_right", &"ui_accept", &"ui_cancel",
 		&"event_log_focus", &"event_log_scroll_up", &"event_log_scroll_down",
-		&"toggle_danger_zone", &"fast_forward", &"toggle_save_debug",
+		&"toggle_danger_zone", &"fast_forward", &"open_menu", &"toggle_save_debug",
 	],
 	&"HEIRLOOM_BAR": [
 		&"ui_left", &"ui_right", &"ui_cancel", &"heirloom_bar_focus", &"event_log_scroll_up",
-		&"event_log_scroll_down", &"toggle_danger_zone", &"fast_forward", &"toggle_save_debug",
+		&"event_log_scroll_down", &"toggle_danger_zone", &"fast_forward", &"open_menu",
+		&"toggle_save_debug",
 	],
 	&"DISCARD_CONFIRM": [
 		&"ui_left", &"ui_right", &"ui_accept", &"ui_cancel", &"toggle_danger_zone",
-		&"fast_forward", &"toggle_save_debug",
+		&"fast_forward", &"open_menu", &"toggle_save_debug",
 	],
 	&"DETAIL": [
 		&"ui_up", &"ui_down", &"target_prev", &"target_next", &"ui_accept", &"ui_cancel",
-		&"unit_detail", &"toggle_danger_zone", &"fast_forward", &"toggle_save_debug",
+		&"unit_detail", &"toggle_danger_zone", &"fast_forward", &"open_menu", &"toggle_save_debug",
 	],
 	&"ACTION": [
 		&"ui_up", &"ui_down", &"ui_accept", &"ui_cancel", &"toggle_danger_zone", &"fast_forward",
-		&"toggle_save_debug",
+		&"open_menu", &"toggle_save_debug",
 	],
 	&"RUNE": [
 		&"ui_up", &"ui_down", &"ui_accept", &"ui_cancel", &"toggle_danger_zone", &"fast_forward",
-		&"toggle_save_debug",
+		&"open_menu", &"toggle_save_debug",
 	],
 	&"TARGET": [
 		&"ui_up", &"ui_down", &"target_prev", &"target_next", &"ui_accept", &"ui_cancel",
-		&"toggle_danger_zone", &"fast_forward", &"toggle_save_debug",
+		&"toggle_danger_zone", &"fast_forward", &"open_menu", &"toggle_save_debug",
 	],
 	&"PAIR_TARGET": [
 		&"ui_up", &"ui_down", &"target_prev", &"target_next", &"ui_accept", &"ui_cancel",
-		&"toggle_danger_zone", &"fast_forward", &"toggle_save_debug",
+		&"toggle_danger_zone", &"fast_forward", &"open_menu", &"toggle_save_debug",
 	],
 	&"FORECAST": [
 		&"ui_up", &"ui_down", &"ui_left", &"ui_right", &"ui_accept", &"target_prev",
 		&"target_next", &"cycle_weapon", &"ui_cancel", &"toggle_danger_zone", &"fast_forward",
-		&"toggle_save_debug",
+		&"open_menu", &"toggle_save_debug",
 	],
 	&"CONFIRM": [
 		&"ui_left", &"ui_right", &"ui_accept", &"target_prev", &"target_next", &"ui_cancel",
-		&"toggle_danger_zone", &"fast_forward", &"toggle_save_debug",
+		&"toggle_danger_zone", &"fast_forward", &"open_menu", &"toggle_save_debug",
 	],
 	&"END_CONFIRM": [
 		&"ui_left", &"ui_right", &"ui_accept", &"ui_cancel", &"toggle_danger_zone",
-		&"fast_forward", &"toggle_save_debug",
+		&"fast_forward", &"open_menu", &"toggle_save_debug",
 	],
 	&"WALK": [
 		&"event_log_scroll_up", &"event_log_scroll_down", &"toggle_danger_zone", &"fast_forward",
-		&"ui_cancel", &"toggle_save_debug",
+		&"ui_cancel", &"open_menu", &"toggle_save_debug",
 	],
 	&"PLAYBACK": [
 		&"fast_forward", &"skip_playback", &"event_log_scroll_up", &"event_log_scroll_down",
-		&"toggle_danger_zone", &"ui_cancel", &"toggle_save_debug",
+		&"toggle_danger_zone", &"ui_cancel", &"open_menu", &"toggle_save_debug",
 	],
 	&"INACTIVE": [
 		&"event_log_scroll_up", &"event_log_scroll_down", &"toggle_danger_zone", &"fast_forward",
-		&"ui_cancel", &"toggle_save_debug",
+		&"ui_cancel", &"open_menu", &"toggle_save_debug",
 	],
-	&"PAUSED": [&"ui_up", &"ui_down", &"ui_accept", &"ui_cancel"],
+	&"PAUSED": [&"ui_up", &"ui_down", &"ui_accept", &"ui_cancel", &"open_menu"],
 	# Up and down listed for the board key's rule rows, labelled as PAUSED's.
-	&"BOARD_KEY": [&"ui_up", &"ui_down", &"ui_accept", &"ui_cancel"],
+	&"BOARD_KEY": [&"ui_up", &"ui_down", &"ui_accept", &"ui_cancel", &"open_menu"],
 }
 
 # ASSUMPTION: the wordings of the rune bar's refusals and of the discard question; no design doc
@@ -544,6 +569,14 @@ const _NO_KIND: int = -1
 # free-cursor stages.
 # ASSUMPTION: in the swap stages any unit on the board shows, enemies too, as in IDLE.
 const _DETAIL_FROM: Array[Stage] = [Stage.SWAP, Stage.SWAP_PICKED, Stage.IDLE, Stage.MOVE]
+
+# The stages a hold of end_turn or open_menu acts from: the swap window's, where it is Start, and
+# the turn's, where it is End Turn with no question (the input block).
+const _SWAP_HOLD_FROM: Array[Stage] = [Stage.SWAP, Stage.SWAP_PICKED]
+const _TURN_HOLD_FROM: Array[Stage] = [Stage.IDLE, Stage.MOVE]
+
+# Preloaded script used as a type (gdscript.md, Naming): the hold's length is its Reveal duration.
+const MotionScript = preload("res://scripts/autoload/motion.gd")
 
 @export_group("Panels")
 
@@ -783,6 +816,16 @@ var _is_forward_down: bool = false
 # Whether a co-op panel holds turn input off (set_held()); kept across bind() and unbind().
 var _is_held: bool = false
 
+# The hold (the input block): the action held toward it, empty for none; the seconds it has been
+# held and its length; whether it began in the swap window (Start) rather than the turn (End
+# Turn); and whether it has acted or been dropped, after either of which its release is no tap.
+var _hold_action: StringName = &""
+var _hold_seconds: float = 0.0
+var _hold_length: float = 0.0
+var _is_swap_hold: bool = false
+var _is_hold_acted: bool = false
+var _is_hold_dropped: bool = false
+
 
 func _ready() -> void:
 	_show_widgets(false)
@@ -812,9 +855,13 @@ func _exit_tree() -> void:
 		relay.disconnect(&"seat_dropped", _on_net_relay_seat_dropped)
 	# Every WorkerThreadPool task must be waited for; unbind dropped its result already.
 	_previews.wait()
+	_set_motion_speed(1.0)
 
 
 func _input(event: InputEvent) -> void:
+	if event.is_action(&"open_menu") and not event.is_echo():
+		_read_menu_hold(event)
+		return
 	if _is_held:
 		return
 	if _stage == Stage.EVENT_LOG and is_accepting_input() and _take_log_arrow(event):
@@ -837,13 +884,17 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if _is_held:
 		return
-	if event.is_action_pressed(&"skip_playback"):
+	if event.is_action(&"end_turn") and not event.is_echo():
+		_read_end_turn(event)
+		return
+	# X and LT are shared by stage (the input block): each branch below reads only its stage's.
+	if _is_playing() and event.is_action_pressed(&"skip_playback"):
 		view.skip_playback()
 		return
 	if event.is_action_pressed(&"toggle_danger_zone"):
 		toggle_danger_zone()
 		return
-	if event.is_action_pressed(&"open_runes"):
+	if not _is_forecast_open() and event.is_action_pressed(&"open_runes"):
 		request_runes()
 		return
 	if _take_log_input(event):
@@ -860,14 +911,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		_read_mouse(mouse)
 	elif event.is_action_pressed(&"ui_accept"):
 		confirm_tile(_cursor)
-	elif event.is_action_pressed(&"end_turn"):
-		request_end_turn()
 	elif event.is_action_pressed(&"unit_detail"):
 		if _stage == Stage.DETAIL:
 			step_back()
 		else:
 			request_unit_detail()
-	elif event.is_action_pressed(&"cycle_weapon"):
+	elif _is_forecast_open() and event.is_action_pressed(&"cycle_weapon"):
 		cycle_weapon()
 	elif event.is_action_pressed(&"target_next"):
 		_cycle(true)
@@ -886,6 +935,16 @@ func _unhandled_input(event: InputEvent) -> void:
 func _process(delta: float) -> void:
 	run_preview_frame()
 	_repeat_log_scroll(delta)
+	advance_hold(delta)
+	_follow_fast_forward_speed()
+
+
+# Pausing the tree (the solo pause menu) keeps releases from this node, so a hold is dropped; and
+# Motion's speed goes back to 1.0 for the menu's own motion.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PAUSED:
+		_drop_hold()
+		_set_motion_speed(1.0)
 
 
 ## Takes turn input for [param seat] on [param session], a map of [param encounter], and shows the
@@ -981,6 +1040,7 @@ func unbind() -> void:
 	_is_log_focus_latched = false
 	_log_scroll_held = 0
 	_is_played_darkness = false
+	_clear_hold()
 	_session = null
 	_encounter = null
 	_danger = null
@@ -1042,14 +1102,14 @@ func get_shown_enemies() -> PackedStringArray:
 func get_hint_context() -> StringName:
 	if _session == null:
 		return &""
-	var is_playing: bool = _is_waiting or not view.is_settled()
+	var is_playing: bool = _is_playing()
 	if _session.is_finished and not is_playing:
 		return &""
 	if is_inside_tree() and get_tree().paused:
 		return &"BOARD_KEY" if BoardKey.is_open_in(get_tree()) else &"PAUSED"
 	if is_playing:
 		return &"PLAYBACK"
-	if _stage == Stage.CONFIRM and is_instance_valid(_forecast_panel):
+	if _is_forecast_open():
 		return &"FORECAST"
 	return StringName(Stage.find_key(_stage) as String)
 
@@ -1068,6 +1128,42 @@ func get_live_actions() -> Array[StringName]:
 		if _can_act_now(context, action):
 			actions.append(action)
 	return actions
+
+
+## The action held toward its hold, end_turn or open_menu (the input block), while it is held and
+## has neither acted nor been dropped; empty otherwise.
+func get_hold_action() -> StringName:
+	return _hold_action if _is_holding() else &""
+
+
+## How far the hold of [method get_hold_action] has gone, 0.0 to 1.0; 0.0 with none.
+func get_hold_progress() -> float:
+	if not _is_holding():
+		return 0.0
+	if _hold_length <= 0.0:
+		return 1.0
+	return clampf(_hold_seconds / _hold_length, 0.0, 1.0)
+
+
+## Steps the hold by [param delta] seconds. Once held its length it acts, once: Start in the
+## swap window, else End Turn with no question; dropped (the input block) it never does.
+## [method Node._process] calls it each frame; tests call it to stand for frames. Returns whether
+## it acted now.
+func advance_hold(delta: float) -> bool:
+	if not _is_holding():
+		return false
+	if not _can_hold(_is_swap_hold):
+		_drop_hold()
+		return false
+	_hold_seconds += delta
+	if _hold_seconds < _hold_length:
+		return false
+	_is_hold_acted = true
+	if _is_swap_hold:
+		request_start()
+	else:
+		_end_turn_unasked()
+	return true
 
 
 ## Whether input is taken now: a session is bound and still fought, input isn't held
@@ -1103,9 +1199,9 @@ func is_held() -> bool:
 	return _is_held
 
 
-## Whether a co-op battle's maps panel may open now ([CoopBattle] reads cycle_weapon for it, which
-## is inert here in these stages): not held, and nothing bound, or settled with no command
-## waiting in SWAP, SWAP_PICKED, IDLE, MOVE or INACTIVE.
+## Whether a co-op battle's maps panel may open now (the [CoopBar]'s Maps button, and
+## [CoopBattle]'s ally_maps in the stages of these with nothing selected): not held, and nothing
+## bound, or settled with no command waiting in SWAP, SWAP_PICKED, IDLE, MOVE or INACTIVE.
 func can_open_maps() -> bool:
 	if _is_held:
 		return false
@@ -1415,8 +1511,9 @@ func step_back() -> bool:
 	return true
 
 
-## End Turn, from the key or the button: in the swap window it is Start; in IDLE or MOVE it sends
-## [EndTurnCommand], asking first while any of the seat's units can still act. Ignored elsewhere.
+## End Turn, from a tap of end_turn or the button: in the swap window it is Start; in IDLE or MOVE
+## it sends [EndTurnCommand], asking first while any of the seat's units can still act. Ignored
+## elsewhere. A hold ends the turn with no question ([method advance_hold]).
 func request_end_turn() -> void:
 	if not is_accepting_input():
 		return
@@ -1767,22 +1864,18 @@ func _can_focus_heirlooms() -> bool:
 	return heirloom_bar != null and heirloom_bar.is_visible_in_tree() and heirloom_bar.has_icons()
 
 
-# The event log's actions and the stick's sideways push, which heirloom_bar_focus shares, in any
-# stage (see the input block); true when event was one of them. Their stick motion goes to
-# _read_log_stick(), so a push counts once, not per motion event.
+# The event log's actions and the right stick's pushes (heirloom_bar_focus sideways, the log's
+# scrolling up and down), in any stage (see the input block); true when event was one of them.
+# Their stick motion goes to _read_log_stick(), so a push counts once, not per motion event.
 func _take_log_input(event: InputEvent) -> bool:
 	var actions: Array[StringName] = [
-		&"event_log_focus", &"heirloom_bar_focus", &"event_log_scroll_up",
-		&"event_log_scroll_down",
+		&"heirloom_bar_focus", &"event_log_scroll_up", &"event_log_scroll_down",
 	]
 	var motion: InputEventJoypadMotion = event as InputEventJoypadMotion
 	if motion != null:
 		for action: StringName in actions:
 			if motion.is_action(action):
-				var is_sideways: bool = (
-						action == &"event_log_focus" or action == &"heirloom_bar_focus"
-				)
-				_read_log_stick(motion, is_sideways)
+				_read_log_stick(motion, action == &"heirloom_bar_focus")
 				return true
 		return false
 	if event.is_action_pressed(&"event_log_scroll_up", true):
@@ -1798,11 +1891,11 @@ func _take_log_input(event: InputEvent) -> bool:
 
 
 # The stick's push on one axis: sideways (is_focus) once per push while it is past the deadzone
-# and larger than the vertical push, focusing or closing the log when pushed right and the
-# heirloom bar when pushed left; up or down, while the larger, scrolls a page and repeats as
-# pad_repeat's directions do (_repeat_log_scroll()).
+# and larger than the vertical push, focusing or closing the heirloom bar when pushed left and
+# doing nothing when pushed right (unbound); up or down, while the larger, scrolls a page and
+# repeats as pad_repeat's directions do (_repeat_log_scroll()).
 func _read_log_stick(motion: InputEventJoypadMotion, is_focus: bool) -> void:
-	var deadzone: float = InputMap.action_get_deadzone(&"event_log_focus")
+	var deadzone: float = InputMap.action_get_deadzone(&"heirloom_bar_focus")
 	if is_focus:
 		_log_stick.x = motion.axis_value
 	else:
@@ -1815,8 +1908,6 @@ func _read_log_stick(motion: InputEventJoypadMotion, is_focus: bool) -> void:
 		_is_log_focus_latched = true
 		if _log_stick.x < 0.0:
 			request_heirloom_bar()
-		else:
-			request_event_log()
 	var held: int = 0
 	if along >= deadzone and along >= across:
 		held = 1 if _log_stick.y > 0.0 else -1
@@ -2418,6 +2509,124 @@ func _campaign_service() -> Node:
 
 func _net_relay() -> Node:
 	return get_node_or_null(^"/root/NetRelay") if is_inside_tree() else null
+
+
+# Whether a command's playback runs: one sent and not yet settled, or the board still playing.
+func _is_playing() -> bool:
+	return _is_waiting or not view.is_settled()
+
+
+# Whether CONFIRM shows the forecast panel (the FORECAST hint context), where X is cycle_weapon.
+func _is_forecast_open() -> bool:
+	return _stage == Stage.CONFIRM and is_instance_valid(_forecast_panel)
+
+
+# open_menu's press and release, read in _input before the pause menu's: a press where a hold can
+# act starts one; the release after the hold has acted is taken, so the menu doesn't open. Any
+# other release is a tap, left to the pause menu.
+func _read_menu_hold(event: InputEvent) -> void:
+	if event.is_action_pressed(&"open_menu"):
+		_start_hold(&"open_menu")
+		return
+	if _hold_action != &"open_menu":
+		return
+	var has_acted: bool = _is_hold_acted
+	_clear_hold()
+	if has_acted:
+		get_viewport().set_input_as_handled()
+
+
+# end_turn's press and release: a press where a hold can act starts one; its release, before the
+# hold has acted or been dropped, is a tap (request_end_turn()).
+func _read_end_turn(event: InputEvent) -> void:
+	if event.is_action_pressed(&"end_turn"):
+		_start_hold(&"end_turn")
+		return
+	if _hold_action != &"end_turn":
+		return
+	var is_tap: bool = _is_holding()
+	_clear_hold()
+	if is_tap:
+		request_end_turn()
+
+
+# Starts action's hold where one can act (the swap window's stages, or IDLE and MOVE), replacing
+# any other; returns whether it started.
+func _start_hold(action: StringName) -> bool:
+	var is_swap: bool = _stage in _SWAP_HOLD_FROM
+	if not _can_hold(is_swap):
+		return false
+	_hold_action = action
+	_hold_seconds = 0.0
+	_hold_length = _hold_length_now()
+	_is_swap_hold = is_swap
+	_is_hold_acted = false
+	_is_hold_dropped = false
+	return true
+
+
+# Whether a hold begun in the swap window (is_swap) or in the turn can go on: input is taken, the
+# tree runs, and the stage is still one of that hold's.
+func _can_hold(is_swap: bool) -> bool:
+	if not is_accepting_input() or (is_inside_tree() and get_tree().paused):
+		return false
+	return _stage in (_SWAP_HOLD_FROM if is_swap else _TURN_HOLD_FROM)
+
+
+func _is_holding() -> bool:
+	return not _hold_action.is_empty() and not _is_hold_acted and not _is_hold_dropped
+
+
+# Stops the hold without acting; its release, still awaited, is then no tap of end_turn.
+func _drop_hold() -> void:
+	if _is_holding():
+		_is_hold_dropped = true
+
+
+func _clear_hold() -> void:
+	_hold_action = &""
+	_hold_seconds = 0.0
+	_is_hold_acted = false
+	_is_hold_dropped = false
+
+
+# A hold's End Turn: sent at once, with no question.
+func _end_turn_unasked() -> void:
+	var command: EndTurnCommand = TurnInputModel.end_turn_command(_session, _seat)
+	if command != null:
+		_send(command)
+
+
+# The hold's length: Motion's Reveal duration. 0.0 with no Motion (a --script run), so a hold
+# there acts on its first step.
+func _hold_length_now() -> float:
+	var motion: Node = _motion()
+	if motion == null:
+		return 0.0
+	var length: float = motion.call(&"seconds", MotionScript.Duration.REVEAL)
+	return length
+
+
+# Motion's speed follows the fast-forward: the board's multiplier while it plays fast during a
+# command's playback, else 1.0. Each frame; a tween keeps the speed it was built with.
+func _follow_fast_forward_speed() -> void:
+	var is_fast: bool = _session != null and _is_fast_forward() and _is_playing()
+	_set_motion_speed(view.fast_forward_speed if is_fast else 1.0)
+
+
+# Sets Motion's speed, only on a change; nothing with no Motion.
+func _set_motion_speed(speed: float) -> void:
+	var motion: Node = _motion()
+	if motion == null:
+		return
+	var current: float = motion.get(&"speed")
+	if current != speed:
+		motion.set(&"speed", speed)
+
+
+# The Motion autoload, reached as a node as _net_relay() is; null outside the tree.
+func _motion() -> Node:
+	return get_node_or_null(^"/root/Motion") if is_inside_tree() else null
 
 
 # A non-echo fast_forward event. A key or button sends one only when it changes, so each is an

@@ -6,7 +6,7 @@
 # File:     guildhall_screen.gd
 # Author:
 # Created:  November 20, 2026
-# Modified: December 1, 2026
+# Modified: December 4, 2026
 # ==============================================================================
 
 extends Control
@@ -34,7 +34,7 @@ extends Control
 #                             and Team; the panel's column and a hand-over row; the team panel's
 #                             rows)
 #   "ui_accept"            -> Enter, Space; pad A [Cross]    (press the focused card or choice)
-#   "ui_cancel"            -> Esc; pad B [Circle], Menu [Options] (the pause menu reads it; in the
+#   "ui_cancel"            -> Esc; pad B [Circle] (the pause menu reads it; in the
 #                             panel, back a step)
 #   "heirloom_bar_focus"   -> H; RS pushed left [R stick]    (read by the HeirloomBar: focuses
 #                             it, then back; hints HEIRLOOMS meanwhile)

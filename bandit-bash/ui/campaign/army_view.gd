@@ -6,7 +6,7 @@
 # File:     army_view.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: December 2, 2026
+# Modified: December 4, 2026
 # ==============================================================================
 
 class_name ArmyView
@@ -26,7 +26,7 @@ extends Control
 
 # ============================================================
 # INPUT MAP SETUP:
-#   "ui_cancel" -> Esc; pad B [Circle], Menu [Options]   (read in _input while shown: drops the
+#   "ui_cancel" -> Esc; pad B [Circle] (read in _input while shown: drops the
 #                  item being moved, else closes; taken first, so the pause menu doesn't open.
 #                  A team panel over it, later in the tree, takes it before the view)
 #   "ui_left" / "ui_right" / "ui_up" / "ui_down" / "ui_accept"  (not read here: the GUI moves

@@ -6,7 +6,7 @@
 # File:     options_screen.gd
 # Author:
 # Created:  October 14, 2026
-# Modified: November 23, 2026
+# Modified: December 4, 2026
 # ==============================================================================
 
 extends Control
@@ -19,7 +19,7 @@ extends Control
 #   "ui_up" / "ui_down"    -> arrows; d-pad, left stick   (move between the rows and buttons)
 #   "ui_left" / "ui_right" -> arrows; d-pad, left stick   (step the focused volume slider)
 #   "ui_accept"            -> Enter, Space; pad A [Cross] (press Apply or Back, flip the toggle)
-#   "ui_cancel"            -> Esc; pad B [Circle], Menu [Options] (Back's shortcut: presses it)
+#   "ui_cancel"            -> Esc; pad B [Circle] (Back's shortcut: presses it)
 #   Mouse: drag or click a slider, click the toggle and buttons.
 # Hint context: MENU.
 # ============================================================

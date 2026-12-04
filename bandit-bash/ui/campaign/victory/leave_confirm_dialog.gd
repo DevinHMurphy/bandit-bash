@@ -6,7 +6,7 @@
 # File:     leave_confirm_dialog.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: November 29, 2026
+# Modified: December 4, 2026
 # ==============================================================================
 
 class_name LeaveConfirmDialog
@@ -23,7 +23,7 @@ extends Control
 #   "ui_left" / "ui_right" -> Left / Right arrows; d-pad, left stick   (between Stay and Leave)
 #   "ui_up" / "ui_down"    -> deliberately inert: focus stays on the two buttons
 #   "ui_accept"            -> Enter, Space; pad A [Cross]              (press the focused button)
-#   "ui_cancel"            -> Esc; pad B [Circle], Menu [Options]      (read in _input while
+#   "ui_cancel"            -> Esc; pad B [Circle] (read in _input while
 #                             shown: as Stay; taken first, so the pause menu doesn't open)
 #   Mouse: clicks on the buttons; the backdrop takes clicks outside the panel.
 # ============================================================

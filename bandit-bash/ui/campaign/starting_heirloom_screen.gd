@@ -6,7 +6,7 @@
 # File:     starting_heirloom_screen.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: December 2, 2026
+# Modified: December 4, 2026
 # ==============================================================================
 
 extends Control
@@ -30,7 +30,7 @@ extends Control
 #   "ui_left" / "ui_right" -> arrows; d-pad, left stick      (along the cards and Back or Skip)
 #   "ui_up" / "ui_down"    -> arrows; d-pad, left stick      (along a unit column or a placement)
 #   "ui_accept"            -> Enter, Space; pad A [Cross]    (take the focused card or choice)
-#   "ui_cancel"            -> Esc; pad B [Circle], Menu [Options] (Back in a sub-choice, read by
+#   "ui_cancel"            -> Esc; pad B [Circle] (Back in a sub-choice, read by
 #                             the view or the placement panel; at the three heirlooms and while
 #                             waiting the pause menu reads it; on the heirloom bar the bar reads
 #                             it, closing itself)

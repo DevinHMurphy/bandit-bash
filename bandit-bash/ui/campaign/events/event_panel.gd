@@ -6,7 +6,7 @@
 # File:     event_panel.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: December 2, 2026
+# Modified: December 4, 2026
 # ==============================================================================
 
 class_name EventPanel
@@ -29,7 +29,7 @@ extends Control
 
 # ============================================================
 # INPUT MAP SETUP:
-#   "ui_cancel" -> Esc; pad B [Circle], Menu [Options]   (read in _input in CHOOSER, LEAVING,
+#   "ui_cancel" -> Esc; pad B [Circle] (read in _input in CHOOSER, LEAVING,
 #                  HAND_OVER and RUNE: Back, taken first so the pause menu doesn't open; in
 #                  PLACEMENT the PlacementPanel reads it; in the other steps it is left to the
 #                  pause menu)

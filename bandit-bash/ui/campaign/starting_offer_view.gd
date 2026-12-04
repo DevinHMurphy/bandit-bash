@@ -6,7 +6,7 @@
 # File:     starting_offer_view.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: December 2, 2026
+# Modified: December 4, 2026
 # ==============================================================================
 
 class_name StartingOfferView
@@ -25,7 +25,7 @@ extends Control
 
 # ============================================================
 # INPUT MAP SETUP:
-#   "ui_cancel" -> Esc; pad B [Circle], Menu [Options]   (read in _input in RECRUIT, WEAPON and
+#   "ui_cancel" -> Esc; pad B [Circle] (read in _input in RECRUIT, WEAPON and
 #                  UNIT: Back, taken first so the pause menu doesn't open; in HEIRLOOM it is left
 #                  to the pause menu; in PLACEMENT the PlacementPanel reads it)
 #   "ui_left" / "ui_right" / "ui_up" / "ui_down" / "ui_accept"   (not read here: the GUI moves

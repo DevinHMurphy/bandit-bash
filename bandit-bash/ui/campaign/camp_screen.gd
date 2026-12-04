@@ -6,7 +6,7 @@
 # File:     camp_screen.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: December 2, 2026
+# Modified: December 4, 2026
 # ==============================================================================
 
 extends Control
@@ -33,7 +33,7 @@ extends Control
 #   "ui_up" / "ui_down"    -> arrows; d-pad, left stick      (cards to buttons; a panel's column;
 #                             the army view's rows; the team panel's rows)
 #   "ui_accept"            -> Enter, Space; pad A [Cross]    (press the focused card or button)
-#   "ui_cancel"            -> Esc; pad B [Circle], Menu [Options] (the pause menu reads it; read
+#   "ui_cancel"            -> Esc; pad B [Circle] (the pause menu reads it; read
 #                             here in _input while the unit choice shows: Back; the ingredient
 #                             panel, army view and team panel read their own)
 #   "heirloom_bar_focus"   -> H; RS pushed left [R stick]    (read by the HeirloomBar: focuses

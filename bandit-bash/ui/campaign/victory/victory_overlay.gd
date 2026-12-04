@@ -6,7 +6,7 @@
 # File:     victory_overlay.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: December 2, 2026
+# Modified: December 4, 2026
 # ==============================================================================
 
 class_name VictoryOverlay
@@ -31,7 +31,7 @@ extends CanvasLayer
 #   "ui_left" / "ui_right" -> deliberately inert outside the picker and dialog: focus stays
 #   "ui_accept"            -> Enter, Space; pad A [Cross]           (press the focused button or
 #                             row: Continue in GRADE and RECAP_*, Leave in REWARDS)
-#   "ui_cancel"            -> Esc; pad B [Circle], Menu [Options]   (not read here: the picker and
+#   "ui_cancel"            -> Esc; pad B [Circle] (not read here: the picker and
 #                             dialog take it first in _input; otherwise the host's pause menu)
 #   "skip_playback"        -> X; LT [L2]   (read in _unhandled_input in RECAP_FILLING only: ends
 #                             every fill at once, as Continue does; inert in every other stage)

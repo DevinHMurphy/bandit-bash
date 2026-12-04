@@ -6,7 +6,7 @@
 # File:     team_panel.gd
 # Author:
 # Created:  November 21, 2026
-# Modified: November 21, 2026
+# Modified: December 4, 2026
 # ==============================================================================
 
 class_name TeamPanel
@@ -25,7 +25,7 @@ extends Control
 #                          the ends stop)
 #   "ui_accept"         -> Enter, Space; pad A [Cross] (through the GUI: a row's heirlooms, or
 #                          Close)
-#   "ui_cancel"         -> Esc; pad B [Circle], Menu [Options] (read in _input while shown: closes,
+#   "ui_cancel"         -> Esc; pad B [Circle] (read in _input while shown: closes,
 #                          after a row with focus on its heirlooms has taken it; taken first, so
 #                          the pause menu doesn't open over the panel)
 #   Mouse: clicks on the rows' buttons and Close; hovering a heirloom shows its tooltip.

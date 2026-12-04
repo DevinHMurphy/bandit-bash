@@ -6,7 +6,7 @@
 # File:     pause_menu.gd
 # Author:
 # Created:  October 14, 2026
-# Modified: December 2, 2026
+# Modified: December 4, 2026
 # ==============================================================================
 
 class_name PauseMenu
@@ -25,24 +25,31 @@ extends CanvasLayer
 ## close the control focused before it opened has focus again.
 
 # ============================================================
-# INPUT MAP SETUP (built-in action, overridden in project.godot's [input] to add its pad buttons):
-#   "ui_cancel"  -> Escape; pad B [Circle],   (opens the menu; while open steps back one part, in
-#                   Menu [Options]             solo as in co-op: a question, the options or the
+# INPUT MAP SETUP (ui_cancel built in, overridden in project.godot's [input] for its pad button):
+#   "ui_cancel"  -> Escape; pad B [Circle]    (opens the menu; while open steps back one part, in
+#                                              solo as in co-op: a question, the options or the
 #                                              board key go back to the buttons, else it closes)
+#   "open_menu"  -> no key; Menu [Options]    (a tap, acting on release: opens the menu; while
+#                                              open closes it from the buttons or the board key,
+#                                              and does nothing in the options or a question. A
+#                                              release whose press this menu never saw does
+#                                              nothing, so the battle's held Menu, which takes its
+#                                              release, never opens it)
 #   "ui_up" / "ui_down" / "ui_left" /         (not read here: the GUI moves focus between the
 #   "ui_right" / "ui_accept"                   buttons and presses the focused one, by key, d-pad,
 #                                              stick or A [Cross])
-# Solo reads ui_cancel in _unhandled_input, the tree paused beneath; with the options shown, their
-# Back's ui_cancel shortcut takes it first, to the same end (close_options). Co-op reads it in
-# _input while open, before the screen's own handlers (this node is last in each screen), and takes
-# every other press and mouse motion in _unhandled_input, so the screen beneath acts on none;
-# releases pass, so a key held before opening (fast_forward) lets go.
+# Solo reads ui_cancel and open_menu in _unhandled_input, the tree paused beneath; with the options
+# shown, their Back's ui_cancel shortcut takes it first, to the same end (close_options). Co-op
+# reads both in _input while open, before the screen's own handlers (this node is last in each
+# screen), and takes every other press and mouse motion in _unhandled_input, so the screen beneath
+# acts on none; releases pass, so a key held before opening (fast_forward) lets go.
 # On the battle screen, Esc is shared with turn input by stage (deliberate reuse of one key):
 # BattleController reads ui_cancel in _input, before this _unhandled_input, and takes it while
 # there is a stage to step back from (a unit selected, a menu, picker or dialog open, a swap
 # pick): there Esc steps back one stage and this menu doesn't open. It opens from idle (nothing
 # selected) or the opening swap window, and while turn input is off (playback running, no turn).
-# Right-click steps back the same way but never opens this menu.
+# Right-click steps back the same way but never opens this menu. A Menu tap opens it from every
+# stage; Menu held to its length is the battle's (BattleController), which then takes the release.
 # ============================================================
 
 ## Who the menu is for, which decides its buttons and whether it pauses.
@@ -69,9 +76,9 @@ const HINT_CONFIRM: StringName = &"COOP_CONFIRM"
 
 ## The actions live in each co-op hint context, in the order the hint bar shows them.
 const LIVE_ACTIONS: Dictionary[StringName, Array] = {
-	HINT_MENU: [&"ui_up", &"ui_down", &"ui_accept", &"ui_cancel"],
+	HINT_MENU: [&"ui_up", &"ui_down", &"ui_accept", &"ui_cancel", &"open_menu"],
 	# Up and down listed for the board key's rule rows, labelled as the menu's.
-	HINT_BOARD_KEY: [&"ui_up", &"ui_down", &"ui_accept", &"ui_cancel"],
+	HINT_BOARD_KEY: [&"ui_up", &"ui_down", &"ui_accept", &"ui_cancel", &"open_menu"],
 	HINT_OPTIONS: [&"ui_up", &"ui_down", &"ui_left", &"ui_right", &"ui_accept", &"ui_cancel"],
 	HINT_CONFIRM: [&"ui_left", &"ui_right", &"ui_accept", &"ui_cancel"],
 }
@@ -98,6 +105,10 @@ var _focus_before: Control = null
 
 # The key built from board_key_scene, in the panel beside the column; null with none.
 var _board_key: BoardKey = null
+
+# Whether an open_menu press reached this menu and its release hasn't yet: only then is a release
+# a tap. A hold the battle took (its release handled) leaves it set until the next press.
+var _is_menu_down: bool = false
 
 # A forfeit sent and not yet refused; its refusal comes on this session's command_rejected.
 var _is_forfeiting: bool = false
@@ -154,13 +165,23 @@ func _process(_delta: float) -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if not _is_coop_open() or not event.is_action_pressed(&"ui_cancel"):
+	if not _is_coop_open():
+		return
+	if event.is_action(&"open_menu") and not event.is_echo():
+		get_viewport().set_input_as_handled()
+		_read_menu_tap(event)
+		return
+	if not event.is_action_pressed(&"ui_cancel"):
 		return
 	get_viewport().set_input_as_handled()
 	step_back()
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action(&"open_menu") and not event.is_echo() and not _is_coop_open():
+		if _read_menu_tap(event):
+			get_viewport().set_input_as_handled()
+		return
 	if _is_coop_open():
 		if event.is_pressed() or event is InputEventMouseMotion:
 			get_viewport().set_input_as_handled()
@@ -372,6 +393,26 @@ func get_live_actions() -> Array[StringName]:
 	for action: StringName in LIVE_ACTIONS.get(get_hint_context(), []):
 		live.append(action)
 	return live
+
+
+# Reads an open_menu press or release: a release after a press seen here is a tap, which opens
+# the menu, or closes it from the buttons or the board key. Returns whether the tap acted.
+func _read_menu_tap(event: InputEvent) -> bool:
+	if event.is_action_pressed(&"open_menu"):
+		_is_menu_down = true
+		return false
+	if not _is_menu_down:
+		return false
+	_is_menu_down = false
+	if _invite_dialog.visible:
+		return false
+	if not _root.visible:
+		open()
+		return true
+	if _column.visible or is_board_key_open():
+		close()
+		return true
+	return false
 
 
 # Whether the menu is open over a co-op game, which goes on beneath it.

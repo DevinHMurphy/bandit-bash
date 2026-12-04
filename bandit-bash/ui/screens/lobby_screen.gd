@@ -6,7 +6,7 @@
 # File:     lobby_screen.gd
 # Author:
 # Created:  October 9, 2026
-# Modified: December 2, 2026
+# Modified: December 4, 2026
 # ==============================================================================
 
 extends Control
@@ -38,7 +38,7 @@ extends Control
 #                             join field and Join, a friend's Join)
 #   "ui_accept"            -> Enter, Space; pad A [Cross] (press the focused button; in the join
 #                             field, Enter submits the code)
-#   "ui_cancel"            -> Esc; pad B [Circle], Menu [Options] (Back's shortcut, to the Main
+#   "ui_cancel"            -> Esc; pad B [Circle] (Back's shortcut, to the Main
 #                             Menu; inert in a lobby, where Back is hidden: Leave Lobby leaves)
 #   Mouse: clicks on the buttons and fields.
 # While the commander picker is open its carousel keeps focus and reads the keys (see

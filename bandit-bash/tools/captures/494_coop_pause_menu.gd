@@ -6,16 +6,21 @@
 # File:     494_coop_pause_menu.gd
 # Author:
 # Created:  November 23, 2026
-# Modified: November 23, 2026
+# Modified: December 4, 2026
 # ==============================================================================
 
 extends "res://tools/captures/capture_group.gd"
 ## The co-op pause menu over the map, opened as each role ([method PauseMenu.open_as]), as no Steam
 ## session runs here: the host's menu, its Save & Quit question and its Options; the client's menu
-## and its Forfeit question. Nothing pauses, so the map's hint bar shows the menu's co-op set. Each
-## question is shot, then declined, and the menu closes after, so 500 starts on the map as before.
+## and its Forfeit question. Nothing pauses, so the map's hint bar shows the menu's co-op set, the
+## host's menu shot again with an Xbox pad's hints (B and Menu Close), then closed by a Menu tap.
+## Each question is shot, then declined, and the menu closes after, so 500 starts on the map as
+## before.
 ## [br]
 ## Needs: the map, as the rune bar shots leave it (493_battle_rune_bar_keywords).
+
+
+const HELPER_PATH: NodePath = ^"/root/InputHelper"
 
 
 func run() -> bool:
@@ -38,7 +43,15 @@ func run() -> bool:
 	await frames(SETTLE_FRAMES)
 	await capture("coop_pause_options")
 	menu.close_options()
-	menu.close()
+	_set_family("xbox")
+	await frames(SETTLE_FRAMES)
+	await capture("coop_pause_host_pad")
+	_tap_menu()
+	await frames(SETTLE_FRAMES)
+	if menu.is_open():
+		fail("a Menu tap didn't close the co-op pause menu")
+		menu.close()
+	_set_family("keyboard")
 	menu.open_as(PauseMenu.Role.CLIENT)
 	await frames(SETTLE_FRAMES)
 	await capture("coop_pause_client")
@@ -49,3 +62,19 @@ func run() -> bool:
 	menu.close()
 	await frames(SETTLE_FRAMES)
 	return true
+
+
+# Menu pressed and let go, as a pad's tap.
+func _tap_menu() -> void:
+	for is_down: bool in [true, false]:
+		var event: InputEventJoypadButton = InputEventJoypadButton.new()
+		event.button_index = JOY_BUTTON_START
+		event.pressed = is_down
+		tree.root.push_input(event, true)
+
+
+# Tells the device adapters the family in use, as the addon does when a device is pressed.
+func _set_family(device: String) -> void:
+	var helper: Node = node(HELPER_PATH) if tree.root.has_node(HELPER_PATH) else null
+	if helper != null:
+		helper.emit_signal(&"device_changed", device, -1 if device == "keyboard" else 0)

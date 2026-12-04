@@ -6,7 +6,7 @@
 # File:     campaign_map_screen.gd
 # Author:
 # Created:  November 14, 2026
-# Modified: December 2, 2026
+# Modified: December 4, 2026
 # ==============================================================================
 
 extends Control
@@ -36,7 +36,7 @@ extends Control
 #                             the vote's Ready; up, left or right from Ready back to the nodes)
 #   "ui_accept"            -> Enter, Space; pad A [Cross]               (choose the focused node;
 #                             in co-op vote for it, or on Ready press or take back Ready)
-#   "ui_cancel"            -> Esc; pad B [Circle], Menu [Options]       (the pause menu, which
+#   "ui_cancel"            -> Esc; pad B [Circle] (the pause menu, which
 #                             reads it; on the heirloom bar the bar reads it, closing itself)
 #   "heirloom_bar_focus"   -> H; RS pushed left [R stick]               (read by the HeirloomBar:
 #                             focuses it, then back to the node; hints HEIRLOOMS meanwhile)

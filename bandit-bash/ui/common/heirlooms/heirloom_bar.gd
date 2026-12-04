@@ -6,7 +6,7 @@
 # File:     heirloom_bar.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: November 21, 2026
+# Modified: December 4, 2026
 # ==============================================================================
 
 class_name HeirloomBar
@@ -30,8 +30,8 @@ extends HBoxContainer
 #   "heirloom_bar_focus" -> H; RS pushed left   (focuses the first icon, remembering the focus it
 #                           [R stick]              took (navigation_started); again, closes the bar.
 #                                                  The stick counts once per push, until let back)
-#   "ui_cancel"          -> Esc; B [Circle],     (while an icon has focus: closes the bar and gives
-#                           Menu [Options]         the focus back (navigation_ended), read in _input
+#   "ui_cancel"          -> Esc; B [Circle]      (while an icon has focus: closes the bar and gives
+#                                                  the focus back (navigation_ended), read in _input
 #                                                  before the pause menu's _unhandled_input)
 #   ui_left / ui_right   -> in the bar           (GUI focus between icons, wrapping; up and down
 #                                                  stay on the icon: its own focus links)

@@ -6,7 +6,7 @@
 # File:     run_all.gd
 # Author:
 # Created:  November 7, 2026
-# Modified: December 2, 2026
+# Modified: December 4, 2026
 # ==============================================================================
 
 extends "res://tests/ui/ui_suite.gd"
@@ -323,6 +323,8 @@ func _start_route_case() -> bool:
 	var playing_actions: Array[StringName] = []
 	playing_actions.assign(BattleController.LIVE_ACTIONS[&"PLAYBACK"])
 	playing_actions.erase(&"toggle_danger_zone")
+	# Menu has no key: the keyboard's bar leaves it out.
+	playing_actions.erase(&"open_menu")
 	if not OS.is_debug_build():
 		playing_actions.erase(&"toggle_save_debug")
 	if not could_scroll:

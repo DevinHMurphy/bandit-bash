@@ -6,7 +6,7 @@
 # File:     motion.gd
 # Author:
 # Created:  December 3, 2026
-# Modified: December 3, 2026
+# Modified: December 4, 2026
 # ==============================================================================
 
 extends Node
@@ -118,15 +118,15 @@ const _SKIP_SECONDS: float = 999.0
 
 const _SAVE_SERVICE_PATH: NodePath = ^"/root/SaveService"
 
-## How fast tweens built by [method tween] play: 1.0 out of battle; the battle raises it while fast
-## forward is held. [b]Range:[/b] above 0; 2.0 plays twice as fast. A tween keeps the speed it was
-## built with. A value of 0 or less is refused and reported.
+## How fast tweens built by [method tween] play: 1.0 out of battle; the battle sets its playback's
+## fast multiplier while fast forward is held during playback, 1.0 otherwise. [b]Range:[/b] above
+## 0; 2.0 plays twice as fast. A tween keeps the speed it was built with (P24 decision 60). A value
+## of 0 or less is refused and reported.
 var speed: float = 1.0:
 	set(value):
 		if value <= 0.0:
 			push_error("Motion: speed must be above 0 - %s" % [value])
 			return
-		# ASSUMPTION: tweens already playing keep their speed; only new ones take this one.
 		speed = value
 
 ## Reduced motion: every helper becomes a [constant REDUCED_DURATION] fade with nothing moving or

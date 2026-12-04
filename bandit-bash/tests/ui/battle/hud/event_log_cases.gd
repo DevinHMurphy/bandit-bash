@@ -411,9 +411,10 @@ func _test_layout() -> void:
 	window.size = old_size
 
 
-# EVENT_LOG by key: focus on the header, out by cancel; hidden under End Turn's question; the
-# right stick: a slanted push scrolls and never focuses, one to the right focuses or closes once
-# per push, one to the left (the heirloom bar's) leaves the log as it is.
+# EVENT_LOG by key: focus on the header, out by cancel; hidden under End Turn's question; by pad:
+# a slanted right-stick push scrolls and never focuses, one to the right does nothing (RS → is
+# unbound), View focuses the log and closes it again, and a push to the left (the heirloom bar's)
+# leaves the log as it is.
 func _test_controller() -> void:
 	var rig: Rig = _rig()
 	if rig == null:
@@ -457,21 +458,25 @@ func _test_controller() -> void:
 	_push_axis(JOY_AXIS_RIGHT_X, 1.0)
 	var sideways: BattleController.Stage = h.controller.get_stage()
 	_push_axis(JOY_AXIS_RIGHT_X, 0.0)
+	_press_button(JOY_BUTTON_BACK)
+	var viewed: BattleController.Stage = h.controller.get_stage()
 	_push_axis(JOY_AXIS_RIGHT_X, -1.0)
 	var left: BattleController.Stage = h.controller.get_stage()
 	_push_axis(JOY_AXIS_RIGHT_X, 0.0)
-	_push_axis(JOY_AXIS_RIGHT_X, 1.0)
+	_press_button(JOY_BUTTON_BACK)
 	var again: BattleController.Stage = h.controller.get_stage()
-	_push_axis(JOY_AXIS_RIGHT_X, 0.0)
 	_check.call((
-			"stick: a slanted push never focuses; pushed right focuses, left (the heirloom bar's)"
-			+ " leaves it, right again closes"
+			"stick: a slanted push never focuses, nor one to the right; View focuses, left (the"
+			+ " heirloom bar's) leaves it, View again closes"
 	), (
 			slanted == BattleController.Stage.IDLE
-			and sideways == BattleController.Stage.EVENT_LOG
+			and sideways == BattleController.Stage.IDLE
+			and viewed == BattleController.Stage.EVENT_LOG
 			and left == BattleController.Stage.EVENT_LOG
 			and again == BattleController.Stage.IDLE
-	), "slanted %d, sideways %d, left %d, again %d" % [slanted, sideways, left, again])
+	), "slanted %d, sideways %d, view %d, left %d, again %d" % [
+		slanted, sideways, viewed, left, again,
+	])
 	rig.close()
 
 
@@ -614,6 +619,15 @@ func _is_attack(command: Command) -> bool:
 
 
 # Pushes a right-stick axis motion into the viewport, as a pad would.
+# A pad button pressed and let go.
+func _press_button(button: JoyButton) -> void:
+	for is_down: bool in [true, false]:
+		var event: InputEventJoypadButton = InputEventJoypadButton.new()
+		event.button_index = button
+		event.pressed = is_down
+		_root.get_viewport().push_input(event, true)
+
+
 func _push_axis(axis: JoyAxis, value: float) -> void:
 	var motion: InputEventJoypadMotion = InputEventJoypadMotion.new()
 	motion.axis = axis
