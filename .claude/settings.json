@@ -1,0 +1,26 @@
+{
+  "permissions": {
+    "allow": [
+      "Read(//c/Users/demur/Documents/Godot/Bandit_Bash-*/**)",
+      "Edit(//c/Users/demur/Documents/Godot/Bandit_Bash-*/**)",
+      "Read(//c/Users/demur/AppData/Local/Temp/bandit_bash_captures.*/**)",
+      "Bash(sh bandit-bash/tools/run_tests.sh*)",
+      "Bash(sh tools/run_tests.sh*)",
+      "Bash(JOBS=* sh bandit-bash/tools/run_tests.sh*)",
+      "Bash(SUITE_TIMEOUT=* sh bandit-bash/tools/run_tests.sh*)",
+      "Bash(JOBS=* SUITE_TIMEOUT=* sh bandit-bash/tools/run_tests.sh*)",
+      "Bash(timeout * sh bandit-bash/tools/run_tests.sh*)",
+      "Bash(export TMPDIR=*)",
+      "Bash(cd /c/Users/demur/Documents/Godot/Bandit_Bash*)",
+      "Bash(\"/c/Users/demur/Documents/Godot/Godot_v4.7.1-stable_win64_console.exe\" --headless*)",
+      "Bash(/c/Users/demur/Documents/Godot/Godot_v4.7.1-stable_win64_console.exe --headless*)"
+    ],
+    "deny": [
+      "Edit(/Godot_FE/**)",
+      "Edit(/steam_multiplayer_kit/**)",
+      "Edit(//c/Users/demur/Documents/Godot/Bandit_Bash*/Godot_FE/**)",
+      "Edit(//c/Users/demur/Documents/Godot/Bandit_Bash*/steam_multiplayer_kit/**)"
+    ],
+    "additionalDirectories": ["c:\\Users\\demur\\Documents\\Godot\\Bandit_Bash"]
+  }
+}

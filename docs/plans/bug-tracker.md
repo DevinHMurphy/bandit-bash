@@ -131,6 +131,8 @@ Not a bug.
 | [BUG-097](#bug-097-capture-group-499-looks-for-units-the-new-armies-dont-hold) | Capture group 499_worst_case_hud looks for a Hakkapel or Drengr on `maps/key/gatehouse.tres` and `hall.tres`, which SA1's starting armies no longer hold | P14 (captures) | S4 | New | December 2, 2026, DW3 report | The capture-fix step, with BUG-086 and BUG-096 (Lane G) |
 | [BUG-098](#bug-098-capture-group-150-names-its-first-shot-for-the-drengr) | Capture group 150_commander_select names its first shot `new_run_commander_drengr`, but since SA1 it shows the Serjeant (`tools/captures/150_commander_select.gd`) | P14 (captures) | S4 | New | December 2, 2026, SA3 report | The capture-fix step (Lane G) |
 | [BUG-099](#bug-099-the-darkness-shows-on-an-allys-map-as-if-it-were-your-own) | In co-op, viewing an ally's map shows darkness as if it were your own: it appeared on the ally's board where it shouldn't be present | P10 / P11 (co-op battle) / P07 (board) | S3 | New | December 2, 2026, user playtest at ca2f6f0c | Lane A (the board), after the playtest |
+| [BUG-100](#bug-100-the-maps-panels-captions-read-as-headings-for-the-row-below) | In the co-op Maps panel, the status captions ("Your units can act", "Viewing") sit under the row they describe, so they read as headings for the next row (`ui/battle/coop/maps_panel.tscn`) | P11 (co-op battle) | S4 | Assigned (UR21) | November 30, 2026, UL22 captures (orchestrator) | UR21 (rebuilds `ui/battle/coop/`) |
+| [BUG-101](#bug-101-a-leader-map-whose-pack-fields-no-leader-can-never-be-won) | A Defeat the leader map whose pack fields no leader at that step leaves the leader slot empty, and the map can then never be won (`enemy_setup.gd:145-148`, `objectives.gd:157-162`); not yet shown that any pack draws that way | P05 (enemy packs) / P04 (objectives) | S1 if reachable | New | December 3, 2026, design review (orchestrator) | Lane D check, after the playtest |
 | [BUG-086](#bug-086-two-capture-groups-fail-on-combat_rework) | On `combat_rework`, capture group 490_coop_map is refused at "skip starting heirloom" ("mercenary_contract can still be taken") and then calls `get_army_button` on the starting heirloom screen; group 496 finds no seed whose starting offer has keywords on its first and middle cards. Likely cause: CR2 removed Tactician's Manual, changing every seed's starting offer | P14 (captures) / P19 | S3 (capture tools only; the game passes every test) | New | December 1, 2026, CR7 report | after the playtest, with the rework's join |
 
 ### BUG-001 No Block at the start of combat
@@ -1472,3 +1474,27 @@ question 5; the results and unclaimed-chest cases).
 - **To confirm with the user:** host or client; on switching to the ally's map or during a
   darkness phase while viewing it; whether the pattern matched the viewer's own map.
 - **Fix:** a Lane A step after the playtest. S3.
+
+### BUG-100 The Maps panel's captions read as headings for the row below
+
+- **Found** by the orchestrator in UL22's captures (November 30, 2026); older than UL22: in the co-op
+  Maps panel the status captions ("Your units can act", "Viewing") sit under the row they describe,
+  so "Viewing" seems to label the next player's map.
+- **Fix:** UR21, which rebuilds every scene in `ui/battle/coop/` (user, December 4, 2026). The
+  caption belongs on, or beside, its own row. S4.
+
+### BUG-101 A leader map whose pack fields no leader can never be won
+
+- **Found** by the orchestrator in the P24 design review (December 3, 2026); not reproduced.
+- **What the code does:** setup places the leader only if the pack's drawn classes include its
+  `leader_class_id`; otherwise it records `no_leader` and the slot stays empty, with a diagnostics
+  line (`EnemySetup.draw`, `scripts/enemies/enemy_setup.gd:145-148`; `place()`, `:271-274`). Defeat
+  the leader and Defeat the boss are won when every enemy that appeared on a leader slot is
+  defeated, and never when none did (`Objectives._marked_enemies_defeated`,
+  `scripts/map/objectives.gd:157-162`). With no leader placed and no reinforcement onto the slot
+  (Bandit Camp and Watch Post have no reinforcement points), the map can't be won; clearing every
+  enemy doesn't end it.
+- **To check (Lane D, after the playtest; user, December 4, 2026):** whether any pack used on a
+  leader map can draw a step without its leader (pack data in `data/`, `tests/enemies/`). If one
+  can, the expected behaviour needs a decision before the fix: always field the leader, or fall
+  back to Rout. S1 if reachable; Not a bug if no pack can.

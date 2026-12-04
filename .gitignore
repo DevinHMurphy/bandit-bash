@@ -1,7 +1,9 @@
 Godot_FE/
 steam_multiplayer_kit/
 .godot/
-# Each person's own Claude Code permissions; CLAUDE.md and .claude/rules/ stay shared.
-.claude/settings.json
+# Claude Code: settings.json is shared so worktrees carry it; each person's own permissions stay
+# in settings.local.json. Build worktrees live in .claude/worktrees/<ID>.
+.claude/settings.local.json
+.claude/worktrees/
 *.translation
 export_presets.cfg   # only if it holds secrets
