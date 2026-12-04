@@ -1,0 +1,203 @@
+# ==============================================================================
+# Bandit Bash
+# Copyright (c) 2026 Derc Development
+# Licensed under the MIT License. See LICENSE.
+#
+# File:     icon_licence_cases.gd
+# Author:
+# Created:  December 3, 2026
+# Modified: December 3, 2026
+# ==============================================================================
+
+extends RefCounted
+## The redesign's icons and the shipped licences, for the content suite: every SVG under
+## [code]assets/icons/[/code] is imported with the one shared setting (scale 2, mipmaps) and loads
+## as a 48-pixel texture, folder by folder as the hand-off laid them out; every font folder and the
+## icon folder has a licence file beside it, the icon font its Apache 2.0 text too;
+## [code]CREDITS.md[/code] names each of them and its licence file; and the Windows export's
+## include filter ships every one.
+
+# The suite that runs this file; tests/case_files.gd finds it by this line.
+const SUITE: String = "content"
+
+const ICONS_DIR: String = "res://assets/icons/"
+const FONTS_DIR: String = "res://assets/fonts/"
+const CREDITS: String = "res://CREDITS.md"
+const EXPORT_PRESETS: String = "res://export_presets.cfg"
+
+# How many SVGs each icons folder holds, as in docs/design/ui-redesign/icons/.
+const ICON_COUNTS: Dictionary[String, int] = {
+	"intents/intent": 6,
+	"intents/object": 11,
+	"intents/rule": 12,
+	"intents/signature": 5,
+	"intents/song": 3,
+	"objectives": 7,
+}
+
+# The import settings every icon shares, as lines of its .import file.
+const IMPORT_LINES: PackedStringArray = ["svg/scale=2.0", "mipmaps/generate=true"]
+
+# The size every icon imports at: the 24-unit art at scale 2.
+const ICON_PIXELS: int = 48
+
+# The licence files a font folder may carry, in the order they are looked for.
+const FONT_LICENCES: PackedStringArray = ["OFL.txt", "LICENSE"]
+
+# Licence files that ship besides a font folder's own, each with its folder.
+const OTHER_LICENCES: PackedStringArray = [
+	"assets/fonts/material_design_icons/APACHE-2.0.txt",
+	"assets/icons/LICENSE.txt",
+	"addons/godotsteam/license.md",
+	"addons/input_helper/LICENSE",
+]
+
+var _check: Callable
+
+
+## [param check]: called as check(case_name: String, passed: bool, detail: String).
+func _init(check: Callable) -> void:
+	_check = check
+
+
+## Runs every case.
+func run() -> void:
+	_test_icon_layout()
+	_test_icons_load()
+	var licences: PackedStringArray = _test_font_licences()
+	licences.append_array(OTHER_LICENCES)
+	_test_other_licences()
+	_test_credits(licences)
+	_test_shipped(licences)
+
+
+# Each icons folder holds the hand-off's count of SVGs, and there are no other folders.
+func _test_icon_layout() -> void:
+	var wrong: PackedStringArray = []
+	for folder: String in ICON_COUNTS:
+		var count: int = _svgs_in(ICONS_DIR + folder).size()
+		if count != ICON_COUNTS[folder]:
+			wrong.append("%s has %d" % [folder, count])
+	var folders: PackedStringArray = []
+	for top: String in DirAccess.get_directories_at(ICONS_DIR):
+		var inner: PackedStringArray = DirAccess.get_directories_at(ICONS_DIR + top)
+		if inner.is_empty():
+			folders.append(top)
+		for folder: String in inner:
+			folders.append(top + "/" + folder)
+	folders.sort()
+	var listed: PackedStringArray = PackedStringArray(ICON_COUNTS.keys())
+	listed.sort()
+	_check.call("icons: each folder holds the hand-off's icons, and there are no others", (
+			wrong.is_empty() and folders == listed
+	), "%s; folders %s" % ["; ".join(wrong), folders])
+
+
+# Every icon has an import file with the shared settings, and loads as a 48-pixel texture.
+func _test_icons_load() -> void:
+	var bad: PackedStringArray = []
+	var total: int = 0
+	var expected: int = 0
+	for folder: String in ICON_COUNTS:
+		expected += ICON_COUNTS[folder]
+		for path: String in _svgs_in(ICONS_DIR + folder):
+			total += 1
+			var import_text: String = FileAccess.get_file_as_string(path + ".import")
+			for line: String in IMPORT_LINES:
+				if not import_text.contains(line):
+					bad.append("%s: no %s" % [path, line])
+			var texture: Texture2D = load(path) as Texture2D
+			if texture == null:
+				bad.append("%s: doesn't load" % [path])
+			elif texture.get_width() != ICON_PIXELS or texture.get_height() != ICON_PIXELS:
+				bad.append("%s: %dx%d" % [path, texture.get_width(), texture.get_height()])
+	_check.call("icons: every icon is imported alike and loads at 48 pixels", (
+			total == expected and bad.is_empty()
+	), "%d icons of %d; %s" % [total, expected, "; ".join(bad)])
+
+
+# Every font folder has its licence file beside the font; returns their paths, inside the game.
+func _test_font_licences() -> PackedStringArray:
+	var found: PackedStringArray = []
+	var missing: PackedStringArray = []
+	var folders: PackedStringArray = DirAccess.get_directories_at(FONTS_DIR)
+	for folder: String in folders:
+		var licence: String = ""
+		for file_name: String in FONT_LICENCES:
+			if FileAccess.file_exists(FONTS_DIR + folder + "/" + file_name):
+				licence = file_name
+				break
+		if licence.is_empty():
+			missing.append(folder)
+		else:
+			found.append("assets/fonts/%s/%s" % [folder, licence])
+	_check.call("licences: every font folder has its licence beside it", (
+			folders.size() >= 3 and missing.is_empty()
+	), "missing in %s" % [", ".join(missing)])
+	return found
+
+
+# The icon font's Apache 2.0 text, the icons' licence and the addons' licences are all there.
+func _test_other_licences() -> void:
+	var missing: PackedStringArray = []
+	for path: String in OTHER_LICENCES:
+		if not FileAccess.file_exists("res://" + path):
+			missing.append(path)
+	var apache: String = FileAccess.get_file_as_string(
+			"res://assets/fonts/material_design_icons/APACHE-2.0.txt"
+	)
+	_check.call("licences: the icon font's Apache 2.0 text, the icons' and the addons' are there", (
+			missing.is_empty() and apache.contains("Apache License")
+			and apache.contains("Version 2.0, January 2004")
+	), ", ".join(missing))
+
+
+# CREDITS.md names every font folder, the icon font, the icons and the addons, each with its
+# licence file.
+func _test_credits(licences: PackedStringArray) -> void:
+	var text: String = FileAccess.get_file_as_string(CREDITS)
+	var missing: PackedStringArray = []
+	for path: String in licences:
+		if not text.contains("`%s`" % [path]) or not text.contains("`%s/`" % [path.get_base_dir()]):
+			missing.append(path)
+	for heading: String in ["## Fonts", "## Icon font", "## Icons", "## Art", "## Audio"]:
+		if not text.contains(heading):
+			missing.append(heading)
+	_check.call("credits: CREDITS.md names each font, icon set and addon with its licence", (
+			not text.is_empty() and missing.is_empty()
+	), ", ".join(missing))
+
+
+# The Windows export's include filter takes CREDITS.md and every licence file.
+func _test_shipped(licences: PackedStringArray) -> void:
+	var presets: ConfigFile = ConfigFile.new()
+	var error: Error = presets.load(EXPORT_PRESETS)
+	var filters: PackedStringArray = []
+	if error == OK:
+		var raw: String = presets.get_value("preset.0", "include_filter", "")
+		for filter: String in raw.split(",", false):
+			filters.append(filter.strip_edges())
+	var missing: PackedStringArray = []
+	var wanted: PackedStringArray = ["CREDITS.md"]
+	wanted.append_array(licences)
+	for path: String in wanted:
+		var taken: bool = false
+		for filter: String in filters:
+			if path.matchn(filter):
+				taken = true
+				break
+		if not taken:
+			missing.append(path)
+	_check.call("licences: the export ships CREDITS.md and every licence file", (
+			error == OK and missing.is_empty()
+	), "error %d; not shipped %s" % [error, ", ".join(missing)])
+
+
+# The SVG files in [param folder], as res:// paths, sorted.
+func _svgs_in(folder: String) -> PackedStringArray:
+	var paths: PackedStringArray = []
+	for file_name: String in DirAccess.get_files_at(folder):
+		if file_name.get_extension() == "svg":
+			paths.append(folder + "/" + file_name)
+	paths.sort()
+	return paths

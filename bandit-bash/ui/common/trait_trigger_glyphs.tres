@@ -1,0 +1,40 @@
+[gd_resource type="Resource" script_class="GlyphTable" format=3]
+
+[ext_resource type="Script" path="res://ui/common/glyph_table.gd" id="1_table"]
+
+[resource]
+script = ExtResource("1_table")
+glyphs = Dictionary[String, String]({
+"after_combat": "F0787",
+"always": "F06E4",
+"attack_made": "F04E5",
+"before_combat": "F18BE",
+"block_gained": "F0ADA",
+"combat_ended": "F023C",
+"crit_dealt": "F1741",
+"crit_taken": "F1742",
+"damage_dealt": "F140B",
+"damage_taken": "F142F",
+"darkness_damage_taken": "F0594",
+"defeated": "F068C",
+"defeated_an_enemy": "F0BC6",
+"dodged": "F046E",
+"exposed": "F099E",
+"gained": "F0726",
+"healed": "F142E",
+"healed_an_ally": "F10F1",
+"hit_dealt": "F08C9",
+"hit_taken": "F02D4",
+"leveled_up": "F0DBC",
+"missed": "F0F45",
+"moved_after_acting": "F0DFA",
+"object_used": "F0E47",
+"phase_end": "F0151",
+"phase_start": "F0155",
+"shoved": "F0731",
+"shoved_a_unit": "F0734",
+"unit_turn_end": "F0667",
+"unit_turn_start": "F040D",
+"used_staff_on_ally": "F1844"
+})
+generic_glyph = "F0625"
