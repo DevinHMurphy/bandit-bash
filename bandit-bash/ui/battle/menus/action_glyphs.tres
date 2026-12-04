@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="GlyphTable" format=3]
+
+[ext_resource type="Script" path="res://ui/common/glyph_table.gd" id="1_table"]
+
+[resource]
+script = ExtResource("1_table")
+glyphs = Dictionary[String, String]({
+"attack": "F0787",
+"cancel": "F054D",
+"demolish": "F08EA",
+"item": "F0D2E",
+"rune": "F02D9",
+"shove": "F0734",
+"staff": "F1844",
+"swap": "F04E1",
+"use": "F0E47",
+"wait": "F051F"
+})
+generic_glyph = "F0625"

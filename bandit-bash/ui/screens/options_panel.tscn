@@ -40,6 +40,12 @@ layout_mode = 2
 label_text = "Show inventory on units"
 hint_text = "On: each unit's Weapon, Equipment and Pouch show as small icons down its token's left edge; point at one for its details. Off: the unit detail lists them."
 
+[node name="ReducedMotionToggle" parent="." instance=ExtResource("2_toggle")]
+unique_name_in_owner = true
+layout_mode = 2
+label_text = "Reduced motion"
+hint_text = "On: screens and panels fade in place instead of sliding or growing, and numbers show their final value at once. Off: the full motion."
+
 [node name="ApplyButton" type="Button" parent="."]
 unique_name_in_owner = true
 layout_mode = 2

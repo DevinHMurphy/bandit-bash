@@ -6,20 +6,21 @@
 # File:     options_panel.gd
 # Author:
 # Created:  November 23, 2026
-# Modified: December 2, 2026
+# Modified: December 3, 2026
 # ==============================================================================
 
 class_name OptionsPanel
 extends VBoxContainer
 ## The open save file's settings: one [VolumeRow] per [enum SettingsData.Channel], the opening
-## swap and unit inventory toggles, Apply and Back. The Options screen shows it, and the pause
-## menu, solo or co-op, shows it in its buttons' place, so both edit settings alike.[br]
-## Edits a copy of [code]SaveService.settings[/code] ([method reload]). A volume is heard as its
-## slider moves; Apply writes only the save file's settings file
+## swap, unit inventory and reduced motion toggles, Apply and Back. The Options screen shows it,
+## and the pause menu, solo or co-op, shows it in its buttons' place, so both edit settings alike.
+## [br]Edits a copy of [code]SaveService.settings[/code] ([method reload]). A volume is heard as
+## its slider moves; Apply writes only the save file's settings file
 ## ([code]SaveService.save_settings()[/code]), which replaces the settings object, so a co-op
-## client's [code]NetRelay[/code] sends the host the new ones. Back emits [signal back_pressed];
-## [method discard], or leaving the tree, puts the settings in effect back, so an unapplied change
-## goes. Every control takes focus, so arrows and a pad's d-pad move between them.
+## client's [code]NetRelay[/code] sends the host the new ones and [code]Motion[/code] takes
+## reduced motion from them at once. Back emits [signal back_pressed]; [method discard], or
+## leaving the tree, puts the settings in effect back, so an unapplied change goes. Every control
+## takes focus, so arrows and a pad's d-pad move between them.
 
 # ============================================================
 # INPUT MAP SETUP (built-in ui_* actions; read through the GUI, not here):
@@ -67,6 +68,7 @@ var _first_slider: HSlider = null
 @onready var _rows: VBoxContainer = %Rows
 @onready var _opening_swap: SettingToggle = %OpeningSwapToggle
 @onready var _unit_inventory: SettingToggle = %UnitInventoryToggle
+@onready var _reduced_motion: SettingToggle = %ReducedMotionToggle
 @onready var _apply_button: Button = %ApplyButton
 @onready var _back_button: Button = %BackButton
 
@@ -77,6 +79,7 @@ func _ready() -> void:
 	_back_button.pressed.connect(_on_back_button_pressed)
 	_opening_swap.toggled_on.connect(_on_opening_swap_toggled_on)
 	_unit_inventory.toggled_on.connect(_on_unit_inventory_toggled_on)
+	_reduced_motion.toggled_on.connect(_on_reduced_motion_toggled_on)
 	for channel: SettingsData.Channel in _CHANNEL_NAMES:
 		_add_row(channel)
 	reload()
@@ -95,6 +98,7 @@ func reload() -> void:
 		_rows_by_channel[channel].set_volume(_edited.get_volume(channel))
 	_opening_swap.set_on(_edited.is_opening_swap_on)
 	_unit_inventory.set_on(_edited.is_unit_inventory_shown)
+	_reduced_motion.set_on(_edited.is_reduced_motion_on)
 	_status_label.text = _IDLE_TEXT
 	# Every route to a run passes Save Select, so this only guards against one that doesn't.
 	_apply_button.disabled = not SaveService.has_open_save_file()
@@ -156,11 +160,17 @@ func _on_unit_inventory_toggled_on(is_on: bool) -> void:
 	_status_label.text = _UNAPPLIED_TEXT
 
 
+func _on_reduced_motion_toggled_on(is_on: bool) -> void:
+	_edited.is_reduced_motion_on = is_on
+	_status_label.text = _UNAPPLIED_TEXT
+
+
 func _on_apply_button_pressed() -> void:
 	var err: Error = SaveService.save_settings(_edited)
 	if err != OK:
 		_status_label.text = "Couldn't save settings (%s)." % [error_string(err)]
 		return
+	Motion.follow_settings()
 	_status_label.text = "Applied. " + _IDLE_TEXT
 
 

@@ -31,6 +31,11 @@ tile sheet one 32 px cell at a time.
 - **`minor_golem.png`** (the Stonelet) is from the same `assests/32rogues` pack (Seth Boyles,
   2024), under the same licence note as `hound.png`: copied on the user's word (November 25, 2026),
   placeholder, replace it before any release or public push.
+- **The redesign's icons** (`assets/icons/`) were made for Bandit Bash in Claude Design (December
+  3, 2026): the game's own art, under its MIT License, whose text is
+  `assets/icons/LICENSE.txt` (P24 UR2; [Redesign icons](#redesign-icons)).
+- Every credit, by kind, is in `bandit-bash/CREDITS.md`, and every licence file ships with the
+  Windows export (its `include_filter` in `bandit-bash/export_presets.cfg`).
 
 ## Unit sprites
 
@@ -267,15 +272,40 @@ scene, so no art: the event screen shows its placeholder.
 | `mirror_of_doubt` | `mirror_of_doubt_background.png` | name |
 | `whispering_oak` | `whispering_oak_background.png` | name |
 
+## Redesign icons
+
+`assets/icons/`, copied unchanged from `docs/design/ui-redesign/icons/` with the hand-off's
+layout and file names (P24 UR2): 44 SVGs, 24 × 24, each already in its `tokens.json` colour
+(`intents` and `objectiveTiles`), so scenes draw them untinted. No scene uses them yet; the
+intents step (UR16) and the objectives step (UR15) wire them.
+
+| Folder | Icons | Colour |
+|--------|-------|--------|
+| `intents/intent/` | 6: attack, heal, guard, advance, object, signature | each intent's own |
+| `intents/object/` | 11: books, brazier, chest, debris, food, generic, house, keg, lever, passage, rack | `useObject` |
+| `intents/signature/` | 5: bloodscent, command, fortify, hexstorm, kegbarrage | `signature` |
+| `intents/song/` | 3: bladeward, warsong, marker | `song` |
+| `intents/rule/` | 12: allies, curse, defeat, exposed, hold, lowdef, lowhp, nearest, objects, pack, throne, wounded | `targetRule` |
+| `objectives/` | 7: seize, defend, danger, reinforce, reinforce closed, leader, boss | each tile's own |
+
+**Import:** every icon alike, as P24 decision 46 sets: `svg/scale` 2.0 (48 px, at least the 36 px
+a 24-unit row icon needs at 1920 × 1080), mipmaps on, lossless. A scene that draws one smaller
+than 24 units (the map chip's 10) sets its `texture_filter` to linear with mipmaps.
+
 ## Icon font
 
 `bandit-bash/assets/fonts/material_design_icons/` (RF-063, P15 UL20). Vector glyphs beside pixel
-art: a placeholder until the art pass (RF-008). Which glyph each modifier shows is data in
-`ui/battle/unit/modifier_glyphs.tres` (MDI codepoints), so the art pass can swap them.
+art: a placeholder until the art pass (RF-008). Which glyph each key shows is data (MDI
+codepoints), so the art pass can swap them: `ui/battle/unit/modifier_glyphs.tres` for modifiers,
+and three `GlyphTable`s (`ui/common/glyph_table.gd`, P24 UR2) for menu actions, event log kinds
+and trait triggers. No scene draws the three tables yet.
 
 | Use | File | Source | Licence |
 |-----|------|--------|---------|
-| Modifier icons under the HP bar, their tooltips and the unit detail's list (theme type `ModifierGlyph`) | `material_design_icons.ttf` (1,307,660 bytes) | Material Design Icons 7.4.47: `fonts/materialdesignicons-webfont.ttf` from the `@mdi/font` 7.4.47 package (cdn.jsdelivr.net/npm/@mdi/font@7.4.47/), renamed | Pictogrammers Free License, the font under Apache 2.0; the package's `LICENSE` beside it; credited in `bandit-bash/CREDITS.md`, both shipped by the export's include filter |
+| Modifier icons under the HP bar, their tooltips and the unit detail's list (theme type `ModifierGlyph`) | `material_design_icons.ttf` (1,307,660 bytes) | Material Design Icons 7.4.47: `fonts/materialdesignicons-webfont.ttf` from the `@mdi/font` 7.4.47 package (cdn.jsdelivr.net/npm/@mdi/font@7.4.47/), renamed | Pictogrammers Free License, the font under Apache 2.0; the package's `LICENSE` and the Apache 2.0 text (`APACHE-2.0.txt`, from apache.org) beside it; credited in `bandit-bash/CREDITS.md`, all shipped by the export's include filter |
+| The battle action menu's glyphs, by action, and Cancel | `ui/battle/menus/action_glyphs.tres` | Picked to match the radial board's drawings: sword-cross, magic-staff, hammer, sack, arrow-right-bold, hand-back-right, swap-horizontal, hexagon-outline, timer-sand, undo-variant | As above |
+| The event log's kinds (Combat, Movement, Events, Effects) | `ui/battle/hud/event_log/log_kind_glyphs.tres` | sword-cross, walk, hand-back-right, creation | As above |
+| One glyph per trait trigger, every `EffectTerms.Trigger` (P24 decision 32) | `ui/common/trait_trigger_glyphs.tres` | Before Combat shield-sword, After Combat sword-cross, Always infinity; the rest by meaning, listed in the file | As above |
 
 ## Joined walls
 

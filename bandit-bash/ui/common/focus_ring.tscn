@@ -1,0 +1,14 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/common/focus_ring.gd" id="1_ring"]
+
+[node name="FocusRing" type="Control"]
+process_mode = 3
+visible = false
+layout_mode = 3
+anchors_preset = 0
+offset_right = 40.0
+offset_bottom = 40.0
+mouse_filter = 2
+focus_mode = 0
+script = ExtResource("1_ring")

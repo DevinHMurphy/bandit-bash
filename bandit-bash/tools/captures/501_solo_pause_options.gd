@@ -6,14 +6,15 @@
 # File:     501_solo_pause_options.gd
 # Author:
 # Created:  December 2, 2026
-# Modified: December 2, 2026
+# Modified: December 3, 2026
 # ==============================================================================
 
 extends "res://tools/captures/capture_group.gd"
-## The solo pause menu over the map, its Options in the buttons' place, the tree paused beneath;
-## then Back and the menu closed. No Steam session runs here, so [code]open()[/code] opens it solo.
-## The run has ended by now, so its buttons offer Quit to Menu and no seed shows; the map stays up
-## until 700_run_end routes away.[br]
+## The solo pause menu over the map, its Options in the buttons' place, the tree paused beneath,
+## once as it opens and once with the Reduced motion row focused; then Back and the menu closed.
+## No Steam session runs here, so [code]open()[/code] opens it solo. The run has ended by now, so
+## its buttons offer Quit to Menu and no seed shows; the map stays up until 700_run_end routes
+## away.[br]
 ## Needs: the map, as 500_campaign_after_battle leaves it.
 
 
@@ -34,6 +35,15 @@ func run() -> bool:
 		pause.call(&"close")
 		return true
 	await capture("solo_pause_options")
+	var panel: Node = pause.call(&"get_options_panel")
+	var row: Node = panel.get_node_or_null(^"%ReducedMotionToggle")
+	if row == null:
+		fail("the solo pause menu's Options has no Reduced motion row")
+	else:
+		var toggle: Control = row.call(&"get_button")
+		toggle.grab_focus()
+		await frames(SETTLE_FRAMES)
+		await capture("solo_pause_options_reduced_motion")
 	pause.call(&"close_options")
 	pause.call(&"close")
 	await frames(SETTLE_FRAMES)
