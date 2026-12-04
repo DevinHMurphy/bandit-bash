@@ -146,7 +146,7 @@ func _test_other_licences() -> void:
 	var apache: String = FileAccess.get_file_as_string(
 			"res://assets/fonts/material_design_icons/APACHE-2.0.txt"
 	)
-	_check.call("licences: the icon font's Apache 2.0 text, the icons' and the addons' are there", (
+	_check.call("licences: the icon font's Apache 2.0 text, the icons' and addons' are there", (
 			missing.is_empty() and apache.contains("Apache License")
 			and apache.contains("Version 2.0, January 2004")
 	), ", ".join(missing))
@@ -158,7 +158,8 @@ func _test_credits(licences: PackedStringArray) -> void:
 	var text: String = FileAccess.get_file_as_string(CREDITS)
 	var missing: PackedStringArray = []
 	for path: String in licences:
-		if not text.contains("`%s`" % [path]) or not text.contains("`%s/`" % [path.get_base_dir()]):
+		var folder: String = "`%s/`" % [path.get_base_dir()]
+		if not text.contains("`%s`" % [path]) or not text.contains(folder):
 			missing.append(path)
 	for heading: String in ["## Fonts", "## Icon font", "## Icons", "## Art", "## Audio"]:
 		if not text.contains(heading):
