@@ -80,17 +80,9 @@ export GODOT="/Applications/Godot.app/Contents/MacOS/Godot"
 
 ### Claude Code
 
-`CLAUDE.md` and `.claude/rules/` come with the repo and load automatically. `.claude/settings.json`
-holds each person's own permissions; it's gitignored, so it's never shared. It's worth creating your own with deny rules
-for the two read-only folders:
-
-```json
-{
-  "permissions": {
-    "deny": [
-      "Edit(/Godot_FE/**)",
-      "Edit(/steam_multiplayer_kit/**)"
-    ]
-  }
-}
-```
+`CLAUDE.md`, `.claude/rules/` and `.claude/settings.json` come with the repo and load
+automatically. `settings.json` is shared so build worktrees (`.claude/worktrees/<ID>`, gitignored)
+carry it: it allows the test runner and headless Godot, and denies edits to `Godot_FE/` and
+`steam_multiplayer_kit/` (relative rules, so they hold on any machine). Its other paths are
+written for the Windows machine in `C:\Users\demur\`; elsewhere they match nothing. Your own permissions go in `.claude/settings.local.json`, which is
+gitignored.

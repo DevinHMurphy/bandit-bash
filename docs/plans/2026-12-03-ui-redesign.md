@@ -537,8 +537,8 @@ UR14, UR3.
 
 **UR21: co-op battle.** high · 🟡 · depends on: UR14, UR15.
 - Files: `ui/battle/coop/` (every scene), `ui/battle/menus/swap_window.tscn`.
-- Feature 16; settlement 14; BUG-099; Send units only after your map is won. Review §6:
-  CCoopSwap, CCoopView, CCoopSend.
+- Feature 16; settlement 14; BUG-099; BUG-100 (the Maps panel's captions); Send units only after
+  your map is won. Review §6: CCoopSwap, CCoopView, CCoopSend.
 - Captures: `489_coop_battle`, `492_coop_battle_screen`, `499_coop_*`.
 
 ### Finish

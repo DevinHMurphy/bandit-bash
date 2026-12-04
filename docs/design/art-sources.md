@@ -34,6 +34,17 @@ tile sheet one 32 px cell at a time.
 - **The redesign's icons** (`assets/icons/`) were made for Bandit Bash in Claude Design (December
   3, 2026): the game's own art, under its MIT License, whose text is
   `assets/icons/LICENSE.txt` (P24 UR2; [Redesign icons](#redesign-icons)).
+- **The heirloom icons** (`assets/sprites/heirlooms/`: the five heirloom kinds, the curse and the
+  unknown heirloom, as SVGs) are Derc Development's own art: P15 UL8 drew the symbols for the game
+  (November 19, 2026). The game's own art, under its MIT License (`bandit-bash/LICENSE`; P24
+  decision 53). Placeholder until the art pass; Godot_FE candidates are listed under
+  [For heirlooms and curses](#for-heirlooms-and-curses-not-used-yet).
+- **The rune icons** (`assets/sprites/runes/`: `rune_02.png` to `rune_09.png`) are Derc
+  Development's own art, from the user's own rune art (P07 UI14, November 18, 2026). The game's
+  own art, under its MIT License (`bandit-bash/LICENSE`; P24 decision 53).
+- **The game's own licence** is the MIT License, Copyright (c) 2026 Derc Development:
+  `bandit-bash/LICENSE`, which ships with the export, and `LICENSE` at the repository root, the
+  same text (P24 decision 54).
 - Every credit, by kind, is in `bandit-bash/CREDITS.md`, and every licence file ships with the
   Windows export (its `include_filter` in `bandit-bash/export_presets.cfg`).
 

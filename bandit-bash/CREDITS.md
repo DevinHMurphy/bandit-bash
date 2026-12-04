@@ -3,6 +3,11 @@
 Bandit Bash, by Derc Development. Every licence named here ships beside its files and with the
 game. Paths are inside the game's folder (`bandit-bash/` in the repository).
 
+## The game
+
+- **Bandit Bash** by Derc Development: the game's own code and art, except as credited below.
+  MIT License; its licence is `LICENSE`.
+
 ## Fonts
 
 - **Alegreya** by The Alegreya Project Authors (Huerta Tipográfica,
