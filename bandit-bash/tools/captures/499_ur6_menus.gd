@@ -18,7 +18,9 @@ extends "res://tools/captures/capture_group.gd"
 ## Needs: the map with the throwaway run in save 1, as 499_ur5_transition leaves it.
 
 const HOST_ID: String = "76561198000000001"
-const GUEST_ID: String = "76561198000000002"
+# No Steam account's id (below CampaignLink.STEAM_ACCOUNT_ID_MIN), so the seat reads "Player 2"
+# and the shot never shows a real account's name.
+const GUEST_ID: String = "2"
 # A date shown on the staged cards: any fixed time.
 const STAGED_TIME: int = 1_780_000_000
 const STAGED_PLAY_TIME: int = 3959
