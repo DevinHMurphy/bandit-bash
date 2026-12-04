@@ -3,14 +3,21 @@
 This folder holds the redesign made in Claude Design on December 3, 2026. It is meant to sit at
 `docs/design/ui-redesign/` in the repo.
 
+**Revisions:** the boards are being revised against the developer's review, group by group. Each
+`revision-<n>.md` says what changed. Changes asked for in canvas comments after a group was sent are listed at the end of that group's file. Revised boards are 1280×768: the 1280×720 screen with its Xbox
+hint bar, then the keyboard hint bar under it. `png/deck-1280x800/` holds the revised boards at
+the Steam Deck size.
+
 **Start with the pictures.** Each board in `png/` is a 1:1 render of the agreed design at the
 1280×720 base resolution, unless the table below gives another size. When a picture and a written
 note disagree, the picture wins, then `decisions.md`.
 
 | Folder or file | What it holds |
 |---|---|
-| `png/out-of-battle/` | 26 boards: menus, map, events, camp, armory, co-op, motion spec |
-| `png/combat/` | 43 boards: battle HUD, map units, forecasts, menus, intents, objectives, pouch |
+| `png/out-of-battle/` | Menus, map, events, camp, armory, co-op, motion spec |
+| `png/combat/` | Battle HUD, map units, forecasts, menus, intents, objectives, pouch |
+| `png/deck-1280x800/` | Revised boards at 1280×800 (Steam Deck) |
+| `revision-<n>.md` | What each revision group changed, what it didn't, and the questions it raised |
 | `source/boards/` | Each board's HTML. Open it for exact sizes, colours, spacing and strings. `HudScreen2`, `MapScene7`, `MapUnits7`, `Panel11` and `Objective` are shared components the screens import. |
 | `source/assets/` | The sprites, weapon art and reference screenshots the boards use. `source/assets/ASSETS.md` names each file. They are copies of art from the game. |
 | `icons/` | New SVG icons, 24×24, ready to import: enemy intents, object glyphs, signature moves, songs, target rules and objective tiles |
@@ -40,18 +47,19 @@ Godot scene is up to Claude Code; folders mentioned in design notes include `ui/
 
 | Board | Screen | Shots |
 |---|---|---|
-| Main | Main menu | 002, 004 |
-| SaveSelect | Save select | 003 |
-| NewRun | New run: choose commander | 005, 008–010, 315 |
-| Lobby | Co-op lobby | 007, 011–014 |
-| Loading | Loading, co-op with 4 players | 015, 065, 067, 198–199 |
-| SeatWait | Co-op: host waiting for players | 176–177, 196–197, 200–201 |
+| Main, MainNoRun, MainCoop, MainLoadError, MainAbandon | Main menu (the game boots here): run in progress, no run, hosted co-op campaign, load error, abandon | 002, 004 |
+| SaveSelect, SaveSelectFirst, SaveSelectDelete, SaveSelectErrors, SaveSelectQuit | Save select: from Main, shown alone (no save opens), delete, errors, quit | 003 |
+| NewRun, NewRunError | New run: choose commander, and its error | 005, 008–010, 315 |
+| Lobby, LobbyClient, LobbyResume, LobbyCommander, LobbyCommanderShared, LobbyClosed | Co-op lobby: host, client, resume lobby, commander picker (and a commander every other player chose), host closed the lobby | 011–014 |
+| LobbyStart, LobbyStartResume, LobbyNoSteam, LobbyJoinError | Multiplayer before a lobby exists: Host and Join, resume, Steam not available, join errors | 007 |
+| Loading, LoadingReady, LoadingSolo | Loading: co-op with 4 players, you are Ready, solo | 015, 065, 067, 198–199 |
+| SeatWait, SeatWaitClient, SeatWaitError, SeatWaitBattle | Co-op waiting for players: host, client, error lines, in battle (combat style) | 176–177, 196–197, 200–201 |
 | Reconnecting | Co-op: reconnecting (client) | 178 |
 | StartingHeirloom | Starting heirloom | 016–017, 130 |
-| CampaignMap | Campaign map (solo) | 018, 304 |
-| CoopVote | Campaign map: co-op vote and swap | 131, 146–148, 159–164, 174–175, 283–286 |
+| CampaignMap, CampaignMapQuiet | Campaign map (solo), and the quiet road | 018, 304 |
+| CoopVote, CoopVoteHost, CoopVoteResult, CoopVoteTeam | Campaign map: co-op vote and swap offer, host has not voted, the draw, Team panel | 131, 146–148, 159–164, 173–175, 283–286 |
 | CoopSwaps | Co-op unit swaps, all states | 149–157, 165–172 |
-| Pause | Pause and options (over the map) | 006, 191–195, 303, 305 |
+| Pause, PauseCoopHost, PauseCoopClient, PauseForfeit, PauseForfeitError, PauseNoRun, PauseSaveError | Pause and options; co-op Menu for host and client; Forfeit; no run; save failed | 006, 191–195, 303, 305 |
 | Event | Event | 083–084, 086 |
 | EventOutcome | Event outcome (co-op) | 085, 094, 103 |
 | EventRecruit | Event: army full, who leaves | 088–090, 101–104 |

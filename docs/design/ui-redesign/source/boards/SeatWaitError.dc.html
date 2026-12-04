@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Co-op: waiting, errors</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Alegreya:wght@500;700;800&family=Source+Sans+3:wght@400;600;700&family=Fira+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+button{font:inherit}
+</style>
+</helmet>
+<div style="width:1280px;height:768px;position:relative;background:#0e1013;font-family:'Source Sans 3',sans-serif;color:#e8e2d4">
+<div style="position:absolute;left:0;top:0;width:1280px;height:720px;overflow:hidden;background:#14171c">
+<div style="position:absolute;left:0;top:0px;width:1280px;height:720px">
+  <div style="position:absolute;left:0;top:0;width:1280px;height:680px;overflow:hidden;z-index:0"><dc-import name="CampaignMap" hint-size="1280px,720px"></dc-import></div>
+  <div style="position:absolute;inset:0;background:rgba(14,16,19,0.6)"></div>
+  <div role="dialog" aria-label="Waiting for players" style="position:absolute;left:290px;top:180px;width:700px;background:#2a3038;border:1px solid #4a5560;border-radius:6px;padding:24px;box-sizing:border-box;display:flex;flex-direction:column;gap:12px">
+    <h2 style="margin:0;font-family:Alegreya,serif;font-size:26px">Waiting for players</h2>
+    <p style="margin:0;font-size:16px;color:#a6afb9;line-height:1.4">The game is paused until everyone is back. As host, you can remove the player who has waited longest after 2 minutes.</p>
+    <div style="display:flex;align-items:center;gap:12px;height:52px;padding:0 14px;background:#1c2026;border-left:4px solid #4be37a;border-radius:4px"><b style="width:76px;font-size:16px;color:#4be37a">Player 2</b><span style="flex:1;font-size:16px">Waiting for Player 2 · 2:05</span><button style="height:44px;padding:0 20px;border-radius:4px;font-size:16px;color:#e8e2d4;background:#3a434d;border:none;outline:2px solid #d9b45a;cursor:pointer;">Remove Player 2</button></div><div style="display:flex;align-items:center;gap:12px;height:52px;padding:0 14px;background:#1c2026;border-left:4px solid #e486f5;border-radius:4px"><b style="width:76px;font-size:16px;color:#eb9cf7">Player 3</b><span style="flex:1;font-size:16px">Waiting for Player 3 · 0:07</span></div><div role="alert" style="font-size:14px;color:#f4978e;line-height:1.4">Couldn't remove Player 2 (the connection is busy). Try again.<br>Couldn't save (disk full). The match keeps waiting.</div>
+    <div style="display:flex;gap:12px;margin-top:6px"><button style="height:44px;padding:0 20px;border-radius:4px;font-size:16px;color:#e8e2d4;background:#2a3038;border:1px solid #4a5560;cursor:pointer;">Save &amp; Quit</button></div>
+  </div>
+</div>
+  <footer style="position:absolute;left:0;right:0;bottom:0;height:40px;z-index:6;background:#1c2026;border-top:1px solid #2a3038;display:flex;align-items:center;gap:24px;padding:0 24px;font-size:14px;color:#a6afb9"><span style="display:flex;align-items:center;gap:8px;white-space:nowrap"><span style="min-width:24px;height:24px;padding:0 7px;box-sizing:border-box;border-radius:12px;background:#3a434d;color:#e8e2d4;display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;white-space:nowrap">✥</span>Move</span><span style="display:flex;align-items:center;gap:8px;white-space:nowrap"><span style="min-width:24px;height:24px;border-radius:12px;background:#3a434d;color:#e8e2d4;display:inline-flex;align-items:center;justify-content:center;font-weight:700">A</span>Select</span></footer>
+</div>
+<div aria-label="Keyboard hint bar" style="position:absolute;left:0;top:728px;width:1280px;height:40px;background:#1c2026;border-top:1px solid #2a3038;display:flex;align-items:center;gap:24px;padding:0 24px;box-sizing:border-box;font-size:14px;color:#a6afb9"><span style="font-size:12px;font-weight:700;letter-spacing:0.14em;text-transform:uppercase;color:#6f7a86;margin-right:-8px">Keyboard</span><span style="display:flex;align-items:center;gap:8px;white-space:nowrap"><span style="min-width:24px;height:24px;padding:0 7px;box-sizing:border-box;border-radius:4px;background:#2a3038;border:1px solid #4a5560;border-bottom-width:2px;color:#e8e2d4;display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;white-space:nowrap">Arrows</span>Move</span><span style="display:flex;align-items:center;gap:8px;white-space:nowrap"><span style="min-width:24px;height:24px;padding:0 7px;box-sizing:border-box;border-radius:4px;background:#2a3038;border:1px solid #4a5560;border-bottom-width:2px;color:#e8e2d4;display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;white-space:nowrap">Enter</span>Select</span></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":768}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

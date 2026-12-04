@@ -1,49 +1,83 @@
 # Open questions
 
-Settle these with the developer before building on them. A guess here becomes a bug later.
+Questions the developer answered on December 4 are moved into `decisions.md`. What's left
+below still needs an answer. Each `revision-<n>.md` also lists the questions raised by that group.
 
-## Conflicts with the current style guide
+## Placeholders still on the boards
 
-1. **Combat font.** The battle boards use **Fira Sans**; `ui-style.md` uses Source Sans 3
-   everywhere. Add Fira Sans (SIL OFL) for battle, or rebuild the combat boards in Source Sans 3?
-2. **Combat text size.** Battle labels go down to 11–12 units; the style guide sets 14 as the
-   minimum. Keep the smaller battle labels (the HUD needs the room), or raise them to 14 and
-   accept tighter panels?
+1. **Unit detail with bonuses** (CUnitDetailBonus): the "Mighty (+1)" prefix and the gear bonuses
+   are example values. (The Thief's real stats come in group 14.)
+2. **Pouch** (CPouchSwap, CPouchUse): the Ash Spear's stats and profile, and Heartbeet's effect,
+   are example values until group 12 uses real items.
+3. **Event art**, commander portraits and unit sprites are art from the current build.
 
-## Placeholders on the boards
+## Raised in revision 1 (Main, Save Select, New Run)
 
-3. **Unit detail with bonuses** (CUnitDetailBonus): the "Mighty (+1)" prefix, the Thief's stats
-   and the gear bonuses are example values.
-4. **Pouch** (CPouchSwap, CPouchUse): the Ash Spear's stats, its "Power" profile and Heartbeet's
-   "Restores 10 HP" are example values. In the current build, Brawn Prawn's text heals "the
-   target", which suggests items can be used on others.
-5. **Event art**, commander portraits and unit sprites are art from the current build (placeholder).
-6. **Heirloom counter** (CHeirloomsKey): "10 attacks this run · fires again on the 20th" assumes
-   War Ledger counts attacks across the whole run.
+Questions 5, 7, 8 and 9 are answered from the game's code: see `decisions.md`, "Settled from the
+game's code". The developer's P24 decision rows (in `docs/plans/decisions/P24-ui-redesign.md`)
+are named on each question left.
 
-## Rules the design needs
+4. **B on Main:** with the Start screen gone, Main is the root. The board shows no B hint. Should
+   B do nothing, or open the Quit confirmation? (Today B on Main goes back to Save Select.) P24
+   question 86.
+6. **Quit confirmation on Save Select** (B with no save open): the game has no such dialog (the
+   Start screen's Quit quits at once), so there is no game string. The board's "Quit the game?"
+   with Cancel and Quit is new text. P24 question 87.
+10. **Hosted-campaign card on Main** lists each player's commander. Each player's commander is
+    already in the campaign file, so listing it needs no new saved data; listing more about each
+    teammate would. Keep, or show only "Hosted campaign: N players, last played …"? P24
+    question 89.
 
-7. **Pouch:** does swapping a weapon or using an item end the unit's action, or can it still
-   attack afterwards? Can an item target an adjacent ally? If it can, add a target pick like the
-   attack forecast.
-8. **Radial menu:** Cancel (down) does the same as B. Keep it in the ring for mouse players, or
-   leave the slot empty? Use (top-right) is greyed when nothing usable is adjacent; confirm Use
-   covers every map object (lever, chest, shelves, brazier, keg, passage).
-9. **LT for ally maps:** does pressing LT while a unit is selected cancel the selection, or keep it?
-10. **Enemy intent markers marked "Proposed"** on CIntentIcons are not in the game yet. Add them?
-    - a skull for "could defeat"
-    - a double chevron for a Sapper's two actions
-    - a moon when the Darkness has the enemy chasing
-11. **Not shown yet, per the intent code notes:** an enemy's own friendly fire and the reason it
-    chose its plan. Design them, or leave them out?
-12. **Enemies ignore defend tiles** and don't contest seize tiles, so Defend may be too easy.
-    That's an AI decision, not a UI one, and it needs the developer's call first.
+## Raised in revision 2 (Lobby, Loading, SeatWait, Reconnecting)
 
-## Not designed yet
+Questions 11 to 16 are answered from the game's code, and 17 in part: see `decisions.md`.
 
-13. Standalone "Pick a unit" and "Pick a weapon" pickers (the event and reward boards show them
-    inside their screens only).
-14. CCoopView still shows units in the host's blue. It should use the viewed player's seat colour.
-15. Block on the Camp and Victory HP bars.
-16. Survive and Defend early finish: the speed bonus isn't shown anywhere in the HUD or on the
-    victory screen yet.
+17. **Waiting text:** "The game is paused until everyone is back." is the game's. The host's note
+    about Remove after 2 minutes is not. Keep, change, or drop? P24 question 94.
+
+## Raised in revision 3 (CampaignMap, CoopVote, Pause)
+
+Questions 18 and 20 to 23 are answered from the game's code: see `decisions.md`.
+
+19. **Armory text:** the game has no stop descriptions (the map's key lists names only), so
+    "Buy weapons, equipment, trinkets, consumables and heirlooms." and the Unknown line are new
+    text. It matches what the Armory sells. P24 question 94.
+
+## Raised at intake (December 4, revisions 1 to 3)
+
+Checked against the game's code when revisions 1 to 3 were taken in. Paths are inside
+`bandit-bash/`. These change boards; none was redrawn.
+
+24. **Convoy size:** the convoy holds one item per slot of the seat's max army size, so it reads
+    N / 8 only at 8 slots. Beside "Army 4 / 4" it reads "Convoy 3 / 4", not "3 / 8" (CampaignMap,
+    CampaignMapQuiet, CoopVote and its states, every Pause board). `decisions.md`'s "The convoy
+    is N / 8" holds only for an 8-unit army. Source: `scripts/campaign/item_placement.gd:252-256`.
+25. **The example map:** floors 5, 6 and 9 now follow the rules, but floor 7 has a Key combat
+    whose parents are floor 6's Key combats, and floor 11 has one under the all-Key floor 12. A
+    rolled Key combat never follows another and never sits under a fixed Key floor, so no Key
+    combat is rolled on floors 5, 7, 11 or 13. Source:
+    `scripts/campaign/campaign_map_generator.gd:231-236`, `data/campaign/campaign_map_rules.tres:36`.
+26. **Loading rows:** the game's rows read "Loading" with a bar, then "Done", then "Ready"; no
+    percentage is written. Source: `ui/common/team_ready_status.gd:49-54`,
+    `ui/common/team_ready_row.tscn:31`. P24 question 91.
+27. **The lobby's Ready:** the Lobby and CoopVote boards draw a switch labelled Ready, as the
+    game's lobby has today (`ui/screens/lobby_screen.tscn:116`). `decisions.md` says it reads
+    "Ready", then "Not ready", as Loading's and the map vote's do. P24 question 90.
+28. **Host closed the lobby:** the game shows it on the status line of the Host and Join view, not
+    in a dialog (LobbyClosed). P24 question 92.
+29. **The quiet road** is its own screen in the game, with the run header and heirlooms; the board
+    draws it as a panel on the map (CampaignMapQuiet). P24 question 93.
+30. **Text with no game string:** the line under Loading's Ready, the vote panel's "Where does the
+    team go?" and its line, the co-op menu's "The game keeps running while this menu is open.",
+    "progress saves at each stop", "No run in progress." and the Remove note. P24 question 94.
+31. **The Team panel** (CoopVoteTeam) lists every seat with commander and sprites, and leaves out
+    gold and heirlooms; the game's lists teammates with gold, army and heirlooms. P24
+    question 95.
+32. **Board slips, no question:** PauseNoRun draws a no-run menu over the campaign map, which
+    always has a run. On SaveSelect at 1280×800, Save 2's Delete sits lower than Save 1's because
+    of the restored-copy line. SeatWaitBattle draws the battle HUD from before its revision.
+
+## Later
+
+These come after this redesign: the skull ("could defeat"), double-chevron and moon intent
+markers, and the Survive/Defend speed bonus.

@@ -288,25 +288,28 @@ Review §4, numbered as there.
 The screen steps wait for the revised boards; the foundations don't. A step's
 boards are the ones it rebuilds:
 
-| Step | Boards |
-|------|--------|
-| UR6 | Main, SaveSelect, NewRun |
-| UR7 | Lobby, Loading, SeatWait, Reconnecting |
-| UR8 | CampaignMap, CoopVote, Pause |
-| UR9 | Event, EventOutcome, EventRecruit, CoopEvent |
-| UR10 | Treasure, TreasureOpen, Camp, StartingHeirloom |
-| UR11 | Army, CoopSwaps |
-| UR12 | Armory, Guildhall |
-| UR13 | ItemPick, Victory |
-| UR14 | HudScreen2, HudScreen2Deck |
-| UR15 | MapScene7, MapUnits7, MapUnits7Detailed, MapUnits7Stripes, CObjectives, CSeize, CDefend, CSurvive, CBoss, CTileOverlays |
-| UR16 | CIntents, CIntentIcons |
-| UR17 | CActionMenu, CRadialMotion, CPouchSwap, CPouchUse |
-| UR18 | CTarget, Panel11, PanelBreakdown11, P11A–D, B11A–D, Other11, O11Ward, O11Shove, O11Rune |
-| UR19 | CUnitDetail, CUnitDetailBonus |
-| UR20 | CHeirloomsKey, CBanners, CPause, CCombatOptions, WeaponTypes |
-| UR21 | CCoopSwap, CCoopView, CCoopSend |
-| UR22 | Motion, TransitionsPlay |
+| Step | Boards | Revised |
+|------|--------|---------|
+| UR6 | Main, SaveSelect, NewRun | [revision 1](../design/ui-redesign/revision-1.md) |
+| UR7 | Lobby, Loading, SeatWait, Reconnecting | [revision 2](../design/ui-redesign/revision-2.md) |
+| UR8 | CampaignMap, CoopVote, Pause | [revision 3](../design/ui-redesign/revision-3.md) |
+| UR9 | Event, EventOutcome, EventRecruit, CoopEvent | not yet |
+| UR10 | Treasure, TreasureOpen, Camp, StartingHeirloom | not yet |
+| UR11 | Army, CoopSwaps | not yet |
+| UR12 | Armory, Guildhall | not yet |
+| UR13 | ItemPick, Victory | not yet |
+| UR14 | HudScreen2, HudScreen2Deck | not yet |
+| UR15 | MapScene7, MapUnits7, MapUnits7Detailed, MapUnits7Stripes, CObjectives, CSeize, CDefend, CSurvive, CBoss, CTileOverlays | not yet |
+| UR16 | CIntents, CIntentIcons | not yet |
+| UR17 | CActionMenu, CRadialMotion, CPouchSwap, CPouchUse | not yet |
+| UR18 | CTarget, Panel11, PanelBreakdown11, P11A–D, B11A–D, Other11, O11Ward, O11Shove, O11Rune | not yet |
+| UR19 | CUnitDetail, CUnitDetailBonus | not yet |
+| UR20 | CHeirloomsKey, CBanners, CPause, CCombatOptions, WeaponTypes | not yet |
+| UR21 | CCoopSwap, CCoopView, CCoopSend | not yet |
+| UR22 | Motion, TransitionsPlay | not yet |
+
+A revised step also builds the state boards its revision file names; its entry under
+[Work Breakdown](#work-breakdown) lists them with the points still open.
 
 The HUD (UR14) needs the most from a revision: where the hovered or selected unit's panel lives,
 the heirloom and curse bar and the Saved indicator, and the turn track's other states.
@@ -417,6 +420,29 @@ nothing.
   `SaveService.get_summary()`).
 - Review §5: Main, SaveSelect, NewRun, Pause (its Options part).
 - Captures: `100_boot_menus`, `150_commander_select`, `501_solo_pause_options`.
+- Boards: [revision 1](../design/ui-redesign/revision-1.md). State boards: MainNoRun, MainCoop,
+  MainLoadError, MainAbandon, SaveSelectFirst, SaveSelectDelete, SaveSelectErrors,
+  SaveSelectQuit, NewRunError. The game's strings for their dialogs and errors are in
+  `ui-redesign/decisions.md`, "Settled from the game's code".
+- Scope from the boards: Save Select's Quit question is a new dialog (the game has none). Main's
+  hosted-campaign card lists each player's commander if P24 question 89 keeps it.
+- Points still open:
+  - Main: the game's capitals, "Continue Run", "Abandon Run", "New Run"
+    (`ui/screens/main_menu.tscn:57-68`). B on Main is P24 question 86.
+  - MainAbandon: the game's title and text ("Abandon Run"; "Abandon this run? It counts as a loss
+    and can't be undone."). Its buttons are question 87.
+  - MainLoadError: the reason is the engine's ("End of file"). Whether Continue greys is
+    question 88.
+  - MainCoop, SaveSelect: "last played Dec 2"; the game writes date and time
+    (`ui/screens/save_select_screen.gd:119-122`). The build asks which.
+  - SaveSelect: the title is "Select a Save" (`ui/screens/save_select_screen.tscn:39`). A save
+    holding both a solo run and a hosted campaign has no board; its card lists both, as the game's
+    does. At 1280×800 the Delete buttons sit at different heights; align them.
+  - SaveSelectDelete: the title is "Delete Save", not the question again. Its buttons, and
+    SaveSelectQuit's wording, are question 87.
+  - SaveSelectErrors, NewRunError: the reasons are the engine's ("File already in use",
+    "Can't write file").
+  - NewRun: the title is "New Run" (`ui/screens/new_run_screen.tscn:33`).
 
 **UR7: co-op front screens.** medium · 🟡 · depends on: UR6.
 - Screens: Lobby (`ui/screens/lobby_screen.tscn`, `friend_lobby_row.tscn`,
@@ -425,6 +451,46 @@ nothing.
   ready rows.
 - Feature 2; `ready_toggle` (Y, R). Review §5: Lobby, Loading, SeatWait, Reconnecting.
 - Captures: `150_commander_select`, `491_seat_wait`, `495_coop_ready_ui`.
+- Boards: [revision 2](../design/ui-redesign/revision-2.md). State boards: LobbyStart,
+  LobbyStartResume, LobbyNoSteam, LobbyJoinError, LobbyClient, LobbyResume, LobbyCommander,
+  LobbyCommanderShared, LobbyClosed, LoadingReady, LoadingSolo, SeatWaitClient, SeatWaitError,
+  SeatWaitBattle.
+- Scope from the boards:
+  - The lobby's commander picker is the New Run commander screen opened over the lobby. It is
+    already the same `CommanderPicker` scene (`ui/screens/lobby_screen.tscn:168`), restyled by
+    UR6; only its title, the line under it and "Choose" differ. UR7 adds each chooser's seat pip
+    and name on the carousel cards ("You" for your pick, "N players" for two or more) and the
+    "Also chosen by …" chip under the portrait; a chosen commander is never blocked. Files:
+    `ui/run_setup/commander_card.tscn`, `commander_carousel.tscn`, `commander_picker.tscn`. Data:
+    `SteamNetwork.member_commander()` per member; no network change.
+  - The lobby lists open seats ("Seat 3 · Open · share the code or invite a friend") up to its
+    size.
+  - The waiting overlay draws in the battle style over the battle (SeatWaitBattle) and in the
+    out-of-battle style elsewhere.
+- Points still open:
+  - Lobby, LobbyClient, LobbyResume: the game's capitals, "Player 1's Lobby", "Invite Friends",
+    "Start Campaign", "Leave Lobby". The status lines are the game's: "Waiting for everyone to
+    press Ready.", "Everyone is ready.", and in a resume lobby "Waiting for every player of the
+    campaign to join." (`ui/screens/lobby_screen.gd:378, 487-493`). The resume lobby's title
+    stays "Player 1's Lobby".
+  - LobbyStart: the title is "Lobby", the line "Host a lobby, or join one with a lobby code or
+    from a friend's game.", the code field "Lobby code" (`ui/screens/lobby_screen.gd:381, 486`).
+  - LobbyStartResume is wrong as drawn. A resume lobby shows Host Resume Lobby alone, with no Host
+    Lobby, code field or Friends' games. From Multiplayer, a save that hosts a campaign greys Host
+    Lobby with its blocker line. Build both states (`decisions.md`, question 11).
+  - LobbyNoSteam: Host Lobby and Join are greyed; the line is "Steam is not available. Open
+    Steam, then restart the game."
+  - LobbyJoinError: the game's lines (`decisions.md`, question 12).
+  - LobbyClosed: P24 question 92. The line is "The host closed the lobby."
+  - Lobby: Ready is a switch on the board; P24 question 90.
+  - Loading: the title is "Loading" (`ui/screens/loading_gate.tscn:36`). "Loading 72%" is P24
+    question 91. The line under Ready is new text, question 94.
+  - SeatWait, SeatWaitError: the game's error lines (`decisions.md`, question 16). The host's
+    Remove note is question 94. Focus starts on Save & Quit (a client's Leave Match), never on
+    Remove (`ui/net/seat_wait_overlay.gd:106-108, 120-126`). ☰ and Esc still open the pause menu
+    over it (`seat_wait_overlay.gd:17-18`), which its hint bar doesn't show; the build asks
+    whether to add ☰ Pause.
+  - SeatWaitBattle: the HUD behind it is from before UR14's revision; build the overlay only.
 
 **UR8: campaign map, vote and pause.** medium · 🟡 · depends on: UR5, UR4.
 - Screens: `ui/campaign/campaign_map_screen.tscn`, `campaign_map_view.tscn`,
@@ -435,6 +501,46 @@ nothing.
   CoopVote, Pause.
 - Captures: `250_campaign_map`, `490_coop_map`, `499_y_route_ready`, `494_coop_pause_menu`,
   `500_campaign_after_battle`.
+- Boards: [revision 3](../design/ui-redesign/revision-3.md). State boards: CampaignMapQuiet,
+  CoopVoteHost, CoopVoteResult, CoopVoteTeam, PauseCoopHost, PauseCoopClient, PauseForfeit,
+  PauseForfeitError, PauseNoRun, PauseSaveError.
+- Scope from the boards: the quiet road (P24 question 93 decides whether it stays its own
+  screen); the vote's states (the host not voted, the draw, the Team panel over the map); the
+  co-op Menu for host and client, Forfeit, no run and a failed save. The swap offer drawn on
+  CoopVote is UR11's; UR8 keeps today's swap panel.
+- Points still open:
+  - The run bar, every board: the convoy reads N / the seat's max army size, so "Convoy 3 / 4"
+    beside "Army 4 / 4" (`scripts/campaign/item_placement.gd:252-256`). The heirloom row shows
+    curses after a divider (review §2, item 16).
+  - CampaignMap: the example map still has Key combats on floors 7 and 11, which the generator
+    never rolls (`scripts/campaign/campaign_map_generator.gd:231-236`); the game draws its own
+    map, so only captures compare. The stop descriptions are new text, P24 question 94. The
+    tooltip is the game's "Armory · floor 8" (`ui/campaign/campaign_map_view.gd:165-166`).
+  - CampaignMapQuiet: the title is "Unknown" (`decisions.md`, question 20). Co-op (the Ready
+    toggle, Team, each seat's Ready row) has no board. Its form is P24 question 93.
+  - CoopVote, CoopVoteHost: a seat's line shows its vote alone, with no "Voted" or "Not ready"
+    chip (`decisions.md`, question 21). The game's heading is "Team vote"
+    (`ui/campaign/route_vote_status.gd:89`); the board's heading and line are question 94. A
+    non-voter counts toward the host's stop only once the host has voted, as drawn (1 of 2
+    before, 3 of 4 after). The Ready switch is P24 question 90.
+  - CoopVoteResult: the line under the heading becomes "3 of 4 votes were for it. Moving on." and
+    the "4 of 4 Ready · weighted draw" line goes. Player 4's line reads "Floor 8 · Armory
+    (followed the host)" (`ui/campaign/route_vote_status.gd:116-129`).
+  - CoopVoteTeam: P24 question 95.
+  - Pause: the Options line is the game's "Volume changes are heard at once; Apply keeps them."
+    (`ui/screens/options_panel.gd:47`), and the toggles' lines are the game's
+    (`ui/screens/options_panel.tscn:34-47`). The Reduced motion row (UR3) is missing from the
+    board. "progress saves at each stop" is question 94.
+  - PauseCoopHost, PauseCoopClient: the game's question text (`decisions.md`, question 23). "The
+    game keeps running while this menu is open." is question 94.
+  - PauseForfeit, PauseForfeitError: the game's question, with Stay and Forfeit. Once confirmed,
+    the dialog closes. "Forfeiting..." (Forfeit greyed) and "Couldn't forfeit: ‹reason›." show
+    on the menu's status line. No "the host did not answer" reason exists
+    (`ui/common/pause_menu.gd:493-530`).
+  - PauseSaveError: "Couldn't save (Can't write file). The game was not closed." solo; the host
+    after its question: "… The match goes on."
+  - PauseNoRun: a menu with no run never opens over the campaign map. "No run in progress." is
+    question 94.
 
 **UR9: events.** high · 🟡 · depends on: UR8.
 - Screens: `ui/campaign/events/` (every scene), `placement_panel.tscn`; new shared Pick a unit and

@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Loading (solo)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Alegreya:wght@500;700;800&family=Source+Sans+3:wght@400;600;700&family=Fira+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+button{font:inherit}
+</style>
+</helmet>
+<div style="width:1280px;height:768px;position:relative;background:#0e1013;font-family:'Source Sans 3',sans-serif;color:#e8e2d4">
+<div style="position:absolute;left:0;top:0;width:1280px;height:720px;overflow:hidden;background:#14171c">
+<div style="position:absolute;left:0;top:0px;width:1280px;height:720px">
+  <div aria-hidden="true" style="position:absolute;left:240px;top:60px;width:800px;height:600px;background:radial-gradient(closest-side,rgba(217,180,90,0.07),rgba(217,180,90,0))"></div>
+  <div style="position:absolute;left:0;right:0;top:64px;text-align:center"><div style="font-size:14px;letter-spacing:0.18em;text-transform:uppercase;color:#a6afb9">Floor 8 · Campaign map</div><div style="font-family:Alegreya,serif;font-weight:800;font-size:36px;margin-top:6px">Loading the run</div></div>
+  <div role="list" style="position:absolute;left:240px;top:170px;width:800px;display:flex;flex-direction:column;gap:8px">
+      <div role="listitem" style="display:flex;align-items:center;gap:16px;height:56px;padding:0 16px;border-left:4px solid #1f5ae0;background:#1c2026;border-radius:4px">
+        <span style="width:110px;display:flex;flex-direction:column"><b style="font-size:16px;color:#8fb0ff">You</b><span style="font-size:14px;color:#a6afb9">Serjeant</span></span>
+        <span style="width:44px;display:flex;justify-content:center"><img src="../assets/d756b0ea6f3bdcae538271fd2e9f0f3d.png" alt="" style="height:40px;image-rendering:pixelated"></span>
+        <span style="flex:1;height:6px;border-radius:3px;background:#2a3038;overflow:hidden"><span style="display:block;height:6px;width:100%;background:#5fae6b"></span></span>
+        <span style="width:110px;text-align:right;font-size:14px;color:#a6afb9"><span style="color:#e8e2d4">Done</span></span>
+      </div>
+  </div>
+  <div style="position:absolute;left:240px;top:254px;width:800px;display:flex;align-items:center;gap:16px"><button style="height:44px;padding:0 20px;border-radius:4px;font-size:16px;color:#e8e2d4;background:#3a434d;border:none;outline:2px solid #d9b45a;cursor:pointer;width:200px;">Continue</button><span style="font-size:14px;color:#a6afb9"></span></div>
+</div>
+  <footer style="position:absolute;left:0;right:0;bottom:0;height:40px;z-index:6;background:#1c2026;border-top:1px solid #2a3038;display:flex;align-items:center;gap:24px;padding:0 24px;font-size:14px;color:#a6afb9"><span style="display:flex;align-items:center;gap:8px;white-space:nowrap"><span style="min-width:24px;height:24px;border-radius:12px;background:#3a434d;color:#e8e2d4;display:inline-flex;align-items:center;justify-content:center;font-weight:700">A</span>Continue</span></footer>
+</div>
+<div aria-label="Keyboard hint bar" style="position:absolute;left:0;top:728px;width:1280px;height:40px;background:#1c2026;border-top:1px solid #2a3038;display:flex;align-items:center;gap:24px;padding:0 24px;box-sizing:border-box;font-size:14px;color:#a6afb9"><span style="font-size:12px;font-weight:700;letter-spacing:0.14em;text-transform:uppercase;color:#6f7a86;margin-right:-8px">Keyboard</span><span style="display:flex;align-items:center;gap:8px;white-space:nowrap"><span style="min-width:24px;height:24px;padding:0 7px;box-sizing:border-box;border-radius:4px;background:#2a3038;border:1px solid #4a5560;border-bottom-width:2px;color:#e8e2d4;display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;white-space:nowrap">Enter</span>Continue</span></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":768}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

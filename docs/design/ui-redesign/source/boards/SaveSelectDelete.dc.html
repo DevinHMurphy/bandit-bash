@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Save select: delete</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Alegreya:wght@500;700;800&family=Source+Sans+3:wght@400;600;700&family=Fira+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+button{font:inherit}
+</style>
+</helmet>
+<div style="width:1280px;height:768px;position:relative;background:#0e1013;font-family:'Source Sans 3',sans-serif;color:#e8e2d4">
+<div style="position:absolute;left:0;top:0;width:1280px;height:720px;overflow:hidden;background:#14171c">
+<div style="position:absolute;left:0;top:0px;width:1280px;height:720px">
+  <div aria-hidden="true" style="position:absolute;left:240px;top:100px;width:800px;height:600px;background:radial-gradient(closest-side,rgba(217,180,90,0.08),rgba(217,180,90,0))"></div>
+  <div style="position:absolute;left:0;right:0;top:44px;text-align:center"><div style="font-family:Alegreya,serif;font-weight:800;font-size:40px">Bandit Bash</div><div style="font-size:16px;color:#a6afb9;margin-top:4px">Choose a save</div></div>
+  <div role="list" style="position:absolute;left:160px;top:150px;width:960px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;align-items:start"><div style="display:flex;flex-direction:column"><div role="listitem" style="background:#2a3038;border:1px solid #4a5560;border-radius:6px;height:330px;padding:20px;box-sizing:border-box;display:flex;flex-direction:column;gap:10px;text-align:left">
+      <div style="display:flex;justify-content:space-between;align-items:baseline"><span style="font-family:Alegreya,serif;font-weight:800;font-size:24px">Save 1</span><span style="font-size:14px;color:#a6afb9">Dirk</span></div><div style="height:112px;background:#14171c;border-radius:4px;display:flex;align-items:flex-end;justify-content:center;gap:4px;padding-bottom:8px;box-sizing:border-box"><img src="../assets/d756b0ea6f3bdcae538271fd2e9f0f3d.png" alt="" style="height:92px;image-rendering:pixelated"><img src="../assets/c1c2243cf1686fb43a63c7296d22ff84.png" alt="" style="height:54px;image-rendering:pixelated"><img src="../assets/61d9e51f8f1b9a486235895663b7732b.png" alt="" style="height:50px;image-rendering:pixelated"><img src="../assets/b1ee1a26eb4f2a1528f85376d8c7724a.png" alt="" style="height:52px;image-rendering:pixelated"></div>
+      <span style="font-size:14px;letter-spacing:0.12em;text-transform:uppercase;color:#d9b45a">Run in progress</span>
+      <span style="font-size:16px">Serjeant · Floor 7 / 18 · 138 gold</span><span style="flex:1"></span>
+      <span style="font-size:14px;color:#a6afb9">Saved at Camp · 3h 12m played</span></div><div style="display:flex;justify-content:flex-end;margin-top:8px"><button style="height:44px;padding:0 20px;border-radius:4px;font-size:16px;color:#e8e2d4;background:#2a3038;border:1px solid #4a5560;cursor:pointer;">Delete</button></div></div><div style="display:flex;flex-direction:column"><div role="listitem" style="background:#2a3038;border:1px solid #4a5560;border-radius:6px;height:330px;padding:20px;box-sizing:border-box;display:flex;flex-direction:column;gap:10px;text-align:left">
+      <div style="display:flex;justify-content:space-between;align-items:baseline"><span style="font-family:Alegreya,serif;font-weight:800;font-size:24px">Save 2</span><span style="font-size:14px;color:#a6afb9">Dirk</span></div><div style="height:112px;background:#14171c;border-radius:4px;display:flex;align-items:flex-end;justify-content:center;gap:6px;padding-bottom:8px;box-sizing:border-box"><img src="../assets/d756b0ea6f3bdcae538271fd2e9f0f3d.png" alt="" style="height:60px;image-rendering:pixelated"><img src="../assets/b22e6020eba2a755e90201e1ea40d31f.png" alt="" style="height:60px;image-rendering:pixelated"><img src="../assets/d71a991dbd94ac6236d14aac191ca5db.png" alt="" style="height:60px;image-rendering:pixelated"><img src="../assets/d756b0ea6f3bdcae538271fd2e9f0f3d.png" alt="" style="height:60px;image-rendering:pixelated"></div>
+      <span style="font-size:14px;letter-spacing:0.12em;text-transform:uppercase;color:#d9b45a">Hosted campaign</span>
+      <span style="font-size:16px;line-height:1.35">Hosted campaign: 4 players, last played Dec 2</span><span style="flex:1"></span>
+      <span style="font-size:14px;color:#a6afb9">1h 05m played</span></div><div style="display:flex;justify-content:flex-end;margin-top:8px"><button style="height:44px;padding:0 20px;border-radius:4px;font-size:16px;color:#e8e2d4;background:#2a3038;border:1px solid #4a5560;cursor:pointer;">Delete</button></div></div><div style="display:flex;flex-direction:column"><div role="listitem" style="background:#2a3038;border:1px dashed #4a5560;border-radius:6px;height:330px;padding:20px;box-sizing:border-box;display:flex;flex-direction:column;gap:10px;text-align:left">
+      <div style="display:flex;justify-content:space-between;align-items:baseline"><span style="font-family:Alegreya,serif;font-weight:800;font-size:24px">Save 3</span><span style="font-size:14px;color:#a6afb9"></span></div><div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px"><span style="font-size:18px;color:#a6afb9">Empty</span><button style="height:44px;padding:0 20px;border-radius:4px;font-size:16px;color:#e8e2d4;background:#2a3038;border:1px solid #4a5560;cursor:pointer;width:140px;">New</button></div></div><div style="height:52px"></div></div></div>
+  <div style="position:absolute;left:0;right:0;top:596px;display:flex;justify-content:center;gap:12px"><button style="height:44px;padding:0 20px;border-radius:4px;font-size:16px;color:#e8e2d4;background:#2a3038;border:1px solid #4a5560;cursor:pointer;">Quit</button></div>
+  <div style="position:absolute;right:24px;bottom:56px;font-size:14px;color:#a6afb9">Version 0.1.0</div>
+</div>
+  <footer style="position:absolute;left:0;right:0;bottom:0;height:40px;z-index:6;background:#1c2026;border-top:1px solid #2a3038;display:flex;align-items:center;gap:24px;padding:0 24px;font-size:14px;color:#a6afb9"><span style="display:flex;align-items:center;gap:8px;white-space:nowrap"><span style="min-width:24px;height:24px;border-radius:12px;background:#3a434d;color:#e8e2d4;display:inline-flex;align-items:center;justify-content:center;font-weight:700">A</span>Select</span><span style="display:flex;align-items:center;gap:8px;white-space:nowrap"><span style="min-width:24px;height:24px;border-radius:12px;background:#3a434d;color:#e8e2d4;display:inline-flex;align-items:center;justify-content:center;font-weight:700">B</span>Cancel</span></footer>
+  <div style="position:absolute;inset:0;background:rgba(14,16,19,0.72);z-index:5;display:flex;align-items:center;justify-content:center">
+    <div role="dialog" style="width:480px;background:#2a3038;border:1px solid #4a5560;border-radius:6px;padding:24px;box-sizing:border-box;display:flex;flex-direction:column;gap:16px"><h2 style="margin:0;font-family:Alegreya,serif;font-size:24px">Delete save 2?</h2>
+      <p style="margin:0;font-size:16px;line-height:1.45">Delete save 2? This can't be undone.</p>
+      <div style="display:flex;justify-content:flex-end;gap:12px"><button style="height:44px;padding:0 20px;border-radius:4px;font-size:16px;color:#e8e2d4;background:#3a434d;border:none;outline:2px solid #d9b45a;cursor:pointer;">Cancel</button><button style="height:44px;padding:0 20px;border-radius:4px;font-size:16px;color:#e8e2d4;background:#2a3038;border:1px solid #4a5560;cursor:pointer;">Delete</button></div></div>
+  </div>
+</div>
+<div aria-label="Keyboard hint bar" style="position:absolute;left:0;top:728px;width:1280px;height:40px;background:#1c2026;border-top:1px solid #2a3038;display:flex;align-items:center;gap:24px;padding:0 24px;box-sizing:border-box;font-size:14px;color:#a6afb9"><span style="font-size:12px;font-weight:700;letter-spacing:0.14em;text-transform:uppercase;color:#6f7a86;margin-right:-8px">Keyboard</span><span style="display:flex;align-items:center;gap:8px;white-space:nowrap"><span style="min-width:24px;height:24px;padding:0 7px;box-sizing:border-box;border-radius:4px;background:#2a3038;border:1px solid #4a5560;border-bottom-width:2px;color:#e8e2d4;display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;white-space:nowrap">Enter</span>Select</span><span style="display:flex;align-items:center;gap:8px;white-space:nowrap"><span style="min-width:24px;height:24px;padding:0 7px;box-sizing:border-box;border-radius:4px;background:#2a3038;border:1px solid #4a5560;border-bottom-width:2px;color:#e8e2d4;display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;white-space:nowrap">Esc</span>Cancel</span></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":768}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>
