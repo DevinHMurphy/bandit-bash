@@ -6,7 +6,7 @@
 # File:     493_battle_rune_bar_keywords.gd
 # Author:
 # Created:  November 23, 2026
-# Modified: November 23, 2026
+# Modified: December 4, 2026
 # ==============================================================================
 
 extends "res://tools/captures/capture_group.gd"
@@ -68,7 +68,7 @@ func run() -> bool:
 
 # The pad's open_runes focuses the bar's first rune: its line and keyword column show.
 func _rune_bar(controller: BattleController) -> void:
-	_press_pad(JOY_BUTTON_RIGHT_STICK)
+	_press_pad(JOY_BUTTON_X)
 	await frames(SETTLE_FRAMES)
 	var bar: RuneBar = controller.rune_bar
 	if controller.get_stage() != BattleController.Stage.RUNE_SLOTS or bar == null:

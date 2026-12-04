@@ -207,8 +207,8 @@ const _PAUSE_MENU_GROUP: StringName = &"pause_menu"
 
 # ASSUMPTION: the labels beyond the plan's examples (Danger zone, End turn, Target, Weapon, Fast,
 # Skip, Debug) have no basis: Move, Select, Back, Pause, Resume, Start, Units, Choose, Confirm,
-# Pick, Swap, Pick tile, Runes, Discard, Log, Scroll (the log's), Toggle, Heirlooms, Ally maps,
-# Close (co-op's panels, CoopBattle), and Menu's "Pause, hold End turn" and "Pause, hold Start".
+# Pick, Swap, Pick tile, Runes, Discard, Log, Scroll (the log's), Toggle, Heirlooms, Maps, Close
+# (co-op's panels, CoopBattle), and Menu's "Hold: End turn" and "Hold: Start" (B shows Pause).
 ## What each action does, by action name, or by [code]CONTEXT/action[/code] where a context
 ## ([method HintSource.get_hint_context]) gives it another meaning; the context's key wins.
 ## [b]Missing:[/b] the action's own name shows.
@@ -230,7 +230,7 @@ const _PAUSE_MENU_GROUP: StringName = &"pause_menu"
 	"event_log_focus": "Log",
 	"heirloom_bar_focus": "Heirlooms",
 	"open_menu": "Pause",
-	"ally_maps": "Ally maps",
+	"ally_maps": "Maps",
 	"event_log_scroll_up": "Scroll",
 	"event_log_scroll_down": "Scroll",
 	"target_prev": "Target",
@@ -238,16 +238,16 @@ const _PAUSE_MENU_GROUP: StringName = &"pause_menu"
 	"SWAP/ui_accept": "Pick",
 	"SWAP/end_turn": "Start",
 	"SWAP/ui_cancel": "Pause",
-	"SWAP/open_menu": "Pause, hold Start",
+	"SWAP/open_menu": "Hold: Start",
 	"SWAP_PICKED/ui_accept": "Swap",
 	"SWAP_PICKED/end_turn": "Start",
-	"SWAP_PICKED/open_menu": "Pause, hold Start",
+	"SWAP_PICKED/open_menu": "Hold: Start",
 	"IDLE/target_prev": "Units",
 	"IDLE/target_next": "Units",
 	"IDLE/ui_cancel": "Pause",
-	"IDLE/open_menu": "Pause, hold End turn",
+	"IDLE/open_menu": "Hold: End turn",
 	"MOVE/ui_accept": "Pick tile",
-	"MOVE/open_menu": "Pause, hold End turn",
+	"MOVE/open_menu": "Hold: End turn",
 	"ACTION/ui_up": "Choose",
 	"ACTION/ui_down": "Choose",
 	"RUNE/ui_up": "Choose",

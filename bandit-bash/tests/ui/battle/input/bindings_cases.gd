@@ -145,8 +145,7 @@ func _test_rows() -> void:
 			and str(CoopBattle.MAPS_CONTEXTS) == str([&"SWAP", &"IDLE", &"INACTIVE"])
 	), "; ".join(wrong))
 	_check.call("bindings: Menu's hint reads its hold where it has one", labels == PackedStringArray([
-		"Pause, hold End turn", "Pause, hold End turn", "Pause, hold Start", "Pause", "Resume",
-		"Ally maps",
+		"Hold: End turn", "Hold: End turn", "Hold: Start", "Pause", "Resume", "Maps",
 	]), " | ".join(labels))
 
 
