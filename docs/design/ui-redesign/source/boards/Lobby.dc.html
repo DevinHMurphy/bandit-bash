@@ -8,71 +8,49 @@
 <body>
 <x-dc>
 <helmet>
-<link href="https://fonts.googleapis.com/css2?family=Alegreya:wght@500;700;800&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Alegreya:wght@500;700;800&family=Source+Sans+3:wght@400;600;700&family=Fira+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 body{margin:0}
-a{color:#d9b45a}a:hover{color:#e8e2d4}
 button{font:inherit}
 </style>
 </helmet>
-<div style="width:1280px;height:720px;position:relative;overflow:hidden;background:#14171c;font-family:'Source Sans 3',sans-serif;color:#e8e2d4">
-  <div style="position:absolute;left:64px;top:56px;display:flex;align-items:baseline;gap:16px">
-    <h1 style="margin:0;font-family:Alegreya,serif;font-weight:800;font-size:32px">Player 1's lobby</h1>
-    <span style="font-size:16px;color:#a6afb9">2 of 4 players · waiting for everyone to be ready</span>
-  </div>
-
-  <section aria-label="Lobby details" style="position:absolute;left:64px;top:132px;width:340px;background:#2a3038;border:1px solid #4a5560;border-radius:6px;padding:20px;box-sizing:border-box;display:flex;flex-direction:column;gap:14px">
+<div style="width:1280px;height:768px;position:relative;background:#0e1013;font-family:'Source Sans 3',sans-serif;color:#e8e2d4">
+<div style="position:absolute;left:0;top:0;width:1280px;height:720px;overflow:hidden;background:#14171c">
+<div style="position:absolute;left:0;top:0px;width:1280px;height:720px">
+  <div style="position:absolute;left:64px;top:48px;display:flex;align-items:baseline;gap:16px"><h1 style="margin:0;font-family:Alegreya,serif;font-weight:800;font-size:32px">Player 1's lobby</h1><span style="font-size:16px;color:#a6afb9">2 of 4 players · waiting for everyone to be ready</span></div>
+  <section aria-label="Lobby details" style="position:absolute;left:64px;top:120px;width:340px;background:#2a3038;border:1px solid #4a5560;border-radius:6px;padding:20px;box-sizing:border-box;display:flex;flex-direction:column;gap:14px">
     <div style="font-size:14px;color:#a6afb9">Lobby code</div>
-    <div style="display:flex;gap:8px;align-items:center">
-      <span style="flex:1;height:44px;display:flex;align-items:center;padding:0 12px;background:#14171c;border-radius:4px;font-size:24px;font-weight:700;letter-spacing:0.2em">1</span>
-      <button style="height:44px;padding:0 24px;border-radius:4px;color:#e8e2d4;font-size:16px;cursor:pointer;background:#2a3038;border:1px solid #4a5560;padding:0 16px">Copy</button>
-    </div>
-    <button style="height:44px;padding:0 24px;border-radius:4px;color:#e8e2d4;font-size:16px;cursor:pointer;background:#2a3038;border:1px solid #4a5560">Invite friends</button>
+    <div style="display:flex;gap:8px;align-items:center"><span style="flex:1;height:44px;display:flex;align-items:center;padding:0 12px;background:#14171c;border-radius:4px;font-size:24px;font-weight:700;letter-spacing:0.2em">1</span><button style="height:44px;padding:0 20px;border-radius:4px;font-size:16px;color:#e8e2d4;background:#2a3038;border:1px solid #4a5560;cursor:pointer;">Copy</button></div>
+    <button style="height:44px;padding:0 20px;border-radius:4px;font-size:16px;color:#e8e2d4;background:#2a3038;border:1px solid #4a5560;cursor:pointer;">Invite friends</button>
     <div style="height:1px;background:#4a5560"></div>
     <div style="font-size:14px;color:#a6afb9;line-height:1.5">Hosting on ENet (dev transport), 127.0.0.1:49333<br>Game version 0.1.0</div>
   </section>
-
-  <div role="list" aria-label="Seats" style="position:absolute;left:436px;top:132px;width:780px;display:flex;flex-direction:column;gap:8px">
-      <div role="listitem" style="display:flex;align-items:center;gap:16px;height:84px;padding:0 20px;background:#2a3038;border:1px solid #4a5560;border-left:6px solid #1f5ae0;border-radius:6px">
-        <span style="width:120px;display:flex;flex-direction:column"><b style="font-size:18px;color:#8fb0ff">Player 1</b><span style="font-size:14px;color:#a6afb9">Host · you</span></span>
-        <span style="width:64px;height:64px;display:flex;align-items:flex-end;justify-content:center"><img src="../assets/d756b0ea6f3bdcae538271fd2e9f0f3d.png" alt="" style="max-height:64px;max-width:64px;image-rendering:pixelated"></span>
-        <span style="flex:1;display:flex;flex-direction:column"><span style="font-size:14px;color:#a6afb9">Commander</span><span style="font-family:Alegreya,serif;font-weight:700;font-size:18px">Serjeant</span></span>
+  <div role="list" aria-label="Seats" style="position:absolute;left:436px;top:120px;width:780px;display:flex;flex-direction:column;gap:8px">
+      <div role="listitem" style="display:flex;align-items:center;gap:16px;height:80px;padding:0 20px;background:#2a3038;border:1px solid #4a5560;border-left:6px solid #1f5ae0;border-radius:6px">
+        <span style="width:200px;display:flex;flex-direction:column"><b style="font-size:18px;color:#8fb0ff">Player 1</b><span style="font-size:14px;color:#a6afb9">Host · you</span></span>
+        <span style="width:60px;height:60px;display:flex;align-items:flex-end;justify-content:center;"><img src="../assets/d756b0ea6f3bdcae538271fd2e9f0f3d.png" alt="" style="height:60px;image-rendering:pixelated"></span>
+        <span style="flex:1;display:flex;flex-direction:column;"><span style="font-size:14px;color:#a6afb9">Commander</span><span style="font-family:Alegreya,serif;font-weight:700;font-size:18px">Serjeant</span></span>
         <span style="font-size:14px;font-weight:700;padding:4px 10px;border-radius:4px;background:#2f5a3a;color:#e8e2d4">Ready</span>
       </div>
-      <div role="listitem" style="display:flex;align-items:center;gap:16px;height:84px;padding:0 20px;background:#2a3038;border:1px solid #4a5560;border-left:6px solid #4be37a;border-radius:6px">
-        <span style="width:120px;display:flex;flex-direction:column"><b style="font-size:18px;color:#4be37a">Player 2</b><span style="font-size:14px;color:#a6afb9">Joined</span></span>
-        <span style="width:64px;height:64px;display:flex;align-items:flex-end;justify-content:center"><img src="../assets/b22e6020eba2a755e90201e1ea40d31f.png" alt="" style="max-height:64px;max-width:64px;image-rendering:pixelated"></span>
-        <span style="flex:1;display:flex;flex-direction:column"><span style="font-size:14px;color:#a6afb9">Commander</span><span style="font-family:Alegreya,serif;font-weight:700;font-size:18px">Iron Viper</span></span>
+      <div role="listitem" style="display:flex;align-items:center;gap:16px;height:80px;padding:0 20px;background:#2a3038;border:1px solid #4a5560;border-left:6px solid #4be37a;border-radius:6px">
+        <span style="width:200px;display:flex;flex-direction:column"><b style="font-size:18px;color:#4be37a">Player 2</b><span style="font-size:14px;color:#a6afb9">Joined</span></span>
+        <span style="width:60px;height:60px;display:flex;align-items:flex-end;justify-content:center;"><img src="../assets/b22e6020eba2a755e90201e1ea40d31f.png" alt="" style="height:60px;image-rendering:pixelated"></span>
+        <span style="flex:1;display:flex;flex-direction:column;"><span style="font-size:14px;color:#a6afb9">Commander</span><span style="font-family:Alegreya,serif;font-weight:700;font-size:18px">Iron Viper</span></span>
         <span style="font-size:14px;font-weight:700;padding:4px 10px;border-radius:4px;background:#14171c;color:#a6afb9">Not ready</span>
       </div>
-      <div role="listitem" style="display:flex;align-items:center;gap:16px;height:60px;padding:0 20px;border:1px dashed #4a5560;border-radius:6px;color:#a6afb9">
-        <b style="width:120px;font-size:16px">Seat 3</b><span style="flex:1;font-size:14px">Open · share the code or invite a friend</span>
-      </div>
-      <div role="listitem" style="display:flex;align-items:center;gap:16px;height:60px;padding:0 20px;border:1px dashed #4a5560;border-radius:6px;color:#a6afb9">
-        <b style="width:120px;font-size:16px">Seat 4</b><span style="flex:1;font-size:14px">Open · share the code or invite a friend</span>
-      </div>
+      <div role="listitem" style="display:flex;align-items:center;gap:16px;height:56px;padding:0 20px;border:1px dashed #4a5560;border-radius:6px;color:#a6afb9"><b style="width:140px;font-size:16px">Seat 3</b><span style="flex:1;font-size:14px">Open · share the code or invite a friend</span></div>
+      <div role="listitem" style="display:flex;align-items:center;gap:16px;height:56px;padding:0 20px;border:1px dashed #4a5560;border-radius:6px;color:#a6afb9"><b style="width:140px;font-size:16px">Seat 4</b><span style="flex:1;font-size:14px">Open · share the code or invite a friend</span></div>
   </div>
-
-  <div style="position:absolute;left:436px;top:516px;width:780px;display:flex;align-items:center;gap:12px">
-    <button aria-pressed="true" style="height:44px;padding:0 24px;border-radius:4px;color:#e8e2d4;font-size:16px;cursor:pointer;background:#3a434d;border:none;outline:2px solid #d9b45a;display:flex;align-items:center;gap:12px;padding:0 16px">
-      <span>Ready</span>
-      <span style="width:40px;height:22px;border-radius:11px;background:#5fae6b;position:relative"><span style="position:absolute;right:3px;top:3px;width:16px;height:16px;border-radius:8px;background:#e8e2d4"></span></span>
-    </button>
-    <button disabled style="height:44px;padding:0 24px;border-radius:4px;color:#a6afb9;font-size:16px;background:#2a3038;border:1px solid #4a5560;opacity:0.6;cursor:not-allowed">Change commander</button>
-    <div style="flex:1"></div>
-    <button disabled style="height:44px;padding:0 24px;border-radius:4px;color:#e8e2d4;font-size:16px;cursor:pointer;background:#2a3038;border:1px solid #4a5560;color:#a6afb9;opacity:0.6;cursor:not-allowed">Start campaign</button>
-  </div>
-  <div style="position:absolute;left:436px;top:572px;width:780px;display:flex;justify-content:space-between;font-size:14px;color:#a6afb9">
-    <span>Take back Ready to change your commander.</span>
-    <span>Starts when Player 2 is ready.</span>
-  </div>
-  <div style="position:absolute;left:64px;top:516px">
-    <button style="height:44px;padding:0 24px;border-radius:4px;color:#e8e2d4;font-size:16px;cursor:pointer;background:transparent;border:1px solid #4a5560;color:#e8e2d4">Leave lobby</button>
-  </div>
-  <footer style="position:absolute;left:0;right:0;bottom:0;height:40px;background:#1c2026;border-top:1px solid #2a3038;display:flex;align-items:center;gap:24px;padding:0 24px;font-size:14px;color:#a6afb9"><span style="display:flex;align-items:center;gap:8px"><span style="min-width:24px;height:24px;padding:0 6px;box-sizing:border-box;border-radius:12px;background:#3a434d;color:#e8e2d4;display:inline-flex;align-items:center;justify-content:center;font-weight:700">✥</span>Move</span><span style="display:flex;align-items:center;gap:8px"><span style="min-width:24px;height:24px;padding:0 6px;box-sizing:border-box;border-radius:12px;background:#3a434d;color:#e8e2d4;display:inline-flex;align-items:center;justify-content:center;font-weight:700">A</span>Select</span><span style="display:flex;align-items:center;gap:8px"><span style="min-width:24px;height:24px;padding:0 6px;box-sizing:border-box;border-radius:12px;background:#3a434d;color:#e8e2d4;display:inline-flex;align-items:center;justify-content:center;font-weight:700">Y</span>Ready</span><span style="display:flex;align-items:center;gap:8px"><span style="min-width:24px;height:24px;padding:0 6px;box-sizing:border-box;border-radius:12px;background:#3a434d;color:#e8e2d4;display:inline-flex;align-items:center;justify-content:center;font-weight:700">B</span>Back</span></footer>
+  <div style="position:absolute;left:436px;top:500px;width:780px;display:flex;align-items:center;gap:12px"><button aria-pressed="true" style="height:44px;padding:0 16px;border-radius:4px;color:#e8e2d4;font-size:16px;display:flex;align-items:center;gap:12px;background:#3a434d;border:none;outline:2px solid #d9b45a"><span>Ready</span><span style="width:40px;height:22px;border-radius:11px;background:#5fae6b;position:relative;display:inline-block"><span style="position:absolute;right:3px;top:3px;width:16px;height:16px;border-radius:8px;background:#e8e2d4"></span></span></button><button style="height:44px;padding:0 20px;border-radius:4px;font-size:16px;color:#e8e2d4;background:#2a3038;border:1px solid #4a5560;cursor:pointer;">Change commander</button><div style="flex:1"></div><button disabled style="height:44px;padding:0 20px;border-radius:4px;font-size:16px;color:#e8e2d4;background:#2a3038;border:1px solid #4a5560;opacity:0.45;cursor:not-allowed;">Start campaign</button></div>
+  <div style="position:absolute;left:436px;top:556px;width:780px;display:flex;justify-content:space-between;font-size:14px;color:#a6afb9"><span>Take back Ready to change your commander.</span><span>Starts when Player 2 is ready.</span></div>
+  <div style="position:absolute;left:64px;top:500px"><button style="height:44px;padding:0 20px;border-radius:4px;font-size:16px;color:#e8e2d4;background:#2a3038;border:1px solid #4a5560;cursor:pointer;">Leave lobby</button></div>
+</div>
+  <footer style="position:absolute;left:0;right:0;bottom:0;height:40px;z-index:6;background:#1c2026;border-top:1px solid #2a3038;display:flex;align-items:center;gap:24px;padding:0 24px;font-size:14px;color:#a6afb9"><span style="display:flex;align-items:center;gap:8px;white-space:nowrap"><span style="min-width:24px;height:24px;padding:0 7px;box-sizing:border-box;border-radius:12px;background:#3a434d;color:#e8e2d4;display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;white-space:nowrap">✥</span>Move</span><span style="display:flex;align-items:center;gap:8px;white-space:nowrap"><span style="min-width:24px;height:24px;border-radius:12px;background:#3a434d;color:#e8e2d4;display:inline-flex;align-items:center;justify-content:center;font-weight:700">A</span>Select</span><span style="display:flex;align-items:center;gap:8px;white-space:nowrap"><span style="min-width:24px;height:24px;border-radius:12px;background:#3a434d;color:#e8e2d4;display:inline-flex;align-items:center;justify-content:center;font-weight:700">Y</span>Ready</span><span style="display:flex;align-items:center;gap:8px;white-space:nowrap"><span style="min-width:24px;height:24px;border-radius:12px;background:#3a434d;color:#e8e2d4;display:inline-flex;align-items:center;justify-content:center;font-weight:700">B</span>Back</span></footer>
+</div>
+<div aria-label="Keyboard hint bar" style="position:absolute;left:0;top:728px;width:1280px;height:40px;background:#1c2026;border-top:1px solid #2a3038;display:flex;align-items:center;gap:24px;padding:0 24px;box-sizing:border-box;font-size:14px;color:#a6afb9"><span style="font-size:12px;font-weight:700;letter-spacing:0.14em;text-transform:uppercase;color:#6f7a86;margin-right:-8px">Keyboard</span><span style="display:flex;align-items:center;gap:8px;white-space:nowrap"><span style="min-width:24px;height:24px;padding:0 7px;box-sizing:border-box;border-radius:4px;background:#2a3038;border:1px solid #4a5560;border-bottom-width:2px;color:#e8e2d4;display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;white-space:nowrap">Arrows</span>Move</span><span style="display:flex;align-items:center;gap:8px;white-space:nowrap"><span style="min-width:24px;height:24px;padding:0 7px;box-sizing:border-box;border-radius:4px;background:#2a3038;border:1px solid #4a5560;border-bottom-width:2px;color:#e8e2d4;display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;white-space:nowrap">Enter</span>Select</span><span style="display:flex;align-items:center;gap:8px;white-space:nowrap"><span style="min-width:24px;height:24px;padding:0 7px;box-sizing:border-box;border-radius:4px;background:#2a3038;border:1px solid #4a5560;border-bottom-width:2px;color:#e8e2d4;display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;white-space:nowrap">R</span>Ready</span><span style="display:flex;align-items:center;gap:8px;white-space:nowrap"><span style="min-width:24px;height:24px;padding:0 7px;box-sizing:border-box;border-radius:4px;background:#2a3038;border:1px solid #4a5560;border-bottom-width:2px;color:#e8e2d4;display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;white-space:nowrap">Esc</span>Back</span></div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":720}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":768}}'>
 class Component extends DCLogic {
   renderVals() {
     return {};

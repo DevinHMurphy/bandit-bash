@@ -8,73 +8,51 @@
 <body>
 <x-dc>
 <helmet>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Alegreya:wght@500;700;800&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Alegreya:wght@500;700;800&family=Source+Sans+3:wght@400;600;700&family=Fira+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 body{margin:0}
-a{color:#d9b45a}a:hover{color:#e8e2d4}
 button{font:inherit}
 </style>
 </helmet>
-<div style="width:1280px;height:720px;position:relative;overflow:hidden;background:#14171c;font-family:'Source Sans 3',sans-serif;color:#e8e2d4;box-sizing:border-box">
+<div style="width:1280px;height:768px;position:relative;background:#0e1013;font-family:'Source Sans 3',sans-serif;color:#e8e2d4">
+<div style="position:absolute;left:0;top:0;width:1280px;height:720px;overflow:hidden;background:#14171c">
+<div style="position:absolute;left:0;top:0px;width:1280px;height:720px">
   <div aria-hidden="true" style="position:absolute;left:-200px;top:120px;width:900px;height:700px;background:radial-gradient(closest-side,rgba(217,180,90,0.10),rgba(217,180,90,0) 70%)"></div>
   <div aria-hidden="true" style="position:absolute;inset:0;background:radial-gradient(ellipse at 70% 40%,rgba(107,79,160,0.10),rgba(20,23,28,0) 60%)"></div>
-
-  <div style="position:absolute;left:96px;top:120px;width:420px;display:flex;flex-direction:column;gap:32px">
+  <div style="position:absolute;left:96px;top:96px;width:420px;display:flex;flex-direction:column;gap:28px">
     <div style="display:flex;flex-direction:column;gap:8px">
       <div style="font-size:14px;letter-spacing:0.18em;text-transform:uppercase;color:#a6afb9">Save 1 · Dirk</div>
       <h1 style="margin:0;font-family:Alegreya,serif;font-weight:800;font-size:64px;line-height:1;color:#e8e2d4">Bandit Bash</h1>
-      <div style="display:flex;align-items:center;gap:8px">
-        <div style="height:2px;width:48px;background:#d9b45a"></div>
-        <div style="width:6px;height:6px;transform:rotate(45deg);background:#d9b45a"></div>
-        <div style="height:1px;width:160px;background:#4a5560"></div>
-      </div>
+      <div style="display:flex;align-items:center;gap:8px"><div style="height:2px;width:48px;background:#d9b45a"></div><div style="width:6px;height:6px;transform:rotate(45deg);background:#d9b45a"></div><div style="height:1px;width:160px;background:#4a5560"></div></div>
     </div>
-
-    <nav aria-label="Main menu" style="display:flex;flex-direction:column;gap:4px;width:320px">
-      <button style="display:flex;align-items:center;justify-content:space-between;height:48px;padding:0 16px;background:#3a434d;color:#e8e2d4;border:none;outline:2px solid #d9b45a;outline-offset:0;border-radius:4px;font-size:18px;font-weight:600;text-align:left;cursor:pointer">
-        <span>Continue run</span><span style="font-size:14px;color:#d9b45a">Floor 7 / 18</span>
-      </button>
-      <button style="display:flex;align-items:center;height:48px;padding:0 16px;background:transparent;color:#e8e2d4;border:none;border-radius:4px;font-size:18px;text-align:left;cursor:pointer">New run</button>
-      <button style="display:flex;align-items:center;height:48px;padding:0 16px;background:transparent;color:#e8e2d4;border:none;border-radius:4px;font-size:18px;text-align:left;cursor:pointer">Multiplayer</button>
-      <button style="display:flex;align-items:center;height:48px;padding:0 16px;background:transparent;color:#e8e2d4;border:none;border-radius:4px;font-size:18px;text-align:left;cursor:pointer">Options</button>
-      <div style="height:1px;background:#2a3038;margin:8px 16px"></div>
-      <button style="display:flex;align-items:center;height:40px;padding:0 16px;background:transparent;color:#a6afb9;border:none;border-radius:4px;font-size:16px;text-align:left;cursor:pointer">Change save</button>
-    </nav>
+    <nav aria-label="Main menu" style="display:flex;flex-direction:column;gap:2px;width:340px"><button style="display:flex;align-items:center;justify-content:space-between;height:46px;padding:0 16px;background:#3a434d;outline:2px solid #d9b45a;color:#e8e2d4;border:none;border-radius:4px;font-size:18px;font-weight:600;text-align:left;cursor:pointer;"><span>Continue run</span><span style="font-size:14px;color:#d9b45a">Floor 7 / 18</span></button><button style="display:flex;align-items:center;justify-content:space-between;height:46px;padding:0 16px;background:transparent;color:#f4978e;border:none;border-radius:4px;font-size:18px;text-align:left;cursor:pointer;"><span>Abandon run</span></button><button style="display:flex;align-items:center;justify-content:space-between;height:46px;padding:0 16px;background:transparent;color:#e8e2d4;border:none;border-radius:4px;font-size:18px;text-align:left;cursor:pointer;"><span>Multiplayer</span></button><button style="display:flex;align-items:center;justify-content:space-between;height:46px;padding:0 16px;background:transparent;color:#e8e2d4;border:none;border-radius:4px;font-size:18px;text-align:left;cursor:pointer;"><span>Options</span></button><div style="height:1px;background:#2a3038;margin:6px 16px"></div><button style="display:flex;align-items:center;justify-content:space-between;height:40px;padding:0 16px;background:transparent;color:#a6afb9;border:none;border-radius:4px;font-size:16px;text-align:left;cursor:pointer;"><span>Change save</span></button><button style="display:flex;align-items:center;justify-content:space-between;height:40px;padding:0 16px;background:transparent;color:#a6afb9;border:none;border-radius:4px;font-size:16px;text-align:left;cursor:pointer;"><span>Quit</span></button></nav>
   </div>
-
-  <section aria-label="Run in progress" style="position:absolute;right:96px;top:150px;width:440px;background:#2a3038;border:1px solid #4a5560;border-radius:6px;box-shadow:inset 0 1px 0 rgba(255,255,255,0.05);padding:20px;box-sizing:border-box;display:flex;flex-direction:column;gap:16px">
-    <div style="display:flex;justify-content:space-between;align-items:baseline">
-      <h2 style="margin:0;font-family:Alegreya,serif;font-size:24px;color:#d9b45a">Run in progress</h2>
-      <span style="font-size:14px;color:#a6afb9">Saved at Camp</span>
-    </div>
+  <section aria-label="Run in progress" style="position:absolute;right:96px;top:128px;width:440px;background:#2a3038;border:1px solid #4a5560;border-radius:6px;padding:20px;box-sizing:border-box;display:flex;flex-direction:column;gap:14px">
+    <div style="display:flex;justify-content:space-between;align-items:baseline"><h2 style="margin:0;font-family:Alegreya,serif;font-size:24px;color:#d9b45a">Run in progress</h2><span style="font-size:14px;color:#a6afb9">Saved at Camp</span></div>
     <div style="display:flex;gap:16px;align-items:center">
-      <div style="width:64px;height:64px;border-radius:4px;background:#14171c;border:1px solid #4a5560;display:flex;align-items:center;justify-content:center;font-size:14px;color:#a6afb9">Art</div>
-      <div style="display:flex;flex-direction:column;gap:4px">
-        <div style="font-family:Alegreya,serif;font-weight:700;font-size:18px">Serjeant</div>
-        <div style="font-size:14px;color:#a6afb9">Mercenary commander · Lv 2</div>
-      </div>
+      <div style="width:64px;height:64px;border-radius:4px;background:#14171c;border:1px solid #4a5560;display:flex;align-items:flex-end;justify-content:center;overflow:hidden"><img src="../assets/d756b0ea6f3bdcae538271fd2e9f0f3d.png" alt="" style="height:60px;image-rendering:pixelated"></div>
+      <div style="display:flex;flex-direction:column;gap:4px"><div style="font-family:Alegreya,serif;font-weight:700;font-size:18px">Serjeant</div><div style="font-size:14px;color:#a6afb9">Mercenary commander · Lv 2</div></div>
     </div>
     <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">
       <div style="background:#14171c;border-radius:4px;padding:8px 12px"><div style="font-size:14px;color:#a6afb9">Floor</div><div style="font-size:28px;font-weight:700">7<span style="font-size:16px;color:#a6afb9"> / 18</span></div></div>
       <div style="background:#14171c;border-radius:4px;padding:8px 12px"><div style="font-size:14px;color:#a6afb9">Gold</div><div style="font-size:28px;font-weight:700;color:#d9b45a">138</div></div>
       <div style="background:#14171c;border-radius:4px;padding:8px 12px"><div style="font-size:14px;color:#a6afb9">Army</div><div style="font-size:28px;font-weight:700">4<span style="font-size:16px;color:#a6afb9"> / 4</span></div></div>
     </div>
-    <div style="font-size:14px;color:#a6afb9">Heirlooms: Veteran Company, Parade-Ground Lungs, War Ledger</div>
+    <div style="display:flex;gap:6px"><span style="width:44px;height:44px;border-radius:4px;background:#14171c;display:flex;align-items:flex-end;justify-content:center"><img src="../assets/d756b0ea6f3bdcae538271fd2e9f0f3d.png" alt="" style="height:40px;image-rendering:pixelated"></span><span style="width:44px;height:44px;border-radius:4px;background:#14171c;display:flex;align-items:flex-end;justify-content:center"><img src="../assets/c1c2243cf1686fb43a63c7296d22ff84.png" alt="" style="height:40px;image-rendering:pixelated"></span><span style="width:44px;height:44px;border-radius:4px;background:#14171c;display:flex;align-items:flex-end;justify-content:center"><img src="../assets/61d9e51f8f1b9a486235895663b7732b.png" alt="" style="height:40px;image-rendering:pixelated"></span><span style="width:44px;height:44px;border-radius:4px;background:#14171c;display:flex;align-items:flex-end;justify-content:center"><img src="../assets/b1ee1a26eb4f2a1528f85376d8c7724a.png" alt="" style="height:40px;image-rendering:pixelated"></span></div>
+    <div style="font-size:14px;color:#a6afb9;line-height:1.4">Heirlooms: Veteran Company, Parade-Ground Lungs, War Ledger</div>
   </section>
-
   <div style="position:absolute;right:96px;bottom:72px;font-size:14px;color:#a6afb9">Version 0.1.0</div>
-
-  <footer style="position:absolute;left:0;right:0;bottom:0;height:40px;background:#1c2026;border-top:1px solid #2a3038;display:flex;align-items:center;gap:24px;padding:0 24px;font-size:14px;color:#a6afb9">
-    <span style="display:flex;align-items:center;gap:8px"><span style="min-width:24px;height:24px;border-radius:12px;background:#3a434d;color:#e8e2d4;display:inline-flex;align-items:center;justify-content:center;font-weight:700">↕</span>Move</span>
-    <span style="display:flex;align-items:center;gap:8px"><span style="min-width:24px;height:24px;border-radius:12px;background:#3a434d;color:#e8e2d4;display:inline-flex;align-items:center;justify-content:center;font-weight:700">A</span>Select</span>
-    <span style="display:flex;align-items:center;gap:8px"><span style="min-width:24px;height:24px;border-radius:12px;background:#3a434d;color:#e8e2d4;display:inline-flex;align-items:center;justify-content:center;font-weight:700">B</span>Back</span>
-  </footer>
+</div>
+  <footer style="position:absolute;left:0;right:0;bottom:0;height:40px;z-index:6;background:#1c2026;border-top:1px solid #2a3038;display:flex;align-items:center;gap:24px;padding:0 24px;font-size:14px;color:#a6afb9"><span style="display:flex;align-items:center;gap:8px;white-space:nowrap"><span style="min-width:24px;height:24px;padding:0 7px;box-sizing:border-box;border-radius:12px;background:#3a434d;color:#e8e2d4;display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;white-space:nowrap">↕</span>Move</span><span style="display:flex;align-items:center;gap:8px;white-space:nowrap"><span style="min-width:24px;height:24px;border-radius:12px;background:#3a434d;color:#e8e2d4;display:inline-flex;align-items:center;justify-content:center;font-weight:700">A</span>Select</span></footer>
+</div>
+<div aria-label="Keyboard hint bar" style="position:absolute;left:0;top:728px;width:1280px;height:40px;background:#1c2026;border-top:1px solid #2a3038;display:flex;align-items:center;gap:24px;padding:0 24px;box-sizing:border-box;font-size:14px;color:#a6afb9"><span style="font-size:12px;font-weight:700;letter-spacing:0.14em;text-transform:uppercase;color:#6f7a86;margin-right:-8px">Keyboard</span><span style="display:flex;align-items:center;gap:8px;white-space:nowrap"><span style="min-width:24px;height:24px;padding:0 7px;box-sizing:border-box;border-radius:4px;background:#2a3038;border:1px solid #4a5560;border-bottom-width:2px;color:#e8e2d4;display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;white-space:nowrap">↑ ↓</span>Move</span><span style="display:flex;align-items:center;gap:8px;white-space:nowrap"><span style="min-width:24px;height:24px;padding:0 7px;box-sizing:border-box;border-radius:4px;background:#2a3038;border:1px solid #4a5560;border-bottom-width:2px;color:#e8e2d4;display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;white-space:nowrap">Enter</span>Select</span></div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":720}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":768}}'>
 class Component extends DCLogic {
-  renderVals() { return {}; }
+  renderVals() {
+    return {};
+  }
 }
 </script>
 </body>
