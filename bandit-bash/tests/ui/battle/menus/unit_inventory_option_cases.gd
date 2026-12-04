@@ -6,7 +6,7 @@
 # File:     unit_inventory_option_cases.gd
 # Author:
 # Created:  December 1, 2026
-# Modified: December 2, 2026
+# Modified: December 3, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -92,8 +92,8 @@ func _test_keys() -> void:
 	))
 
 
-# A pad's A on the focused row turns it off and A on Apply saves it; a mouse click turns it on and
-# a click on Apply saves that.
+# A pad's A on the focused row turns it off, down twice passes the Reduced motion row to Apply and
+# A there saves it; a mouse click turns it on and a click on Apply saves that.
 func _test_pad_and_mouse() -> void:
 	var options: Control = _add(OPTIONS_SCENE)
 	var panel: OptionsPanel = options.get_node(^"%OptionsPanel") as OptionsPanel
@@ -104,11 +104,12 @@ func _test_pad_and_mouse() -> void:
 	_press_pad(JOY_BUTTON_A)
 	var pad_off: bool = not toggle.is_on()
 	_press_pad(JOY_BUTTON_DPAD_DOWN)
+	_press_pad(JOY_BUTTON_DPAD_DOWN)
 	var pad_to_apply: bool = apply.has_focus()
 	apply.grab_focus()
 	_press_pad(JOY_BUTTON_A)
 	var pad_saved: bool = is_same(_saved_core().get(SettingsData.UNIT_INVENTORY_KEY), false)
-	_check.call("unit inventory option (pad): A flips it off, down reaches Apply, A saves it", (
+	_check.call("unit inventory option (pad): A flips it off, down twice reaches Apply, A saves", (
 			shown_on and pad_off and pad_to_apply and pad_saved
 	), "on %s, off %s, to Apply %s, saved %s" % [shown_on, pad_off, pad_to_apply, pad_saved])
 	_click(toggle.get_button())
