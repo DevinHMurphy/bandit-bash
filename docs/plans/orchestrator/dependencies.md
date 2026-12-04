@@ -364,7 +364,7 @@ mark it **Open** here.
 | P11 CO18, CO19 | P10 NT6 | Forfeit and removal on the network; the co-op pause menu | Closed |
 | P11 CO22, CO23 | P11 CO14; P11 questions 115 (b) and 116 (a) (user, November 23, 2026) | Resume a battle after a forfeit (Lane B); a unit leaving a map in play (Lane D), before CO18 | Closed |
 | P11 CO21 | P10 NT8; CO16–CO19 | The live co-op check (M4) | Closed |
-| P24 UR1, UR2, UR3 (tokens, icons and credits, Motion) | P24 approved; the playtest done (RF-083) | Board-independent foundations; UR2 takes the Lane G credits tidy-up | Waiting on approval |
+| P24 UR1, UR2, UR3 (tokens, icons and credits, Motion) | P24 approved ✅ (user, December 3, 2026) | Board-independent foundations; UR2 takes the Lane G credits tidy-up | **Open** December 3, 2026 (prompts written) |
 | P24 UR4 bindings, UR5 screen host | UR1 (UR4, lane order); UR3 (UR5) | UR5 keeps the router's API and the co-op ready gate; no protocol change | Waiting |
 | P24 UR6–UR13 (out of battle), UR14–UR21 (battle) | The foundations each step names; **its boards revised by Claude Design** and taken in by a Lane F step (the plan's Boards and revisions table) | The review's points must be fixed on the boards first; UR6 bumps the campaign schema (🔴) | Waiting on the revised boards |
 | P24 UR22 motion pass | UR13, UR20 | — | Waiting |

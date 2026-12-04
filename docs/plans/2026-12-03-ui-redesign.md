@@ -1,7 +1,8 @@
 # Plan: The UI redesign
 
 **Date:** December 3, 2026
-**Status:** Draft — awaiting approval
+**Status:** Approved (user, December 3, 2026; decisions 1–35 in
+[P24-ui-redesign.md](decisions/P24-ui-redesign.md)). Foundations UR1 to UR3 issued first.
 
 Builds RF-083 ([rebalance-and-features.md](../design/rebalance-and-features.md)) from Claude
 Design's hand-off in [docs/design/ui-redesign/](../design/ui-redesign/README.md), checked against
