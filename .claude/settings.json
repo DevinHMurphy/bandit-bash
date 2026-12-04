@@ -13,7 +13,9 @@
       "Bash(export TMPDIR=*)",
       "Bash(cd /c/Users/demur/Documents/Godot/Bandit_Bash*)",
       "Bash(\"/c/Users/demur/Documents/Godot/Godot_v4.7.1-stable_win64_console.exe\" --headless*)",
-      "Bash(/c/Users/demur/Documents/Godot/Godot_v4.7.1-stable_win64_console.exe --headless*)"
+      "Bash(/c/Users/demur/Documents/Godot/Godot_v4.7.1-stable_win64_console.exe --headless*)",
+      "Read(//c/Users/demur/Documents/Godot/Bandit_Bash/.claude/worktrees/**)",
+      "Edit(//c/Users/demur/Documents/Godot/Bandit_Bash/.claude/worktrees/**)"
     ],
     "deny": [
       "Edit(/Godot_FE/**)",
