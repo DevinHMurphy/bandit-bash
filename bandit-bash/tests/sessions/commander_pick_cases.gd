@@ -6,7 +6,7 @@
 # File:     commander_pick_cases.gd
 # Author:
 # Created:  November 30, 2026
-# Modified: December 2, 2026
+# Modified: December 4, 2026
 # ==============================================================================
 
 extends "res://tests/sessions/sessions_case_base.gd"
@@ -93,10 +93,10 @@ func _test_each_commander() -> bool:
 			"no run" if seat_run == null else str(_army_types(seat_run)),
 			"-" if seat_run == null else str(seat_run.heirloom_ids()),
 		])
-		_check("commander pick: a solo run as %s saves the pick at schema 2" % [type_id], (
+		_check("commander pick: a solo run as %s saves the pick at schema 3" % [type_id], (
 				saved.players.size() == 1
 				and saved.players[0].commander_type_id == type_id
-				and CampaignData.SCHEMA_VERSION == 2
+				and CampaignData.SCHEMA_VERSION == 3
 		), "%s" % ["-" if saved.players.is_empty() else saved.players[0].commander_type_id])
 		_finish(saves)
 	_open_fresh(saves)
@@ -143,9 +143,9 @@ func _test_crash_rebuilds_commander() -> bool:
 	return true
 
 
-# A campaign written at schema 1 (no picks) loads at schema 2 with an empty pick; with its run
-# sections gone it rebuilds the default army, the faction's first commander's (the Serjeant's);
-# written back, it is at schema 2 with the key.
+# A campaign written at schema 1 (no picks) loads at the current schema with an empty pick; with
+# its run sections gone it rebuilds the default army, the faction's first commander's (the
+# Serjeant's); written back, it is at the current schema with the key.
 func _test_v1_migrates() -> bool:
 	if _skipped("commander pick v1 migration"):
 		return true

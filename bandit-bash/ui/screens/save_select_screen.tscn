@@ -1,16 +1,9 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://ui/screens/save_select_screen.gd" id="1_save_select"]
-[ext_resource type="Script" path="res://ui/common/nav_button.gd" id="2_nav"]
-[ext_resource type="PackedScene" path="res://ui/battle/input/input_device_adapter.tscn" id="3_device"]
 [ext_resource type="Script" path="res://ui/common/screen_hints.gd" id="4_hints"]
-[ext_resource type="PackedScene" path="res://ui/battle/hud/control_hint_bar.tscn" id="5_bar"]
-
-[sub_resource type="InputEventAction" id="InputEventAction_back"]
-action = &"ui_cancel"
-
-[sub_resource type="Shortcut" id="Shortcut_back"]
-events = [SubResource("InputEventAction_back")]
+[ext_resource type="PackedScene" path="res://ui/screens/version_label.tscn" id="5_version"]
+[ext_resource type="PackedScene" path="res://ui/screens/menu_dialog.tscn" id="6_dialog"]
 
 [node name="SaveSelectScreen" type="Control"]
 layout_mode = 3
@@ -21,58 +14,85 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_save_select")
 
-[node name="Center" type="CenterContainer" parent="."]
+[node name="Margin" type="MarginContainer" parent="."]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+theme_override_constants/margin_left = 64
+theme_override_constants/margin_top = 48
+theme_override_constants/margin_right = 64
+theme_override_constants/margin_bottom = 72
 
-[node name="Column" type="VBoxContainer" parent="Center"]
+[node name="Column" type="VBoxContainer" parent="Margin"]
 layout_mode = 2
+theme_override_constants/separation = 16
+alignment = 1
 
-[node name="Title" type="Label" parent="Center/Column"]
+[node name="Title" type="Label" parent="Margin/Column"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"TitleLabel"
 text = "Select a Save"
 horizontal_alignment = 1
 
-[node name="Status" type="Label" parent="Center/Column"]
+[node name="Cards" type="HBoxContainer" parent="Margin/Column"]
 unique_name_in_owner = true
 layout_mode = 2
+theme_override_constants/separation = 24
+alignment = 1
+
+[node name="Notice" type="Label" parent="Margin/Column"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
 horizontal_alignment = 1
+autowrap_mode = 3
 
-[node name="Cards" type="VBoxContainer" parent="Center/Column"]
+[node name="Error" type="Label" parent="Margin/Column"]
 unique_name_in_owner = true
+visible = false
 layout_mode = 2
+size_flags_horizontal = 4
+theme_type_variation = &"HudWarning"
+horizontal_alignment = 1
+autowrap_mode = 3
 
-[node name="BackButton" type="Button" parent="Center/Column" groups=["ui_sound_back"]]
+[node name="QuitButton" type="Button" parent="Margin/Column"]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(160, 40)
 layout_mode = 2
-shortcut = SubResource("Shortcut_back")
-shortcut_in_tooltip = false
-text = "Back"
-script = ExtResource("2_nav")
+size_flags_horizontal = 4
+text = "Quit"
 
-[node name="DeleteDialog" type="ConfirmationDialog" parent="."]
+[node name="VersionLabel" parent="." instance=ExtResource("5_version")]
 unique_name_in_owner = true
-title = "Delete Save"
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -264.0
+offset_top = -96.0
+offset_right = -64.0
+offset_bottom = -72.0
+grow_horizontal = 0
+grow_vertical = 0
 
-[node name="InputDeviceAdapter" parent="." instance=ExtResource("3_device")]
+[node name="Dialog" parent="." instance=ExtResource("6_dialog")]
+unique_name_in_owner = true
+layout_mode = 1
 
 [node name="ScreenHints" type="Node" parent="."]
 unique_name_in_owner = true
 script = ExtResource("4_hints")
 context = &"MENU"
 actions = Dictionary[StringName, PackedStringArray]({
-&"MENU": PackedStringArray("ui_up", "ui_down", "ui_left", "ui_right", "ui_accept", "ui_cancel")
+&"DIALOG": PackedStringArray("ui_left", "ui_right", "ui_accept", "ui_cancel"),
+&"MENU": PackedStringArray("ui_left", "ui_right", "ui_accept", "ui_cancel"),
+&"NO_SAVE": PackedStringArray("ui_left", "ui_right", "ui_accept", "ui_cancel")
 })
-
-[node name="ControlHintBar" parent="." node_paths=PackedStringArray("controller", "device") instance=ExtResource("5_bar")]
-unique_name_in_owner = true
-layout_mode = 1
-controller = NodePath("../ScreenHints")
-device = NodePath("../InputDeviceAdapter")
-right_margin = 8.0

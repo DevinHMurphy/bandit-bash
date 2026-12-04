@@ -6,7 +6,7 @@
 # File:     save_service.gd
 # Author:
 # Created:  October 14, 2026
-# Modified: November 30, 2026
+# Modified: December 4, 2026
 # ==============================================================================
 
 extends Node
@@ -230,6 +230,7 @@ func get_summary(save_number: int) -> SaveFileSummary:
 		summary.solo_state = SaveFileSummary.State.READY
 		summary.solo_floors_climbed = solo.floors_climbed
 		summary.solo_last_opened = solo.last_opened
+		summary.solo_summary = solo.summary
 
 	var multi: CampaignData = CampaignData.new()
 	var multi_path: String = _get_campaign_path(save_number, CampaignData.Mode.MULTIPLAYER)
@@ -243,6 +244,11 @@ func get_summary(save_number: int) -> SaveFileSummary:
 		_set_aside_departed(multi, _read_paired_combat(save_number, multi))
 		summary.multi_player_count = multi.players.size()
 		summary.multi_last_opened = multi.last_opened
+		summary.multi_floors_climbed = multi.floors_climbed
+		summary.multi_summary = multi.summary
+		for player: CampaignData.PlayerRun in multi.players:
+			summary.multi_steam_ids.append(player.steam_id)
+			summary.multi_commander_type_ids.append(player.commander_type_id)
 	return summary
 
 
@@ -1160,6 +1166,8 @@ func _write_campaign(now_msec: int) -> Error:
 	campaign.play_time_seconds += seconds
 	campaign.checkpoint_seq += 1
 	campaign.last_opened = int(Time.get_unix_time_from_system())
+	var previous_summary: CampaignData.RunSummary = campaign.summary
+	_refresh_summary()
 	# During a battle the campaign keeps its sections as they were at Begin; see begin_battle().
 	if not campaign.combat_in_progress:
 		_capture_campaign_sections()
@@ -1169,10 +1177,38 @@ func _write_campaign(now_msec: int) -> Error:
 		campaign.play_time_seconds = previous_play_time
 		campaign.checkpoint_seq = previous_seq
 		campaign.last_opened = previous_opened
+		campaign.summary = previous_summary
 		return err
 
 	_campaign_flush_msec += seconds * 1000
 	return OK
+
+
+# Sets the active campaign's summary from the run of CampaignService's session, the host's seat (the
+# only one in solo). With no run built yet (a new run's first save) it stays as it was: empty.
+func _refresh_summary() -> void:
+	var session: CampaignSession = CampaignService.session
+	if session == null or session.run == null:
+		return
+	var seat_run: SeatRun = session.run.seat_run(CampaignData.HOST_SEAT)
+	if seat_run == null:
+		return
+	var commander: UnitInstance = seat_run.unit(seat_run.commander_id)
+	if commander == null:
+		return
+	var catalog: EffectCatalog.Index = EffectCatalog.index()
+	var built: CampaignData.RunSummary = CampaignData.RunSummary.new()
+	built.commander_type_id = commander.unit_type_id
+	built.level = commander.level
+	built.gold = seat_run.gold
+	for unit: UnitInstance in seat_run.army:
+		built.army_type_ids.append(unit.unit_type_id)
+	built.army_size = RunOperations.max_army_size(seat_run, catalog)
+	built.heirloom_ids = seat_run.heirloom_ids()
+	if not session.run.is_on_map():
+		var type_key: Variant = CampaignGraph.NodeType.find_key(session.run.node_type())
+		built.stop = str(type_key).to_lower() if type_key != null else ""
+	campaign.summary = built
 
 
 func _write_profile(now_msec: int) -> Error:

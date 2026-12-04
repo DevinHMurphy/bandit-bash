@@ -6,7 +6,7 @@
 # File:     campaign_data.gd
 # Author:
 # Created:  October 14, 2026
-# Modified: November 30, 2026
+# Modified: December 4, 2026
 # ==============================================================================
 
 class_name CampaignData
@@ -17,7 +17,8 @@ extends RefCounted
 ## folder. [code]SaveService[/code] decides when to read and write it; this class converts between
 ## its fields and a [SaveFile] envelope. Solo and multiplayer share one shape: [member players]
 ## holds one [CampaignData.PlayerRun] per seat in the run (solo: seat 0, no Steam id); a seat that
-## left mid-battle waits in [member departed] until the battle ends.[br]
+## left mid-battle waits in [member departed] until the battle ends. [member summary] is what Save
+## Select and the Main Menu show of the run, written at every save.[br]
 ## Level and progress fields carry the old build's meaning
 ## ([code]Godot_FE/overworld_new/player_overworld_data.gd:16-18[/code]) until the campaign system is
 ## ported and defines them.
@@ -33,7 +34,7 @@ enum Mode {
 }
 
 ## Current schema version of this block. Raising it needs a step in [method _migration_steps].
-const SCHEMA_VERSION: int = 2
+const SCHEMA_VERSION: int = 3
 
 ## Seat of the host, and of the only player in solo.
 const HOST_SEAT: int = 0
@@ -61,6 +62,7 @@ const _KEY_FLOORS_CLIMBED: String = "floors_climbed"
 const _KEY_COMBAT_MAPS_COMPLETED: String = "combat_maps_completed"
 const _KEY_PLAYERS: String = "players"
 const _KEY_COMBAT_IN_PROGRESS: String = "combat_in_progress"
+const _KEY_SUMMARY: String = "summary"
 
 ## Which slot this campaign lives in.
 var mode: Mode = Mode.SOLO
@@ -122,6 +124,11 @@ var departed: Array[PlayerRun] = []
 ## ([SaveSectionRegistry]); this class only stores it.
 var sections: Dictionary = {}
 
+## What the menus show of the run, as of its last save: [code]SaveService[/code] fills it from the
+## run before each write. Empty until a save made while the run exists, as in a file migrated from
+## schema 2, which shows the floor alone.
+var summary: RunSummary = RunSummary.new()
+
 
 ## Returns this campaign as a [SaveFile] envelope of the run as it stands: [member players] only,
 ## for copies and the replica clients hold. The campaign file is [method to_save_envelope].
@@ -174,6 +181,7 @@ func load_envelope(envelope: Dictionary) -> Error:
 	players = loaded_players
 	departed = []
 	sections = envelope[SaveFile.KEY_SECTIONS]
+	summary = RunSummary.from_value(core.get(_KEY_SUMMARY))
 	return OK
 
 
@@ -251,6 +259,7 @@ func _make_envelope(entries: Array[PlayerRun]) -> Dictionary:
 		_KEY_COMBAT_MAPS_COMPLETED: combat_maps_completed,
 		_KEY_PLAYERS: player_entries,
 		_KEY_COMBAT_IN_PROGRESS: combat_in_progress,
+		_KEY_SUMMARY: summary.to_dict(),
 	}
 	return SaveFile.make_envelope(SCHEMA_VERSION, core, sections.duplicate(true), checkpoint_seq)
 
@@ -357,7 +366,7 @@ static func _read_strings(value: Variant) -> PackedStringArray:
 
 # One step per schema version after 1, oldest first; see SaveMigrations.
 static func _migration_steps() -> Array[Callable]:
-	return [_add_commander_picks]
+	return [_add_commander_picks, _add_summary]
 
 
 # 1 -> 2: gives every player an empty commander pick, which means the faction's first commander:
@@ -374,6 +383,17 @@ static func _add_commander_picks(envelope: Dictionary) -> Error:
 	for entry: Variant in entries as Array:
 		if entry is Dictionary and not (entry as Dictionary).has(PlayerRun.KEY_COMMANDER_TYPE_ID):
 			(entry as Dictionary)[PlayerRun.KEY_COMMANDER_TYPE_ID] = ""
+	return OK
+
+
+# 2 -> 3: gives the core an empty summary, so the menus show the floor alone until the run's next
+# save fills it. A summary already there (a hand edit) is kept for load_envelope to read or repair.
+static func _add_summary(envelope: Dictionary) -> Error:
+	var core: Variant = envelope.get(SaveFile.KEY_CORE)
+	if not core is Dictionary:
+		return ERR_INVALID_DATA
+	if not (core as Dictionary).has(_KEY_SUMMARY):
+		(core as Dictionary)[_KEY_SUMMARY] = {}
 	return OK
 
 
@@ -432,3 +452,102 @@ class PlayerRun:
 		player.commander_type_id = entry.get(KEY_COMMANDER_TYPE_ID, "") as String
 		player.sections = entry.get(_KEY_SECTIONS, {})
 		return player
+
+
+## What the menus show of a run, for its host's seat (the only seat in solo): the commander, its
+## level, the gold, the army and its max size, the heirlooms, and the stop it was saved at. Derived
+## display data, never read by rules, so a malformed one is repaired to empty rather than refusing
+## the file ([method from_value]). Saved in the core as [code]summary[/code].
+class RunSummary:
+	extends RefCounted
+
+	const _KEY_COMMANDER: String = "commander_type_id"
+	const _KEY_LEVEL: String = "level"
+	const _KEY_GOLD: String = "gold"
+	const _KEY_ARMY: String = "army_type_ids"
+	const _KEY_ARMY_SIZE: String = "army_size"
+	const _KEY_HEIRLOOMS: String = "heirloom_ids"
+	const _KEY_STOP: String = "stop"
+
+	## The commander's unit type content id, such as [code]"serjeant"[/code]. [b]Empty:[/b] the
+	## whole summary is empty ([method is_empty]).
+	var commander_type_id: String = ""
+	## The commander's level.
+	var level: int = 0
+	## The seat's gold.
+	var gold: int = 0
+	# ASSUMPTION: the army is saved as its unit type ids, commander first, so the cards draw its
+	# sprites; its count is their number. The plan names only a count.
+	## The living army's unit type ids in roster order, the commander first; the count is its size.
+	var army_type_ids: PackedStringArray = []
+	## The seat's max army size as of the save.
+	var army_size: int = 0
+	## The held heirlooms' and curses' content ids, in gain order.
+	var heirloom_ids: PackedStringArray = []
+	## Where the run was saved: the current stop's [enum CampaignGraph.NodeType] key in lower case
+	## ([code]"camp"[/code]), or [b]empty[/b] between stops, on the map.
+	var stop: String = ""
+
+	## Whether nothing is known: a run not yet built, or a save from before the summary.
+	func is_empty() -> bool:
+		return commander_type_id.is_empty()
+
+	## This summary as plain data for the core; an empty one is an empty dictionary.
+	func to_dict() -> Dictionary:
+		if is_empty():
+			return {}
+		return {
+			_KEY_COMMANDER: commander_type_id,
+			_KEY_LEVEL: level,
+			_KEY_GOLD: gold,
+			_KEY_ARMY: Array(army_type_ids),
+			_KEY_ARMY_SIZE: army_size,
+			_KEY_HEIRLOOMS: Array(heirloom_ids),
+			_KEY_STOP: stop,
+		}
+
+	## A summary read from [param value]; an empty one for anything missing or malformed: a field of
+	## the wrong type, a negative number, or a list holding a non-string.
+	static func from_value(value: Variant) -> RunSummary:
+		var read: RunSummary = RunSummary.new()
+		if not value is Dictionary:
+			return read
+		var data: Dictionary = value
+		var commander: Variant = data.get(_KEY_COMMANDER)
+		var stop_id: Variant = data.get(_KEY_STOP, "")
+		var army: Variant = data.get(_KEY_ARMY)
+		var heirlooms: Variant = data.get(_KEY_HEIRLOOMS)
+		var numbers: Array[int] = []
+		for key: String in [_KEY_LEVEL, _KEY_GOLD, _KEY_ARMY_SIZE]:
+			numbers.append(_count(data.get(key)))
+		if (
+				not commander is String or (commander as String).is_empty()
+				or not stop_id is String or numbers.has(-1)
+				or not _is_strings(army) or not _is_strings(heirlooms)
+		):
+			return read
+		read.commander_type_id = commander
+		read.stop = stop_id
+		read.level = numbers[0]
+		read.gold = numbers[1]
+		read.army_size = numbers[2]
+		read.army_type_ids = PackedStringArray(army as Array)
+		read.heirloom_ids = PackedStringArray(heirlooms as Array)
+		return read
+
+	# A whole number of 0 or more (JSON gives floats), else -1.
+	static func _count(value: Variant) -> int:
+		if not (value is int or value is float):
+			return -1
+		var number: float = value
+		if number < 0.0 or number != floorf(number):
+			return -1
+		return int(number)
+
+	static func _is_strings(value: Variant) -> bool:
+		if not value is Array:
+			return false
+		for entry: Variant in value as Array:
+			if not entry is String:
+				return false
+		return true

@@ -1,0 +1,8 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/screens/version_label.gd" id="1_version"]
+
+[node name="VersionLabel" type="Label"]
+theme_type_variation = &"MutedLabel"
+horizontal_alignment = 2
+script = ExtResource("1_version")

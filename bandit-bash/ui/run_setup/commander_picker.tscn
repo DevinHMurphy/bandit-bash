@@ -11,56 +11,58 @@ action = &"ui_cancel"
 events = [SubResource("InputEventAction_back")]
 
 [node name="CommanderPicker" type="VBoxContainer"]
-theme_override_constants/separation = 16
-script = ExtResource("1_picker")
-
-[node name="FactionHeader" type="PanelContainer" parent="."]
-layout_mode = 2
-
-[node name="Row" type="HBoxContainer" parent="FactionHeader"]
-layout_mode = 2
 theme_override_constants/separation = 12
-
-[node name="FactionCaption" type="Label" parent="FactionHeader/Row"]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_vertical = 4
-theme_type_variation = &"MutedLabel"
-text = "Faction"
-
-[node name="FactionName" type="Label" parent="FactionHeader/Row"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_type_variation = &"HeaderLabel"
-text = "Faction"
+script = ExtResource("1_picker")
 
 [node name="CommanderDetail" parent="." instance=ExtResource("2_detail")]
 unique_name_in_owner = true
 layout_mode = 2
+size_flags_vertical = 3
 
-[node name="CommanderCarousel" parent="." instance=ExtResource("3_carousel")]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_horizontal = 4
-
-[node name="Buttons" type="HBoxContainer" parent="."]
+[node name="Bottom" type="HBoxContainer" parent="."]
 layout_mode = 2
 theme_override_constants/separation = 16
-alignment = 1
 
-[node name="BackButton" type="Button" parent="Buttons" groups=["ui_sound_back"]]
+[node name="CommanderCarousel" parent="Bottom" instance=ExtResource("3_carousel")]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(120, 32)
 layout_mode = 2
+size_flags_horizontal = 3
+alignment = 0
+
+[node name="Actions" type="VBoxContainer" parent="Bottom"]
+layout_mode = 2
+size_flags_vertical = 8
+theme_override_constants/separation = 8
+
+[node name="Status" type="Label" parent="Bottom/Actions"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(0, 28)
+layout_mode = 2
+size_flags_horizontal = 8
+theme_type_variation = &"HudWarning"
+vertical_alignment = 1
+
+[node name="Buttons" type="HBoxContainer" parent="Bottom/Actions"]
+layout_mode = 2
+size_flags_horizontal = 8
+theme_override_constants/separation = 16
+
+[node name="BackButton" type="Button" parent="Bottom/Actions/Buttons" groups=["ui_sound_back"]]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(120, 44)
+layout_mode = 2
+size_flags_vertical = 4
 focus_mode = 0
 shortcut = SubResource("Shortcut_back")
 shortcut_in_tooltip = false
 text = "Back"
 
-[node name="ConfirmButton" type="Button" parent="Buttons"]
+[node name="ConfirmButton" type="Button" parent="Bottom/Actions/Buttons"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(160, 32)
+custom_minimum_size = Vector2(160, 44)
 layout_mode = 2
+size_flags_vertical = 4
 focus_mode = 0
 theme_type_variation = &"PrimaryButton"
 text = "Start run"

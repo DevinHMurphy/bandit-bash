@@ -10,158 +10,228 @@
 # ==============================================================================
 
 extends Control
-## Save Select: the player chooses a save file before reaching the Main Menu.
+## Save Select: the player chooses, makes or deletes a save file.
 ##
-## Entered from Start on every launch; there is no way to the Main Menu without choosing a file.
-## Entering this screen closes any open save file.[br]
-## One [SaveCard] per save file is added from [code]SaveService.SAVE_FILE_COUNT[/code], so the
-## count lives in one place. Choosing an empty card creates that save file. Delete always asks for
-## confirmation. Focus starts on the last selected file.
+## Shown at launch when no save can be opened, and from the Main Menu's Change save. Entering
+## leaves the open save file open, so B returns to the Main Menu while one is; with none open, B
+## asks "Quit the game?". Quit closes the game at once.[br]
+## One [SaveCard] per save file is added from [code]SaveService.SAVE_FILE_COUNT[/code], in a row.
+## Choosing a card opens that file (an empty one is made); delete asks first ([MenuDialog]). An
+## open or delete that fails shows on the error line; a file restored from its backup shows on
+## the notice line. Focus starts on the open save, else the last selected. Hints show in the
+## [ScreenHost]'s bar; no run bar.
 
 # ============================================================
-# INPUT MAP SETUP (built-in ui_* actions; read through the GUI, not here):
-#   "ui_up" / "ui_down"    -> arrows; d-pad, left stick   (move between the cards and Back)
-#   "ui_left" / "ui_right" -> arrows; d-pad, left stick   (move between a card's Open and Delete)
-#   "ui_accept"            -> Enter, Space; pad A [Cross] (press the focused button)
-#   "ui_cancel"            -> Esc; pad B [Circle] (Back's shortcut, to Start; in
-#                             the delete dialog it cancels the dialog instead)
-#   Mouse: a click on a button.
-# Hint context: MENU.
+# INPUT MAP SETUP:
+#   "ui_left" / "ui_right" -> arrows; d-pad, left stick   (GUI: move between the cards)
+#   "ui_up" / "ui_down"    -> arrows; d-pad, left stick   (GUI: card, its Delete, Quit)
+#   "ui_accept"            -> Enter, Space; pad A [Cross] (GUI: press the focused card or button)
+#   "ui_cancel"            -> Esc; pad B [Circle]         (read here in _unhandled_input: the Main
+#                             Menu with a save open, else the quit question; an open question
+#                             reads it first and cancels)
+#   "open_menu"            -> not read: Menu does nothing here
+#   Mouse: a click on a card or button.
+# Hint contexts: MENU (a save open), NO_SAVE (none open), DIALOG (a question open).
 # ============================================================
+
+## The hint bar's labels, by [code]CONTEXT/action[/code].
+const HINT_LABELS: Dictionary[String, String] = {
+	"MENU/ui_left": "Move",
+	"MENU/ui_right": "Move",
+	"MENU/ui_accept": "Select",
+	"MENU/ui_cancel": "Main menu",
+	"NO_SAVE/ui_left": "Move",
+	"NO_SAVE/ui_right": "Move",
+	"NO_SAVE/ui_accept": "Select",
+	"NO_SAVE/ui_cancel": "Quit",
+	"DIALOG/ui_left": "Move",
+	"DIALOG/ui_right": "Move",
+	"DIALOG/ui_accept": "Select",
+	"DIALOG/ui_cancel": "Cancel",
+}
 
 const CARD_SCENE: PackedScene = preload("res://ui/screens/save_card.tscn")
 
-# Save number waiting on the delete confirmation dialog.
-var _pending_delete: int = 0
-# Open/New button per save number, for initial focus.
-var _open_buttons: Dictionary[int, Button] = {}
+## Called by Quit, and the quit question's Quit, in place of closing the game, when valid; tests
+## set it.
+var quit_handler: Callable = Callable()
 
-@onready var _status_label: Label = %Status
-@onready var _cards: VBoxContainer = %Cards
-@onready var _delete_dialog: ConfirmationDialog = %DeleteDialog
+# Save number waiting on the delete question; NO_SAVE_FILE while the quit question is open.
+var _pending_delete: int = SaveService.NO_SAVE_FILE
+
+@onready var _notice_label: Label = %Notice
+@onready var _error_label: Label = %Error
+@onready var _cards: HBoxContainer = %Cards
+@onready var _quit_button: Button = %QuitButton
+@onready var _dialog: MenuDialog = %Dialog
+@onready var _hints: ScreenHints = %ScreenHints
 
 
 func _ready() -> void:
-	_delete_dialog.confirmed.connect(_on_delete_dialog_confirmed)
-	SaveService.close_save_file()
+	_quit_button.pressed.connect(_quit)
+	_dialog.confirmed.connect(_on_dialog_confirmed)
+	_dialog.cancelled.connect(_on_dialog_cancelled)
+	_show_line(_error_label, "")
 	_rebuild_cards()
-	_focus_card(SaveService.get_last_selected())
+	var first: int = SaveService.current_save_number
+	if first == SaveService.NO_SAVE_FILE:
+		first = SaveService.get_last_selected()
+	_focus_card(first, true)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not event.is_action_pressed(&"ui_cancel"):
+		return
+	get_viewport().set_input_as_handled()
+	if SaveService.has_open_save_file():
+		SceneRouter.goto_screen(SceneRouter.Screen.MAIN_MENU)
+		return
+	_pending_delete = SaveService.NO_SAVE_FILE
+	_ask("", "Quit the game?", "Quit")
+
+
+## The hint source the [ScreenHost] draws.
+func get_hint_source() -> HintSource:
+	return _hints
+
+
+## The hint labels the [ScreenHost] draws.
+func get_hint_labels() -> Dictionary[String, String]:
+	return HINT_LABELS
+
+
+## The cards, in save number order.
+func get_cards() -> Array[SaveCard]:
+	var shown: Array[SaveCard] = []
+	for child: Node in _cards.get_children():
+		var card: SaveCard = child as SaveCard
+		if card != null and not card.is_queued_for_deletion():
+			shown.append(card)
+	return shown
+
+
+## The open question, for tests.
+func get_dialog() -> MenuDialog:
+	return _dialog
+
+
+## The error line's text; empty while hidden.
+func get_error_text() -> String:
+	return _error_label.text if _error_label.visible else ""
+
+
+## The notice line's text; empty while hidden.
+func get_notice_text() -> String:
+	return _notice_label.text if _notice_label.visible else ""
 
 
 func _rebuild_cards() -> void:
 	for child: Node in _cards.get_children():
+		_cards.remove_child(child)
 		child.queue_free()
-	_open_buttons.clear()
-
+	var floor_count: int = RunSummaryText.floor_count()
 	var notices: PackedStringArray = []
 	for save_number: int in range(1, SaveService.SAVE_FILE_COUNT + 1):
 		var summary: SaveFileSummary = SaveService.get_summary(save_number)
-		_add_card(summary)
+		var card: SaveCard = CARD_SCENE.instantiate()
+		_cards.add_child(card)
+		card.show_summary(summary, floor_count)
+		card.open_requested.connect(_on_card_open_requested)
+		card.delete_requested.connect(_on_card_delete_requested)
 		if summary.was_recovered:
 			notices.append("Save %d was restored from its backup copy." % [save_number])
-	_status_label.text = "\n".join(notices)
+	_show_line(_notice_label, "\n".join(notices))
+	_update_context()
 
 
-func _add_card(summary: SaveFileSummary) -> void:
-	var card: SaveCard = CARD_SCENE.instantiate()
-	_cards.add_child(card)
-	var is_empty: bool = summary.state == SaveFileSummary.State.EMPTY
-	var can_open: bool = is_empty or summary.state == SaveFileSummary.State.READY
-	card.show_save(summary.save_number, _describe(summary), is_empty, can_open)
-	card.open_requested.connect(_on_card_open_requested)
-	card.delete_requested.connect(_on_card_delete_requested)
-	_open_buttons[summary.save_number] = card.get_open_button()
+func _update_context() -> void:
+	if _dialog.is_open():
+		_hints.context = &"DIALOG"
+	elif SaveService.has_open_save_file():
+		_hints.context = &"MENU"
+	else:
+		_hints.context = &"NO_SAVE"
 
 
-func _describe(summary: SaveFileSummary) -> String:
-	match summary.state:
-		SaveFileSummary.State.READY:
-			var player_name: String = summary.player_name
-			if player_name.is_empty():
-				player_name = "Unknown player"
-			var played: String = _format_play_time(summary.play_time_seconds)
-			return "%s  ·  %s played\n%s\n%s" % [
-				player_name, played, _describe_solo(summary), _describe_multi(summary)
-			]
-		SaveFileSummary.State.UNREADABLE:
-			return "Can't be read. Delete it to reuse this slot."
-		SaveFileSummary.State.TOO_NEW:
-			return "Made by a newer version of the game."
-	return "Empty"
+func _show_line(label: Label, text: String) -> void:
+	label.text = text
+	label.visible = not text.is_empty()
 
 
-func _describe_solo(summary: SaveFileSummary) -> String:
-	match summary.solo_state:
-		SaveFileSummary.State.READY:
-			return "Solo run: floor %d, last played %s" % [
-				summary.solo_floors_climbed, _format_local_time(summary.solo_last_opened)
-			]
-		SaveFileSummary.State.UNREADABLE:
-			return "Solo run can't be read."
-		SaveFileSummary.State.TOO_NEW:
-			return "Solo run made by a newer version of the game."
-	return "No solo run"
+func _ask(heading: String, question: String, confirm_label: String) -> void:
+	_dialog.ask(heading, question, "Cancel", confirm_label)
+	_update_context()
 
 
-func _describe_multi(summary: SaveFileSummary) -> String:
-	match summary.multi_state:
-		SaveFileSummary.State.READY:
-			return "Hosted campaign: %d players, last played %s" % [
-				summary.multi_player_count, _format_local_time(summary.multi_last_opened)
-			]
-		SaveFileSummary.State.UNREADABLE:
-			return "Hosted campaign can't be read."
-		SaveFileSummary.State.TOO_NEW:
-			return "Hosted campaign made by a newer version of the game."
-	return "No hosted campaign"
-
-
-# Saved times are UTC; shown in the player's time zone.
-func _format_local_time(unix_seconds: int) -> String:
-	var bias_minutes: int = Time.get_time_zone_from_system().get("bias", 0) as int
-	return Time.get_datetime_string_from_unix_time(unix_seconds + bias_minutes * 60, true)
-
-
-# Whole hours and minutes; leftover seconds are dropped on purpose.
-func _format_play_time(seconds: int) -> String:
-	# Truncation is the point (above). On each statement: 4.7 ignores it on the func for the body.
-	@warning_ignore("integer_division")
-	var minutes: int = seconds / 60
-	@warning_ignore("integer_division")
-	return "%dh %02dm" % [minutes / 60, minutes % 60]
-
-
-# Focuses the given save's button, or the first enabled one when it has none or is disabled.
-func _focus_card(save_number: int) -> void:
-	var target: Button = _open_buttons.get(save_number)
-	if target == null or target.disabled:
-		target = null
-		for candidate: Button in _open_buttons.values():
-			if not candidate.disabled:
-				target = candidate
-				break
-	if target != null:
+# Focuses the given save's card, or the first that can be opened, else Quit. Deferred at entry,
+# when the cards aren't laid out yet.
+func _focus_card(save_number: int, is_deferred: bool = false) -> void:
+	var target: Control = null
+	var cards: Array[SaveCard] = get_cards()
+	for card: SaveCard in cards:
+		var button: Button = card.get_open_button()
+		if button == null:
+			continue
+		if target == null or card.get_index() == save_number - 1:
+			target = button
+	if target == null:
+		target = _quit_button
+	if is_deferred:
 		target.grab_focus.call_deferred()
+	else:
+		target.grab_focus()
+
+
+func _quit() -> void:
+	if quit_handler.is_valid():
+		quit_handler.call()
+		return
+	get_tree().quit()
 
 
 func _on_card_open_requested(save_number: int) -> void:
+	if save_number == SaveService.current_save_number:
+		SceneRouter.goto_screen(SceneRouter.Screen.MAIN_MENU)
+		return
 	var err: Error = SaveService.open_save_file(save_number)
 	if err != OK:
-		_status_label.text = "Couldn't open save %d (%s)." % [save_number, error_string(err)]
+		_show_line(
+				_error_label, "Couldn't open save %d (%s)." % [save_number, error_string(err)]
+		)
+		_update_context()
 		return
 	SceneRouter.goto_screen(SceneRouter.Screen.MAIN_MENU)
 
 
 func _on_card_delete_requested(save_number: int) -> void:
 	_pending_delete = save_number
-	_delete_dialog.dialog_text = "Delete save %d? This can't be undone." % [save_number]
-	_delete_dialog.popup_centered()
+	_ask("Delete Save", "Delete save %d? This can't be undone." % [save_number], "Delete")
 
 
-func _on_delete_dialog_confirmed() -> void:
+func _on_dialog_confirmed() -> void:
+	if _pending_delete == SaveService.NO_SAVE_FILE:
+		_update_context()
+		_quit()
+		return
 	var save_number: int = _pending_delete
 	var err: Error = SaveService.delete_save_file(save_number)
 	_rebuild_cards()
+	_show_line(_error_label, "")
 	if err != OK:
-		_status_label.text = "Couldn't delete save %d (%s)." % [save_number, error_string(err)]
+		_show_line(
+				_error_label, "Couldn't delete save %d (%s)." % [save_number, error_string(err)]
+		)
 	_focus_card(save_number)
+
+
+func _on_dialog_cancelled() -> void:
+	_update_context()
+	if _pending_delete == SaveService.NO_SAVE_FILE:
+		_focus_card(SaveService.get_last_selected())
+		return
+	var cards: Array[SaveCard] = get_cards()
+	var index: int = _pending_delete - 1
+	if index >= 0 and index < cards.size() and cards[index].get_delete_button().visible:
+		cards[index].get_delete_button().grab_focus()
+	else:
+		_focus_card(_pending_delete)

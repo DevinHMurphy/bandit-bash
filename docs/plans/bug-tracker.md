@@ -134,6 +134,7 @@ Not a bug.
 | [BUG-100](#bug-100-the-maps-panels-captions-read-as-headings-for-the-row-below) | In the co-op Maps panel, the status captions ("Your units can act", "Viewing") sit under the row they describe, so they read as headings for the next row (`ui/battle/coop/maps_panel.tscn`) | P11 (co-op battle) | S4 | Assigned (UR21) | November 30, 2026, UL22 captures (orchestrator) | UR21 (rebuilds `ui/battle/coop/`) |
 | [BUG-101](#bug-101-a-leader-map-whose-pack-fields-no-leader-can-never-be-won) | A Defeat the leader map whose pack fields no leader at that step leaves the leader slot empty, and the map can then never be won (`enemy_setup.gd:145-148`, `objectives.gd:157-162`); not yet shown that any pack draws that way | P05 (enemy packs) / P04 (objectives) | S1 if reachable | New | December 3, 2026, design review (orchestrator) | Lane D check, after the playtest |
 | [BUG-102](#bug-102-the-hint-fit-cases-miss-the-co-op-bars-width) | The hint fit cases check the co-op rows at the default 316 px right margin, but the gameplay screen's co-op hint bar is narrower beside the CoopBar, so an overflow reaches the captures before a test fails (`tests/ui/battle/hud/hint_fit_cases.gd`) | P24 / P11 (co-op HUD), tests | S4 | Assigned (UR14) | December 4, 2026, UR4 report | UR14 (the HUD frame) |
+| [BUG-103](#bug-103-the-battles-pause-and-options-lose-their-focus-outline) | Since UR6 cleared `game_theme.tres`'s focus-box borders (the FocusRing draws the outline out of battle), the battle's pause menu and its Options show only the fill on focus, and an HSlider or LineEdit there shows nothing | P24 (focus ring) | S3 (a pad player can lose focus in the battle's pause) | Assigned (UR14) | December 4, 2026, UR6 report | UR14 (the focus ring in battle) |
 | [BUG-086](#bug-086-two-capture-groups-fail-on-combat_rework) | On `combat_rework`, capture group 490_coop_map is refused at "skip starting heirloom" ("mercenary_contract can still be taken") and then calls `get_army_button` on the starting heirloom screen; group 496 finds no seed whose starting offer has keywords on its first and middle cards. Likely cause: CR2 removed Tactician's Manual, changing every seed's starting offer | P14 (captures) / P19 | S3 (capture tools only; the game passes every test) | New | December 1, 2026, CR7 report | after the playtest, with the rework's join |
 
 ### BUG-001 No Block at the start of combat
@@ -1509,3 +1510,12 @@ question 5; the results and unclaimed-chest cases).
 - **Fix:** UR14, which rebuilds the HUD frame and the hint bar: fit-check the co-op rows at the
   co-op bar's real width, 884 (revision 4's HudScreen2Coop), counting every idle and move action
   (`ui-redesign/open-questions.md` 42; URB2). S4 (a test gap).
+
+### BUG-103 The battle's pause and options lose their focus outline
+
+- **Found** by UR6 (December 4, 2026): UR6 cleared the out-of-battle theme's focus-box borders
+  (fill kept), as P24 planned, because the host's FocusRing draws the outline out of battle. The
+  battle's pause menu and its Options use that theme but have no ring yet, so focus shows only the
+  fill, and an HSlider or LineEdit shows nothing. Expected: an outline on the focused control.
+- **Fix:** UR14 places the focus ring in battle, menus and panels included (`ui/common/pause_menu.*`
+  is UR8's file while it runs: place the ring from the battle's side). S3.

@@ -747,9 +747,9 @@ Proposed; each lands in its step.
 | New actions `open_menu`, `ally_maps`, `find_objective`, `forecast_details`, `intent_info`, `ready_toggle`, `team_panel`, `compare_item`, `open_army`, `open_heirlooms` | Input map | — | Added | Proposed (UR4, UR7, UR8, UR12, UR15, UR16, UR18) | `project.godot`, input blocks | 🟢 |
 | `Motion` | Autoload | — | Added | Proposed (UR3) | `project.godot` | 🟡 |
 | `SettingsData.SCHEMA_VERSION` | Save format | 3 | 4, then 5 | Proposed (UR3, UR20) | `save-system.md`, settings tests | 🟡 |
-| `CampaignData.SCHEMA_VERSION` | Save format | 2 | 3 | Proposed (UR6) | `save-system.md`, summary tests, co-op fingerprint | 🔴 |
+| `CampaignData.SCHEMA_VERSION` | Save format | 2 | 3 | Done (UR6) | `save-system.md`, summary tests, co-op fingerprint | 🔴 |
 | Out-of-battle screens swapped by a host, not `change_scene` | Scene flow | scene change | host slot | Done (UR5) | router, captures, run screen tests | 🟡 |
-| The Start screen | Scene flow | boot → Start → Save Select → Main | boot → Main, with the last chosen save file open; Save Select only when none can be opened, or from Main's Change save | Proposed (UR6) | router flow notes, `save-system.md` Layout, capture 100 | 🟡 |
+| The Start screen | Scene flow | boot → Start → Save Select → Main | boot → Main, with the last chosen save file open; Save Select only when none can be opened, or from Main's Change save | Done (UR6) | router flow notes, `save-system.md` Layout, capture 100 | 🟡 |
 | `action_menu.tscn` | Scene | a list | a radial menu | Proposed (UR17) | battle controller, captures | 🟡 |
 | `intent_icon.tscn` | Scene | pixel art | SVG icons | Proposed (UR16) | intent display | 🟢 |
 | The event option definition | Data | — | an optional outcome text `@export` | Proposed (UR9) | events data, content tests | 🟢 |

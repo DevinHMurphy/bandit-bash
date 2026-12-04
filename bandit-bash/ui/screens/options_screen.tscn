@@ -2,9 +2,7 @@
 
 [ext_resource type="Script" path="res://ui/screens/options_screen.gd" id="1_options"]
 [ext_resource type="PackedScene" path="res://ui/screens/options_panel.tscn" id="2_panel"]
-[ext_resource type="PackedScene" path="res://ui/battle/input/input_device_adapter.tscn" id="3_device"]
 [ext_resource type="Script" path="res://ui/common/screen_hints.gd" id="4_hints"]
-[ext_resource type="PackedScene" path="res://ui/battle/hud/control_hint_bar.tscn" id="5_bar"]
 
 [node name="OptionsScreen" type="Control"]
 layout_mode = 3
@@ -15,51 +13,38 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_options")
 
-[node name="Center" type="CenterContainer" parent="."]
+[node name="Margin" type="MarginContainer" parent="."]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+theme_override_constants/margin_top = 16
+theme_override_constants/margin_bottom = 56
 
-[node name="Column" type="VBoxContainer" parent="Center"]
+[node name="Center" type="CenterContainer" parent="Margin"]
 layout_mode = 2
 
-[node name="Title" type="Label" parent="Center/Column"]
+[node name="Column" type="VBoxContainer" parent="Margin/Center"]
+custom_minimum_size = Vector2(560, 0)
+layout_mode = 2
+
+[node name="Title" type="Label" parent="Margin/Center/Column"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"TitleLabel"
 text = "Options"
 horizontal_alignment = 1
 
-[node name="OptionsPanel" parent="Center/Column" instance=ExtResource("2_panel")]
+[node name="OptionsPanel" parent="Margin/Center/Column" instance=ExtResource("2_panel")]
 unique_name_in_owner = true
 layout_mode = 2
-
-[node name="InputDeviceAdapter" parent="." instance=ExtResource("3_device")]
 
 [node name="ScreenHints" type="Node" parent="."]
 unique_name_in_owner = true
 script = ExtResource("4_hints")
 context = &"MENU"
 actions = Dictionary[StringName, PackedStringArray]({
-&"MENU": PackedStringArray("ui_up", "ui_down", "ui_left", "ui_right", "ui_accept", "ui_cancel")
-})
-
-[node name="ControlHintBar" parent="." node_paths=PackedStringArray("controller", "device") instance=ExtResource("5_bar")]
-unique_name_in_owner = true
-layout_mode = 1
-controller = NodePath("../ScreenHints")
-device = NodePath("../InputDeviceAdapter")
-right_margin = 8.0
-labels = Dictionary[String, String]({
-"MENU/ui_left": "Volume",
-"MENU/ui_right": "Volume",
-"ui_accept": "Select",
-"ui_cancel": "Back",
-"ui_down": "Move",
-"ui_left": "Move",
-"ui_right": "Move",
-"ui_up": "Move"
+&"MENU": PackedStringArray("ui_up", "ui_down", "ui_left", "ui_right", "ui_accept", "open_menu", "ui_cancel")
 })

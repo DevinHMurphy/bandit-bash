@@ -27,7 +27,6 @@ extends Control
 ## the chrome already set for it.
 signal screen_entered(screen: Node)
 
-# ASSUMPTION: screens ask for the chrome through these three optional methods on their root.
 ## The screen root's method naming its run bar title (see the class doc).
 const RUN_BAR_TITLE_METHOD: StringName = &"get_run_bar_title"
 ## The screen root's method giving its [HintSource] (see the class doc).
@@ -42,7 +41,7 @@ var _pending: PackedScene = null
 @onready var _run_bar: RunBar = %RunBar
 @onready var _hint_bar: HintBarSlot = %HintBarSlot
 @onready var _fly_layer: FlyLayer = %FlyLayer
-# ASSUMPTION: its overlay is layer 11, over the pause menu's 10, the highest out of battle.
+# Its overlay is layer 11, over the pause menu's 10, the highest out of battle.
 @onready var _focus_ring: FocusRing = $FocusOverlay/FocusRing
 
 

@@ -98,8 +98,8 @@ func _process(_delta: float) -> void:
 		_place(rect)
 
 
-# ASSUMPTION: a Control drawing its own box, not a Panel: a Panel draws the theme's panel fill, and
-# a theme type for the ring belongs to ui/theme/.
+# A Control drawing its own box, not a Panel: a Panel draws the theme's panel fill, and a theme
+# type for the ring belongs to ui/theme/.
 func _draw() -> void:
 	if outline_width <= 0.0 or size.x <= 0.0 or size.y <= 0.0:
 		return
@@ -127,7 +127,7 @@ func _is_shown_focus(control: Control) -> bool:
 	return (
 			is_instance_valid(control)
 			and control.is_visible_in_tree()
-			# ASSUMPTION: it hides with a click's hidden focus, as the theme's focus boxes do.
+			# It hides with a click's hidden focus, as the theme's focus fills do.
 			and control.has_focus(true)
 	)
 
