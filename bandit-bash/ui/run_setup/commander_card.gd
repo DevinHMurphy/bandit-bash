@@ -6,18 +6,18 @@
 # File:     commander_card.gd
 # Author:
 # Created:  November 30, 2026
-# Modified: November 30, 2026
+# Modified: December 4, 2026
 # ==============================================================================
 
 class_name CommanderCard
 extends Button
-## One commander on the [CommanderCarousel]'s pedestal row: its map sprite over its name.
+## One commander on the [CommanderCarousel]'s row: its map sprite beside its name.
 ##
-## [b]States:[/b] at rest the theme's Button look; [b]selected[/b] it is the pressed look and its
-## sprite larger ([member selected_sprite_scale]); [b]focused[/b] (selected while the carousel has
-## focus) it adds the theme's Button focus outline, since the card itself never takes focus: keys
-## and pads stay on the carousel. A click reports through [signal BaseButton.pressed], which the
-## carousel turns into a selection. Holds no rules. Reads no input action.
+## [b]States:[/b] at rest the theme's Button look; [b]selected[/b] the pressed look (its sprite
+## larger only if [member selected_sprite_scale] is); [b]focused[/b] (selected while the carousel
+## has focus) it adds the theme's Button focus fill, since the card itself never takes focus: keys
+## and pads stay on the carousel, which the focus ring outlines. A click reports through
+## [signal BaseButton.pressed], which the carousel turns into a selection. Reads no input action.
 
 # The edge of the map sprites, 32 × 32, so a card with no sprite keeps its size.
 const _SPRITE_SIDE: float = 32.0
@@ -36,7 +36,7 @@ const _SPRITE_SIDE: float = 32.0
 
 ## How many times its sprite is drawn larger while selected, so the selection reads larger.[br]
 ## [b]Units:[/b] a whole multiple. [b]Equal to [member sprite_scale]:[/b] no size change.
-@export_range(1, 8) var selected_sprite_scale: int = 3:
+@export_range(1, 8) var selected_sprite_scale: int = 2:
 	set(value):
 		selected_sprite_scale = value
 		if is_node_ready():
@@ -54,7 +54,7 @@ var _type_id: String = ""
 var _is_selected: bool = false
 var _has_focus_look: bool = false
 
-@onready var _column: VBoxContainer = %Column
+@onready var _row: HBoxContainer = %Row
 @onready var _sprite: TextureRect = %Sprite
 @onready var _name: Label = %NameLabel
 
@@ -117,8 +117,8 @@ func _apply_look() -> void:
 	var scale_now: int = selected_sprite_scale if _is_selected else sprite_scale
 	var side: float = _SPRITE_SIDE * float(scale_now)
 	_sprite.custom_minimum_size = Vector2(side, side)
-	_column.offset_left = padding
-	_column.offset_top = padding
-	_column.offset_right = -padding
-	_column.offset_bottom = -padding
-	custom_minimum_size = _column.get_combined_minimum_size() + Vector2(padding, padding) * 2.0
+	_row.offset_left = padding
+	_row.offset_top = padding
+	_row.offset_right = -padding
+	_row.offset_bottom = -padding
+	custom_minimum_size = _row.get_combined_minimum_size() + Vector2(padding, padding) * 2.0

@@ -3,86 +3,112 @@
 [ext_resource type="Script" path="res://ui/run_setup/commander_detail.gd" id="1_detail"]
 [ext_resource type="Resource" path="res://assets/sprites/units/unit_sprites.tres" id="2_sprites"]
 [ext_resource type="Resource" path="res://ui/run_setup/commander_portraits.tres" id="3_portraits"]
-[ext_resource type="PackedScene" path="res://ui/battle/unit/stance_pips.tscn" id="4_pips"]
+[ext_resource type="PackedScene" path="res://ui/campaign/default_weapon_entry.tscn" id="4_weapon"]
 [ext_resource type="PackedScene" path="res://ui/run_setup/commander_stat_line.tscn" id="5_stats"]
 [ext_resource type="PackedScene" path="res://ui/run_setup/starting_army_row.tscn" id="6_army"]
 [ext_resource type="PackedScene" path="res://ui/common/text/effect_text.tscn" id="7_text"]
 
 [node name="CommanderDetail" type="HBoxContainer"]
-theme_override_constants/separation = 16
+theme_override_constants/separation = 32
 script = ExtResource("1_detail")
 sprites = ExtResource("2_sprites")
 portraits = ExtResource("3_portraits")
+fallback_scale = 6
 
-[node name="Info" type="PanelContainer" parent="."]
+[node name="Hero" type="VBoxContainer" parent="."]
+custom_minimum_size = Vector2(360, 0)
 layout_mode = 2
-size_flags_horizontal = 3
+alignment = 1
 
-[node name="Columns" type="HBoxContainer" parent="Info"]
+[node name="Portrait" type="TextureRect" parent="Hero"]
+unique_name_in_owner = true
+texture_filter = 1
+custom_minimum_size = Vector2(192, 192)
 layout_mode = 2
-theme_override_constants/separation = 24
+size_flags_horizontal = 4
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
 
-[node name="Identity" type="VBoxContainer" parent="Info/Columns"]
+[node name="NameLabel" type="Label" parent="Hero"]
+unique_name_in_owner = true
 layout_mode = 2
+theme_type_variation = &"TitleLabel"
+text = "Commander"
+horizontal_alignment = 1
 
-[node name="NameLabel" type="Label" parent="Info/Columns/Identity"]
+[node name="Weapons" type="Label" parent="Hero"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"HeaderLabel"
-text = "Commander"
+horizontal_alignment = 1
 
-[node name="Weapons" type="Label" parent="Info/Columns/Identity"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_type_variation = &"BodyLabel"
-
-[node name="StanceRow" type="HBoxContainer" parent="Info/Columns/Identity"]
-layout_mode = 2
-theme_override_constants/separation = 8
-
-[node name="StanceLabel" type="Label" parent="Info/Columns/Identity/StanceRow"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_type_variation = &"BodyLabel"
-
-[node name="StancePips" parent="Info/Columns/Identity/StanceRow" instance=ExtResource("4_pips")]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(64, 8)
-layout_mode = 2
-size_flags_vertical = 4
-
-[node name="StatLine" parent="Info/Columns/Identity" instance=ExtResource("5_stats")]
-unique_name_in_owner = true
-layout_mode = 2
-
-[node name="ArmyHeading" type="Label" parent="Info/Columns/Identity"]
-layout_mode = 2
-theme_type_variation = &"MutedLabel"
-text = "Starting army"
-
-[node name="ArmyRow" parent="Info/Columns/Identity" instance=ExtResource("6_army")]
-unique_name_in_owner = true
-layout_mode = 2
-
-[node name="Effects" type="VBoxContainer" parent="Info/Columns"]
-custom_minimum_size = Vector2(360, 0)
+[node name="Info" type="VBoxContainer" parent="."]
+custom_minimum_size = Vector2(560, 0)
 layout_mode = 2
 size_flags_horizontal = 3
+theme_override_constants/separation = 8
 
-[node name="TraitName" type="Label" parent="Info/Columns/Effects"]
+[node name="StatLine" parent="Info" instance=ExtResource("5_stats")]
 unique_name_in_owner = true
 layout_mode = 2
+
+[node name="WeaponPanel" type="PanelContainer" parent="Info"]
+layout_mode = 2
+theme_type_variation = &"RowPanel"
+
+[node name="Column" type="VBoxContainer" parent="Info/WeaponPanel"]
+layout_mode = 2
+theme_override_constants/separation = 0
+
+[node name="WeaponEntry" parent="Info/WeaponPanel/Column" instance=ExtResource("4_weapon")]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="WeaponLine" type="Label" parent="Info/WeaponPanel/Column"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+
+[node name="TraitPanel" type="PanelContainer" parent="Info"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"RowPanel"
+
+[node name="Column" type="VBoxContainer" parent="Info/TraitPanel"]
+layout_mode = 2
+
+[node name="Heading" type="HBoxContainer" parent="Info/TraitPanel/Column"]
+layout_mode = 2
+
+[node name="TraitName" type="Label" parent="Info/TraitPanel/Column/Heading"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
 theme_type_variation = &"TooltipName"
 
-[node name="TraitText" parent="Info/Columns/Effects" instance=ExtResource("7_text")]
+[node name="TraitTag" type="Label" parent="Info/TraitPanel/Column/Heading"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+text = "Trait"
+
+[node name="TraitText" parent="Info/TraitPanel/Column" instance=ExtResource("7_text")]
 unique_name_in_owner = true
 layout_mode = 2
 
-[node name="HeirloomRow" type="HBoxContainer" parent="Info/Columns/Effects"]
+[node name="HeirloomPanel" type="PanelContainer" parent="Info"]
+layout_mode = 2
+theme_type_variation = &"RowPanel"
+
+[node name="Column" type="VBoxContainer" parent="Info/HeirloomPanel"]
+layout_mode = 2
+
+[node name="Heading" type="HBoxContainer" parent="Info/HeirloomPanel/Column"]
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="HeirloomIcon" type="TextureRect" parent="Info/Columns/Effects/HeirloomRow"]
+[node name="HeirloomIcon" type="TextureRect" parent="Info/HeirloomPanel/Column/Heading"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(24, 24)
 layout_mode = 2
@@ -91,21 +117,27 @@ mouse_filter = 2
 expand_mode = 1
 stretch_mode = 5
 
-[node name="HeirloomName" type="Label" parent="Info/Columns/Effects/HeirloomRow"]
+[node name="HeirloomName" type="Label" parent="Info/HeirloomPanel/Column/Heading"]
 unique_name_in_owner = true
 layout_mode = 2
+size_flags_horizontal = 3
 theme_type_variation = &"TooltipName"
 
-[node name="HeirloomText" parent="Info/Columns/Effects" instance=ExtResource("7_text")]
+[node name="HeirloomTag" type="Label" parent="Info/HeirloomPanel/Column/Heading"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+text = "Commander heirloom"
+
+[node name="HeirloomText" parent="Info/HeirloomPanel/Column" instance=ExtResource("7_text")]
 unique_name_in_owner = true
 layout_mode = 2
 
-[node name="Portrait" type="TextureRect" parent="."]
-unique_name_in_owner = true
-texture_filter = 1
-custom_minimum_size = Vector2(128, 128)
+[node name="ArmyHeading" type="Label" parent="Info"]
 layout_mode = 2
-size_flags_vertical = 0
-mouse_filter = 2
-expand_mode = 1
-stretch_mode = 5
+theme_type_variation = &"HeaderLabel"
+text = "Starting army"
+
+[node name="ArmyRow" parent="Info" instance=ExtResource("6_army")]
+unique_name_in_owner = true
+layout_mode = 2

@@ -6,7 +6,7 @@
 # File:     reduced_motion_option_cases.gd
 # Author:
 # Created:  December 3, 2026
-# Modified: December 3, 2026
+# Modified: December 4, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -65,15 +65,19 @@ func run() -> void:
 	SaveFile.delete_folder("user://saves/")
 
 
-# The row shows off, after the unit inventory row; down reaches it and Enter turns it on, but
-# Motion waits for Apply; Apply (Enter) saves it, sets Motion at once and is heard once.
+# The row shows off, after the unit inventory row with the Display heading between; down reaches
+# it and Enter turns it on, but Motion waits for Apply; Apply (Enter) saves it, sets Motion at once
+# and is heard once.
 func _test_keys_and_apply() -> void:
 	var options: Control = _add(OPTIONS_SCENE)
 	var panel: OptionsPanel = options.get_node(^"%OptionsPanel") as OptionsPanel
 	var above: SettingToggle = panel.get_node(^"%UnitInventoryToggle") as SettingToggle
 	var toggle: SettingToggle = panel.get_node(^"%ReducedMotionToggle") as SettingToggle
 	var shown_off: bool = not toggle.is_on() and toggle.get_button().text == LABEL
-	var below: bool = toggle.get_index() == above.get_index() + 1
+	var heading: Node = panel.get_child(above.get_index() + 1)
+	var below: bool = (
+			toggle.get_index() == above.get_index() + 2 and heading.name == "DisplayHeading"
+	)
 	above.get_button().grab_focus()
 	_press_key(KEY_DOWN)
 	var reached: bool = toggle.get_button().has_focus()

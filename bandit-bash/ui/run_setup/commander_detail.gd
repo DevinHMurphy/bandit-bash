@@ -6,14 +6,16 @@
 # File:     commander_detail.gd
 # Author:
 # Created:  November 30, 2026
-# Modified: November 30, 2026
+# Modified: December 4, 2026
 # ==============================================================================
 
 class_name CommanderDetail
 extends HBoxContainer
-## The selected commander on the commander select: name, weapon types, Stance pips, the stat line
-## ([CommanderStatLine]), the starting army ([StartingArmyRow]), the trait and the Commander
-## Heirloom (icon, name and [EffectText]), and its portrait.
+## The selected commander on the commander select, as the New Run board lays it out: its portrait,
+## name and faction with weapon types on the left; on the right the stat tiles with Stance second
+## ([CommanderStatLine]), its default weapon greyed with the Default tag ([DefaultWeaponEntry]),
+## the trait and the Commander Heirloom (icon, name and [EffectText]) each in a tile, and the
+## starting army ([StartingArmyRow]).
 ##
 ## [b]Portrait:[/b] the [member portraits] table's entry; a commander with none shows its 32 × 32
 ## map sprite scaled [member fallback_scale] times with nearest filtering, so portrait art drops
@@ -38,21 +40,26 @@ const _SPRITE_SIDE: float = 32.0
 ## [b]Units:[/b] a whole multiple, so pixels stay square.
 @export_range(1, 8) var fallback_scale: int = 4
 
-## The weapons line: [code]%s[/code] the weapon types' names, joined by ", ".
-@export var weapons_format: String = "Weapons: %s"
+## The line under the name: [code]%s[/code] the faction's name, then [code]%s[/code] the weapon
+## types' names, joined by ", ".
+@export var weapons_format: String = "%s · %s"
 
-## The Stance label beside the pips: [code]%d[/code] the commander's Stance.
-@export var stance_format: String = "Stance %d"
+## The Stance tile's name, second in the stat line.
+@export var stance_name: String = "Stance"
+
+## The faction's name, before the weapon types under the name; the picker sets it from its model.
+## [b]Empty:[/b] the weapon types alone.
+var faction_name: String = ""
 
 var _entry: CommanderSelectModel.Entry = null
 var _is_fallback: bool = false
 
 @onready var _name: Label = %NameLabel
 @onready var _weapons: Label = %Weapons
-@onready var _stance_label: Label = %StanceLabel
-@onready var _stance_pips: StancePips = %StancePips
 @onready var _stat_line: CommanderStatLine = %StatLine
 @onready var _army_row: StartingArmyRow = %ArmyRow
+@onready var _weapon_entry: DefaultWeaponEntry = %WeaponEntry
+@onready var _weapon_line: Label = %WeaponLine
 @onready var _trait_name: Label = %TraitName
 @onready var _trait_text: EffectText = %TraitText
 @onready var _heirloom_icon: TextureRect = %HeirloomIcon
@@ -67,10 +74,17 @@ func show_entry(entry: CommanderSelectModel.Entry) -> void:
 		return
 	_entry = entry
 	_name.text = entry.display_name
-	_weapons.text = weapons_format % [", ".join(entry.weapon_names)]
-	_stance_label.text = stance_format % [entry.stance]
-	_stance_pips.show_stance(entry.stance, entry.stance)
-	_stat_line.show_stats(entry.stat_names, entry.stat_values)
+	var weapon_types: String = ", ".join(entry.weapon_names)
+	_weapons.text = weapon_types
+	if not faction_name.is_empty():
+		_weapons.text = weapons_format % [faction_name, weapon_types]
+	var names: PackedStringArray = entry.stat_names.duplicate()
+	var values: PackedInt32Array = entry.stat_values.duplicate()
+	names.insert(1, stance_name)
+	values.insert(1, entry.stance)
+	_stat_line.show_stats(names, values)
+	_weapon_entry.show_weapon(entry.weapon)
+	_weapon_line.text = entry.weapon_line
 	_army_row.show_army(entry.army_type_ids, entry.army_names)
 	_trait_name.text = entry.trait_name
 	_trait_name.visible = not entry.trait_name.is_empty()
@@ -108,8 +122,8 @@ func get_army_row() -> StartingArmyRow:
 	return _army_row
 
 
-func get_stance_pips() -> StancePips:
-	return _stance_pips
+func get_weapon_entry() -> DefaultWeaponEntry:
+	return _weapon_entry
 
 
 func get_trait_text() -> EffectText:

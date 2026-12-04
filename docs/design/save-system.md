@@ -29,8 +29,11 @@ user://saves/
     └── archive/<mode>_<ended_at>.json one record per ended run
 ```
 
-A save file is always chosen on Save Select before the Main Menu. Settings belong to the save file;
-before one is chosen, the last selected file's settings apply.
+A save file is open before the Main Menu shows: at launch the last selected one opens and the Main
+Menu shows; Save Select shows first only when there is none or it fails to open. Save Select,
+reached again from the Main Menu, leaves the open file open until another is opened or it is
+deleted. Settings belong to the save file; before one is open, the last selected file's settings
+apply.
 
 ## The envelope
 
@@ -491,10 +494,21 @@ neither show nor clear the pick, refuses the save instead (P23 decision 48, open
   `RunStart` reads it only then; once the run exists the `roster` and `heirlooms` sections hold
   the commander, its army and its Commander Heirloom. A pick the faction doesn't list is refused
   before anything is written. A non-string pick refuses the file.
-- **`CampaignData` is at schema 2.** Version 2 added `players[].commander_type_id`. Its migration
+- **The core holds a summary of the run (P24 feature 1).** `core.summary` is what the Main Menu's
+  run card and Save Select's card show without loading the run: `commander_type_id`, `level`,
+  `gold`, `army_type_ids` (each army unit's type id, the commander first; the army count is its
+  size), `army_size` (the most the army can hold), `heirloom_ids` and `stop` (where the run was
+  saved: the node type's key in lower case, such as `"camp"`, or `""` on the map). Every campaign
+  save writes it from the host seat's run (`SaveService._refresh_summary()`), and a failed write
+  puts it back with the rest of the core. It is `{}` until the run exists (a new run's first save)
+  and in a save from before it; the cards then show the floor alone until the next save. It is
+  display data only: nothing loads a run from it, and a malformed summary reads as empty rather
+  than refusing the file.
+- **`CampaignData` is at schema 3.** Version 2 added `players[].commander_type_id`. Its migration
   from 1 writes `""` into every player entry that lacks it, so a schema 1 save, whose runs all
   started as the Drengr, rebuilds as before; a malformed player list is left for the load to
-  refuse, as at schema 1.
+  refuse, as at schema 1. Version 3 added `summary`; its migration from 2 writes `{}`, and a core
+  that isn't a dictionary is refused. A build before schema 3 refuses this build's campaign files.
 
 ## Events
 

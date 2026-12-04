@@ -6,7 +6,7 @@
 # File:     theme_cases.gd
 # Author:
 # Created:  November 18, 2026
-# Modified: December 3, 2026
+# Modified: December 4, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -276,8 +276,8 @@ func _test_fonts() -> void:
 	))
 
 
-# Rest: panel with a border; hover: raised; focus: raised with the 2-unit accent outline;
-# primary: an accent border; disabled: 45% with muted text.
+# Rest: panel with a border; hover: raised; focus: raised with no outline of its own (the
+# FocusRing is the only outline); primary: an accent border; disabled: 45% with muted text.
 func _test_rows() -> void:
 	var rest: StyleBoxFlat = _game.get_stylebox(&"normal", &"Button")
 	var hover: StyleBoxFlat = _game.get_stylebox(&"hover", &"Button")
@@ -293,8 +293,10 @@ func _test_rows() -> void:
 			and hover.bg_color == UiTokens.color(UiTokens.PANEL_RAISED)
 			and hover.border_color != accent
 			and focus.bg_color == UiTokens.color(UiTokens.PANEL_RAISED)
-			and focus.border_color == accent
-			and focus.border_width_left == 2
+			and focus.border_width_left == 0
+			and focus.border_width_top == 0
+			and focus.border_width_right == 0
+			and focus.border_width_bottom == 0
 			and primary.border_color == accent
 			and is_equal_approx(disabled.bg_color.a, UiTokens.DISABLED_ALPHA)
 			and Color(muted, 1.0).is_equal_approx(UiTokens.color(UiTokens.TEXT_MUTED))

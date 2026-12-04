@@ -281,8 +281,8 @@ func stagger(
 	var made: Tween = tween(holder)
 	var gap: float = stagger_seconds(step)
 	for index: int in controls.size():
-		# ASSUMPTION: under reduced motion the items fade in together, not one after another, so
-		# the whole stagger is one 100 ms fade.
+		# Under reduced motion the items fade in together, not one after another, so the whole
+		# stagger is one 100 ms fade.
 		var delay: float = 0.0 if reduced else gap * float(index)
 		_add_rise(made, controls[index], distance, duration, delay, index > 0)
 	return made

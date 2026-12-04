@@ -6,7 +6,7 @@
 # File:     volume_row.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: November 19, 2026
+# Modified: December 4, 2026
 # ==============================================================================
 
 class_name VolumeRow
@@ -14,10 +14,9 @@ extends HBoxContainer
 ## One volume on the Options screen: the channel's name, a slider over
 ## [constant SettingsData.MIN_VOLUME] to [constant SettingsData.MAX_VOLUME] in whole steps, and
 ## the value. While the slider has focus the row draws the theme's [code]HSlider[/code]
-## [code]focus[/code] style around it, the 2-unit [code]accent[/code] outline (ui-style.md, Focus
-## and hover): Godot's [HSlider] draws no focus style of its own, only a brighter grabber. The
-## outline reaches past the slider's ends (the style's expand margins), so an OutlineGap of the
-## same width keeps it off the value.[br]
+## [code]focus[/code] style around it, as Godot's [HSlider] draws none of its own. The style has no
+## border: the outline is the [FocusRing]'s. The style reaches past the slider's ends (its expand
+## margins), so an OutlineGap of the same width keeps it off the value.[br]
 ## The slider steps on left and right from keys and, through the row, from a pad's d-pad and
 ## stick, which Godot's slider ignores; the mouse drags or clicks it.
 
