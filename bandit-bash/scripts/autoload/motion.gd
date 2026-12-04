@@ -126,6 +126,7 @@ var speed: float = 1.0:
 		if value <= 0.0:
 			push_error("Motion: speed must be above 0 - %s" % [value])
 			return
+		# ASSUMPTION: tweens already playing keep their speed; only new ones take this one.
 		speed = value
 
 ## Reduced motion: every helper becomes a [constant REDUCED_DURATION] fade with nothing moving or

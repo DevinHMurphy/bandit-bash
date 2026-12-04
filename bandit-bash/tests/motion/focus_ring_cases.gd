@@ -79,7 +79,7 @@ func _build() -> void:
 func _test_look() -> void:
 	var box: StyleBoxFlat = _ring.get(&"_box") as StyleBoxFlat
 	var accent: bool = box != null and box.border_color == UiTokens.color(UiTokens.ACCENT)
-	_check.call("focus ring: ignores the mouse, takes no focus, runs while paused, hidden at first", (
+	_check.call("focus ring: ignores the mouse, takes no focus, runs paused, hidden at first", (
 			_ring.mouse_filter == Control.MOUSE_FILTER_IGNORE
 			and _ring.focus_mode == Control.FOCUS_NONE
 			and _ring.process_mode == Node.PROCESS_MODE_ALWAYS

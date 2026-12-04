@@ -125,7 +125,7 @@ func _test_pad_and_mouse() -> void:
 	_click(toggle.get_button())
 	var mouse_on: bool = toggle.is_on()
 	_click(apply)
-	_check.call("reduced motion option (mouse): a click flips it on; a click on Apply applies it", (
+	_check.call("reduced motion option (mouse): a click flips it on, Apply's click applies it", (
 			mouse_on and Motion.reduced and _heard == [false, true]
 	), "on %s, heard %s" % [mouse_on, _heard])
 	_remove(options)
