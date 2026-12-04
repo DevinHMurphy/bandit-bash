@@ -6,7 +6,7 @@
 # File:     run_all.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: December 2, 2026
+# Modified: December 4, 2026
 # ==============================================================================
 
 extends "res://tests/ui/ui_suite.gd"
@@ -95,17 +95,17 @@ func _run() -> void:
 # One device's walk through the menu screens; stops at the first screen that doesn't route on.
 func _walk(device: String) -> void:
 	await _goto(SCREEN_START)
-	var scene: Node = current_scene
+	var scene: Node = _screen_node()
 	var play: Button = scene.call(&"get_main_button")
 	if not await _press_main(device, "start", scene, play, SCREEN_SAVE_SELECT):
 		return
-	scene = current_scene
+	scene = _screen_node()
 	var cards: VBoxContainer = scene.get_node(^"%Cards")
 	var first: SaveCard = cards.get_child(0) as SaveCard
 	var open: Button = first.get_open_button() if first != null else null
 	if open == null or not await _press_main(device, "save select", scene, open, SCREEN_MAIN_MENU):
 		return
-	scene = current_scene
+	scene = _screen_node()
 	var new_run: Button = scene.get_node(^"%NewRunButton")
 	_check_screen(device, "main menu", scene, new_run)
 	await _goto(SCREEN_OPTIONS)
@@ -114,7 +114,7 @@ func _walk(device: String) -> void:
 	await _goto(SCREEN_LOBBY)
 	if not await _walk_lobby(device):
 		return
-	scene = current_scene
+	scene = _screen_node()
 	new_run = scene.get_node(^"%NewRunButton")
 	if not await _press_main(device, "main menu", scene, new_run, SCREEN_NEW_RUN):
 		return
@@ -125,7 +125,7 @@ func _walk(device: String) -> void:
 # Options: the first slider has focus and its row draws the theme's slider focus outline; a step
 # by the device is heard on the bus; Apply is the primary button and saves; Back by cancel.
 func _walk_options(device: String) -> bool:
-	var scene: Node = current_scene
+	var scene: Node = _screen_node()
 	var apply: Button = scene.get_node(^"%OptionsPanel/%ApplyButton")
 	var row: VolumeRow = scene.call(&"get_volume_row", SettingsData.Channel.MASTER)
 	var slider: HSlider = row.get_slider()
@@ -175,7 +175,7 @@ func _walk_options(device: String) -> bool:
 # Lobby without Steam: Host is the primary button but refused, the status says why, and focus
 # rests on Back, which leaves.
 func _walk_lobby(device: String) -> bool:
-	var scene: Node = current_scene
+	var scene: Node = _screen_node()
 	var host: Button = scene.get_node(^"%HostButton")
 	var back: Button = scene.get_node(^"%BackButton")
 	var status: Label = scene.get_node(^"%Status")
@@ -200,7 +200,7 @@ func _walk_lobby(device: String) -> bool:
 # right side card, then the next arrow) and confirms (Enter, A, a click on Start run), which
 # reaches Loading with a run whose commander and army are the picked commander's.
 func _walk_new_run(device: String) -> void:
-	var scene: Node = current_scene
+	var scene: Node = _screen_node()
 	var picker: Node = scene.call(&"get_picker")
 	var carousel: Control = picker.call(&"get_carousel")
 	var start: Button = picker.call(&"get_confirm_button")

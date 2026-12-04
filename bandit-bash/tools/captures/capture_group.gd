@@ -6,7 +6,7 @@
 # File:     capture_group.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: November 19, 2026
+# Modified: December 4, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -16,7 +16,9 @@ extends RefCounted
 ## [code]<number>_<name>.gd[/code] that extends this one by path and overrides [method run]. All
 ## groups play one run in their numbers' order, so each starts where the one before left the game.
 ## Never names an autoload (a [code]--script[/code] run compiles before they register); it
-## reaches them as nodes. Report lines go to stdout, which is the tool's output.
+## reaches them as nodes. Report lines go to stdout, which is the tool's output. Every group runs
+## with [code]Motion.instant[/code] on ([method attach]), so a screen swap ends in one frame; a
+## group that shoots motion turns it off for its shot and back on.
 
 # SceneRouter.Screen values (the script can't name the autoload; see the class doc).
 const SCREEN_START: int = 0
@@ -57,10 +59,12 @@ func run() -> bool:
 	return true
 
 
-## Called by the runner before [method run].
+## Called by the runner before [method run]. Turns [code]Motion.instant[/code] on: the one place
+## captures set it.
 func attach(runner: SceneTree, capture_shot: Callable) -> void:
 	tree = runner
 	_capture_shot = capture_shot
+	node(^"Motion").set(&"instant", true)
 
 
 ## Saves the window as the next shot, [code]<nn>_<shot_name>.png[/code].
@@ -74,7 +78,8 @@ func fade_capture(shot_name: String) -> void:
 	await capture(shot_name)
 
 
-## Opens [param screen] through the router, lets it settle, and captures it.
+## Opens [param screen] through the router (in the screen host, or the battle's scene change),
+## lets it settle, and captures it.
 func goto(screen: int, shot_name: String) -> void:
 	node(^"SceneRouter").call(&"goto_screen", screen)
 	await frames(SETTLE_FRAMES)
@@ -91,8 +96,9 @@ func router_screen() -> int:
 	return node(^"SceneRouter").get(&"current_screen")
 
 
+## The shown screen's root, as the router gives it: the host's screen, or the battle scene.
 func scene() -> Node:
-	return tree.current_scene
+	return node(^"SceneRouter").call(&"get_screen_node")
 
 
 ## A node under the root, such as an autoload ([code]^"SaveService"[/code]).

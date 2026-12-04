@@ -6,15 +6,15 @@
 # File:     focus_ring_cases.gd
 # Author:
 # Created:  December 3, 2026
-# Modified: December 3, 2026
+# Modified: December 4, 2026
 # ==============================================================================
 
 extends RefCounted
 ## The focus ring's cases for tests/motion/run_all.gd, its scene on a moved overlay layer: it
 ## ignores the mouse and takes no focus, and draws a 2-unit accent outline; the first focus jumps
 ## to the control's rect; the next glides there over 100 ms with the Move ease, half way at 50 ms;
-## under reduced motion and while instant it jumps; it follows a focused control that moves; it
-## hides when focus is released, when the focused control hides, for a focus signal naming a
+## under reduced motion and while instant it jumps; it follows a focused control that moves, and
+## outlines only the part inside the window of one partly outside it; it hides when focus is released, when the focused control hides, for a focus signal naming a
 ## hidden control, and when a mouse click hides the focus state, and shows again when a key shows
 ## it. Arrow keys move focus as a player would. The ring's frame is run by hand.
 
@@ -53,6 +53,7 @@ func run() -> void:
 	_test_jump_then_glide()
 	_test_jumps_reduced_and_instant()
 	_test_follows_a_move()
+	_test_clips_to_window()
 	_test_hides()
 	Motion.reduced = false
 	Motion.instant = false
@@ -141,6 +142,24 @@ func _test_follows_a_move() -> void:
 	_ring_frame()
 	_check.call("focus ring: it follows its control when the control moves", (
 			followed and _on(SECOND_RECT)
+	), _where())
+
+
+# A focused control partly above the window, as in a list scrolled: the ring outlines the part
+# that shows and reaches no further.
+func _test_clips_to_window() -> void:
+	Motion.instant = true
+	var half: float = FIRST_RECT.size.y / 2.0
+	var outside: Rect2 = Rect2(Vector2(FIRST_RECT.position.x, -half), FIRST_RECT.size)
+	_first.position = outside.position
+	_first.grab_focus()
+	_ring_frame()
+	var clipped: bool = _on(Rect2(outside.position.x, 0.0, outside.size.x, half))
+	_first.position = FIRST_RECT.position
+	_ring_frame()
+	Motion.instant = false
+	_check.call("focus ring: a control partly outside the window is outlined where it shows", (
+			clipped and _on(FIRST_RECT)
 	), _where())
 
 

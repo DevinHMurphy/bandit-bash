@@ -6,12 +6,13 @@
 # File:     boot.gd
 # Author:
 # Created:  October 9, 2026
-# Modified: November 18, 2026
+# Modified: December 4, 2026
 # ==============================================================================
 
 extends Node
 ## Entry point (project.godot main scene). Initializes Steam and settings, then opens the first
-## screen.
+## screen, which replaces boot with the [ScreenHost] that shows every screen out of battle
+## ([code]SceneRouter[/code] builds it, as it does after each battle).
 ##
 ## Steam initializes before any screen loads so every screen reads
 ## [member SteamManager.is_available] as a settled fact. A failed init is not fatal: the game

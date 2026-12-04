@@ -6,22 +6,22 @@
 # File:     scene_router.gd
 # Author:
 # Created:  October 9, 2026
-# Modified: December 2, 2026
+# Modified: December 4, 2026
 # ==============================================================================
 
 extends Node
 ## Screen switching for the whole game. Autoload [code]SceneRouter[/code]: callers ask for a
-## [enum Screen], never a path. [code]change_scene_to_file()[/code] frees the old scene, so the
-## screens are kept here, and the RPC lives here too: an autoload has the same NodePath on every
-## peer from boot, so a route can't race a scene's loading.[br]
-## [b]Moves for everyone[/b] are the host's alone ([method goto_screen_for_everyone]), held while
-## the run is paused; one to the screen already showing changes nothing. Each peer loads one on a
+## [enum Screen], never a path. Every screen but the battle shows in the [ScreenHost], the current
+## scene out of battle, which swaps them with motion ([method get_screen_node]: the one shown); the
+## battle is a scene change, a new screen host built after it. The RPC lives here: an autoload has
+## the same NodePath on every peer from boot, so a route can't race a scene's loading.[br]
+## [b]Moves for everyone[/b] are the co-op host's alone ([method goto_screen_for_everyone]), held
+## while the run is paused; one to the screen showing changes nothing. Each peer loads one on a
 ## thread, the old screen frozen, telling NetRelay its progress and when the screen takes input
-## ([method is_screen_ready]), for the ready gate. A client never routes: one out of step with its
-## run asks for the run and opens again once the run reaches it. [b]Invites and lost hosts:[/b] an
-## accepted invite opens a save file if none is open and goes to the lobby, which joins it; during
-## a solo run it first asks to Save & Quit ([signal invite_confirmation_requested]). A client whose
-## host leaves mid-match returns to the Main Menu once it can't get back.
+## ([method is_screen_ready]: as its enter starts). A client never routes: one out of step with its
+## run asks for the run and opens again once the run reaches it. [b]Invites:[/b] an accepted one
+## opens a save file if none is open and goes to the lobby; in a solo run, after Save & Quit
+## ([signal invite_confirmation_requested]). A client that can't get its host back: Main Menu.
 
 ## This machine just entered [param screen].
 signal screen_changed(screen: Screen)
@@ -118,6 +118,14 @@ const SCREEN_PATHS: Dictionary[Screen, String] = {
 	Screen.GUILDHALL: "res://ui/campaign/guildhall_screen.tscn",
 }
 
+## The [ScreenHost] scene every screen but [constant Screen.GAMEPLAY] is shown in.
+const HOST_SCENE_PATH: String = "res://ui/host/screen_host.tscn"
+
+## The environment variable that, set to [code]1[/code] in a debug build, turns
+## [code]Motion.instant[/code] on as the first screen host is built, so a swap ends in one frame.
+## [code]tools/run_tests.sh[/code] sets it for every suite and the peers a suite launches.
+const INSTANT_MOTION_VARIABLE: String = "BANDIT_BASH_INSTANT_MOTION"
+
 # The screens a run is played on, where an invite asks to Save & Quit first and a lost host sends
 # a client back to the menu.
 const _RUN_SCREENS: Array[Screen] = [
@@ -167,8 +175,16 @@ var _frozen_mode: Node.ProcessMode = Node.PROCESS_MODE_INHERIT
 # each is collected once its load is done (_collect_abandoned()), never waited for.
 var _abandoned_paths: PackedStringArray = []
 
-# Whether the screen showing has entered the tree (SceneTree.scene_changed) since the last switch.
+# Whether the screen showing has entered since the last switch: the host's screen its slot
+# (ScreenHost.screen_entered), the battle the tree (SceneTree.scene_changed).
 var _is_scene_entered: bool = false
+
+# The screen host built last: the current scene, or about to be once a scene change to it lands.
+# Null in battle, and once anything else became the current scene.
+var _host: ScreenHost = null
+var _host_scene: PackedScene = null
+# Whether INSTANT_MOTION_VARIABLE was read: once, as the first host is built.
+var _has_read_instant_motion: bool = false
 
 # The route load's progress as last read, since when it has stood at it, and whether the stall
 # was logged (_watch_stall()); reset by each route load.
@@ -209,7 +225,8 @@ func _process(_delta: float) -> void:
 
 ## Switches to [param screen] on this machine only, loading it at once, the screen already showing
 ## included (it loads again: a rejoined client's rebuilt mirror needs that). A route for everyone
-## still loading gives way to it.
+## still loading gives way to it. It shows at the frame's end, in the screen host, or by a scene
+## change for the battle and for the first host screen after it.
 ##
 ## Entering [constant Screen.START], [constant Screen.SAVE_SELECT] or [constant Screen.MAIN_MENU]
 ## also leaves any lobby.
@@ -221,11 +238,13 @@ func goto_screen(screen: Screen) -> void:
 		return
 	_stop_route_load()
 	var path: String = SCREEN_PATHS[screen]
-	var err: Error = get_tree().change_scene_to_file(path)
+	var scene: PackedScene = ResourceLoader.load(path) as PackedScene
+	if scene == null:
+		push_error("SceneRouter: %s failed to load." % [path])
+		return
+	var err: Error = _show(screen, scene)
 	if err != OK:
-		push_error(
-				"SceneRouter: change_scene_to_file(%s) failed - %s" % [path, error_string(err)]
-		)
+		push_error("SceneRouter: showing %s failed - %s" % [path, error_string(err)])
 		return
 	_enter(screen)
 
@@ -264,6 +283,24 @@ func is_screen_ready() -> bool:
 ## though [member current_screen] is still the screen it leaves until the swap.
 func is_route_loading() -> bool:
 	return not _loading_path.is_empty()
+
+
+## The root node of the screen shown: the screen host's screen (the entering one during a swap,
+## never the one leaving), else the tree's current scene (the battle). Null between a scene change
+## and the frame's end it lands at. Read the shown screen here, not from
+## [member SceneTree.current_scene], which is the host out of battle.
+func get_screen_node() -> Node:
+	# ASSUMPTION: one accessor here serves every reader of the shown screen (tests, captures).
+	var scene: Node = get_tree().current_scene
+	if scene is ScreenHost:
+		var host: ScreenHost = scene
+		return host.get_screen()
+	return scene
+
+
+## The screen host while it is the current scene or is becoming it; null in battle.
+func get_host() -> ScreenHost:
+	return _host if _is_host_live() else null
 
 
 ## Acts on the pending invite: opens a save file if none is open (plan, row 27), then goes to the
@@ -467,14 +504,13 @@ func _poll_route() -> void:
 		goto_screen(screen)
 		return
 	_loading_path = ""
-	var err: Error = get_tree().change_scene_to_packed(scene)
+	var err: Error = _show(screen, scene)
 	if err != OK:
-		push_error("SceneRouter: change_scene_to_packed(%s) failed - %s" % [
-			path, error_string(err),
-		])
+		push_error("SceneRouter: showing %s failed - %s" % [path, error_string(err)])
 		_stop_route_load()
 		_report_shown()
 		return
+	# The frozen screen leaves with the swap: the host retires it, a scene change frees it.
 	_frozen = null
 	_enter(screen)
 
@@ -543,8 +579,9 @@ func _collect_failed(path: String) -> void:
 	_collect_abandoned()
 
 
+# The screen shown, not the host around it: the host's chrome keeps running during the load.
 func _freeze_shown() -> void:
-	var shown: Node = get_tree().current_scene
+	var shown: Node = get_screen_node()
 	if shown == null:
 		return
 	_frozen = shown
@@ -552,9 +589,78 @@ func _freeze_shown() -> void:
 	shown.process_mode = Node.PROCESS_MODE_DISABLED
 
 
+# Shows scene, screen's, at the frame's end: the battle by a scene change from the host; any other
+# in the live screen host, or, with none (at boot, after a battle), in a new one that a scene
+# change brings in. Returns the scene change's error; OK when the host takes it.
+func _show(screen: Screen, scene: PackedScene) -> Error:
+	if screen == Screen.GAMEPLAY:
+		var battle_err: Error = get_tree().change_scene_to_packed(scene)
+		if battle_err == OK:
+			_host = null
+		return battle_err
+	if _is_host_live():
+		_host.show_screen(scene)
+		return OK
+	# ASSUMPTION: boot hands over here like a battle's end; boot.tscn doesn't instance a host.
+	var host: ScreenHost = _build_host()
+	if host == null:
+		return ERR_CANT_CREATE
+	host.show_screen(scene)
+	var err: Error = get_tree().change_scene_to_node(host)
+	if err != OK:
+		host.free()
+		return err
+	_host = host
+	return OK
+
+
+# The last host built is in use: the current scene, or out of the tree with the scene change to
+# it still to land (the current scene is none until then).
+func _is_host_live() -> bool:
+	if not is_instance_valid(_host) or _host.is_queued_for_deletion():
+		return false
+	var scene: Node = get_tree().current_scene
+	return scene == _host or (scene == null and not _host.is_inside_tree())
+
+
+func _build_host() -> ScreenHost:
+	_read_instant_motion()
+	if _host_scene == null:
+		_host_scene = ResourceLoader.load(HOST_SCENE_PATH) as PackedScene
+	var host: ScreenHost = null
+	if _host_scene != null:
+		host = _host_scene.instantiate() as ScreenHost
+	if host == null:
+		push_error("SceneRouter: %s isn't a ScreenHost scene." % [HOST_SCENE_PATH])
+		return null
+	host.screen_entered.connect(_on_screen_host_screen_entered.bind(host))
+	return host
+
+
+# Debug builds only, so a player's environment can never turn the motion off.
+func _read_instant_motion() -> void:
+	if _has_read_instant_motion:
+		return
+	_has_read_instant_motion = true
+	if OS.is_debug_build() and OS.get_environment(INSTANT_MOTION_VARIABLE) == "1":
+		Motion.instant = true
+
+
 # The scene goto_screen() or a route swapped in has entered the tree: it takes input from now,
-# unless a client's screen found itself out of step with its run in its _ready().
+# unless a client's screen found itself out of step with its run in its _ready(). A screen host
+# entering the tree isn't its screen entering: the host says so itself.
 func _on_tree_scene_changed() -> void:
+	if get_tree().current_scene is ScreenHost:
+		return
+	_is_scene_entered = true
+	_report_shown()
+
+
+# The host's screen entered its slot, its enter starting: it takes input from now, as a scene
+# entering the tree does. A host replaced since says nothing.
+func _on_screen_host_screen_entered(_screen: Node, host: ScreenHost) -> void:
+	if host != _host:
+		return
 	_is_scene_entered = true
 	_report_shown()
 

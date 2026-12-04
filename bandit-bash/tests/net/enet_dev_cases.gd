@@ -6,7 +6,7 @@
 # File:     enet_dev_cases.gd
 # Author:
 # Created:  November 23, 2026
-# Modified: December 2, 2026
+# Modified: December 4, 2026
 # ==============================================================================
 
 extends "res://tests/net/net_case_base.gd"
@@ -1169,7 +1169,7 @@ class PairPeer:
 		var session: CampaignSession = CampaignService.session
 		var seat: int = CampaignService.local_seat()
 		var screen: int = SceneRouter.current_screen
-		var scene: Node = _tree.current_scene
+		var scene: Node = SceneRouter.get_screen_node()
 		if screen == SceneRouter.Screen.LOADING:
 			# Each seat's Continue is its Ready at Loading's gate; the host's waits for its
 			# teammate's settings first, so the battle reads them.
@@ -1235,7 +1235,7 @@ class PairPeer:
 		if _is_run_lost:
 			return _fail("the event's battle lost the run, so the route can't go on")
 		var screen: int = SceneRouter.current_screen
-		var scene: Node = _tree.current_scene
+		var scene: Node = SceneRouter.get_screen_node()
 		if (
 				session == null or session.run == null or scene == null
 				or SceneRouter.is_route_loading() or not SceneRouter.is_screen_ready()

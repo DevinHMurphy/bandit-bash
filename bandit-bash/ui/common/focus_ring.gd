@@ -6,7 +6,7 @@
 # File:     focus_ring.gd
 # Author:
 # Created:  December 3, 2026
-# Modified: December 3, 2026
+# Modified: December 4, 2026
 # ==============================================================================
 
 class_name FocusRing
@@ -17,7 +17,8 @@ extends Control
 ## Follows its viewport's [signal Viewport.gui_focus_changed]. It jumps instead of gliding under
 ## reduced motion or [code]Motion.instant[/code], and when it was hidden. It hides when focus
 ## leaves, goes to a hidden control, or was hidden by a mouse click (the project shows no focus
-## state on pointer events). Each frame it re-reads the rect, so it follows a scroll or a layout.
+## state on pointer events). Each frame it re-reads the rect, so it follows a scroll or a layout;
+## a control partly outside the window (a list scrolled) is outlined where it shows.
 ## Place it on an overlay above the screens, with the themes' focus boxes cleared there; it ignores
 ## the mouse and runs while paused. Draws itself, so no theme type is needed.
 ##
@@ -90,7 +91,7 @@ func _process(_delta: float) -> void:
 # ASSUMPTION: a Control drawing its own box, not a Panel: a Panel draws the theme's panel fill, and
 # a theme type for the ring belongs to ui/theme/.
 func _draw() -> void:
-	if outline_width <= 0.0:
+	if outline_width <= 0.0 or size.x <= 0.0 or size.y <= 0.0:
 		return
 	draw_style_box(_box, Rect2(Vector2.ZERO, size))
 
@@ -121,11 +122,13 @@ func _is_shown_focus(control: Control) -> bool:
 	)
 
 
-# control's rect in the ring's parent's space, wherever either sits (a CanvasLayer included).
+# control's rect in the ring's parent's space, wherever either sits (a CanvasLayer included), cut
+# to the window: the ring never reaches past it, and the part of a control that shows is outlined.
 func _rect_of(control: Control) -> Rect2:
 	var on_screen: Rect2 = control.get_global_transform_with_canvas() * Rect2(
 			Vector2.ZERO, control.size
 	)
+	on_screen = on_screen.intersection(get_viewport().get_visible_rect())
 	var parent_to_screen: Transform2D = (
 			get_global_transform_with_canvas() * get_transform().affine_inverse()
 	)

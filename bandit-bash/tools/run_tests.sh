@@ -7,7 +7,7 @@
 # File:     run_tests.sh
 # Author:
 # Created:  October 29, 2026
-# Modified: November 19, 2026
+# Modified: December 4, 2026
 # ==============================================================================
 # Runs the headless test suites, parse checks and a launch check, and prints one verdict line per
 # run, so a result reads in a few lines instead of the full Godot output. Works from any folder.
@@ -66,6 +66,10 @@
 # printed at the end. The limit needs `timeout` (coreutils, Git Bash); without it runs are
 # unlimited. The import, the parse checks and the launch run as a player would, in the real user
 # folder.
+#
+# Motion: every suite runs with BANDIT_BASH_INSTANT_MOTION=1 (SceneRouter.INSTANT_MOTION_VARIABLE),
+# which a debug build reads as its first screen host is built: Motion.instant goes on, so a screen
+# swap ends in one frame. The peers a suite launches inherit it. The launch check runs without it.
 #
 # Godot: $GODOT if set, else `godot` or `godot4` on PATH, else the project's Windows install.
 # ==============================================================================
@@ -226,7 +230,8 @@ run_suite() {
 	user_root=$(suite_user_root "$1")
 	mkdir -p "$user_root"
 	date +%s >"$suite_file.start"
-	env "$USER_VAR=$(native_path "$user_root")" $LIMIT "$GODOT" --headless --path "$PROJECT" \
+	env "$USER_VAR=$(native_path "$user_root")" BANDIT_BASH_INSTANT_MOTION=1 \
+		$LIMIT "$GODOT" --headless --path "$PROJECT" \
 		--script "res://tests/$1/run_all.gd" >"$suite_file" 2>&1 &
 	echo $! >"$suite_file.pid"
 	wait $!
