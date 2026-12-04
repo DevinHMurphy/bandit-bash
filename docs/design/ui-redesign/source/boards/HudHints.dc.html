@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Battle hint bar (component)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Fira+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div role="group" aria-label="{{aria}}" style="width: {{width}}; height: 30px; box-sizing: border-box; display: flex; align-items: center; gap: 12px; padding: 0 10px; border-radius: 6px; background: #1C2128; font-family: 'Fira Sans', system-ui, sans-serif; font-size: 12px; color: #B4BCC6; white-space: nowrap; overflow: hidden">
+  <span style="font-size: 12px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: #9AA3AE">{{context}}</span>
+  <sc-for list="{{items}}" as="h" hint-placeholder-count="6">
+    <span style="display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: {{h.pad}}; border-radius: 6px; background: {{h.fill}}; box-sizing: border-box">
+      <span style="display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 22px; padding: 0 5px; box-sizing: border-box; border-radius: {{h.radius}}; background: #3A414B; border: {{h.border}}; color: #EDEBE6; font-size: 12px; font-weight: 700">{{h.key}}</span>
+      <span style="color: {{h.color}}">{{h.label}}</span>
+    </span>
+  </sc-for>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"stage":{"editor":"enum","options":["idle","selected","forecast","playback","swap","waiting"],"default":"idle"},"device":{"editor":"enum","options":["pad","keyboard"],"default":"pad"},"coop":{"editor":"boolean","default":false},"holding":{"editor":"int","default":0},"width":{"editor":"string","default":"1264px"},"$preview":{"width":1264,"height":30}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const stage = this.props.stage ?? 'idle';
+    const kb = (this.props.device ?? 'pad') === 'keyboard';
+    const coop = this.props.coop === true || this.props.coop === 'true';
+    const holding = Math.max(0, Math.min(100, Number(this.props.holding ?? 0) || 0));
+    // Bindings as built (plan step UR4). Labels kept to the co-op bar's width.
+    const PAD = {
+      idle: [['☰', 'Menu'], ['Hold ☰', 'End turn', 'end'], ['Y', 'Find'], ['X', 'Runes'], ['L3', 'Detail'], ['R3', 'Danger'], ['View', 'Log']],
+      selected: [['☰', 'Menu'], ['Hold ☰', 'End turn', 'end'], ['Y', 'Find'], ['X', 'Runes'], ['L3', 'Detail'], ['R3', 'Danger'], ['View', 'Log']],
+      forecast: [['Y', 'Details'], ['X', 'Weapon'], ['LB RB', 'Targets'], ['B', 'Back']],
+      playback: [['LT', 'Skip'], ['Hold RT', 'Fast']],
+      swap: [['Hold ☰', 'Start', 'end']],
+      waiting: [['✥', 'Move'], ['A', 'Select']]
+    };
+    const KEY = {
+      idle: [['Esc', 'Menu'], ['T', 'End turn', 'end'], ['G', 'Find'], ['V', 'Runes'], ['Ctrl', 'Detail'], ['R', 'Danger'], ['L', 'Log']],
+      selected: [['Esc', 'Menu'], ['T', 'End turn', 'end'], ['G', 'Find'], ['V', 'Runes'], ['Ctrl', 'Detail'], ['R', 'Danger'], ['L', 'Log']],
+      forecast: [['Tab', 'Details'], ['C', 'Weapon'], ['Q / E', 'Targets'], ['Esc', 'Back']],
+      playback: [['X', 'Skip'], ['Hold F', 'Fast']],
+      swap: [['T', 'Start', 'end']],
+      waiting: [['Arrows', 'Move'], ['Enter', 'Select']]
+    };
+    let list = ((kb ? KEY : PAD)[stage] || PAD.idle).slice();
+    // Ally maps: co-op only, and only with no unit selected. Never in solo.
+    if (coop && stage === 'idle') list.push(kb ? ['M', 'Maps'] : ['LT', 'Maps']);
+    const round = (k) => !kb && ['A', 'B', 'X', 'Y', '☰', '✥'].indexOf(k) >= 0;
+    const items = list.map(([key, label, id]) => {
+      const held = id === 'end' && holding > 0;
+      return {
+        key, label,
+        radius: round(key) ? '999px' : '4px',
+        border: held ? '1px solid #E3B341' : '1px solid transparent',
+        fill: held ? 'linear-gradient(90deg, rgba(227,179,65,0.38) ' + holding + '%, rgba(227,179,65,0.08) ' + holding + '%)' : 'transparent',
+        pad: held ? '0 8px 0 2px' : '0',
+        color: held ? '#FFE08A' : '#B4BCC6'
+      };
+    });
+    const ctx = { idle: 'Map', selected: 'Unit', forecast: 'Target', playback: 'Playback', swap: 'Swap', waiting: 'Paused' }[stage] || 'Map';
+    return { items, context: kb ? 'Keyboard' : ctx, aria: (kb ? 'Keyboard' : 'Controller') + ' hints, ' + ctx, width: this.props.width ?? '1264px' };
+  }
+}
+</script>
+</body>
+</html>

@@ -1507,4 +1507,5 @@ question 5; the results and unclaimed-chest cases).
   co-op rows at the default 316 px right margin, but beside the CoopBar the bar is narrower. UR4
   shortened the labels.
 - **Fix:** UR14, which rebuilds the HUD frame and the hint bar: fit-check the co-op rows at the
-  co-op bar's real width. S4 (a test gap).
+  co-op bar's real width, 884 (revision 4's HudScreen2Coop), counting every idle and move action
+  (`ui-redesign/open-questions.md` 42; URB2). S4 (a test gap).

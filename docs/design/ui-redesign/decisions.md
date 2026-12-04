@@ -65,6 +65,35 @@ review (`revision-1.md` onward). They apply to every screen, including ones no b
 - **Log filtering lives in Combat options**, as checkboxes per type (Combat, Movement, Events,
   Effects), not as tabs on the log. The log shows "Showing … · Change in Combat options".
 - **Banners fit on one line**, for example "1 still fighting".
+- **The turn track** (component `TurnTrack`, every state on `HudScreen2Track`):
+  - before turn 1 the heading reads "Before turn 1 · par N" and there is no phase chip;
+  - a map with no par has no PAR mark and reads "No par";
+  - past par is the warning style: a red panel edge, red cells past par, the current cell red, a
+    warning icon and "N over par";
+  - once darkness has arrived, the darkness line reads "Next darkness wave in N turns", or "Next
+    darkness wave at the end of this turn"; the next wave's cell carries ☾;
+  - hold maps keep the teal END mark, "N to hold" and "No darkness";
+  - past 10 cells (par 14 and up) only the current cell keeps its number; PAR and ☾ still mark
+    their cells, and the heading carries the turn number.
+- **The unit panel** sits at the top of the right column, above Runes, whenever a unit is
+  selected or under the cursor; the Log shrinks to make room. With no unit, the panel isn't
+  drawn and the Log takes the space. It holds the sprite, name and class line, HP, a Block chip,
+  Stance, six stats, the weapon (greyed with "Default" when it's the default), "Haunted · Can't
+  gain Block" when that applies, and a Details button (L3 / Ctrl), which opens Unit detail.
+- **The Tile panel** names the terrain under the cursor; on an objective tile the mark and its rule
+  sit under the terrain name, above Avoid and Armor.
+- **The heirloom and curse bar** floats at the map's top-left: "RS ←" (H), heirlooms, a divider,
+  then curses (square, purple). Heirloom counters sit as a small badge on the icon (War Ledger
+  "7"). **The Saved indicator** floats at the map's top-right.
+- **The hint bar** shows the bindings as built, per stage (`HudScreen2Hints`): idle, unit
+  selected, forecast, playback and the swap window. Hold actions read "Hold ☰" and fill while held
+  (600 ms). Labels are one short word where they can be, to fit beside the co-op bar: Menu, End
+  turn, Find, Runes, Detail, Danger, Log, Maps; Details, Weapon, Targets, Back; Skip, Fast; Start.
+- **The co-op bar** sits right of the hint bar in co-op (372 wide; the hint bar keeps 884): one
+  chip per seat in its seat colour, with the seat number, name and state ("Turn 2", "Frozen",
+  "Won").
+- **The focus ring in battle** is a 2-unit `accent` border on the focused control, as on the unit
+  panel's Details button.
 
 ## Units and detail
 
@@ -138,26 +167,45 @@ These come from the game's code and data. Apply them on every board.
 - **Default weapons can't be moved.** They show greyed with a "Default" tag, and can't be carried,
   swapped, stowed or scrapped. A weapon placed over a default covers it.
 - **Equipment fits any unit.** Only weapons are restricted by who can wield them.
-- **The convoy is N / 8** (one item per army slot). Armies have 4 to 8 units; every army screen
-  works at 4 and at 8 rows.
+- **The convoy is N / the army's max size** (one item per slot of the seat's max army size), so
+  beside "Army 4 / 4" it reads "Convoy 3 / 4". Armies have 4 to 8 units; every army screen works at
+  4 and at 8 rows.
 - **Use the game's exact text,** capitals included ("Save & Quit", "Drink Deep", "Leave Match").
 - **No Start screen.** The game boots to Main with the last save open. Main has Change save (opens
   Save Select) and Quit. On Save Select, B returns to Main while a save is open and asks to quit
   when none is. Save Select shows on its own only when no save can be opened.
 - **Main shows Continue run and Abandon run while a solo run exists, New run only when none does,**
   and Resume Campaign / Abandon Multiplayer Campaign when the save hosts a co-op campaign.
-- **Ready is a toggle, never greyed.** In the lobby and on Loading each player's own button reads
-  "Ready", then "Not ready" to take it back (Y, or R on the keyboard). The game moves on once
-  everyone is Ready. Only solo Loading reads "Continue". Loading rows go Loading N%, Done, Ready.
+- **B on Main opens Save Select,** as Change save does; Save Select's B comes straight back. B never
+  quits and is never dead. Main's hint bar shows it as "B Change save" (Esc on the keyboard).
+- **Dialog buttons name the action:** Keep run / Abandon run, Cancel / Delete, Cancel / Quit. Titles
+  and questions are the game's: "Abandon Run", "Delete Save" ("Delete save N? This can't be
+  undone."), "Quit the game?".
+- **Continue after a failed load stays pressable,** with focus on it; some failures pass on a
+  retry. The error line stays under the menu.
+- **The hosted-campaign card** (Main and Save Select) lists each player's name and commander, and
+  nothing more per teammate.
+- **One Ready control everywhere:** a plain button in the button style, never a switch and never
+  greyed (the co-op vote's "Ready (vote first)" is the one exception). It reads "Ready", then
+  "Not ready" to take it back (Y, or R on the keyboard). The game moves on once everyone is Ready.
+  Only solo Loading reads "Continue". Loading rows go "Loading 72%", "Done", "Ready".
 - **Commanders can be shared.** More than one player can choose the same commander. The lobby's
   picker marks other players' choices (seat pip and name on the carousel card, "Also chosen by
   ‹name›" under the portrait) but never blocks them. With two or more choosers the card reads
   "N players" and the chip names each one.
 - **Waiting for players:** each row reads "Waiting for ‹name› · m:ss". There is no separate
   Reconnecting row. The host gets one Remove button, for the player who has waited longest, once
-  that player has waited 120 s. The host leaves with "Save & Quit"; a client with "Leave Match".
+  that player has waited 120 s. No note explains it: the button appearing is the signal. The host leaves with "Save & Quit"; a client with "Leave Match".
 - **Campaign map floors:** floor 1 is Combat, 6 and 12 are all Key combat, 9 is all Treasure, 17 is
-  Camp and 18 is the Boss. No Key combat comes before floor 6. Any example map follows this.
+  Camp and 18 is the Boss. No Key combat comes before floor 6, a rolled Key combat never follows
+  another, and none sits under a fixed Key floor, so floors 5, 7, 11 and 13 have none. Any
+  example map follows this.
+- **The host closing the lobby is a status line, not a dialog.** The screen returns to Host and
+  Join, and its status line reads "The host closed the lobby."
+- **The quiet road is its own screen,** with the run header and heirlooms, and Continue.
+- **The Team panel lists teammates only** (not your own seat). Each row reads "Player 2 · Gold 138 ·
+  Army 4 / 4", then that player's commander and army sprites, heirloom bar and note. Close is at
+  the end.
 - **Unknown stops** are usually an event, but can be a fight, a shop or a treasure, or a quiet road
   ("The road is quiet. Nothing happens here.").
 - **Co-op vote:** players who haven't voted take the host's vote before the draw, so shares count
@@ -180,11 +228,14 @@ Permission denied", "Can't open file" or "Can't write file".
   campaign? It counts as a loss for you, and nobody can resume it. This can't be undone."
   Afterwards the status line reads "Run abandoned and saved to the archive." ("Campaign …" for
   the hosted one), "Run abandoned. It couldn't be saved to the archive." or "Couldn't abandon it
-  (…)." Source: `ui/screens/main_menu.gd:96-137`, `ui/screens/main_menu.tscn:100-102`.
+  (…)." Source: `ui/screens/main_menu.gd:96-137`, `ui/screens/main_menu.tscn:100-102`. The
+  buttons read Keep run and Abandon run (P24 question 87). This is the line to build: the
+  MainAbandon board still shows Claude Design's own ("The Serjeant's run on floor 7 ends. It
+  can't be continued."), which answers question 40.
 - **Delete save buttons (7):** the dialog is titled "Delete Save" over "Delete save 2? This can't
-  be undone.", with the engine's OK and Cancel. Source:
-  `ui/screens/save_select_screen.gd:157`, `ui/screens/save_select_screen.tscn:61`. Whether the
-  redesign names the buttons instead is P24 question 87.
+  be undone." Source: `ui/screens/save_select_screen.gd:157`,
+  `ui/screens/save_select_screen.tscn:61`. The game uses the engine's OK and Cancel; in the
+  redesign the buttons name the action, Cancel and Delete (P24 question 87).
 - **Error lines (8):** "Couldn't open save 1 (…).", "Couldn't delete save 2 (…).", "Couldn't
   load the run (…). You can abandon it.", "Couldn't load the campaign (…). You can abandon it."
   and "Couldn't start the run (…)." Source: `ui/screens/save_select_screen.gd:150, 166`,
@@ -223,9 +274,10 @@ Permission denied", "Can't open file" or "Can't write file".
 - **Waiting errors (16):** the host's Save & Quit failing reads "Couldn't save (…). The game was
   not closed." Remove failing reads "Couldn't remove Player 2 (…)." with the run's reason, or
   "Player 2 left the run but is still waited for." Source: `ui/net/seat_wait_overlay.gd:156-183`.
-- **Waiting text (17, in part):** "The game is paused until everyone is back." is the game's own
-  line, shown to the host and clients alike, and under "Connection lost" too. The host's note
-  about Remove is not; it stays open. Source: `ui/net/seat_wait_overlay.tscn:44-48`.
+- **Waiting text (17):** "The game is paused until everyone is back." is the game's own line,
+  shown to the host and clients alike, and under "Connection lost" too. Source:
+  `ui/net/seat_wait_overlay.tscn:44-48`. The host's note about Remove is dropped: the Remove
+  button appearing is the signal (P24 question 94).
 - **Keyboard Pause out of battle (18):** Esc, with nothing to back out of, as in battle. Source:
   the plan's Bindings (`docs/plans/2026-12-03-ui-redesign.md`, Out of battle);
   `ui/common/pause_menu.gd:28-31`.
@@ -241,9 +293,10 @@ Permission denied", "Can't open file" or "Can't write file".
 - **The Team panel (22):** it is titled "Team" and has one row per teammate; your own seat isn't
   listed. A row reads "Player 2 · Gold 138 · Army 4 / 4" (the army against its max), with that
   player's heirloom bar under it and a note: "No heirlooms yet.", "Not in this run." or the
-  screen's own, such as their Camp choice. Close is at the end. It shows no commanders or
-  sprites. Source: `ui/campaign/team_panel.gd:14-19`, `ui/campaign/teammate_row.gd:85-139`,
-  `ui/campaign/team_panel.tscn:50, 62`. Adding them is P24 question 95.
+  screen's own, such as their Camp choice. Close is at the end. Source:
+  `ui/campaign/team_panel.gd:14-19`, `ui/campaign/teammate_row.gd:85-139`,
+  `ui/campaign/team_panel.tscn:50, 62`. The game's rows show no commanders or sprites; the
+  redesign adds the commander and army sprites to each row (P24 question 95).
 - **Co-op menu wording (23):** the host's question reads "Save and end the match for everyone?
   Every player goes back to the main menu, and the run resumes from this save in the lobby." with
   Stay and Save & Quit. A client's Forfeit asks "Forfeit the run? You leave it for good and your
@@ -254,6 +307,80 @@ Permission denied", "Can't open file" or "Can't write file".
   not closed." solo, and "Couldn't save (…). The match goes on." for the host after its
   question. Source: `ui/common/pause_menu.gd:85-87, 457-513`, `ui/common/pause_menu.tscn:88-99`,
   `ui/common/menu_confirm.gd:51`, `scripts/campaign/forfeit_command.gd:52-57`.
+
+## Settled from the game's code (revision 4)
+
+These answer `open-questions.md` 33 to 41 from the game as it is. Paths are inside
+`bandit-bash/`. Where a Battle HUD rule above differs from the game, the game's version is here,
+with the P24 question in `docs/plans/decisions/P24-ui-redesign.md` that decides the redesign.
+
+- **Hint labels (33):** in idle and move, ☰ reads "Hold: End turn" and B (Esc) reads "Pause":
+  one hint per button. In the swap window ☰ reads "Hold: Start" and T "Start". The other labels
+  are "Info" (L3, Ctrl), "Danger zone" (R3, R), "Runes", "Log", "Heirlooms" (RS ←, H), "Scroll",
+  "Units" (LB / RB in idle), "Target" (LB / RB while targeting), "Weapon", "Fast", "Skip",
+  "Maps", "Move", "Select", "Confirm" and "Back". The idle row also lists Move, Select, Units,
+  Heirlooms, Scroll and Fast. Menu has no keyboard key: Esc is Back, then Pause. Find and the
+  forecast's Details aren't built yet. Source: `ui/battle/hud/control_hint_bar.gd:215-250`,
+  `ui/battle/battle_controller.gd:440-451`, `project.godot` (`open_menu`, `ui_cancel`). The
+  boards' "☰ Menu" and "Hold ☰ End turn" as two hints, "Esc Menu", "Detail", "Danger" and
+  "Targets" are P24 question 120.
+- **Turn track text (34):** "Before turn 1 · par N" is the game's. "Next darkness wave in 1
+  turn" never shows: at 1 the line reads "Next darkness wave at the end of this turn" ("Darkness
+  arrives at the end of this turn" before it arrives). The game's other lines are "Turn N of par
+  P", "Turn N" on a map with no par, "Darkness arrives in N turns", "Next darkness wave in N
+  turns" and "No darkness on this map". Past par the turn shows on the warning chip. "Par turn",
+  "No par", "N over par" and "Darkness turn X" have no game string. Source:
+  `ui/battle/hud/turn_counter.gd:25-31, 50-60`, `ui/battle/hud/darkness_counter.gd:25-37,
+  45-54`. P24 question 121.
+- **Curses and counters (35):** there are ten curses: Brittle Guard, Clouded Sight, Cursed Blood,
+  Haunted, Heavy Pack, Hunted, Ill Omen, Leaden Boots, Shaken Footing and Short Wick. All ten
+  share one stand-in icon, `assets/sprites/heirlooms/curse.svg`. The bar draws a curse as it
+  draws an heirloom, on a circle, with its symbol in `danger`. An icon's badge is its count
+  toward its period, else its uses left. War Ledger counts toward every 10th, so "7" is right.
+  Source: `data/curses/*.tres`, `ui/common/heirlooms/heirloom_icon.gd:14-18, 81, 157`,
+  `ui/common/heirlooms/heirloom_view_model.gd:105-111`, `data/heirlooms/war_ledger.tres`. The
+  boards' square purple curse is P24 question 122.
+- **The unit panel (36):** it shows the name; an "Enemy" chip for an enemy, or the owner ("Player
+  2's unit") in co-op; "Has acted" once the unit has acted; "HP 32 / 40" with a bar; "Block 3 ·
+  Stance 2 / 3", with " · Can't gain Block" added under Haunted; the stats in the order MGT,
+  SPD, DEF, RES, CON, MOV; the weapon line "Simple Lance · Dmg 7 · Hit 80 · Rng 1" with its
+  Default tag; "Stowed: …" and "Pouch: …" when the unit holds them; and Details. It shows no
+  sprite, class line, level or XP. Details never takes focus, so A stays with the board. Source:
+  `ui/battle/unit/unit_panel.gd:14-73, 128-149`, `ui/battle/unit/unit_panel.tscn:18-122`,
+  `ui/battle/hud/hud_view_model.gd:28-35`. The boards' class line, state words and layout are P24
+  question 123; the focus ring on Details is 124.
+- **Terrain names (37):** the Tile panel's heading is the terrain's name from the data, in title
+  case: Plain, Floor, Road, Short Grass, Castle Gate, Throne and so on. "Road" is one; "Gatehouse
+  floor" and "Village square" are not. An objective tile is a mark over its terrain, so a Seize
+  tile is headed by its terrain, such as "Floor". The bonus line reads "Avoid 5 · +0 armor", and
+  an empty tile reads "Empty". Source: `data/terrain/*.tres` (`display_name`),
+  `ui/battle/board/tile_info.gd:28-39`.
+- **The co-op bar (38):** it holds two buttons. "Maps · Yours" names the map viewed ("Maps ·
+  Player 2" on a teammate's), with " · Aid called" while a teammate calls for aid. "Call for aid"
+  ("Lower the call" once raised) shows while the seat's own map is fought. Neither takes focus.
+  Each map's state ("Turn N", "Won on turn N", "Frozen", "Calls for aid") is on the Maps panel's
+  rows, not the bar. Source: `ui/battle/coop/coop_bar.gd:14-32, 55`,
+  `ui/battle/coop/aid_button.gd:25-28`, `ui/battle/coop/map_status_row.gd:26-31, 123-130`. The
+  boards' seat chips are P24 question 125.
+- **The Team rows' note (39):** on the campaign map the note is the teammate's vote, "Voted for
+  Floor 8 · Armory." or "Hasn't voted.", then any swap sentences ("Proposed their ‹unit› for
+  ‹unit›.", "Swapping their ‹unit› for ‹unit› next combat."). "No heirlooms yet." comes first when
+  they hold none, and a seat not in the run reads "Not in this run." Other screens pass their own
+  note, such as the Camp's choice. The note holds no Ready state. Source:
+  `ui/campaign/campaign_map_screen.gd:308-321`, `ui/campaign/swap_text.gd:147-164`,
+  `ui/campaign/teammate_row.gd:83-106`, `ui/campaign/route_vote_status.gd:194-198`.
+- **Abandon Run's line (40):** the game's, as in (5) above: "Abandon this run? It counts as a
+  loss and can't be undone."
+- **The Saved indicator (41):** it reads "Saved" for 2 seconds after each checkpoint save, then
+  clears. In battle the checkpoint is the end of each player phase (and a frozen map's restart),
+  so it shows as the enemy phase begins. A failed save reads "Save failed (‹reason›). Your last
+  save is kept." and stays until the next good save. The 2 seconds is marked as an assumption in
+  the code. Source: `ui/common/save_indicator.gd:13-41`, `ui/battle/battle_screen.gd:443-457`,
+  `scripts/sessions/combat_encounter.gd:1560-1564`.
+- **Where the rules above differ from the game:** the Battle HUD's hint labels (120), turn track
+  lines (121), curses (122), unit panel (123), focus ring on Details (124), co-op bar (125) and
+  the End turn button's fill (126). Also "The quiet road is its own screen … and Continue": its
+  title is "Unknown", and in co-op it has the Ready toggle (20).
 
 ## Buttons
 
