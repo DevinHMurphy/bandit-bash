@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Loading (co-op)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Alegreya:wght@500;700;800&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#d9b45a}a:hover{color:#e8e2d4}
+button{font:inherit}
+</style>
+</helmet>
+<div style="width:1280px;height:720px;position:relative;overflow:hidden;background:#14171c;font-family:'Source Sans 3',sans-serif;color:#e8e2d4">
+  <div aria-hidden="true" style="position:absolute;left:290px;top:100px;width:700px;height:560px;background:radial-gradient(closest-side,rgba(217,180,90,0.08),rgba(217,180,90,0))"></div>
+  <div style="position:absolute;left:0;right:0;top:96px;text-align:center">
+    <div style="font-size:14px;letter-spacing:0.14em;text-transform:uppercase;color:#a6afb9">Floor 8 · Campaign map</div>
+    <h2 style="margin:4px 0 0;font-family:Alegreya,serif;font-weight:800;font-size:36px">Loading the run</h2>
+  </div>
+  <div role="list" style="position:absolute;left:290px;top:200px;width:700px;display:flex;flex-direction:column;gap:8px">
+      <div role="listitem" style="display:flex;align-items:center;gap:14px;height:56px;padding:0 16px;background:#1c2026;border-radius:4px;border-left:4px solid #1f5ae0">
+        <span style="width:110px;display:flex;flex-direction:column"><b style="color:#8fb0ff">You</b><span style="font-size:14px;color:#a6afb9">Serjeant</span></span>
+        <span style="width:40px;height:40px;display:flex;align-items:flex-end;justify-content:center"><img src="../assets/d756b0ea6f3bdcae538271fd2e9f0f3d.png" alt="" style="max-width:40px;max-height:40px;image-rendering:pixelated"></span>
+        <span style="flex:1;height:8px;border-radius:4px;background:#3a434d;overflow:hidden"><span style="display:block;height:100%;width:100%;background:#5fae6b"></span></span>
+        <span style="width:90px;text-align:right;font-size:14px;color:#7fbe89">Ready</span>
+      </div>
+      <div role="listitem" style="display:flex;align-items:center;gap:14px;height:56px;padding:0 16px;background:#1c2026;border-radius:4px;border-left:4px solid #4be37a">
+        <span style="width:110px;display:flex;flex-direction:column"><b style="color:#4be37a">Player 2</b><span style="font-size:14px;color:#a6afb9">Iron Viper</span></span>
+        <span style="width:40px;height:40px;display:flex;align-items:flex-end;justify-content:center"><img src="../assets/b22e6020eba2a755e90201e1ea40d31f.png" alt="" style="max-width:40px;max-height:40px;image-rendering:pixelated"></span>
+        <span style="flex:1;height:8px;border-radius:4px;background:#3a434d;overflow:hidden"><span style="display:block;height:100%;width:72%;background:#d9b45a"></span></span>
+        <span style="width:90px;text-align:right;font-size:14px;color:#a6afb9">Loading 72%</span>
+      </div>
+      <div role="listitem" style="display:flex;align-items:center;gap:14px;height:56px;padding:0 16px;background:#1c2026;border-radius:4px;border-left:4px solid #e486f5">
+        <span style="width:110px;display:flex;flex-direction:column"><b style="color:#eb9cf7">Player 3</b><span style="font-size:14px;color:#a6afb9">Berserker</span></span>
+        <span style="width:40px;height:40px;display:flex;align-items:flex-end;justify-content:center"><img src="../assets/d71a991dbd94ac6236d14aac191ca5db.png" alt="" style="max-width:40px;max-height:40px;image-rendering:pixelated"></span>
+        <span style="flex:1;height:8px;border-radius:4px;background:#3a434d;overflow:hidden"><span style="display:block;height:100%;width:100%;background:#5fae6b"></span></span>
+        <span style="width:90px;text-align:right;font-size:14px;color:#7fbe89">Ready</span>
+      </div>
+      <div role="listitem" style="display:flex;align-items:center;gap:14px;height:56px;padding:0 16px;background:#1c2026;border-radius:4px;border-left:4px solid #fff06a">
+        <span style="width:110px;display:flex;flex-direction:column"><b style="color:#fff06a">Player 4</b><span style="font-size:14px;color:#a6afb9">Serjeant</span></span>
+        <span style="width:40px;height:40px;display:flex;align-items:flex-end;justify-content:center"><img src="../assets/d756b0ea6f3bdcae538271fd2e9f0f3d.png" alt="" style="max-width:40px;max-height:40px;image-rendering:pixelated"></span>
+        <span style="flex:1;height:8px;border-radius:4px;background:#3a434d;overflow:hidden"><span style="display:block;height:100%;width:18%;background:#d9b45a"></span></span>
+        <span style="width:90px;text-align:right;font-size:14px;color:#a6afb9">Loading 18%</span>
+      </div>
+  </div>
+  <div style="position:absolute;left:290px;top:476px;width:700px;display:flex;align-items:center;gap:16px">
+    <button disabled style="height:44px;padding:0 24px;border-radius:4px;color:#e8e2d4;font-size:16px;cursor:pointer;background:#2a3038;border:1px solid #4a5560;color:#a6afb9;opacity:0.6;min-width:220px">Continue</button>
+    <span style="font-size:14px;color:#a6afb9">Opens when everyone is ready. Waiting for Player 2 and Player 4.</span>
+  </div>
+  <footer style="position:absolute;left:0;right:0;bottom:0;height:40px;background:#1c2026;border-top:1px solid #2a3038;display:flex;align-items:center;gap:24px;padding:0 24px;font-size:14px;color:#a6afb9"><span style="display:flex;align-items:center;gap:8px"><span style="min-width:24px;height:24px;padding:0 6px;box-sizing:border-box;border-radius:12px;background:#3a434d;color:#e8e2d4;display:inline-flex;align-items:center;justify-content:center;font-weight:700">A</span>Continue</span></footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":720}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

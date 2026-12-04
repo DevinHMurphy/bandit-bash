@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Combat: opening swap window</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Alegreya:wght@700;800&amp;family=Fira+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="position:relative;width:1280px;height:720px;overflow:hidden;background:#14171C;font-family:'Fira Sans',system-ui,sans-serif;color:#EDEBE6;font-variant-numeric:tabular-nums">
+  <div style="position:absolute;left:0;top:0;width:1280px;height:720px"><dc-import name="HudScreen2" hint-size="1280px,720px"></dc-import></div>
+  <div style="position:absolute;left:236px;top:8px;width:778px;height:666px;overflow:hidden;border-radius:8px;background:#4F8E39"><div style="position:absolute;left:0;top:90px;width:1160px;height:725px;transform:scale(0.6707);transform-origin:0 0"><dc-import name="MapScene7" hint-size="1160px,725px"></dc-import></div></div>
+  <div aria-hidden="true" style="position:absolute;left:628.0px;top:490.0px;width:91.2px;height:91.2px;box-sizing:border-box;border:1px solid rgba(143,192,255,0.7);border-radius:6px"></div><div aria-hidden="true" style="position:absolute;left:725.2px;top:392.8px;width:91.2px;height:91.2px;box-sizing:border-box;border:1px solid rgba(143,192,255,0.7);border-radius:6px"></div><div aria-hidden="true" style="position:absolute;left:430.5px;top:389.8px;width:97.2px;height:97.2px;box-sizing:border-box;border:3px dashed #E3B341;border-radius:6px;background:rgba(227,179,65,0.12)"></div><div aria-hidden="true" style="position:absolute;left:527.8px;top:292.5px;width:97.2px;height:97.2px;box-sizing:border-box;border:3px solid #E3B341;border-radius:6px"></div><div style="position:absolute;left:534px;top:270px;padding:1px 8px;border-radius:999px;background:#E3B341;color:#14171C;font-size:12px;font-weight:700">Picked</div><div aria-hidden="true" style="position:absolute;left:576.4px;top:341.1px;width:137.5px;height:0;border-top:3px solid #E3B341;transform-origin:0 50%;transform:rotate(135.0deg)"></div>
+  <div role="status" style="position:absolute;left:300px;top:20px;width:650px;height:56px;box-sizing:border-box;display:flex;align-items:center;gap:12px;padding:0 16px;border-radius:8px;background:#1F2A37;border:1px solid #34506E;">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#8FC0FF" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 9h15l-4-4M20 15H5l4 4"></path></svg>
+    <div style="display:flex;flex-direction:column"><b style="font-family:Alegreya,Georgia,serif;font-size:20px;color:#8FC0FF">Opening swap</b><span style="font-size:12px;color:#B4BCC6">Trade any two of your units’ tiles before turn 1. Start closes the window.</span></div>
+    <span style="margin-left:auto;font-size:13px;font-weight:700">1 swap made</span>
+  </div>
+  <section aria-label="Team" style="position:absolute;left:1030px;top:470px;width:242px;box-sizing:border-box;background:#262B33;border:1px solid #3A424D;border-radius:8px;padding:10px;display:flex;flex-direction:column;gap:6px">
+    <span style="font-size:11px;font-weight:600;letter-spacing:0.12em;text-transform:uppercase;color:#9AA3AE">Team</span>
+    <div style="display:flex;align-items:center;gap:8px;font-size:13px"><span style="width:4px;height:18px;border-radius:2px;background:#1f5ae0"></span><b style="flex:1;color:#8fb0ff">You</b><span style="color:#9AA3AE">Swapping</span></div>
+    <div style="display:flex;align-items:center;gap:8px;font-size:13px"><span style="width:4px;height:18px;border-radius:2px;background:#4be37a"></span><b style="flex:1;color:#4be37a">Player 2</b><span style="font-weight:700;padding:0 6px;border-radius:4px;background:#2f5a3a">Started</span></div>
+  </section>
+  <button style="position:absolute;left:1030px;top:630px;width:242px;height:44px;border:none;border-radius:8px;background:#E3B341;color:#1A1510;font-family:inherit;display:flex;align-items:center;justify-content:space-between;padding:0 10px;cursor:pointer"><span style="display:flex;flex-direction:column;align-items:flex-start"><b style="font-size:14px">Start battle</b><span style="font-size:12px;font-weight:600;opacity:0.75">Ends the swap window</span></span><span style="display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:20px;padding:0 5px;box-sizing:border-box;border-radius:4px;background:#3A414B;color:#EDEBE6;font-size:11px;font-weight:700;border-radius:999px;background:#1A1510">Menu</span></button>
+  <div style="position:absolute;left:8px;top:682px;width:1264px;height:30px;box-sizing:border-box;display:flex;align-items:center;gap:14px;padding:0 10px;border-radius:6px;background:#1C2128;font-size:12px;color:#B4BCC6;white-space:nowrap;overflow:hidden"><span style="font-size:11px;font-weight:600;letter-spacing:0.12em;text-transform:uppercase;color:#9AA3AE">Opening swap</span><span style="display:inline-flex;align-items:center;gap:6px"><span style="display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:20px;padding:0 5px;box-sizing:border-box;border-radius:4px;background:#3A414B;color:#EDEBE6;font-size:11px;font-weight:700;border-radius:4px">LS</span>Move</span><span style="display:inline-flex;align-items:center;gap:6px"><span style="display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:20px;padding:0 5px;box-sizing:border-box;border-radius:4px;background:#3A414B;color:#EDEBE6;font-size:11px;font-weight:700;border-radius:999px">A</span>Swap with picked</span><span style="display:inline-flex;align-items:center;gap:6px"><span style="display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:20px;padding:0 5px;box-sizing:border-box;border-radius:4px;background:#3A414B;color:#EDEBE6;font-size:11px;font-weight:700;border-radius:999px">B</span>Drop pick</span><span style="display:inline-flex;align-items:center;gap:6px"><span style="display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:20px;padding:0 5px;box-sizing:border-box;border-radius:4px;background:#3A414B;color:#EDEBE6;font-size:11px;font-weight:700;border-radius:4px">Menu</span>Start battle</span></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":720}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

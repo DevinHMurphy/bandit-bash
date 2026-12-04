@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Combat HUD v2 · 1280 base</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Alegreya:wght@700;800&amp;family=Fira+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.log-scroll{scrollbar-width:thin;scrollbar-color:#5A636F transparent}
+</style>
+</helmet>
+<div style="width: 1280px; height: {{screenH}}; box-sizing: border-box; padding: 8px; background: #14171C; display: grid; grid-template-columns: {{cols}}; grid-template-rows: minmax(0, 1fr) 30px; gap: 8px; font-family: 'Fira Sans', system-ui, sans-serif; color: #EDEBE6; font-variant-numeric: tabular-nums">
+
+  <!-- LEFT: turn, objective, warning, tile -->
+  <div style="display: flex; flex-direction: column; gap: 8px; min-height: 0">
+
+    <section aria-label="Turn and Darkness" style="padding: 8px 10px; border-radius: 8px; background: #262B33; border: 1px solid #3A424D; display: flex; flex-direction: column; gap: 8px">
+      <div style="display: flex; align-items: baseline; justify-content: space-between">
+        <span style="font-family: Alegreya, Georgia, serif; font-weight: 800; font-size: 15px; line-height: 1; color: {{accent}}">Turn {{turn}}</span>
+        <span style="font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: #1F2A37; color: #8FC0FF">Player phase</span>
+      </div>
+      <div role="list" aria-label="Turns" style="display: flex; gap: 3px; align-items: stretch">
+        <sc-for list="{{timeline}}" as="t" hint-placeholder-count="6">
+          <div role="listitem" aria-label="{{t.label}}" style="flex: 1 1 0; display: flex; flex-direction: column; align-items: center; gap: 2px">
+            <span style="height: 12px; font-size: 10px; font-weight: 700; letter-spacing: 0.04em; color: {{t.markColor}}">{{t.mark}}</span>
+            <span style="width: 100%; height: 20px; box-sizing: border-box; border-radius: 3px; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; background: {{t.bg}}; color: {{t.fg}}; border: 1px solid {{t.border}}; border-right: {{t.right}}">{{t.n}}</span>
+          </div>
+        </sc-for>
+      </div>
+      <div style="display: flex; justify-content: space-between; align-items: center; font-size: 12px">
+        <span style="color: {{parColor}}; font-weight: 600">{{parText}}</span>
+        <span style="display: inline-flex; align-items: center; gap: 4px; color: #D9C7FF; font-weight: 600"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#B48CFF" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg>{{darkText}}</span>
+      </div>
+    </section>
+
+    <dc-import name="Objective" kind="{{objective}}" reinforcements="{{reinforcements}}" alert="{{defendAlert}}" find-key="{{g.find}}" hint-size="220px,170px"></dc-import>
+
+
+    <section aria-label="Tile" style="padding: 8px 10px; border-radius: 8px; background: #262B33; border: 1px solid #3A424D; display: flex; flex-direction: column; gap: 8px">
+      <div style="display: flex; align-items: baseline; justify-content: space-between">
+        <span style="font-family: Alegreya, Georgia, serif; font-weight: 800; font-size: 15px; color: #EDEBE6">{{tile.name}}</span>
+        <span style="font-size: 12px; color: #9AA3AE">{{tile.who}}</span>
+      </div>
+      <div style="display: flex; gap: 6px; flex-wrap: wrap">
+        <sc-for list="{{tile.stats}}" as="s" hint-placeholder-count="2">
+          <span style="display: inline-flex; align-items: baseline; gap: 5px; padding: 3px 8px; border-radius: 6px; background: #1F242B; font-size: 12px; color: #B4BCC6">{{s.k}} <span style="font-size: 14px; font-weight: 700; color: {{s.color}}">{{s.v}}</span></span>
+        </sc-for>
+      </div>
+      <sc-if value="{{tile.hasMark}}" hint-placeholder-val="{{ false }}">
+        <div style="display: flex; gap: 8px; align-items: flex-start; padding: 6px 8px; border-radius: 6px; background: {{tile.markBg}}; border-left: 3px solid {{tile.markColor}}">
+          <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" style="flex: none; margin-top: 1px"><path d="{{tile.markIcon}}" fill="{{tile.markColor}}" fill-rule="evenodd"/><path d="{{tile.markSlash}}" stroke="{{tile.markBg}}" stroke-width="5" stroke-linecap="round"/><path d="{{tile.markSlash}}" stroke="{{tile.markColor}}" stroke-width="2.4" stroke-linecap="round"/></svg>
+          <span style="display: flex; flex-direction: column; gap: 2px; min-width: 0"><b style="font-size: 13px; color: {{tile.markText}}">{{tile.markTitle}}</b><span style="font-size: 12px; color: #B4BCC6; line-height: 1.3">{{tile.markLine}}</span></span>
+        </div>
+      </sc-if>
+    </section>
+  </div>
+
+  <!-- CENTER: map placeholder -->
+  <div style="position: relative; border-radius: 8px; background: #4F8E39; overflow: hidden; display: flex; align-items: center; justify-content: center">
+    <div style="position: absolute; inset: 0; background-image: linear-gradient(#457E31 1px, transparent 1px), linear-gradient(90deg, #457E31 1px, transparent 1px); background-size: 64px 64px"></div>
+    <span style="position: relative; font-size: 12px; font-weight: 600; padding: 6px 12px; border-radius: 6px; background: #1C2128; color: #9AA3AE">Map · {{mapSize}}</span>
+  </div>
+
+  <!-- RIGHT: runes, log, end turn -->
+  <div style="display: flex; flex-direction: column; gap: 8px; min-height: 0">
+    <sc-if value="{{isTurn}}" hint-placeholder-val="{{ true }}">
+
+    <section aria-label="Runes" style="padding: 8px 10px; border-radius: 8px; background: #262B33; border: 1px solid #3A424D; display: flex; flex-direction: column; gap: 8px">
+      <div style="display: flex; align-items: baseline; justify-content: space-between">
+        <span style="font-family: Alegreya, Georgia, serif; font-weight: 800; font-size: 15px; color: {{accent}}">Runes</span>
+        <span style="display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: #B4BCC6"><span style="display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 18px; padding: 0 4px; box-sizing: border-box; border-radius: 4px; background: #3A414B; color: #EDEBE6; font-size: 10px; font-weight: 700">{{g.runes}}</span>Use</span>
+      </div>
+      <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+        <sc-for list="{{runes}}" as="r" hint-placeholder-count="3">
+          <div title="{{r.name}}" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; height: 46px; border-radius: 6px; background: {{r.bg}}; border: 1px {{r.borderStyle}} {{r.border}}">
+            <sc-if value="{{r.filled}}" hint-placeholder-val="{{ false }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="{{accent}}" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M12 2 20 7v10l-8 5-8-5V7zM12 7v10M8 10l4-3 4 3"/></svg></sc-if>
+            <span style="font-size: 11px; font-weight: 600; color: {{r.textColor}}; text-align: center; padding: 0 4px">{{r.name}}</span>
+          </div>
+        </sc-for>
+      </div>
+    </section>
+
+    <section aria-label="Event log" style="flex: 1 1 0; min-height: 0; padding: 8px 10px; border-radius: 8px; background: #262B33; border: 1px solid #3A424D; display: flex; flex-direction: column; gap: 8px">
+      <div style="display: flex; align-items: center; justify-content: space-between">
+        <span style="font-family: Alegreya, Georgia, serif; font-weight: 800; font-size: 15px; color: #EDEBE6">Log</span>
+        <span style="display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: #B4BCC6"><span style="display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 18px; padding: 0 4px; box-sizing: border-box; border-radius: 4px; background: #3A414B; color: #EDEBE6; font-size: 10px; font-weight: 700">{{g.log}}</span>Hide</span>
+      </div>
+      <div style="display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 12px; color: #9AA3AE"><span>Showing <span style="font-weight: 700; color: #EDEBE6">{{tabName}}</span></span><span>Change in Combat options</span></div>
+      <div class="log-scroll" tabindex="0" aria-label="Log entries" style="flex: 1 1 0; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding-right: 4px">
+        <sc-for list="{{log}}" as="e" hint-placeholder-count="4">
+          <div style="display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 6px; align-items: start; font-size: 12px; line-height: 1.35">
+            <span style="font-size: 11px; font-weight: 700; color: #9AA3AE; padding-top: 1px">T{{e.turn}}</span>
+            <span style="color: #D4D9E0"><span style="font-weight: 700; color: {{e.whoColor}}">{{e.who}}</span> {{e.text}}<sc-if value="{{e.hasVal}}" hint-placeholder-val="{{ false }}"> <span style="font-weight: 700; color: {{e.valColor}}">{{e.val}}</span></sc-if></span>
+          </div>
+        </sc-for>
+      </div>
+    </section>
+
+    <button type="button" style="display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: 0 10px; border-radius: 8px; background: {{accent}}; border: none; color: #1A1510; font-family: inherit; cursor: pointer">
+      <span style="display: flex; flex-direction: column; align-items: flex-start; gap: 1px"><span style="font-size: 14px; font-weight: 800">End turn</span><span style="font-size: 12px; font-weight: 600; opacity: 0.75">{{readyText}}</span></span>
+      <span style="display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700"><span style="display: inline-flex; align-items: center; justify-content: center; min-width: 24px; height: 24px; padding: 0 5px; box-sizing: border-box; border-radius: 999px; background: #1A1510; color: #EDEBE6; font-size: 11px; font-weight: 700">{{g.end}}</span>Hold</span>
+    </button>
+    </sc-if>
+    <sc-if value="{{isForecast}}" hint-placeholder-val="{{ false }}">
+      <sc-if value="{{hasCycle}}" hint-placeholder-val="{{ true }}">
+        <div role="group" aria-label="Choose target" style="display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 8px; border-radius: 8px; background: #262B33; border: 1px solid #3A424D">
+          <span style="display: inline-flex; align-items: center; justify-content: center; min-width: 26px; height: 22px; padding: 0 5px; box-sizing: border-box; border-radius: 4px; background: #3A414B; color: #EDEBE6; font-size: 11px; font-weight: 700">{{g.tabPrev}}</span>
+          <span style="flex: 1 1 auto; text-align: center; font-size: 13px; font-weight: 700">Target {{targetIndex}} <span style="font-weight: 400; color: #9AA3AE">of {{targetCount}} in reach</span></span>
+          <span style="display: inline-flex; align-items: center; justify-content: center; min-width: 26px; height: 22px; padding: 0 5px; box-sizing: border-box; border-radius: 4px; background: #3A414B; color: #EDEBE6; font-size: 11px; font-weight: 700">{{g.tabNext}}</span>
+        </div>
+      </sc-if>
+      <dc-import name="Panel11" panel-h="{{panelH}}" hint-size="330px,540px"></dc-import>
+    </sc-if>
+  </div>
+
+  <!-- BOTTOM: context hints -->
+  <div style="grid-column: 1 / -1; display: flex; align-items: center; gap: 14px; padding: 0 10px; border-radius: 6px; background: #1C2128; font-size: 12px; color: #B4BCC6; white-space: nowrap; overflow: hidden">
+    <span style="font-size: 11px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: #9AA3AE">{{hintContext}}</span>
+    <sc-for list="{{hints}}" as="h" hint-placeholder-count="6">
+      <span style="display: inline-flex; align-items: center; gap: 6px"><span style="display: inline-flex; align-items: center; justify-content: center; min-width: 24px; height: 22px; padding: 0 5px; box-sizing: border-box; border-radius: {{h.radius}}; background: {{h.bg}}; color: {{h.color}}; font-size: 11px; font-weight: 700">{{h.key}}</span>{{h.label}}</span>
+    </sc-for>
+    <span style="margin-left: auto; display: inline-flex; align-items: center; gap: 6px"><span style="display: inline-flex; align-items: center; justify-content: center; min-width: 24px; height: 22px; padding: 0 5px; box-sizing: border-box; border-radius: 4px; background: #3A414B; color: #EDEBE6; font-size: 11px; font-weight: 700">{{g.more}}</span>All controls</span>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#E3B341"},"glyphs":{"editor":"enum","options":["xbox","playstation","switch","keyboard"],"default":"xbox"},"screen":{"editor":"enum","options":["1280x720","1280x800"],"default":"1280x720"},"turn":{"editor":"number","default":2},"par":{"editor":"number","default":4},"darkTurns":{"editor":"number","default":2},"logTab":{"editor":"enum","options":["All","Combat","Movement","Events","Effects"],"default":"All"},"unitsLeft":{"editor":"number","default":2},"rightMode":{"editor":"enum","options":["turn","forecast"],"default":"turn"},"objective":{"editor":"enum","options":["rout","leader","boss","seize","survive","defend"],"default":"leader"},"holdTurns":{"editor":"int","default":6},"reinforcements":{"editor":"enum","options":["none","wave","open","closed"],"default":"none"},"defendAlert":{"editor":"boolean","default":false},"tileMark":{"editor":"enum","options":["none","seize","defend","danger","reinforce","closed"],"default":"none"},"coop":{"editor":"boolean","default":true},"targetCount":{"editor":"int","default":1},"targetIndex":{"editor":"int","default":1},"$preview":{"width":1280,"height":720}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const G = {
+      xbox: { confirm: 'A', back: 'B', find: 'Y', runes: 'X', log: 'View', tabPrev: 'LB', tabNext: 'RB', end: 'Menu', units: 'LB/RB', danger: 'RS', move: 'LS', more: 'Menu' },
+      playstation: { confirm: '✕', back: '○', find: '△', runes: '□', log: 'Pad', tabPrev: 'L1', tabNext: 'R1', end: 'Opt', units: 'L1/R1', danger: 'R3', move: 'L', more: 'Opt' },
+      switch: { confirm: 'A', back: 'B', find: 'X', runes: 'Y', log: '−', tabPrev: 'L', tabNext: 'R', end: '+', units: 'L/R', danger: 'RS', move: 'LS', more: '+' },
+      keyboard: { confirm: 'Enter', back: 'Esc', find: 'F', runes: 'U', log: 'L', tabPrev: 'Q', tabNext: 'E', end: 'T', units: 'Q/E', danger: 'R', move: 'Arrows', more: 'F1' }
+    };
+    const deck = (this.props.screen ?? '1280x720') === '1280x800';
+    const forecastMode = (this.props.rightMode ?? 'turn') === 'forecast';
+    const gk = this.props.glyphs ?? 'xbox';
+    const g = G[gk] || G.xbox;
+    const accent = this.props.accent ?? '#E3B341';
+    const turn = Number(this.props.turn ?? 2), par = Number(this.props.par ?? 4);
+    const over = turn > par;
+    const parPips = Array.from({ length: Math.max(par, turn) }, (_, k) => ({ bg: k < turn - 1 ? '#6AA9FF' : (k === turn - 1 ? (over ? '#FF6B6B' : accent) : (k < par ? '#3A414B' : '#FF6B6B')) }));
+    const left = par - turn;
+    const darkTurns = Number(this.props.darkTurns ?? 2);
+    const DARK = '#B48CFF';
+    const darkTotal = Math.max(darkTurns, 3);
+    const darkPips = Array.from({ length: darkTotal }, (_, k) => ({ bg: k < darkTotal - darkTurns ? DARK : '#3A414B' }));
+    const obj = this.props.objective ?? 'leader';
+    const hold = obj === 'survive' || obj === 'defend';
+    const holdN = Number(this.props.holdTurns ?? 6);
+    const darkAt = hold ? Infinity : turn + darkTurns;
+    const span = hold ? Math.max(holdN, turn) : Math.max(par, darkAt, turn) + 1;
+    const timeline = Array.from({ length: span }, (_, k) => {
+      const n = k + 1, past = n < turn, now = n === turn, dark = n >= darkAt, overPar = n > par;
+      let bg = '#2A3038', fg = '#9AA3AE', border = '#2A3038';
+      if (past) { bg = '#24344A'; fg = '#8FC0FF'; border = '#24344A'; }
+      if (dark) { bg = '#2A2436'; fg = '#D9C7FF'; border = '#4A3D66'; }
+      if (now) { bg = accent; fg = '#1A1510'; border = accent; }
+      const isPar = !hold && n === par, isEnd = hold && n === holdN;
+      const mark = isEnd ? 'END' : (isPar ? 'PAR' : '') + (n === par && n === darkAt ? ' ' : '') + (n === darkAt ? '☾' : '');
+      return { n: String(n), bg, fg, border, right: isEnd ? '3px solid #33D9BF' : (isPar ? '3px solid ' + accent : '1px solid ' + border), mark, markColor: isEnd ? '#33D9BF' : (isPar ? accent : '#B48CFF'), label: 'Turn ' + n + (now ? ', now' : '') + (isPar ? ', par' : '') + (isEnd ? ', last turn to hold' : '') + (dark ? ', Darkness' : '') + (overPar && !dark ? ', over par' : '') };
+    });
+    const tab = this.props.logTab ?? 'All';
+    const ALLY = '#8FC0FF', ENEMY = '#F6A979', LOSS = '#FF6B6B';
+    const allLog = [
+      { kind: 'Events', turn: 1, who: 'Battle', text: 'started. ' + ({ rout: 'Rout: defeat every enemy.', leader: 'Defeat the leader.', boss: 'Defeat the boss.', seize: 'Seize the marked tile.', survive: 'Survive ' + holdN + ' turns.', defend: 'Defend the marked tile for ' + holdN + ' turns.' }[obj] || 'Defeat the leader.'), whoColor: accent },
+      { kind: 'Movement', turn: 1, who: 'Iron Viper', text: 'moved to (3, 4).', whoColor: ALLY },
+      { kind: 'Combat', turn: 1, who: 'Iron Viper', text: 'hit Warded Stonelet', whoColor: ALLY, val: '−11', valColor: LOSS },
+      { kind: 'Combat', turn: 1, who: 'Warded Stonelet', text: 'countered', whoColor: ENEMY, val: '−2', valColor: LOSS },
+      { kind: 'Effects', turn: 1, who: 'Serjeant', text: 'gained Block', whoColor: ALLY, val: '+1', valColor: '#CFE3F7' },
+      { kind: 'Events', turn: 2, who: 'Darkness', text: 'arrives in 2 turns.', whoColor: DARK },
+      { kind: 'Events', turn: 2, who: 'Battle', text: 'resumed.', whoColor: accent }
+    ];
+    const log = allLog.filter((e) => !(hold && e.who === 'Darkness')).filter((e) => tab === 'All' || e.kind === tab).map((e) => Object.assign({ hasVal: !!e.val, val: e.val || '', valColor: e.valColor || '#EDEBE6' }, e)).reverse();
+    const unitsLeft = Number(this.props.unitsLeft ?? 2);
+    const keyStyle = (k) => ({ radius: gk === 'keyboard' ? '4px' : (k.length <= 1 || k === '✕' || k === '○' || k === '△' || k === '□' ? '999px' : '4px'), bg: '#3A414B', color: '#EDEBE6' });
+    const hints = [
+      { key: g.move, label: 'Move cursor' },
+      { key: g.confirm, label: 'Select unit' },
+      { key: g.units, label: 'Next unit' },
+      { key: g.danger, label: 'Danger zone' },
+      { key: g.log, label: 'Log' }
+    ].concat((this.props.coop ?? true) ? [{ key: 'LT', label: 'Ally maps' }] : []).map((h) => Object.assign(h, keyStyle(h.key)));
+    return {
+      accent: accent, g: g, turn: turn, par: par, objective: this.props.objective ?? 'leader', reinforcements: this.props.reinforcements ?? 'none', defendAlert: (this.props.defendAlert === true || this.props.defendAlert === 'true') ? 'true' : '', targetCount: Number(this.props.targetCount ?? 1), targetIndex: Number(this.props.targetIndex ?? 1), hasCycle: forecastMode && Number(this.props.targetCount ?? 1) > 1, panelH: ((deck ? 746 : 666) - (forecastMode && Number(this.props.targetCount ?? 1) > 1 ? 44 : 0)) + 'px',
+      parPips: parPips, timeline: timeline, darkText: hold ? 'No darkness' : (darkTurns <= 0 ? 'Darkness is here' : 'Darkness turn ' + (turn + darkTurns)), parText: hold ? (holdN - turn + 1) + ' to hold' : (over ? (turn - par) + ' over par' : (left === 0 ? 'Par turn' : left + ' to par')), parColor: hold ? '#33D9BF' : (over ? '#FF6B6B' : '#B4BCC6'),
+      marks: [{ bg: '#3A414B' }, { bg: accent }], marksText: '1 of 2',
+      darkTurns: darkTurns, darkPips: darkPips,
+      tile: (() => {
+        const TI = {"seize": "M5 22V3h2.2v1.2H19l-3.6 4.6L19 13.4H7.2V22z", "defend": "M12 2l8.5 3.2v6.3c0 5.3-3.6 8.9-8.5 10.5-4.9-1.6-8.5-5.2-8.5-10.5V5.2zM12 6.6l1.5 3.1 3.4.5-2.5 2.4.6 3.4L12 14.4 9 16l.6-3.4-2.5-2.4 3.4-.5z", "reinforce": "M2 9.5h2.2l9.8-5.6c1.6-.9 3.3-1.4 5-1.4H21v17.3h-2c-1.7 0-3.4-.5-5-1.4l-5-2.9V19a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-4.3H2z", "danger": "M12 2.5L23 21.5H1zM10.8 8.5h2.4l-.4 7h-1.6zM10.8 17h2.4v2.4h-2.4z", "leader": "M3 18h18l-1.5-11-5 5L12 4l-2.5 8-5-5z", "boss": "M2 16.5h20l-1.5-12-5 5L12 1.8 8.5 9.5l-5-5zM3 18.5h18v3H3z"};
+        const base = { name: 'Plain', who: 'Empty', stats: [{ k: 'Avoid', v: '5', color: '#EDEBE6' }, { k: 'Armor', v: '+0', color: '#9AA3AE' }], hasMark: false, markIcon: '', markSlash: '', markColor: '', markBg: '', markText: '', markTitle: '', markLine: '' };
+        const holdLeft = Math.max(holdN - turn + 1, 0);
+        const M = {
+          seize: ['Seize tile', 'Empty', TI.seize, '#FFCC33', '#2D2A1E', '#FFE08A', 'Seize tile', 'End a unit’s turn here to win.'],
+          defend: ['Defend tile', 'Serjeant', TI.defend, '#33D9BF', '#1B2E2C', '#8FEBDD', 'Defend tile', 'If an enemy ends its turn here, the map is lost.'],
+          danger: ['Defend tile', 'Stonelet', TI.danger, '#FF6B6B', '#3A1E22', '#FFB3B3', 'An enemy stands on a defend tile!', 'Move it off before its turn ends, or the map is lost.'],
+          reinforce: ['Reinforcement point', 'Empty', TI.reinforce, '#FF801A', '#33251A', '#FFB27A', 'Reinforcements: end of turn 4', 'End a unit’s turn here to close it. Closing gives XP.'],
+          closed: ['Reinforcement point', 'Empty', TI.reinforce, '#8A939E', '#22262C', '#D4D9E0', 'Closed', 'Closed by Serjeant. No more enemies arrive here.']
+        }[this.props.tileMark ?? 'none'];
+        if (!M) return base;
+        return Object.assign(base, { name: M[0], who: M[1], hasMark: true, markIcon: M[2], markColor: M[3], markBg: M[4], markText: M[5], markTitle: M[6], markLine: M[7], markSlash: (this.props.tileMark === 'closed') ? 'M3.5 20.5L20.5 3.5' : '' });
+      })(),
+      runes: [
+        { name: 'Spark', filled: true, bg: '#2D2A1E', border: '#6B5A2A', borderStyle: 'solid', textColor: '#EDEBE6' },
+        { name: 'Empty', filled: false, bg: 'transparent', border: '#4A525E', borderStyle: 'dashed', textColor: '#6B7480' },
+        { name: 'Empty', filled: false, bg: 'transparent', border: '#4A525E', borderStyle: 'dashed', textColor: '#6B7480' }
+      ],
+      tabs: ['All', 'Combat', 'Movement', 'Events', 'Effects'].map((n) => ({ name: n, on: n === tab ? 'true' : 'false', dot: n === tab ? accent : '#3A414B', w: n === tab ? '16px' : '6px' })),
+      tabName: tab, tabPos: ['All', 'Combat', 'Movement', 'Events', 'Effects'].indexOf(tab) + 1,
+      log: log,
+      readyText: unitsLeft > 0 ? unitsLeft + ' units can still act' : 'All units have acted',
+      hintContext: forecastMode ? 'Target' : 'Map', hints: forecastMode ? [{ key: g.confirm, label: 'Confirm' }, { key: g.tabPrev + '/' + g.tabNext, label: 'Target' }, { key: g.find, label: 'Breakdown' }, { key: g.back, label: 'Back' }].map((h) => Object.assign(h, keyStyle(h.key))) : hints,
+      cols: forecastMode ? '220px minmax(0, 1fr) 330px' : '220px minmax(0, 1fr) 250px', isTurn: !forecastMode, isForecast: forecastMode,
+      screenH: deck ? '800px' : '720px', mapSize: forecastMode ? '698 × 666 while targeting' : (deck ? '778 × 746 · Deck: +80px of map' : '778 × 666 at 1×')
+    };
+  }
+}
+</script>
+</body>
+</html>

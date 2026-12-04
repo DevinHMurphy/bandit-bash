@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Combat: Block display options</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Alegreya:wght@700;800&amp;family=Fira+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="position:relative;width:1280px;height:720px;overflow:hidden;background:#14171C;font-family:'Fira Sans',system-ui,sans-serif;color:#EDEBE6;font-variant-numeric:tabular-nums">
+  <div style="position:absolute;left:40px;top:24px;display:flex;flex-direction:column;gap:4px">
+    <div style="font-family:Alegreya,Georgia,serif;font-weight:800;font-size:24px;color:#E3B341">Block in unit detail · options</div>
+    <div style="font-size:13px;color:#9AA3AE">Serjeant, 40 / 40 HP with 3 Block. A is on the unit detail board now.</div>
+  </div>
+  <div style="position:absolute;left:40px;top:96px;width:1200px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px">
+    <div style="background:#262B33;border:1px solid #3A424D;border-radius:8px;padding:14px 16px;display:flex;flex-direction:column;gap:12px;outline:2px solid #E3B341;outline-offset:-2px;">
+      <div style="display:flex;align-items:baseline;gap:10px"><b style="font-family:Alegreya,Georgia,serif;font-size:20px;color:#E3B341">A</b><b style="font-size:15px">Chip (previous, restored)</b></div>
+      <div style="display:flex;gap:14px;align-items:center;padding:10px;border-radius:6px;background:#1F242B">
+        <div style="flex:none;width:56px;height:56px;border-radius:8px;background:#24344A;border:2px solid #6AA9FF;display:flex;align-items:center;justify-content:center"><img src="../assets/2406b67cc810a3926623b6caf948bf39.png" alt="" style="width:46px;height:46px;image-rendering:pixelated"></div>
+        <div style="flex:1;display:flex;flex-direction:column;gap:8px;min-width:0"><span style="font-family:Alegreya,Georgia,serif;font-weight:800;font-size:18px;color:#8FC0FF">Serjeant</span><div style="display:flex;align-items:center;gap:12px"><span style="font-size:12px;color:#9AA3AE;width:20px">HP</span><div style="flex:1;position:relative;height:8px;border-radius:2px;background:#2A3038;overflow:hidden"><div style="position:absolute;left:0;top:0;bottom:0;width:100%;background:#6AA9FF"></div></div><b style="font-size:14px">40 / 40</b><span style="display:inline-flex;align-items:center;font-size:12px;font-weight:700;padding:1px 6px;border-radius:4px;background:#CFE3F7;color:#14171C">Block 3</span></div><div style="display:flex;align-items:center;gap:12px"><span style="font-size:12px;color:#9AA3AE;width:20px">St.</span><div style="display:flex;gap:3px;width:120px"><span style="flex:1;height:5px;border-radius:1px;background:#E3B341"></span><span style="flex:1;height:5px;border-radius:1px;background:#E3B341"></span><span style="flex:1;height:5px;border-radius:1px;background:#3A414B"></span></div><span style="font-size:13px;color:#B4BCC6">Stance 2 / 3</span></div></div>
+      </div>
+      <div style="font-size:13px;color:#B4BCC6;line-height:1.45">Plain HP bar; "Block 3" chip after the numbers. Quiet and readable; Block never touches the bar.</div>
+    </div>
+    <div style="background:#262B33;border:1px solid #3A424D;border-radius:8px;padding:14px 16px;display:flex;flex-direction:column;gap:12px;">
+      <div style="display:flex;align-items:baseline;gap:10px"><b style="font-family:Alegreya,Georgia,serif;font-size:20px;color:#E3B341">B</b><b style="font-size:15px">Shield badge</b></div>
+      <div style="display:flex;gap:14px;align-items:center;padding:10px;border-radius:6px;background:#1F242B">
+        <div style="flex:none;width:56px;height:56px;border-radius:8px;background:#24344A;border:2px solid #6AA9FF;display:flex;align-items:center;justify-content:center"><img src="../assets/2406b67cc810a3926623b6caf948bf39.png" alt="" style="width:46px;height:46px;image-rendering:pixelated"></div>
+        <div style="flex:1;display:flex;flex-direction:column;gap:8px;min-width:0"><span style="font-family:Alegreya,Georgia,serif;font-weight:800;font-size:18px;color:#8FC0FF">Serjeant</span><div style="display:flex;align-items:center;gap:12px"><span style="font-size:12px;color:#9AA3AE;width:20px">HP</span><div style="flex:1;position:relative;height:8px;border-radius:2px;background:#2A3038;overflow:hidden"><div style="position:absolute;left:0;top:0;bottom:0;width:100%;background:#6AA9FF"></div></div><b style="font-size:14px">40 / 40</b><span style="position:relative;width:20px;height:23px;display:inline-block;flex:none"><svg width="20" height="23" viewBox="0 0 24 27" aria-hidden="true" style="position:absolute;inset:0"><path d="M12 1l11 4v8c0 7-5 11.5-11 13.5C6 24.5 1 20 1 13V5z" fill="#CFE3F7"/></svg><span style="position:absolute;left:0;right:0;top:4px;text-align:center;font-size:12px;font-weight:800;color:#14171C">3</span></span></div><div style="display:flex;align-items:center;gap:12px"><span style="font-size:12px;color:#9AA3AE;width:20px">St.</span><div style="display:flex;gap:3px;width:120px"><span style="flex:1;height:5px;border-radius:1px;background:#E3B341"></span><span style="flex:1;height:5px;border-radius:1px;background:#E3B341"></span><span style="flex:1;height:5px;border-radius:1px;background:#3A414B"></span></div><span style="font-size:13px;color:#B4BCC6">Stance 2 / 3</span></div></div>
+      </div>
+      <div style="font-size:13px;color:#B4BCC6;line-height:1.45">Same plain bar; the map’s shield with the number replaces the chip, so the detail matches the token.</div>
+    </div>
+    <div style="background:#262B33;border:1px solid #3A424D;border-radius:8px;padding:14px 16px;display:flex;flex-direction:column;gap:12px;">
+      <div style="display:flex;align-items:baseline;gap:10px"><b style="font-family:Alegreya,Georgia,serif;font-size:20px;color:#E3B341">C</b><b style="font-size:15px">Own Block bar</b></div>
+      <div style="display:flex;gap:14px;align-items:center;padding:10px;border-radius:6px;background:#1F242B">
+        <div style="flex:none;width:56px;height:56px;border-radius:8px;background:#24344A;border:2px solid #6AA9FF;display:flex;align-items:center;justify-content:center"><img src="../assets/2406b67cc810a3926623b6caf948bf39.png" alt="" style="width:46px;height:46px;image-rendering:pixelated"></div>
+        <div style="flex:1;display:flex;flex-direction:column;gap:8px;min-width:0"><span style="font-family:Alegreya,Georgia,serif;font-weight:800;font-size:18px;color:#8FC0FF">Serjeant</span><div style="display:flex;align-items:center;gap:12px"><span style="font-size:12px;color:#9AA3AE;width:20px">HP</span><div style="flex:1;position:relative;height:8px;border-radius:2px;background:#2A3038;overflow:hidden"><div style="position:absolute;left:0;top:0;bottom:0;width:100%;background:#6AA9FF"></div></div><b style="font-size:14px">40 / 40</b></div><div style="display:flex;align-items:center;gap:12px;margin-top:-4px"><span style="font-size:12px;color:#9AA3AE;width:20px">Bl.</span><div style="flex:1;position:relative;height:5px;border-radius:2px;background:#2A3038;overflow:hidden"><div style="position:absolute;left:0;top:0;bottom:0;width:7.5%;background:#CFE3F7"></div></div><b style="font-size:13px;color:#CFE3F7;min-width:57px">3</b></div><div style="display:flex;align-items:center;gap:12px"><span style="font-size:12px;color:#9AA3AE;width:20px">St.</span><div style="display:flex;gap:3px;width:120px"><span style="flex:1;height:5px;border-radius:1px;background:#E3B341"></span><span style="flex:1;height:5px;border-radius:1px;background:#E3B341"></span><span style="flex:1;height:5px;border-radius:1px;background:#3A414B"></span></div><span style="font-size:13px;color:#B4BCC6">Stance 2 / 3</span></div></div>
+      </div>
+      <div style="font-size:13px;color:#B4BCC6;line-height:1.45">A thin pale bar under HP, scaled to max HP. Shows size at a glance without covering HP.</div>
+    </div>
+    <div style="background:#262B33;border:1px solid #3A424D;border-radius:8px;padding:14px 16px;display:flex;flex-direction:column;gap:12px;">
+      <div style="display:flex;align-items:baseline;gap:10px"><b style="font-family:Alegreya,Georgia,serif;font-size:20px;color:#E3B341">D</b><b style="font-size:15px">Cap on the bar</b></div>
+      <div style="display:flex;gap:14px;align-items:center;padding:10px;border-radius:6px;background:#1F242B">
+        <div style="flex:none;width:56px;height:56px;border-radius:8px;background:#24344A;border:2px solid #6AA9FF;display:flex;align-items:center;justify-content:center"><img src="../assets/2406b67cc810a3926623b6caf948bf39.png" alt="" style="width:46px;height:46px;image-rendering:pixelated"></div>
+        <div style="flex:1;display:flex;flex-direction:column;gap:8px;min-width:0"><span style="font-family:Alegreya,Georgia,serif;font-weight:800;font-size:18px;color:#8FC0FF">Serjeant</span><div style="display:flex;align-items:center;gap:12px"><span style="font-size:12px;color:#9AA3AE;width:20px">HP</span><div style="flex:1;display:flex;align-items:center;gap:0"><div style="flex:1;position:relative;height:8px;border-radius:2px 0 0 2px;background:#6AA9FF"></div><div style="width:7.5%;height:12px;border-radius:0 3px 3px 0;background:#CFE3F7;border-left:2px solid #14171C;box-sizing:border-box"></div></div><b style="font-size:14px">40 / 40 <span style="color:#CFE3F7">+3</span></b></div><div style="display:flex;align-items:center;gap:12px"><span style="font-size:12px;color:#9AA3AE;width:20px">St.</span><div style="display:flex;gap:3px;width:120px"><span style="flex:1;height:5px;border-radius:1px;background:#E3B341"></span><span style="flex:1;height:5px;border-radius:1px;background:#E3B341"></span><span style="flex:1;height:5px;border-radius:1px;background:#3A414B"></span></div><span style="font-size:13px;color:#B4BCC6">Stance 2 / 3</span></div></div>
+      </div>
+      <div style="font-size:13px;color:#B4BCC6;line-height:1.45">Block sits as a pale cap past the end of the HP bar; numbers read "40 / 40 +3".</div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":720}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

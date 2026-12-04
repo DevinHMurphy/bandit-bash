@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Weapon type icons</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Fira+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 330px; height: 200px; box-sizing: border-box; padding: 16px; background: #262B33; border: 1px solid #3A424D; border-radius: 8px; display: flex; flex-direction: column; gap: 12px; font-family: 'Fira Sans', system-ui, sans-serif; color: #EDEBE6">
+  <div style="font-size: 11px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: #9AA3AE">Weapon types</div>
+  <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px">
+    <div style="display: flex; flex-direction: column; align-items: center; gap: 6px">
+      <span role="img" aria-label="Power" style="display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 8px; background: #3A414B; color: #EDEBE6"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.5 2.5 2.5 12.5 7.5 17.5 17.5 7.5z"></path><path d="M12.5 12.5 L20 20"></path></svg></span>
+      <span style="font-size: 13px; font-weight: 600">Power</span>
+    </div>
+    <div style="display: flex; flex-direction: column; align-items: center; gap: 6px">
+      <span role="img" aria-label="Balance" style="display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 8px; background: #3A414B; color: #EDEBE6"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 11h20M12 11l-4.5 8h9z"></path></svg></span>
+      <span style="font-size: 13px; font-weight: 600">Balance</span>
+    </div>
+    <div style="display: flex; flex-direction: column; align-items: center; gap: 6px">
+      <span role="img" aria-label="Nimble" style="display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 8px; background: #3A414B; color: #EDEBE6"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 4C12 4 6 9 6 17"></path><path d="M6 17l-2 3"></path><path d="M8 12h7"></path><path d="M11 8h6"></path></svg></span>
+      <span style="font-size: 13px; font-weight: 600">Nimble</span>
+    </div>
+    <div style="display: flex; flex-direction: column; align-items: center; gap: 6px">
+      <span style="display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; box-sizing: border-box; border-radius: 8px; border: 1px dashed #5A636F; color: #9AA3AE; font-size: 12px">none</span>
+      <span style="font-size: 13px; font-weight: 600; color: #B4BCC6">Untyped</span>
+    </div>
+  </div>
+  <div style="font-size: 12px; color: #B4BCC6; line-height: 1.4">Shown next to the weapon name. Untyped weapons show no icon.</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":330,"height":200}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Transitions prototype</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Alegreya:wght@500;700;800&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+button{font:inherit}
+</style>
+</helmet>
+<div style="width:1280px;height:800px;background:#0e1013;font-family:'Source Sans 3',sans-serif;color:#e8e2d4">
+<div style="width:1280px;height:720px;position:relative;overflow:hidden;background:#14171c">
+
+  <sc-if value="{{isVictory}}" hint-placeholder-val="{{false}}">
+    <img src="../assets/79f99c1af0dd917eccb1e2f85383a295.jpg" alt="" style="position:absolute;left:0;top:0;width:1280px;height:720px;object-fit:cover;image-rendering:pixelated">
+    <div aria-hidden="true" style="{{vDim}}"></div>
+  </sc-if>
+
+  <header style="position:absolute;left:0;right:0;top:0;height:48px;background:#1c2026;border-bottom:1px solid #2a3038;display:flex;align-items:center;gap:16px;padding:0 24px;box-sizing:border-box;z-index:5">
+    <span style="position:relative;width:200px;height:24px">
+      <sc-for list="{{titles}}" as="t" hint-placeholder-count="4">
+        <span style="{{t.style}}">{{t.name}}</span>
+      </sc-for>
+    </span>
+    <div style="flex:1"></div>
+    <span style="font-size:16px;color:#a6afb9">Floor <b style="color:#e8e2d4">{{floor}}</b> / 18</span>
+    <span style="{{goldStyle}}">Gold <b style="color:#d9b45a">{{gold}}</b></span>
+  </header>
+
+  <sc-if value="{{isMap}}" hint-placeholder-val="{{true}}">
+    <div style="{{mapStyle}}">
+      <sc-for list="{{edges}}" as="e" hint-placeholder-count="5"><div aria-hidden="true" style="{{e.style}}"></div></sc-for>
+      <div aria-hidden="true" style="{{routeStyle}}"></div>
+      <sc-for list="{{nodes}}" as="n" hint-placeholder-count="6">
+        <button aria-label="{{n.label}}" onClick="{{n.go}}" style="{{n.style}}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{n.icon}}"></path></svg></button>
+      </sc-for>
+    </div>
+    <aside style="{{asideStyle}}">
+      <div style="font-size:14px;letter-spacing:0.14em;text-transform:uppercase;color:#a6afb9">Floor 7 · Camp done</div>
+      <h2 style="margin:0;font-family:Alegreya,serif;font-size:24px">Choose your next stop</h2>
+      <button onClick="{{goArmory}}" style="display:flex;flex-direction:column;gap:2px;text-align:left;padding:12px;background:#3a434d;border:none;outline:2px solid #d9b45a;border-radius:4px;color:#e8e2d4;cursor:pointer"><span style="font-family:Alegreya,serif;font-weight:700;font-size:18px">Armory</span><span style="font-size:14px;color:#a6afb9">Click to play the push in</span></button>
+      <button style="display:flex;flex-direction:column;gap:2px;text-align:left;padding:12px;background:#2a3038;border:1px solid #4a5560;border-radius:4px;color:#e8e2d4"><span style="font-family:Alegreya,serif;font-weight:700;font-size:18px">Unknown</span><span style="font-size:14px;color:#a6afb9">An event: a choice, a trade or a fight</span></button>
+    </aside>
+  </sc-if>
+
+  <sc-if value="{{isArmory}}" hint-placeholder-val="{{false}}">
+    <div style="{{armoryStyle}}">
+      <div style="display:flex;flex-direction:column;gap:8px;width:800px">
+        <h2 style="margin:0;font-family:Alegreya,serif;font-size:18px;color:#d9b45a">Weapons and gear</h2>
+        <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">
+          <sc-for list="{{tiles}}" as="t" hint-placeholder-count="6">
+            <button onClick="{{t.buy}}" style="{{t.style}}"><span style="font-family:Alegreya,serif;font-weight:700;font-size:16px">{{t.name}}</span><span style="display:flex;justify-content:space-between;font-size:14px;color:#a6afb9"><span>{{t.kind}}</span><b style="color:#d9b45a">{{t.price}} g</b></span></button>
+          </sc-for>
+        </div>
+        <div style="font-size:14px;color:#a6afb9;height:20px">{{buyNote}}</div>
+        <button onClick="{{leaveArmory}}" style="align-self:flex-start;height:40px;padding:0 24px;background:#2a3038;border:1px solid #4a5560;border-radius:4px;color:#e8e2d4;font-size:16px;cursor:pointer">Leave (play the pull out)</button>
+      </div>
+    </div>
+    <aside style="{{detailStyle}}">
+      <div style="font-size:14px;color:#a6afb9">Uncommon weapon · axe</div>
+      <h2 style="margin:0;font-family:Alegreya,serif;font-weight:800;font-size:28px">Halberd</h2>
+      <div style="font-size:16px">Damage 6 → 12 <b style="color:#7fbe89">+6</b></div>
+      <div style="font-size:16px">Hit 75 → 70 <b style="color:#f4978e">−5</b></div>
+      <div style="font-size:16px">Weight 10 → 20 <b style="color:#f4978e">+10</b></div>
+    </aside>
+  </sc-if>
+
+  <sc-if value="{{isVictory}}" hint-placeholder-val="{{false}}">
+    <div style="position:absolute;left:0;right:0;top:72px;display:flex;justify-content:center">
+      <div style="{{ribbonStyle}}"><span style="font-family:Alegreya,serif;font-weight:800;font-size:32px">Victory</span></div>
+    </div>
+    <div style="position:absolute;left:48px;top:160px;width:1184px;display:flex;gap:20px;align-items:flex-start">
+      <section style="flex:none;width:300px;display:flex;flex-direction:column;gap:8px">
+        <h2 style="margin:0;font-family:Alegreya,serif;font-size:18px;color:#d9b45a">Grades</h2>
+        <sc-for list="{{grades}}" as="g" hint-placeholder-count="3">
+          <div style="{{g.style}}"><span>{{g.k}}</span><b style="color:{{g.c}}">{{g.v}}</b></div>
+        </sc-for>
+      </section>
+      <section style="flex:1;display:flex;flex-direction:column;gap:8px">
+        <h2 style="margin:0;font-family:Alegreya,serif;font-size:18px;color:#d9b45a">Battle report</h2>
+        <sc-for list="{{report}}" as="u" hint-placeholder-count="4">
+          <div style="{{u.style}}">
+            <img src="{{u.img}}" alt="" style="width:36px;height:36px;object-fit:contain;image-rendering:pixelated">
+            <span style="width:90px;font-family:Alegreya,serif;font-weight:700">{{u.name}}</span>
+            <div style="flex:1;height:8px;border-radius:4px;background:#3a434d;overflow:hidden"><div style="{{u.bar}}"></div></div>
+            <b style="width:72px;text-align:right;font-size:14px;color:#d9b45a">+{{u.gain}} XP</b>
+          </div>
+        </sc-for>
+      </section>
+      <section style="{{rewardsStyle}}">
+        <h2 style="margin:0;font-family:Alegreya,serif;font-size:18px;color:#d9b45a">Rewards</h2>
+        <div style="padding:12px;background:#3a434d;outline:2px solid #d9b45a;border-radius:4px;font-weight:600">Pick a weapon</div>
+        <div style="padding:12px;background:#2a3038;border:1px solid #4a5560;border-radius:4px;font-weight:600">Pick equipment</div>
+      </section>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{isVote}}" hint-placeholder-val="{{false}}">
+    <div style="position:absolute;left:0;right:0;top:96px;text-align:center">
+      <h2 style="margin:0;font-family:Alegreya,serif;font-size:28px">Where does the team go?</h2>
+      <div style="font-size:16px;color:#a6afb9;margin-top:4px">{{voteNote}}</div>
+    </div>
+    <div style="position:absolute;left:136px;top:200px;width:1008px;height:220px">
+      <sc-for list="{{opts}}" as="o" hint-placeholder-count="3">
+        <div style="{{o.style}}">
+          <div style="display:flex;gap:4px;height:24px">
+            <sc-for list="{{o.pips}}" as="p" hint-placeholder-count="1"><span title="{{p.name}}" style="{{p.style}}">{{p.n}}</span></sc-for>
+          </div>
+          <span style="font-family:Alegreya,serif;font-weight:800;font-size:26px">{{o.name}}</span>
+          <span style="font-size:14px;color:#a6afb9">{{o.odds}}</span>
+          <div style="{{o.glow}}"></div>
+        </div>
+      </sc-for>
+      <div aria-hidden="true" style="{{frameStyle}}"></div>
+    </div>
+    <div style="position:absolute;left:136px;top:460px;width:1008px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px">
+      <sc-for list="{{players}}" as="p" hint-placeholder-count="4">
+        <div style="display:flex;align-items:center;gap:8px;height:40px;padding:0 12px;background:#1c2026;border-radius:4px;border-left:4px solid {{p.c}}">
+          <span style="flex:1;font-weight:600;color:{{p.tc}}">{{p.name}}</span><span style="{{p.chip}}">{{p.state}}</span>
+        </div>
+      </sc-for>
+    </div>
+    <div style="{{bannerStyle}}">The team drew <b style="color:#d9b45a">Armory</b></div>
+  </sc-if>
+
+  <footer style="position:absolute;left:0;right:0;bottom:0;height:40px;background:#1c2026;border-top:1px solid #2a3038;display:flex;align-items:center;gap:24px;padding:0 24px;font-size:14px;color:#a6afb9;z-index:5">
+    <span>{{hintText}}</span>
+    <div style="flex:1"></div>
+    <sc-if value="{{canSkip}}" hint-placeholder-val="{{false}}">
+      <button onClick="{{skip}}" style="display:flex;align-items:center;gap:8px;height:32px;padding:0 12px;background:#2a3038;border:1px solid #4a5560;border-radius:16px;color:#e8e2d4;font-size:14px;cursor:pointer"><b style="color:#d9b45a">A</b> Skip to the end</button>
+    </sc-if>
+  </footer>
+</div>
+
+<nav aria-label="Prototype controls" style="height:80px;display:flex;align-items:center;gap:8px;padding:0 24px;box-sizing:border-box">
+  <span style="font-size:14px;color:#a6afb9;margin-right:8px">Play:</span>
+  <sc-for list="{{scenes}}" as="s" hint-placeholder-count="3">
+    <button onClick="{{s.go}}" style="{{s.style}}">{{s.label}}</button>
+  </sc-for>
+  <div style="flex:1"></div>
+  <button onClick="{{toggleSlow}}" aria-pressed="{{slow}}" style="{{slowStyle}}">Slow motion ×4</button>
+  <button onClick="{{toggleReduced}}" aria-pressed="{{reduced}}" style="{{reducedStyle}}">Reduced motion</button>
+</nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":800}}'>
+class Component extends DCLogic {
+  constructor(p) {
+    super(p);
+    this.state = { scene: 'map', ph: 'idle', gold: 300, floor: 7, step: 0, vstep: 0, frame: -1, landed: false, pulse: -1, buyNote: '', slow: false, reduced: false };
+    this.timers = [];
+    this.E = { enter: 'cubic-bezier(0.33,1,0.68,1)', exit: 'cubic-bezier(0.11,0,0.5,0)', move: 'cubic-bezier(0.37,0,0.63,1)', settle: 'cubic-bezier(0.34,1.56,0.64,1)' };
+  }
+  componentWillUnmount() { this.clear(); }
+  clear() { this.timers.forEach((t) => clearTimeout(t)); this.timers = []; }
+  D(ms) { return this.state.slow ? ms * 4 : ms; }
+  at(ms, fn) { this.timers.push(setTimeout(fn, this.D(ms))); }
+  tr(parts) {
+    const R = this.state.reduced;
+    return 'transition:' + parts.map(([p, ms, e, d]) => p + ' ' + this.D(R ? 100 : ms) + 'ms ' + this.E[e || 'enter'] + ' ' + this.D(R ? 0 : (d || 0)) + 'ms').join(',') + ';';
+  }
+  T(v) { return this.state.reduced ? 'none' : v; }
+  tick(from, to, ms) {
+    if (this.state.reduced) { this.setState({ gold: to }); return; }
+    const n = 8;
+    for (let i = 1; i <= n; i++) this.at(ms * i / n, () => this.setState({ gold: Math.round(from + (to - from) * i / n) }));
+  }
+  playMap() { this.clear(); this.setState({ scene: 'map', ph: 'idle', gold: 300, floor: 7, buyNote: '' }); }
+  goArmory() {
+    const ph = this.state.ph;
+    if (ph === 'press' || ph === 'route' || ph === 'out') { this.clear(); this.enterArmory(); return; }
+    this.clear();
+    this.setState({ ph: 'press' });
+    this.at(100, () => this.setState({ ph: 'route' }));
+    this.at(350, () => this.setState({ ph: 'out' }));
+    this.at(550, () => this.enterArmory());
+  }
+  enterArmory() {
+    this.setState({ scene: 'armory', ph: 'pre', floor: 8 });
+    this.timers.push(setTimeout(() => this.setState({ ph: 'in' }), 30));
+  }
+  leaveArmory() {
+    this.clear();
+    this.setState({ ph: 'leaving' });
+    this.at(150, () => { this.setState({ scene: 'map', ph: 'back-pre', floor: 7 }); this.timers.push(setTimeout(() => this.setState({ ph: 'back' }), 30)); });
+  }
+  buy(i, price) {
+    if (this.state.gold < price) { this.setState({ pulse: i, buyNote: 'Not enough gold.' }); this.at(150, () => this.setState({ pulse: -1 })); return; }
+    this.setState({ pulse: i, buyNote: 'Bought. The gold ticks down in the run bar.' });
+    this.tick(this.state.gold, this.state.gold - price, 250);
+    this.at(150, () => this.setState({ pulse: -1 }));
+  }
+  playVictory() {
+    this.clear();
+    this.setState({ scene: 'victory', step: 0, gold: 100, floor: 3 });
+    [[30, 1], [250, 2], [550, 3], [800, 4], [1050, 5], [1300, 6], [2000, 7], [2200, 8]].forEach(([ms, s]) => this.at(ms, () => this.setState({ step: s })));
+    this.at(800, () => this.tick(100, 108, 200));
+    this.at(1050, () => this.tick(108, 138, 250));
+  }
+  playVote() {
+    this.clear();
+    this.setState({ scene: 'vote', vstep: 0, frame: -1, landed: false, gold: 100, floor: 0 });
+    this.at(400, () => this.setState({ vstep: 1 }));
+    this.at(900, () => this.setState({ vstep: 2 }));
+    this.at(1400, () => this.setState({ vstep: 3 }));
+    this.at(1900, () => this.setState({ vstep: 4 }));
+    const seq = [0, 1, 2, 0, 1, 2, 0, 1, 2, 0];
+    const dur = [80, 80, 90, 100, 120, 150, 190, 240, 300, 380];
+    let t = 2200;
+    seq.forEach((f, i) => { this.at(t, () => this.setState({ frame: f })); t += dur[i]; });
+    this.at(t + 100, () => this.setState({ landed: true, vstep: 5 }));
+  }
+  skip() {
+    this.clear();
+    const s = this.state.scene;
+    if (s === 'victory') this.setState({ step: 8, gold: 138 });
+    if (s === 'vote') this.setState({ vstep: 5, frame: 0, landed: true });
+  }
+  renderVals() {
+    const S = this.state, R = S.reduced, E = this.E;
+    const I = { S: 'M5 5l14 14M15 19h4v-4M19 5L5 19M5 15v4h4', A: 'M12 3L19 6V11C19 16 16 19 12 21C8 19 5 16 5 11V6Z', Q: 'M9 9a3 3 0 1 1 4 2.8c-.8.4-1 1-1 1.7V15M12 18.5v.5', C: 'M3 20L12 5l9 15ZM12 20l-3-5M12 20l3-5', K: 'M9 14a4 4 0 1 1 0.01 0M12 11l8-8M17 6l3 3M15 8l2 2', G: 'M6 21V4M6 4h12l-3 4 3 4H6' };
+    const P = { cur: [440, 470], arm: [330, 330], unk: [560, 330], f1: [220, 190], f2: [440, 190], f3: [660, 190] };
+    const seg = (a, b, look) => { const [x1, y1] = P[a], [x2, y2] = P[b]; return { style: 'position:absolute;left:' + x1 + 'px;top:' + y1 + 'px;width:' + Math.hypot(x2 - x1, y2 - y1) + 'px;transform-origin:0 50%;transform:rotate(' + (Math.atan2(y2 - y1, x2 - x1) * 180 / Math.PI) + 'deg);' + look }; };
+    const dim = 'height:2px;background:#323a44';
+    const edges = [seg('cur', 'unk', 'height:0;border-top:3px dashed #d9b45a;opacity:0.6'), seg('arm', 'f1', dim), seg('arm', 'f2', dim), seg('unk', 'f2', dim), seg('unk', 'f3', dim)];
+    const rd = seg('cur', 'arm', '');
+    const routeOn = S.ph === 'route' || S.ph === 'out';
+    const rLen = Math.hypot(P.arm[0] - P.cur[0], P.arm[1] - P.cur[1]);
+    const routeStyle = rd.style.replace(/width:[^;]+;/, 'width:' + (routeOn || S.ph === 'back' || S.ph === 'back-pre' ? rLen : 0) + 'px;') + 'height:0;border-top:4px solid #d9b45a;' + this.tr([['width', 250, 'move']]);
+    const node = (k, t, label, look, go) => {
+      const [x, y] = P[k], press = k === 'arm' && S.ph === 'press';
+      return { label, icon: I[t], go, style: 'position:absolute;left:' + (x - 22) + 'px;top:' + (y - 22) + 'px;width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer;' + look + 'transform:' + this.T(press ? 'scale(1.08)' : 'scale(1)') + ';' + this.tr([['transform', 100, 'settle']]) };
+    };
+    const nodes = [
+      node('cur', 'C', 'Camp, done', 'background:#d8c9a3;color:#14171c;border:2px solid #d9b45a;'),
+      node('arm', 'A', 'Armory, reachable', 'background:#2a3038;color:#89b4df;border:2px solid #6fa3d8;outline:2px solid #d9b45a;outline-offset:4px;box-shadow:0 0 0 4px rgba(217,180,90,0.22);', () => this.goArmory()),
+      node('unk', 'Q', 'Unknown, reachable', 'background:#2a3038;color:#d9b45a;border:2px solid #d9b45a;'),
+      node('f1', 'K', 'Key combat', 'background:#1c2026;color:#e8a868;border:2px solid #d98a3a;opacity:0.6;'),
+      node('f2', 'S', 'Combat', 'background:#1c2026;color:#c3cad1;border:2px solid #8a949e;opacity:0.6;'),
+      node('f3', 'G', 'Guildhall', 'background:#1c2026;color:#bba5ea;border:2px solid #8f73c9;opacity:0.6;')
+    ];
+    const out = S.ph === 'out', backPre = S.ph === 'back-pre';
+    const mapStyle = 'position:absolute;left:0;top:48px;width:872px;height:632px;transform-origin:330px 330px;transform:' + this.T(out || backPre ? 'scale(1.08)' : 'scale(1)') + ';opacity:' + (out || backPre ? 0 : 1) + ';' + (backPre ? '' : out ? this.tr([['transform', 200, 'exit'], ['opacity', 200, 'exit']]) : this.tr([['transform', 400, 'enter'], ['opacity', 400, 'enter']]));
+    const asideStyle = 'position:absolute;left:872px;top:48px;width:408px;height:632px;background:#1a1e24;border-left:1px solid #2a3038;padding:24px;box-sizing:border-box;display:flex;flex-direction:column;gap:12px;opacity:' + (out || backPre ? 0 : 1) + ';' + (backPre ? '' : this.tr([['opacity', 200, out ? 'exit' : 'enter']]));
+    const inA = S.ph === 'in', leaving = S.ph === 'leaving';
+    const armoryStyle = 'position:absolute;left:24px;top:72px;opacity:' + (inA ? 1 : 0) + ';' + this.tr([['opacity', leaving ? 150 : 250, leaving ? 'exit' : 'enter']]);
+    const tiles = [['Halberd', 'Axe', 60], ['Boar Spear', 'Lance', 60], ['Rapier', 'Sword', 60], ['Iron Shield', 'Equipment', 60], ['Band of Fortune', 'Trinket', 50], ['Moonclam Pearl', 'Consumable', 400]].map(([name, kind, price], i) => {
+      const shown = inA, pulse = S.pulse === i;
+      const tf = !shown ? 'translateY(16px)' : pulse ? 'scale(1.04)' : 'none';
+      return { name, kind, price, buy: () => this.buy(i, price), style: 'display:flex;flex-direction:column;justify-content:space-between;gap:8px;text-align:left;height:76px;padding:10px 12px;box-sizing:border-box;border-radius:4px;color:#e8e2d4;cursor:pointer;' + (i === 0 ? 'background:#3a434d;border:none;outline:2px solid #d9b45a;' : 'background:#2a3038;border:1px solid #4a5560;') + 'opacity:' + (shown ? 1 : 0) + ';transform:' + this.T(tf) + ';' + this.tr([['opacity', 150, 'enter', pulse ? 0 : i * 40], ['transform', pulse ? 150 : 250, pulse ? 'settle' : 'enter', pulse ? 0 : i * 40]]) };
+    });
+    const detailStyle = 'position:absolute;left:872px;top:48px;width:408px;height:632px;background:#1a1e24;border-left:1px solid #2a3038;padding:24px;box-sizing:border-box;display:flex;flex-direction:column;gap:8px;opacity:' + (inA ? 1 : 0) + ';transform:' + this.T(inA ? 'none' : 'translateX(24px)') + ';' + this.tr([['opacity', 250, leaving ? 'exit' : 'enter', inA ? 120 : 0], ['transform', 250, 'enter', 120]]);
+    const st = S.step;
+    const vDim = 'position:absolute;inset:0;background:#14171c;opacity:' + (st >= 1 ? 0.88 : 0) + ';' + this.tr([['opacity', 250, 'enter']]);
+    const ribbonStyle = 'width:420px;height:56px;background:#d8c9a3;color:#14171c;display:flex;align-items:center;justify-content:center;clip-path:polygon(0 0,100% 0,96% 50%,100% 100%,0 100%,4% 50%);transform:' + (R ? 'none' : st >= 2 ? 'scaleX(1)' : 'scaleX(0)') + ';opacity:' + (st >= 2 ? 1 : 0) + ';' + this.tr([['transform', 250, 'settle'], ['opacity', 100, 'enter']]);
+    const row = (on) => 'display:flex;justify-content:space-between;align-items:center;height:40px;padding:0 12px;background:#2a3038;border:1px solid #4a5560;border-radius:4px;opacity:' + (on ? 1 : 0) + ';transform:' + this.T(on ? 'none' : 'translateY(12px)') + ';' + this.tr([['opacity', 150, 'enter'], ['transform', 250, 'enter']]);
+    const grades = [{ k: 'Under par', v: 'Not earned', c: '#a6afb9', style: row(st >= 3) }, { k: 'No losses', v: '+8 gold', c: '#d9b45a', style: row(st >= 4) }, { k: 'Combat gold', v: '+30 gold', c: '#d9b45a', style: row(st >= 5) }];
+    const units = [['Serjeant', 'd756b0ea6f3bdcae538271fd2e9f0f3d', 40, 39], ['Fighter', 'c1c2243cf1686fb43a63c7296d22ff84', 47, 47], ['Militia', '61d9e51f8f1b9a486235895663b7732b', 40, 40], ['Chopper', 'b1ee1a26eb4f2a1528f85376d8c7724a', 40, 40]];
+    const report = units.map(([name, id, gain, pct], i) => ({ name, gain, img: '/_blob/' + id,
+      style: 'display:flex;align-items:center;gap:12px;height:48px;padding:0 12px;background:#2a3038;border:1px solid #4a5560;border-radius:4px;opacity:' + (st >= 6 ? 1 : 0) + ';transform:' + this.T(st >= 6 ? 'none' : 'translateY(12px)') + ';' + this.tr([['opacity', 150, 'enter', i * 60], ['transform', 250, 'enter', i * 60]]),
+      bar: 'height:100%;background:#d9b45a;width:' + (st >= 6 ? pct : 0) + '%;' + this.tr([['width', 600, 'move', 150 + i * 80]]) }));
+    const rewardsStyle = 'flex:none;width:300px;display:flex;flex-direction:column;gap:8px;opacity:' + (st >= 7 ? 1 : 0) + ';transform:' + this.T(st >= 7 ? 'none' : 'translateX(24px)') + ';' + this.tr([['opacity', 150, 'enter'], ['transform', 250, 'enter']]);
+    const v = S.vstep;
+    const seats = [{ n: '1', c: '#1f5ae0', tc: '#8fb0ff', name: 'You', vote: 0, at: 0 }, { n: '2', c: '#4be37a', tc: '#4be37a', name: 'Player 2', vote: 1, at: 1 }, { n: '3', c: '#e486f5', tc: '#eb9cf7', name: 'Player 3', vote: 0, at: 2 }, { n: '4', c: '#fff06a', tc: '#fff06a', name: 'Player 4', vote: 2, at: 3 }];
+    const W = 320, G = 24, names = ['Armory', 'Unknown', 'Camp'];
+    const votes = [0, 0, 0]; seats.forEach((s) => { if (v >= s.at) votes[s.vote]++; });
+    const total = votes.reduce((a, b) => a + b, 0);
+    const opts = names.map((name, i) => ({ name,
+      odds: votes[i] + (votes[i] === 1 ? ' vote · ' : ' votes · ') + Math.round(100 * votes[i] / total) + '%',
+      style: 'position:absolute;left:' + (i * (W + G)) + 'px;top:0;width:' + W + 'px;height:200px;box-sizing:border-box;padding:16px;background:#2a3038;border:1px solid #4a5560;border-radius:6px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;overflow:hidden',
+      glow: 'position:absolute;inset:0;background:rgba(217,180,90,0.18);opacity:' + (S.landed && i === 0 ? 1 : 0) + ';' + this.tr([['opacity', 250, 'settle']]),
+      pips: seats.filter((s) => s.vote === i).map((s) => { const on = v >= s.at; return { n: s.n, name: s.name, style: 'width:24px;height:24px;border-radius:12px;background:' + s.c + ';border:2px solid #14171c;color:#14171c;font-size:14px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;opacity:' + (on ? 1 : 0) + ';transform:' + this.T(on ? 'none' : 'translateY(-24px)') + ';' + this.tr([['opacity', 100, 'enter'], ['transform', 150, 'settle']]) }; }) }));
+    const frameStyle = 'position:absolute;top:-6px;width:' + (W + 12) + 'px;height:212px;margin-left:-6px;box-sizing:border-box;border:3px solid #d9b45a;border-radius:8px;pointer-events:none;left:' + (Math.max(S.frame, 0) * (W + G)) + 'px;opacity:' + (S.frame >= 0 ? 1 : 0) + ';' + this.tr([['left', 80, 'move'], ['opacity', 100, 'enter']]);
+    const players = seats.map((s) => { const voted = v >= s.at, ready = v >= 4; return { name: s.name, c: s.c, tc: s.tc, state: ready ? 'Ready' : voted ? 'Voted' : 'Choosing', chip: 'font-size:14px;font-weight:700;padding:2px 8px;border-radius:4px;' + (ready ? 'background:#2f5a3a;color:#e8e2d4;' : voted ? 'background:#3a434d;color:#e8e2d4;' : 'color:#a6afb9;') + this.tr([['background-color', 100, 'enter']]) }; });
+    const bannerStyle = 'position:absolute;left:0;right:0;top:560px;text-align:center;font-family:Alegreya,serif;font-size:26px;font-weight:700;opacity:' + (S.landed ? 1 : 0) + ';transform:' + this.T(S.landed ? 'none' : 'translateY(12px)') + ';' + this.tr([['opacity', 250, 'enter'], ['transform', 250, 'settle']]);
+    const scene = S.scene;
+    const titleOf = { map: 'Campaign map', armory: 'Armory', victory: '', vote: 'Campaign map' };
+    const titles = ['Campaign map', 'Armory'].map((name) => ({ name, style: 'position:absolute;left:0;top:0;white-space:nowrap;font-family:Alegreya,serif;font-weight:700;font-size:20px;color:#d9b45a;opacity:' + (titleOf[scene] === name ? 1 : 0) + ';' + this.tr([['opacity', 150, 'enter']]) }));
+    const btn = (on) => 'height:40px;padding:0 16px;border-radius:4px;font-size:16px;cursor:pointer;color:#e8e2d4;' + (on ? 'background:#3a434d;border:none;outline:2px solid #d9b45a;' : 'background:#2a3038;border:1px solid #4a5560;');
+    const hints = { map: 'Choose the Armory on the map or in the panel', armory: 'Click a tile to buy (the pearl is too dear), then Leave', victory: 'Each step plays in turn. Skip jumps to the end.', vote: 'Teammates vote, all ready, then the draw. Skip jumps to the result.' };
+    return {
+      isMap: scene === 'map', isArmory: scene === 'armory', isVictory: scene === 'victory', isVote: scene === 'vote',
+      gold: S.gold, floor: S.floor, slow: S.slow, reduced: S.reduced,
+      goldStyle: 'font-size:16px;color:#a6afb9;display:inline-block;transform:' + this.T(S.pulse >= 0 ? 'scale(1.08)' : 'none') + ';' + this.tr([['transform', 150, 'settle']]),
+      titles, edges, nodes, routeStyle, mapStyle, asideStyle, armoryStyle, tiles, detailStyle, buyNote: S.buyNote,
+      vDim, ribbonStyle, grades, report, rewardsStyle,
+      opts, frameStyle, players, bannerStyle,
+      voteNote: v >= 5 ? 'Drawn from the votes, weighted.' : v >= 4 ? 'Everyone is ready. Drawing…' : 'Waiting for votes',
+      hintText: hints[scene], canSkip: (scene === 'victory' && st < 8) || (scene === 'vote' && v < 5),
+      goArmory: () => this.goArmory(), leaveArmory: () => this.leaveArmory(), skip: () => this.skip(),
+      scenes: [
+        { label: 'Map → Armory → Map', go: () => this.playMap(), style: btn(scene === 'map' || scene === 'armory') },
+        { label: 'Victory sequence', go: () => this.playVictory(), style: btn(scene === 'victory') },
+        { label: 'Co-op route draw', go: () => this.playVote(), style: btn(scene === 'vote') }
+      ],
+      toggleSlow: () => this.setState({ slow: !S.slow }), toggleReduced: () => this.setState({ reduced: !S.reduced }),
+      slowStyle: btn(S.slow), reducedStyle: btn(S.reduced)
+    };
+  }
+}
+</script>
+</body>
+</html>

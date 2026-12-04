@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Save select</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Alegreya:wght@500;700;800&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#d9b45a}a:hover{color:#e8e2d4}
+button{font:inherit}
+</style>
+</helmet>
+<div style="width:1280px;height:720px;position:relative;overflow:hidden;background:#14171c;font-family:'Source Sans 3',sans-serif;color:#e8e2d4">
+  <div aria-hidden="true" style="position:absolute;left:240px;top:100px;width:800px;height:600px;background:radial-gradient(closest-side,rgba(217,180,90,0.08),rgba(217,180,90,0))"></div>
+  <div style="position:absolute;left:0;right:0;top:72px;text-align:center">
+    <div style="font-family:Alegreya,serif;font-weight:800;font-size:40px">Bandit Bash</div>
+    <div style="font-size:16px;color:#a6afb9;margin-top:4px">Choose a save</div>
+  </div>
+  <div role="list" style="position:absolute;left:160px;top:200px;width:960px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px">
+    <button role="listitem" style="background:#3a434d;border:none;outline:2px solid #d9b45a;border-radius:6px;height:340px;padding:20px;box-sizing:border-box;display:flex;flex-direction:column;gap:12px;text-align:left;color:#e8e2d4;cursor:pointer">
+      <span style="display:flex;justify-content:space-between;align-items:baseline;width:100%"><span style="font-family:Alegreya,serif;font-weight:800;font-size:24px">Save 1</span><span style="font-size:14px;color:#a6afb9">Dirk</span></span>
+      <span style="height:120px;width:100%;background:#14171c;border-radius:4px;display:flex;align-items:flex-end;justify-content:center;gap:4px;padding-bottom:8px;box-sizing:border-box">
+        <img src="../assets/d756b0ea6f3bdcae538271fd2e9f0f3d.png" alt="" style="height:96px;image-rendering:pixelated">
+        <img src="../assets/c1c2243cf1686fb43a63c7296d22ff84.png" alt="" style="height:56px;image-rendering:pixelated">
+        <img src="../assets/61d9e51f8f1b9a486235895663b7732b.png" alt="" style="height:52px;image-rendering:pixelated">
+      </span>
+      <span style="font-size:14px;letter-spacing:0.12em;text-transform:uppercase;color:#d9b45a">Run in progress</span>
+      <span style="font-size:16px">Serjeant · Floor 7 / 18 · 138 gold</span>
+      <span style="flex:1"></span>
+      <span style="font-size:14px;color:#a6afb9">Saved at Camp</span>
+    </button>
+    <button role="listitem" style="background:#2a3038;border:1px solid #4a5560;border-radius:6px;height:340px;padding:20px;box-sizing:border-box;display:flex;flex-direction:column;gap:12px;align-items:center;justify-content:center;color:#e8e2d4;cursor:pointer;border-style:dashed">
+      <span style="font-family:Alegreya,serif;font-weight:800;font-size:24px">Save 2</span>
+      <span style="width:48px;height:48px;border-radius:24px;border:2px solid #4a5560;display:flex;align-items:center;justify-content:center;color:#d9b45a"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></span>
+      <span style="font-size:16px;color:#a6afb9">Empty · start a new save</span>
+    </button>
+    <button role="listitem" style="background:#2a3038;border:1px solid #4a5560;border-radius:6px;height:340px;padding:20px;box-sizing:border-box;display:flex;flex-direction:column;gap:12px;align-items:center;justify-content:center;color:#e8e2d4;cursor:pointer;border-style:dashed">
+      <span style="font-family:Alegreya,serif;font-weight:800;font-size:24px">Save 3</span>
+      <span style="width:48px;height:48px;border-radius:24px;border:2px solid #4a5560;display:flex;align-items:center;justify-content:center;color:#d9b45a"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></span>
+      <span style="font-size:16px;color:#a6afb9">Empty · start a new save</span>
+    </button>
+  </div>
+  <div style="position:absolute;left:0;right:0;top:580px;display:flex;justify-content:center;gap:12px">
+    <button style="height:44px;padding:0 24px;border-radius:4px;color:#e8e2d4;font-size:16px;cursor:pointer;background:#2a3038;border:1px solid #4a5560">Quit to desktop</button>
+  </div>
+  <div style="position:absolute;right:24px;bottom:56px;font-size:14px;color:#a6afb9">Version 0.1.0</div>
+  <footer style="position:absolute;left:0;right:0;bottom:0;height:40px;background:#1c2026;border-top:1px solid #2a3038;display:flex;align-items:center;gap:24px;padding:0 24px;font-size:14px;color:#a6afb9"><span style="display:flex;align-items:center;gap:8px"><span style="min-width:24px;height:24px;padding:0 6px;box-sizing:border-box;border-radius:12px;background:#3a434d;color:#e8e2d4;display:inline-flex;align-items:center;justify-content:center;font-weight:700">✥</span>Move</span><span style="display:flex;align-items:center;gap:8px"><span style="min-width:24px;height:24px;padding:0 6px;box-sizing:border-box;border-radius:12px;background:#3a434d;color:#e8e2d4;display:inline-flex;align-items:center;justify-content:center;font-weight:700">A</span>Open</span><span style="display:flex;align-items:center;gap:8px"><span style="min-width:24px;height:24px;padding:0 6px;box-sizing:border-box;border-radius:12px;background:#3a434d;color:#e8e2d4;display:inline-flex;align-items:center;justify-content:center;font-weight:700">B</span>Back</span></footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":720}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

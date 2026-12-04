@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Event outcome (co-op)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Alegreya:wght@500;700;800&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#d9b45a}a:hover{color:#e8e2d4}
+button{font:inherit}
+</style>
+</helmet>
+<div style="width:1280px;height:720px;position:relative;overflow:hidden;background:#14171c;font-family:'Source Sans 3',sans-serif;color:#e8e2d4">
+  <header style="position:absolute;left:0;right:0;top:0;height:48px;background:#1c2026;border-bottom:1px solid #2a3038;display:flex;align-items:center;gap:16px;padding:0 24px;box-sizing:border-box">
+    <h1 style="margin:0;font-family:Alegreya,serif;font-size:20px;color:#d9b45a">Event</h1>
+    <div style="flex:1"></div>
+    <span style="font-size:16px;color:#a6afb9">Floor <b style="color:#e8e2d4">1</b> / 18</span><span style="padding:2px 8px;border-radius:4px;background:#2a3038;border:1px solid #4a5560;font-size:14px;color:#a6afb9">Co-op · 2 players</span><span style="font-size:16px;color:#a6afb9">Gold <b style="color:#d9b45a">100</b></span>
+  </header>
+  <main style="position:absolute;left:120px;top:88px;width:1040px;display:flex;gap:40px">
+    <div style="flex:none;width:360px;display:flex;flex-direction:column;gap:12px">
+      <div style="width:360px;height:238px;border-radius:6px;overflow:hidden;border:1px solid #4a5560;opacity:0.7"><img src="../assets/4bfc5ab827a03f435e318e3d11078986.png" alt="The goblet, now dark" style="width:100%;height:100%;object-fit:cover;image-rendering:pixelated;display:block;filter:grayscale(0.6)"></div>
+      <h2 style="margin:0;font-family:Alegreya,serif;font-weight:800;font-size:32px">Dark Goblet</h2>
+      <p style="margin:0;font-size:16px;color:#a6afb9;line-height:1.5">A goblet rests on a stone pedestal, its surface pulsing with a faint crimson glow.</p>
+    </div>
+    <div style="flex:1;display:flex;flex-direction:column;gap:16px;min-width:0">
+      <div style="display:flex;flex-direction:column;gap:4px">
+        <div style="font-size:14px;letter-spacing:0.14em;text-transform:uppercase;color:#a6afb9">You chose</div>
+        <h3 style="margin:0;font-family:Alegreya,serif;font-weight:800;font-size:30px;color:#d9b45a">Pour it away</h3>
+        <p style="margin:0;font-size:18px;color:#d6d0c2">The crimson glow fades as the liquid soaks into the stone.</p>
+      </div>
+      <div style="background:#2a3038;border:1px solid #4a5560;border-radius:6px;padding:14px 16px;display:flex;flex-direction:column;gap:8px">
+        <b style="font-family:Alegreya,serif;font-size:16px;color:#d9b45a">You gained</b>
+        <div style="display:flex;align-items:center;gap:12px;padding:10px 12px;background:#14171c;border-radius:4px">
+          <span style="width:36px;height:36px;border-radius:18px;background:#2a3038;border:1px solid #d9b45a;color:#d9b45a;display:flex;align-items:center;justify-content:center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h10l-1 7a4 4 0 0 1-8 0zM12 14v5M8 21h8"></path></svg></span>
+          <span style="flex:1;display:flex;flex-direction:column"><b>Cleansed Goblet</b><span style="font-size:14px;color:#a6afb9">Unique trinket</span></span>
+          <span style="font-size:14px;color:#a6afb9;padding:2px 8px;border:1px solid #4a5560;border-radius:4px">To convoy</span>
+        </div>
+      </div>
+      <div role="list" aria-label="Team" style="display:flex;flex-direction:column;gap:6px">
+        <div role="listitem" style="display:flex;align-items:center;gap:10px;height:40px;padding:0 12px;background:#1c2026;border-radius:4px;border-left:4px solid #1f5ae0"><b style="width:90px;color:#8fb0ff">You</b><span style="flex:1;font-size:14px;color:#a6afb9">Chose Pour it away</span><span style="font-size:14px;font-weight:700;padding:2px 8px;border-radius:4px;background:#3a434d">Done</span></div>
+        <div role="listitem" style="display:flex;align-items:center;gap:10px;height:40px;padding:0 12px;background:#1c2026;border-radius:4px;border-left:4px solid #4be37a"><b style="width:90px;color:#4be37a">Player 2</b><span style="flex:1;font-size:14px;color:#a6afb9">Still choosing · each player picks for their own army</span><span style="font-size:14px;color:#a6afb9">…</span></div>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <button style="height:44px;padding:0 24px;border-radius:4px;color:#e8e2d4;font-size:16px;cursor:pointer;background:#3a434d;border:none;outline:2px solid #d9b45a;min-width:200px">Ready to leave</button>
+        <span style="font-size:14px;color:#a6afb9">The team moves on when everyone is ready.</span>
+      </div>
+    </div>
+  </main>
+  <footer style="position:absolute;left:0;right:0;bottom:0;height:40px;background:#1c2026;border-top:1px solid #2a3038;display:flex;align-items:center;gap:24px;padding:0 24px;font-size:14px;color:#a6afb9"><span style="display:flex;align-items:center;gap:8px"><span style="min-width:24px;height:24px;padding:0 6px;box-sizing:border-box;border-radius:12px;background:#3a434d;color:#e8e2d4;display:inline-flex;align-items:center;justify-content:center;font-weight:700">A</span>Ready</span><span style="display:flex;align-items:center;gap:8px"><span style="min-width:24px;height:24px;padding:0 6px;box-sizing:border-box;border-radius:12px;background:#3a434d;color:#e8e2d4;display:inline-flex;align-items:center;justify-content:center;font-weight:700">X</span>Team</span><span style="display:flex;align-items:center;gap:8px"><span style="min-width:24px;height:24px;padding:0 6px;box-sizing:border-box;border-radius:12px;background:#3a434d;color:#e8e2d4;display:inline-flex;align-items:center;justify-content:center;font-weight:700">RS</span>Heirlooms</span><span style="display:flex;align-items:center;gap:8px"><span style="min-width:24px;height:24px;padding:0 6px;box-sizing:border-box;border-radius:12px;background:#3a434d;color:#e8e2d4;display:inline-flex;align-items:center;justify-content:center;font-weight:700">☰</span>Pause</span></footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":720}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

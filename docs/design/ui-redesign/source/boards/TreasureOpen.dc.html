@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Treasure: opened</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Alegreya:wght@500;700;800&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#d9b45a}a:hover{color:#e8e2d4}
+button{font:inherit}
+</style>
+</helmet>
+<div style="width:1280px;height:720px;position:relative;overflow:hidden;background:#14171c;font-family:'Source Sans 3',sans-serif;color:#e8e2d4">
+  <header style="position:absolute;left:0;right:0;top:0;height:48px;background:#1c2026;border-bottom:1px solid #2a3038;display:flex;align-items:center;gap:16px;padding:0 24px;box-sizing:border-box">
+    <h1 style="margin:0;font-family:Alegreya,serif;font-size:20px;color:#d9b45a">Treasure</h1>
+    <div style="flex:1"></div>
+    <span style="font-size:16px;color:#a6afb9">Floor <b style="color:#e8e2d4">2</b> / 18</span><span style="font-size:16px;color:#a6afb9">Gold <b style="color:#d9b45a">179</b></span>
+  </header>
+  <div aria-hidden="true" style="position:absolute;left:340px;top:120px;width:600px;height:520px;background:radial-gradient(closest-side,rgba(217,180,90,0.16),rgba(217,180,90,0))"></div>
+  <div style="position:absolute;left:0;right:0;top:76px;text-align:center">
+    <div style="font-size:14px;letter-spacing:0.14em;text-transform:uppercase;color:#a6afb9">Common</div>
+    <h2 style="margin:2px 0 0;font-family:Alegreya,serif;font-weight:800;font-size:36px">Small chest</h2>
+  </div>
+  <section style="position:absolute;left:390px;top:168px;width:500px;background:#2a3038;border:1px solid #4a5560;border-radius:6px;padding:24px;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;gap:14px">
+    <span style="width:140px;height:140px;border-radius:70px;background:#14171c;border:2px solid #d9b45a;color:#d9b45a;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 10px rgba(217,180,90,0.14),0 0 40px rgba(217,180,90,0.35)"><svg width="72" height="72" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h18v8H3zM4 12L7 4h10l3 8M10 14h4v3h-4z"></path></svg></span>
+    <div style="width:100%;display:flex;align-items:center;gap:16px;padding:14px;background:#14171c;border:1px solid #d9b45a;border-radius:6px;box-sizing:border-box">
+      <span style="flex:none;width:56px;height:56px;border-radius:28px;background:#2a3038;border:2px solid #d9b45a;color:#d9b45a;display:flex;align-items:center;justify-content:center"><svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.9 6.3 6.9.7-5.2 4.6 1.5 6.8L12 17l-6.1 3.4 1.5-6.8L2.2 9l6.9-.7z"></path></svg></span>
+      <span style="flex:1;display:flex;flex-direction:column;gap:2px"><span style="font-size:14px;color:#d9b45a">New heirloom</span><span style="font-family:Alegreya,serif;font-weight:800;font-size:22px">Horsebane Charm</span><span style="font-size:16px">Against Mounted units, +3 <b style="color:#f4978e">Attack</b>.</span></span>
+    </div>
+    <div style="width:100%;display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:#14171c;border-radius:6px;box-sizing:border-box"><span style="font-size:16px">Gold</span><b style="font-size:24px;color:#d9b45a">+41</b></div>
+    <div style="font-size:14px;color:#a6afb9">The charm joins your heirloom bar for the rest of the run.</div>
+    <button style="height:44px;padding:0 24px;border-radius:4px;color:#e8e2d4;font-size:16px;cursor:pointer;background:#3a434d;border:none;outline:2px solid #d9b45a;width:100%">Continue</button>
+  </section>
+  <footer style="position:absolute;left:0;right:0;bottom:0;height:40px;background:#1c2026;border-top:1px solid #2a3038;display:flex;align-items:center;gap:24px;padding:0 24px;font-size:14px;color:#a6afb9"><span style="display:flex;align-items:center;gap:8px"><span style="min-width:24px;height:24px;padding:0 6px;box-sizing:border-box;border-radius:12px;background:#3a434d;color:#e8e2d4;display:inline-flex;align-items:center;justify-content:center;font-weight:700">A</span>Continue</span><span style="display:flex;align-items:center;gap:8px"><span style="min-width:24px;height:24px;padding:0 6px;box-sizing:border-box;border-radius:12px;background:#3a434d;color:#e8e2d4;display:inline-flex;align-items:center;justify-content:center;font-weight:700">RS</span>Heirlooms</span><span style="display:flex;align-items:center;gap:8px"><span style="min-width:24px;height:24px;padding:0 6px;box-sizing:border-box;border-radius:12px;background:#3a434d;color:#e8e2d4;display:inline-flex;align-items:center;justify-content:center;font-weight:700">☰</span>Pause</span></footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":720}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

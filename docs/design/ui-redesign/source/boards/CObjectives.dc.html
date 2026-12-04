@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Combat: objective panels</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Alegreya:wght@700;800&amp;family=Fira+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="position:relative;width:1280px;height:720px;overflow:hidden;background:#14171C;font-family:'Fira Sans',system-ui,sans-serif;color:#EDEBE6;font-variant-numeric:tabular-nums">
+  <div style="position:absolute;left:48px;top:32px;display:flex;flex-direction:column;gap:4px">
+    <div style="font-family:Alegreya,Georgia,serif;font-weight:800;font-size:26px;color:#E3B341">Objective panel · all six objectives</div>
+    <div style="font-size:13px;color:#9AA3AE">Headings and lines are the strings in <code>objectives.gd</code>. The reinforcement line shows only on maps with points: “Reinforcements: end of turn N”, “Reinforcement points open: N of M” or “No more reinforcements”.</div>
+  </div>
+  <div style="position:absolute;left:48px;top:112px;width:1184px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:36px 28px"><div style="display:flex;gap:16px;align-items:flex-start">
+      <dc-import name="Objective" kind="rout" reinforcements="wave" hint-size="220px,190px"></dc-import>
+      <div style="display:flex;flex-direction:column;gap:8px;min-width:0;padding-top:2px">
+        <div style="font-family:Alegreya,Georgia,serif;font-weight:800;font-size:19px;color:#E3B341">Rout</div>
+        <div style="font-size:12.5px;color:#EDEBE6;line-height:1.45"><span style="font-size:11px;font-weight:600;letter-spacing:0.12em;text-transform:uppercase;color:#9AA3AE">Win</span><br>No enemy left. Waves that haven’t arrived yet are cancelled.</div>
+        <div style="font-size:12px;color:#9AA3AE;line-height:1.45">The default: Crossroads, M1, Old Mill, River Ford, Ruined Chapel.</div>
+      </div></div><div style="display:flex;gap:16px;align-items:flex-start">
+      <dc-import name="Objective" kind="leader"  hint-size="220px,190px"></dc-import>
+      <div style="display:flex;flex-direction:column;gap:8px;min-width:0;padding-top:2px">
+        <div style="font-family:Alegreya,Georgia,serif;font-weight:800;font-size:19px;color:#E3B341">Defeat the leader</div>
+        <div style="font-size:12.5px;color:#EDEBE6;line-height:1.45"><span style="font-size:11px;font-weight:600;letter-spacing:0.12em;text-transform:uppercase;color:#9AA3AE">Win</span><br>Every enemy that appeared on a leader slot is defeated.</div>
+        <div style="font-size:12px;color:#9AA3AE;line-height:1.45">Bandit Camp, Watch Post. Before one appears: “No marked enemy on the map yet”.</div>
+      </div></div><div style="display:flex;gap:16px;align-items:flex-start">
+      <dc-import name="Objective" kind="boss"  hint-size="220px,190px"></dc-import>
+      <div style="display:flex;flex-direction:column;gap:8px;min-width:0;padding-top:2px">
+        <div style="font-family:Alegreya,Georgia,serif;font-weight:800;font-size:19px;color:#E3B341">Defeat the boss</div>
+        <div style="font-size:12.5px;color:#EDEBE6;line-height:1.45"><span style="font-size:11px;font-weight:600;letter-spacing:0.12em;text-transform:uppercase;color:#9AA3AE">Win</span><br>Same rule, for the mini-boss or boss.</div>
+        <div style="font-size:12px;color:#9AA3AE;line-height:1.45">Hall (mini-boss), Powder Keep.</div>
+      </div></div><div style="display:flex;gap:16px;align-items:flex-start">
+      <dc-import name="Objective" kind="seize" reinforcements="open" hint-size="220px,190px"></dc-import>
+      <div style="display:flex;flex-direction:column;gap:8px;min-width:0;padding-top:2px">
+        <div style="font-family:Alegreya,Georgia,serif;font-weight:800;font-size:19px;color:#E3B341">Seize</div>
+        <div style="font-size:12.5px;color:#EDEBE6;line-height:1.45"><span style="font-size:11px;font-weight:600;letter-spacing:0.12em;text-transform:uppercase;color:#9AA3AE">Win</span><br>A unit ends its turn on a seize tile (player Phase End).</div>
+        <div style="font-size:12px;color:#9AA3AE;line-height:1.45">Gatehouse. The darkness flows toward the seize tile.</div>
+      </div></div><div style="display:flex;gap:16px;align-items:flex-start">
+      <dc-import name="Objective" kind="survive" reinforcements="wave" hint-size="220px,190px"></dc-import>
+      <div style="display:flex;flex-direction:column;gap:8px;min-width:0;padding-top:2px">
+        <div style="font-family:Alegreya,Georgia,serif;font-weight:800;font-size:19px;color:#E3B341">Survive</div>
+        <div style="font-size:12.5px;color:#EDEBE6;line-height:1.45"><span style="font-size:11px;font-weight:600;letter-spacing:0.12em;text-transform:uppercase;color:#9AA3AE">Win</span><br>Turn N’s enemy phase ends. Ends early once every enemy is gone and every point is closed: a speed bonus per unfinished turn.</div>
+        <div style="font-size:12px;color:#9AA3AE;line-height:1.45">Hilltop, 6 turns. No darkness.</div>
+      </div></div><div style="display:flex;gap:16px;align-items:flex-start">
+      <dc-import name="Objective" kind="defend" reinforcements="closed" alert="true" hint-size="220px,190px"></dc-import>
+      <div style="display:flex;flex-direction:column;gap:8px;min-width:0;padding-top:2px">
+        <div style="font-family:Alegreya,Georgia,serif;font-weight:800;font-size:19px;color:#E3B341">Defend</div>
+        <div style="font-size:12.5px;color:#EDEBE6;line-height:1.45"><span style="font-size:11px;font-weight:600;letter-spacing:0.12em;text-transform:uppercase;color:#9AA3AE">Win</span><br>As Survive, but lost if an enemy ends its turn on a defend tile (enemy Phase End).</div>
+        <div style="font-size:12px;color:#9AA3AE;line-height:1.45">Village, 6 turns. No darkness. Alert shows only while an enemy stands there.</div>
+      </div></div></div>
+  <div style="position:absolute;left:48px;top:628px;width:1184px;background:#262B33;border:1px solid #3A424D;border-radius:8px;padding:12px 16px;box-sizing:border-box;font-size:12.5px;color:#B4BCC6;line-height:1.5"><b style="color:#EDEBE6">Losing.</b> Loss beats win in the same step: if the commander and the last enemy fall in one exchange, or a defend tile is taken as the final turn ends, the map is lost. Solo also loses when the commander falls or no unit is left. Co-op loses only on Defend; an empty map freezes instead.</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":720}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

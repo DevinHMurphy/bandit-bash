@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Camp</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Alegreya:wght@500;700;800&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#d9b45a}a:hover{color:#e8e2d4}
+button{font:inherit}
+</style>
+</helmet>
+<div style="width:1280px;height:720px;position:relative;overflow:hidden;background:#14171c;font-family:'Source Sans 3',sans-serif;color:#e8e2d4">
+  <div aria-hidden="true" style="position:absolute;left:340px;top:380px;width:600px;height:400px;background:radial-gradient(closest-side,rgba(217,140,60,0.16),rgba(217,140,60,0))"></div>
+
+  <header style="position:absolute;left:0;right:0;top:0;height:48px;background:#1c2026;border-bottom:1px solid #2a3038;display:flex;align-items:center;gap:16px;padding:0 24px;box-sizing:border-box">
+    <h1 style="margin:0;font-family:Alegreya,serif;font-size:20px;color:#d9b45a">Camp</h1>
+    <div style="flex:1"></div>
+    <span style="font-size:16px;color:#a6afb9">Floor <b style="color:#e8e2d4">7</b> / 18</span>
+    <span style="font-size:16px;color:#a6afb9">Army <b style="color:#e8e2d4">4</b> / 4</span>
+    <span style="font-size:16px;color:#a6afb9">Gold <b style="color:#d9b45a">138</b></span>
+  </header>
+
+  <div style="position:absolute;left:0;right:0;top:80px;text-align:center">
+    <h2 style="margin:0;font-family:Alegreya,serif;font-weight:800;font-size:36px">Make camp</h2>
+    <div style="font-size:16px;color:#a6afb9;margin-top:4px">Choose one: Feast or Train. You can re-gear the army either way.</div>
+  </div>
+
+  <div style="position:absolute;left:200px;top:176px;width:880px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px">
+    <button style="position:relative;display:flex;flex-direction:column;gap:10px;text-align:left;padding:20px;height:176px;box-sizing:border-box;background:#3a434d;border:none;outline:2px solid #d9b45a;border-radius:6px;color:#e8e2d4;cursor:pointer;">
+      <span style="display:flex;align-items:center;gap:12px">
+        <span style="width:44px;height:44px;border-radius:22px;background:#14171c;border:2px solid #5fae6b;color:#7fbe89;display:flex;align-items:center;justify-content:center"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 13h16a8 6 0 0 1-16 0zM12 4v3M8 5v2M16 5v2M3 20h18"></path></svg></span>
+        <span style="font-family:Alegreya,serif;font-weight:800;font-size:24px">Feast</span>
+      </span>
+      <span style="font-size:16px;line-height:1.4">Every unit <b style="color:#7fbe89">heals 35%</b> of its max HP. Cook one ingredient for the army's next level-up.</span>
+      <span style="font-size:14px;color:#a6afb9">1 ingredient on hand</span>
+    </button>
+    <button disabled style="display:flex;flex-direction:column;gap:10px;text-align:left;padding:20px;height:176px;box-sizing:border-box;background:#2a3038;border:1px solid #4a5560;border-radius:6px;color:#a6afb9;cursor:not-allowed">
+      <span style="display:flex;align-items:center;gap:12px;opacity:0.6">
+        <span style="width:44px;height:44px;border-radius:22px;background:#14171c;border:2px solid #4a5560;display:flex;align-items:center;justify-content:center"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 20L20 4M14 4h6v6M7 13l4 4M5 15l4 4"></path></svg></span>
+        <span style="font-family:Alegreya,serif;font-weight:800;font-size:24px">Train</span>
+      </span>
+      <span style="font-size:16px;line-height:1.4;opacity:0.75">Upgrade one unit: its "+" trait, stat gains and +1 Stance.</span>
+      <span style="display:inline-flex;align-self:flex-start;align-items:center;gap:6px;font-size:14px;color:#e8e2d4;background:#14171c;border:1px solid #4a5560;border-radius:4px;padding:2px 8px">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#d9b45a" stroke-width="2.4" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5z"></path></svg>
+        No unit can be upgraded right now
+      </span>
+    </button>
+  </div>
+
+  <section aria-label="Army" style="position:absolute;left:200px;top:384px;width:880px;background:#2a3038;border:1px solid #4a5560;border-radius:6px;padding:16px 20px;box-sizing:border-box">
+    <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:12px">
+      <h3 style="margin:0;font-family:Alegreya,serif;font-size:18px">Your army</h3>
+      <span style="font-size:14px;color:#a6afb9">Feast preview</span>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px">
+      <sc-for list="{{units}}" as="u" hint-placeholder-count="4">
+        <div style="display:flex;gap:10px;align-items:center;background:#14171c;border-radius:4px;padding:8px 10px">
+          <div style="flex:none;width:56px;height:56px;display:flex;align-items:flex-end;justify-content:center"><img src="{{u.img}}" alt="" style="max-width:56px;max-height:56px;image-rendering:pixelated"></div>
+          <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:4px">
+            <div style="font-family:Alegreya,serif;font-weight:700;font-size:16px">{{u.name}}</div>
+            <div style="height:8px;border-radius:4px;background:#3a434d;position:relative;overflow:hidden">
+              <div style="position:absolute;left:0;top:0;bottom:0;width:{{u.after}}%;background:#2f5a3a"></div>
+              <div style="position:absolute;left:0;top:0;bottom:0;width:{{u.now}}%;background:#5fae6b"></div>
+            </div>
+            <div style="font-size:14px;color:#a6afb9">HP {{u.hp}} <b style="color:#7fbe89">{{u.gain}}</b></div>
+          </div>
+        </div>
+      </sc-for>
+    </div>
+  </section>
+
+  <div style="position:absolute;left:200px;top:572px;width:880px;display:flex;gap:12px;justify-content:center">
+    <button style="height:44px;padding:0 24px;background:#2a3038;border:1px solid #4a5560;border-radius:4px;color:#e8e2d4;font-size:16px;cursor:pointer">Re-gear the army</button>
+    <button disabled style="height:44px;padding:0 24px;background:#2a3038;border:1px solid #4a5560;border-radius:4px;color:#a6afb9;font-size:16px;opacity:0.6;cursor:not-allowed">Leave · choose Feast or Train first</button>
+  </div>
+
+  <footer style="position:absolute;left:0;right:0;bottom:0;height:40px;background:#1c2026;border-top:1px solid #2a3038;display:flex;align-items:center;gap:24px;padding:0 24px;font-size:14px;color:#a6afb9">
+    <sc-for list="{{hints}}" as="h" hint-placeholder-count="4">
+      <span style="display:flex;align-items:center;gap:8px"><span style="min-width:24px;height:24px;padding:0 6px;box-sizing:border-box;border-radius:12px;background:#3a434d;color:#e8e2d4;display:inline-flex;align-items:center;justify-content:center;font-weight:700">{{h.k}}</span>{{h.t}}</span>
+    </sc-for>
+  </footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":720}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      units: [
+        { name: 'Serjeant', img: '../assets/d756b0ea6f3bdcae538271fd2e9f0f3d.png', hp: '41 / 41', gain: '', now: 100, after: 100 },
+        { name: 'Fighter+', img: '../assets/c1c2243cf1686fb43a63c7296d22ff84.png', hp: '19 / 27', gain: '+8', now: 70, after: 100 },
+        { name: 'Militia', img: '../assets/61d9e51f8f1b9a486235895663b7732b.png', hp: '23 / 23', gain: '', now: 100, after: 100 },
+        { name: 'Chopper', img: '../assets/b1ee1a26eb4f2a1528f85376d8c7724a.png', hp: '23 / 23', gain: '', now: 100, after: 100 }
+      ],
+      hints: [{ k: '✥', t: 'Move' }, { k: 'A', t: 'Choose' }, { k: 'RS', t: 'Heirlooms' }, { k: '☰', t: 'Pause' }]
+    };
+  }
+}
+</script>
+</body>
+</html>

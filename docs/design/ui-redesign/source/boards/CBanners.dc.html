@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Combat: banners</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Alegreya:wght@700;800&amp;family=Fira+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="position:relative;width:1280px;height:720px;overflow:hidden;background:#14171C;font-family:'Fira Sans',system-ui,sans-serif;color:#EDEBE6;font-variant-numeric:tabular-nums">
+  <div style="position:absolute;left:48px;top:28px;display:flex;flex-direction:column;gap:4px">
+    <div style="font-family:Alegreya,Georgia,serif;font-weight:800;font-size:26px;color:#E3B341">Banners</div>
+    <div style="font-size:13px;color:#9AA3AE">Shown over the centre of the map for the Stage step (250 ms in, 900 ms hold, 250 ms out). Any press skips.</div>
+  </div>
+  <div style="position:absolute;left:48px;top:104px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 32px;width:1184px">
+    <div style="display:flex;align-items:center;gap:20px">
+      <div role="status" style="width:560px;height:66px;box-sizing:border-box;display:flex;align-items:center;gap:14px;padding:0 20px;border-radius:8px;background:#1F2A37;border:1px solid #34506E;">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#8FC0FF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"></path></svg>
+        <span style="font-family:Alegreya,Georgia,serif;font-weight:800;font-size:28px;color:#8FC0FF;white-space:nowrap">Player phase</span>
+        <span style="margin-left:auto;font-size:14px;color:#D4D9E0;white-space:nowrap">Turn 2 · 2 to par</span>
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;gap:20px">
+      <div role="status" style="width:560px;height:66px;box-sizing:border-box;display:flex;align-items:center;gap:14px;padding:0 20px;border-radius:8px;background:#2D2622;border:1px solid #5A4030;">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#F6A979" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"></path></svg>
+        <span style="font-family:Alegreya,Georgia,serif;font-weight:800;font-size:28px;color:#F6A979;white-space:nowrap">Enemy phase</span>
+        <span style="margin-left:auto;font-size:14px;color:#D4D9E0;white-space:nowrap">Turn 2 · 3 enemies act</span>
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;gap:20px">
+      <div role="status" style="width:560px;height:66px;box-sizing:border-box;display:flex;align-items:center;gap:14px;padding:0 20px;border-radius:8px;background:#2A2436;border:1px solid #4A3D66;">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#D9C7FF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"></path></svg>
+        <span style="font-family:Alegreya,Georgia,serif;font-weight:800;font-size:28px;color:#D9C7FF;white-space:nowrap">Darkness phase</span>
+        <span style="margin-left:auto;font-size:14px;color:#D4D9E0;white-space:nowrap">Turn 4 · the Darkness acts</span>
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;gap:20px">
+      <div role="status" style="width:560px;height:66px;box-sizing:border-box;display:flex;align-items:center;gap:14px;padding:0 20px;border-radius:8px;background:#E3B341;border:1px solid #F2CC6A;">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#14171C" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"></path></svg>
+        <span style="font-family:Alegreya,Georgia,serif;font-weight:800;font-size:28px;color:#14171C;white-space:nowrap">Victory</span>
+        <span style="margin-left:auto;font-size:14px;color:#D4D9E0;white-space:nowrap">Every enemy defeated</span>
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;gap:20px">
+      <div role="status" style="width:560px;height:66px;box-sizing:border-box;display:flex;align-items:center;gap:14px;padding:0 20px;border-radius:8px;background:#3A1E22;border:1px solid #6E3038;">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#FFB3B3" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 11a6 6 0 0 1 12 0v4h-2v4H8v-4H6zM10 12h.01M14 12h.01"></path></svg>
+        <span style="font-family:Alegreya,Georgia,serif;font-weight:800;font-size:28px;color:#FFB3B3;white-space:nowrap">Defeat</span>
+        <span style="margin-left:auto;font-size:14px;color:#D4D9E0;white-space:nowrap">Battle lost</span>
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;gap:20px">
+      <div role="status" style="width:560px;height:66px;box-sizing:border-box;display:flex;align-items:center;gap:14px;padding:0 20px;border-radius:8px;background:#3D3418;border:1px solid #6B5A2A;">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#FFD45C" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2L4 14h7l-1 8 9-12h-7z"></path></svg>
+        <span style="font-family:Alegreya,Georgia,serif;font-weight:800;font-size:28px;color:#FFD45C;white-space:nowrap">Bonus turn</span>
+        <span style="margin-left:auto;font-size:14px;color:#D4D9E0;white-space:nowrap">Serjeant acts again</span>
+      </div>
+    </div>
+  </div>
+  <div style="position:absolute;left:48px;top:380px;font-family:Alegreya,Georgia,serif;font-weight:800;font-size:22px;color:#E3B341">Co-op</div>
+  <div style="position:absolute;left:48px;top:420px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 32px;width:1184px">
+    <div style="display:flex;align-items:center;gap:20px">
+      <div role="status" style="width:560px;height:66px;box-sizing:border-box;display:flex;align-items:center;gap:14px;padding:0 20px;border-radius:8px;background:#262B33;border:1px solid #3A424D;">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#EDEBE6" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 7v5l3 3M12 3a9 9 0 1 0 0.01 0"></path></svg>
+        <span style="font-family:Alegreya,Georgia,serif;font-weight:800;font-size:28px;color:#EDEBE6;white-space:nowrap">Waiting for the other maps</span>
+        <span style="margin-left:auto;font-size:14px;color:#D4D9E0;white-space:nowrap">1 still fighting</span>
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;gap:20px">
+      <div role="status" style="width:560px;height:66px;box-sizing:border-box;display:flex;align-items:center;gap:14px;padding:0 20px;border-radius:8px;background:#9E352E;border:1px solid #C8463C;">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#EDEBE6" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v20M4 6l16 12M20 6L4 18"></path></svg>
+        <span style="font-family:Alegreya,Georgia,serif;font-weight:800;font-size:28px;color:#EDEBE6;white-space:nowrap">Frozen</span>
+        <span style="margin-left:auto;font-size:14px;color:#D4D9E0;white-space:nowrap">No units left · waits for help</span>
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;gap:20px">
+      <div role="status" style="width:560px;height:66px;box-sizing:border-box;display:flex;align-items:center;gap:14px;padding:0 20px;border-radius:8px;background:#3A1E22;border:1px solid #6E3038;">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#FFB3B3" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 11a6 6 0 0 1 12 0v4h-2v4H8v-4H6zM10 12h.01M14 12h.01"></path></svg>
+        <span style="font-family:Alegreya,Georgia,serif;font-weight:800;font-size:28px;color:#FFB3B3;white-space:nowrap">The run is lost</span>
+        <span style="margin-left:auto;font-size:14px;color:#D4D9E0;white-space:nowrap">A frozen map can’t be helped now</span>
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;gap:20px">
+      <div role="status" style="width:560px;height:66px;box-sizing:border-box;display:flex;align-items:center;gap:14px;padding:0 20px;border-radius:8px;background:#1E2E24;border:1px solid #2F5A3A;">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#4be37a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h14M13 6l6 6-6 6"></path></svg>
+        <span style="font-family:Alegreya,Georgia,serif;font-weight:800;font-size:28px;color:#4be37a;white-space:nowrap">Player 2 sent help</span>
+        <span style="margin-left:auto;font-size:14px;color:#D4D9E0;white-space:nowrap">Fighter arrives on your map</span>
+      </div>
+    </div>
+  </div>
+  <div style="position:absolute;left:48px;top:620px;width:1184px;font-size:13px;color:#9AA3AE;line-height:1.5">Each banner pairs a colour with an icon and a word, so none depends on colour alone. Co-op banners name the player and use their seat colour where one player is the subject.</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":720}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Event: army full</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Alegreya:wght@500;700;800&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#d9b45a}a:hover{color:#e8e2d4}
+button{font:inherit}
+</style>
+</helmet>
+<div style="width:1280px;height:720px;position:relative;overflow:hidden;background:#14171c;font-family:'Source Sans 3',sans-serif;color:#e8e2d4">
+  <header style="position:absolute;left:0;right:0;top:0;height:48px;background:#1c2026;border-bottom:1px solid #2a3038;display:flex;align-items:center;gap:16px;padding:0 24px;box-sizing:border-box">
+    <h1 style="margin:0;font-family:Alegreya,serif;font-size:20px;color:#d9b45a">Event</h1>
+    <div style="flex:1"></div>
+    <span style="font-size:16px;color:#a6afb9">Floor <b style="color:#e8e2d4">3</b> / 18</span><span style="font-size:16px;color:#a6afb9">Army <b style="color:#e8e2d4">4</b> / 4</span><span style="font-size:16px;color:#a6afb9">Gold <b style="color:#d9b45a">138</b></span>
+  </header>
+  <main style="position:absolute;left:120px;top:88px;width:1040px;display:flex;gap:40px">
+    <div style="flex:none;width:320px;display:flex;flex-direction:column;gap:12px">
+      <div style="width:320px;height:200px;border-radius:6px;background:#1c2026;border:1px solid #4a5560;display:flex;align-items:center;justify-content:center;font-size:14px;color:#a6afb9">Event art</div>
+      <h2 style="margin:0;font-family:Alegreya,serif;font-weight:800;font-size:34px;line-height:1">Mercenary Camp</h2>
+      <p style="margin:0;font-size:18px;color:#d6d0c2">A band of sellswords for hire.</p>
+      <div style="font-size:14px;color:#a6afb9">You chose <b style="color:#e8e2d4">Take a volunteer</b></div>
+    </div>
+    <div style="flex:1;display:flex;flex-direction:column;gap:14px;min-width:0">
+      <div>
+        <div style="font-size:14px;letter-spacing:0.14em;text-transform:uppercase;color:#a6afb9">Your army is full · 4 of 4</div>
+        <h3 style="margin:4px 0 0;font-family:Alegreya,serif;font-weight:800;font-size:28px">Who makes room for the volunteer?</h3>
+      </div>
+      <div role="list" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px">
+        <button disabled style="display:flex;align-items:center;gap:10px;height:48px;padding:0 10px;border-radius:4px;color:#e8e2d4;text-align:left;background:#2a3038;border:1px solid #4a5560;opacity:0.5;cursor:not-allowed;"><span style="flex:none;width:36px;height:36px;display:flex;align-items:flex-end;justify-content:center"><img src="../assets/d756b0ea6f3bdcae538271fd2e9f0f3d.png" alt="" style="max-width:36px;max-height:36px;image-rendering:pixelated"></span><span style="display:flex;flex-direction:column;min-width:0"><span style="font-weight:600;white-space:nowrap">Serjeant</span><span style="font-size:14px;color:#a6afb9;white-space:nowrap">Commander · never leaves</span></span></button>
+        <button style="display:flex;align-items:center;gap:10px;height:48px;padding:0 10px;border-radius:4px;color:#e8e2d4;text-align:left;background:#3a434d;border:none;outline:2px solid #d9b45a;cursor:pointer;"><span style="flex:none;width:36px;height:36px;display:flex;align-items:flex-end;justify-content:center"><img src="../assets/c1c2243cf1686fb43a63c7296d22ff84.png" alt="" style="max-width:36px;max-height:36px;image-rendering:pixelated"></span><span style="display:flex;flex-direction:column;min-width:0"><span style="font-weight:600;white-space:nowrap">Fighter+</span><span style="font-size:14px;color:#a6afb9;white-space:nowrap">Lv 1 · HP 25 / 25</span></span></button>
+        <button style="display:flex;align-items:center;gap:10px;height:48px;padding:0 10px;border-radius:4px;color:#e8e2d4;text-align:left;background:#2a3038;border:1px solid #4a5560;cursor:pointer;"><span style="flex:none;width:36px;height:36px;display:flex;align-items:flex-end;justify-content:center"><img src="../assets/61d9e51f8f1b9a486235895663b7732b.png" alt="" style="max-width:36px;max-height:36px;image-rendering:pixelated"></span><span style="display:flex;flex-direction:column;min-width:0"><span style="font-weight:600;white-space:nowrap">Militia</span><span style="font-size:14px;color:#a6afb9;white-space:nowrap">Lv 1 · HP 23 / 23</span></span></button>
+        <button style="display:flex;align-items:center;gap:10px;height:48px;padding:0 10px;border-radius:4px;color:#e8e2d4;text-align:left;background:#2a3038;border:1px solid #4a5560;cursor:pointer;"><span style="flex:none;width:36px;height:36px;display:flex;align-items:flex-end;justify-content:center"><img src="../assets/b1ee1a26eb4f2a1528f85376d8c7724a.png" alt="" style="max-width:36px;max-height:36px;image-rendering:pixelated"></span><span style="display:flex;flex-direction:column;min-width:0"><span style="font-weight:600;white-space:nowrap">Chopper</span><span style="font-size:14px;color:#a6afb9;white-space:nowrap">Lv 1 · HP 23 / 23</span></span></button>
+      </div>
+      <div style="display:flex;gap:8px">
+        <button style="height:44px;padding:0 24px;border-radius:4px;color:#e8e2d4;font-size:16px;cursor:pointer;background:#2a3038;border:1px solid #d9b45a">Fighter+ leaves</button>
+        <button style="height:44px;padding:0 24px;border-radius:4px;color:#e8e2d4;font-size:16px;cursor:pointer;background:#2a3038;border:1px solid #4a5560">Back</button>
+      </div>
+    </div>
+  </main>
+  <footer style="position:absolute;left:0;right:0;bottom:0;height:40px;background:#1c2026;border-top:1px solid #2a3038;display:flex;align-items:center;gap:24px;padding:0 24px;font-size:14px;color:#a6afb9"><span style="display:flex;align-items:center;gap:8px"><span style="min-width:24px;height:24px;padding:0 6px;box-sizing:border-box;border-radius:12px;background:#3a434d;color:#e8e2d4;display:inline-flex;align-items:center;justify-content:center;font-weight:700">✥</span>Move</span><span style="display:flex;align-items:center;gap:8px"><span style="min-width:24px;height:24px;padding:0 6px;box-sizing:border-box;border-radius:12px;background:#3a434d;color:#e8e2d4;display:inline-flex;align-items:center;justify-content:center;font-weight:700">A</span>Choose</span><span style="display:flex;align-items:center;gap:8px"><span style="min-width:24px;height:24px;padding:0 6px;box-sizing:border-box;border-radius:12px;background:#3a434d;color:#e8e2d4;display:inline-flex;align-items:center;justify-content:center;font-weight:700">B</span>Back</span></footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":720}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

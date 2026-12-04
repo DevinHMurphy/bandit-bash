@@ -1,0 +1,103 @@
+# Bandit Bash UI redesign: hand-off from Claude Design
+
+This folder holds the redesign made in Claude Design on December 3, 2026. It is meant to sit at
+`docs/design/ui-redesign/` in the repo.
+
+**Start with the pictures.** Each board in `png/` is a 1:1 render of the agreed design at the
+1280×720 base resolution, unless the table below gives another size. When a picture and a written
+note disagree, the picture wins, then `decisions.md`.
+
+| Folder or file | What it holds |
+|---|---|
+| `png/out-of-battle/` | 26 boards: menus, map, events, camp, armory, co-op, motion spec |
+| `png/combat/` | 43 boards: battle HUD, map units, forecasts, menus, intents, objectives, pouch |
+| `source/boards/` | Each board's HTML. Open it for exact sizes, colours, spacing and strings. `HudScreen2`, `MapScene7`, `MapUnits7`, `Panel11` and `Objective` are shared components the screens import. |
+| `source/assets/` | The sprites, weapon art and reference screenshots the boards use. `source/assets/ASSETS.md` names each file. They are copies of art from the game. |
+| `icons/` | New SVG icons, 24×24, ready to import: enemy intents, object glyphs, signature moves, songs, target rules and objective tiles |
+| `decisions.md` | Rules settled during design review. Apply them everywhere, not only on the boards that show them. |
+| `tokens.json` | Both palettes, seat colours, objective and intent colours, type sizes, spacing, motion timings |
+| `motion.md` | Transitions and in-battle motion, with Godot 4.7.1 notes |
+| `open-questions.md` | Placeholders and assumptions to settle with the developer before building |
+| `ui-style-proposed-additions.md` | Proposed additions to `ui-style.md`. Not applied; review first. |
+| `review-2026-12-03.md` | The developer's review of every board against the game: rules, values, missing states, new features and binding clashes. Fix the boards against it before building. |
+
+## How to use this with Claude Code
+
+Work one screen at a time. A prompt that works well:
+
+> Read `docs/design/ui-redesign/README.md` and `decisions.md`. Then plan the Armory screen against
+> `png/out-of-battle/Armory.png`, using `source/boards/Armory.dc.html` for exact values and
+> `motion.md` for its transitions. Check `open-questions.md` before guessing anything.
+
+The `.dc.html` files are design source written in HTML. Do not port the HTML. Rebuild each
+screen in Godot with the project's own scenes, theme and tokens. The "Shots" column lists the
+current-build screenshots (from `shot-index.md`, December 3 set) that each board replaces, so
+the old and new can be compared side by side. "≈" marks a loose match. Finding the matching
+Godot scene is up to Claude Code; folders mentioned in design notes include `ui/battle/intents/`,
+`ui/battle/objectives/` and `scripts/map/objectives.gd`.
+
+## Out of battle (style: `ui-style.md` evolved; Alegreya + Source Sans 3)
+
+| Board | Screen | Shots |
+|---|---|---|
+| Main | Main menu | 002, 004 |
+| SaveSelect | Save select | 003 |
+| NewRun | New run: choose commander | 005, 008–010, 315 |
+| Lobby | Co-op lobby | 007, 011–014 |
+| Loading | Loading, co-op with 4 players | 015, 065, 067, 198–199 |
+| SeatWait | Co-op: host waiting for players | 176–177, 196–197, 200–201 |
+| Reconnecting | Co-op: reconnecting (client) | 178 |
+| StartingHeirloom | Starting heirloom | 016–017, 130 |
+| CampaignMap | Campaign map (solo) | 018, 304 |
+| CoopVote | Campaign map: co-op vote and swap | 131, 146–148, 159–164, 174–175, 283–286 |
+| CoopSwaps | Co-op unit swaps, all states | 149–157, 165–172 |
+| Pause | Pause and options (over the map) | 006, 191–195, 303, 305 |
+| Event | Event | 083–084, 086 |
+| EventOutcome | Event outcome (co-op) | 085, 094, 103 |
+| EventRecruit | Event: army full, who leaves | 088–090, 101–104 |
+| CoopEvent | Co-op event: team vote | 087, 091–100 |
+| Treasure / TreasureOpen | Treasure, closed and opened | 106–107, 132–133 |
+| Camp | Camp | 108–110, 115–116, 134–136, 316 |
+| Army | Army re-gear: 8 units, carrying an item | 111–112, 105 ≈ |
+| Armory | Armory | 117–123, 137, 140–142, 297, 307–308 |
+| Guildhall | Guildhall | 124–129, 138, 143 |
+| ItemPick | Reward: pick a weapon | 062, 069–071, 254–255 |
+| Victory | Victory and rewards | 057–061, 063–064, 066, 068 |
+| Motion | Motion spec (2640×3140) | — |
+| TransitionsPlay | Transitions prototype, first frame (1280×800). The live version is interactive on the canvas. | — |
+
+## Combat (style: the v11 combat style; Fira Sans + Alegreya)
+
+| Board | Screen | Shots |
+|---|---|---|
+| HudScreen2 | Battle HUD, 1280×720 base | 020, 145, 246–253 |
+| HudScreen2Deck | Battle HUD at Steam Deck 1280×800 | 020 ≈ |
+| MapScene7 | Map units on a field (1160×725) | 020 ≈ |
+| MapUnits7, MapUnits7Detailed | Map unit tokens, normal and detailed (1300×420) | 021–026, 039–042, 279–282 |
+| MapUnits7Stripes | Striped Block and co-op seat colours (1500×1100) | 025, 239–245 |
+| Panel11, PanelBreakdown11 | Forecast and breakdown panel (330×540) | 045–047, 289–291 |
+| P11A–D, B11A–D | Forecast and breakdown examples: Brute, Bandit, kill, Powder Keg | 050, 052, 256–262 |
+| Other11, O11Ward, O11Shove, O11Rune | Staff, Block gained, Shove, Rune panels | 038, 189 |
+| WeaponTypes | Weapon type icons (330×200) | — |
+| CActionMenu | Unit selected: **radial action menu** | 044, 048 |
+| CRadialMotion | Radial menu motion, first frame. Interactive on the canvas. | — |
+| CPouchSwap, CPouchUse | Pouch: swap weapon / use item | 071 ≈ |
+| CTarget | Choosing a target, forecast docked right | 045–046, 049, 051 |
+| CUnitDetail | Unit detail | 034–037, 077, 190, 268–273, 292 |
+| CUnitDetailBonus | Unit detail with prefix and gear bonuses | 268, 292 ≈ |
+| CIntents | Enemy intents on the map | 205–223 |
+| CIntentIcons | Enemy intent icon sheet (1920×1460) | 205–228, 263–265 |
+| CHeirloomsKey | Heirloom bar and board key | 032–033, 043, 224–225, 229–230, 295, 300–301 |
+| CBanners | Phase and result banners | 027–031, 184, 186 |
+| CPause | Battle pause | 056 |
+| CCombatOptions | Combat options (log filters, playback) | 053, 266–267 |
+| CCoopSwap | Co-op opening swap | 019, 144, 202–204, 236 |
+| CCoopView | Co-op: viewing a frozen map | 179–180, 187 |
+| CCoopSend | Co-op: send units | 181–185 |
+| CObjectives | Objective panel, all six objectives | — |
+| CSeize, CDefend, CSurvive, CBoss | The HUD on each objective type, with tile overlays | — |
+| CTileOverlays | Objective tile overlays spec (1920×1250) | — |
+
+Left out on purpose: the Block options comparison (option A was chosen and is already in
+CUnitDetail), the radial-menu exploration board (its final version is CActionMenu) and the
+"current build" comparison board.

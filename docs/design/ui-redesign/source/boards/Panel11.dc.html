@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Attack forecast side panel v11</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Alegreya:wght@700;800&amp;family=Fira+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 330px; height: {{panelH}}; box-sizing: border-box; padding: 14px; background: #262B33; border: 1px solid #3A424D; border-radius: 8px; display: flex; flex-direction: column; gap: 10px; font-family: 'Fira Sans', system-ui, sans-serif; color: #EDEBE6; font-variant-numeric: tabular-nums">
+
+  <h1 style="margin: 0; font-family: Alegreya, Georgia, serif; font-weight: 800; font-size: 20px; line-height: 1.1; color: {{accent}}">{{x.title}}</h1>
+
+  <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+    <sc-for list="{{fighters}}" as="f" hint-placeholder-count="2">
+      <div style="display: flex; flex-direction: column; gap: 4px; min-width: 0">
+        <div style="font-size: 15px; font-weight: 700; color: {{f.color}}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{f.name}}</div>
+        <div style="display: flex; align-items: center; gap: 6px; height: 20px; font-size: 12px; color: #D4D9E0">
+          <sc-if value="{{f.hasProfile}}" hint-placeholder-val="{{ true }}"><span role="img" aria-label="{{f.profileName}}" title="{{f.profileName}}" style="flex: none; display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; border-radius: 3px; background: {{f.tint}}"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="{{f.color}}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{f.iconPath}}"/></svg></span></sc-if>
+          <span style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{f.weapon}}</span>
+        </div>
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 2px"><span style="display: inline-flex; align-items: center; gap: 6px; font-size: 11px; color: #9AA3AE">HP<sc-if value="{{f.hasBlock}}" hint-placeholder-val="{{ false }}"><span title="Block {{f.blockText}}" style="display: inline-flex; align-items: center; gap: 3px; font-size: 12px; font-weight: 700; color: #CFE3F7"><span style="position: relative; display: inline-block; width: 13px; height: 15px"><svg width="13" height="15" viewBox="0 0 24 27" aria-hidden="true" style="position: absolute; inset: 0"><path d="M12 1l11 4v8c0 7-5 11.5-11 13.5C6 24.5 1 20 1 13V5z" fill="#CFE3F7"/></svg><span style="position: absolute; left: 0; right: 0; top: 2.5px; text-align: center; font-size: 9px; font-weight: 700; line-height: 1; color: #14171C">{{f.block}}</span></span><sc-if value="{{f.blockChanges}}" hint-placeholder-val="{{ false }}"><span>→ {{f.blockTo}}</span></sc-if></span></sc-if></span><span style="font-size: 15px; font-weight: 700">{{f.hpFrom}}<sc-if value="{{f.changes}}" hint-placeholder-val="{{ true }}"> → <span style="color: #FF6B6B">{{f.hpTo}}</span></sc-if></span></div>
+        <div style="position: relative; height: 6px; border-radius: 2px; background: #2A3038; display: flex; overflow: hidden"><div style="width: {{f.keep}}; background: {{f.bar}}"></div><div style="width: {{f.lose}}; background: {{f.stripe}}"></div>
+          <div title="Block" style="position: absolute; top: 0; bottom: 0; left: {{f.bsLeft}}; width: {{f.bsWidth}}; background: {{f.bsBg}}"></div>
+          <div title="Block past max HP" style="position: absolute; top: 0; bottom: 0; left: 0; width: {{f.bsWrap}}; background: {{f.bsSolidBg}}"></div>
+          <div title="Block over itself" style="position: absolute; top: 0; bottom: 0; left: {{f.bsLeft}}; width: {{f.bsSolid}}; background: {{f.bsSolidBg}}"></div>
+        </div>
+        <sc-if value="{{f.hasStance}}" hint-placeholder-val="{{ true }}"><div style="display: flex; align-items: center; gap: 5px; height: 14px; font-size: 11px; color: #9AA3AE"><span style="margin-right: 1px">Stance</span><div style="display: flex; gap: 2px; flex: 1 1 auto; min-width: 0; max-width: {{f.barsW}}"><sc-for list="{{f.pips}}" as="p" hint-placeholder-count="3"><span style="flex: 1 1 0; min-width: 4px; height: 4px; border-radius: 1px; background: {{p.bg}}"></span></sc-for></div><sc-if value="{{f.hasStanceText}}" hint-placeholder-val="{{ false }}"><span style="flex: none; font-weight: 600; color: {{f.stanceColor}}">{{f.stanceText}}</span></sc-if></div></sc-if>
+        <sc-if value="{{f.hasDefeat}}" hint-placeholder-val="{{ false }}"><span style="align-self: flex-start; font-size: 11px; font-weight: 700; padding: 1px 6px; border-radius: 999px; background: #4A2328; color: #FFB3B3">{{f.defeat}}</span></sc-if>
+      </div>
+    </sc-for>
+  </div>
+
+  <div style="display: flex; flex-direction: column; gap: 6px">
+    <div style="font-size: 11px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: #9AA3AE">Exchange</div>
+
+    <sc-for list="{{x.attacks}}" as="r" hint-placeholder-count="1">
+      <div style="display: grid; grid-template-columns: 46px minmax(0, 1fr) 40px; align-items: center; gap: 8px; background: #1F2A37; border: 1px solid #34506E; border-radius: 6px; padding: 7px 8px">
+        <span style="font-size: 18px; font-weight: 700; color: #8FC0FF">{{r.hit}}</span>
+        <div style="display: flex; flex-direction: column; gap: 1px; min-width: 0">
+          <span style="display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600"><span>{{r.who}}</span><sc-if value="{{r.hasCrit}}" hint-placeholder-val="{{ false }}"><span style="font-size: 11px; font-weight: 700; padding: 1px 6px; border-radius: 999px; background: #3D3418; color: #FFD45C">{{r.crit}}</span></sc-if></span>
+          <span style="font-size: 12px; color: #B4BCC6">{{r.detail}}<sc-if value="{{r.hasTag}}" hint-placeholder-val="{{ true }}"> · <span style="color: #FFC6A3">{{r.tag}}</span></sc-if></span>
+        </div>
+        <span style="font-size: 18px; font-weight: 700; color: #FF6B6B; text-align: right">{{r.delta}}</span>
+      </div>
+    </sc-for>
+
+    <div style="display: flex; flex-direction: column; gap: 1px; padding: 2px 2px 0">
+      <div style="display: flex; justify-content: space-between; align-items: baseline; font-size: 12px; font-weight: 600"><span>{{x.counterHead}}</span><span style="font-weight: 400; color: #B4BCC6">{{x.counterResult}}</span></div>
+    </div>
+
+    <sc-for list="{{x.counters}}" as="c" hint-placeholder-count="1">
+      <div style="display: grid; grid-template-columns: 46px minmax(0, 1fr) 40px; align-items: center; gap: 8px; background: #2D2622; border: 1px {{x.counterBorder}} #5A4030; border-radius: 6px; padding: 7px 8px">
+        <span style="font-size: 18px; font-weight: 700; color: #F6A979">{{c.hit}}</span>
+        <div style="display: flex; flex-direction: column; gap: 1px; min-width: 0">
+          <span style="font-size: 13px; font-weight: 600">{{c.who}}</span>
+          <span style="font-size: 12px; color: #B4BCC6">{{c.detail}}</span>
+        </div>
+        <span style="font-size: 18px; font-weight: 700; color: {{c.deltaColor}}; text-align: right">{{c.delta}}</span>
+      </div>
+    </sc-for>
+
+    <sc-if value="{{hasBlast}}" hint-placeholder-val="{{ false }}">
+      <div style="display: flex; justify-content: space-between; align-items: baseline; padding: 4px 2px 0; font-size: 12px; font-weight: 600"><span>Keg explodes</span><span style="font-weight: 400; color: #B4BCC6">{{blastCount}}</span></div>
+      <sc-for list="{{blast}}" as="b" hint-placeholder-count="2">
+        <div style="display: grid; grid-template-columns: minmax(0, 1fr) 56px 64px 40px; align-items: center; gap: 8px; padding: 7px 8px; border-radius: 6px; background: #1F242B; border: 1px solid #343B45">
+          <span style="font-size: 13px; font-weight: 700; color: {{b.color}}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{b.name}}</span>
+          <div style="height: 6px; border-radius: 2px; background: #2A3038; display: flex; overflow: hidden"><div style="width: {{b.keep}}; background: {{b.bar}}"></div><div style="width: {{b.lose}}; background: {{b.loseBg}}"></div></div>
+          <span style="font-size: 13px; font-weight: 600; text-align: right">{{b.from}} → <span style="color: #FF6B6B">{{b.to}}</span></span>
+          <span style="font-size: 16px; font-weight: 700; text-align: right; color: #FF6B6B">{{b.delta}}</span>
+        </div>
+      </sc-for>
+    </sc-if>
+  </div>
+
+  <div style="display: grid; grid-template-columns: 52px minmax(0, 1fr) minmax(0, 1fr); row-gap: 3px; column-gap: 8px; font-size: 12px; align-items: baseline">
+    <span style="color: #9AA3AE">Armor</span><span>{{x.a.armor}} <span style="color: #9AA3AE">{{x.a.armorSrc}}</span></span><span>{{x.d.armor}} <span style="color: #9AA3AE">{{x.d.armorSrc}}</span></span>
+  </div>
+
+  <div style="margin-top: auto; display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(0, 1.4fr); gap: 6px">
+    <a href="PanelBreakdown11.dc.html" style="display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 10px; border-radius: 6px; background: #2F3640; border: 1px solid #454E5A; color: #EDEBE6; font-size: 13px; font-weight: 600; text-decoration: none"><span style="display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 22px; padding: 0 5px; box-sizing: border-box; border-radius: 999px; background: #EDEBE6; color: #1C2027; font-size: 11px; font-weight: 700">{{g.info}}</span>Details</a>
+    <button type="button" style="display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; border-radius: 6px; background: #2F3640; border: 1px solid #454E5A; color: #EDEBE6; font-family: inherit; font-size: 13px; font-weight: 600; cursor: pointer"><span style="display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 22px; padding: 0 5px; box-sizing: border-box; border-radius: 999px; background: #EDEBE6; color: #1C2027; font-size: 11px; font-weight: 700">{{g.back}}</span>Back</button>
+    <button type="button" style="display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; border-radius: 6px; background: {{accent}}; border: none; color: #1A1510; font-family: inherit; font-size: 14px; font-weight: 700; cursor: pointer"><span style="display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 22px; padding: 0 5px; box-sizing: border-box; border-radius: 999px; background: #1A1510; color: #EDEBE6; font-size: 11px; font-weight: 700">{{g.confirm}}</span>Confirm</button>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#E3B341"},"panelH":{"editor":"text","default":"540px"},"glyphs":{"editor":"enum","options":["xbox","playstation","switch","keyboard"],"default":"xbox"},"stanceDemo":{"editor":"boolean","default":false},"scenario":{"editor":"enum","options":["stonelet","raider","hound","A","B","C","D"],"default":"stonelet"},"$preview":{"width":330,"height":540}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const sets = {
+      xbox: { confirm: 'A', back: 'B', info: 'Y' },
+      playstation: { confirm: '✕', back: '○', info: '△' },
+      switch: { confirm: 'A', back: 'B', info: 'X' },
+      keyboard: { confirm: 'Space', back: 'Esc', info: 'Tab' }
+    };
+    const data = {
+      A: {
+        title: 'Attack Brute',
+        a: { name: 'Fighter', weapon: 'Iron Axe', type: 'power', hpFrom: 25, hpTo: 20, armor: '4', armorSrc: 'DEF', stance: '2 → 1' },
+        d: { name: 'Brute', weapon: 'Iron Club', type: 'power', hpFrom: 28, hpTo: 22, block: 2, blockTo: 0, armor: '3', armorSrc: 'DEF', stance: '2 → 1', stanceTag: '' },
+        attacks: [ { hit: '75%', who: 'Fighter → Brute', detail: '8 dmg, armor −1, Block −1', tag: 'Smash', delta: '−6' } ],
+        counterHead: 'Counter · always', counterResult: 'Fighter 25 → 20', counterBorder: 'solid',
+        counters: [ { hit: '68%', who: 'Brute → Fighter', detail: '9 dmg, armor −4', delta: '−5' } ]
+      },
+      B: {
+        title: 'Attack Bandit',
+        a: { name: 'Thief', weapon: 'Iron Dagger', type: 'nimble', hpFrom: 18, hpTo: 13, worstOnly: true, armor: '3', armorSrc: 'DEF', stance: '2' },
+        d: { name: 'Bandit', weapon: 'Iron Sword', type: 'balance', hpFrom: 20, hpTo: 10, armor: '2', armorSrc: 'DEF', stance: '1 → 0', stanceTag: 'Exposed' },
+        attacks: [
+          { hit: '80%', who: 'Thief → Bandit', detail: '6 dmg, armor −2', tag: 'Stance 1 → 0', delta: '−4' },
+          { hit: '80%', who: '↳ Bonus turn', crit: '25% crit · 18', detail: '6 dmg, armor spent', tag: '', delta: '−6' }
+        ],
+        counterHead: 'Counter · if you miss (20%)', counterResult: 'Thief 18 → 13', counterBorder: 'dashed',
+        counters: [ { hit: '70%', who: 'Bandit → Thief', detail: '8 dmg, armor −3', delta: '−5' } ]
+      },
+      C: {
+        title: 'Attack Bandit',
+        a: { name: 'Hakkapel', weapon: 'Iron Lance', type: 'balance', hpFrom: 22, hpTo: 17, armor: '4', armorSrc: 'DEF', stance: '2 → 1' },
+        d: { name: 'Bandit', weapon: 'Iron Sword', type: 'balance', hpFrom: 12, hpTo: 0, defeat: 'Defeated on 2 hits · 64%', armor: '2', armorSrc: 'DEF', stance: '—', stanceTag: '' },
+        attacks: [
+          { hit: '80%', who: 'Hakkapel → Bandit', detail: '8 dmg, armor −2', tag: '', delta: '−6' },
+          { hit: '80%', who: '↳ Bonus turn', detail: '8 dmg, armor spent', tag: 'Defeats', delta: '−6' }
+        ],
+        counterHead: 'Counter · always', counterResult: 'Hakkapel 22 → 17', counterBorder: 'solid',
+        counters: [ { hit: '65%', who: 'Bandit → Hakkapel', detail: '9 dmg, armor −4', delta: '−5' } ]
+      },
+      D: {
+        title: 'Demolish Powder Keg',
+        a: { name: 'Fighter', weapon: 'Iron Axe', type: 'power', hpFrom: 25, hpTo: 25, armor: '4', armorSrc: 'DEF', stance: '2' },
+        d: { name: 'Powder Keg', weapon: '—', type: null, hpFrom: 10, hpTo: 0, defeat: 'Destroyed', object: true, armor: '0', armorSrc: 'DEF', stance: '—', stanceTag: '' },
+        attacks: [ { hit: '100%', who: 'Fighter → Powder Keg', detail: '10 dmg, no roll', tag: 'Destroys', delta: '−10' } ],
+        counterHead: "Powder Keg can't counter", counterResult: '', counterBorder: 'solid',
+        counters: [],
+        blast: [ { name: 'Bandit', enemy: true, from: 15, to: 5 }, { name: 'Brute', enemy: true, from: 22, to: 12 } ]
+      },
+      stonelet: {
+        title: 'Attack Warded Stonelet',
+        a: { name: 'Iron Viper', weapon: 'Whisperknife', type: 'nimble', hpFrom: 40, hpTo: 38, worstOnly: true, armor: '4', armorSrc: 'DEF', stance: '2' },
+        d: { name: 'Warded Stonelet', weapon: 'Stone Fists', type: null, hpFrom: 19, hpTo: 0, defeat: 'Defeated on 2 hits · 90%', armor: '5', armorSrc: 'DEF', stance: '—', stanceTag: '' },
+        attacks: [
+          { hit: '95%', who: 'Viper → Stonelet', detail: '16 dmg, armor −5', tag: '', delta: '−11' },
+          { hit: '95%', who: '↳ Hit 2', crit: '50% crit · 54', detail: '16 dmg, ignores armor', tag: 'Exposed', delta: '−8' }
+        ],
+        counterHead: 'Counter · if you miss', counterResult: 'Iron Viper 40 → 38',
+        counterBorder: 'dashed',
+        counters: [ { hit: '60%', who: 'Stonelet → Viper', detail: '6 dmg, armor −4', delta: '−2' } ]
+      },
+      raider: {
+        title: 'Attack Heroic Raider',
+        a: { name: 'Serjeant', weapon: 'Simple Lance', type: 'balance', hpFrom: 28, hpTo: 20, armor: '6', armorSrc: '5 DEF +1 Block', stance: '3 → 2' },
+        d: { name: 'Heroic Raider', weapon: 'Javelin', type: 'balance', hpFrom: 24, hpTo: 19, armor: '7', armorSrc: 'DEF', stance: '2 → 1', stanceTag: '' },
+        attacks: [ { hit: '60%', who: 'Serjeant → Raider', detail: '12 dmg, armor −7', tag: 'Stance 2 → 1', delta: '−5' } ],
+        counterHead: 'Counter · always', counterResult: 'Serjeant 28 → 20',
+        counterNote: 'Raider keeps 1 stance after your hit, so it strikes back.',
+        counterBorder: 'solid',
+        counters: [ { hit: '80%', who: 'Raider → Serjeant', detail: '14 dmg, armor −6 (6 → 0)', delta: '−8' } ]
+      },
+      hound: {
+        title: 'Attack Hound',
+        a: { name: 'Serjeant', weapon: 'Simple Lance', type: 'balance', hpFrom: 40, hpTo: 36, worstOnly: true, armor: '6', armorSrc: '5 DEF +1 Block', stance: '3' },
+        d: { name: 'Hound', weapon: 'Fangs', type: null, hpFrom: 20, hpTo: 9, armor: '1', armorSrc: 'DEF', stance: '1 → 0', stanceTag: 'Exposed' },
+        attacks: [ { hit: '75%', who: 'Serjeant → Hound', detail: '12 dmg, armor −1', tag: 'Stance 1 → 0', delta: '−11' } ],
+        counterHead: 'Counter · if you miss (25%)', counterResult: 'Serjeant 40 → 36',
+        counterNote: "A hit drops Hound to 0 stance, so it can't counter.",
+        counterBorder: 'dashed',
+        counters: [
+          { hit: '85%', who: 'Hound → Serjeant', detail: '5 dmg, armor −5 (6 → 1)', delta: '0' },
+          { hit: '85%', who: 'Hound → Serjeant', detail: '5 dmg, armor −1 (1 → 0)', delta: '−4' }
+        ]
+      }
+    };
+    const x = data[this.props.scenario ?? 'stonelet'] || data.stonelet;
+    const STANCE = { A: { a: [2, 1], d: [2, 1] }, B: { a: [2, 2, 1], d: [1, 0] }, C: { a: [2, 1], d: null }, D: { a: [2, 2], d: null }, stonelet: { a: [2, 2, 1], d: null }, raider: { a: [3, 2], d: [2, 1] }, hound: { a: [3, 3, 1], d: [1, 0] } };
+    const key = data[this.props.scenario ?? 'stonelet'] ? (this.props.scenario ?? 'stonelet') : 'stonelet';
+    const ICON = { balance: 'M2 11h20M12 11l-4.5 8h9z', power: 'M12.5 2.5 2.5 12.5 7.5 17.5 17.5 7.5zM12.5 12.5 21 21', nimble: 'M21 3C12 3 5 9 5 19M5 19l-2 3M8 13h8' };
+    const NAMES = { balance: 'Balance', power: 'Power', nimble: 'Nimble' };
+    const fighter = (f, color, bar, stripe, st, tint) => {
+      const mx = f.max || f.hpFrom;
+      const blk = f.block || 0;
+      const maybe = st && st.length > 2 ? st[2] : (st ? st[1] : 0);
+      const lose = 'repeating-linear-gradient(135deg, ' + bar + ' 0 2px, transparent 2px 4px)';
+      const risk = 'repeating-linear-gradient(135deg, ' + stripe + ' 0 1px, transparent 1px 4px)';
+      const GOLD = '#E3B341';
+      const pips = st ? Array.from({ length: st[0] }, (_, k) => k < maybe ? { bg: GOLD } : (k < st[1] ? { bg: 'repeating-linear-gradient(135deg, rgba(227,179,65,0.55) 0 1px, transparent 1px 3px)' } : { bg: 'repeating-linear-gradient(135deg, ' + GOLD + ' 0 1.5px, transparent 1.5px 3px)' })) : [];
+      const base = !st ? '—' : (st[1] === 0 ? (st[0] + ' → 0 Exposed') : (st[0] === st[1] ? String(st[0]) : (st[0] + ' → ' + st[1])));
+      const stanceText = !st ? '—' : (st[1] === 0 ? 'Exposed' : '');
+      const changes = f.hpTo !== f.hpFrom && !f.worstOnly;
+      const keepPct = Math.round(f.hpTo / f.hpFrom * 100);
+      return {
+        name: f.name, weapon: f.weapon, color: color, bar: bar,
+        hasStance: !f.object, pips: pips, hasStanceText: !!stanceText, barsW: (st ? st[0] * 16 - 2 : 0) + 'px', stanceText: stanceText, stanceColor: st && st[1] === 0 ? '#FFC6A3' : '#B4BCC6',
+        hasBlock: (f.block || 0) > 0, block: f.block || 0, blockTo: f.blockTo ?? (f.block || 0), blockChanges: (f.blockTo ?? f.block) !== f.block, blockText: (f.block || 0) + ((f.blockTo ?? f.block) !== f.block ? ' → ' + f.blockTo : ''),
+        bsLeft: Math.round(Math.min(f.hpFrom, mx) / mx * 100) + '%', bsWidth: Math.round(Math.min(blk, mx - f.hpFrom) / mx * 100) + '%', bsWrap: Math.round(Math.min(Math.max(0, f.hpFrom + blk - mx), mx) / mx * 100) + '%', bsSolid: Math.round(Math.min(Math.max(0, blk - mx), mx - f.hpFrom) / mx * 100) + '%',
+        bsBg: blk > 0 ? '#CFE3F7' : 'transparent', bsSolidBg: blk > 0 ? '#CFE3F7' : 'transparent',
+        hasProfile: !!f.type, profileName: NAMES[f.type] || '', iconPath: ICON[f.type] || '', tint: tint,
+        isBalance: f.type === 'balance', isPower: f.type === 'power', isNimble: f.type === 'nimble',
+        hpFrom: f.hpFrom, hpTo: f.hpTo, changes: changes, hasDefeat: !!f.defeat, defeat: f.defeat || '',
+        keep: keepPct + '%', lose: (100 - keepPct) + '%',
+        stripe: 'repeating-linear-gradient(135deg, ' + bar + ' 0 1.5px, transparent 1.5px 3px)'
+      };
+    };
+    const blast = (x.blast || []).map((b) => {
+      const bar = b.enemy ? '#F08A4B' : '#6AA9FF';
+      const keep = Math.round(b.to / b.from * 100);
+      return { name: b.name, color: b.enemy ? '#F6A979' : '#8FC0FF', bar: bar, from: b.from, to: b.to, delta: '−' + (b.from - b.to),
+        keep: keep + '%', lose: (100 - keep) + '%', loseBg: 'repeating-linear-gradient(135deg, ' + bar + ' 0 1.5px, transparent 1.5px 3px)' };
+    });
+    return { panelH: this.props.panelH ?? '540px',
+      hasBlast: blast.length > 0, blast: blast, blastCount: blast.length + (blast.length === 1 ? ' unit hit' : ' units hit'),
+      accent: this.props.accent ?? '#E3B341',
+      g: sets[this.props.glyphs ?? 'xbox'] || sets.xbox,
+      x: Object.assign({}, x, { attacks: x.attacks.map((r) => Object.assign({}, r, { hasCrit: !!r.crit, hasTag: !!r.tag })), counters: x.counters.map((c) => Object.assign({}, c, { deltaColor: c.delta === '0' ? '#9AA3AE' : '#FF6B6B' })) }),
+      fighters: [
+        fighter(x.a, '#8FC0FF', '#6AA9FF', 'rgba(106,169,255,0.7)', (this.props.stanceDemo ?? false) ? [10, 9, 8] : STANCE[key].a, '#24344A'),
+        fighter(x.d, '#F6A979', '#F08A4B', 'rgba(240,138,75,0.7)', STANCE[key].d, '#4A2E22')
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

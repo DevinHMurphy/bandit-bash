@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Combat: viewing a frozen teammate map</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Alegreya:wght@700;800&amp;family=Fira+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="position:relative;width:1280px;height:720px;overflow:hidden;background:#14171C;font-family:'Fira Sans',system-ui,sans-serif;color:#EDEBE6;font-variant-numeric:tabular-nums">
+  <div style="position:absolute;left:0;top:0;width:1280px;height:720px"><dc-import name="HudScreen2" hint-size="1280px,720px"></dc-import></div>
+  <div style="position:absolute;left:236px;top:8px;width:778px;height:666px;overflow:hidden;border-radius:8px;background:#4F8E39"><div style="position:absolute;left:0;top:90px;width:1160px;height:725px;transform:scale(0.6707);transform-origin:0 0"><dc-import name="MapScene7" hint-size="1160px,725px"></dc-import></div></div>
+  <div aria-hidden="true" style="position:absolute;left:236px;top:8px;width:778px;height:666px;box-sizing:border-box;border:3px solid #4be37a;border-radius:8px;background:rgba(14,16,19,0.35)"></div>
+  <div aria-hidden="true" style="position:absolute;left:8px;top:8px;width:220px;height:666px;box-sizing:border-box;border:2px solid #4be37a;border-radius:8px"></div>
+  <div style="position:absolute;left:520px;top:18px;padding:4px 12px;border-radius:999px;background:#1E2E24;border:1px solid #4be37a;font-size:13px;font-weight:700;color:#4be37a">Viewing Player 2’s map</div>
+  <div role="status" style="position:absolute;left:330px;top:250px;width:590px;box-sizing:border-box;padding:14px 18px;border-radius:8px;background:#9E352E;border:1px solid #C8463C;display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center">
+    <b style="font-family:Alegreya,Georgia,serif;font-size:26px">Frozen</b>
+    <span style="font-size:14px">Player 2’s map has no units left. It waits until help arrives.</span>
+  </div>
+  <section aria-label="Maps" style="position:absolute;left:248px;top:592px;width:754px;box-sizing:border-box;background:#262B33;border:1px solid #3A424D;border-radius:8px;padding:8px 10px;display:flex;align-items:center;gap:8px">
+    <span style="font-size:11px;font-weight:600;letter-spacing:0.12em;text-transform:uppercase;color:#9AA3AE;margin-right:4px">Maps</span>
+    <button style="display:flex;align-items:center;gap:6px;height:44px;padding:0 10px;border-radius:6px;background:#1F242B;border:1px solid #3A424D;color:#EDEBE6;font-family:inherit;font-size:13px;cursor:pointer"><span style="width:4px;height:20px;border-radius:2px;background:#1f5ae0"></span><span style="display:flex;flex-direction:column;align-items:flex-start"><b style="color:#8fb0ff">You</b><span style="font-size:11px;color:#9AA3AE">Turn 2 · fighting</span></span></button>
+    <button style="display:flex;align-items:center;gap:6px;height:44px;padding:0 10px;border-radius:6px;background:#3A414B;border:none;outline:2px solid #E3B341;color:#EDEBE6;font-family:inherit;font-size:13px;cursor:pointer"><span style="width:4px;height:20px;border-radius:2px;background:#4be37a"></span><span style="display:flex;flex-direction:column;align-items:flex-start"><b style="color:#4be37a">Player 2</b><span style="font-size:11px;color:#FFB3B3">Frozen · 3 enemies</span></span></button>
+    <button style="display:flex;align-items:center;gap:6px;height:44px;padding:0 10px;border-radius:6px;background:#1F242B;border:1px solid #3A424D;color:#EDEBE6;font-family:inherit;font-size:13px;cursor:pointer"><span style="width:4px;height:20px;border-radius:2px;background:#e486f5"></span><span style="display:flex;flex-direction:column;align-items:flex-start"><b style="color:#eb9cf7">Player 3</b><span style="font-size:11px;color:#9AA3AE">Won · waiting</span></span></button>
+  </section>
+  <button style="position:absolute;left:1030px;top:630px;width:242px;height:44px;border:none;border-radius:8px;background:#E3B341;color:#1A1510;font-family:inherit;display:flex;align-items:center;justify-content:space-between;padding:0 10px;cursor:pointer"><span style="display:flex;flex-direction:column;align-items:flex-start"><b style="font-size:14px">Send units</b><span style="font-size:12px;font-weight:600;opacity:0.75">Help Player 2</span></span><span style="display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:20px;padding:0 5px;box-sizing:border-box;border-radius:4px;background:#3A414B;color:#EDEBE6;font-size:11px;font-weight:700;border-radius:999px;background:#1A1510">X</span></button>
+  <div style="position:absolute;left:8px;top:682px;width:1264px;height:30px;box-sizing:border-box;display:flex;align-items:center;gap:14px;padding:0 10px;border-radius:6px;background:#1C2128;font-size:12px;color:#B4BCC6;white-space:nowrap;overflow:hidden"><span style="font-size:11px;font-weight:600;letter-spacing:0.12em;text-transform:uppercase;color:#9AA3AE">Viewing Player 2</span><span style="display:inline-flex;align-items:center;gap:6px"><span style="display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:20px;padding:0 5px;box-sizing:border-box;border-radius:4px;background:#3A414B;color:#EDEBE6;font-size:11px;font-weight:700;border-radius:4px">LB/RB</span>Other maps</span><span style="display:inline-flex;align-items:center;gap:6px"><span style="display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:20px;padding:0 5px;box-sizing:border-box;border-radius:4px;background:#3A414B;color:#EDEBE6;font-size:11px;font-weight:700;border-radius:999px">X</span>Send units</span><span style="display:inline-flex;align-items:center;gap:6px"><span style="display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:20px;padding:0 5px;box-sizing:border-box;border-radius:4px;background:#3A414B;color:#EDEBE6;font-size:11px;font-weight:700;border-radius:999px">B</span>Back to your map</span></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":720}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

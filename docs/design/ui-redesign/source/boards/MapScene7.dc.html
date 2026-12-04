@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Map units v7 on a field</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Fira+Sans:wght@400;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="position: relative; width: 1160px; height: 725px; overflow: hidden; background: #4F8E39; font-family: 'Fira Sans', system-ui, sans-serif; color: #EDEBE6; font-variant-numeric: tabular-nums">
+  <sc-for list="{{tiles}}" as="t" hint-placeholder-count="0">
+    <div aria-hidden="true" style="position: absolute; left: {{t.left}}; top: {{t.top}}; width: 145px; height: 145px; box-sizing: border-box; padding: 5px">
+      <div style="position: relative; width: 100%; height: 100%; box-sizing: border-box; border-radius: 10px; background: {{t.fill}}; border: {{t.border}}">
+        <sc-if value="{{t.showIcon}}" hint-placeholder-val="{{ false }}">
+          <span style="position: absolute; left: 50%; top: 50%; width: 84px; height: 84px; margin: -42px 0 0 -42px; border-radius: 50%; background: rgba(16,19,24,0.55); display: flex; align-items: center; justify-content: center"><svg width="56" height="56" viewBox="0 0 24 24"><path d="{{t.icon}}" fill="{{t.color}}" fill-rule="evenodd"/><path d="{{t.slash}}" stroke="#1C2128" stroke-width="5" stroke-linecap="round"/><path d="{{t.slash}}" stroke="{{t.color}}" stroke-width="2.4" stroke-linecap="round"/></svg></span>
+        </sc-if>
+        <sc-if value="{{t.hasChip}}" hint-placeholder-val="{{ false }}">
+          <span style="position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); padding: 3px 10px; border-radius: 6px; background: #14171C; color: {{t.chipColor}}; font-size: 20px; font-weight: 700; white-space: nowrap">{{t.chip}}</span>
+        </sc-if>
+      </div>
+    </div>
+  </sc-for>
+  <sc-for list="{{units}}" as="u" hint-placeholder-count="8">
+    <div style="position: absolute; left: {{u.left}}; top: {{u.top}}; width: 58px; height: 58px; transform: scale(2.5); transform-origin: 0 0">
+      <img src="{{u.sprite}}" alt="" width="46" height="46" style="position: absolute; left: 6px; top: 1px; width: 46px; height: 46px; image-rendering: pixelated; filter: {{u.filter}}">
+
+      <div style="position: absolute; left: 2px; top: 2px; display: flex; flex-direction: column; gap: 1px; opacity: {{u.uiOpacity}}">
+        <sc-if value="{{u.leader}}" hint-placeholder-val="{{ false }}"><span title="{{u.markTitle}}" style="display: flex; align-items: center; justify-content: center; width: 9px; height: 9px; border-radius: 2px; background: {{u.markBg}}"><svg width="7" height="7" viewBox="0 0 24 24" aria-label="{{u.markTitle}}" role="img"><path d="{{u.markPath}}" fill="#E3B341"/></svg></span></sc-if>
+        <sc-if value="{{u.hasTile}}" hint-placeholder-val="{{ false }}"><span title="{{u.tileTitle}}" style="display: flex; align-items: center; justify-content: center; width: 9px; height: 9px; border-radius: 2px; background: {{u.tileBg}}"><svg width="7" height="7" viewBox="0 0 24 24" aria-label="{{u.tileTitle}}" role="img"><path d="{{u.tilePath}}" fill="{{u.tileColor}}" fill-rule="evenodd"/></svg></span></sc-if>
+        <sc-for list="{{u.badges}}" as="b" hint-placeholder-count="0">
+          <span title="{{b}}" style="display: flex; align-items: center; justify-content: center; width: 9px; height: 9px; border-radius: 2px; background: rgba(16,19,24,0.7)"><svg width="6" height="6" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z" fill="#E3B341"/></svg></span>
+        </sc-for>
+      </div>
+
+      <sc-if value="{{u.hasIntent}}" hint-placeholder-val="{{ false }}">
+        <span title="This turn: attack" style="position: absolute; right: 2px; top: 2px; display: flex; align-items: center; gap: 1px; height: 9px; padding: 0 1.5px; border-radius: 2px; background: rgba(16,19,24,0.75)">
+          <svg width="6" height="6" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5 19 19M19 5 5 19" stroke="#FF6B6B" stroke-width="5" stroke-linecap="round"/></svg>
+          <span style="font-size: 6.5px; font-weight: 700; line-height: 1">{{u.intent}}</span>
+        </span>
+      </sc-if>
+
+      <sc-if value="{{u.hasBlock}}" hint-placeholder-val="{{ false }}">
+        <span title="Block {{u.block}}" style="position: absolute; right: 2px; bottom: 15px; width: 9px; height: 10px; opacity: {{u.uiOpacity}}">
+          <svg width="9" height="10" viewBox="0 0 24 27" aria-hidden="true" style="position: absolute; inset: 0"><path d="M12 1l11 4v8c0 7-5 11.5-11 13.5C6 24.5 1 20 1 13V5z" fill="#CFE3F7"/></svg>
+          <span style="position: absolute; left: 0; right: 0; top: 2.3px; text-align: center; font-size: {{u.blockFont}}; font-weight: 700; line-height: 1; color: #14171C">{{u.block}}</span>
+        </span>
+      </sc-if>
+
+      <svg width="58" height="25" viewBox="0 0 58 25" aria-hidden="true" style="position: absolute; left: 0; bottom: 0; opacity: {{u.uiOpacity}}"><path d="{{u.footerPath}}" fill="#1C2128" stroke="{{u.edge}}" stroke-width="1"/><g visibility="{{u.profVis}}"><rect x="2" y="2" width="9" height="9" rx="1.5" fill="{{u.squareFill}}"/><path d="{{u.iconPath}}" transform="translate(3.1 3.1) scale(0.2833)" fill="none" stroke="{{u.teamText}}" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></g></svg>
+      <div style="position: absolute; left: 0; right: 0; bottom: 0; height: 13px; box-sizing: border-box; padding: 0 3px; display: flex; align-items: center; gap: 2px; opacity: {{u.uiOpacity}}">
+        <span style="flex: none; width: 11px; font-size: 7.5px; font-weight: 700; line-height: 1">{{u.hp}}</span>
+        <div style="flex: 1 1 auto; display: flex; flex-direction: column; gap: 1px">
+          <div style="height: 2.5px; border-radius: 1px; background: #2A3038; outline: 0.75px solid {{u.hpRing}}; outline-offset: -0.75px; display: flex; overflow: hidden"><div style="width: {{u.keep}}; background: {{u.bar}}"></div></div>
+          <div style="display: flex; gap: 1px; height: 1.5px"><sc-for list="{{u.pips}}" as="p" hint-placeholder-count="3"><span style="flex: 1 1 0; height: 1.5px; border-radius: 0.5px; background: {{p}}"></span></sc-for></div>
+        </div>
+      </div>
+      <sc-if value="{{u.leader}}" hint-placeholder-val="{{ false }}"><div aria-hidden="true" style="position: absolute; inset: 0; border-radius: 4px; box-sizing: border-box; border: {{u.ring}}; outline: {{u.ring2}}; outline-offset: 1px"></div></sc-if>
+    </div>
+  </sc-for>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"scenario":{"editor":"enum","options":["none","seize","defend","survive","boss"],"default":"none"},"$preview":{"width":1160,"height":725}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const SJ = '../assets/2406b67cc810a3926623b6caf948bf39.png';
+    const GO = '../assets/cba5527a5f90c2a74e72de776b30657b.png';
+    const T = 145;
+    const ALLY = { team: '#6AA9FF', text: '#8FC0FF', tint: '#24344A' };
+    const ENEMY = { team: '#F08A4B', text: '#F6A979', tint: '#4A2E22' };
+    const ICON = {
+      balance: 'M2 11h20M12 11l-4.5 8h9z',
+      power: 'M12.5 2.5 2.5 12.5 7.5 17.5 17.5 7.5zM12.5 12.5 21 21',
+      nimble: 'M21 3C12 3 5 9 5 19M5 19l-2 3M8 13h8'
+    };
+    const TAB = 'M0.5 2.5Q0.5 0.5 2.5 0.5H10.5Q12.5 0.5 12.5 2.5V10.5Q12.5 12.5 14.5 12.5H55.5Q57.5 12.5 57.5 14.5V22.5Q57.5 24.5 55.5 24.5H2.5Q0.5 24.5 0.5 22.5Z';
+    const BAND = 'M2.5 12.5H55.5Q57.5 12.5 57.5 14.5V22.5Q57.5 24.5 55.5 24.5H2.5Q0.5 24.5 0.5 22.5V14.5Q0.5 12.5 2.5 12.5Z';
+    const list = [
+      { c: 1, r: 0, side: ENEMY, sprite: GO, prof: null, hp: 25, max: 25, st: [3, 3], badges: ['Bedrock'], intent: 3 },
+      { c: 4, r: 0, side: ENEMY, sprite: GO, prof: 'power', hp: 26, max: 26, st: [3, 3], badges: ['Bedrock'], leader: true, intent: 2 },
+      { c: 6, r: 1, side: ENEMY, sprite: GO, prof: null, hp: 12, max: 19, st: [2, 1], badges: [], intent: 1, block: 6 },
+      { c: 3, r: 2, side: ALLY, sprite: SJ, prof: 'nimble', hp: 40, max: 40, st: [2, 2], badges: [] },
+      { c: 2, r: 3, side: ALLY, sprite: SJ, prof: 'balance', hp: 17, max: 22, st: [2, 1], badges: [], block: 3 },
+      { c: 4, r: 4, side: ALLY, sprite: SJ, prof: null, hp: 30, max: 30, st: [2, 2], badges: [], acted: true },
+      { c: 5, r: 3, side: ALLY, sprite: SJ, prof: 'power', hp: 9, max: 23, st: [2, 0], badges: [], exposed: true, block: 12 },
+      { c: 7, r: 4, side: ENEMY, sprite: GO, prof: 'balance', hp: 18, max: 18, st: [3, 3], badges: [], acted: true }
+    ];
+    const sc = this.props.scenario ?? 'none';
+    const TI = {"seize": "M5 22V3h2.2v1.2H19l-3.6 4.6L19 13.4H7.2V22z", "defend": "M12 2l8.5 3.2v6.3c0 5.3-3.6 8.9-8.5 10.5-4.9-1.6-8.5-5.2-8.5-10.5V5.2zM12 6.6l1.5 3.1 3.4.5-2.5 2.4.6 3.4L12 14.4 9 16l.6-3.4-2.5-2.4 3.4-.5z", "reinforce": "M2 9.5h2.2l9.8-5.6c1.6-.9 3.3-1.4 5-1.4H21v17.3h-2c-1.7 0-3.4-.5-5-1.4l-5-2.9V19a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-4.3H2z", "danger": "M12 2.5L23 21.5H1zM10.8 8.5h2.4l-.4 7h-1.6zM10.8 17h2.4v2.4h-2.4z", "leader": "M3 18h18l-1.5-11-5 5L12 4l-2.5 8-5-5z", "boss": "M2 16.5h20l-1.5-12-5 5L12 1.8 8.5 9.5l-5-5zM3 18.5h18v3H3z"};
+    const SL = "M3.5 20.5L20.5 3.5";
+    const LOOK = {
+      seize: { color: '#FFCC33', fill: 'rgba(255,204,51,0.22)', border: '6px solid rgba(255,204,51,0.9)', icon: TI.seize },
+      defend: { color: '#33D9BF', fill: 'rgba(51,217,191,0.2)', border: '9px double rgba(51,217,191,0.95)', icon: TI.defend },
+      danger: { color: '#FF6B6B', fill: 'rgba(255,107,107,0.32)', border: '9px double #FF6B6B', icon: TI.danger },
+      reinforce: { color: '#FF801A', fill: 'repeating-linear-gradient(45deg, rgba(255,128,26,0.34) 0 10px, rgba(255,128,26,0.08) 10px 22px)', border: '6px solid rgba(255,128,26,0.9)', icon: TI.reinforce },
+      closed: { color: '#8A939E', fill: 'rgba(20,23,28,0.16)', border: '4px solid rgba(138,147,158,0.7)', icon: TI.reinforce, slash: true }
+    };
+    const SCN = {
+      none: [],
+      seize: [{ c: 7, r: 2, k: 'seize' }, { c: 5, r: 3, k: 'seize' }, { c: 0, r: 1, k: 'reinforce', chip: 'Turn 4' }, { c: 2, r: 3, k: 'reinforce', chip: 'Turn 4' }, { c: 0, r: 4, k: 'closed' }],
+      defend: [{ c: 2, r: 2, k: 'defend' }, { c: 3, r: 2, k: 'defend' }, { c: 6, r: 1, k: 'defend' }, { c: 0, r: 0, k: 'reinforce' }, { c: 7, r: 0, k: 'closed' }],
+      survive: [{ c: 0, r: 2, k: 'reinforce', chip: 'Turn 3' }, { c: 7, r: 0, k: 'reinforce', chip: 'Turn 3' }],
+      boss: []
+    }[sc] || [];
+    const at = {};
+    SCN.forEach((t) => { at[t.c + ',' + t.r] = t; });
+    const occ = {};
+    list.forEach((u) => { occ[u.c + ',' + u.r] = u.side === ENEMY ? 'enemy' : 'ally'; });
+    const tiles = SCN.map((t) => {
+      const who = occ[t.c + ',' + t.r];
+      const k = (t.k === 'defend' && who === 'enemy') ? 'danger' : t.k;
+      const L = LOOK[k];
+      return { left: (t.c * T) + 'px', top: (t.r * T) + 'px', fill: L.fill, border: L.border, color: L.color, icon: L.icon, slash: L.slash ? SL : '',
+        showIcon: !who, hasChip: !!t.chip && !who, chip: t.chip || '', chipColor: '#FFB27A' };
+    });
+    const tileBadge = (u) => {
+      const t = at[u.c + ',' + u.r]; if (!t) return null;
+      const en = u.side === ENEMY;
+      if (t.k === 'seize' && !en) return { path: TI.seize, color: '#FFCC33', bg: 'rgba(16,19,24,0.8)', title: 'On a seize tile: ends its turn here to win' };
+      if (t.k === 'defend' && !en) return { path: TI.defend, color: '#33D9BF', bg: 'rgba(16,19,24,0.8)', title: 'Standing on a defend tile' };
+      if (t.k === 'defend' && en) return { path: TI.danger, color: '#FFFFFF', bg: '#C8463C', title: 'On a defend tile: the map is lost if it ends its turn here' };
+      if (t.k === 'reinforce' && !en) return { path: TI.reinforce, color: '#FF801A', bg: 'rgba(16,19,24,0.8)', title: 'Closes this reinforcement point at the end of its turn' };
+      return null;
+    };
+    const boss = sc === 'boss';
+    const units = list.map((u) => ({
+      left: (u.c * T) + 'px', top: (u.r * T) + 'px', sprite: u.sprite,
+      filter: u.acted ? 'grayscale(1) brightness(0.65)' : 'none', uiOpacity: u.acted ? '0.6' : '1',
+      edge: u.acted ? '#6B7480' : u.side.team, bar: u.side.team, teamText: u.side.text,
+      squareFill: u.acted ? '#3A414B' : u.side.tint,
+      footerPath: u.prof ? TAB : BAND, profVis: u.prof ? 'visible' : 'hidden', iconPath: u.prof ? ICON[u.prof] : '',
+      hp: String(u.hp), keep: Math.round(u.hp / u.max * 100) + '%',
+      pips: Array.from({ length: u.st[0] }, (_, k) => k < u.st[1] ? '#E3B341' : (u.exposed ? '#FF6B6B' : '#3A414B')),
+      badges: u.badges, leader: !!u.leader,
+      markPath: boss ? TI.boss : TI.leader, markTitle: boss ? 'Boss: defeat it to win' : 'Leader: defeat it to win', markBg: boss ? '#5A1E1E' : 'rgba(16,19,24,0.7)',
+      ring: boss ? '2px solid #E3B341' : '1.5px solid #E3B341', ring2: boss ? '1px solid #E3B341' : '0 solid transparent',
+      hasTile: !!tileBadge(u), tileTitle: (tileBadge(u) || {}).title || '', tilePath: (tileBadge(u) || {}).path || '', tileColor: (tileBadge(u) || {}).color || '', tileBg: (tileBadge(u) || {}).bg || '',
+      hasIntent: !!u.intent && !u.acted, intent: String(u.intent || ''),
+      hasBlock: !!u.block, hpRing: u.block ? '#CFE3F7' : 'transparent', block: u.block || 0, blockFont: (u.block || 0) > 9 ? '5px' : '6px'
+    }));
+    return { units: units, tiles: tiles };
+  }
+}
+</script>
+</body>
+</html>

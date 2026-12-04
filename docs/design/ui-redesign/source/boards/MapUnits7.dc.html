@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Map unit display v7</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Alegreya:wght@700;800&amp;family=Fira+Sans:wght@400;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: {{rootW}}; height: {{rootH}}; box-sizing: border-box; padding: 24px 40px; background: #14171C; display: flex; flex-direction: column; gap: 16px; font-family: 'Fira Sans', system-ui, sans-serif; color: #EDEBE6; font-variant-numeric: tabular-nums">
+  <div style="display: flex; align-items: baseline; justify-content: space-between">
+    <span style="font-family: Alegreya, Georgia, serif; font-weight: 800; font-size: 22px; color: #E3B341">{{heading}}</span>
+    <span style="font-size: 13px; color: #9AA3AE">Solid band with a profile tab on its faction line · 3×</span>
+  </div>
+  <sc-for list="{{sections}}" as="sec" hint-placeholder-count="1">
+  <sc-if value="{{sec.hasTitle}}" hint-placeholder-val="{{ false }}"><div style="display: flex; align-items: baseline; gap: 12px; padding-top: 8px; border-top: 1px solid #2A3038"><span style="font-family: Alegreya, Georgia, serif; font-weight: 800; font-size: 18px; color: {{sec.color}}">{{sec.title}}</span><span style="font-size: 13px; color: #9AA3AE">{{sec.sub}}</span></div></sc-if>
+  <div style="display: flex; gap: 32px">
+    <sc-for list="{{sec.units}}" as="u" hint-placeholder-count="6">
+      <div style="display: flex; flex-direction: column; gap: 10px; width: 174px">
+        <div style="width: 174px; height: 174px; border-radius: 4px; overflow: hidden">
+          <div style="position: relative; width: 58px; height: 58px; transform: scale(3); transform-origin: 0 0; background: #4F8E39">
+            <img src="{{u.sprite}}" alt="" width="46" height="46" style="position: absolute; left: 6px; top: 1px; width: 46px; height: 46px; image-rendering: pixelated; filter: {{u.filter}}">
+
+            <sc-if value="{{u.showDetail}}" hint-placeholder-val="{{ false }}">
+              <div style="position: absolute; left: 2px; top: 2px; display: flex; flex-direction: column; gap: 1px; opacity: {{u.uiOpacity}}">
+                <sc-for list="{{u.inv}}" as="it" hint-placeholder-count="3">
+                  <span title="{{it.name}}" style="position: relative; display: block; width: 10px; height: 10px; box-sizing: border-box; border-radius: 1.5px; background: rgba(16,19,24,0.7); border: 0.5px {{it.borderStyle}} {{it.border}}">
+                    <sc-if value="{{it.hasArt}}" hint-placeholder-val="{{ true }}"><img src="{{it.src}}" alt="{{it.name}}" width="8" height="8" style="position: absolute; left: 0.5px; top: 0.5px; width: 8px; height: 8px; image-rendering: pixelated"></sc-if>
+                    <sc-if value="{{it.isText}}" hint-placeholder-val="{{ false }}"><span style="position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 5.5px; font-weight: 700; line-height: 1; color: #B4BCC6">{{it.letter}}</span></sc-if>
+                  </span>
+                </sc-for>
+              </div>
+            </sc-if>
+
+            <div style="position: absolute; {{u.badgeSide}}: 2px; top: {{u.badgeTop}}; display: flex; flex-direction: column; gap: 1px; opacity: {{u.uiOpacity}}">
+              <sc-if value="{{u.leader}}" hint-placeholder-val="{{ false }}"><span title="Leader" style="display: flex; align-items: center; justify-content: center; width: 9px; height: 9px; border-radius: 2px; background: rgba(16,19,24,0.7)"><svg width="7" height="7" viewBox="0 0 24 24" aria-label="Leader" role="img"><path d="M3 18h18l-1.5-11-5 5L12 4l-2.5 8-5-5z" fill="#E3B341"/></svg></span></sc-if>
+              <sc-for list="{{u.badges}}" as="b" hint-placeholder-count="0">
+                <span title="{{b.name}}" style="display: flex; align-items: center; justify-content: center; width: 9px; height: 9px; border-radius: 2px; background: rgba(16,19,24,0.7)"><svg width="6" height="6" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z" fill="#E3B341"/></svg></span>
+              </sc-for>
+            </div>
+
+            <sc-if value="{{u.hasIntent}}" hint-placeholder-val="{{ false }}">
+              <span title="{{u.intentTitle}}" style="position: absolute; right: 2px; top: 2px; display: flex; align-items: center; gap: 1px; height: 9px; padding: 0 1.5px; border-radius: 2px; background: rgba(16,19,24,0.75)">
+                <svg width="6" height="6" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5 19 19M19 5 5 19" stroke="#FF6B6B" stroke-width="5" stroke-linecap="round"/></svg>
+                <span style="font-size: 6.5px; font-weight: 700; line-height: 1">{{u.intentOrder}}</span>
+              </span>
+            </sc-if>
+
+            <sc-if value="{{u.hasBlock}}" hint-placeholder-val="{{ false }}">
+              <span title="Block {{u.block}}" style="position: absolute; right: 2px; bottom: 15px; width: 9px; height: 10px; opacity: {{u.uiOpacity}}">
+                <svg width="9" height="10" viewBox="0 0 24 27" aria-hidden="true" style="position: absolute; inset: 0"><path d="M12 1l11 4v8c0 7-5 11.5-11 13.5C6 24.5 1 20 1 13V5z" fill="#CFE3F7"/></svg>
+                <span style="position: absolute; left: 0; right: 0; top: 2.3px; text-align: center; font-size: {{u.blockFont}}; font-weight: 700; line-height: 1; letter-spacing: -0.2px; color: #14171C">{{u.block}}</span>
+              </span>
+            </sc-if>
+
+            <svg width="58" height="25" viewBox="0 0 58 25" aria-hidden="true" style="position: absolute; left: 0; bottom: 0; opacity: {{u.uiOpacity}}"><path d="{{u.footerPath}}" fill="#1C2128" stroke="{{u.edge}}" stroke-width="1"/><g visibility="{{u.circleVis}}"><circle cx="6.5" cy="6.5" r="4.5" fill="{{u.edge}}"/><path d="{{u.iconPath}}" transform="translate(4.05 4.05) scale(0.2025)" fill="none" stroke="#14171C" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/></g><g visibility="{{u.squareVis}}"><rect x="2" y="2" width="9" height="9" rx="1.5" fill="{{u.squareFill}}"/><path d="{{u.iconPath}}" transform="translate(3.1 3.1) scale(0.2833)" fill="none" stroke="{{u.teamText}}" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></g><title>{{u.profileName}}</title></svg>
+            <div style="position: absolute; left: 0; right: 0; bottom: 0; height: 13px; box-sizing: border-box; padding: 0 3px; display: flex; align-items: center; gap: 2px; opacity: {{u.uiOpacity}}">
+              <span style="flex: none; width: 11px; font-size: 7.5px; font-weight: 700; line-height: 1; color: {{u.hpColor}}">{{u.hpText}}</span>
+              <div style="flex: 1 1 auto; display: flex; flex-direction: column; gap: 1px">
+                <div style="height: 2.5px; border-radius: 1px; background: #2A3038; outline: 0.75px solid {{u.hpRing}}; outline-offset: -0.75px; position: relative; display: flex; overflow: hidden">
+                  <div style="width: {{u.keep}}; background: {{u.bar}}"></div>
+                  <div style="width: {{u.lose}}; background: {{u.loseBg}}"></div>
+                  <sc-for list="{{u.xsegs}}" as="x" hint-placeholder-count="0"><div title="{{x.title}}" style="position: absolute; top: 0; bottom: 0; left: {{x.left}}; width: {{x.width}}; background: {{x.bg}}"></div></sc-for>
+                  <div title="Block" style="position: absolute; top: 0; bottom: 0; left: {{u.bsLeft}}; width: {{u.bsWidth}}; background: {{u.bsBg}}"></div>
+                  <div title="Block past max HP, wrapped" style="position: absolute; top: 0; bottom: 0; left: 0; width: {{u.bsWrap}}; background: {{u.bsSolidBg}}"></div>
+                  <div title="Block wrapped over itself" style="position: absolute; top: 0; bottom: 0; left: {{u.bsLeft}}; width: {{u.bsSolid}}; background: {{u.bsSolidBg}}"></div>
+                </div>
+                <div style="display: flex; gap: 1px; height: 1.5px">
+                  <sc-for list="{{u.pips}}" as="p" hint-placeholder-count="3"><span style="flex: 1 1 0; height: 1.5px; border-radius: 0.5px; background: {{p}}"></span></sc-for>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 2px">
+          <span style="font-size: 14px; font-weight: 600; color: {{u.teamText}}">{{u.label}}</span>
+          <span style="font-size: 13px; color: #B4BCC6; line-height: 1.35">{{u.note}}</span>
+        </div>
+      </div>
+    </sc-for>
+  </div>
+  </sc-for>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"mode":{"editor":"enum","options":["normal","detailed"],"default":"normal"},"balanceIcon":{"editor":"enum","options":["seesaw","arms","level"],"default":"seesaw"},"profileStyle":{"editor":"enum","options":["circle","square"],"default":"circle"},"blockStyle":{"editor":"enum","options":["outline","stripes"],"default":"outline"},"$preview":{"width":1300,"height":420}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const SJ = '../assets/2406b67cc810a3926623b6caf948bf39.png';
+    const GO = '../assets/cba5527a5f90c2a74e72de776b30657b.png';
+    const ZW = '../assets/b0a63b78874bacb82f1527306a30ea9c.png';
+    const KN = '../assets/44e3b76530da9176ce621163cd010b4c.png';
+    const ICON = {
+      balance: ({ level: 'M2 9h6M16 9h6M2 15h6M16 15h6M12 5l5 7-5 7-5-7z', seesaw: 'M2 11h20M12 11l-4.5 8h9z', arms: 'M3 12h18M12 6v12M3 8v8M21 8v8' })[this.props.balanceIcon ?? 'seesaw'],
+      power: 'M12.5 2.5 2.5 12.5 7.5 17.5 17.5 7.5zM12.5 12.5 21 21',
+      nimble: 'M21 3C12 3 5 9 5 19M5 19l-2 3M8 13h8',
+      none: 'M3 12h18'
+    };
+    const NAMES = { balance: 'Balance', power: 'Power', nimble: 'Nimble', none: 'No profile' };
+    const ALLY = { team: '#6AA9FF', text: '#8FC0FF', ally: true };
+    const SEAT2 = { team: '#5BD98A', text: '#8EE6AE', ally: true };
+    const SEAT3 = { team: '#E486F5', text: '#EFA9FA', ally: true };
+    const SEAT4 = { team: '#F2E66B', text: '#F7EE9A', ally: true };
+    const ENEMY = { team: '#F08A4B', text: '#F6A979' };
+    const ALLY_INV = [ { name: 'Weapon: Simple Lance (placeholder art)', src: ZW }, { name: 'Sidearm: Heavy Knife', src: KN }, { name: 'Pouch: empty' } ];
+    const ENEMY_INV = [ { name: 'Weapon: Stone Fists (natural)', letter: 'F' }, { name: 'Pouch: Heavy Knife', src: KN }, { name: 'Sidearm: empty' } ];
+    const detailed = (this.props.mode ?? 'normal') === 'detailed';
+    const list = [
+      { label: 'Ally', note: 'Solid band; the profile badge sits in a tab that rises from the faction line on the left.', side: ALLY, sprite: SJ, profile: 'balance', hp: [40, 40], max: 40, st: [3, 3, 3], block: 0, badges: [] },
+      { label: 'Ally · hurt, 3 Block', note: 'Block shield above the band on the right, count written on it.', side: ALLY, sprite: SJ, profile: 'balance', hp: [28, 28], max: 40, st: [3, 2, 2], block: 3, badges: [] },
+      { label: 'Ally · Exposed, 45 Block', note: 'Block is solid: fills 12→40, and the extra past max HP laps back 0→17.', side: ALLY, sprite: SJ, profile: 'nimble', hp: [12, 12], max: 40, st: [3, 0, 0], block: 45, badges: [], exposed: true },
+      { label: 'Enemy leader · attacks 1st', note: 'Intent top-right; crown and effects top-left.', side: ENEMY, sprite: GO, profile: 'power', hp: [26, 26], max: 26, st: [3, 3, 3], block: 0, badges: [{ name: 'Bedrock' }], leader: true, intent: { order: 1, title: 'This turn: attack Iron Viper (1st)' } },
+      { label: 'Enemy · forecast, attacks 2nd', note: 'No profile: no tab, just the band. HP after the forecast in red, loss striped.', side: ENEMY, sprite: GO, profile: 'none', hp: [19, 8], max: 19, st: [1, 1, 0], block: 0, badges: [{ name: 'Bedrock' }], preview: true, intent: { order: 2, title: 'This turn: attack Iron Viper (2nd)' } },
+      { label: 'Enemy · has acted', note: 'Greyed sprite, dimmed band and badges, no intent.', side: ENEMY, sprite: GO, profile: 'none', hp: [25, 25], max: 25, st: [3, 3, 3], block: 4, badges: [], acted: true }
+    ].concat((this.props.blockStyle ?? 'outline') === 'stripes' ? [
+      { label: 'Enemy · targeted, Block breaks', note: 'Forecast: the hit spends all 3 Block, so the Block turns striped like the HP it takes (20 → 14).', side: ENEMY, sprite: GO, profile: 'power', hp: [20, 14], max: 24, st: [3, 2, 1], block: 3, blockLost: true, badges: [], preview: true }
+    ] : []);
+    const DARK = '#B48CFF';
+    const darkList = (this.props.blockStyle ?? 'outline') === 'stripes' ? [
+      { label: 'Ally · Darkness, with Block', note: 'Darkness hits Block and HP together: 4 Block and 6 HP lost, both striped purple (30 → 24, Block 6 → 2).', side: ALLY, sprite: SJ, profile: 'balance', hp: [30, 24], max: 40, st: [3, 3, 2], block: 6, blockTo: 2, dark: true, badges: [], preview: true },
+      { label: 'Enemy · Darkness, breaks Block', note: 'All 3 Block and 5 HP go purple (20 → 15, Block 3 → 0).', side: ENEMY, sprite: GO, profile: 'power', hp: [20, 15], max: 24, st: [3, 2, 1], block: 3, blockTo: 0, dark: true, badges: [], preview: true },
+      { label: 'Enemy · Darkness, no Block', note: 'Only HP to take: the loss is purple instead of team stripes (19 → 12).', side: ENEMY, sprite: GO, profile: 'none', hp: [19, 12], max: 19, st: [1, 1, 0], block: 0, dark: true, badges: [{ name: 'Bedrock' }], preview: true }
+    ] : [];
+    const coopList = (this.props.blockStyle ?? 'outline') === 'stripes' ? [
+      { label: 'Player 1 · host', note: 'The host keeps the blue used everywhere above.', side: ALLY, sprite: SJ, profile: 'balance', hp: [40, 40], max: 40, st: [3, 3, 3], block: 0, badges: [] },
+      { label: 'Player 2 · joined', note: 'Band, HP bar, tab and loss stripes take the seat colour.', side: SEAT2, sprite: SJ, profile: 'power', hp: [28, 28], max: 40, st: [3, 2, 2], block: 3, badges: [] },
+      { label: 'Player 3 · joined', note: 'Same rules; a forecast hit stripes in the seat colour (30 → 22).', side: SEAT3, sprite: SJ, profile: 'nimble', hp: [30, 22], max: 40, st: [3, 3, 2], block: 0, badges: [], preview: true },
+      { label: 'Player 4 · joined', note: 'Pale yellow, kept lighter than the gold stance pips.', side: SEAT4, sprite: SJ, profile: 'balance', hp: [36, 36], max: 40, st: [3, 3, 3], block: 6, badges: [] },
+      { label: 'Player 2 · has acted', note: 'Acted units grey out the same way for every seat.', side: SEAT2, sprite: SJ, profile: 'power', hp: [28, 28], max: 40, st: [3, 2, 2], block: 0, badges: [], acted: true }
+    ] : [];
+    const mapUnit = (u) => {
+      const after = u.hp[1];
+      const keepPct = Math.round(after / u.max * 100);
+      const losePct = Math.round((u.hp[0] - after) / u.max * 100);
+      const [mx, cur, aft] = u.st;
+      const pips = Array.from({ length: mx }, (_, k) => k < aft ? '#E3B341' : (k < cur ? 'repeating-linear-gradient(135deg, #E3B341 0 1px, transparent 1px 2px)' : (u.exposed ? '#FF6B6B' : '#3A414B')));
+      const it = u.intent;
+      const pcu = (v) => Math.round(v / u.max * 100) + '%';
+      // Darkness: HP left | Block left (solid, right after HP left) | one purple run for the HP and Block it takes
+      const xsegs = u.dark ? [
+        { left: pcu(u.hp[1]), width: pcu(u.blockTo || 0), bg: '#CFE3F7', title: 'Block kept' },
+        { left: pcu(u.hp[1] + (u.blockTo || 0)), width: pcu((u.hp[0] - u.hp[1]) + (u.block - (u.blockTo || 0))), bg: 'repeating-linear-gradient(135deg, ' + DARK + ' 0 1px, transparent 1px 2px)', title: 'HP and Block lost to Darkness' }
+      ].filter((x) => x.width !== '0%') : [];
+      return {
+        label: u.label, note: u.note, sprite: u.sprite,
+        filter: u.acted ? 'grayscale(1) brightness(0.65)' : 'none',
+        uiOpacity: u.acted ? '0.6' : '1', edge: u.acted ? '#6B7480' : u.side.team,
+        teamText: u.side.text, bar: u.side.team,
+        iconPath: ICON[u.profile], profileName: NAMES[u.profile], hasProfile: u.profile !== 'none', circleVis: u.profile !== 'none' && (this.props.profileStyle ?? 'circle') === 'circle' ? 'visible' : 'hidden', squareVis: u.profile !== 'none' && (this.props.profileStyle ?? 'circle') === 'square' ? 'visible' : 'hidden', squareFill: u.acted ? '#3A414B' : (u.side === ALLY ? '#24344A' : '#4A2E22'), footerPath: u.profile !== 'none' ? 'M0.5 2.5Q0.5 0.5 2.5 0.5H10.5Q12.5 0.5 12.5 2.5V10.5Q12.5 12.5 14.5 12.5H55.5Q57.5 12.5 57.5 14.5V22.5Q57.5 24.5 55.5 24.5H2.5Q0.5 24.5 0.5 22.5Z' : 'M2.5 12.5H55.5Q57.5 12.5 57.5 14.5V22.5Q57.5 24.5 55.5 24.5H2.5Q0.5 24.5 0.5 22.5V14.5Q0.5 12.5 2.5 12.5Z',
+        hpText: String(after), hpColor: u.preview ? '#FF6B6B' : '#EDEBE6',
+        keep: keepPct + '%', lose: u.dark ? '0%' : losePct + '%',
+        hasBlock: u.block > 0, hpRing: u.block > 0 && (this.props.blockStyle ?? 'outline') === 'outline' ? '#CFE3F7' : 'transparent', bsLeft: Math.round(u.hp[0] / u.max * 100) + '%', bsWidth: Math.round(Math.min(u.block, u.max - u.hp[0]) / u.max * 100) + '%', bsWrap: Math.round(Math.min(Math.max(0, u.hp[0] + u.block - u.max), u.max) / u.max * 100) + '%', bsSolid: Math.round(Math.min(Math.max(0, u.block - u.max), u.max - u.hp[0]) / u.max * 100) + '%', bsSolidBg: u.block > 0 && !u.dark && (this.props.blockStyle ?? 'outline') === 'stripes' ? '#CFE3F7' : 'transparent', bsBg: u.block > 0 && !u.dark && (this.props.blockStyle ?? 'outline') === 'stripes' ? (u.blockLost ? 'repeating-linear-gradient(135deg, #CFE3F7 0 1px, transparent 1px 2px)' : '#CFE3F7') : 'transparent', block: u.block, blockFont: u.block > 9 ? '5px' : '6px',
+        pips: pips, badges: u.badges, leader: !!u.leader,
+        hasIntent: !!it, intentOrder: it ? String(it.order) : '', intentTitle: it ? it.title : '',
+        showDetail: detailed,
+        inv: (u.side.ally ? ALLY_INV : ENEMY_INV).map((x) => ({ name: x.name, src: x.src || '', hasArt: !!x.src, isText: !x.src && !!x.letter, letter: x.letter || '', border: x.src || x.letter ? '#6B7480' : '#4A525E', borderStyle: x.src || x.letter ? 'solid' : 'dashed' })),
+        badgeSide: detailed ? 'right' : 'left', badgeTop: detailed && it ? '12px' : '2px',
+        loseBg: 'repeating-linear-gradient(135deg, ' + (u.dark ? DARK : u.side.team) + ' 0 1px, transparent 1px 2px)', xsegs: xsegs
+      };
+    };
+    const units = list.map(mapUnit);
+    const darkUnits = darkList.map(mapUnit);
+    const coopUnits = coopList.map(mapUnit);
+    return { rootW: units.length > 6 ? '1500px' : '1300px', rootH: coopUnits.length ? '1100px' : (darkUnits.length ? '760px' : '420px'),
+      sections: [{ hasTitle: false, units: units }].concat(darkUnits.length ? [{ hasTitle: true, title: 'Darkness damage', sub: 'Purple stripes · hits Block and HP together', color: DARK, units: darkUnits }] : []).concat(coopUnits.length ? [{ hasTitle: true, title: 'Co-op seats', sub: 'Host blue · each joining player\u2019s units in their seat colour', color: '#8EE6AE', units: coopUnits }] : []), balanceLabel: ({ seesaw: 'Seesaw', arms: 'Even arms', level: 'Level' })[this.props.balanceIcon ?? 'seesaw'], units: units, heading: detailed ? 'Map units v7 · Detailed' : 'Map units v7 · Normal' };
+  }
+}
+</script>
+</body>
+</html>

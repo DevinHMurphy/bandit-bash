@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Combat: battle pause</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Alegreya:wght@700;800&amp;family=Fira+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="position:relative;width:1280px;height:720px;overflow:hidden;background:#14171C;font-family:'Fira Sans',system-ui,sans-serif;color:#EDEBE6;font-variant-numeric:tabular-nums">
+  <div style="position:absolute;left:0;top:0;width:1280px;height:720px"><dc-import name="HudScreen2" hint-size="1280px,720px"></dc-import></div>
+  <div style="position:absolute;left:236px;top:8px;width:778px;height:666px;overflow:hidden;border-radius:8px;background:#4F8E39"><div style="position:absolute;left:0;top:90px;width:1160px;height:725px;transform:scale(0.6707);transform-origin:0 0"><dc-import name="MapScene7" hint-size="1160px,725px"></dc-import></div></div>
+  <div aria-hidden="true" style="position:absolute;inset:0;background:rgba(14,16,19,0.62)"></div>
+  <section aria-label="Paused" style="position:absolute;left:470px;top:150px;width:340px;background:#262B33;border:1px solid #3A424D;border-radius:8px;padding:16px;box-sizing:border-box;display:flex;flex-direction:column;gap:4px">
+    <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px"><b style="font-family:Alegreya,Georgia,serif;font-size:26px;color:#E3B341">Paused</b><span style="font-size:12px;color:#9AA3AE">Turn 2 · Defeat the leader</span></div>
+    <button style="display:flex;align-items:center;justify-content:space-between;height:44px;padding:0 12px;border:none;border-radius:6px;color:#EDEBE6;font-family:inherit;font-size:15px;font-weight:600;cursor:pointer;background:#3A414B;outline:2px solid #E3B341;outline-offset:-2px;"><span>Resume</span><span style="font-size:12px;font-weight:400;color:#9AA3AE"></span></button>
+    <button style="display:flex;align-items:center;justify-content:space-between;height:44px;padding:0 12px;border:none;border-radius:6px;color:#EDEBE6;font-family:inherit;font-size:15px;font-weight:600;cursor:pointer;background:transparent;"><span>Board key</span><span style="font-size:12px;font-weight:400;color:#9AA3AE">What the map marks mean</span></button>
+    <button style="display:flex;align-items:center;justify-content:space-between;height:44px;padding:0 12px;border:none;border-radius:6px;color:#EDEBE6;font-family:inherit;font-size:15px;font-weight:600;cursor:pointer;background:transparent;"><span>Combat options</span><span style="font-size:12px;font-weight:400;color:#9AA3AE">Log, swap, unit icons</span></button>
+    <button style="display:flex;align-items:center;justify-content:space-between;height:44px;padding:0 12px;border:none;border-radius:6px;color:#EDEBE6;font-family:inherit;font-size:15px;font-weight:600;cursor:pointer;background:transparent;"><span>Save and quit</span><span style="font-size:12px;font-weight:400;color:#9AA3AE">Back to the main menu</span></button>
+    <div style="height:1px;background:#3A424D;margin:8px 0 4px"></div>
+    <div style="display:flex;justify-content:space-between;font-size:12px;color:#9AA3AE"><span>Seed 0000-0000-51A7-E</span><span>Floor 3 / 18</span></div>
+  </section>
+  <div style="position:absolute;left:8px;top:682px;width:1264px;height:30px;box-sizing:border-box;display:flex;align-items:center;gap:14px;padding:0 10px;border-radius:6px;background:#1C2128;font-size:12px;color:#B4BCC6;white-space:nowrap;overflow:hidden"><span style="font-size:11px;font-weight:600;letter-spacing:0.12em;text-transform:uppercase;color:#9AA3AE">Paused</span><span style="display:inline-flex;align-items:center;gap:6px"><span style="display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:20px;padding:0 5px;box-sizing:border-box;border-radius:4px;background:#3A414B;color:#EDEBE6;font-size:11px;font-weight:700;border-radius:4px">LS</span>Move</span><span style="display:inline-flex;align-items:center;gap:6px"><span style="display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:20px;padding:0 5px;box-sizing:border-box;border-radius:4px;background:#3A414B;color:#EDEBE6;font-size:11px;font-weight:700;border-radius:999px">A</span>Select</span><span style="display:inline-flex;align-items:center;gap:6px"><span style="display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:20px;padding:0 5px;box-sizing:border-box;border-radius:4px;background:#3A414B;color:#EDEBE6;font-size:11px;font-weight:700;border-radius:999px">B</span>Resume</span></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":720}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

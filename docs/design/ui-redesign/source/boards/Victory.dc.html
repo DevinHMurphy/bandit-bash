@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Victory and rewards</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Alegreya:wght@500;700;800&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#d9b45a}a:hover{color:#e8e2d4}
+button{font:inherit}
+</style>
+</helmet>
+<div style="width:1280px;height:720px;position:relative;overflow:hidden;background:#14171c;font-family:'Source Sans 3',sans-serif;color:#e8e2d4">
+  <img src="../assets/79f99c1af0dd917eccb1e2f85383a295.jpg" alt="" style="position:absolute;left:0;top:0;width:1280px;height:720px;object-fit:cover;image-rendering:pixelated">
+  <div aria-hidden="true" style="position:absolute;inset:0;background:rgba(20,23,28,0.88)"></div>
+
+  <div style="position:absolute;left:0;right:0;top:32px;display:flex;flex-direction:column;align-items:center;gap:8px">
+    <div style="width:420px;height:56px;background:#d8c9a3;color:#14171c;display:flex;align-items:center;justify-content:center;clip-path:polygon(0 0,100% 0,96% 50%,100% 100%,0 100%,4% 50%);">
+      <h1 style="margin:0;font-family:Alegreya,serif;font-weight:800;font-size:32px;letter-spacing:0.04em">Victory</h1>
+    </div>
+    <div style="font-size:16px;color:#a6afb9">Floor 3 · Rout: every enemy defeated</div>
+  </div>
+
+  <div style="position:absolute;left:48px;top:144px;width:1184px;display:flex;gap:20px;align-items:flex-start">
+
+    <section aria-label="Grades" style="flex:none;width:276px;background:#2a3038;border:1px solid #4a5560;border-radius:6px;padding:16px;box-sizing:border-box;display:flex;flex-direction:column;gap:8px">
+      <h2 style="margin:0 0 4px;font-family:Alegreya,serif;font-size:18px;color:#d9b45a">Grades</h2>
+      <div style="display:flex;justify-content:space-between;align-items:center;height:36px;padding:0 12px;background:#14171c;border-radius:4px;color:#a6afb9">
+        <span>Under par (5 turns)</span><span style="font-size:14px">Not earned</span>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;height:36px;padding:0 12px;background:#14171c;border-radius:4px">
+        <span>No losses</span><b style="color:#d9b45a">+8 gold</b>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;height:36px;padding:0 12px;background:#14171c;border-radius:4px">
+        <span>Combat gold</span><b style="color:#d9b45a">+30 gold</b>
+      </div>
+      <div style="height:1px;background:#4a5560;margin:6px 0"></div>
+      <div style="display:flex;justify-content:space-between;align-items:baseline">
+        <span style="font-size:16px;color:#a6afb9">Collected</span>
+        <span style="font-size:28px;font-weight:700;color:#d9b45a">38 gold</span>
+      </div>
+      <div style="font-size:14px;color:#a6afb9;text-align:right">You now hold 138 gold</div>
+    </section>
+
+    <section aria-label="Battle report" style="flex:1;min-width:0;background:#2a3038;border:1px solid #4a5560;border-radius:6px;padding:16px;box-sizing:border-box;display:flex;flex-direction:column;gap:8px">
+      <h2 style="margin:0 0 4px;font-family:Alegreya,serif;font-size:18px;color:#d9b45a">Battle report</h2>
+      <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px">
+      <sc-for list="{{units}}" as="u" hint-placeholder-count="4">
+        <div style="display:flex;gap:10px;align-items:center;background:#14171c;border-radius:4px;padding:8px 10px;min-width:0">
+          <div style="flex:none;width:40px;height:40px;display:flex;align-items:flex-end;justify-content:center"><img src="{{u.img}}" alt="" style="max-width:40px;max-height:40px;image-rendering:pixelated"></div>
+          <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:3px">
+            <div style="display:flex;align-items:center;gap:6px">
+              <span style="font-family:Alegreya,serif;font-weight:700;font-size:16px;white-space:nowrap">{{u.name}}</span>
+              <sc-if value="{{u.star}}" hint-placeholder-val="{{false}}"><span style="font-size:14px;font-weight:700;padding:0 6px;border-radius:4px;background:#d9b45a;color:#14171c">Standout</span></sc-if>
+              <span style="flex:1"></span><span style="font-size:14px;color:#a6afb9">Lv {{u.lv}}</span>
+            </div>
+            <div style="font-size:14px;color:#a6afb9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{u.stats}}</div>
+            <div style="display:flex;align-items:center;gap:8px">
+              <div style="flex:1;height:6px;border-radius:3px;background:#3a434d;position:relative;overflow:hidden"><div style="position:absolute;left:0;top:0;bottom:0;width:{{u.after}}%;background:#d9b45a"></div></div>
+              <b style="font-size:14px;color:#d9b45a;white-space:nowrap">+{{u.gain}} XP</b>
+            </div>
+          </div>
+        </div>
+      </sc-for>
+      </div>
+    </section>
+
+    <section aria-label="Rewards" style="flex:none;width:300px;background:#2a3038;border:1px solid #4a5560;border-radius:6px;padding:16px;box-sizing:border-box;display:flex;flex-direction:column;gap:8px">
+      <h2 style="margin:0 0 4px;font-family:Alegreya,serif;font-size:18px;color:#d9b45a">Rewards</h2>
+      <button style="display:flex;align-items:center;gap:12px;text-align:left;padding:10px 12px;background:#3a434d;border:none;outline:2px solid #d9b45a;border-radius:4px;color:#e8e2d4;cursor:pointer">
+        <span style="flex:none;width:36px;height:36px;border-radius:18px;background:#14171c;border:1px solid #4a5560;color:#d9b45a;display:flex;align-items:center;justify-content:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 19L17 7l2-3-3 2L4 18M7 13l4 4"></path></svg></span>
+        <span style="flex:1;display:flex;flex-direction:column"><span style="font-weight:600">Pick a weapon</span><span style="font-size:14px;color:#a6afb9">1 of 3, or skip</span></span>
+        <span style="font-size:14px;color:#d9b45a">Choose</span>
+      </button>
+      <button style="display:flex;align-items:center;gap:12px;text-align:left;padding:10px 12px;background:#2a3038;border:1px solid #4a5560;border-radius:4px;color:#e8e2d4;cursor:pointer">
+        <span style="flex:none;width:36px;height:36px;border-radius:18px;background:#14171c;border:1px solid #4a5560;color:#d9b45a;display:flex;align-items:center;justify-content:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3L19 6V11C19 16 16 19 12 21C8 19 5 16 5 11V6Z"></path></svg></span>
+        <span style="flex:1;display:flex;flex-direction:column"><span style="font-weight:600">Pick equipment</span><span style="font-size:14px;color:#a6afb9">1 of 3, or skip</span></span>
+        <span style="font-size:14px;color:#a6afb9">Choose</span>
+      </button>
+      <div style="display:flex;align-items:center;gap:12px;padding:10px 12px;background:#14171c;border-radius:4px;color:#a6afb9">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#7fbe89" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg>
+        <span style="flex:1">38 gold</span><span style="font-size:14px">Collected</span>
+      </div>
+      <div style="height:8px"></div>
+      <button disabled style="height:44px;background:#2a3038;border:1px solid #4a5560;border-radius:4px;color:#a6afb9;font-size:16px;opacity:0.6;cursor:not-allowed">Continue · 2 picks left</button>
+      <div style="font-size:14px;color:#a6afb9;text-align:center">Skipped picks are lost.</div>
+    </section>
+  </div>
+
+  <footer style="position:absolute;left:0;right:0;bottom:0;height:40px;background:#1c2026;border-top:1px solid #2a3038;display:flex;align-items:center;gap:24px;padding:0 24px;font-size:14px;color:#a6afb9">
+    <span style="display:flex;align-items:center;gap:8px"><span style="min-width:24px;height:24px;padding:0 6px;box-sizing:border-box;border-radius:12px;background:#3a434d;color:#e8e2d4;display:inline-flex;align-items:center;justify-content:center;font-weight:700">✥</span>Move</span>
+    <span style="display:flex;align-items:center;gap:8px"><span style="min-width:24px;height:24px;padding:0 6px;box-sizing:border-box;border-radius:12px;background:#3a434d;color:#e8e2d4;display:inline-flex;align-items:center;justify-content:center;font-weight:700">A</span>Choose</span>
+    <span style="display:flex;align-items:center;gap:8px"><span style="min-width:24px;height:24px;padding:0 6px;box-sizing:border-box;border-radius:12px;background:#3a434d;color:#e8e2d4;display:inline-flex;align-items:center;justify-content:center;font-weight:700">☰</span>Pause</span>
+  </footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":720}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      units: [
+        { name: 'Serjeant', img: '../assets/d756b0ea6f3bdcae538271fd2e9f0f3d.png', stats: 'Kills 0 · Dealt 0 · Taken 0', lv: 2, before: 0, after: 39, gain: 40, xp: '39 / 100', star: false },
+        { name: 'Fighter', img: '../assets/c1c2243cf1686fb43a63c7296d22ff84.png', stats: 'Kills 0 · Dealt 17 · Taken 8', lv: 1, before: 0, after: 47, gain: 47, xp: '47 / 100', star: true },
+        { name: 'Militia', img: '../assets/61d9e51f8f1b9a486235895663b7732b.png', stats: 'Kills 0 · Dealt 0 · Taken 0', lv: 1, before: 0, after: 40, gain: 40, xp: '40 / 100', star: false },
+        { name: 'Chopper', img: '../assets/b1ee1a26eb4f2a1528f85376d8c7724a.png', stats: 'Kills 0 · Dealt 0 · Taken 0', lv: 1, before: 0, after: 40, gain: 40, xp: '40 / 100', star: false }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

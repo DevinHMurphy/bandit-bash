@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Motion spec: transitions</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Alegreya:wght@500;700;800&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+@keyframes mapOut{0%,30%{transform:scale(1);opacity:1}45%{transform:scale(1.08);opacity:0}46%,100%{transform:scale(1);opacity:0}}
+@keyframes screenIn{0%,40%{transform:translateY(16px);opacity:0}52%,92%{transform:translateY(0);opacity:1}100%{opacity:0}}
+@keyframes rowIn{0%,10%{transform:translateY(12px);opacity:0}20%,90%{transform:translateY(0);opacity:1}100%{opacity:0}}
+@keyframes unfurl{0%,10%{transform:scaleX(0)}22%{transform:scaleX(1.04)}26%,90%{transform:scaleX(1)}100%{transform:scaleX(1);opacity:0}}
+@keyframes fill{0%,15%{width:10%}45%,90%{width:86%}100%{width:86%;opacity:0.3}}
+@keyframes draw{0%{left:0%}8%{left:33.3%}16%{left:66.6%}24%{left:0%}34%{left:33.3%}46%{left:66.6%}62%{left:0%}80%,100%{left:33.3%}}
+@keyframes land{0%,79%{opacity:0}82%,100%{opacity:1}}
+@keyframes pipDrop{0%,20%{transform:translateY(-24px);opacity:0}30%{transform:translateY(3px);opacity:1}34%,90%{transform:translateY(0);opacity:1}100%{opacity:0}}
+</style>
+</helmet>
+<div style="width:2640px;height:3140px;box-sizing:border-box;padding:48px;background:#14171c;font-family:'Source Sans 3',sans-serif;color:#e8e2d4;display:flex;flex-direction:column;gap:40px">
+
+  <div style="display:flex;flex-direction:column;gap:8px">
+    <h1 style="margin:0;font-family:Alegreya,serif;font-weight:800;font-size:48px">Transitions</h1>
+    <p style="margin:0;font-size:20px;color:#a6afb9;max-width:1400px">Built for Godot 4.7.1. Every transition is a Tween on modulate, a ProgressBar value or a Control's offset transform, so it fits the MVP's "tweens only" rule. The run bar and hint bar never move between screens. Only the content in between changes, so the player never loses their place.</p>
+  </div>
+
+  <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px">
+    <section style="background:#2a3038;border:1px solid #4a5560;border-radius:6px;padding:24px;display:flex;flex-direction:column;gap:12px">
+      <h2 style="margin:0;font-family:Alegreya,serif;font-size:26px;color:#d9b45a">Timing tokens</h2>
+      <sc-for list="{{tokens}}" as="t" hint-placeholder-count="5">
+        <div style="display:flex;align-items:center;gap:16px">
+          <span style="width:110px;font-weight:700;font-size:18px">{{t.name}}</span>
+          <span style="width:70px;font-size:18px;color:#d9b45a">{{t.ms}}</span>
+          <span style="flex:1;height:10px;background:#14171c;border-radius:5px;position:relative"><span style="position:absolute;left:0;top:0;bottom:0;width:{{t.w}}%;background:#d9b45a;border-radius:5px"></span></span>
+        </div>
+        <div style="font-size:16px;color:#a6afb9;margin:-6px 0 4px 126px">{{t.use}}</div>
+      </sc-for>
+    </section>
+
+    <section style="background:#2a3038;border:1px solid #4a5560;border-radius:6px;padding:24px;display:flex;flex-direction:column;gap:12px">
+      <h2 style="margin:0;font-family:Alegreya,serif;font-size:26px;color:#d9b45a">Easing</h2>
+      <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px">
+        <sc-for list="{{eases}}" as="e" hint-placeholder-count="4">
+          <div style="background:#14171c;border-radius:4px;padding:12px;display:flex;flex-direction:column;gap:6px">
+            <svg width="100%" height="90" viewBox="-10 -30 120 140" preserveAspectRatio="xMidYMid meet" role="img" aria-label="{{e.name}} curve"><path d="M0 100H100M0 100V0" stroke="#3a434d" stroke-width="2" fill="none"></path><path d="{{e.d}}" stroke="#d9b45a" stroke-width="4" fill="none"></path></svg>
+            <div style="font-weight:700;font-size:18px">{{e.name}}</div>
+            <div style="font-size:14px;color:#a6afb9">{{e.godot}}</div>
+            <div style="font-size:16px">{{e.use}}</div>
+          </div>
+        </sc-for>
+      </div>
+    </section>
+
+    <section style="background:#2a3038;border:1px solid #4a5560;border-radius:6px;padding:24px;display:flex;flex-direction:column;gap:14px">
+      <h2 style="margin:0;font-family:Alegreya,serif;font-size:26px;color:#d9b45a">Rules</h2>
+      <sc-for list="{{rules}}" as="r" hint-placeholder-count="6">
+        <div style="display:flex;flex-direction:column;gap:2px">
+          <div style="font-weight:700;font-size:18px">{{r.t}}</div>
+          <div style="font-size:16px;color:#c9c3b6;line-height:1.4">{{r.d}}</div>
+        </div>
+      </sc-for>
+    </section>
+  </div>
+
+  <section style="display:flex;flex-direction:column;gap:16px">
+    <h2 style="margin:0;font-family:Alegreya,serif;font-size:26px;color:#d9b45a">The five moves, looping</h2>
+    <div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:24px">
+
+      <figure style="margin:0;display:flex;flex-direction:column;gap:10px">
+        <div style="height:220px;background:#0e1013;border:1px solid #2a3038;border-radius:6px;position:relative;overflow:hidden">
+          <div style="position:absolute;inset:0;animation:mapOut 3s infinite;transform-origin:62% 48%">
+            <div style="position:absolute;left:30%;top:70%;width:22px;height:22px;border-radius:50%;border:2px solid #4a5560;background:#1c2026"></div>
+            <div style="position:absolute;left:58%;top:42%;width:26px;height:26px;border-radius:50%;border:2px solid #6fa3d8;background:#2a3038;box-shadow:0 0 0 5px rgba(217,180,90,0.3)"></div>
+            <div style="position:absolute;left:20%;top:30%;width:22px;height:22px;border-radius:50%;border:2px solid #4a5560;background:#1c2026"></div>
+            <div style="position:absolute;left:80%;top:20%;width:22px;height:22px;border-radius:50%;border:2px solid #4a5560;background:#1c2026"></div>
+          </div>
+          <div style="position:absolute;left:24px;right:24px;top:40px;bottom:40px;background:#2a3038;border:1px solid #4a5560;border-radius:4px;animation:screenIn 3s infinite;padding:12px;box-sizing:border-box;font-family:Alegreya,serif;font-weight:700;font-size:18px;color:#d9b45a">Armory</div>
+        </div>
+        <figcaption style="font-size:16px"><b>Push in.</b> <span style="color:#a6afb9">Map scales 1 → 1.08 on the chosen stop and fades (Screen out). The next screen rises 16 px and fades in (Screen in).</span></figcaption>
+      </figure>
+
+      <figure style="margin:0;display:flex;flex-direction:column;gap:10px">
+        <div style="height:220px;background:#0e1013;border:1px solid #2a3038;border-radius:6px;padding:20px;box-sizing:border-box;display:flex;flex-direction:column;gap:8px">
+          <div style="height:36px;border-radius:4px;background:#2a3038;border:1px solid #4a5560;animation:rowIn 3s infinite;animation-delay:0s"></div>
+          <div style="height:36px;border-radius:4px;background:#2a3038;border:1px solid #4a5560;animation:rowIn 3s infinite;animation-delay:0.04s"></div>
+          <div style="height:36px;border-radius:4px;background:#2a3038;border:1px solid #4a5560;animation:rowIn 3s infinite;animation-delay:0.08s"></div>
+          <div style="height:36px;border-radius:4px;background:#2a3038;border:1px solid #4a5560;animation:rowIn 3s infinite;animation-delay:0.12s"></div>
+        </div>
+        <figcaption style="font-size:16px"><b>Stagger.</b> <span style="color:#a6afb9">Rows and tiles rise 12 px and fade, 40 ms apart, at most 6 steps (Panel). Focus lands on the first row at once.</span></figcaption>
+      </figure>
+
+      <figure style="margin:0;display:flex;flex-direction:column;gap:10px">
+        <div style="height:220px;background:#0e1013;border:1px solid #2a3038;border-radius:6px;display:flex;align-items:center;justify-content:center">
+          <div style="width:240px;height:48px;background:#d8c9a3;color:#14171c;display:flex;align-items:center;justify-content:center;font-family:Alegreya,serif;font-weight:800;font-size:26px;clip-path:polygon(0 0,100% 0,95% 50%,100% 100%,0 100%,5% 50%);animation:unfurl 3s infinite">Victory</div>
+        </div>
+        <figcaption style="font-size:16px"><b>Unfurl.</b> <span style="color:#a6afb9">The ribbon scales X 0 → 1 with Settle (Stage). Kept for victory, defeat and run end.</span></figcaption>
+      </figure>
+
+      <figure style="margin:0;display:flex;flex-direction:column;gap:10px">
+        <div style="height:220px;background:#0e1013;border:1px solid #2a3038;border-radius:6px;padding:24px;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;gap:14px">
+          <div style="display:flex;justify-content:space-between;font-size:16px"><span>Fighter · Lv 1</span><b style="color:#d9b45a">+47 XP</b></div>
+          <div style="height:12px;border-radius:6px;background:#3a434d;overflow:hidden"><div style="height:100%;background:#d9b45a;animation:fill 3s infinite"></div></div>
+          <div style="display:flex;justify-content:space-between;font-size:16px"><span>Gold</span><b style="color:#d9b45a">100 → 138</b></div>
+        </div>
+        <figcaption style="font-size:16px"><b>Fill and tick.</b> <span style="color:#a6afb9">XP and HP bars fill, numbers count up (Reveal). Rows go one after another; one press skips to the end.</span></figcaption>
+      </figure>
+
+      <figure style="margin:0;display:flex;flex-direction:column;gap:10px">
+        <div style="height:220px;background:#0e1013;border:1px solid #2a3038;border-radius:6px;padding:24px;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;gap:12px">
+          <div style="display:flex;gap:6px;justify-content:center">
+            <span style="width:18px;height:18px;border-radius:9px;background:#1f5ae0;border:2px solid #14171c"></span>
+            <span style="width:18px;height:18px;border-radius:9px;background:#4be37a;border:2px solid #14171c;animation:pipDrop 3s infinite"></span>
+            <span style="width:18px;height:18px;border-radius:9px;background:#e486f5;border:2px solid #14171c"></span>
+          </div>
+          <div style="position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;height:56px">
+            <div style="position:absolute;top:0;bottom:0;width:33.3%;box-sizing:border-box;border:2px solid #d9b45a;border-radius:4px;animation:draw 3s infinite cubic-bezier(0.37,0,0.63,1)"></div>
+            <div style="margin:4px;background:#2a3038;border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:14px">Fight</div>
+            <div style="margin:4px;background:#2a3038;border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:14px;position:relative">Armory<span style="position:absolute;inset:0;border-radius:4px;background:rgba(217,180,90,0.25);animation:land 3s infinite"></span></div>
+            <div style="margin:4px;background:#2a3038;border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:14px">Camp</div>
+          </div>
+        </div>
+        <figcaption style="font-size:16px"><b>Draw.</b> <span style="color:#a6afb9">A teammate's pip drops in with Settle. On the draw a frame steps through the options, slowing over 1.2 s, then lands. Everyone sees the same steps.</span></figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section style="display:flex;flex-direction:column;gap:16px">
+    <h2 style="margin:0;font-family:Alegreya,serif;font-size:26px;color:#d9b45a">Built in Godot 4.7.1</h2>
+    <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px">
+      <sc-for list="{{setup}}" as="c" hint-placeholder-count="6">
+        <div style="background:#2a3038;border:1px solid #4a5560;border-radius:6px;padding:16px 20px;display:flex;flex-direction:column;gap:6px">
+          <div style="font-weight:700;font-size:18px">{{c.t}}</div>
+          <div style="font-size:16px;color:#c9c3b6;line-height:1.45">{{c.d}}</div>
+          <code style="font-family:ui-monospace,Menlo,monospace;font-size:14px;color:#d9b45a;background:#14171c;border-radius:4px;padding:6px 8px;white-space:pre-wrap">{{c.code}}</code>
+        </div>
+      </sc-for>
+    </div>
+  </section>
+
+  <section style="display:flex;flex-direction:column;gap:16px">
+    <h2 style="margin:0;font-family:Alegreya,serif;font-size:26px;color:#d9b45a">Screen by screen</h2>
+    <div role="table" style="display:flex;flex-direction:column;border:1px solid #4a5560;border-radius:6px;overflow:hidden">
+      <div role="row" style="display:grid;grid-template-columns:240px 1.1fr 0.9fr 1.3fr 90px;gap:24px;padding:12px 20px;background:#3a434d;font-weight:700;font-size:16px">
+        <span role="columnheader">Moment</span><span role="columnheader">What moves</span><span role="columnheader">Focus, input and skip</span><span role="columnheader">In Godot 4.7.1</span><span role="columnheader">Total</span>
+      </div>
+      <sc-for list="{{rows}}" as="r" hint-placeholder-count="14">
+        <div role="row" style="display:grid;grid-template-columns:240px 1.1fr 0.9fr 1.3fr 90px;gap:24px;padding:10px 20px;border-top:1px solid #2a3038;background:{{r.bg}};font-size:16px;line-height:1.4">
+          <span role="cell" style="font-weight:700">{{r.m}}</span>
+          <span role="cell">{{r.w}}</span>
+          <span role="cell" style="color:#a6afb9">{{r.f}}</span>
+          <span role="cell" style="font-size:15px;color:#d6d0c2">{{r.g}}</span>
+          <span role="cell" style="color:#d9b45a;font-weight:700">{{r.t}}</span>
+        </div>
+      </sc-for>
+    </div>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2640,"height":3140}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const rows = [
+      { m: 'Boot → main menu', w: 'Title fades up 8 px; menu rows stagger in; the run card slides in from the right 24 px.', f: 'Focus on "Continue run" at once. Any press skips.', g: 'Rows: offset_transform_position.y 8 → 0 with modulate.a, set_delay(i × 0.04). Run card: offset_transform_position.x 24 → 0.', t: '400 ms' },
+      { m: 'Main menu → new run', w: 'Menu slides left 24 px and fades; the portrait fades in; stat tiles stagger.', f: 'Focus on the selected commander.', g: 'Both screens live in ScreenSlot at once. Old: offset_transform_position.x 0 → −24 and modulate.a → 0, then queue_free(). New: modulate.a 0 → 1.', t: '400 ms' },
+      { m: 'Change commander (LB / RB)', w: 'Portrait crossfades and slides 16 px in the direction of travel; stats tick to the new values; the focus outline glides to the new tile.', f: 'Holding LB / RB repeats; each press restarts the tween from where it is.', g: 'Portrait: offset_transform_position.x ±16 with modulate.a. Stats: tween_method() writing each Label. FocusRing tweens to the new tile\'s global rect.', t: '150 ms' },
+      { m: 'Start run → map', w: 'Map stops appear floor by floor from the bottom, 30 ms per floor; the view eases to the current floor.', f: 'Focus on the first reachable stop when the reveal starts.', g: 'Each floor\'s stops: modulate.a with set_delay(floor × 0.03). The map view is a plain Control (not a Container), so tween its position directly.', t: '600 ms' },
+      { m: 'Choose a stop on the map', w: 'Stop presses (scale 0.95 → 1.08). The route draws a dash to it (Stage). Push in to the next screen.', f: 'Input is ignored for the 100 ms press only; a second press skips the rest.', g: 'Stop: offset_transform_scale (pivot ratio 0.5). RouteLine: tween a progress value, queue_redraw(), draw_dashed_line() in _draw(). MapRoot: pivot_offset = stop centre, scale 1 → 1.08.', t: '650 ms' },
+      { m: 'Enter event, camp, armory, guildhall, treasure', w: 'Run bar stays; its title crossfades. Content rises 16 px and fades; rows and tiles stagger.', f: 'Focus on the first option. Hint bar swaps its prompts with a 100 ms fade.', g: 'New screen\'s root: modulate.a and offset_transform_position.y 16 → 0. Rows in one parallel Tween, set_delay(i × 0.04). Title and hint labels: modulate.', t: '250 ms' },
+      { m: 'Event: pick an option', w: 'Other options fade to 40% and collapse; the pick slides up to the top; the outcome fades in below. Gold and HP changes fly to the run bar and its counters tick.', f: 'Focus jumps to Leave when the outcome shows.', g: 'Others: modulate.a → 0.4, then hide (the container closes the gap). Pick: note its global y, move_child(row, 0), tween offset_transform_position.y from the old gap to 0. Gold: icon on FlyLayer to the counter; counter by tween_method().', t: '500 ms' },
+      { m: 'Armory: buy', w: 'Tile pulses; its icon slides to the unit or convoy chip; gold ticks down. Refused: tile shakes 4 px twice and the reason shows below it.', f: 'Focus stays on the tile. A shake never blocks input.', g: 'Pulse: offset_transform_scale 1 → 1.04 → 1, TRANS_BACK. Icon copy on FlyLayer tweens global_position to the chip. Shake: four chained offset_transform_position.x steps, about 40 ms each.', t: '250 ms' },
+      { m: 'Camp: Feast', w: 'Each unit\'s HP bar fills, 80 ms apart; the gained HP floats up and fades. Train: stat gains tick on the chosen unit.', f: 'Leave becomes enabled and takes focus when the fill ends.', g: 'ProgressBar.value per unit, set_delay(i × 0.08). The "+8" is a Label on FlyLayer: position.y −16 and modulate.a → 0, then queue_free().', t: '600 ms' },
+      { m: 'Battle won → victory', w: 'Board dims to 85% (Stage). Ribbon unfurls. Grade rows land one by one with gold ticking; report rows fill XP; a level-up pops a chip with Settle. Rewards slide in last.', f: 'Each press jumps to the end of the current step; holding fast-forward plays it at battle speed.', g: 'One Tween per step; Motion.skip() calls custom_step() on the current one. Dim: ColorRect modulate.a. Ribbon: TextureRect, pivot_offset_ratio 0.5, scale.x 0 → 1 TRANS_BACK. XP: ProgressBar.value. Level chip: offset_transform_scale 0 → 1.', t: '2.4 s' },
+      { m: 'Reward pick', w: 'Three cards deal in from below, 60 ms apart. The chosen card lifts 8 px; the others fade; the card shrinks into its row as "Collected".', f: 'Skip is the last card, so a stray press never takes an item.', g: 'Cards (in an HBox): offset_transform_position.y 24 → 0, set_delay(i × 0.06). Chosen: y → −8. Others: modulate.a → 0.', t: '400 ms' },
+      { m: 'Co-op: teammate votes or readies', w: 'Their pip drops onto the stop with Settle; their row\'s chip changes with a 100 ms fade.', f: 'Never moves your focus or interrupts a menu you are in.', g: 'Pip (in an HBox): offset_transform_position.y −24 → 0, TRANS_BACK. Chip: modulate. No grab_focus().', t: '150 ms' },
+      { m: 'Co-op: route draw', w: 'A frame steps through the voted stops, slowing over 1.2 s, then lands; the winner pulses; push in.', f: 'Steps come from the shared seed, so every screen shows the same draw. Anyone can skip on their own screen.', g: 'Frame: a plain Control above the options; chained position.x tweens with growing durations. Steps come from a RandomNumberGenerator seeded by the host and sent to everyone. Skip: custom_step().', t: '1.6 s' },
+      { m: 'Co-op: swap offer arrives', w: 'The offer card slides in from the right 24 px with one gold pulse on its border.', f: 'Does not take focus; the hint bar adds "Y Answer swap".', g: 'Card: offset_transform_position.x 24 → 0 with modulate.a. Pulse: self_modulate on a border Panel. Hint bar adds the prompt; no grab_focus().', t: '150 ms' },
+      { m: 'Leave a screen → map', w: 'Pull out: content fades, map scales 1.08 → 1 back to the stop; the new route segment is already drawn.', f: 'Focus on the first reachable stop.', g: 'Old screen: modulate.a → 0, then queue_free(). MapRoot: scale 1.08 → 1 around the same pivot_offset. FocusRing to the first reachable stop.', t: '400 ms' },
+      { m: 'Pause', w: 'Screen dims to 60%; the pause panel scales 0.98 → 1 and fades in (Panel).', f: 'Everything behind freezes, including running transitions.', g: 'get_tree().paused = true. Pause UI: process_mode ALWAYS; its tweens set_pause_mode(TWEEN_PAUSE_PROCESS). Others stay TWEEN_PAUSE_BOUND, so they freeze.', t: '150 ms' }
+    ].map((r, i) => ({ ...r, bg: i % 2 ? '#1f242b' : '#1a1e24' }));
+    return {
+      tokens: [
+        { name: 'Instant', ms: '100 ms', w: 6, use: 'Presses, focus moving, hint bar swaps' },
+        { name: 'Panel', ms: '150 ms', w: 10, use: 'Panels, tooltips, rows entering (today\'s value)' },
+        { name: 'Stage', ms: '250 ms', w: 17, use: 'Steps in a sequence, banners, ribbon (today\'s value)' },
+        { name: 'Screen', ms: '400 ms', w: 27, use: 'Screen to screen: 200 out, overlapping 200 in' },
+        { name: 'Reveal', ms: '600 ms', w: 40, use: 'Bars filling and numbers counting up' }
+      ],
+      eases: [
+        { name: 'Enter', godot: 'TRANS_CUBIC, EASE_OUT', use: 'Anything arriving', d: 'M0 100C33 0 68 0 100 0' },
+        { name: 'Exit', godot: 'TRANS_QUAD, EASE_IN', use: 'Anything leaving', d: 'M0 100C11 100 50 100 100 0' },
+        { name: 'Move', godot: 'TRANS_SINE, EASE_IN_OUT', use: 'Focus outline, map view, draw frame', d: 'M0 100C37 100 63 0 100 0' },
+        { name: 'Settle', godot: 'TRANS_BACK, EASE_OUT', use: 'Rewards, level-ups, ribbon, pips. Rarely.', d: 'M0 100C34 -56 64 0 100 0' }
+      ],
+      rules: [
+        { t: 'Never block input', d: 'A press during a transition jumps it to its end state. Only a 100 ms press animation ignores input.' },
+        { t: 'Focus first', d: 'Focus lands on its target when the enter starts, not when it ends, so pad players can act at once.' },
+        { t: 'One speed setting', d: 'Every sequence follows the battle playback speed and skip, as the style guide already says.' },
+        { t: 'Reduced motion', d: 'An in-game option (Godot can\'t read the system setting) turns every move and scale into a 100 ms fade and shows numbers at their final value.' },
+        { t: 'Chrome holds still', d: 'Run bar and hint bar never animate in or out between screens; only their values change.' },
+        { t: 'Co-op never waits on motion', d: 'Your transitions run on your screen alone. Waiting for a teammate has its own label, never a frozen animation.' }
+      ],
+      rows,
+      setup: [
+        { t: 'One screen host', d: 'A persistent scene holds RunBar, ScreenSlot, HintBar, FlyLayer and FocusRing. Out-of-battle screens are instanced into ScreenSlot, so the old and new screens can overlap and the bars never move.', code: 'Never change_scene_to_file() between\nout-of-battle screens.' },
+        { t: 'A Motion autoload', d: 'Holds the five durations and four eases, applies the playback speed and reduced motion, and skips. Every transition is made through it.', code: 'Motion.tween(node)  # create_tween()\n  .set_speed_scale(Motion.speed)\nMotion.skip(t)  # t.custom_step(999.0)' },
+        { t: 'Container children', d: 'Never tween position or scale of a control inside a Container: the next re-layout snaps it back. Animate its offset transform. It is visual only, so hitboxes stay put; moves here are 24 units at most.', code: 'c.offset_transform_enabled = true\nc.offset_transform_pivot_ratio = Vector2(0.5, 0.5)' },
+        { t: 'One focus ring', d: 'A Panel on the overlay with the 2-unit accent border. It tweens to the focused control\'s rect, so focus can glide. Clear the theme\'s focus stylebox so the outline isn\'t drawn twice.', code: 'get_viewport().gui_focus_changed\n  → tween ring to c.get_global_rect()' },
+        { t: 'Input during motion', d: 'Godot doesn\'t block input while tweening, so the rule is in your code: accept or cancel during a sequence calls Motion.skip(). A control at zero alpha still takes clicks: set mouse_filter to IGNORE until it shows.', code: 'if Motion.busy: Motion.skip_current()' },
+        { t: 'Pixel art and fades', d: 'Map icons and sprites keep nearest filtering. Fading a parent with modulate shows overlapping children through each other for a moment; at 150 to 250 ms it reads fine, so no CanvasGroup is needed.', code: 'texture_filter = TEXTURE_FILTER_NEAREST' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

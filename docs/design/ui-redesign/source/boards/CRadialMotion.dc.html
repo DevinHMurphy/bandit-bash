@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Combat: radial menu motion</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Alegreya:wght@700;800&amp;family=Fira+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="position:relative;width:1280px;height:720px;overflow:hidden;background:#14171C;font-family:'Fira Sans',system-ui,sans-serif;color:#EDEBE6;font-variant-numeric:tabular-nums">
+  <div style="position:absolute;left:0;top:0;width:1280px;height:720px"><dc-import name="HudScreen2" hint-size="1280px,720px"></dc-import></div>
+  <div style="position:absolute;left:236px;top:8px;width:778px;height:666px;overflow:hidden;border-radius:8px;background:#4F8E39"><div style="position:absolute;left:0;top:90px;width:1160px;height:725px;transform:scale(0.6707);transform-origin:0 0"><dc-import name="MapScene7" hint-size="1160px,725px"></dc-import></div></div>
+  <div aria-label="Selected unit" style="position:absolute;left:524.75px;top:289.50px;width:103.25px;height:103.25px;box-sizing:border-box;border:3px solid #E3B341;border-radius:8px;{{selStyle}}"></div>
+  <nav aria-label="Actions" style="position:absolute;left:426.4px;top:191.1px;width:300px;height:300px;{{navStyle}}">
+    <svg width="300" height="300" viewBox="0 0 300 300" role="img" aria-label="{{aria}}">
+      <circle cx="150" cy="150" r="96.0" fill="none" stroke="#1C2128" stroke-opacity="0.88" stroke-width="70" style="{{plateStyle}}"/>
+        <g style="{{w0.style}}" opacity="{{w0.op}}">
+          <path d="{{w0.d}}" fill="{{w0.fill}}" stroke="{{w0.stroke}}" stroke-width="{{w0.sw}}"/>
+          <g transform="{{w0.it}}"><path d="{{w0.icon}}" fill="none" stroke="{{w0.col}}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></g>
+          <text x="{{w0.tx}}" y="{{w0.ty}}" text-anchor="middle" font-family="Fira Sans, system-ui, sans-serif" font-size="12" font-weight="600" fill="{{w0.col}}">{{w0.name}}</text>
+        </g>
+        <g style="{{w1.style}}" opacity="{{w1.op}}">
+          <path d="{{w1.d}}" fill="{{w1.fill}}" stroke="{{w1.stroke}}" stroke-width="{{w1.sw}}"/>
+          <g transform="{{w1.it}}"><path d="{{w1.icon}}" fill="none" stroke="{{w1.col}}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></g>
+          <text x="{{w1.tx}}" y="{{w1.ty}}" text-anchor="middle" font-family="Fira Sans, system-ui, sans-serif" font-size="12" font-weight="600" fill="{{w1.col}}">{{w1.name}}</text>
+        </g>
+        <g style="{{w2.style}}" opacity="{{w2.op}}">
+          <path d="{{w2.d}}" fill="{{w2.fill}}" stroke="{{w2.stroke}}" stroke-width="{{w2.sw}}"/>
+          <g transform="{{w2.it}}"><path d="{{w2.icon}}" fill="none" stroke="{{w2.col}}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></g>
+          <text x="{{w2.tx}}" y="{{w2.ty}}" text-anchor="middle" font-family="Fira Sans, system-ui, sans-serif" font-size="12" font-weight="600" fill="{{w2.col}}">{{w2.name}}</text>
+        </g>
+        <g style="{{w3.style}}" opacity="{{w3.op}}">
+          <path d="{{w3.d}}" fill="{{w3.fill}}" stroke="{{w3.stroke}}" stroke-width="{{w3.sw}}"/>
+          <g transform="{{w3.it}}"><path d="{{w3.icon}}" fill="none" stroke="{{w3.col}}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></g>
+          <text x="{{w3.tx}}" y="{{w3.ty}}" text-anchor="middle" font-family="Fira Sans, system-ui, sans-serif" font-size="12" font-weight="600" fill="{{w3.col}}">{{w3.name}}</text>
+        </g>
+        <g style="{{w4.style}}" opacity="{{w4.op}}">
+          <path d="{{w4.d}}" fill="{{w4.fill}}" stroke="{{w4.stroke}}" stroke-width="{{w4.sw}}"/>
+          <g transform="{{w4.it}}"><path d="{{w4.icon}}" fill="none" stroke="{{w4.col}}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></g>
+          <text x="{{w4.tx}}" y="{{w4.ty}}" text-anchor="middle" font-family="Fira Sans, system-ui, sans-serif" font-size="12" font-weight="600" fill="{{w4.col}}">{{w4.name}}</text>
+        </g>
+        <g style="{{w5.style}}" opacity="{{w5.op}}">
+          <path d="{{w5.d}}" fill="{{w5.fill}}" stroke="{{w5.stroke}}" stroke-width="{{w5.sw}}"/>
+          <g transform="{{w5.it}}"><path d="{{w5.icon}}" fill="none" stroke="{{w5.col}}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></g>
+          <text x="{{w5.tx}}" y="{{w5.ty}}" text-anchor="middle" font-family="Fira Sans, system-ui, sans-serif" font-size="12" font-weight="600" fill="{{w5.col}}">{{w5.name}}</text>
+        </g>
+        <g style="{{w6.style}}" opacity="{{w6.op}}">
+          <path d="{{w6.d}}" fill="{{w6.fill}}" stroke="{{w6.stroke}}" stroke-width="{{w6.sw}}"/>
+          <g transform="{{w6.it}}"><path d="{{w6.icon}}" fill="none" stroke="{{w6.col}}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></g>
+          <text x="{{w6.tx}}" y="{{w6.ty}}" text-anchor="middle" font-family="Fira Sans, system-ui, sans-serif" font-size="12" font-weight="600" fill="{{w6.col}}">{{w6.name}}</text>
+        </g>
+        <g style="{{w7.style}}" opacity="{{w7.op}}">
+          <path d="{{w7.d}}" fill="{{w7.fill}}" stroke="{{w7.stroke}}" stroke-width="{{w7.sw}}"/>
+          <g transform="{{w7.it}}"><path d="{{w7.icon}}" fill="none" stroke="{{w7.col}}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></g>
+          <text x="{{w7.tx}}" y="{{w7.ty}}" text-anchor="middle" font-family="Fira Sans, system-ui, sans-serif" font-size="12" font-weight="600" fill="{{w7.col}}">{{w7.name}}</text>
+        </g>
+      <g style="{{notchStyle}}"><path d="M143 97.0L150 88.0L157 97.0Z" fill="#E3B341"/></g>
+      <circle cx="150" cy="150" r="62" fill="none" stroke="#E3B341" stroke-opacity="0.5" stroke-width="1.5" style="{{plateStyle}}"/>
+    </svg>
+  </nav>
+  <div role="status" style="position:absolute;left:446.4px;top:483.1px;width:260px;box-sizing:border-box;padding:7px 10px;border-radius:8px;background:#262B33;border:1px solid #3A424D;display:flex;flex-direction:column;gap:2px;align-items:center;{{readStyle}}">
+    <span style="font-size:14px;font-weight:700;color:#FFE08A">{{fname}} <span style="font-weight:500;color:#B4BCC6">· {{fsub}}</span></span>
+    <span style="font-size:12px;color:#9AA3AE"><b style="color:#8FC0FF;font-weight:600">Serjeant</b> · Simple Lance · moved 2 of 3</span>
+  </div>
+  <div role="status" style="position:absolute;left:248px;top:20px;padding:6px 12px;border-radius:6px;background:rgba(20,23,28,0.88);font-size:13px;color:#EDEBE6;display:flex;gap:8px;align-items:center"><span style="font-size:11px;font-weight:600;letter-spacing:0.12em;text-transform:uppercase;color:#9AA3AE">Now</span>{{phaseText}}</div>
+  <section aria-label="Motion timings" style="position:absolute;left:1022px;top:8px;width:250px;height:666px;box-sizing:border-box;padding:12px;border-radius:8px;background:#262B33;border:1px solid #3A424D;display:flex;flex-direction:column;gap:10px;font-size:12px;color:#B4BCC6;line-height:1.4">
+    <span style="font-size:11px;font-weight:600;letter-spacing:0.12em;text-transform:uppercase;color:#9AA3AE">Radial menu motion</span>
+    <div><b style="color:#EDEBE6">Open</b> · 300 ms<br>Plate grows from 60% (180 ms, ease out). Wedges pop out clockwise from Attack, 20 ms apart (160 ms, small overshoot). Readout rises 8 px (140 ms).</div>
+    <div><b style="color:#EDEBE6">Point</b> · 90–120 ms<br>New wedge slides out 6 px and turns gold; the notch turns to it (120 ms, ease in-out). No delay on input.</div>
+    <div><b style="color:#EDEBE6">Choose (A)</b> · 260 ms<br>Others fade (100 ms). Chosen wedge swells to 108%, then the ring folds into the unit (160 ms, ease in) and targeting starts.</div>
+    <div><b style="color:#EDEBE6">Cancel (B)</b> · 140 ms<br>Everything folds into the unit at once (ease in). The unit slides back to where it started.</div>
+    <div><b style="color:#EDEBE6">Peek (hold RT)</b> · 120 ms<br>Ring fades to 15% while held.</div>
+    <div><b style="color:#EDEBE6">Reduced motion</b><br>Fades only (100 ms). No scaling, stagger or overshoot.</div>
+    <div style="margin-top:auto;font-size:11.5px;color:#9AA3AE">Godot: one Tween per wedge with <code>set_delay(i * 0.02)</code>, <code>TRANS_BACK</code> on open, <code>TRANS_CUBIC</code> <code>EASE_IN</code> on close. Pivot each wedge at the ring centre.</div>
+  </section>
+  <div style="position:absolute;left:248px;top:606px;width:754px;box-sizing:border-box;padding:8px;border-radius:8px;background:rgba(20,23,28,0.92);border:1px solid #3A424D;display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+    <button onClick="{{open}}" style="{{btnA}}">Open</button>
+    <button onClick="{{prev}}" style="{{btn}}">◀ Point</button>
+    <button onClick="{{next}}" style="{{btn}}">Point ▶</button>
+    <button onClick="{{choose}}" style="{{btn}}">A Choose</button>
+    <button onClick="{{cancel}}" style="{{btn}}">B Cancel</button>
+    <button onClick="{{peek}}" style="{{peekBtn}}">RT Peek</button>
+    <span style="flex:1"></span>
+    <button onClick="{{toggleSlow}}" style="{{slowBtn}}">Slow ×4</button>
+    <button onClick="{{toggleReduced}}" style="{{redBtn}}">Reduced motion</button>
+  </div>
+  <div style="position:absolute;left:8px;top:682px;width:1264px;height:30px;box-sizing:border-box;display:flex;align-items:center;gap:14px;padding:0 10px;border-radius:6px;background:#1C2128;font-size:12px;color:#B4BCC6;white-space:nowrap;overflow:hidden"><span style="font-size:11px;font-weight:600;letter-spacing:0.12em;text-transform:uppercase;color:#9AA3AE">Demo</span><span style="display:inline-flex;align-items:center;gap:6px"><span style="display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:20px;padding:0 5px;box-sizing:border-box;border-radius:4px;background:#3A414B;color:#EDEBE6;font-size:11px;font-weight:700;border-radius:4px">LS</span>Point</span><span style="display:inline-flex;align-items:center;gap:6px"><span style="display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:20px;padding:0 5px;box-sizing:border-box;border-radius:4px;background:#3A414B;color:#EDEBE6;font-size:11px;font-weight:700;border-radius:999px">A</span>Choose</span><span style="display:inline-flex;align-items:center;gap:6px"><span style="display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:20px;padding:0 5px;box-sizing:border-box;border-radius:4px;background:#3A414B;color:#EDEBE6;font-size:11px;font-weight:700;border-radius:999px">B</span>Cancel</span><span style="display:inline-flex;align-items:center;gap:6px"><span style="display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:20px;padding:0 5px;box-sizing:border-box;border-radius:4px;background:#3A414B;color:#EDEBE6;font-size:11px;font-weight:700;border-radius:4px">RT</span>Hold to peek</span></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":720}}'>
+class Component extends DCLogic {
+  constructor(p) {
+    super(p);
+    this.W = [{"name": "Attack", "a": -90, "off": false, "sub": "3 in reach", "d": "M104.1 30.5A128 128 0 0 1 195.9 30.5L172.9 90.3A64 64 0 0 0 127.1 90.3Z", "it": "translate(141.0 35.0) scale(0.75)", "icon": "M14.5 17.5 3 6V3h3l11.5 11.5M13 19l6-6M16 16l4 4M19 21l2-2M14.5 6.5 18 3h3v3l-3.5 3.5M5 14l4 4M7 17l-3 3M3 19l2 2", "tx": 150.0, "ty": 69.0}, {"name": "Use", "a": -45, "off": true, "sub": "Nothing to use here", "d": "M202.1 33.1A128 128 0 0 1 266.9 97.9L208.5 124.0A64 64 0 0 0 176.0 91.5Z", "it": "translate(208.9 63.1) scale(0.75)", "icon": "M18 11V6a2 2 0 0 0-4 0M14 10V4a2 2 0 0 0-4 0v2M10 10.5V6a2 2 0 0 0-4 0v8M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.9-6-2.3l-3.6-3.6a2 2 0 0 1 2.8-2.8L7 15", "tx": 217.9, "ty": 97.1}, {"name": "Wait", "a": 0, "off": false, "sub": "Ends its turn", "d": "M269.5 104.1A128 128 0 0 1 269.5 195.9L209.7 172.9A64 64 0 0 0 209.7 127.1Z", "it": "translate(237.0 131.0) scale(0.75)", "icon": "M7 3h10M7 21h10M8 3c0 6 8 6 8 9s-8 3-8 9M16 3c0 6-8 6-8 9", "tx": 246.0, "ty": 165.0}, {"name": "Rune", "a": 45, "off": false, "sub": "Spark", "d": "M266.9 202.1A128 128 0 0 1 202.1 266.9L176.0 208.5A64 64 0 0 0 208.5 176.0Z", "it": "translate(208.9 198.9) scale(0.75)", "icon": "M12 2 20 7v10l-8 5-8-5V7zM12 7v10", "tx": 217.9, "ty": 232.9}, {"name": "Cancel", "a": 90, "off": false, "sub": "Undo the move", "d": "M195.9 269.5A128 128 0 0 1 104.1 269.5L127.1 209.7A64 64 0 0 0 172.9 209.7Z", "it": "translate(141.0 227.0) scale(0.75)", "icon": "M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11", "tx": 150.0, "ty": 261.0}, {"name": "Item", "a": 135, "off": false, "sub": "Open the pouch", "d": "M97.9 266.9A128 128 0 0 1 33.1 202.1L91.5 176.0A64 64 0 0 0 124.0 208.5Z", "it": "translate(73.1 198.9) scale(0.75)", "icon": "M8.5 7.5h7M9 7.5C8.4 6 7.4 5 6.5 4.5c1.6-.6 3.6-.1 5.5 1.3 1.9-1.4 3.9-1.9 5.5-1.3-.9.5-1.9 1.5-2.5 3M8.5 7.5c-3 2.4-4.6 5.8-4.1 9.2.4 2.6 2.4 4.3 5 4.3h5.2c2.6 0 4.6-1.7 5-4.3.5-3.4-1.1-6.8-4.1-9.2M10 13.5h4", "tx": 82.1, "ty": 232.9}, {"name": "Shove", "a": 180, "off": false, "sub": "1 next to you", "d": "M30.5 195.9A128 128 0 0 1 30.5 104.1L90.3 127.1A64 64 0 0 0 90.3 172.9Z", "it": "translate(45.0 131.0) scale(0.75)", "icon": "M4 12h14M13 6l6 6-6 6", "tx": 54.0, "ty": 165.0}, {"name": "Demolish", "a": -135, "off": true, "sub": "Nothing next to you", "d": "M33.1 97.9A128 128 0 0 1 97.9 33.1L124.0 91.5A64 64 0 0 0 91.5 124.0Z", "it": "translate(73.1 63.1) scale(0.75)", "icon": "M14.5 12.5 6.6 20.4a1.4 1.4 0 1 1-3-3l7.9-7.9M15.7 4.3A12.5 12.5 0 0 0 5.5 3a1 1 0 0 0 .1 1.7 22 22 0 0 1 6.3 3.4M17.7 3.7a1 1 0 0 0-1.4 0l-4.6 4.6a1 1 0 0 0 0 1.4l2.6 2.6a1 1 0 0 0 1.4 0l4.6-4.6a1 1 0 0 0 0-1.4zM19.7 8.3a12.5 12.5 0 0 1 1.3 10.2 1 1 0 0 1-1.7-.1 22 22 0 0 0-3.4-6.3", "tx": 82.1, "ty": 97.1}];
+    this.state = { ph: 'open', focus: 0, peek: false, slow: false, reduced: false, note: 'Menu open. Press Open to replay it.' };
+    this.timers = [];
+    this.E = { out: 'cubic-bezier(0.33,1,0.68,1)', back: 'cubic-bezier(0.34,1.56,0.64,1)', inn: 'cubic-bezier(0.32,0,0.67,0)', io: 'cubic-bezier(0.37,0,0.63,1)' };
+  }
+  componentWillUnmount() { this.clear(); }
+  clear() { this.timers.forEach((t) => clearTimeout(t)); this.timers = []; }
+  D(ms) { return this.state.slow ? ms * 4 : ms; }
+  at(ms, fn) { this.timers.push(setTimeout(fn, this.D(ms))); }
+  open() {
+    this.clear();
+    this.setState({ ph: 'closed', focus: 0, peek: false, note: 'Unit has moved: the menu opens' });
+    this.timers.push(setTimeout(() => this.setState({ ph: 'opening' }), 40));
+    this.at(340, () => this.setState({ ph: 'open', note: 'Open. Point with LS.' }));
+  }
+  step(d) {
+    if (this.state.ph !== 'open') return;
+    const n = this.W.length;
+    let f = this.state.focus;
+    f = (f + d + n) % n;
+    this.setState({ focus: f, note: 'Pointing at ' + this.W[f].name });
+  }
+  choose() {
+    if (this.state.ph !== 'open') return;
+    const w = this.W[this.state.focus];
+    if (w.off) { this.setState({ note: w.name + ' is unavailable: ' + w.sub }); return; }
+    this.clear();
+    this.setState({ ph: 'chosen', note: 'Chose ' + w.name });
+    this.at(100, () => this.setState({ ph: 'folding' }));
+    this.at(280, () => this.setState({ ph: 'closed', note: w.name === 'Cancel' ? 'Move undone' : (w.name === 'Attack' ? 'Targeting starts' : w.name + ' happens') }));
+  }
+  cancel() {
+    if (this.state.ph !== 'open') return;
+    this.clear();
+    this.setState({ ph: 'cancelling', note: 'Cancelled' });
+    this.at(160, () => this.setState({ ph: 'closed', note: 'Move undone: the unit slides back' }));
+  }
+  renderVals() {
+    const s = this.state, R = s.reduced, E = this.E, D = (ms) => this.D(ms);
+    const ph = s.ph;
+    const shown = ph === 'opening' || ph === 'open' || ph === 'chosen';
+    const wedges = this.W.map((w, i) => {
+      const f = i === s.focus;
+      const rad = w.a * Math.PI / 180;
+      let tf = 'scale(1)', op = w.off ? 0.45 : 1, tr = '';
+      if (ph === 'closed') { tf = 'scale(0.55)'; op = 0; }
+      if (ph === 'opening') tr = 'transform ' + D(160) + 'ms ' + E.back + ' ' + D(120 + i * 20) + 'ms, opacity ' + D(120) + 'ms ' + E.out + ' ' + D(120 + i * 20) + 'ms';
+      if (ph === 'open' && f) tf = 'translate(' + (6 * Math.cos(rad)).toFixed(1) + 'px,' + (6 * Math.sin(rad)).toFixed(1) + 'px)';
+      if (ph === 'open') tr = 'transform ' + D(90) + 'ms ' + E.out + ', opacity ' + D(90) + 'ms';
+      if (ph === 'chosen') { if (f) tf = 'translate(' + (6 * Math.cos(rad)).toFixed(1) + 'px,' + (6 * Math.sin(rad)).toFixed(1) + 'px) scale(1.08)'; else op = 0; tr = 'transform ' + D(100) + 'ms ' + E.out + ', opacity ' + D(100) + 'ms'; }
+      if (ph === 'folding' || ph === 'cancelling') { tf = 'scale(0.55)'; op = 0; tr = 'transform ' + D(ph === 'folding' ? 160 : 140) + 'ms ' + E.inn + ', opacity ' + D(ph === 'folding' ? 160 : 140) + 'ms ' + E.inn; }
+      if (R) { tf = 'none'; tr = 'opacity ' + D(100) + 'ms'; if (ph === 'chosen' && !f) op = 0; }
+      return Object.assign({}, w, { op: String(op), style: 'transform-origin:150px 150px;transform:' + tf + ';transition:' + tr,
+        fill: f ? '#3A414B' : '#262B33', stroke: f ? '#E3B341' : '#3A424D', sw: f ? '2.5' : '1', col: f ? '#FFE08A' : '#D4D9E0' });
+    });
+    const plateOn = shown;
+    const plateStyle = 'transform-origin:150px 150px;transform:' + (R ? 'none' : (plateOn ? 'scale(1)' : 'scale(0.6)')) + ';opacity:' + (plateOn ? 1 : 0) + ';transition:transform ' + D(180) + 'ms ' + (plateOn ? E.out : E.inn) + ', opacity ' + D(R ? 100 : 160) + 'ms';
+    const fa = this.W[s.focus].a + 90;
+    const notchStyle = 'transform-origin:150px 150px;transform:rotate(' + fa + 'deg);opacity:' + (ph === 'open' ? 1 : 0) + ';transition:transform ' + D(R ? 0 : 120) + 'ms ' + E.io + ', opacity ' + D(100) + 'ms';
+    const readStyle = 'opacity:' + (shown ? 1 : 0) + ';transform:translateY(' + (shown || R ? 0 : 8) + 'px);transition:opacity ' + D(140) + 'ms ' + D(ph === 'opening' ? 120 : 0) + 'ms, transform ' + D(140) + 'ms ' + E.out + ' ' + D(ph === 'opening' ? 120 : 0) + 'ms';
+    const navStyle = 'opacity:' + (s.peek ? 0.15 : 1) + ';transition:opacity ' + D(120) + 'ms';
+    const selStyle = 'opacity:' + (ph === 'cancelling' ? 0.4 : 1) + ';transition:opacity ' + D(140) + 'ms';
+    const B = 'height:30px;padding:0 12px;border-radius:6px;border:1px solid #3A424D;background:#262B33;color:#EDEBE6;font:600 12px Fira Sans, system-ui, sans-serif;cursor:pointer';
+    const on = 'height:30px;padding:0 12px;border-radius:6px;border:1px solid #E3B341;background:#3D3418;color:#FFE08A;font:600 12px Fira Sans, system-ui, sans-serif;cursor:pointer';
+    const fw = this.W[s.focus];
+    return {
+      ...Object.fromEntries(wedges.map((w, i) => ['w' + i, w])), plateStyle, notchStyle, readStyle, navStyle, selStyle, fname: fw.name, fsub: fw.sub, phaseText: s.note,
+      aria: 'Actions: ' + this.W.map((w) => w.name + (w.off ? ' (unavailable)' : '')).join(', '),
+      btn: B, btnA: on, peekBtn: s.peek ? on : B, slowBtn: s.slow ? on : B, redBtn: s.reduced ? on : B,
+      open: () => this.open(), prev: () => this.step(-1), next: () => this.step(1), choose: () => this.choose(), cancel: () => this.cancel(),
+      peek: () => this.setState({ peek: !this.state.peek, note: this.state.peek ? 'Peek released' : 'Peeking (holding RT)' }),
+      toggleSlow: () => this.setState({ slow: !this.state.slow }), toggleReduced: () => this.setState({ reduced: !this.state.reduced })
+    };
+  }
+}
+</script>
+</body>
+</html>

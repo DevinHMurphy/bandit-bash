@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>New run: choose a commander</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Alegreya:wght@500;700;800&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#d9b45a}a:hover{color:#e8e2d4}
+button{font:inherit}
+</style>
+</helmet>
+<div style="width:1280px;height:720px;position:relative;overflow:hidden;background:#14171c;font-family:'Source Sans 3',sans-serif;color:#e8e2d4">
+  <div aria-hidden="true" style="position:absolute;left:40px;top:40px;width:520px;height:620px;background:radial-gradient(closest-side,rgba(217,180,90,0.13),rgba(217,180,90,0))"></div>
+
+  <div style="position:absolute;left:48px;top:32px;display:flex;align-items:baseline;gap:16px">
+    <h1 style="margin:0;font-family:Alegreya,serif;font-weight:800;font-size:28px">New run</h1>
+    <span style="font-size:16px;color:#a6afb9">Choose your commander</span>
+  </div>
+
+  <div style="position:absolute;left:96px;top:120px;width:400px;height:420px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:16px">
+    <img src="../assets/d756b0ea6f3bdcae538271fd2e9f0f3d.png" alt="The Serjeant, an armoured soldier with a lance" style="width:240px;height:278px;image-rendering:pixelated">
+    <div style="width:280px;height:16px;border-radius:50%;background:rgba(0,0,0,0.45);margin-top:-24px"></div>
+    <div style="display:flex;flex-direction:column;align-items:center;gap:2px">
+      <h2 style="margin:0;font-family:Alegreya,serif;font-weight:800;font-size:40px;line-height:1">Serjeant</h2>
+      <span style="font-size:14px;letter-spacing:0.16em;text-transform:uppercase;color:#d9b45a">Mercenary · Lance</span>
+    </div>
+  </div>
+
+  <section aria-label="Serjeant details" style="position:absolute;left:560px;top:96px;width:672px;display:flex;flex-direction:column;gap:16px">
+    <div style="display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px">
+      <sc-for list="{{stats}}" as="s" hint-placeholder-count="8">
+        <div style="background:#2a3038;border:1px solid #4a5560;border-radius:4px;padding:8px 0;display:flex;flex-direction:column;align-items:center;gap:2px">
+          <span style="font-size:14px;color:#a6afb9">{{s.k}}</span>
+          <span style="font-size:24px;font-weight:700">{{s.v}}</span>
+        </div>
+      </sc-for>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <div style="background:#2a3038;border:1px solid #4a5560;border-radius:4px;padding:12px 16px;display:flex;flex-direction:column;gap:4px">
+        <div style="display:flex;justify-content:space-between;align-items:baseline"><span style="font-family:Alegreya,serif;font-weight:700;font-size:18px;color:#d9b45a">Discipline</span><span style="font-size:14px;color:#a6afb9">Trait</span></div>
+        <div style="font-size:16px">Before combat: gains <b style="color:#89b4df">armor</b> equal to its level.</div>
+      </div>
+      <div style="background:#2a3038;border:1px solid #4a5560;border-radius:4px;padding:12px 16px;display:flex;flex-direction:column;gap:4px">
+        <div style="display:flex;justify-content:space-between;align-items:baseline"><span style="font-family:Alegreya,serif;font-weight:700;font-size:18px;color:#d9b45a">Parade-Ground Lungs</span><span style="font-size:14px;color:#a6afb9">Starting heirloom</span></div>
+        <div style="font-size:16px">After combat: if your unit has 0 <b style="color:#d9b45a">Stance</b>, it gains 1 Stance.</div>
+      </div>
+    </div>
+
+    <div>
+      <h3 style="margin:0 0 8px;font-family:Alegreya,serif;font-size:16px;color:#a6afb9">Starting army</h3>
+      <div style="display:flex;gap:8px">
+        <sc-for list="{{army}}" as="u" hint-placeholder-count="3">
+          <div style="width:120px;height:96px;background:#14171c;border:1px solid #2a3038;border-radius:4px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;padding-bottom:6px;box-sizing:border-box">
+            <img src="{{u.img}}" alt="" style="max-height:60px;image-rendering:pixelated">
+            <span style="font-size:14px">{{u.name}}</span>
+          </div>
+        </sc-for>
+      </div>
+    </div>
+  </section>
+
+  <nav aria-label="Commanders" style="position:absolute;left:48px;right:48px;bottom:56px;height:80px;display:flex;align-items:center;gap:12px">
+    <button aria-label="Previous commander" style="width:40px;height:40px;border-radius:20px;background:#2a3038;border:1px solid #4a5560;color:#e8e2d4;cursor:pointer;font-size:18px">‹</button>
+    <sc-for list="{{cmds}}" as="c" hint-placeholder-count="3">
+      <button aria-label="{{c.name}}" style="{{c.style}}">
+        <img src="{{c.img}}" alt="" style="height:52px;image-rendering:pixelated">
+        <span style="font-size:16px;font-weight:600">{{c.name}}</span>
+      </button>
+    </sc-for>
+    <button aria-label="Next commander" style="width:40px;height:40px;border-radius:20px;background:#2a3038;border:1px solid #4a5560;color:#e8e2d4;cursor:pointer;font-size:18px">›</button>
+    <div style="flex:1"></div>
+    <button style="height:44px;padding:0 20px;background:#2a3038;border:1px solid #4a5560;border-radius:4px;color:#e8e2d4;font-size:16px;cursor:pointer">Back</button>
+    <button style="height:52px;padding:0 32px;background:#d9b45a;border:none;border-radius:4px;color:#14171c;font-size:18px;font-weight:700;cursor:pointer">Start run</button>
+  </nav>
+
+  <footer style="position:absolute;left:0;right:0;bottom:0;height:40px;background:#1c2026;border-top:1px solid #2a3038;display:flex;align-items:center;gap:24px;padding:0 24px;font-size:14px;color:#a6afb9">
+    <span style="display:flex;align-items:center;gap:8px"><span style="min-width:24px;height:24px;padding:0 6px;box-sizing:border-box;border-radius:12px;background:#3a434d;color:#e8e2d4;display:inline-flex;align-items:center;justify-content:center;font-weight:700">LB RB</span>Commander</span>
+    <span style="display:flex;align-items:center;gap:8px"><span style="min-width:24px;height:24px;padding:0 6px;box-sizing:border-box;border-radius:12px;background:#3a434d;color:#e8e2d4;display:inline-flex;align-items:center;justify-content:center;font-weight:700">☰</span>Start run</span>
+    <span style="display:flex;align-items:center;gap:8px"><span style="min-width:24px;height:24px;padding:0 6px;box-sizing:border-box;border-radius:12px;background:#3a434d;color:#e8e2d4;display:inline-flex;align-items:center;justify-content:center;font-weight:700">B</span>Back</span>
+  </footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":720}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const base = 'display:flex;align-items:center;gap:10px;height:72px;padding:0 16px 0 8px;border-radius:6px;color:#e8e2d4;cursor:pointer;';
+    return {
+      stats: [{ k: 'HP', v: 40 }, { k: 'Stance', v: 3 }, { k: 'MGT', v: 5 }, { k: 'SPD', v: 6 }, { k: 'DEF', v: 5 }, { k: 'RES', v: 4 }, { k: 'MOV', v: 3 }, { k: 'CON', v: 13 }],
+      army: [
+        { name: 'Fighter', img: '../assets/c1c2243cf1686fb43a63c7296d22ff84.png' },
+        { name: 'Militia', img: '../assets/61d9e51f8f1b9a486235895663b7732b.png' },
+        { name: 'Chopper', img: '../assets/b1ee1a26eb4f2a1528f85376d8c7724a.png' }
+      ],
+      cmds: [
+        { name: 'Berserker', img: '../assets/d71a991dbd94ac6236d14aac191ca5db.png', style: base + 'background:#2a3038;border:1px solid #4a5560;' },
+        { name: 'Serjeant', img: '../assets/d756b0ea6f3bdcae538271fd2e9f0f3d.png', style: base + 'background:#3a434d;border:none;outline:2px solid #d9b45a;' },
+        { name: 'Iron Viper', img: '../assets/b22e6020eba2a755e90201e1ea40d31f.png', style: base + 'background:#2a3038;border:1px solid #4a5560;' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>
