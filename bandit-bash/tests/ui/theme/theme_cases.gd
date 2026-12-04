@@ -6,21 +6,18 @@
 # File:     theme_cases.gd
 # Author:
 # Created:  November 18, 2026
-# Modified: December 1, 2026
+# Modified: December 3, 2026
 # ==============================================================================
 
 extends RefCounted
-## The shared theme against the UI style guide (docs/design/ui-style.md), for the ui/theme suite:
-## every colour token in [code]game_theme.tres[/code]'s Palette with the guide's value and none
-## besides, read alike through [UiTokens]; text, muted text, each keyword colour of effect text
-## and each seat's text colour at 4.5:1 or more on panel and raised panel, and text on the danger
-## and darkness chip fills (the ratios are in the case names); every colour in the project and
-## battle themes a token at some alpha, white or clear (tints and outlines drawn white), or one of
-## the listed placeholders; no font size under 14 base units but the listed icon glyphs; the fonts
-## and weights of the type scale, with their licence files; the row looks (rest, hover, focus,
-## primary, disabled); each seat's event log frame, EventLogPanel with a 2-unit border in the
-## seat's colour; the modifier icon types (ModifierGlyph, ModifierIcon, ModifierStrip) with the
-## icon font's licence. No autoload is named or needed.
+## The out-of-battle theme against the UI style guide (docs/design/ui-style.md), for the ui/theme
+## suite: [code]game_theme.tres[/code]'s Palette tokens, read alike through [UiTokens]; the
+## contrast of text, keyword and seat colours on panels and chips; every colour in both themes a
+## token of either set at some alpha, white, clear or a listed placeholder; no font size under 14
+## in the project theme or under 12 in the battle theme but the listed icon glyphs; the type
+## scale's fonts with each font folder's licence; the row looks; each seat's event log frame; the
+## modifier icon types. The combat set is [code]combat_theme_cases.gd[/code]'s. No autoload is
+## named or needed.
 
 # The suite that runs this file; tests/case_files.gd finds it by this line.
 const SUITE: String = "ui/theme"
@@ -38,6 +35,7 @@ const GUIDE: Dictionary[StringName, String] = {
 	&"darkness": "6b4fa0", &"danger_text": "f4978e", &"heal_text": "7fbe89",
 	&"block_text": "89b4df", &"darkness_text": "bba5ea", &"seat_0": "1f5ae0", &"seat_1": "4be37a",
 	&"seat_2": "e486f5", &"seat_3": "fff06a", &"seat_0_text": "8fb0ff", &"seat_2_text": "eb9cf7",
+	&"fire": "d98c3c",
 }
 
 ## The chip fills text sits on: warnings and the enemy side, the darkness banner and log rows.
@@ -49,8 +47,11 @@ const EFFECT_TEXT_TYPE: StringName = &"EffectText"
 ## WCAG AA for body text.
 const MIN_CONTRAST: float = 4.5
 
-## The guide's floor for text, in base units.
+## The guide's floor for text out of battle, in base units.
 const MIN_FONT_SIZE: int = 14
+
+## The guide's floor for text in battle (the battle theme), in base units.
+const MIN_BATTLE_FONT_SIZE: int = 12
 
 ## The event log frame's own type, and its seat types' prefix (then the seat, 0 to 3).
 const LOG_FRAME_TYPE: StringName = &"EventLogPanel"
@@ -68,6 +69,12 @@ const ICON_FONT_FILE: String = (
 		"res://assets/fonts/material_design_icons/material_design_icons.ttf"
 )
 const ICON_FONT_LICENCE: String = "res://assets/fonts/material_design_icons/LICENSE"
+
+## Each font folder, which holds its OFL licence.
+const FONT_FOLDERS: PackedStringArray = [
+	"res://assets/fonts/alegreya/", "res://assets/fonts/source_sans_3/",
+	"res://assets/fonts/fira_sans/",
+]
 
 ## The modifier icon's circle: 16 units across, so its corner radius is half that.
 const ICON_CIRCLE_RADIUS: int = 8
@@ -184,7 +191,7 @@ func _test_contrast() -> void:
 	), "%d of %d" % [groups, KeywordEntry.ColourGroup.size()])
 
 
-# Every colour either theme draws is a token (any alpha), white or clear, or listed.
+# Every colour either theme draws is a token of either set (any alpha), white or clear, or listed.
 func _test_theme_colours() -> void:
 	var stray: PackedStringArray = []
 	for pair: Array in [["game_theme.tres", _game], ["battle_theme.tres", _battle]]:
@@ -201,27 +208,32 @@ func _test_theme_colours() -> void:
 					continue
 				for colour: Color in _drawn_colours(box):
 					_note_colour(stray, file, type, name, colour)
-	_check.call("theme colours: every colour is a token, white, clear or a listed placeholder", (
+	_check.call("theme colours: every colour is a token of either set, white, clear or listed", (
 			stray.is_empty()
 	), "; ".join(stray))
 
 
-# Every font size in either theme, and the default, at the floor or above.
+# Every font size in each theme, and its default, at that theme's floor or above.
 func _test_font_sizes() -> void:
-	var low: PackedStringArray = []
-	var count: int = 0
-	for theme: Theme in [_game, _battle]:
-		if theme.has_default_font_size() and theme.default_font_size < MIN_FONT_SIZE:
+	for pair: Array in [["game_theme.tres", _game, MIN_FONT_SIZE], [
+		"battle_theme.tres", _battle, MIN_BATTLE_FONT_SIZE,
+	]]:
+		var file: String = pair[0]
+		var theme: Theme = pair[1]
+		var floor_size: int = pair[2]
+		var low: PackedStringArray = []
+		var count: int = 0
+		if theme.has_default_font_size() and theme.default_font_size < floor_size:
 			low.append("default %d" % [theme.default_font_size])
 		for type: StringName in theme.get_type_list():
 			for name: StringName in theme.get_font_size_list(type):
 				count += 1
 				var size: int = theme.get_font_size(name, type)
-				if size < MIN_FONT_SIZE and ICON_FONT_SIZES.get(type, -1) != size:
+				if size < floor_size and ICON_FONT_SIZES.get(type, -1) != size:
 					low.append("%s/%s %d" % [type, name, size])
-	_check.call("font sizes: all %d are %d base units or more" % [count, MIN_FONT_SIZE], (
-			low.is_empty() and count > 0
-	), "; ".join(low))
+		_check.call("font sizes: all %d in %s are %d base units or more" % [
+			count, file, floor_size,
+		], low.is_empty() and count > 0, "; ".join(low))
 	var scale: Dictionary[StringName, int] = {
 		&"TitleLabel": 24, &"HeaderLabel": 18, &"BodyLabel": 16, &"SmallLabel": 14,
 		&"BigNumberLabel": 28,
@@ -256,7 +268,7 @@ func _test_fonts() -> void:
 		)
 	_check.call("fonts: body Source Sans 3 400 (tabular), big numbers 700, titles Alegreya 700", ok)
 	var missing: PackedStringArray = []
-	for folder: String in ["res://assets/fonts/alegreya/", "res://assets/fonts/source_sans_3/"]:
+	for folder: String in FONT_FOLDERS:
 		if not FileAccess.file_exists(folder + "OFL.txt"):
 			missing.append(folder)
 	_check.call("fonts: each font folder holds its OFL licence", missing.is_empty(), (
@@ -316,8 +328,8 @@ func _test_log_seat_frames() -> void:
 
 # How box differs from own, the frame's own look, past a 2-unit border in border.
 # The modifier icon (RF-063): ModifierGlyph in the icon font at its listed size in accent;
-# ModifierIcon the placeholder dark circle (panel fill, 1-unit border, 16 across); ModifierStrip's
-# gap; the font's licence beside it.
+# ModifierIcon the placeholder dark circle (the combat panel fill, a 1-unit combat border, 16
+# across); ModifierStrip's gap; the font's licence beside it.
 func _test_icon_glyphs() -> void:
 	var glyph: StringName = &"ModifierGlyph"
 	var font: Font = _battle.get_font(&"font", glyph) if _battle.has_font(&"font", glyph) else null
@@ -332,8 +344,11 @@ func _test_icon_glyphs() -> void:
 	var circle: StyleBoxFlat = _battle.get_stylebox(&"panel", &"ModifierIcon") as StyleBoxFlat
 	_check.call("icon glyphs: ModifierIcon is a dark circle with a 1-unit border", (
 			_battle.get_type_variation_base(&"ModifierIcon") == &"Panel"
-			and circle != null and circle.bg_color == UiTokens.color(UiTokens.PANEL)
-			and circle.border_color == UiTokens.color(UiTokens.BORDER)
+			and circle != null
+			and circle.bg_color.is_equal_approx(UiTokens.combat_color(UiTokens.COMBAT_PANEL))
+			and circle.border_color.is_equal_approx(
+					UiTokens.combat_color(UiTokens.COMBAT_PANEL_BORDER)
+			)
 			and circle.border_width_left == 1 and circle.border_width_bottom == 1
 			and circle.corner_radius_top_left == ICON_CIRCLE_RADIUS
 			and circle.corner_radius_bottom_right == ICON_CIRCLE_RADIUS
@@ -379,6 +394,9 @@ func _note_colour(
 		return
 	for token: StringName in GUIDE:
 		if Color(colour, 1.0).is_equal_approx(Color(GUIDE[token])):
+			return
+	for token: StringName in UiTokens.COMBAT_ALL:
+		if Color(colour, 1.0).is_equal_approx(Color(UiTokens.combat_color(token), 1.0)):
 			return
 	var key: String = "%s:%s/%s" % [file, type, name]
 	if not NOT_TOKENS.has(key):

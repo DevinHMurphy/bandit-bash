@@ -106,9 +106,6 @@ corner_radius_top_left = 4
 corner_radius_top_right = 4
 corner_radius_bottom_right = 4
 corner_radius_bottom_left = 4
-shadow_color = Color(0.078431375, 0.09019608, 0.10980392, 0.5)
-shadow_size = 4
-shadow_offset = Vector2(0, 4)
 
 [sub_resource type="FontVariation" id="FontVariation_lma5b"]
 base_font = ExtResource("2_dtkdr")
@@ -258,9 +255,6 @@ corner_radius_top_left = 4
 corner_radius_top_right = 4
 corner_radius_bottom_right = 4
 corner_radius_bottom_left = 4
-shadow_color = Color(0.078431375, 0.09019608, 0.10980392, 0.5)
-shadow_size = 4
-shadow_offset = Vector2(0, 4)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_6504y"]
 content_margin_left = 12.0
@@ -361,9 +355,6 @@ expand_margin_left = 8.0
 expand_margin_top = 32.0
 expand_margin_right = 8.0
 expand_margin_bottom = 8.0
-shadow_color = Color(0.078431375, 0.09019608, 0.10980392, 0.5)
-shadow_size = 4
-shadow_offset = Vector2(0, 4)
 
 [sub_resource type="FontVariation" id="FontVariation_qnfuf"]
 base_font = ExtResource("1_4ghru")
@@ -538,6 +529,7 @@ Palette/colors/danger_fill = Color(0.61960787, 0.20784314, 0.18039216, 1)
 Palette/colors/danger_text = Color(0.95686275, 0.59215686, 0.55686275, 1)
 Palette/colors/darkness = Color(0.41960785, 0.30980393, 0.627451, 1)
 Palette/colors/darkness_text = Color(0.73333333, 0.64705882, 0.91764706, 1)
+Palette/colors/fire = Color(0.8509804, 0.54901963, 0.23529412, 1)
 Palette/colors/heal = Color(0.37254903, 0.68235296, 0.41960785, 1)
 Palette/colors/heal_text = Color(0.49803922, 0.74509804, 0.5372549, 1)
 Palette/colors/panel = Color(0.16470589, 0.1882353, 0.21960784, 1)
