@@ -11,8 +11,9 @@ game. Paths are inside the game's folder (`bandit-bash/` in the repository).
 - **Source Sans 3** by Adobe (https://www.adobe.com/), the body text out of battle
   (`assets/fonts/source_sans_3/`). SIL Open Font License 1.1; its licence is
   `assets/fonts/source_sans_3/OFL.txt`.
-- **Fira Sans**, the body text in battle (`assets/fonts/fira_sans/`). SIL Open Font License 1.1;
-  its licence is `assets/fonts/fira_sans/OFL.txt`.
+- **Fira Sans** 4.2 by Carrois Apostrophe for Mozilla and Telefonica, the body text in battle
+  (`assets/fonts/fira_sans/`, weights 400, 500, 600 and 700), from the Google Fonts release.
+  SIL Open Font License 1.1; its licence is `assets/fonts/fira_sans/OFL.txt`.
 
 ## Icon font
 

@@ -6,18 +6,20 @@
 # File:     ui_tokens.gd
 # Author:
 # Created:  November 18, 2026
-# Modified: November 30, 2026
+# Modified: December 3, 2026
 # ==============================================================================
 
 class_name UiTokens
 extends RefCounted
-## The UI style guide's colour tokens, as code reads them:
-## [code]UiTokens.color(UiTokens.DANGER)[/code]. Static; never instanced.[br]
-## The values live once, in [code]game_theme.tres[/code] (the project theme) as the colours of
-## its [constant THEME_TYPE] type, so the theme's Inspector is where a token is retuned. The names
-## here are that type's colour names; a typo in a constant fails the parse check, and an unknown
-## name logs an error and reads magenta. [code]tests/ui/theme/[/code] checks the two stay in step
-## and that each value is the style guide's.
+## The UI style guide's tokens, as code reads them. Static; never instanced.[br]
+## Two sets, one per style. Out of battle: [code]UiTokens.color(UiTokens.DANGER)[/code], the
+## colours of [code]game_theme.tres[/code]'s [constant THEME_TYPE] type. In battle:
+## [code]UiTokens.combat_color(UiTokens.COMBAT_ALLY)[/code] and
+## [code]UiTokens.combat_size(UiTokens.COMBAT_RADIUS_PANEL)[/code], the colours and constants of
+## [code]battle_theme.tres[/code]'s [constant COMBAT_THEME_TYPE] type. Each value lives once, in
+## its theme, where it is retuned. No combat name is also an out-of-battle one, so a token read
+## through the wrong set logs an error and reads magenta. [code]tests/ui/theme/[/code] checks both
+## sets against the style guide.
 ##
 ## @tutorial(UI style guide): docs/design/ui-style.md
 
@@ -26,6 +28,12 @@ const THEME_TYPE: StringName = &"Palette"
 
 ## Read when the project theme isn't set (a script run before the GUI loads it).
 const THEME_PATH: String = "res://ui/theme/game_theme.tres"
+
+## The battle theme's type holding the combat tokens: a colour each, and the sizes as constants.
+const COMBAT_THEME_TYPE: StringName = &"CombatPalette"
+
+## The battle theme, which holds [constant COMBAT_THEME_TYPE].
+const BATTLE_THEME_PATH: String = "res://ui/theme/battle_theme.tres"
 
 ## Screen background, and the victory overlay's base.
 const BG: StringName = &"bg"
@@ -75,12 +83,14 @@ const SEAT_3: StringName = &"seat_3"
 const SEAT_0_TEXT: StringName = &"seat_0_text"
 ## [constant SEAT_2]'s hue as text on panels (4.5:1).
 const SEAT_2_TEXT: StringName = &"seat_2_text"
+## The camp fire's background glow ([BackgroundGlow]); not a text colour.
+const FIRE: StringName = &"fire"
 
 ## Every token, in the style guide's order.
 const ALL: Array[StringName] = [
 	BG, PANEL, PANEL_RAISED, BORDER, TEXT, TEXT_MUTED, ACCENT, PARCHMENT, DANGER, DANGER_FILL,
 	HEAL, BLOCK, DARKNESS, DANGER_TEXT, HEAL_TEXT, BLOCK_TEXT, DARKNESS_TEXT,
-	SEAT_0, SEAT_1, SEAT_2, SEAT_3, SEAT_0_TEXT, SEAT_2_TEXT,
+	SEAT_0, SEAT_1, SEAT_2, SEAT_3, SEAT_0_TEXT, SEAT_2_TEXT, FIRE,
 ]
 
 ## Each seat's colour, by seat (join order: the host is seat 0) ([method seat_color]).
@@ -92,10 +102,188 @@ const SEAT_TEXTS: Array[StringName] = [SEAT_0_TEXT, SEAT_1, SEAT_2_TEXT, SEAT_3]
 ## How opaque a disabled control is (the style guide's Disabled line).
 const DISABLED_ALPHA: float = 0.45
 
+## How opaque the [constant BG] dim layer under the pause menu is. A dim layer, a panel colour or
+## a 1-unit border separates layers; nothing draws a drop shadow.
+const DIM_PAUSE_ALPHA: float = 0.6
+
+## How opaque the [constant BG] dim layer under the victory sequence is.
+const DIM_VICTORY_ALPHA: float = 0.85
+
+## The battle screen's background.
+const COMBAT_SCREEN: StringName = &"combat_screen"
+## Panels at rest.
+const COMBAT_PANEL: StringName = &"combat_panel"
+## Panel and row borders.
+const COMBAT_PANEL_BORDER: StringName = &"combat_panel_border"
+## Chips, and hovered and focused rows.
+const COMBAT_CHIP: StringName = &"combat_chip"
+## Wells set into a panel (stat grids, slots).
+const COMBAT_INSET: StringName = &"combat_inset"
+## The control hint bar's fill.
+const COMBAT_HINT_BAR: StringName = &"combat_hint_bar"
+## Body text, names, numbers.
+const COMBAT_TEXT: StringName = &"combat_text"
+## Secondary text a step below [constant COMBAT_TEXT].
+const COMBAT_TEXT_SOFT: StringName = &"combat_text_soft"
+## Muted text; the text on a chip where [constant COMBAT_LABEL] would fail contrast.
+const COMBAT_TEXT_MUTED: StringName = &"combat_text_muted"
+## Small captions and labels; never on [constant COMBAT_CHIP] (4.04:1).
+const COMBAT_LABEL: StringName = &"combat_label"
+## The player side's hue (marks, fills); as text use [constant COMBAT_ALLY_TEXT].
+const COMBAT_ALLY: StringName = &"combat_ally"
+## [constant COMBAT_ALLY]'s hue as text.
+const COMBAT_ALLY_TEXT: StringName = &"combat_ally_text"
+## A panel tinted to the player side.
+const COMBAT_ALLY_TINT: StringName = &"combat_ally_tint"
+## The enemy side's hue (marks, fills); as text use [constant COMBAT_ENEMY_TEXT].
+const COMBAT_ENEMY: StringName = &"combat_enemy"
+## [constant COMBAT_ENEMY]'s hue as text.
+const COMBAT_ENEMY_TEXT: StringName = &"combat_enemy_text"
+## A panel tinted to the enemy side.
+const COMBAT_ENEMY_TINT: StringName = &"combat_enemy_tint"
+## Block: its chip and badge.
+const COMBAT_BLOCK: StringName = &"combat_block"
+## Gold: focus, highlights, the selected unit's outline.
+const COMBAT_GOLD: StringName = &"combat_gold"
+## A lighter gold for text that must stand out.
+const COMBAT_GOLD_TEXT: StringName = &"combat_gold_text"
+## Damage and HP lost; on [constant COMBAT_CHIP] and [constant COMBAT_ENEMY_TINT] its text is
+## [constant COMBAT_LOSS_TEXT].
+const COMBAT_LOSS: StringName = &"combat_loss"
+## [constant COMBAT_LOSS]'s hue light enough for text on a chip or the enemy tint (4.5:1).
+const COMBAT_LOSS_TEXT: StringName = &"combat_loss_text"
+## Healing and HP gained.
+const COMBAT_HEAL: StringName = &"combat_heal"
+## The darkness's hue; as text use [constant COMBAT_DARK_TEXT].
+const COMBAT_DARK: StringName = &"combat_dark"
+## [constant COMBAT_DARK]'s hue as text.
+const COMBAT_DARK_TEXT: StringName = &"combat_dark_text"
+## The boards' grass tile colour; never text.
+const COMBAT_GRASS: StringName = &"combat_grass"
+## Seat 0's edge colour in battle, the host's blue (the ally hue).
+const COMBAT_SEAT_0: StringName = &"combat_seat_0"
+## Seat 1's edge colour in battle, green.
+const COMBAT_SEAT_1: StringName = &"combat_seat_1"
+## Seat 2's edge colour in battle, pink.
+const COMBAT_SEAT_2: StringName = &"combat_seat_2"
+## Seat 3's edge colour in battle, yellow.
+const COMBAT_SEAT_3: StringName = &"combat_seat_3"
+## Seat 0's colour as text in battle.
+const COMBAT_SEAT_0_TEXT: StringName = &"combat_seat_0_text"
+## Seat 1's colour as text in battle.
+const COMBAT_SEAT_1_TEXT: StringName = &"combat_seat_1_text"
+## Seat 2's colour as text in battle.
+const COMBAT_SEAT_2_TEXT: StringName = &"combat_seat_2_text"
+## Seat 3's colour as text in battle.
+const COMBAT_SEAT_3_TEXT: StringName = &"combat_seat_3_text"
+## The selected unit's outline, [constant COMBAT_SELECTED_OUTLINE_WIDTH] units wide.
+const COMBAT_SELECTED_OUTLINE: StringName = &"combat_selected_outline"
+## The move range's tile fill, translucent.
+const RANGE_MOVE: StringName = &"range_move"
+## The move range's tile edge, translucent.
+const RANGE_MOVE_EDGE: StringName = &"range_move_edge"
+## The attack range's tile fill, translucent.
+const RANGE_ATTACK: StringName = &"range_attack"
+## The attack range's tile edge, translucent.
+const RANGE_ATTACK_EDGE: StringName = &"range_attack_edge"
+## The Attack intent's icon.
+const INTENT_ATTACK: StringName = &"intent_attack"
+## The Heal intent's icon.
+const INTENT_HEAL: StringName = &"intent_heal"
+## The Guard intent's icon.
+const INTENT_GUARD: StringName = &"intent_guard"
+## The Advance intent's icon.
+const INTENT_ADVANCE: StringName = &"intent_advance"
+## The Use object intent's icon.
+const INTENT_USE_OBJECT: StringName = &"intent_use_object"
+## The Signature intent's icon.
+const INTENT_SIGNATURE: StringName = &"intent_signature"
+## The song marker on an intent chip.
+const INTENT_SONG: StringName = &"intent_song"
+## The target rule's line and glyph in the intent tooltip.
+const INTENT_TARGET_RULE: StringName = &"intent_target_rule"
+## An intent chip's fill on the map, translucent.
+const INTENT_CHIP: StringName = &"intent_chip"
+## An intent chip's fill while a move is previewed.
+const INTENT_CHIP_PREVIEW: StringName = &"intent_chip_preview"
+## An intent chip's edge while a move is previewed.
+const INTENT_CHIP_PREVIEW_EDGE: StringName = &"intent_chip_preview_edge"
+## The fill marking an intent the previewed move changes.
+const INTENT_CHIP_CHANGED: StringName = &"intent_chip_changed"
+## The Seize tile's edge and flag.
+const TILE_SEIZE: StringName = &"tile_seize"
+## The Seize tile's fill, translucent.
+const TILE_SEIZE_FILL: StringName = &"tile_seize_fill"
+## The Defend tile's edge and shield.
+const TILE_DEFEND: StringName = &"tile_defend"
+## The Defend tile's fill, translucent.
+const TILE_DEFEND_FILL: StringName = &"tile_defend_fill"
+## A Defend tile with an enemy on it: its edge and mark.
+const TILE_DEFEND_DANGER: StringName = &"tile_defend_danger"
+## A Defend tile with an enemy on it: its fill, translucent.
+const TILE_DEFEND_DANGER_FILL: StringName = &"tile_defend_danger_fill"
+## A reinforcement point's hatch, edge and horn.
+const TILE_REINFORCE: StringName = &"tile_reinforce"
+## The "Turn N" chip's text on a reinforcement point.
+const TILE_REINFORCE_WAVE_TEXT: StringName = &"tile_reinforce_wave_text"
+## A closed reinforcement point's edge and strike.
+const TILE_REINFORCE_CLOSED: StringName = &"tile_reinforce_closed"
+## A closed reinforcement point's fill, translucent.
+const TILE_REINFORCE_CLOSED_FILL: StringName = &"tile_reinforce_closed_fill"
+## The fill behind a leader's crown badge, translucent.
+const TILE_LEADER_BADGE: StringName = &"tile_leader_badge"
+## The fill behind a boss's crown badge.
+const TILE_BOSS_BADGE: StringName = &"tile_boss_badge"
+
+## Every combat colour token, in the style guide's order.
+const COMBAT_ALL: Array[StringName] = [
+	COMBAT_SCREEN, COMBAT_PANEL, COMBAT_PANEL_BORDER, COMBAT_CHIP, COMBAT_INSET, COMBAT_HINT_BAR,
+	COMBAT_TEXT, COMBAT_TEXT_SOFT, COMBAT_TEXT_MUTED, COMBAT_LABEL,
+	COMBAT_ALLY, COMBAT_ALLY_TEXT, COMBAT_ALLY_TINT, COMBAT_ENEMY, COMBAT_ENEMY_TEXT,
+	COMBAT_ENEMY_TINT, COMBAT_BLOCK, COMBAT_GOLD, COMBAT_GOLD_TEXT, COMBAT_LOSS, COMBAT_LOSS_TEXT,
+	COMBAT_HEAL, COMBAT_DARK, COMBAT_DARK_TEXT, COMBAT_GRASS,
+	COMBAT_SEAT_0, COMBAT_SEAT_1, COMBAT_SEAT_2, COMBAT_SEAT_3,
+	COMBAT_SEAT_0_TEXT, COMBAT_SEAT_1_TEXT, COMBAT_SEAT_2_TEXT, COMBAT_SEAT_3_TEXT,
+	COMBAT_SELECTED_OUTLINE, RANGE_MOVE, RANGE_MOVE_EDGE, RANGE_ATTACK, RANGE_ATTACK_EDGE,
+	INTENT_ATTACK, INTENT_HEAL, INTENT_GUARD, INTENT_ADVANCE, INTENT_USE_OBJECT, INTENT_SIGNATURE,
+	INTENT_SONG, INTENT_TARGET_RULE, INTENT_CHIP, INTENT_CHIP_PREVIEW, INTENT_CHIP_PREVIEW_EDGE,
+	INTENT_CHIP_CHANGED, TILE_SEIZE, TILE_SEIZE_FILL, TILE_DEFEND, TILE_DEFEND_FILL,
+	TILE_DEFEND_DANGER, TILE_DEFEND_DANGER_FILL, TILE_REINFORCE, TILE_REINFORCE_WAVE_TEXT,
+	TILE_REINFORCE_CLOSED, TILE_REINFORCE_CLOSED_FILL, TILE_LEADER_BADGE, TILE_BOSS_BADGE,
+]
+
+## Each seat's edge colour in battle, by seat ([method combat_seat_color]).
+const COMBAT_SEATS: Array[StringName] = [
+	COMBAT_SEAT_0, COMBAT_SEAT_1, COMBAT_SEAT_2, COMBAT_SEAT_3,
+]
+
+## Each seat's text colour in battle, by seat ([method combat_seat_text_color]).
+const COMBAT_SEAT_TEXTS: Array[StringName] = [
+	COMBAT_SEAT_0_TEXT, COMBAT_SEAT_1_TEXT, COMBAT_SEAT_2_TEXT, COMBAT_SEAT_3_TEXT,
+]
+
+## A battle panel's corner radius, in base units ([method combat_size]).
+const COMBAT_RADIUS_PANEL: StringName = &"radius_panel"
+## A battle row's corner radius, in base units.
+const COMBAT_RADIUS_ROW: StringName = &"radius_row"
+## A battle chip's corner radius, in base units.
+const COMBAT_RADIUS_CHIP: StringName = &"radius_chip"
+## The selected unit's outline width, in base units.
+const COMBAT_SELECTED_OUTLINE_WIDTH: StringName = &"selected_outline_width"
+## The selected unit's outline corner radius, in base units.
+const COMBAT_SELECTED_OUTLINE_RADIUS: StringName = &"selected_outline_radius"
+
+## Every combat size token, in the style guide's order.
+const COMBAT_SIZES: Array[StringName] = [
+	COMBAT_RADIUS_PANEL, COMBAT_RADIUS_ROW, COMBAT_RADIUS_CHIP, COMBAT_SELECTED_OUTLINE_WIDTH,
+	COMBAT_SELECTED_OUTLINE_RADIUS,
+]
+
 # What an unknown token reads as, so the mistake shows on screen.
 const _UNKNOWN: Color = Color(1.0, 0.0, 1.0, 1.0)
 
 static var _theme: Theme = null
+static var _battle_theme: Theme = null
 
 
 ## The colour of [param token], one of the constants above, at full opacity.
@@ -134,6 +322,48 @@ static func seat_text_color(seat: int) -> Color:
 	return color(SEAT_TEXTS[seat % SEAT_TEXTS.size()])
 
 
+## The colour of the combat token [param token], one of the [code]COMBAT_[/code],
+## [code]RANGE_[/code], [code]INTENT_[/code] and [code]TILE_[/code] constants, at the alpha the
+## battle theme gives it (translucent for fills and ranges).
+static func combat_color(token: StringName) -> Color:
+	var theme: Theme = _combat_theme()
+	if theme == null or not theme.has_color(token, COMBAT_THEME_TYPE):
+		push_error("UiTokens: no combat colour token - %s" % [token])
+		return _UNKNOWN
+	return theme.get_color(token, COMBAT_THEME_TYPE)
+
+
+## The combat token [param token]'s hue at [param alpha] (0.0 transparent, 1.0 opaque).
+static func combat_with_alpha(token: StringName, alpha: float) -> Color:
+	return Color(combat_color(token), alpha)
+
+
+## [param seat]'s edge colour in battle ([constant COMBAT_SEATS]); seats past the fourth wrap
+## around, and a seat below 0 (none) logs an error and reads as an unknown token.
+static func combat_seat_color(seat: int) -> Color:
+	if seat < 0:
+		return combat_color(&"")
+	return combat_color(COMBAT_SEATS[seat % COMBAT_SEATS.size()])
+
+
+## [param seat]'s text colour in battle ([constant COMBAT_SEAT_TEXTS]), as in
+## [method combat_seat_color].
+static func combat_seat_text_color(seat: int) -> Color:
+	if seat < 0:
+		return combat_color(&"")
+	return combat_color(COMBAT_SEAT_TEXTS[seat % COMBAT_SEAT_TEXTS.size()])
+
+
+## The combat size token [param token] ([constant COMBAT_SIZES]), in base units. An unknown name
+## logs an error and reads 0.
+static func combat_size(token: StringName) -> int:
+	var theme: Theme = _combat_theme()
+	if theme == null or not theme.has_constant(token, COMBAT_THEME_TYPE):
+		push_error("UiTokens: no combat size token - %s" % [token])
+		return 0
+	return theme.get_constant(token, COMBAT_THEME_TYPE)
+
+
 ## The theme the tokens are read from: the project theme, else [constant THEME_PATH].
 static func _palette_theme() -> Theme:
 	if _theme != null:
@@ -146,3 +376,13 @@ static func _palette_theme() -> Theme:
 	if _theme == null:
 		push_error("UiTokens: the theme did not load - %s" % [THEME_PATH])
 	return _theme
+
+
+## The theme the combat tokens are read from, [constant BATTLE_THEME_PATH].
+static func _combat_theme() -> Theme:
+	if _battle_theme != null:
+		return _battle_theme
+	_battle_theme = load(BATTLE_THEME_PATH) as Theme
+	if _battle_theme == null:
+		push_error("UiTokens: the battle theme did not load - %s" % [BATTLE_THEME_PATH])
+	return _battle_theme
