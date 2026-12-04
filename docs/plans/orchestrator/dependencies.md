@@ -365,8 +365,8 @@ mark it **Open** here.
 | P11 CO22, CO23 | P11 CO14; P11 questions 115 (b) and 116 (a) (user, November 23, 2026) | Resume a battle after a forfeit (Lane B); a unit leaving a map in play (Lane D), before CO18 | Closed |
 | P11 CO21 | P10 NT8; CO16–CO19 | The live co-op check (M4) | Closed |
 | P24 UR1, UR2, UR3 (tokens, icons and credits, Motion) | P24 approved ✅ (user, December 3, 2026) | Board-independent foundations; UR2 takes the Lane G credits tidy-up | **Open** December 3, 2026; UR2 and UR3 merged December 3, 2026; UR1 merged December 4, 2026 |
-| P24 UR4 bindings, UR5 screen host | UR1 ✅ (UR4, lane order); UR3 ✅ (UR5) | UR5 keeps the router's API and the co-op ready gate; no protocol change | **Open** December 4, 2026; UR5 issued December 4, 2026 |
-| P24 UR6–UR13 (out of battle), UR14–UR21 (battle) | The foundations each step names; **its boards revised by Claude Design** and taken in by a Lane F step (the plan's Boards and revisions table) | The review's points must be fixed on the boards first; UR6 bumps the campaign schema (🔴) | Waiting on the revised boards |
+| P24 UR4 bindings, UR5 screen host | UR1 ✅ (UR4, lane order); UR3 ✅ (UR5) | UR5 keeps the router's API and the co-op ready gate; no protocol change | **Open** December 4, 2026; UR5 **merged** December 4, 2026 (the screen host, `ui/host/`); UR4 issued |
+| P24 UR6–UR13 (out of battle), UR14–UR21 (battle) | The foundations each step names; **its boards revised by Claude Design** and taken in by a Lane F step (the plan's Boards and revisions table) | The review's points must be fixed on the boards first; UR6 bumps the campaign schema (🔴) | UR6–UR8's boards taken in (URB1, revisions 1–3); UR6 **ready** once P24 89 is answered; UR7 after UR6; UR8 after UR4. UR9 on waiting on their boards |
 | P24 UR22 motion pass | UR13, UR20 | — | Waiting |
 | P24 UR23 recaptures, UR24 docs | Every step above; the capture-fix step (BUG-086, 096 to 098); UR24 after UR23 | — | Waiting |
 

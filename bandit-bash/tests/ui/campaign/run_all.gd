@@ -6,7 +6,7 @@
 # File:     run_all.gd
 # Author:
 # Created:  November 15, 2026
-# Modified: November 29, 2026
+# Modified: December 4, 2026
 # ==============================================================================
 
 extends "res://tests/ui/ui_suite.gd"
@@ -189,7 +189,7 @@ func _process(_delta: float) -> bool:
 	if _wait > 0:
 		_wait -= 1
 		return false
-	var scene: Node = current_scene
+	var scene: Node = _screen_node()
 	if _pending_map_click >= 0 and scene == _acted_scene:
 		_click_map_node(scene, _pending_map_click)
 		_pending_map_click = -1
@@ -651,7 +651,7 @@ func _check_grade(overlay: Node) -> void:
 		_entered, "over the board, bg at 85%" if _is_on_board else "resumed over its backdrop",
 	], (
 			is_equal_approx(backdrop.color.a, BACKDROP_ALPHA)
-			and (current_scene.has_method(&"get_overlay") != _is_on_board)
+			and (_screen_node().has_method(&"get_overlay") != _is_on_board)
 	))
 
 

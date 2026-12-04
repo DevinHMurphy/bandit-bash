@@ -6,7 +6,7 @@
 # File:     run_all.gd
 # Author:
 # Created:  November 7, 2026
-# Modified: December 2, 2026
+# Modified: December 4, 2026
 # ==============================================================================
 
 extends "res://tests/ui/ui_suite.gd"
@@ -370,9 +370,9 @@ func _poll_route() -> bool:
 	return true
 
 
-# After the scene change: Results is the current scene; then the save file is dropped.
+# After the scene change: Results is the screen shown; then the save file is dropped.
 func _finish_route_case() -> void:
-	var shown: Node = current_scene
+	var shown: Node = _screen_node()
 	_check("screen: Results is the scene shown", (
 			shown != null and shown.scene_file_path.ends_with("results_screen.tscn")
 	), shown.scene_file_path if shown != null else "no scene")

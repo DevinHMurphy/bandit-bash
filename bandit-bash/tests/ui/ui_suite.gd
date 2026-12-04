@@ -6,7 +6,7 @@
 # File:     ui_suite.gd
 # Author:
 # Created:  November 7, 2026
-# Modified: November 19, 2026
+# Modified: December 4, 2026
 # ==============================================================================
 
 extends SceneTree
@@ -86,6 +86,12 @@ func _run_case_files() -> Array[RefCounted]:
 func _skip(case_name: String, reason: String) -> void:
 	_skips += 1
 	print("SKIP  %s: %s" % [case_name, reason])
+
+
+# The shown screen's root as the router gives it (SceneRouter.get_screen_node()): the screen
+# host's screen out of battle, the battle scene in it. current_scene is the host out of battle.
+func _screen_node() -> Node:
+	return root.get_node(^"SceneRouter").call(&"get_screen_node")
 
 
 # Whether this run uses a test user folder, which the screen cases need: one with a folder on its

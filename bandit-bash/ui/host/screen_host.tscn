@@ -1,0 +1,36 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/host/screen_host.gd" id="1_host"]
+[ext_resource type="PackedScene" path="res://ui/host/screen_slot.tscn" id="2_slot"]
+[ext_resource type="PackedScene" path="res://ui/host/run_bar.tscn" id="3_bar"]
+[ext_resource type="PackedScene" path="res://ui/host/hint_bar_slot.tscn" id="4_hints"]
+[ext_resource type="PackedScene" path="res://ui/host/fly_layer.tscn" id="5_fly"]
+[ext_resource type="PackedScene" path="res://ui/host/focus_overlay.tscn" id="6_focus"]
+
+[node name="ScreenHost" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("1_host")
+
+[node name="ScreenSlot" parent="." instance=ExtResource("2_slot")]
+unique_name_in_owner = true
+layout_mode = 1
+
+[node name="RunBar" parent="." instance=ExtResource("3_bar")]
+unique_name_in_owner = true
+layout_mode = 1
+
+[node name="HintBarSlot" parent="." instance=ExtResource("4_hints")]
+unique_name_in_owner = true
+layout_mode = 1
+
+[node name="FlyLayer" parent="." instance=ExtResource("5_fly")]
+unique_name_in_owner = true
+layout_mode = 1
+
+[node name="FocusOverlay" parent="." instance=ExtResource("6_focus")]

@@ -571,7 +571,7 @@ Proposed; each lands in its step.
 | `Motion` | Autoload | — | Added | Proposed (UR3) | `project.godot` | 🟡 |
 | `SettingsData.SCHEMA_VERSION` | Save format | 3 | 4, then 5 | Proposed (UR3, UR20) | `save-system.md`, settings tests | 🟡 |
 | `CampaignData.SCHEMA_VERSION` | Save format | 2 | 3 | Proposed (UR6) | `save-system.md`, summary tests, co-op fingerprint | 🔴 |
-| Out-of-battle screens swapped by a host, not `change_scene` | Scene flow | scene change | host slot | Proposed (UR5) | router, captures, run screen tests | 🟡 |
+| Out-of-battle screens swapped by a host, not `change_scene` | Scene flow | scene change | host slot | Done (UR5) | router, captures, run screen tests | 🟡 |
 | The Start screen | Scene flow | boot → Start → Save Select → Main | boot → Main, with the last chosen save file open; Save Select only when none can be opened, or from Main's Change save | Proposed (UR6) | router flow notes, `save-system.md` Layout, capture 100 | 🟡 |
 | `action_menu.tscn` | Scene | a list | a radial menu | Proposed (UR17) | battle controller, captures | 🟡 |
 | `intent_icon.tscn` | Scene | pixel art | SVG icons | Proposed (UR16) | intent display | 🟢 |
