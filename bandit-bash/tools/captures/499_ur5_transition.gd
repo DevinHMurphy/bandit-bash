@@ -20,6 +20,10 @@ extends "res://tools/captures/capture_group.gd"
 # Half the swap: motion.md's Screen token, 200 ms out overlapping 200 ms in. Units: seconds.
 const SWAP_HALFWAY: float = 0.1
 
+# Real time left for the focus ring's glide (the Instant token, 100 ms) to land before the shot,
+# as it has by the swap's halfway point in play. Units: seconds.
+const RING_GLIDE_WAIT: float = 0.15
+
 
 func run() -> bool:
 	if router_screen() != SCREEN_MAP:
@@ -51,6 +55,8 @@ func _transition_shot() -> void:
 		return
 	swap.pause()
 	swap.custom_step(maxf(SWAP_HALFWAY - swap.get_total_elapsed_time(), 0.0))
+	# The focus ring's glide to the new focus runs on its own clock; the held swap stays put.
+	await tree.create_timer(RING_GLIDE_WAIT).timeout
 	note("the map to the Main Menu, held %d ms into the swap" % [
 		roundi(swap.get_total_elapsed_time() * 1000.0),
 	])
