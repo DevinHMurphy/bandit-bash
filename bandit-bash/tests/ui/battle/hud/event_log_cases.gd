@@ -6,7 +6,7 @@
 # File:     event_log_cases.gd
 # Author:
 # Created:  November 18, 2026
-# Modified: November 25, 2026
+# Modified: December 4, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -475,8 +475,8 @@ func _test_controller() -> void:
 	rig.close()
 
 
-# Lines in text with muted pieces in text_muted, both 4.5:1 or more on the log's panel; a header
-# in accent on panel; the darkness header text on its darkness fill.
+# Lines in the battle text colour with muted pieces in text_muted, both 4.5:1 or more on the log's
+# combat panel; a header in gold on it; the darkness header text on its darkness fill.
 func _test_contrast() -> void:
 	var layer: CanvasLayer = CanvasLayer.new()
 	_root.add_child(layer)
@@ -521,8 +521,8 @@ func _test_contrast() -> void:
 		ratios[0], ratios[1], ratios[2], ratios[3],
 	], (
 			ok
-			and panel == UiTokens.color(UiTokens.PANEL)
-			and text == UiTokens.color(UiTokens.TEXT)
+			and panel.is_equal_approx(UiTokens.combat_color(UiTokens.COMBAT_PANEL))
+			and text.is_equal_approx(UiTokens.combat_color(UiTokens.COMBAT_TEXT))
 			and dark_fill == UiTokens.color(UiTokens.DARKNESS)
 			and markup.contains(muted.to_html(false))
 			and dark.is_darkness()

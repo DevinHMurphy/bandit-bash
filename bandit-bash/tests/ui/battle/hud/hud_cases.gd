@@ -6,7 +6,7 @@
 # File:     hud_cases.gd
 # Author:
 # Created:  November 5, 2026
-# Modified: December 1, 2026
+# Modified: December 4, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -282,7 +282,7 @@ func _test_turns_and_darkness() -> void:
 
 # The banner on its own: the darkness phase's shows darkness_text in the text token on a panel
 # filled with the darkness token (#6b4fa0), 4.5:1 or more, with no turn line; a side's banner
-# after it is back on the plain panel.
+# after it is back on the plain combat panel.
 func _test_darkness_banner() -> void:
 	var banner: PhaseBanner = BANNER_SCENE.instantiate()
 	_root.add_child(banner)
@@ -308,7 +308,7 @@ func _test_darkness_banner() -> void:
 	banner.show_phase(PLAYER, 2)
 	var side_fill: Color = (banner.get_theme_stylebox(&"panel") as StyleBoxFlat).bg_color
 	_check.call("darkness banner: the next side's banner is on the plain panel again", (
-			side_fill == UiTokens.color(UiTokens.PANEL)
+			side_fill.is_equal_approx(UiTokens.combat_color(UiTokens.COMBAT_PANEL))
 	), str(side_fill))
 	banner.free()
 
@@ -349,7 +349,7 @@ func _test_danger_chips() -> void:
 
 
 # The counter on its own: within par it keeps the scene's theme type, past par it takes
-# past_par_type, text on the danger chip.
+# past_par_type, the battle text colour on the danger chip.
 func _test_turn_colour() -> void:
 	var counter: TurnCounter = TURN_COUNTER_SCENE.instantiate()
 	_root.add_child(counter)
@@ -366,7 +366,9 @@ func _test_turn_colour() -> void:
 			and at_par_text == "Turn 5 of par 5"
 			and counter.is_past_par_shown()
 			and counter.get_text_type() == counter.past_par_type
-			and counter.get_text_color().is_equal_approx(UiTokens.color(UiTokens.TEXT))
+			and counter.get_text_color().is_equal_approx(
+					UiTokens.combat_color(UiTokens.COMBAT_TEXT)
+			)
 	), "%s %s, then %s" % [at_par_text, at_par, counter.get_text()])
 	counter.free()
 
