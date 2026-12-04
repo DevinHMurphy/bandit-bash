@@ -31,6 +31,7 @@ SceneRouter="*res://scripts/autoload/scene_router.gd"
 AudioService="*res://scripts/autoload/audio_service.gd"
 InputHelper="*uid://cholww48njaeh"
 NetRelay="*res://scripts/autoload/net_relay.gd"
+Motion="*res://scripts/autoload/motion.gd"
 
 [debug]
 

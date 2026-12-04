@@ -173,10 +173,14 @@ refused and the defaults apply (with a warning). Options edits a copy; only Appl
 | `master_volume`, `music_volume`, `sfx_volume` | int 0–10, clamped | 5 | `SettingsData.apply()`: the Master, Music and SFX buses (UI follows SFX); 0 mutes |
 | `opening_swap` | bool (anything else is repaired) | `true` | The battle screen, as a solo battle begins (`BattleRequest.opening_swap`) |
 | `unit_inventory_shown` | bool (anything else is repaired) | `false` | The board's `UnitInfoLayer`, at once on each Apply: each token's inventory slots (RF-074) |
+| `reduced_motion` | bool (anything else is repaired) | `false` | The `Motion` autoload (`Motion.reduced`), at once on each Apply and when a save file's settings load: every UI move and scale becomes a 100 ms fade, numbers show their final value |
 
-- **Schema version 3.** Step 1 → 2 adds `opening_swap: true`; step 2 → 3 adds
-  `unit_inventory_shown: false`. Each keeps a hand-written value for the load to read or repair.
-- `unit_inventory_shown` is local to the machine: never sent to the host, never in a run save.
+- **Schema version 4.** Step 1 → 2 adds `opening_swap: true`; step 2 → 3 adds
+  `unit_inventory_shown: false`; step 3 → 4 adds `reduced_motion: false`. Each keeps a
+  hand-written value for the load to read or repair. A build before schema 4 refuses this build's
+  file, as any newer file, and uses its defaults.
+- `unit_inventory_shown` and `reduced_motion` are local to the machine: never sent to the host,
+  never in a run save.
 - **Co-op (P11 CO15):** each machine's own setting decides its seat's opening swap. A client sends
   `{"opening_swap": bool}` to the host (`NetRelay._seat_settings()`) when its run starts and on
   every Apply. The host keeps the last one per seat (`NetRelay.seat_settings()`), never saved, and

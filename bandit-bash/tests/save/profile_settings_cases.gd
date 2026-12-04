@@ -6,7 +6,7 @@
 # File:     profile_settings_cases.gd
 # Author:
 # Created:  November 9, 2026
-# Modified: December 1, 2026
+# Modified: December 3, 2026
 # ==============================================================================
 
 extends "res://tests/save/save_case_base.gd"
@@ -185,13 +185,13 @@ func _test_settings_opening_swap_repairs() -> void:
 	)
 
 
-# The unit inventory setting: off by default, written at schema 3 under its key, saved on and read
-# back on through a file, and copied independently.
+# The unit inventory setting: off by default, written under its key, saved on and read back on
+# through a file, and copied independently.
 func _test_settings_unit_inventory_round_trip() -> void:
 	_clear_test_dir()
 	_check(
-			"settings unit inventory: off by default, at schema 3",
-			not SettingsData.new().is_unit_inventory_shown and SettingsData.SCHEMA_VERSION == 3
+			"settings unit inventory: off by default",
+			not SettingsData.new().is_unit_inventory_shown
 	)
 	var settings: SettingsData = SettingsData.new()
 	settings.is_unit_inventory_shown = true
@@ -217,8 +217,8 @@ func _test_settings_unit_inventory_round_trip() -> void:
 	)
 
 
-# A schema 2 file (from before the setting) migrates to 3 with it off, its other values kept; a
-# hand-edited value that isn't a JSON bool is repaired to off.
+# A schema 2 file (from before the setting) migrates to the current schema with it off, its other
+# values kept; a hand-edited value that isn't a JSON bool is repaired to off.
 func _test_settings_unit_inventory_migration_and_repairs() -> void:
 	var old: Dictionary = SaveFile.make_envelope(
 			2, {SettingsData.OPENING_SWAP_KEY: false, "sfx_volume": 7}
@@ -229,12 +229,12 @@ func _test_settings_unit_inventory_migration_and_repairs() -> void:
 	var old_core: Dictionary = old[SaveFile.KEY_CORE]
 	var old_version: int = old[SaveFile.KEY_SCHEMA_VERSION]
 	_check(
-			"settings unit inventory: a schema 2 file migrates to 3 with it off",
+			"settings unit inventory: a schema 2 file migrates with it off",
 			err == OK
 			and not migrated.is_unit_inventory_shown
 			and not migrated.is_opening_swap_on
 			and migrated.sfx_volume == 7
-			and old_version == 3
+			and old_version == SettingsData.SCHEMA_VERSION
 			and is_same(old_core.get(SettingsData.UNIT_INVENTORY_KEY), false),
 			"%s, %s" % [error_string(err), old_core]
 	)

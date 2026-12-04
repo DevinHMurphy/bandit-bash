@@ -6,7 +6,7 @@
 # File:     settings_data.gd
 # Author:
 # Created:  October 14, 2026
-# Modified: December 1, 2026
+# Modified: December 3, 2026
 # ==============================================================================
 
 class_name SettingsData
@@ -21,7 +21,8 @@ extends RefCounted
 ## [member sfx_volume]; the old build read the music volume for SFX. [method apply] sets them on
 ## the audio buses ([code]res://data/audio/bus_layout.tres[/code]); the UI bus follows SFX.[br]
 ## A battle reads [member is_opening_swap_on] (combat core plan, question 17) as it begins; the
-## board's [UnitInfoLayer] follows [member is_unit_inventory_shown] (RF-074) at each Apply.
+## board's [UnitInfoLayer] follows [member is_unit_inventory_shown] (RF-074) at each Apply, and
+## the [code]Motion[/code] autoload follows [member is_reduced_motion_on].
 ##
 ## @tutorial(Save system design): docs/design/save-system.md
 
@@ -39,7 +40,7 @@ enum Channel {
 const FILE_NAME: String = "settings.json"
 
 ## Current schema version of this block. Raising it needs a step in [method _migration_steps].
-const SCHEMA_VERSION: int = 3
+const SCHEMA_VERSION: int = 4
 
 ## Lowest volume. [b]0 mutes[/b] the channel.
 const MIN_VOLUME: int = 0
@@ -69,6 +70,14 @@ const DEFAULT_UNIT_INVENTORY_SHOWN: bool = false
 ## migration: the saved value would silently become the default.
 const UNIT_INVENTORY_KEY: String = "unit_inventory_shown"
 
+## [member is_reduced_motion_on] for a new save file, or for a missing or invalid value: off, the
+## full motion.
+const DEFAULT_REDUCED_MOTION: bool = false
+
+## The reduced motion setting's key in the file's [code]core[/code]. Never rename it without a
+## migration: the saved value would silently become the default.
+const REDUCED_MOTION_KEY: String = "reduced_motion"
+
 # dB added to the 0-10 level, per channel (options_config.gd:25,29,33). Master at 10 is +5 dB,
 # above unity; carried over unchanged.
 const _OFFSET_DB: Dictionary[Channel, float] = {
@@ -95,6 +104,10 @@ var is_opening_swap_on: bool = DEFAULT_OPENING_SWAP
 ## Whether each unit's three inventory slots show as small icons on its map token (on), or only in
 ## its unit detail (off). Never sent to the host: it changes nothing but this machine's board.
 var is_unit_inventory_shown: bool = DEFAULT_UNIT_INVENTORY_SHOWN
+## Whether every UI move and scale becomes a short fade and numbers show their final value (on), or
+## the UI moves in full (off): [code]Motion.reduced[/code]. Never sent to the host: it changes
+## nothing but this machine's screen.
+var is_reduced_motion_on: bool = DEFAULT_REDUCED_MOTION
 
 
 ## Returns the 0-10 volume of [param channel].
@@ -130,7 +143,8 @@ func get_volume_db(channel: Channel) -> float:
 
 ## Applies these settings to the game: each channel's [method get_volume_db] on its audio buses
 ## (Master, Music, and SFX with UI), a channel at 0 also muted. The opening swap is read when a
-## battle begins and the unit inventory by the board instead. A missing bus is reported.
+## battle begins, the unit inventory by the board and reduced motion by [code]Motion[/code]
+## instead. A missing bus is reported.
 func apply() -> void:
 	_apply_bus(AudioCue.MASTER_BUS_NAME, Channel.MASTER)
 	_apply_bus(AudioCue.MUSIC_BUS_NAME, Channel.MUSIC)
@@ -145,6 +159,7 @@ func copy() -> SettingsData:
 		duplicate_settings.set_volume(channel, get_volume(channel))
 	duplicate_settings.is_opening_swap_on = is_opening_swap_on
 	duplicate_settings.is_unit_inventory_shown = is_unit_inventory_shown
+	duplicate_settings.is_reduced_motion_on = is_reduced_motion_on
 	return duplicate_settings
 
 
@@ -155,14 +170,15 @@ func to_envelope() -> Dictionary:
 		core[_KEYS[channel]] = get_volume(channel)
 	core[OPENING_SWAP_KEY] = is_opening_swap_on
 	core[UNIT_INVENTORY_KEY] = is_unit_inventory_shown
+	core[REDUCED_MOTION_KEY] = is_reduced_motion_on
 	return SaveFile.make_envelope(SCHEMA_VERSION, core)
 
 
 ## Fills these settings from [param envelope], migrating it to [constant SCHEMA_VERSION] first.
 ##
 ## Edits [param envelope] while migrating. Each volume is clamped to range; a missing value or one
-## that isn't a number becomes [constant DEFAULT_VOLUME]. A missing or non-bool opening swap or unit
-## inventory becomes its default. On error the settings are unchanged.
+## that isn't a number becomes [constant DEFAULT_VOLUME]. A missing or non-bool opening swap, unit
+## inventory or reduced motion becomes its default. On error the settings are unchanged.
 ## Returns [constant OK] or the [method SaveMigrations.run] error.
 func load_envelope(envelope: Dictionary) -> Error:
 	var err: Error = SaveMigrations.run(envelope, SCHEMA_VERSION, _migration_steps())
@@ -176,6 +192,7 @@ func load_envelope(envelope: Dictionary) -> Error:
 	is_unit_inventory_shown = _read_bool(
 			core.get(UNIT_INVENTORY_KEY), DEFAULT_UNIT_INVENTORY_SHOWN
 	)
+	is_reduced_motion_on = _read_bool(core.get(REDUCED_MOTION_KEY), DEFAULT_REDUCED_MOTION)
 	return OK
 
 
@@ -211,7 +228,7 @@ func _read_bool(value: Variant, fallback: bool) -> bool:
 
 # One step per schema version after 1, oldest first; see SaveMigrations.
 static func _migration_steps() -> Array[Callable]:
-	return [_add_opening_swap, _add_unit_inventory]
+	return [_add_opening_swap, _add_unit_inventory, _add_reduced_motion]
 
 
 # 1 -> 2: adds the opening-swap setting at its default. A value already there (a hand edit) is
@@ -235,4 +252,16 @@ static func _add_unit_inventory(envelope: Dictionary) -> Error:
 	var fields: Dictionary = core
 	if not fields.has(UNIT_INVENTORY_KEY):
 		fields[UNIT_INVENTORY_KEY] = DEFAULT_UNIT_INVENTORY_SHOWN
+	return OK
+
+
+# 3 -> 4: adds the reduced motion setting off. A value already there (a hand edit) is kept for
+# load_envelope to read or repair.
+static func _add_reduced_motion(envelope: Dictionary) -> Error:
+	var core: Variant = envelope.get(SaveFile.KEY_CORE)
+	if not core is Dictionary:
+		return ERR_INVALID_DATA
+	var fields: Dictionary = core
+	if not fields.has(REDUCED_MOTION_KEY):
+		fields[REDUCED_MOTION_KEY] = DEFAULT_REDUCED_MOTION
 	return OK
