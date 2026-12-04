@@ -2,8 +2,6 @@
 
 [ext_resource type="Script" path="res://ui/run_setup/commander_stat_line.gd" id="1_stats"]
 
-[node name="CommanderStatLine" type="GridContainer"]
-theme_override_constants/h_separation = 12
-theme_override_constants/v_separation = 0
-columns = 7
+[node name="CommanderStatLine" type="HBoxContainer"]
+theme_override_constants/separation = 8
 script = ExtResource("1_stats")

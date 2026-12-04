@@ -1,0 +1,38 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/run_setup/stat_tile.gd" id="1_tile"]
+
+[node name="StatTile" type="PanelContainer"]
+custom_minimum_size = Vector2(64, 0)
+mouse_filter = 2
+theme_type_variation = &"RowPanel"
+script = ExtResource("1_tile")
+
+[node name="Column" type="VBoxContainer" parent="."]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Name" type="Label" parent="Column"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+horizontal_alignment = 1
+
+[node name="ValueRow" type="HBoxContainer" parent="Column"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+alignment = 1
+
+[node name="Value" type="Label" parent="Column/ValueRow"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"BigNumberLabel"
+text = "0"
+
+[node name="Suffix" type="Label" parent="Column/ValueRow"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_vertical = 8
+theme_type_variation = &"MutedLabel"

@@ -1,0 +1,94 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/screens/run_card.gd" id="1_card"]
+[ext_resource type="Resource" path="res://assets/sprites/units/unit_sprites.tres" id="2_sprites"]
+[ext_resource type="PackedScene" path="res://ui/run_setup/stat_tile.tscn" id="3_tile"]
+
+[node name="RunCard" type="PanelContainer"]
+custom_minimum_size = Vector2(440, 0)
+theme_type_variation = &"FloatingPanel"
+script = ExtResource("1_card")
+sprites = ExtResource("2_sprites")
+
+[node name="Column" type="VBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Heading" type="HBoxContainer" parent="Column"]
+layout_mode = 2
+
+[node name="Title" type="Label" parent="Column/Heading"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"HeaderLabel"
+text = "Run in progress"
+
+[node name="Stop" type="Label" parent="Column/Heading"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+
+[node name="CommanderRow" type="HBoxContainer" parent="Column"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="CommanderSprite" type="TextureRect" parent="Column/CommanderRow"]
+unique_name_in_owner = true
+texture_filter = 1
+custom_minimum_size = Vector2(80, 80)
+layout_mode = 2
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Names" type="VBoxContainer" parent="Column/CommanderRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+
+[node name="CommanderName" type="Label" parent="Column/CommanderRow/Names"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"TitleLabel"
+
+[node name="CommanderLine" type="Label" parent="Column/CommanderRow/Names"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+
+[node name="Tiles" type="HBoxContainer" parent="Column"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="FloorTile" parent="Column/Tiles" instance=ExtResource("3_tile")]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+label_text = "Floor"
+is_centred = false
+
+[node name="GoldTile" parent="Column/Tiles" instance=ExtResource("3_tile")]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+label_text = "Gold"
+is_centred = false
+
+[node name="ArmyTile" parent="Column/Tiles" instance=ExtResource("3_tile")]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+label_text = "Army"
+is_centred = false
+
+[node name="ArmySprites" type="HBoxContainer" parent="Column"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="Heirlooms" type="Label" parent="Column"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+autowrap_mode = 3

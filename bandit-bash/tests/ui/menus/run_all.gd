@@ -10,15 +10,15 @@
 # ==============================================================================
 
 extends "res://tests/ui/ui_suite.gd"
-## Menu screens suite: the case files declaring it (the commander select and the lobby's
-## commander chips), then the real router and save service, walked once each by keyboard, mouse
-## and pad. Start (Play) to Save Select (New) to the Main Menu (New Run's place checked), Options
-## (the first volume slider focused and outlined by the theme's slider focus style, a step heard,
-## Apply, Back by Esc, B or a click), the Lobby (Host primary but refused without Steam, focus on
-## Back, Back), then the Main Menu's New Run, where the device changes the commander and starts the
-## run with it, reaching Loading. On every screen: the title in the title style, the main action a
-## primary button with focus (on New Run, the commander carousel), the MENU hints, pad glyphs by
-## pad.
+## Menu screens suite: the case files declaring it (one running over frames reports
+## [code]is_done()[/code] and is waited for), then the real router and save service, walked once
+## each by keyboard, mouse and pad: boot's first screen with no save (Save Select; New) to the
+## Main Menu, back to Save Select and on to Main again (Esc, B or a click), Options (the first
+## slider focused, outlined by the focus ring alone, a step heard, Apply, Back), the Lobby (Host
+## refused without Steam, focus on Back, Back), then New Run, where the device changes the
+## commander and starts the run with it, reaching Loading. On every screen: the title style, the
+## main action primary with focus (on New Run, the carousel), the hints in the host's bar (the
+## lobby's own), pad glyphs by pad.
 ##
 ## Run from the repo root:
 ## [code]godot --headless --path bandit-bash --script res://tests/ui/menus/run_all.gd[/code].
@@ -30,7 +30,6 @@ extends "res://tests/ui/ui_suite.gd"
 const SUITE_DESCRIPTION: String = "Menus by key, mouse, pad; commander select and lobby chips"
 
 # SceneRouter.Screen values: a suite can't name the autoload (see the base).
-const SCREEN_START: int = 0
 const SCREEN_LOBBY: int = 1
 const SCREEN_LOADING: int = 2
 const SCREEN_MAIN_MENU: int = 5
@@ -46,6 +45,9 @@ const SETTLE_FRAMES: int = 4
 # Most focus steps a walk to a button may take before it counts as unreachable.
 const MAX_STEPS: int = 12
 
+# The most frames a case file running over frames may take: far past its waits.
+const MAX_CASE_FRAMES: int = 3000
+
 # The Input Helper autoload, which tells the device adapters the pad family in use.
 const HELPER_PATH: NodePath = ^"/root/InputHelper"
 
@@ -53,8 +55,8 @@ const HELPER_PATH: NodePath = ^"/root/InputHelper"
 const TITLE_TYPE: StringName = &"TitleLabel"
 const PRIMARY_TYPE: StringName = &"PrimaryButton"
 
-# The focus look's outline (ui-style.md, Focus and hover). Units: base units.
-const FOCUS_OUTLINE_WIDTH: int = 2
+# The launch screen: its first_screen() picks Save Select or the Main Menu.
+const BOOT_PATH: String = "res://ui/screens/boot.gd"
 
 var _old_root_size: Vector2i = Vector2i.ZERO
 
@@ -70,8 +72,10 @@ func _initialize() -> void:
 func _run() -> void:
 	await process_frame
 	_start("Menu screens tests")
-	# Any case files declaring this suite, before the walk.
-	_run_case_files()
+	# Any case files declaring this suite, before the walk; those running over frames finish first.
+	for cases: RefCounted in _run_case_files():
+		if cases.has_method(&"is_done"):
+			await _wait_for_cases(cases)
 	if not _has_test_user_dir():
 		_skip("menu screens", "the screens need a test user folder (see the class doc)")
 		_finish()
@@ -92,22 +96,42 @@ func _run() -> void:
 	_finish()
 
 
+func _wait_for_cases(cases: RefCounted) -> void:
+	var waited: int = 0
+	while not cases.call(&"is_done") and waited < MAX_CASE_FRAMES:
+		waited += 1
+		await process_frame
+	if waited >= MAX_CASE_FRAMES:
+		var script: Script = cases.get_script() as Script
+		_check("suite: every case file running over frames finished", false, (
+				"%s still running after %d frames" % [script.resource_path, waited]
+		))
+
+
 # One device's walk through the menu screens; stops at the first screen that doesn't route on.
 func _walk(device: String) -> void:
-	await _goto(SCREEN_START)
+	var boot: GDScript = load(BOOT_PATH) as GDScript
+	var first_screen: int = boot.call(&"first_screen")
+	_check("launch (%s): with no save, boot opens Save Select" % [device], (
+			first_screen == SCREEN_SAVE_SELECT
+	), "screen %d" % [first_screen])
+	await _goto(first_screen)
 	var scene: Node = _screen_node()
-	var play: Button = scene.call(&"get_main_button")
-	if not await _press_main(device, "start", scene, play, SCREEN_SAVE_SELECT):
-		return
-	scene = _screen_node()
-	var cards: VBoxContainer = scene.get_node(^"%Cards")
-	var first: SaveCard = cards.get_child(0) as SaveCard
-	var open: Button = first.get_open_button() if first != null else null
-	if open == null or not await _press_main(device, "save select", scene, open, SCREEN_MAIN_MENU):
+	var open: Button = _first_open_button(scene)
+	# No save is open yet, so cancel reads Quit: Save Select's NO_SAVE hints.
+	if open == null or not await _press_main(
+			device, "save select", scene, open, SCREEN_MAIN_MENU, &"NO_SAVE"
+	):
 		return
 	scene = _screen_node()
 	var new_run: Button = scene.get_node(^"%NewRunButton")
 	_check_screen(device, "main menu", scene, new_run)
+	var change_save: Button = scene.get_node(^"%ChangeSaveButton")
+	if not await _back(device, scene, SCREEN_SAVE_SELECT, change_save):
+		return
+	scene = _screen_node()
+	if not await _back(device, scene, SCREEN_MAIN_MENU, _first_open_button(scene)):
+		return
 	await _goto(SCREEN_OPTIONS)
 	if not await _walk_options(device):
 		return
@@ -122,8 +146,8 @@ func _walk(device: String) -> void:
 	root.get_node(^"SaveService").call(&"close_save_file")
 
 
-# Options: the first slider has focus and its row draws the theme's slider focus outline; a step
-# by the device is heard on the bus; Apply is the primary button and saves; Back by cancel.
+# Options: the first slider has focus, outlined by the host's focus ring alone (the theme's slider
+# focus style has no border); a step by the device moves it; Apply is primary and saves; Back.
 func _walk_options(device: String) -> bool:
 	var scene: Node = _screen_node()
 	var apply: Button = scene.get_node(^"%OptionsPanel/%ApplyButton")
@@ -136,14 +160,16 @@ func _walk_options(device: String) -> bool:
 			and _hint_context(scene) == &"MENU"
 			and (device != "pad" or _has_glyphs(scene))
 	))
-	_check("options (%s): the first slider has focus, outlined by its focus style" % [device], (
+	# The host and its ring are named by call: their scripts use autoloads (see the base).
+	var ring: Control = current_scene.call(&"get_focus_ring")
+	var ring_target: Control = ring.call(&"get_target")
+	_check("options (%s): the first slider has focus, outlined by the ring alone" % [device], (
 			slider.has_focus()
 			and row.is_showing_focus()
 			and style != null
-			and not style.draw_center
-			and style.border_width_left == FOCUS_OUTLINE_WIDTH
-			and style.border_color == UiTokens.color(UiTokens.ACCENT)
-	), "focus %s; style %s" % [slider.has_focus(), style])
+			and style.border_width_left == 0 and style.border_width_top == 0
+			and ring.visible and ring_target == slider
+	), "focus %s; ring on %s" % [slider.has_focus(), ring_target])
 	var before: float = slider.value
 	match device:
 		"keyboard":
@@ -165,10 +191,10 @@ func _walk_options(device: String) -> bool:
 				apply.has_focus() and not row.is_showing_focus()
 		), str(other))
 	await _accept(device, apply)
-	var status: Label = scene.get_node(^"%OptionsPanel/%Status")
+	var status: String = (scene.call(&"get_panel") as Node).call(&"get_status_text")
 	_check("options (%s): Apply, the main action, saves" % [device], (
-			status.text.begins_with("Applied.")
-	), status.text)
+			status.begins_with("Applied.")
+	), status)
 	return await _back(device, scene, SCREEN_MAIN_MENU)
 
 
@@ -264,26 +290,29 @@ func _walk_new_run(device: String) -> void:
 	), str(army))
 
 
-# Checks screen's look, then presses its main action by device; returns whether the router
-# reached next.
+# Checks screen's look (its hints in context), then presses its main action by device; returns
+# whether the router reached next.
 func _press_main(
-		device: String, where: String, scene: Node, main: Button, next: int
+		device: String, where: String, scene: Node, main: Button, next: int,
+		context: StringName = &"MENU",
 ) -> bool:
-	_check_screen(device, where, scene, main)
+	_check_screen(device, where, scene, main, context)
 	await _accept(device, main)
 	return _check_routed(device, where, next)
 
 
-# The title in the title style, the main action primary with focus, the MENU hints and, by pad,
-# glyphs on the hint bar.
-func _check_screen(device: String, where: String, scene: Node, main: Button) -> void:
-	_check("%s (%s): title styled, main action primary and focused, MENU hints" % [
-		where, device,
+# The title in the title style, the main action primary with focus, the hints in context (MENU
+# unless given) and, by pad, glyphs on the hint bar.
+func _check_screen(
+		device: String, where: String, scene: Node, main: Button, context: StringName = &"MENU"
+) -> void:
+	_check("%s (%s): title styled, main action primary and focused, %s hints" % [
+		where, device, context,
 	], (
 			_is_title(scene)
 			and main.theme_type_variation == PRIMARY_TYPE
 			and main.has_focus()
-			and _hint_context(scene) == &"MENU"
+			and _hint_context(scene) == context
 			and (device != "pad" or _has_glyphs(scene))
 	), "title %s; %s %s focus %s; hints %s" % [
 		_is_title(scene), main.text, main.theme_type_variation, main.has_focus(),
@@ -307,14 +336,16 @@ func _accept(device: String, button: Button) -> void:
 	await _settle()
 
 
-# Back by cancel (Esc, or B on the pad: the Back button's shortcut) or a click on Back; returns
-# whether the router reached next.
-func _back(device: String, scene: Node, next: int) -> bool:
+# Back by cancel (Esc, or B on the pad) or a click on mouse_back (by default the screen's Back);
+# returns whether the router reached next.
+func _back(device: String, scene: Node, next: int, mouse_back: Button = null) -> bool:
 	var where: String = "back from %s" % [scene.name]
 	match device:
 		"mouse":
 			# The Options screen's Back is its OptionsPanel's.
-			var back: Button = scene.get_node_or_null(^"%BackButton") as Button
+			var back: Button = mouse_back
+			if back == null:
+				back = scene.get_node_or_null(^"%BackButton") as Button
 			if back == null:
 				back = scene.get_node(^"%OptionsPanel/%BackButton") as Button
 			_click(back.get_global_rect().get_center())
@@ -364,15 +395,32 @@ func _is_title(scene: Node) -> bool:
 
 
 func _hint_context(scene: Node) -> StringName:
-	var bar: ControlHintBar = scene.get_node(^"%ControlHintBar")
+	var bar: ControlHintBar = _hint_bar(scene)
 	bar.refresh()
 	return bar.get_context()
 
 
 func _has_glyphs(scene: Node) -> bool:
-	var bar: ControlHintBar = scene.get_node(^"%ControlHintBar")
+	var bar: ControlHintBar = _hint_bar(scene)
 	bar.refresh()
 	return bar.get_markup().contains("[img")
+
+
+# The screen's own hint bar (the lobby keeps one), else the host's.
+func _hint_bar(scene: Node) -> ControlHintBar:
+	var own: ControlHintBar = scene.get_node_or_null(^"%ControlHintBar") as ControlHintBar
+	if own != null:
+		return own
+	var slot: Node = current_scene.call(&"get_hint_bar")
+	return slot.call(&"get_bar")
+
+
+# Save Select's first card's open button (New while the save is empty).
+func _first_open_button(scene: Node) -> Button:
+	var cards: Array = scene.call(&"get_cards")
+	if cards.is_empty():
+		return null
+	return (cards[0] as Node).call(&"get_open_button")
 
 
 # Tells the adapters which device is in use, as the addon does when one is pressed.

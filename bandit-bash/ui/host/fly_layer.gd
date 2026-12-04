@@ -41,7 +41,7 @@ func fly(
 	item.focus_mode = Control.FOCUS_NONE
 	var flight: Tween = Motion.tween(self)
 	if Motion.reduced:
-		# ASSUMPTION: under reduced motion a flier shows where it lands and fades out there.
+		# Under reduced motion a flier shows where it lands and fades out there.
 		_place(item, to)
 		Motion.apply_ease(flight.tween_property(
 				item, ^"modulate:a", 0.0, Motion.seconds(Motion.REDUCED_DURATION)
@@ -50,7 +50,7 @@ func fly(
 		_place(item, from)
 		var length: float = Motion.seconds(duration)
 		flight.set_parallel(true)
-		# ASSUMPTION: a flight uses the Move ease, as motion.md's other moves between two places.
+		# A flight uses the Move ease, as motion.md's other moves between two places.
 		Motion.apply_ease(flight.tween_property(item, ^"position", to.position, length), (
 				Motion.Ease.MOVE
 		))

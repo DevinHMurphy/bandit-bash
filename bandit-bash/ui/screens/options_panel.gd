@@ -11,8 +11,9 @@
 
 class_name OptionsPanel
 extends VBoxContainer
-## The open save file's settings: one [VolumeRow] per [enum SettingsData.Channel], the opening
-## swap, unit inventory and reduced motion toggles, Apply and Back. The Options screen shows it,
+## The open save file's settings: one [VolumeRow] per [enum SettingsData.Channel] under Sound, the
+## opening swap and unit inventory toggles under Battle, reduced motion under Display, Apply (also a
+## tap of ☰) and Back. The Options screen shows it,
 ## and the pause menu, solo or co-op, shows it in its buttons' place, so both edit settings alike.
 ## [br]Edits a copy of [code]SaveService.settings[/code] ([method reload]). A volume is heard as
 ## its slider moves; Apply writes only the save file's settings file
@@ -23,12 +24,15 @@ extends VBoxContainer
 ## takes focus, so arrows and a pad's d-pad move between them.
 
 # ============================================================
-# INPUT MAP SETUP (built-in ui_* actions; read through the GUI, not here):
+# INPUT MAP SETUP (built-in ui_* actions read through the GUI; open_menu read here):
 #   "ui_up" / "ui_down"    -> arrows; d-pad, left stick   (move between the rows and buttons)
 #   "ui_left" / "ui_right" -> arrows; d-pad, left stick   (step the focused volume slider)
 #   "ui_accept"            -> Enter, Space; pad A [Cross] (press Apply or Back, flip the toggle)
 #   "ui_cancel"            -> Esc; pad B [Circle] (Back's shortcut: presses it
 #                             while the panel shows)
+#   "open_menu"            -> no key; Menu                (read in _input while the panel shows,
+#                             before a pause menu holding it: a tap, acting on release after a
+#                             press seen here, presses Apply; press and release stop here)
 #   Mouse: drag or click a slider, click the toggle and buttons.
 # ============================================================
 
@@ -62,12 +66,17 @@ const _UNAPPLIED_TEXT: String = "Unapplied changes. Press Apply to keep them."
 var _edited: SettingsData = null
 var _rows_by_channel: Dictionary[SettingsData.Channel, VolumeRow] = {}
 var _first_slider: HSlider = null
+# Whether an open_menu press reached the panel and its release hasn't yet: only then is a release
+# a tap, so the Menu release that opened a pause menu over the panel's screen does nothing here.
+var _is_menu_down: bool = false
 
 @onready var _title_label: Label = %Title
 @onready var _status_label: Label = %Status
 @onready var _rows: VBoxContainer = %Rows
 @onready var _opening_swap: SettingToggle = %OpeningSwapToggle
 @onready var _unit_inventory: SettingToggle = %UnitInventoryToggle
+# ASSUMPTION: reduced motion sits under its own "Display" heading; the Pause board draws only
+# Sound and Battle, and it is no battle setting.
 @onready var _reduced_motion: SettingToggle = %ReducedMotionToggle
 @onready var _apply_button: Button = %ApplyButton
 @onready var _back_button: Button = %BackButton
@@ -88,6 +97,23 @@ func _ready() -> void:
 # The volumes heard here were the edited copy's; the settings in effect take over again.
 func _exit_tree() -> void:
 	discard()
+
+
+func _input(event: InputEvent) -> void:
+	if not event.is_action(&"open_menu") or event.is_echo():
+		return
+	if not is_visible_in_tree():
+		_is_menu_down = false
+		return
+	get_viewport().set_input_as_handled()
+	if event.is_pressed():
+		_is_menu_down = true
+		return
+	if not _is_menu_down:
+		return
+	_is_menu_down = false
+	if not _apply_button.disabled:
+		_apply_button.pressed.emit()
 
 
 ## Starts editing a fresh copy of the settings in effect, the controls showing it and nothing
@@ -121,6 +147,16 @@ func focus_first() -> void:
 ## The volume row of [param channel], for tests; null for a channel with none.
 func get_volume_row(channel: SettingsData.Channel) -> VolumeRow:
 	return _rows_by_channel.get(channel, null)
+
+
+## The Apply button, for tests.
+func get_apply_button() -> Button:
+	return _apply_button
+
+
+## The status line's text, for tests.
+func get_status_text() -> String:
+	return _status_label.text
 
 
 ## The Back button, for tests and the hosts' focus links.
