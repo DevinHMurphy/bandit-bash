@@ -6,7 +6,7 @@
 # File:     icon_licence_cases.gd
 # Author:
 # Created:  December 3, 2026
-# Modified: December 3, 2026
+# Modified: December 4, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -14,8 +14,9 @@ extends RefCounted
 ## [code]assets/icons/[/code] is imported with the one shared setting (scale 2, mipmaps) and loads
 ## as a 48-pixel texture, folder by folder as the hand-off laid them out; every font folder and the
 ## icon folder has a licence file beside it, the icon font its Apache 2.0 text too;
-## [code]CREDITS.md[/code] names each of them and its licence file; and the Windows export's
-## include filter ships every one.
+## [code]CREDITS.md[/code] names each of them and its licence file; the game's own
+## [code]LICENSE[/code] is the MIT text naming Derc Development, credited as the game's; and every
+## export preset's include filter ships each licence and [code]CREDITS.md[/code].
 
 # The suite that runs this file; tests/case_files.gd finds it by this line.
 const SUITE: String = "content"
@@ -24,6 +25,18 @@ const ICONS_DIR: String = "res://assets/icons/"
 const FONTS_DIR: String = "res://assets/fonts/"
 const CREDITS: String = "res://CREDITS.md"
 const EXPORT_PRESETS: String = "res://export_presets.cfg"
+
+# The game's own licence, inside the game; the repository root holds the same text.
+const GAME_LICENCE: String = "LICENSE"
+
+# Lines the game's licence holds: the MIT License's title, notice and disclaimer, and its holder.
+const MIT_LINES: PackedStringArray = [
+	"MIT License",
+	"Copyright (c) 2026 Derc Development",
+	"Permission is hereby granted, free of charge, to any person obtaining a copy",
+	"The above copyright notice and this permission notice shall be included in all",
+	"THE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR",
+]
 
 # How many SVGs each icons folder holds, as in docs/design/ui-redesign/icons/.
 const ICON_COUNTS: Dictionary[String, int] = {
@@ -68,6 +81,8 @@ func run() -> void:
 	licences.append_array(OTHER_LICENCES)
 	_test_other_licences()
 	_test_credits(licences)
+	_test_game_licence()
+	licences.append(GAME_LICENCE)
 	_test_shipped(licences)
 
 
@@ -169,29 +184,56 @@ func _test_credits(licences: PackedStringArray) -> void:
 	), ", ".join(missing))
 
 
-# The Windows export's include filter takes CREDITS.md and every licence file.
+# The game's LICENSE is the MIT text naming Derc Development, and CREDITS.md names it as the
+# game's licence.
+func _test_game_licence() -> void:
+	var text: String = FileAccess.get_file_as_string("res://" + GAME_LICENCE)
+	var missing: PackedStringArray = []
+	for line: String in MIT_LINES:
+		if not text.contains(line):
+			missing.append(line)
+	_check.call("licences: the game's LICENSE is the MIT text naming Derc Development", (
+			not text.is_empty() and missing.is_empty()
+	), "missing: %s" % ["; ".join(missing)])
+	var credits: String = FileAccess.get_file_as_string(CREDITS)
+	var game: String = credits.get_slice("## The game", 1).get_slice("
+## ", 0)
+	_check.call("credits: CREDITS.md names the game's own licence, MIT, in LICENSE", (
+			game.contains("MIT License") and game.contains("`%s`" % [GAME_LICENCE])
+	), game.strip_edges())
+
+
+# Every export preset's include filter takes CREDITS.md and every licence file.
 func _test_shipped(licences: PackedStringArray) -> void:
 	var presets: ConfigFile = ConfigFile.new()
 	var error: Error = presets.load(EXPORT_PRESETS)
-	var filters: PackedStringArray = []
-	if error == OK:
-		var raw: String = presets.get_value("preset.0", "include_filter", "")
-		for filter: String in raw.split(",", false):
-			filters.append(filter.strip_edges())
 	var missing: PackedStringArray = []
+	var count: int = 0
 	var wanted: PackedStringArray = ["CREDITS.md"]
 	wanted.append_array(licences)
-	for path: String in wanted:
-		var taken: bool = false
-		for filter: String in filters:
-			if path.matchn(filter):
-				taken = true
-				break
-		if not taken:
-			missing.append(path)
-	_check.call("licences: the export ships CREDITS.md and every licence file", (
-			error == OK and missing.is_empty()
-	), "error %d; not shipped %s" % [error, ", ".join(missing)])
+	if error == OK:
+		for section: String in presets.get_sections():
+			if not section.begins_with("preset.") or section.count(".") != 1:
+				continue
+			count += 1
+			var filters: PackedStringArray = []
+			var raw: String = presets.get_value(section, "include_filter", "")
+			for filter: String in raw.split(",", false):
+				filters.append(filter.strip_edges())
+			for path: String in wanted:
+				if not _is_taken(path, filters):
+					missing.append("%s in %s" % [path, section])
+	_check.call("licences: every export preset ships CREDITS.md and every licence file", (
+			error == OK and count > 0 and missing.is_empty()
+	), "error %d; %d presets; not shipped %s" % [error, count, ", ".join(missing)])
+
+
+# Whether one of [param filters] matches [param path], as an include filter does.
+func _is_taken(path: String, filters: PackedStringArray) -> bool:
+	for filter: String in filters:
+		if path.matchn(filter):
+			return true
+	return false
 
 
 # The SVG files in [param folder], as res:// paths, sorted.
