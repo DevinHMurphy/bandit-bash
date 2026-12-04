@@ -6,7 +6,7 @@
 # File:     key_heirloom_picker.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: November 29, 2026
+# Modified: December 4, 2026
 # ==============================================================================
 
 class_name KeyHeirloomPicker
@@ -24,7 +24,7 @@ extends RewardPicker
 #   "ui_up" / "ui_down" -> Up / Down arrows; d-pad, left stick  (between the card and Back)
 #   "ui_left" / "ui_right" -> deliberately inert: focus stays on the card or Back
 #   "ui_accept"         -> Enter, Space; pad A [Cross]           (press the focused choice)
-#   "ui_cancel"         -> Esc; pad B [Circle], Menu [Options]   (read in _input while shown:
+#   "ui_cancel"         -> Esc; pad B [Circle] (read in _input while shown:
 #                          closes the picker, taken first, so the pause menu doesn't open over it)
 #   Mouse: clicks on the card or Back; the backdrop takes clicks outside the panel.
 # Hint context: HEIRLOOM (up and down, not the item pick's left and right).

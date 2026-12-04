@@ -133,6 +133,7 @@ Not a bug.
 | [BUG-099](#bug-099-the-darkness-shows-on-an-allys-map-as-if-it-were-your-own) | In co-op, viewing an ally's map shows darkness as if it were your own: it appeared on the ally's board where it shouldn't be present | P10 / P11 (co-op battle) / P07 (board) | S3 | New | December 2, 2026, user playtest at ca2f6f0c | Lane A (the board), after the playtest |
 | [BUG-100](#bug-100-the-maps-panels-captions-read-as-headings-for-the-row-below) | In the co-op Maps panel, the status captions ("Your units can act", "Viewing") sit under the row they describe, so they read as headings for the next row (`ui/battle/coop/maps_panel.tscn`) | P11 (co-op battle) | S4 | Assigned (UR21) | November 30, 2026, UL22 captures (orchestrator) | UR21 (rebuilds `ui/battle/coop/`) |
 | [BUG-101](#bug-101-a-leader-map-whose-pack-fields-no-leader-can-never-be-won) | A Defeat the leader map whose pack fields no leader at that step leaves the leader slot empty, and the map can then never be won (`enemy_setup.gd:145-148`, `objectives.gd:157-162`); not yet shown that any pack draws that way | P05 (enemy packs) / P04 (objectives) | S1 if reachable | New | December 3, 2026, design review (orchestrator) | Lane D check, after the playtest |
+| [BUG-102](#bug-102-the-hint-fit-cases-miss-the-co-op-bars-width) | The hint fit cases check the co-op rows at the default 316 px right margin, but the gameplay screen's co-op hint bar is narrower beside the CoopBar, so an overflow reaches the captures before a test fails (`tests/ui/battle/hud/hint_fit_cases.gd`) | P24 / P11 (co-op HUD), tests | S4 | Assigned (UR14) | December 4, 2026, UR4 report | UR14 (the HUD frame) |
 | [BUG-086](#bug-086-two-capture-groups-fail-on-combat_rework) | On `combat_rework`, capture group 490_coop_map is refused at "skip starting heirloom" ("mercenary_contract can still be taken") and then calls `get_army_button` on the starting heirloom screen; group 496 finds no seed whose starting offer has keywords on its first and middle cards. Likely cause: CR2 removed Tactician's Manual, changing every seed's starting offer | P14 (captures) / P19 | S3 (capture tools only; the game passes every test) | New | December 1, 2026, CR7 report | after the playtest, with the rework's join |
 
 ### BUG-001 No Block at the start of combat
@@ -1498,3 +1499,12 @@ question 5; the results and unclaimed-chest cases).
   leader map can draw a step without its leader (pack data in `data/`, `tests/enemies/`). If one
   can, the expected behaviour needs a decision before the fix: always field the leader, or fall
   back to Rout. S1 if reachable; Not a bug if no pack can.
+
+### BUG-102 The hint fit cases miss the co-op bar's width
+
+- **Found** by UR4 (December 4, 2026): "Pause, hold End turn" and "Ally maps" overflowed the co-op
+  hint bar by 21 px in the captures while `tests/ui/battle/hud/hint_fit_cases.gd` passed: it fits the
+  co-op rows at the default 316 px right margin, but beside the CoopBar the bar is narrower. UR4
+  shortened the labels.
+- **Fix:** UR14, which rebuilds the HUD frame and the hint bar: fit-check the co-op rows at the
+  co-op bar's real width. S4 (a test gap).

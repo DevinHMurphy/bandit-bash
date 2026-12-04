@@ -6,7 +6,7 @@
 # File:     maps_panel.gd
 # Author:
 # Created:  November 23, 2026
-# Modified: November 23, 2026
+# Modified: December 4, 2026
 # ==============================================================================
 
 class_name MapsPanel
@@ -23,7 +23,7 @@ extends PanelContainer
 # INPUT MAP SETUP (built-in ui_* actions, read through the GUI unless noted):
 #   "ui_up" / "ui_down"    -> arrows; d-pad, left stick   (focus between the rows and buttons)
 #   "ui_accept"            -> Enter, Space; pad A [Cross] (press the focused row or button)
-#   "ui_cancel"            -> Esc; pad B [Circle], Menu [Options] (read in _input while shown,
+#   "ui_cancel"            -> Esc; pad B [Circle] (read in _input while shown,
 #                             before the pause menu: close, as Close does)
 #   Mouse: a click on a row or button.
 # Hint context: MAPS ([CoopBattle.LIVE_ACTIONS]).

@@ -671,8 +671,8 @@ Proposed; each lands in its step.
 
 | Change | Kind | Current | Proposed | Status | Places to check | Risk |
 |--------|------|---------|----------|--------|-----------------|------|
-| `ui_cancel` loses Start | Input map | Esc, B, Start | Esc, B | Proposed (UR4) | every `ui_cancel` reader, hint bars | 🟡 |
-| `end_turn`, `toggle_danger_zone`, `open_runes`, `event_log_focus` pad bindings | Input map | Y, View, R3, RS → | ☰ held, R3, X, View | Proposed (UR4) | battle controller, hint bar, co-op battle | 🟡 |
+| `ui_cancel` loses Start | Input map | Esc, B, Start | Esc, B | Done (UR4) | every `ui_cancel` reader, hint bars | 🟡 |
+| `end_turn`, `toggle_danger_zone`, `open_runes`, `event_log_focus` pad bindings | Input map | Y, View, R3, RS → | ☰ held, R3, X, View | Done (UR4) | battle controller, hint bar, co-op battle | 🟡 |
 | New actions `open_menu`, `ally_maps`, `find_objective`, `forecast_details`, `intent_info`, `ready_toggle`, `team_panel`, `compare_item`, `open_army`, `open_heirlooms` | Input map | — | Added | Proposed (UR4, UR7, UR8, UR12, UR15, UR16, UR18) | `project.godot`, input blocks | 🟢 |
 | `Motion` | Autoload | — | Added | Proposed (UR3) | `project.godot` | 🟡 |
 | `SettingsData.SCHEMA_VERSION` | Save format | 3 | 4, then 5 | Proposed (UR3, UR20) | `save-system.md`, settings tests | 🟡 |

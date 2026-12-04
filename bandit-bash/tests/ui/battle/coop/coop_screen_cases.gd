@@ -6,7 +6,7 @@
 # File:     coop_screen_cases.gd
 # Author:
 # Created:  November 23, 2026
-# Modified: December 1, 2026
+# Modified: December 4, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -18,7 +18,9 @@ extends RefCounted
 ## lowered by keys, mouse and pad, and seen by a teammate; spectating a teammate's map read-only by
 ## mouse and pad; waiting for the other maps, then the battle's end held and routed to its results;
 ## a lost run's banner and end; the visitor's opening move on the partner's map; a forfeited map
-## leaving every view; a client's view of a teammate's call through its mirror; solo unchanged.
+## leaving every view; a client's view of a teammate's call through its mirror; ally maps on M and
+## LT only with no unit selected and on a press begun once playback settled, its hint hidden
+## otherwise; solo unchanged, never showing ally maps.
 ## Autoloads are reached as nodes. Runs only with a test user folder, as it writes save files.
 
 # The suite that runs this file; tests/case_files.gd finds it by this line.
@@ -74,6 +76,7 @@ func run() -> void:
 	_test_visitor_move()
 	_test_forfeited_map()
 	_test_client_view()
+	_test_ally_maps()
 	_test_solo()
 
 
@@ -216,7 +219,7 @@ func _test_frozen_rule() -> void:
 	var frozen: CombatSession = battle.session_of_seat(1)
 	_freeze(frozen)
 	coop.refresh()
-	_press_key(KEY_C)
+	_press_key(KEY_M)
 	var maps: MapsPanel = coop.get_maps_panel()
 	var is_maps: bool = maps.visible and coop.get_hint_context() == &"MAPS"
 	_press_key(KEY_DOWN)
@@ -302,7 +305,7 @@ func _test_aid() -> void:
 	var battle: CombatEncounter = run.encounter
 	var coop: CoopBattle = _screen.get_coop()
 	var own_id: int = battle.session_of_seat(0).session_id
-	_press_key(KEY_C)
+	_press_key(KEY_M)
 	_press_key(KEY_DOWN)
 	_press_key(KEY_DOWN)
 	var on_aid: bool = _focus() == coop.get_maps_panel().get_aid_button()
@@ -323,7 +326,7 @@ func _test_aid() -> void:
 	coop.refresh()
 	_click(coop.get_bar().get_aid_button())
 	var lowered: bool = not battle.is_aid_called(own_id)
-	_press_pad(JOY_BUTTON_X)
+	_press_left_trigger()
 	_press_pad(JOY_BUTTON_DPAD_DOWN)
 	_press_pad(JOY_BUTTON_DPAD_DOWN)
 	_press_pad(JOY_BUTTON_A)
@@ -360,7 +363,7 @@ func _test_spectate() -> void:
 	), "viewed %d, bar %s, actions %s" % [
 		coop.get_viewed(), bar_text, controller.get_live_actions(),
 	])
-	_press_pad(JOY_BUTTON_X)
+	_press_left_trigger()
 	_press_pad(JOY_BUTTON_DPAD_UP)
 	_press_pad(JOY_BUTTON_A)
 	_check.call("%s: back to its own map by pad, played again" % [tag], (
@@ -494,7 +497,7 @@ func _test_visitor_move() -> void:
 			visitor = unit_id
 	var controller: BattleController = _screen.get_controller()
 	BattleViewCases.settle(_screen.get_view())
-	_press_key(KEY_C)
+	_press_key(KEY_M)
 	_press_key(KEY_DOWN)
 	_press_key(KEY_ENTER)
 	BattleViewCases.settle(_screen.get_view())
@@ -593,6 +596,63 @@ func _test_client_view() -> void:
 	_stop_rig(harness, mirror)
 
 
+# Ally maps (M, LT) in IDLE: its hint shows and LT opens the panel. With a unit selected (MOVE) LT
+# does nothing and the hint hides. LT pressed during the enemy phase's playback skips it, opens
+# nothing, and still held as playback ends opens nothing; let go and pressed again, it opens.
+func _test_ally_maps() -> void:
+	var tag: String = "coop ally maps"
+	var run: CampaignSession = _start(2)
+	if run == null:
+		_check.call("%s: the battle begins" % [tag], false)
+		_finish()
+		return
+	var coop: CoopBattle = _screen.get_coop()
+	var controller: BattleController = _screen.get_controller()
+	var hints: ControlHintBar = _screen.get_node(^"%ControlHintBar")
+	var own: CombatSession = run.encounter.session_of_seat(0)
+	hints.refresh()
+	var idle_hint: bool = hints.get_shown_actions().has(&"ally_maps")
+	_press_left_trigger()
+	var idle_opens: bool = coop.get_maps_panel().visible
+	coop.close_panels()
+	controller.confirm_tile(own.state.tile_of(TurnInputModel.acting_units(own, 0)[0]))
+	hints.refresh()
+	var in_move: bool = controller.get_hint_context() == &"MOVE"
+	var move_hint: bool = hints.get_shown_actions().has(&"ally_maps")
+	_press_left_trigger()
+	var move_opens: bool = coop.get_maps_panel().visible
+	controller.step_back()
+	_check.call("%s: LT opens them in IDLE, its hint shown; with a unit selected neither" % [tag], (
+			idle_hint and idle_opens and in_move and not move_hint and not move_opens
+	), "idle hint %s, opens %s; move %s, hint %s, opens %s" % [
+		idle_hint, idle_opens, in_move, move_hint, move_opens,
+	])
+
+	controller.request_end_turn()
+	var question: ConfirmDialog = controller.panel_host.top() as ConfirmDialog
+	if question != null:
+		question.get_confirm_button().pressed.emit()
+	var playing: bool = controller.get_hint_context() == &"PLAYBACK"
+	_push_left_trigger(1.0)
+	var during: bool = coop.get_maps_panel().visible
+	BattleViewCases.settle(_screen.get_view())
+	_push_left_trigger(0.9)
+	var held_over: bool = coop.get_maps_panel().visible
+	var settled: StringName = controller.get_hint_context()
+	_push_left_trigger(0.0)
+	_press_left_trigger()
+	var pressed_again: bool = coop.get_maps_panel().visible
+	_check.call("%s: LT held from playback opens nothing; pressed again once settled it does" % [
+		tag,
+	], (
+			playing and not during and not held_over and pressed_again
+	), "playing %s, during %s, held over %s (%s), again %s" % [
+		playing, during, held_over, settled, pressed_again,
+	])
+	coop.close_panels()
+	_finish()
+
+
 # A solo battle: no co-op part shows and the hint bar stays the controller's.
 func _test_solo() -> void:
 	var tag: String = "coop solo"
@@ -615,6 +675,15 @@ func _test_solo() -> void:
 			and is_equal_approx(hints.right_margin, 316.0)
 			and not coop.open_maps()
 	))
+	BattleViewCases.settle(_screen.get_view())
+	hints.refresh()
+	_press_key(KEY_M)
+	_press_left_trigger()
+	_check.call("%s: no ally maps: never listed nor shown, and M and LT open nothing" % [tag], (
+			not hints.get_shown_actions().has(&"ally_maps")
+			and not _screen.get_controller().get_live_actions().has(&"ally_maps")
+			and not coop.get_maps_panel().visible
+	), str(hints.get_shown_actions()))
 	_close_screen()
 	_saves.call(&"abandon_run", CampaignData.Mode.SOLO)
 	_saves.call(&"close_save_file")
@@ -805,6 +874,21 @@ func _press_key(key: Key) -> void:
 		event.keycode = key
 		event.pressed = is_down
 		_root.push_input(event, true)
+
+
+# LT pressed fully and let back, as ally_maps reads it.
+func _press_left_trigger() -> void:
+	_push_left_trigger(1.0)
+	_push_left_trigger(0.0)
+
+
+# LT pushed to value: 0.0 let go.
+func _push_left_trigger(value: float) -> void:
+	var event: InputEventJoypadMotion = InputEventJoypadMotion.new()
+	event.device = 0
+	event.axis = JOY_AXIS_TRIGGER_LEFT
+	event.axis_value = value
+	_root.push_input(event, true)
 
 
 func _press_pad(button: JoyButton) -> void:

@@ -6,7 +6,7 @@
 # File:     swap_panel.gd
 # Author:
 # Created:  November 23, 2026
-# Modified: December 2, 2026
+# Modified: December 4, 2026
 # ==============================================================================
 
 class_name SwapPanel
@@ -30,7 +30,7 @@ extends Control
 #                             buttons, such as Accept and Decline; the ends stop)
 #   "ui_accept"            -> Enter, Space; pad A [Cross] (through the GUI: press the focused
 #                             button)
-#   "ui_cancel"            -> Esc; pad B [Circle], Menu [Options] (read in _input while shown:
+#   "ui_cancel"            -> Esc; pad B [Circle] (read in _input while shown:
 #                             the picker steps back, else the panel closes; taken first, so the
 #                             army view under it and the pause menu don't see it)
 #   Mouse: clicks on every button; the backdrop takes clicks outside the panel.

@@ -6,17 +6,17 @@
 # File:     pad_cases.gd
 # Author:
 # Created:  November 7, 2026
-# Modified: November 29, 2026
+# Modified: December 4, 2026
 # ==============================================================================
 
 extends RefCounted
-## Pads' cases for tests/ui/input/run_all.gd (combat UI plan, UI9 row; questions 25 and 32): every
-## action the hints list but the save debug panel's has a joypad binding; the [InputDeviceAdapter]
-## switching family on a key,
-## then a pad button, then a mouse move, through the Input Helper addon; the addon's device names
-## mapped to families; the [ControlHintBar] drawing each family's glyph or label for every listed
-## action and redrawing on a switch; and the [PadRepeat]'s one step on a press, its repeat while a
-## stick is held, and none once it is let go. hint_bar_cases.gd walks every context by pad.[br]
+## Pads' cases for tests/ui/input/run_all.gd (combat UI plan, UI9 row; questions 25 and 32; the
+## P24 Bindings table): every action the hints list but the save debug panel's and End Turn's has
+## a joypad binding, and no hint row has two on one pad input; the [InputDeviceAdapter]
+## switching family on a key, then a pad button, then a mouse move, through the Input Helper
+## addon; the addon's device names mapped to families; the [ControlHintBar] drawing each family's
+## glyph or label for every listed action (Menu on a pad only) and redrawing on a switch; and the
+## [PadRepeat]'s one step on a press, its repeat while a stick is held, and none once it is let go. hint_bar_cases.gd walks every context by pad.[br]
 ## [b]The addon[/b] waits a second of drawn frames between two device changes, and a headless run
 ## draws none, so before each event the cases move the addon's last change far into the past (its
 ## public [code]device_last_changed_at[/code]), as a second of play would. Headless runs have no
@@ -48,6 +48,13 @@ const XBOX: InputDeviceAdapter.Family = InputDeviceAdapter.Family.XBOX
 const PLAYSTATION: InputDeviceAdapter.Family = InputDeviceAdapter.Family.PLAYSTATION
 const OTHER_PAD: InputDeviceAdapter.Family = InputDeviceAdapter.Family.OTHER_PAD
 
+# Listed actions with no pad binding: the save debug panel (a developer tool) and End Turn, which a
+# pad reaches by holding Menu.
+const KEYBOARD_ONLY: Array[StringName] = [&"toggle_save_debug", &"end_turn"]
+
+# Listed actions with no key: Menu, whose keyboard stand-in is Esc.
+const PAD_ONLY: Array[StringName] = [&"open_menu"]
+
 var _check: Callable
 var _root: Node = null
 
@@ -73,30 +80,38 @@ func run() -> void:
 	helper.emit_signal(&"device_changed", "keyboard", -1)
 
 
-# Every action LIVE_ACTIONS lists has a joypad binding, but the save debug panel's (a keyboard-only
-# developer tool, its RS gone to open_runes), and no pad input is bound to two of them.
+# Every action LIVE_ACTIONS lists has a joypad binding but KEYBOARD_ONLY's, and no row (the
+# controller's, or a co-op battle's with ally maps added) has two actions on one pad input: X and
+# LT carry two actions, read by stage, never both in one row.
 func _test_bindings() -> void:
-	var actions: Dictionary[StringName, bool] = {}
+	var rows: Dictionary[String, Array] = {}
 	for context: StringName in BattleController.LIVE_ACTIONS:
-		for action: StringName in BattleController.LIVE_ACTIONS[context]:
-			actions[action] = true
+		rows[String(context)] = BattleController.LIVE_ACTIONS[context]
+		if CoopBattle.MAPS_CONTEXTS.has(context):
+			var coop_row: Array = (BattleController.LIVE_ACTIONS[context] as Array).duplicate()
+			coop_row.append(&"ally_maps")
+			rows["co-op %s" % [context]] = coop_row
+	for context: StringName in CoopBattle.LIVE_ACTIONS:
+		rows["co-op %s" % [context]] = CoopBattle.LIVE_ACTIONS[context]
 	var unbound: PackedStringArray = []
-	var owner_of: Dictionary[String, StringName] = {}
 	var shared: PackedStringArray = []
-	for action: StringName in actions:
-		var is_pad_bound: bool = ControlHintBar.pad_event(action) != null
-		if is_pad_bound == (action == &"toggle_save_debug"):
-			unbound.append(action)
-		for event: InputEvent in InputMap.action_get_events(action):
-			if not (event is InputEventJoypadButton or event is InputEventJoypadMotion):
-				continue
-			var id: String = ControlGlyphTable.input_id(event)
-			if owner_of.has(id) and owner_of[id] != action:
-				shared.append("%s: %s and %s" % [id, owner_of[id], action])
-			owner_of[id] = action
-	_check.call("pads: each listed action but Debug has a pad binding, none shared", (
-			unbound.is_empty() and shared.is_empty()
-	), "unbound %s; shared %s" % [unbound, shared])
+	for row: String in rows:
+		var owner_of: Dictionary[String, StringName] = {}
+		for action: StringName in rows[row]:
+			var is_pad_bound: bool = ControlHintBar.pad_event(action) != null
+			if is_pad_bound == KEYBOARD_ONLY.has(action) and not unbound.has(String(action)):
+				unbound.append(action)
+			for event: InputEvent in InputMap.action_get_events(action):
+				if not (event is InputEventJoypadButton or event is InputEventJoypadMotion):
+					continue
+				var id: String = ControlGlyphTable.input_id(event)
+				if owner_of.has(id) and owner_of[id] != action:
+					shared.append("%s %s: %s and %s" % [row, id, owner_of[id], action])
+				owner_of[id] = action
+	_check.call("pads: each listed action but Debug and End Turn has a pad binding, none shared"
+			+ " in a row", unbound.is_empty() and shared.is_empty(), (
+			"unbound %s; shared %s" % [unbound, shared]
+	))
 
 
 # The addon's device names, simplified and granular, map to their families.
@@ -148,9 +163,10 @@ func _test_switching(helper: Node) -> void:
 	adapter.free()
 
 
-# The bar in IDLE draws every listed action as its family's glyph or label, never unbound; on a
-# switch it redraws at once (no frame between): Q's keyboard glyph, the Xbox Y and RT label, the
-# PlayStation triangle and R2, and the other pad's Xbox Y glyph and RT label.
+# The bar draws every listed action as its family's glyph or label, unbound only where the family
+# has no binding (KEYBOARD_ONLY, PAD_ONLY); each pad family's Menu, View, X, R3, LT, RT and RS ←
+# (P24's Bindings), the art there is and labels elsewhere; on a switch it redraws at once (no
+# frame between): the Xbox Menu glyph in IDLE, T on keyboard, the PlayStation Options glyph.
 func _test_glyphs(helper: Node) -> void:
 	var h: TurnInputCases.Harness = TurnInputCases.Harness.new()
 	var adapter: InputDeviceAdapter = ADAPTER_SCENE.instantiate()
@@ -170,24 +186,36 @@ func _test_glyphs(helper: Node) -> void:
 		for context: StringName in BattleController.LIVE_ACTIONS:
 			for action: StringName in BattleController.LIVE_ACTIONS[context]:
 				var markup: String = bar.key_markup(action)
-				# The save debug panel is keyboard-only; the bar leaves it out on a pad.
-				var is_keyboard_only: bool = action == &"toggle_save_debug" and device != "keyboard"
+				# The bar leaves a keyboard-only action out on a pad, a pad-only one on keyboard.
+				var is_left_out: bool = (
+						PAD_ONLY.has(action) if device == "keyboard" else KEYBOARD_ONLY.has(action)
+				)
 				var is_unbound: bool = bar.key_text(action) == ControlHintBar.UNBOUND_KEY
-				if is_unbound != is_keyboard_only:
+				if is_unbound != is_left_out:
 					problems.append("%s %s unbound %s" % [device, action, is_unbound])
 				drawn["%s/%s" % [device, action]] = markup
+	var xbox: String = "[img height=%%d]res://assets/sprites/controls/xbox_controller/%s[/img]"
+	var ps: String = "[img height=%%d]res://assets/sprites/controls/ps_controller/%s[/img]"
 	var expected: Dictionary[String, String] = {
 		"keyboard/target_prev": "[img height=%d]res://assets/sprites/controls/keyboard/q.png[/img]",
 		"keyboard/end_turn": "T",
-		"xbox/end_turn": "[img height=%d]res://assets/sprites/controls/xbox_controller/y.png[/img]",
+		"xbox/open_menu": xbox % ["start.png"],
+		"xbox/event_log_focus": xbox % ["view.png"],
+		"xbox/open_runes": xbox % ["x.png"],
+		"xbox/toggle_danger_zone": "RS",
+		"xbox/skip_playback": "LT",
+		"xbox/heirloom_bar_focus": "RS ←",
 		"xbox/fast_forward": "RT",
-		"playstation/end_turn": (
-				"[img height=%d]res://assets/sprites/controls/ps_controller/triangle.png[/img]"
-		),
+		"playstation/open_menu": ps % ["start.png"],
+		"playstation/event_log_focus": ps % ["select.png"],
+		"playstation/open_runes": ps % ["square.png"],
+		"playstation/toggle_danger_zone": ps % ["r_stick_press.png"],
+		"playstation/skip_playback": "L2",
 		"playstation/fast_forward": "R2",
-		"generic/end_turn": (
-				"[img height=%d]res://assets/sprites/controls/xbox_controller/y.png[/img]"
-		),
+		"generic/open_menu": xbox % ["start.png"],
+		"generic/event_log_focus": xbox % ["view.png"],
+		"generic/toggle_danger_zone": "RS",
+		"generic/skip_playback": "LT",
 		"generic/fast_forward": "RT",
 	}
 	for key: String in expected:
@@ -206,14 +234,14 @@ func _test_glyphs(helper: Node) -> void:
 		for device: String in ["xbox", "keyboard", "playstation"]:
 			helper.emit_signal(&"device_changed", device, -1 if device == "keyboard" else 0)
 			redraws.append(bar.get_markup())
-	var y_path: String = "xbox_controller/y.png"
+	var menu_path: String = "xbox_controller/start.png"
 	_check.call("glyphs: the bar redraws on a family switch, with no frame between", (
 			rig_ok
 			and redraws.size() == 3
-			and redraws[0].contains(y_path)
-			and not redraws[1].contains(y_path)
+			and redraws[0].contains(menu_path)
+			and not redraws[1].contains(menu_path)
 			and redraws[1].contains("T[/color]")
-			and redraws[2].contains("ps_controller/triangle.png")
+			and redraws[2].contains("ps_controller/start.png")
 	), " | ".join(redraws))
 	bar.free()
 	adapter.free()

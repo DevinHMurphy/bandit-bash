@@ -6,7 +6,7 @@
 # File:     node_placeholder_screen.gd
 # Author:
 # Created:  November 14, 2026
-# Modified: November 29, 2026
+# Modified: December 4, 2026
 # ==============================================================================
 
 extends Control
@@ -29,7 +29,7 @@ extends Control
 #   "ui_accept" -> Enter, Space; pad A [Cross]               (press Continue, which has focus, or
 #                  Team)
 #   "ui_up" / "ui_down" -> arrows; d-pad, left stick         (co-op: between Continue and Team)
-#   "ui_cancel" -> Esc; pad B [Circle], Menu [Options]       (the pause menu, which reads it;
+#   "ui_cancel" -> Esc; pad B [Circle] (the pause menu, which reads it;
 #                  on the heirloom bar the bar reads it, closing itself; the team panel reads
 #                  its own)
 #   "heirloom_bar_focus" -> H; RS pushed left [R stick]      (read by the HeirloomBar: focuses

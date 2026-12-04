@@ -6,7 +6,7 @@
 # File:     event_screen.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: November 29, 2026
+# Modified: December 4, 2026
 # ==============================================================================
 
 extends Control
@@ -35,7 +35,7 @@ extends Control
 #   "ui_accept"            -> Enter, Space; pad A [Cross]    (choose or vote for the focused card,
 #                             the focused choice or place, or Leave / Fight / Team; the hints say
 #                             Team while it has focus)
-#   "ui_cancel"            -> Esc; pad B [Circle], Menu [Options] (Back in a chooser, the unit
+#   "ui_cancel"            -> Esc; pad B [Circle] (Back in a chooser, the unit
 #                             that leaves, its hand-over or the rune discard, read by the panel;
 #                             in a placement
 #                             the placement panel reads it; the team panel reads it while open; on

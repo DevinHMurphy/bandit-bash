@@ -6,7 +6,7 @@
 # File:     hint_bar_cases.gd
 # Author:
 # Created:  November 6, 2026
-# Modified: December 1, 2026
+# Modified: December 4, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -18,7 +18,10 @@ extends RefCounted
 ## board key, BOARD_KEY, included) reaches, by the actions' keys, then again by their joypad
 ## bindings with the bar drawing the Xbox family, with a third walking the rune bar (RUNE_SLOTS,
 ## DISCARD_CONFIRM), the rune menu (RUNE) and Recall's second pick (PAIR_TARGET); and the hints
-## left out while they can do nothing (one target, one weapon). Each
+## left out while they can do nothing (one target, one weapon). A pad has no End Turn key: the
+## pad walk starts the battle by holding Menu ([method BattleController.advance_hold] standing for
+## the frames) and asks End Turn's question by the turn bar's button. Menu, pad only, is a toggle:
+## its tap opens the pause menu and closes it again. Each
 ## rig has an [EventLog] long enough to scroll, so its scroll actions act wherever it shows, and
 ## the turn walk focuses it (EVENT_LOG), and a [HeirloomBar] with two of the army's heirlooms, which
 ## the turn walk focuses too (HEIRLOOM_BAR).[br]
@@ -29,7 +32,8 @@ extends RefCounted
 ## [b]The walk[/b] checks, in each context: the bar shows exactly
 ## [method BattleController.get_live_actions], less hints its drop order leaves out to fit, each
 ## with its key and label, on one unclipped line;
-## every candidate action outside that list, pressed, changes nothing; every listed action acts:
+## every candidate action outside that list, pressed, changes nothing (in the pad walk, less one
+## whose binding a listed action shares: X, LT, by stage); every listed action acts:
 ## the ones that can be undone (arrows, Q / E, the toggles, fast-forward, weapon cycling) are
 ## pressed and undone there, and the rest (accept, cancel, End Turn, the skip) are the presses
 ## that move the walk on. At the end every listed action of every context reached must have acted.
@@ -122,14 +126,19 @@ const OPPOSITE: Dictionary[StringName, StringName] = {
 # Actions a second press undoes.
 const TOGGLES: Array[StringName] = [
 	&"toggle_danger_zone", &"toggle_save_debug", &"event_log_focus", &"heirloom_bar_focus",
+	&"open_menu",
 ]
 
 # Actions with no pad binding: the pad walk can't press them, and the bar leaves them out on a pad.
 # The commander carousel's A / D steps are keys only: a pad steps it by the d-pad, the stick and
 # LB / RB, through other actions.
 const KEYBOARD_ONLY: Array[StringName] = [
-	&"toggle_save_debug", &"carousel_prev", &"carousel_next",
+	&"toggle_save_debug", &"carousel_prev", &"carousel_next", &"end_turn",
 ]
+
+# Actions with no key: the bar leaves them out on keyboard and mouse. The key walk still sends
+# them as actions, so they act there too.
+const PAD_ONLY: Array[StringName] = [&"open_menu"]
 
 # The contexts besides the stages' names (BattleController's state block).
 const EXTRA_CONTEXTS: Array[StringName] = [&"FORECAST", &"PLAYBACK", &"PAUSED", &"BOARD_KEY"]
@@ -192,6 +201,15 @@ func run() -> void:
 	window.size = old_size
 
 
+## The walk's rig, for another case file: the M1 battle in its swap window with the hint bar, the
+## event log, the heirloom bar and the pause menu; drawn for keyboard and mouse. Null when the
+## battle didn't begin (reported). [method Rig.close] frees it.
+func rig() -> Rig:
+	if _map == null:
+		_map = load(M1_DEFINITION) as CombatMapDefinition
+	return _rig()
+
+
 # The pad walk's setup: presses by joypad binding, a fresh coverage record, and an adapter the
 # addon has told an Xbox pad is in use, which the walk's bars draw for.
 func _start_pad_walk() -> void:
@@ -252,11 +270,11 @@ func _test_table() -> void:
 			continue
 		var row: Array = []
 		row.append_array(BattleController.LIVE_ACTIONS.get(StringName(parts[0]), []) as Array)
-		# A co-op battle's hint source: its own panels' rows, and cycle_weapon added where it opens
+		# A co-op battle's hint source: its own panels' rows, and ally_maps added where it opens
 		# the maps panel (CoopBattle.get_live_actions()).
 		row.append_array(CoopBattle.LIVE_ACTIONS.get(StringName(parts[0]), []) as Array)
 		if CoopBattle.MAPS_CONTEXTS.has(StringName(parts[0])):
-			row.append(&"cycle_weapon")
+			row.append(&"ally_maps")
 		if not row.has(StringName(parts[1])):
 			problems.append("label %s names no action of a row" % [key])
 	bar.free()
@@ -356,7 +374,7 @@ func _test_swap_window() -> void:
 	_expect_acts(rig, &"ui_cancel", &"PLAYBACK")
 	_expect_acts(rig, &"skip_playback", &"PLAYBACK")
 	BattleViewCases.settle(h.view)
-	_expect_acts(rig, &"end_turn", &"")
+	_start_battle(rig)
 	BattleViewCases.settle(h.view)
 	_check.call(_tag() + ": Start from the swap window reaches the first player phase", (
 			h.controller.get_hint_context() == &"IDLE"
@@ -513,7 +531,7 @@ func _test_turn() -> void:
 	var swapper: String = _swapper(h.session)
 	h.controller.move_cursor(h.session.state.tile_of(swapper))
 	_expect_acts(rig, &"ui_accept", &"SWAP_PICKED")
-	_expect_acts(rig, &"end_turn", &"")
+	_start_battle(rig)
 	BattleViewCases.settle(h.view)
 
 	var hakkapel: String = _unit_of_type(h.session, "Hakkapel")
@@ -550,7 +568,7 @@ func _test_turn() -> void:
 	_expect_acts(rig, &"ui_accept", &"BOARD_KEY")
 	_expect_acts(rig, &"ui_cancel", &"PAUSED")
 	_expect_acts(rig, &"ui_cancel", &"IDLE")
-	_expect_acts(rig, &"end_turn", &"END_CONFIRM")
+	_ask_end_turn(rig)
 	_expect_context(rig, &"END_CONFIRM")
 	_expect_acts(rig, &"ui_cancel", &"IDLE")
 	# The event log: focused by event_log_focus, its header collapsing and opening it by accept,
@@ -585,7 +603,7 @@ func _test_turn() -> void:
 	_expect_acts(rig, &"ui_cancel", &"MOVE")
 	_expect_acts(rig, &"ui_cancel", &"IDLE")
 	_expect_acts(rig, &"ui_accept", &"MOVE")
-	_expect_acts(rig, &"end_turn", &"END_CONFIRM")
+	_ask_end_turn(rig)
 	_expect_acts(rig, &"ui_cancel", &"MOVE")
 	# The attack's tile may be the unit's own, which opens the menu with no walk: WALK is walked
 	# on another tile first, then back to MOVE from its menu.
@@ -733,7 +751,7 @@ func _end_turn_by_dialog(rig: Rig) -> void:
 	if TurnInputModel.acting_units(h.session, 0).is_empty():
 		_check.call(_tag() + ": a unit is left to act for End Turn's question", false)
 		return
-	_expect_acts(rig, &"end_turn", &"END_CONFIRM")
+	_ask_end_turn(rig)
 	(h.host.top() as BattlePanel).focus_first()
 	_expect_acts(rig, &"ui_accept", &"PLAYBACK")
 	BattleViewCases.settle(h.view)
@@ -785,7 +803,7 @@ func _expect_context(rig: Rig, expected: StringName) -> void:
 	# What the bar can show: the live actions with a binding in the walk's family.
 	var shown_live: Array[StringName] = []
 	for action: StringName in live:
-		if not (_pad and KEYBOARD_ONLY.has(action)):
+		if not _is_unbound(action):
 			shown_live.append(action)
 	var problems: PackedStringArray = []
 	if context != expected:
@@ -810,7 +828,7 @@ func _expect_context(rig: Rig, expected: StringName) -> void:
 
 	var acting: PackedStringArray = []
 	for action: StringName in _candidates:
-		if live.has(action) or (_pad and KEYBOARD_ONLY.has(action)):
+		if live.has(action) or (_pad and KEYBOARD_ONLY.has(action)) or _shares_pad(action, live):
 			continue
 		var before: String = _snapshot(rig)
 		var after: PackedStringArray = _probe(rig, action)
@@ -821,8 +839,8 @@ func _expect_context(rig: Rig, expected: StringName) -> void:
 	))
 
 	var failed: PackedStringArray = []
-	for action: StringName in shown_live:
-		if not _is_undoable(action):
+	for action: StringName in live:
+		if (_pad and KEYBOARD_ONLY.has(action)) or not _is_undoable(action):
 			continue
 		var problem: String = _acts_and_undoes(rig, action)
 		if problem.is_empty():
@@ -925,12 +943,85 @@ func _acts_and_undoes(rig: Rig, action: StringName) -> String:
 		_probe(rig, OPPOSITE[action])
 	elif TOGGLES.has(action):
 		_probe(rig, action)
+		if action == &"open_menu":
+			_reopen_part(rig, before)
 	elif action == &"cycle_weapon":
 		var list: TargetList = rig.h.controller.get_target_list()
 		for _i: int in list.weapon_count() - 1:
 			_probe(rig, action)
 	var undone: String = _snapshot(rig)
 	return "" if undone == before else "not undone: %s" % [undone]
+
+
+# After Menu closed the pause menu and opened it again, shows the part it closed from: the board
+# key, or the buttons with Resume focused, as the menu's deferred grab_focus would a frame later.
+func _reopen_part(rig: Rig, before: String) -> void:
+	if not _root.get_tree().paused:
+		return
+	if before.contains("context BOARD_KEY"):
+		rig.pause.call(&"open_board_key")
+	else:
+		(rig.pause.get_node(^"%ResumeButton") as Button).grab_focus()
+
+
+# Whether the bar can't show action in the walk's family: a key-only action on a pad, a pad-only
+# one on keyboard and mouse.
+func _is_unbound(action: StringName) -> bool:
+	return KEYBOARD_ONLY.has(action) if _pad else PAD_ONLY.has(action)
+
+
+# In the pad walk, whether action's joypad event is also one of live's: pressing it presses that
+# listed action, read by stage (X, LT), so it can't be checked inert.
+func _shares_pad(action: StringName, live: Array[StringName]) -> bool:
+	if not _pad:
+		return false
+	var own: String = _pad_id(action)
+	if own.is_empty():
+		return false
+	for other: StringName in live:
+		if _pad_id(other) == own:
+			return true
+	return false
+
+
+static func _pad_id(action: StringName) -> String:
+	var event: InputEvent = ControlHintBar.pad_event(action)
+	return "" if event == null else ControlGlyphTable.input_id(event)
+
+
+# Starts the battle from the swap window: End Turn's key in the key walk; in the pad walk Menu
+# held to its length (advance_hold standing for the frames), then let go, which opens no menu.
+func _start_battle(rig: Rig) -> void:
+	if not _pad:
+		_expect_acts(rig, &"end_turn", &"")
+		return
+	var c: BattleController = rig.h.controller
+	var context: StringName = c.get_hint_context()
+	_hold(&"open_menu", true)
+	var is_held: bool = c.get_hold_action() == &"open_menu"
+	var acted: bool = c.advance_hold(60.0)
+	_hold(&"open_menu", false)
+	_check.call(_tag() + " %s: Menu held starts the battle, and its release opens no menu" % [
+		context,
+	], is_held and acted and not _root.get_tree().paused, "held %s, acted %s, paused %s" % [
+		is_held, acted, _root.get_tree().paused,
+	])
+
+
+# End Turn's question from IDLE or MOVE: its key in the key walk, the turn bar's button in the pad
+# walk (a pad's Menu held ends the turn with no question).
+func _ask_end_turn(rig: Rig) -> void:
+	if not _pad:
+		_expect_acts(rig, &"end_turn", &"END_CONFIRM")
+		return
+	var context: StringName = rig.h.controller.get_hint_context()
+	rig.h.bar.get_end_turn_button().pressed.emit()
+	var now: StringName = rig.h.controller.get_hint_context()
+	if now == &"END_CONFIRM":
+		(rig.h.host.top() as BattlePanel).focus_first()
+	_check.call(_tag() + " %s: the turn bar's End Turn asks" % [context], (
+			now == &"END_CONFIRM"
+	), str(now))
 
 
 func _is_undoable(action: StringName) -> bool:

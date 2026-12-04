@@ -6,7 +6,7 @@
 # File:     ingredient_panel.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: November 19, 2026
+# Modified: December 4, 2026
 # ==============================================================================
 
 class_name IngredientPanel
@@ -20,7 +20,7 @@ extends Control
 
 # ============================================================
 # INPUT MAP SETUP:
-#   "ui_cancel" -> Esc; pad B [Circle], Menu [Options]   (read in _input while shown: Back, taken
+#   "ui_cancel" -> Esc; pad B [Circle] (read in _input while shown: Back, taken
 #                  first, so the pause menu doesn't open over the panel)
 #   "ui_up" / "ui_down" / "ui_accept"                     (not read here: the GUI moves focus
 #                  within the column and presses the focused choice)

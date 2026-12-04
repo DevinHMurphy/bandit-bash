@@ -6,7 +6,7 @@
 # File:     teammate_row.gd
 # Author:
 # Created:  November 21, 2026
-# Modified: December 2, 2026
+# Modified: December 4, 2026
 # ==============================================================================
 
 class_name TeammateRow
@@ -25,7 +25,7 @@ extends VBoxContainer
 #                             focus onto the heirlooms)
 #   "ui_left" / "ui_right" -> arrows; d-pad, left stick     (on the heirlooms, through the GUI:
 #                             between icons, wrapping)
-#   "ui_cancel"            -> Esc; pad B [Circle], Menu [Options] (read in _input while the
+#   "ui_cancel"            -> Esc; pad B [Circle] (read in _input while the
 #                             heirlooms have focus: back to the button, before the panel closes)
 #   Mouse: a click on the button; hovering an icon shows its tooltip.
 # ============================================================

@@ -6,7 +6,7 @@
 # File:     options_panel.gd
 # Author:
 # Created:  November 23, 2026
-# Modified: December 3, 2026
+# Modified: December 4, 2026
 # ==============================================================================
 
 class_name OptionsPanel
@@ -27,7 +27,7 @@ extends VBoxContainer
 #   "ui_up" / "ui_down"    -> arrows; d-pad, left stick   (move between the rows and buttons)
 #   "ui_left" / "ui_right" -> arrows; d-pad, left stick   (step the focused volume slider)
 #   "ui_accept"            -> Enter, Space; pad A [Cross] (press Apply or Back, flip the toggle)
-#   "ui_cancel"            -> Esc; pad B [Circle], Menu [Options] (Back's shortcut: presses it
+#   "ui_cancel"            -> Esc; pad B [Circle] (Back's shortcut: presses it
 #                             while the panel shows)
 #   Mouse: drag or click a slider, click the toggle and buttons.
 # ============================================================

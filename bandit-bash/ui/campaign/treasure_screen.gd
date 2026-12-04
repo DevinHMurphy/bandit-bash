@@ -6,7 +6,7 @@
 # File:     treasure_screen.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: December 1, 2026
+# Modified: December 4, 2026
 # ==============================================================================
 
 extends Control
@@ -34,7 +34,7 @@ extends Control
 #   "ui_up" / "ui_down"    -> arrows; d-pad, left stick      (the placement panel's column; the
 #                             team panel's rows)
 #   "ui_accept"            -> Enter, Space; pad A [Cross]    (press the focused button)
-#   "ui_cancel"            -> Esc; pad B [Circle], Menu [Options] (the pause menu reads it; in the
+#   "ui_cancel"            -> Esc; pad B [Circle] (the pause menu reads it; in the
 #                             placement panel, back a step; in the dialog, Stay)
 #   "heirloom_bar_focus"   -> H; RS pushed left [R stick]    (read by the HeirloomBar: focuses
 #                             it, then back; hints HEIRLOOMS meanwhile)

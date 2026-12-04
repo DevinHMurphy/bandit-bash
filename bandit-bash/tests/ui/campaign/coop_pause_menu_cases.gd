@@ -6,7 +6,7 @@
 # File:     coop_pause_menu_cases.gd
 # Author:
 # Created:  November 23, 2026
-# Modified: December 2, 2026
+# Modified: December 4, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -18,7 +18,9 @@ extends RefCounted
 ## Save & Quit's and Forfeit's questions, declined; Options and the board key in the buttons'
 ## place; a forfeit sent while the run is paused, refused "paused" and shown. Solo: the tree
 ## paused, PAUSED hints, Save & Quit first; Options by keys, pad and mouse, Esc and B back; an
-## unapplied volume dropped on close, an applied one in effect while paused. Nothing here changes
+## unapplied volume dropped on close, an applied one in effect while paused. Menu (open_menu) on
+## the campaign map: a tap opens the menu and closes it, does nothing in the options, closes the
+## co-op menu too; on the main menu, which has no pause menu, it does nothing. Nothing here changes
 ## scene: the confirmed Save & Quit and a resolved forfeit route, so the net suite covers them.
 
 # The suite that runs this file; tests/case_files.gd finds it by this line.
@@ -31,6 +33,7 @@ const NetRelayScript = preload("res://scripts/autoload/net_relay.gd")
 
 const MAP_SCENE: String = "res://ui/campaign/campaign_map_screen.tscn"
 const GAMEPLAY_SCENE: String = "res://ui/battle/gameplay.tscn"
+const MAIN_MENU_SCENE: String = "res://ui/screens/main_menu.tscn"
 
 # The save file the cases write, in the test user folder only.
 const SAVE_NUMBER: int = 3
@@ -221,6 +224,7 @@ func _test_map_solo() -> void:
 	var screen: Control = _add(MAP_SCENE)
 	var menu: PauseMenu = screen.get_node(^"PauseMenu") as PauseMenu
 	var bar: ControlHintBar = screen.get_node(^"ControlHintBar") as ControlHintBar
+	_test_menu_button(menu)
 	menu.open_as(PauseMenu.Role.SOLO)
 	menu.keep_focus()
 	_lay_out(screen)
@@ -271,7 +275,45 @@ func _test_map_solo() -> void:
 	menu.close()
 	_check.call("map solo: closing unpauses", not _root.get_tree().paused)
 	_remove(screen)
+	_test_main_menu_button()
 	_saves.call(&"save_settings", kept)
+
+
+# Menu on a run screen (the campaign map), with menu its pause menu: a tap opens it, paused; in
+# the options a tap does nothing; from the buttons a tap closes it. As the co-op host's, a tap
+# closes it too.
+func _test_menu_button(menu: PauseMenu) -> void:
+	_press_pad(JOY_BUTTON_START)
+	var opened: bool = menu.is_open() and _root.get_tree().paused
+	menu.open_options()
+	_press_pad(JOY_BUTTON_START)
+	var in_options: bool = menu.is_options_open()
+	menu.close_options()
+	_press_pad(JOY_BUTTON_START)
+	var closed: bool = not menu.is_open() and not _root.get_tree().paused
+	menu.open_as(PauseMenu.Role.HOST)
+	_press_pad(JOY_BUTTON_START)
+	var coop_closed: bool = not menu.is_open()
+	_check.call("map (Menu): a tap opens the pause menu and closes it, the co-op one too", (
+			opened and in_options and closed and coop_closed
+	), "opened %s, options kept %s, closed %s, co-op closed %s" % [
+		opened, in_options, closed, coop_closed,
+	])
+
+
+# Menu on the main menu, alone under the root as a screen is: it has no pause menu, and a tap does
+# nothing.
+func _test_main_menu_button() -> void:
+	var main: Control = _add(MAIN_MENU_SCENE)
+	_press_pad(JOY_BUTTON_START)
+	var any_open: bool = false
+	for node: Node in _root.get_tree().get_nodes_in_group(PauseMenu.GROUP):
+		if node is PauseMenu and (node as PauseMenu).is_open():
+			any_open = true
+	_check.call("main menu (Menu): a tap does nothing", (
+			not any_open and not _root.get_tree().paused and main.is_inside_tree()
+	), "a menu open %s, paused %s" % [any_open, _root.get_tree().paused])
+	_remove(main)
 
 
 # On the solo menu open over screen, the tree paused: the master volume stepped down on the pad and

@@ -6,7 +6,7 @@
 # File:     guildhall_panel.gd
 # Author:
 # Created:  November 20, 2026
-# Modified: December 2, 2026
+# Modified: December 4, 2026
 # ==============================================================================
 
 class_name GuildhallPanel
@@ -25,7 +25,7 @@ extends Control
 ## tooltips beside it ([EffectText]); with mouse focus, hovering a keyword shows its own.
 # ============================================================
 # INPUT MAP SETUP:
-#   "ui_cancel" -> Esc; pad B [Circle], Menu [Options]   (read in _input while shown: steps back
+#   "ui_cancel" -> Esc; pad B [Circle] (read in _input while shown: steps back
 #                  one step, or closes from the first; taken first, so the pause menu doesn't
 #                  open over the panel)
 #   "ui_up" / "ui_down" / "ui_left" / "ui_right" / "ui_accept"  (not read here: the GUI moves

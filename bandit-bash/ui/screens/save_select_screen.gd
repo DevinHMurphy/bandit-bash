@@ -6,7 +6,7 @@
 # File:     save_select_screen.gd
 # Author:
 # Created:  October 14, 2026
-# Modified: November 19, 2026
+# Modified: December 4, 2026
 # ==============================================================================
 
 extends Control
@@ -23,7 +23,7 @@ extends Control
 #   "ui_up" / "ui_down"    -> arrows; d-pad, left stick   (move between the cards and Back)
 #   "ui_left" / "ui_right" -> arrows; d-pad, left stick   (move between a card's Open and Delete)
 #   "ui_accept"            -> Enter, Space; pad A [Cross] (press the focused button)
-#   "ui_cancel"            -> Esc; pad B [Circle], Menu [Options] (Back's shortcut, to Start; in
+#   "ui_cancel"            -> Esc; pad B [Circle] (Back's shortcut, to Start; in
 #                             the delete dialog it cancels the dialog instead)
 #   Mouse: a click on a button.
 # Hint context: MENU.

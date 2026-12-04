@@ -6,7 +6,7 @@
 # File:     send_panel.gd
 # Author:
 # Created:  November 23, 2026
-# Modified: November 30, 2026
+# Modified: December 4, 2026
 # ==============================================================================
 
 class_name SendPanel
@@ -29,8 +29,8 @@ extends PanelContainer
 #   "ui_left" / "ui_right"     stick                   buttons sit side by side)
 #   "ui_accept"             -> Enter, Space; pad A   (a unit row: pick or drop it; a map row: pick
 #                              [Cross]                 it; a button: press it)
-#   "ui_cancel"             -> Esc; pad B [Circle],  (read in _input while shown, before the pause
-#                              Menu [Options]          menu: from the question, back to the picks;
+#   "ui_cancel"             -> Esc; pad B [Circle]   (read in _input while shown, before the pause
+#                                                      menu: from the question, back to the picks;
 #                                                      from the picks, close, as Close does)
 #   Mouse: a click on a row or button; the wheel scrolls the unit list.
 # Hint contexts: SEND, SEND_CONFIRM ([CoopBattle.LIVE_ACTIONS]).

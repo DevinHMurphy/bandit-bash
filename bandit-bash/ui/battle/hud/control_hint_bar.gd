@@ -6,7 +6,7 @@
 # File:     control_hint_bar.gd
 # Author:
 # Created:  November 6, 2026
-# Modified: December 2, 2026
+# Modified: December 4, 2026
 # ==============================================================================
 
 class_name ControlHintBar
@@ -19,11 +19,13 @@ extends PanelContainer
 ## Neighbours that share a label show as one hint, their keys joined ("Q/E").[br]
 ## [b]Keys:[/b] read from the [InputMap] at each draw, for [member device]'s family: the first key
 ## on keyboard and mouse, the first joypad event on a pad, as [member glyphs]' glyph or as text; a
-## stick push adds its direction's arrow ("RS →"), so no two stick actions read alike.[br]
+## stick push adds its direction's arrow ("RS ←"), so no two stick actions read alike.[br]
 ## [b]When it draws:[/b] it polls [method HintSource.get_hint_context] once a frame, as the pause
 ## menu pauses the tree silently; at once on [signal HintSource.live_actions_changed] and
 ## [signal InputDeviceAdapter.family_changed] and on a resize. It runs while paused, so PAUSED
 ## shows.[br]
+## [b]Hold:[/b] while [method HintSource.get_hold_action] is held toward its hold, its hint's
+## label fills with the key colour from the left as [method HintSource.get_hold_progress] rises.[br]
 ## [b]Layout:[/b] one line along a screen edge (the Position exports; by default the battle's
 ## strip beside the turn bar, clear of the map). A line wider than the bar narrows its gaps
 ## ([member compact_separator]), then leaves out hints in [member drop_order]'s order until it fits.
@@ -35,8 +37,8 @@ extends PanelContainer
 # bindings of the actions its controller lists, from the InputMap: on keyboard and mouse the first
 # keyboard event of each, its physical key shown in the keyboard's own layout outside headless
 # runs; on a pad the first joypad button or axis event of each, a stick axis with the arrow of the
-# direction it is bound to (open_runes: the RS press; event_log_focus: RS right; heirloom_bar_focus:
-# RS left; event_log_scroll_up / _down: RS up and down).
+# direction it is bound to (heirloom_bar_focus: RS left, "RS ←"; event_log_scroll_up / _down: RS
+# up and down). The triggers (LT: skip_playback, ally_maps; RT: fast_forward) draw no arrow.
 # ============================================================
 
 ## The screen edge the bar runs along.
@@ -84,10 +86,12 @@ const COOP_MENU_LABELS: Dictionary[String, String] = {
 	"COOP_MENU/ui_down": "Choose",
 	"COOP_MENU/ui_accept": "Select",
 	"COOP_MENU/ui_cancel": "Close",
+	"COOP_MENU/open_menu": "Close",
 	"COOP_BOARD_KEY/ui_up": "Choose",
 	"COOP_BOARD_KEY/ui_down": "Choose",
 	"COOP_BOARD_KEY/ui_accept": "Back",
 	"COOP_BOARD_KEY/ui_cancel": "Back",
+	"COOP_BOARD_KEY/open_menu": "Close",
 	"COOP_OPTIONS/ui_up": "Move",
 	"COOP_OPTIONS/ui_down": "Move",
 	"COOP_OPTIONS/ui_left": "Volume",
@@ -204,7 +208,7 @@ const _PAUSE_MENU_GROUP: StringName = &"pause_menu"
 # ASSUMPTION: the labels beyond the plan's examples (Danger zone, End turn, Target, Weapon, Fast,
 # Skip, Debug) have no basis: Move, Select, Back, Pause, Resume, Start, Units, Choose, Confirm,
 # Pick, Swap, Pick tile, Runes, Discard, Log, Scroll (the log's), Toggle, Heirlooms, Maps, Close
-# (co-op's panels, CoopBattle).
+# (co-op's panels, CoopBattle), and Menu's "Hold: End turn" and "Hold: Start" (B shows Pause).
 ## What each action does, by action name, or by [code]CONTEXT/action[/code] where a context
 ## ([method HintSource.get_hint_context]) gives it another meaning; the context's key wins.
 ## [b]Missing:[/b] the action's own name shows.
@@ -225,6 +229,8 @@ const _PAUSE_MENU_GROUP: StringName = &"pause_menu"
 	"open_runes": "Runes",
 	"event_log_focus": "Log",
 	"heirloom_bar_focus": "Heirlooms",
+	"open_menu": "Pause",
+	"ally_maps": "Maps",
 	"event_log_scroll_up": "Scroll",
 	"event_log_scroll_down": "Scroll",
 	"target_prev": "Target",
@@ -232,12 +238,16 @@ const _PAUSE_MENU_GROUP: StringName = &"pause_menu"
 	"SWAP/ui_accept": "Pick",
 	"SWAP/end_turn": "Start",
 	"SWAP/ui_cancel": "Pause",
+	"SWAP/open_menu": "Hold: Start",
 	"SWAP_PICKED/ui_accept": "Swap",
 	"SWAP_PICKED/end_turn": "Start",
+	"SWAP_PICKED/open_menu": "Hold: Start",
 	"IDLE/target_prev": "Units",
 	"IDLE/target_next": "Units",
 	"IDLE/ui_cancel": "Pause",
+	"IDLE/open_menu": "Hold: End turn",
 	"MOVE/ui_accept": "Pick tile",
+	"MOVE/open_menu": "Hold: End turn",
 	"ACTION/ui_up": "Choose",
 	"ACTION/ui_down": "Choose",
 	"RUNE/ui_up": "Choose",
@@ -263,10 +273,12 @@ const _PAUSE_MENU_GROUP: StringName = &"pause_menu"
 	"PAUSED/ui_up": "Choose",
 	"PAUSED/ui_down": "Choose",
 	"PAUSED/ui_cancel": "Resume",
+	"PAUSED/open_menu": "Resume",
 	"BOARD_KEY/ui_up": "Choose",
 	"BOARD_KEY/ui_down": "Choose",
 	"BOARD_KEY/ui_accept": "Back",
 	"BOARD_KEY/ui_cancel": "Back",
+	"BOARD_KEY/open_menu": "Resume",
 	"DETAIL/ui_up": "Choose",
 	"DETAIL/ui_down": "Choose",
 	"DETAIL/ui_accept": "Close",
@@ -295,12 +307,6 @@ const _PAUSE_MENU_GROUP: StringName = &"pause_menu"
 	"HEIRLOOM_BAR/ui_right": "Choose",
 	"HEIRLOOM_BAR/ui_cancel": "Close",
 	"HEIRLOOM_BAR/heirloom_bar_focus": "Close",
-	"SWAP/cycle_weapon": "Maps",
-	"SWAP_PICKED/cycle_weapon": "Maps",
-	"IDLE/cycle_weapon": "Maps",
-	"MOVE/cycle_weapon": "Maps",
-	"INACTIVE/cycle_weapon": "Maps",
-	"WAITING/cycle_weapon": "Maps",
 	"WAITING/ui_cancel": "Pause",
 	"MAPS/ui_up": "Choose",
 	"MAPS/ui_down": "Choose",
@@ -324,6 +330,9 @@ const _PAUSE_MENU_GROUP: StringName = &"pause_menu"
 var _context: StringName = &""
 var _actions: Array[StringName] = []
 var _is_drawn: bool = false
+# The held action and how many of its hint's label characters the fill covered when last drawn.
+var _hold_action: StringName = &""
+var _hold_filled: int = 0
 
 @onready var _text: RichTextLabel = %Text
 
@@ -345,7 +354,7 @@ func _process(_delta: float) -> void:
 			visible = false
 		return
 	var context: StringName = _shown_context()
-	if not _is_drawn or context != _context:
+	if not _is_drawn or context != _context or _hold_changed(context):
 		_draw_hints(context)
 
 
@@ -434,7 +443,7 @@ func glyph_of(action: StringName) -> Texture2D:
 
 ## [param action]'s binding as text in the family in use: on keyboard and mouse its
 ## [method key_name]; on a pad its first joypad event's label in [member glyphs], else that
-## event's table id, a stick push's arrow after it ("RS →"). [constant UNBOUND_KEY] when the
+## event's table id, a stick push's arrow after it ("RS ←"). [constant UNBOUND_KEY] when the
 ## family has no binding for it.
 func key_text(action: StringName) -> String:
 	var family: InputDeviceAdapter.Family = get_family()
@@ -497,11 +506,33 @@ func _coop_menu() -> Node:
 	return null
 
 
+# Whether the hold or its fill moved since the last draw: polled each frame, as context is.
+func _hold_changed(context: StringName) -> bool:
+	var action: StringName = _held_action()
+	return action != _hold_action or _filled_of(label_for(context, action), action) != _hold_filled
+
+
+# The action the controller holds toward its hold; empty with none, or with a co-op menu open.
+func _held_action() -> StringName:
+	if not is_instance_valid(controller) or _coop_menu() != null:
+		return &""
+	return controller.get_hold_action()
+
+
+# How many characters of label the fill covers for action: none unless it is the one held.
+func _filled_of(label: String, action: StringName) -> int:
+	if action.is_empty() or action != _held_action():
+		return 0
+	return roundi(clampf(controller.get_hold_progress(), 0.0, 1.0) * label.length())
+
+
 # Draws the hints for context, leaving out the actions the family in use can't press; then, while
 # the line is wider than the bar, narrows its gaps and leaves out hints by drop_order.
 func _draw_hints(context: StringName) -> void:
 	_context = context
 	_is_drawn = true
+	_hold_action = _held_action()
+	_hold_filled = _filled_of(label_for(context, _hold_action), _hold_action)
 	var bound: Array[StringName] = []
 	if is_instance_valid(controller):
 		var menu: Node = _coop_menu()
@@ -565,8 +596,14 @@ func _markup_of(hints: Array[Hint], gap: String) -> String:
 		var keys: PackedStringArray = []
 		for action: StringName in hint.actions:
 			keys.append(key_markup(action))
+		var label: String = _escape(hint.label)
+		if hint.actions.has(_hold_action) and _hold_filled > 0:
+			label = "[color=#%s]%s[/color]%s" % [
+				key_colour, _escape(hint.label.left(_hold_filled)),
+				_escape(hint.label.substr(_hold_filled)),
+			]
 		parts.append("[color=#%s]%s[/color] %s" % [
-			key_colour, _escape(key_joiner).join(keys), _escape(hint.label),
+			key_colour, _escape(key_joiner).join(keys), label,
 		])
 	return _escape(gap).join(parts)
 

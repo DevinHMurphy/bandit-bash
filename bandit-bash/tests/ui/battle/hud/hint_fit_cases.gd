@@ -6,7 +6,7 @@
 # File:     hint_fit_cases.gd
 # Author:
 # Created:  November 29, 2026
-# Modified: November 29, 2026
+# Modified: December 4, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -225,11 +225,13 @@ func _show(
 	actions[context] = row
 	hints.actions = actions
 	hints.context = context
+	# ScreenHints answers PAUSED with its paused_actions: the battle's PAUSED row stands for them.
+	hints.paused_actions = row
 	bar.refresh()
 
 
 # The rows: BattleController's, a co-op battle's own panels', and the contexts where a co-op
-# battle adds cycle_weapon to open the maps panel (CoopBattle.get_live_actions()).
+# battle adds ally_maps to open the maps panel (CoopBattle.get_live_actions()).
 func _collect_rows() -> void:
 	for context: StringName in BattleController.LIVE_ACTIONS:
 		_add_row(String(context), context, BattleController.LIVE_ACTIONS[context])
@@ -237,7 +239,7 @@ func _collect_rows() -> void:
 		_add_row("co-op %s" % [context], context, CoopBattle.LIVE_ACTIONS[context])
 	for context: StringName in CoopBattle.MAPS_CONTEXTS:
 		var row: Array = (BattleController.LIVE_ACTIONS.get(context, []) as Array).duplicate()
-		row.append(&"cycle_weapon")
+		row.append(&"ally_maps")
 		_add_row("co-op %s with Maps" % [context], context, row)
 
 

@@ -6,7 +6,7 @@
 # File:     key_recruit_picker.gd
 # Author:
 # Created:  December 2, 2026
-# Modified: December 2, 2026
+# Modified: December 4, 2026
 # ==============================================================================
 
 class_name KeyRecruitPicker
@@ -28,7 +28,7 @@ extends RewardPicker
 #   "ui_up" / "ui_down"    -> Up / Down arrows; d-pad, left stick      (CARDS: between the row and
 #                             Back; REPLACE: the unit column; HAND_OVER: rows and buttons)
 #   "ui_accept"            -> Enter, Space; pad A [Cross]              (press the focused choice)
-#   "ui_cancel"            -> Esc; pad B [Circle], Menu [Options]      (read in _input while shown:
+#   "ui_cancel"            -> Esc; pad B [Circle] (read in _input while shown:
 #                             steps back, as Back does; taken first, so the pause menu doesn't
 #                             open over it)
 #   Mouse: clicks on the same buttons; the backdrop takes clicks outside the panel.
