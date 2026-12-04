@@ -6,8 +6,8 @@
 Builds RF-083 ([rebalance-and-features.md](../design/rebalance-and-features.md)) from Claude
 Design's hand-off in [docs/design/ui-redesign/](../design/ui-redesign/README.md), checked against
 the game in [review-2026-12-03.md](../design/ui-redesign/review-2026-12-03.md) ("the review"
-below). Answered questions are in [decisions/P24-ui-redesign.md](decisions/P24-ui-redesign.md);
-rows 1 to 12 there were settled by the user before this plan.
+below). Answered questions are in [decisions/P24-ui-redesign.md](decisions/P24-ui-redesign.md):
+rows 1 to 12 were settled by the user before this plan, rows 13 to 35 in review of its draft.
 
 ## Problem
 
@@ -38,34 +38,8 @@ The hand-off restyles every screen (69 boards) and adds systems the game doesn't
 
 ## Open Questions
 
-Each has a recommendation and a default: the default is the recommendation unless a row says
-otherwise, so "yes to all" accepts every row. Answered rows move to the decisions file.
-
-| # | Question | Options | Recommendation | Answer |
-|---|----------|---------|----------------|--------|
-| 13 | The user's uncommitted `bandit-bash/ui/theme/game_theme.tres` and `bandit-bash/ui/screens/boot.tscn`: UR1 rewrites the theme, UR5 changes the boot path | Commit them as they are before UR1 / revert them / let UR1 and UR5 work over them | You commit or revert both before UR1 is sent: a build would otherwise sweep your edits into its branch or conflict with them | Open |
-| 14 | ☰ (Menu / Options) as its own button | As in [Bindings](#bindings): off `ui_cancel`; a tap opens the pause menu wherever one exists, and presses the screen's primary button where none does (Start run, Apply); a hold commits the phase (end turn, start battle) / ☰ only pauses, ends nothing | As drawn; the pause menu gains a Controls entry (the all-controls overlay) | Open |
-| 15 | How long a hold is (☰ end turn, ☰ start battle, T) | 600 ms, the Reveal token, with a fill on the hint / 400 ms / 1 s | 600 ms. A tap of T still asks as today; holding T ends the turn without asking | Open |
-| 16 | Face buttons in battle | Y: Find (idle) and Details (forecast); X: runes (idle) and next weapon (forecast); keyboard G Find, Tab Details, V runes, C weapon / keep Y end turn and X weapon only | As listed: Y leaves End Turn for the hold on ☰; runes move off R3 | Open |
-| 17 | The view button and the right stick in battle | View: event log; R3: danger zone; RS ←: heirloom bar; RS ↑ ↓: log scroll; RS → unbound / keep today's (View danger zone, RS → log, R3 runes) | As listed (the board's), the hint reading "RS ←" | Open |
-| 18 | The triggers in battle | LT: skip during playback, ally maps (co-op) otherwise, only on a press that starts after playback settles and with no unit selected; RT: fast forward while held in playback, peek while held in the action menu (fast forward and its co-op notice suppressed there), the intent description on a press in idle with the cursor on an enemy (the RT RF-081 chose) / move peek or the intent description elsewhere | As listed. The build confirms a press outside playback sends no fast-forward notice to teammates, and stops if it does | Open |
-| 19 | Three board inputs with no clear home | Stepping through strikes with LB / RB (targets keep them), number keys 1–3 on event options, ✥ four-way movement on the campaign map: drop each / build each | Drop all three: the breakdown lists every strike in order; focus and A reach each option; the map moves between linked stops with ◀ ▶ only | Open |
-| 20 | Out-of-battle actions | Y Ready (R), X Team (Tab) on co-op screens or Compare (C) in the Armory and the item pick, L3 Army (U) and R3 Heirlooms (H) on the campaign map, LB / RB tabs and the commander carousel (Q / E) / other keys | As listed; no screen offers both Team and Compare | Open |
-| 21 | The 23 new features (review §4) | Keep or drop each, as in [the feature table](#new-features) | As the table recommends: 16 kept, 4 dropped (3, 13, 15, 23), 3 kept in part (18 without strike stepping, 19 without the chip number, Block line and pin, 21 without "by ‹unit›") | Open |
-| 22 | `open-questions.md` 7 to 16 | Settled as in [the settlements table](#open-questionsmd-7-to-16) / change any | As the table says | Open |
-| 23 | Which steps wait on revised boards | Foundations (UR1–UR5) start now; each screen step waits for its boards' revision ([Boards](#boards-and-revisions)), unless you waive a step to build from the current board and the review / every step starts now | Foundations now, screens after their revision: a board fixed later means a screen built twice | Open |
-| 24 | How a revised hand-off is taken in | A Lane F intake step per revision ([Revisions](#taking-in-a-revised-hand-off)) / the next build step takes it in itself | The intake step | Open |
-| 25 | Where `ui-style-proposed-additions.md` goes | UR1 rewrites `ui-style.md` in two parts (out of battle, battle) with the additions merged / a separate Lane F docs step | UR1: it builds the tokens the guide describes, and the guide changes where behaviour does | Open |
-| 26 | The credits and licences tidy-up (Lane G, waiting) | Fold into UR2 / keep it separate | Fold into UR2: UR1 adds Fira Sans and UR2 the icons, so the credits change anyway | Open |
-| 27 | The Start screen (Play, Quit), which the Main board replaces | Drop it: boot opens Save Select, which offers Quit to desktop; Main gains Quit; B on Save Select asks to quit / keep it, restyled | Drop it. A change to the game: one screen fewer at launch; `SceneRouter.Screen.START` keeps its value (append-only enum), routed to Save Select | Open |
-| 28 | The screen host's reach | Battle stays a scene change, every other screen lives in the host (menus, lobby, loading, results) / only in-run screens in the host | As listed ([Screen host](#the-screen-host)) | Open |
-| 29 | Motion's API, speed and reduced motion | As in [Motion](#motion); `reduced_motion` in `settings.json`, schema 3 → 4, local to the machine | As drafted | Open |
-| 30 | Where the fuller save summary lives (feature 1) | A `summary` dictionary in the campaign file's `core`, written at every save (campaign schema 2 → 3) / read from the saved sections when Save Select opens | The `core` summary: Save Select reads `core` today without opening a file, and section shapes stay free to change | Open |
-| 31 | Saved battle settings (feature 17) | `settings.json` schema 4 → 5: `log_filters`, `log_open_at_start`, `playback_mode` (normal, fast, skip); in co-op a seat on Fast counts as holding fast forward, and Skip skips as the skip key does / keep only the log keys | All three keys | Open |
-| 32 | Icons beside traits (decisions.md, Visual rules) | One Material Design Icons glyph per trigger (Before Combat, After Combat, Always…) / one per trait / none until the art pass | Per trigger, from the MDI font already shipped, listed as placeholders under RF-008 | Open |
-| 33 | Order and lanes | As in [Order and lanes](#order-and-lanes): three waves of foundations, then two tracks; the capture-fix step (Lane G) after UR2 and before UR6 / other | As drawn | Open |
-| 34 | Capture group numbers | Each step edits its own screens' groups and adds new ones as `499_ur<N>_<name>`; UR23 spreads the numbers out / new numbers now | As listed | Open |
-| 35 | Step numbering | Renumbered from the starting outline: the bindings get their own step (UR4), Army and swaps split from Treasure and Camp (UR11), so the steps run UR1 to UR24 / keep the outline's numbers | Renumbered; nothing is issued yet | Open |
+None. All 35 questions are answered; rows 13 to 35 are in the decisions file, and their
+outcomes are folded into the sections below.
 
 ## Scope
 
@@ -310,7 +284,7 @@ Review §4, numbered as there.
 
 ### Boards and revisions
 
-The screen steps wait for the revised boards (question 23); the foundations don't. A step's
+The screen steps wait for the revised boards; the foundations don't. A step's
 boards are the ones it rebuilds:
 
 | Step | Boards |
@@ -379,7 +353,7 @@ Effort follows the prompt kit's labels (low, medium, high). Paths are inside `ba
 
 ### Foundations
 
-**UR1: tokens and themes.** Lane A · high · 🟡 · depends on: question 13.
+**UR1: tokens and themes.** Lane A · high · 🟡 · depends on: nothing.
 - Files: `ui/theme/game_theme.tres`, `ui/theme/battle_theme.tres`, `ui/theme/ui_tokens.gd`, a new
   `ui/common/background_glow.tscn`, `assets/fonts/` (Fira Sans and its OFL), `CREDITS.md`,
   `tests/ui/theme/`; docs: `docs/design/ui-style.md` rewritten in two parts with
@@ -416,7 +390,7 @@ nothing.
   shared button (X, Y, LT, RT) that each stage reads only its own action.
 - Captures: `499_hint_bars`, `380_battle_pause`, `494_coop_pause_menu`.
 
-**UR5: the screen host.** Lane B · high · 🟡 · depends on: UR3; question 13 (boot).
+**UR5: the screen host.** Lane B · high · 🟡 · depends on: UR3.
 - Files: `scripts/autoload/scene_router.gd`, a new `ui/host/` (`screen_host.tscn`, `run_bar.tscn`,
   the hint bar placement, the fly layer), `ui/screens/boot.tscn`,
   `tools/captures/capture_group.gd` (its `goto()` through the host).
@@ -430,8 +404,14 @@ nothing.
 **UR6: menus.** medium · 🔴 (campaign schema) · depends on: UR1, UR3, UR5; boards revised.
 - Screens: Save Select (`ui/screens/save_select_screen.tscn`, `save_card.tscn`), Main
   (`main_menu.tscn`, the run card), New Run (`new_run_screen.tscn`, `ui/run_setup/`), Options
-  (`options_screen.tscn`, `options_panel.tscn`, `volume_row.tscn`); the Start screen dropped
-  (question 27).
+  (`options_screen.tscn`, `options_panel.tscn`, `volume_row.tscn`); the Start screen dropped.
+- The launch path: `ui/screens/boot.gd` opens the last chosen save file
+  (`SaveService.get_last_selected()`, then `open_save_file()`) and goes to the Main menu; with no
+  save file to open, or one that fails to open, it goes to Save Select. Main's Change save opens
+  Save Select, whose B returns to Main while a save file is open and asks to quit when none is.
+  Quit to desktop on Main and on Save Select. `SceneRouter.Screen.START` keeps its value, routed
+  to the Main menu. Docs: `save-system.md`, Layout (a save file is chosen at boot from the last one
+  opened, on Save Select only when none can be).
 - Feature 1 (`scripts/save/save_file_summary.gd`, `scripts/save/campaign_data.gd`,
   `SaveService.get_summary()`).
 - Review §5: Main, SaveSelect, NewRun, Pause (its Options part).
@@ -591,7 +571,7 @@ Proposed; each lands in its step.
 | `SettingsData.SCHEMA_VERSION` | Save format | 3 | 4, then 5 | Proposed (UR3, UR20) | `save-system.md`, settings tests | 🟡 |
 | `CampaignData.SCHEMA_VERSION` | Save format | 2 | 3 | Proposed (UR6) | `save-system.md`, summary tests, co-op fingerprint | 🔴 |
 | Out-of-battle screens swapped by a host, not `change_scene` | Scene flow | scene change | host slot | Proposed (UR5) | router, captures, run screen tests | 🟡 |
-| The Start screen | Scene flow | boot → Start → Save Select | boot → Save Select | Proposed (UR6) | router flow notes, capture 100 | 🟡 |
+| The Start screen | Scene flow | boot → Start → Save Select → Main | boot → Main, with the last chosen save file open; Save Select only when none can be opened, or from Main's Change save | Proposed (UR6) | router flow notes, `save-system.md` Layout, capture 100 | 🟡 |
 | `action_menu.tscn` | Scene | a list | a radial menu | Proposed (UR17) | battle controller, captures | 🟡 |
 | `intent_icon.tscn` | Scene | pixel art | SVG icons | Proposed (UR16) | intent display | 🟢 |
 | The event option definition | Data | — | an optional outcome text `@export` | Proposed (UR9) | events data, content tests | 🟢 |
