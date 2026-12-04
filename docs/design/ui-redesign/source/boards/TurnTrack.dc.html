@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Turn track (component)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Alegreya:wght@700;800&amp;family=Fira+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<section aria-label="Turn and Darkness" style="width: 220px; box-sizing: border-box; padding: 8px 10px; border-radius: 8px; background: {{panelBg}}; border: 1px solid {{panelBorder}}; display: flex; flex-direction: column; gap: 6px; font-family: 'Fira Sans', system-ui, sans-serif; color: #EDEBE6; font-variant-numeric: tabular-nums">
+  <div style="display: flex; align-items: baseline; justify-content: space-between; gap: 6px">
+    <span style="font-family: Alegreya, Georgia, serif; font-weight: 800; font-size: 15px; line-height: 1.1; color: {{accent}}; white-space: nowrap">{{heading}}</span>
+    <sc-if value="{{hasPhase}}" hint-placeholder-val="{{ true }}">
+      <span style="font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: #1F2A37; color: #8FC0FF; white-space: nowrap">Player phase</span>
+    </sc-if>
+  </div>
+  <div role="list" aria-label="Turns" style="display: flex; gap: {{gap}}; align-items: stretch">
+    <sc-for list="{{cells}}" as="t" hint-placeholder-count="6">
+      <div role="listitem" aria-label="{{t.label}}" style="flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: stretch; gap: 2px">
+        <span style="height: 14px; display: flex; justify-content: {{t.markAlign}}; align-items: flex-end; white-space: nowrap; font-size: 12px; line-height: 1; font-weight: 700; color: {{t.markColor}}">{{t.mark}}</span>
+        <span style="height: 20px; box-sizing: border-box; border-radius: 3px; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; background: {{t.bg}}; color: {{t.fg}}; border: 1px solid {{t.border}}; border-right: {{t.right}}">{{t.n}}</span>
+      </div>
+    </sc-for>
+  </div>
+  <sc-if value="{{hasLine1}}" hint-placeholder-val="{{ true }}">
+    <div style="display: flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 600; color: {{line1Color}}">
+      <sc-if value="{{warn}}" hint-placeholder-val="{{ false }}"><svg width="13" height="13" viewBox="0 0 24 24" aria-hidden="true" style="flex: none"><path d="M12 2.5L23 21.5H1zM10.8 8.5h2.4l-.4 7h-1.6zM10.8 17h2.4v2.4h-2.4z" fill="#FF8A8A" fill-rule="evenodd"/></svg></sc-if>
+      <span>{{line1}}</span>
+    </div>
+  </sc-if>
+  <div style="display: flex; align-items: flex-start; gap: 5px; font-size: 12px; font-weight: 600; line-height: 1.3; color: {{line2Color}}">
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="{{line2Icon}}" stroke-width="2.5" stroke-linecap="round" aria-hidden="true" style="flex: none; margin-top: 1px"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg>
+    <span>{{line2}}</span>
+  </div>
+</section>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#E3B341"},"turn":{"editor":"int","default":2},"par":{"editor":"int","default":4},"darkTurns":{"editor":"int","default":2},"wave":{"editor":"int","default":2},"hold":{"editor":"boolean","default":false},"holdTurns":{"editor":"int","default":6},"$preview":{"width":220,"height":120}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const accent = this.props.accent ?? '#E3B341';
+    const num = (v, d) => { const n = Number(v); return Number.isFinite(n) ? n : d; };
+    const turn = num(this.props.turn, 2), par = num(this.props.par, 4);
+    const darkTurns = num(this.props.darkTurns, 2), wave = num(this.props.wave, 2);
+    const hold = this.props.hold === true || this.props.hold === 'true';
+    const holdN = num(this.props.holdTurns, 6);
+    const before = turn <= 0;
+    const noPar = !hold && par <= 0;
+    const arrived = !hold && !before && darkTurns <= 0;
+    const darkAt = hold ? Infinity : Math.max(turn, 0) + darkTurns;
+    const nextWave = arrived ? turn + Math.max(wave, 0) : Infinity;
+    const over = !hold && !noPar && turn > par;
+    let span;
+    if (hold) span = Math.max(holdN, turn);
+    else if (arrived) span = Math.max(par, turn + Math.max(wave, 1)) + 1;
+    else span = Math.max(noPar ? 0 : par, darkAt, turn, 1) + 1;
+    const compact = span > 10;
+    const DARK = '#B48CFF';
+    const cells = Array.from({ length: span }, (_, k) => {
+      const n = k + 1, past = n < turn, now = n === turn, dark = n >= darkAt, pastPar = !hold && !noPar && n > par && n <= turn;
+      let bg = '#2A3038', fg = '#9AA3AE', border = '#2A3038';
+      if (past) { bg = '#24344A'; fg = '#8FC0FF'; border = '#24344A'; }
+      if (pastPar && !now) { bg = '#3A1E22'; fg = '#FF8A8A'; border = '#5A2A2E'; }
+      if (dark) { bg = '#2A2436'; fg = '#D9C7FF'; border = '#4A3D66'; }
+      if (now) { bg = over ? '#FF8A8A' : accent; fg = '#1A1510'; border = bg; }
+      const isPar = !hold && !noPar && n === par, isEnd = hold && n === holdN;
+      const isDarkMark = (!arrived && n === darkAt) || (arrived && n === nextWave && n !== turn);
+      let mark = '', markColor = DARK, markAlign = 'center';
+      if (isEnd) { mark = 'END'; markColor = '#33D9BF'; markAlign = 'flex-end'; }
+      else if (isPar) { mark = 'PAR'; markColor = accent; markAlign = 'flex-end'; }
+      else if (isDarkMark) { mark = '☾'; }
+      return {
+        n: compact && !now ? '' : String(n), bg, fg, border, mark, markColor, markAlign,
+        right: isEnd ? '3px solid #33D9BF' : (isPar ? '3px solid ' + accent : '1px solid ' + border),
+        label: 'Turn ' + n + (now ? ', now' : '') + (isPar ? ', par' : '') + (isEnd ? ', last turn to hold' : '') + (dark ? ', Darkness' : '') + (pastPar ? ', over par' : '')
+      };
+    });
+    let heading = before ? 'Before turn 1' + (noPar ? '' : ' · par ' + par) : 'Turn ' + turn;
+    let line1 = '', line1Color = '#B4BCC6';
+    if (hold) { line1 = (holdN - Math.max(turn, 1) + 1) + ' to hold'; line1Color = '#33D9BF'; }
+    else if (before) { line1 = ''; }
+    else if (noPar) { line1 = 'No par'; line1Color = '#9AA3AE'; }
+    else if (over) { line1 = (turn - par) + ' over par'; line1Color = '#FF8A8A'; }
+    else if (par - turn === 0) { line1 = 'Par turn'; }
+    else { line1 = (par - turn) + ' to par'; }
+    let line2, line2Color = '#D9C7FF', line2Icon = DARK;
+    if (hold) { line2 = 'No darkness'; line2Color = '#9AA3AE'; line2Icon = '#6B7480'; }
+    else if (arrived) { line2 = wave <= 0 ? 'Next darkness wave at the end of this turn' : 'Next darkness wave in ' + wave + (wave === 1 ? ' turn' : ' turns'); }
+    else { line2 = 'Darkness turn ' + darkAt; }
+    return {
+      accent, heading, hasPhase: !before, cells, gap: compact ? '2px' : '3px',
+      hasLine1: line1 !== '', line1, line1Color, warn: over,
+      line2, line2Color, line2Icon,
+      panelBg: over ? '#2B2226' : '#262B33', panelBorder: over ? '#6B3036' : '#3A424D'
+    };
+  }
+}
+</script>
+</body>
+</html>

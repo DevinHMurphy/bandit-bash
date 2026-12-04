@@ -18,7 +18,7 @@ note disagree, the picture wins, then `decisions.md`.
 | `png/combat/` | Battle HUD, map units, forecasts, menus, intents, objectives, pouch |
 | `png/deck-1280x800/` | Revised boards at 1280×800 (Steam Deck) |
 | `revision-<n>.md` | What each revision group changed, what it didn't, and the questions it raised |
-| `source/boards/` | Each board's HTML. Open it for exact sizes, colours, spacing and strings. `HudScreen2`, `MapScene7`, `MapUnits7`, `Panel11` and `Objective` are shared components the screens import. |
+| `source/boards/` | Each board's HTML. Open it for exact sizes, colours, spacing and strings. `HudScreen2`, `TurnTrack`, `HudHints`, `MapScene7`, `MapUnits7`, `Panel11` and `Objective` are shared components the screens import. Battle boards that haven't been revised yet import `HudScreen2` with `kb="false"` (no keyboard bar). |
 | `source/assets/` | The sprites, weapon art and reference screenshots the boards use. `source/assets/ASSETS.md` names each file. They are copies of art from the game. |
 | `icons/` | New SVG icons, 24×24, ready to import: enemy intents, object glyphs, signature moves, songs, target rules and objective tiles |
 | `decisions.md` | Rules settled during design review. Apply them everywhere, not only on the boards that show them. |
@@ -50,16 +50,16 @@ Godot scene is up to Claude Code; folders mentioned in design notes include `ui/
 | Main, MainNoRun, MainCoop, MainLoadError, MainAbandon | Main menu (the game boots here): run in progress, no run, hosted co-op campaign, load error, abandon | 002, 004 |
 | SaveSelect, SaveSelectFirst, SaveSelectDelete, SaveSelectErrors, SaveSelectQuit | Save select: from Main, shown alone (no save opens), delete, errors, quit | 003 |
 | NewRun, NewRunError | New run: choose commander, and its error | 005, 008–010, 315 |
-| Lobby, LobbyClient, LobbyResume, LobbyCommander, LobbyCommanderShared, LobbyClosed | Co-op lobby: host, client, resume lobby, commander picker (and a commander every other player chose), host closed the lobby | 011–014 |
+| Lobby, LobbyClient, LobbyResume, LobbyCommander, LobbyCommanderShared, LobbyClosed | Co-op lobby: host, client, resume lobby, commander picker (and a commander every other player chose); the host closed the lobby (back to Host and Join, with a status line) | 011–014 |
 | LobbyStart, LobbyStartResume, LobbyNoSteam, LobbyJoinError | Multiplayer before a lobby exists: Host and Join, resume, Steam not available, join errors | 007 |
 | Loading, LoadingReady, LoadingSolo | Loading: co-op with 4 players, you are Ready, solo | 015, 065, 067, 198–199 |
 | SeatWait, SeatWaitClient, SeatWaitError, SeatWaitBattle | Co-op waiting for players: host, client, error lines, in battle (combat style) | 176–177, 196–197, 200–201 |
 | Reconnecting | Co-op: reconnecting (client) | 178 |
 | StartingHeirloom | Starting heirloom | 016–017, 130 |
-| CampaignMap, CampaignMapQuiet | Campaign map (solo), and the quiet road | 018, 304 |
+| CampaignMap, CampaignMapQuiet | Campaign map (solo); the quiet road (its own screen) | 018, 304 |
 | CoopVote, CoopVoteHost, CoopVoteResult, CoopVoteTeam | Campaign map: co-op vote and swap offer, host has not voted, the draw, Team panel | 131, 146–148, 159–164, 173–175, 283–286 |
 | CoopSwaps | Co-op unit swaps, all states | 149–157, 165–172 |
-| Pause, PauseCoopHost, PauseCoopClient, PauseForfeit, PauseForfeitError, PauseNoRun, PauseSaveError | Pause and options; co-op Menu for host and client; Forfeit; no run; save failed | 006, 191–195, 303, 305 |
+| Pause, PauseCoopHost, PauseCoopClient, PauseForfeit, PauseForfeitError, PauseNoRun, PauseSaveError | Pause and options; co-op Menu for host and client; Forfeit; no run (over Main); save failed | 006, 191–195, 303, 305 |
 | Event | Event | 083–084, 086 |
 | EventOutcome | Event outcome (co-op) | 085, 094, 103 |
 | EventRecruit | Event: army full, who leaves | 088–090, 101–104 |
@@ -78,8 +78,15 @@ Godot scene is up to Claude Code; folders mentioned in design notes include `ui/
 
 | Board | Screen | Shots |
 |---|---|---|
-| HudScreen2 | Battle HUD, 1280×720 base | 020, 145, 246–253 |
-| HudScreen2Deck | Battle HUD at Steam Deck 1280×800 | 020 ≈ |
+| HudScreen2 | Battle HUD: idle, no unit selected, solo | 020, 145, 246–253 |
+| HudScreen2Selected, HudScreen2Hover | The unit panel: a unit selected (focus on Details), a unit under the cursor (Haunted) | 020 |
+| HudScreen2Tile | The Tile panel on an objective tile | — |
+| HudScreen2Track | The turn track: every state | — |
+| HudScreen2Hints, HudScreen2Hold | Hint bars by stage, pad and keyboard; holding ☰ to end the turn | — |
+| HudScreen2Coop | Co-op: the co-op bar beside the hint bar | — |
+| HudScreen2PastPar | Past par, on the frame | — |
+| HudScreen2Deck | Battle HUD at Steam Deck 1280×800 (80 more units of map) | 020 ≈ |
+| TurnTrack, HudHints | Components: the turn track, the battle hint bar | — |
 | MapScene7 | Map units on a field (1160×725) | 020 ≈ |
 | MapUnits7, MapUnits7Detailed | Map unit tokens, normal and detailed (1300×420) | 021–026, 039–042, 279–282 |
 | MapUnits7Stripes | Striped Block and co-op seat colours (1500×1100) | 025, 239–245 |
