@@ -1,27 +1,60 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://ui/battle/unit/unit_panel.gd" id="1_panel"]
 [ext_resource type="Theme" path="res://ui/theme/battle_theme.tres" id="2_theme"]
 [ext_resource type="PackedScene" path="res://ui/common/seat_swatch.tscn" id="3_swatch"]
 [ext_resource type="PackedScene" path="res://ui/common/default_tag.tscn" id="4_tag"]
+[ext_resource type="Resource" path="res://assets/sprites/units/unit_sprites.tres" id="5_sprites"]
+[ext_resource type="PackedScene" path="res://ui/battle/unit/unit_stat_cell.tscn" id="6_cell"]
 
 [node name="UnitPanel" type="PanelContainer"]
 mouse_filter = 2
 theme = ExtResource("2_theme")
+theme_type_variation = &"UnitPanelNeutral"
 script = ExtResource("1_panel")
+sprites = ExtResource("5_sprites")
+stat_cell_scene = ExtResource("6_cell")
 
 [node name="Column" type="VBoxContainer" parent="."]
 layout_mode = 2
 mouse_filter = 2
-theme_override_constants/separation = 2
+theme_type_variation = &"UnitPanelColumn"
 
-[node name="UnitName" type="Label" parent="Column"]
+[node name="Header" type="HBoxContainer" parent="Column"]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"UnitHeader"
+
+[node name="SpriteFrame" type="PanelContainer" parent="Column/Header"]
+custom_minimum_size = Vector2(40, 40)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+theme_type_variation = &"UnitSpriteFrame"
+
+[node name="Sprite" type="TextureRect" parent="Column/Header/SpriteFrame"]
+unique_name_in_owner = true
+texture_filter = 1
+layout_mode = 2
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="NameColumn" type="VBoxContainer" parent="Column/Header"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+mouse_filter = 2
+theme_type_variation = &"UnitNameColumn"
+
+[node name="UnitName" type="Label" parent="Column/Header/NameColumn"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_type_variation = &"HudHeading"
+theme_type_variation = &"UnitName"
 text = "Unit"
+autowrap_mode = 3
 
-[node name="SideChip" type="Label" parent="Column"]
+[node name="SideChip" type="Label" parent="Column/Header/NameColumn"]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
@@ -29,94 +62,184 @@ size_flags_horizontal = 0
 theme_type_variation = &"EnemyChip"
 text = "Enemy"
 
-[node name="OwnerRow" type="HBoxContainer" parent="Column"]
+[node name="OwnerRow" type="HBoxContainer" parent="Column/Header/NameColumn"]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
 mouse_filter = 2
+theme_type_variation = &"HudRow"
 
-[node name="OwnerSwatch" parent="Column/OwnerRow" instance=ExtResource("3_swatch")]
+[node name="OwnerSwatch" parent="Column/Header/NameColumn/OwnerRow" instance=ExtResource("3_swatch")]
 unique_name_in_owner = true
 layout_mode = 2
 
-[node name="Owner" type="Label" parent="Column/OwnerRow"]
+[node name="Owner" type="Label" parent="Column/Header/NameColumn/OwnerRow"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_type_variation = &"HudNote"
+theme_type_variation = &"UnitChipText"
 text = "Player 2's unit"
 
-[node name="Status" type="Label" parent="Column"]
+[node name="Status" type="Label" parent="Column/Header"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_type_variation = &"HudNote"
+size_flags_vertical = 0
+theme_type_variation = &"UnitChipText"
 text = "Has acted"
 
-[node name="HpBar" type="ProgressBar" parent="Column"]
+[node name="HpRow" type="HBoxContainer" parent="Column"]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"HudRow"
+
+[node name="HpBar" type="ProgressBar" parent="Column/HpRow"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 8)
 layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
 mouse_filter = 2
+theme_type_variation = &"UnitHpBarAlly"
 step = 1.0
 show_percentage = false
 
-[node name="Hp" type="Label" parent="Column"]
+[node name="Hp" type="Label" parent="Column/HpRow"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_type_variation = &"HudText"
+theme_type_variation = &"UnitValue"
 text = "HP 0 / 0"
 
-; Wrapped, as Haunted's " · Can't gain Block" made the line 262 units wide and the HUD's left
-; column grow into the map area.
-[node name="Guard" type="Label" parent="Column"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_type_variation = &"HudText"
-text = "Block 0 · Stance 0 / 0"
-autowrap_mode = 3
-
-[node name="Stats" type="Label" parent="Column"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_type_variation = &"HudText"
-text = "MGT 0  SPD 0  DEF 0
-RES 0  CON 0  MOV 0"
-
-[node name="WeaponLine" type="HBoxContainer" parent="Column"]
+[node name="GuardRow" type="HBoxContainer" parent="Column"]
 layout_mode = 2
 mouse_filter = 2
+theme_type_variation = &"HudRow"
 
-[node name="Weapon" type="Label" parent="Column/WeaponLine"]
+[node name="BlockChip" type="PanelContainer" parent="Column/GuardRow"]
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+theme_type_variation = &"UnitBlockChip"
+
+[node name="Block" type="Label" parent="Column/GuardRow/BlockChip"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"UnitChipText"
+text = "Block 0"
+
+[node name="Stance" type="Label" parent="Column/GuardRow"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
-theme_type_variation = &"HudNote"
+theme_type_variation = &"UnitChipText"
+text = "Stance 0 / 0"
+horizontal_alignment = 2
+
+[node name="Stats" type="GridContainer" parent="Column"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"UnitStatGrid"
+columns = 3
+
+[node name="WeaponRow" type="PanelContainer" parent="Column"]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"UnitWeaponRow"
+
+[node name="WeaponColumn" type="VBoxContainer" parent="Column/WeaponRow"]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"UnitNameColumn"
+
+[node name="WeaponLine" type="HBoxContainer" parent="Column/WeaponRow/WeaponColumn"]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"HudRow"
+
+[node name="Weapon" type="Label" parent="Column/WeaponRow/WeaponColumn/WeaponLine"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"UnitWeaponText"
 text = "No weapon"
 autowrap_mode = 3
 
-[node name="WeaponTag" parent="Column/WeaponLine" instance=ExtResource("4_tag")]
+[node name="WeaponTag" parent="Column/WeaponRow/WeaponColumn/WeaponLine" instance=ExtResource("4_tag")]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
 
-[node name="GearLine" type="HBoxContainer" parent="Column"]
+[node name="GearLine" type="HBoxContainer" parent="Column/WeaponRow/WeaponColumn"]
+unique_name_in_owner = true
+visible = false
 layout_mode = 2
 mouse_filter = 2
+theme_type_variation = &"HudRow"
 
-[node name="Gear" type="Label" parent="Column/GearLine"]
+[node name="Gear" type="Label" parent="Column/WeaponRow/WeaponColumn/GearLine"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
-theme_type_variation = &"HudNote"
+theme_type_variation = &"UnitChipText"
 autowrap_mode = 3
 
-[node name="StowedTag" parent="Column/GearLine" instance=ExtResource("4_tag")]
+[node name="StowedTag" parent="Column/WeaponRow/WeaponColumn/GearLine" instance=ExtResource("4_tag")]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
 
-[node name="DetailsButton" type="Button" parent="Column"]
+[node name="BanRow" type="PanelContainer" parent="Column"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"UnitBanRow"
+
+[node name="Ban" type="Label" parent="Column/BanRow"]
 unique_name_in_owner = true
 layout_mode = 2
-size_flags_horizontal = 0
+theme_type_variation = &"UnitBanText"
+text = "Can't gain Block"
+autowrap_mode = 3
+
+[node name="DetailsButton" type="Button" parent="Column"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 32)
+layout_mode = 2
 focus_mode = 0
+theme_type_variation = &"UnitDetailsButton"
+
+[node name="Content" type="HBoxContainer" parent="Column/DetailsButton"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_type_variation = &"UnitHeader"
+alignment = 1
+
+[node name="KeyChip" type="PanelContainer" parent="Column/DetailsButton/Content"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+theme_type_variation = &"KeyChip"
+
+[node name="Key" type="RichTextLabel" parent="Column/DetailsButton/Content/KeyChip"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"KeyChipText"
+bbcode_enabled = true
+fit_content = true
+scroll_active = false
+autowrap_mode = 0
+
+[node name="DetailsText" type="Label" parent="Column/DetailsButton/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+theme_type_variation = &"UnitValue"
 text = "Details"

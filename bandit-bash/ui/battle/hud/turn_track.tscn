@@ -1,0 +1,113 @@
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://ui/battle/hud/turn_track.gd" id="1_track"]
+[ext_resource type="Theme" path="res://ui/theme/battle_theme.tres" id="2_theme"]
+[ext_resource type="PackedScene" path="res://ui/battle/hud/turn_track_cell.tscn" id="3_cell"]
+[ext_resource type="Texture2D" path="res://assets/icons/objectives/tile_danger.svg" id="4_warn"]
+[ext_resource type="Texture2D" path="res://assets/icons/hud/moon.svg" id="5_moon"]
+[ext_resource type="Texture2D" path="res://assets/icons/hud/moon_off.svg" id="6_moon_off"]
+
+[node name="TurnTrack" type="PanelContainer"]
+mouse_filter = 2
+theme = ExtResource("2_theme")
+theme_type_variation = &"HudFramePanel"
+script = ExtResource("1_track")
+cell_scene = ExtResource("3_cell")
+
+[node name="Column" type="VBoxContainer" parent="."]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"TurnTrackColumn"
+
+[node name="Header" type="HBoxContainer" parent="Column"]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"HudRow"
+
+[node name="Heading" type="Label" parent="Column/Header"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"HudHeading"
+text = "Turn 1"
+
+[node name="PhaseChip" type="PanelContainer" parent="Column/Header"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+theme_type_variation = &"TrackPhasePlayer"
+
+[node name="PhaseText" type="Label" parent="Column/Header/PhaseChip"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"TrackPhasePlayerText"
+text = "Player phase"
+
+[node name="Cells" type="HBoxContainer" parent="Column"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"TrackCells"
+
+[node name="LineOne" type="HBoxContainer" parent="Column"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"HudRow"
+
+[node name="WarnIcon" type="TextureRect" parent="Column/LineOne"]
+unique_name_in_owner = true
+visible = false
+texture_filter = 4
+custom_minimum_size = Vector2(13, 13)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture = ExtResource("4_warn")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="LineOneText" type="Label" parent="Column/LineOne"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"TrackLine"
+text = "1 to par"
+
+[node name="LineTwo" type="HBoxContainer" parent="Column"]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"HudRow"
+
+[node name="MoonIcon" type="TextureRect" parent="Column/LineTwo"]
+unique_name_in_owner = true
+texture_filter = 4
+custom_minimum_size = Vector2(13, 13)
+layout_mode = 2
+size_flags_vertical = 0
+mouse_filter = 2
+texture = ExtResource("5_moon")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="MoonOffIcon" type="TextureRect" parent="Column/LineTwo"]
+unique_name_in_owner = true
+visible = false
+texture_filter = 4
+custom_minimum_size = Vector2(13, 13)
+layout_mode = 2
+size_flags_vertical = 0
+mouse_filter = 2
+texture = ExtResource("6_moon_off")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="LineTwoText" type="Label" parent="Column/LineTwo"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"TrackDarkLine"
+text = "No darkness"
+autowrap_mode = 3

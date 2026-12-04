@@ -6,7 +6,7 @@
 # File:     unit_info_cases.gd
 # Author:
 # Created:  November 6, 2026
-# Modified: November 24, 2026
+# Modified: December 4, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -130,10 +130,9 @@ func _test_block_ban() -> void:
 					token.info.is_block_ban_shown(),
 				])
 			panel.show_unit(HudViewModel.unit_view(h.session, unit_id))
-			if panel.get_texts()[3].ends_with(panel.block_ban_text) != denied:
-				problems.append("round %d %s: panel '%s'" % [
-					round_index, unit_id, panel.get_texts()[3],
-				])
+			var ban_line: String = panel.get_texts()[8]
+			if (ban_line == panel.block_ban_text) != denied or panel.is_ban_shown() != denied:
+				problems.append("round %d %s: panel '%s'" % [round_index, unit_id, ban_line])
 			if denied:
 				banned.append(unit_id)
 		if banned.size() != 1:

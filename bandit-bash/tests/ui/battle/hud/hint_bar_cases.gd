@@ -54,6 +54,8 @@ const SUITE: String = "ui/input"
 const BattleViewCases = preload("res://tests/ui/battle/board/battle_view_cases.gd")
 const TurnInputCases = preload("res://tests/ui/battle/input/turn_input_cases.gd")
 const CombatWorld = preload("res://tests/combat/combat_world.gd")
+const HintFitCases = preload("res://tests/ui/battle/hud/hint_fit_cases.gd")
+const GAMEPLAY_PATH: String = "res://ui/battle/gameplay.tscn"
 
 const M1_DEFINITION: String = "res://maps/standard/m1_greybox.tres"
 const RUNE_MENU_SCENE: PackedScene = preload("res://ui/battle/menus/rune_menu.tscn")
@@ -301,8 +303,9 @@ func _test_table() -> void:
 	unbound.free()
 
 
-# At the base size the bar, at its exports, is the bottom strip beside the turn bar's column, clear
-# of the HUD's map area; TOP moves it to the top edge; it stays hidden with no controller.
+# At the base size the bar, set as gameplay.tscn sets it, is the bottom strip under the battle
+# frame, clear of the HUD's map area; TOP moves it to the top edge; it stays hidden with no
+# controller.
 func _test_layout() -> void:
 	var layer: CanvasLayer = CanvasLayer.new()
 	_root.add_child(layer)
@@ -310,6 +313,11 @@ func _test_layout() -> void:
 	layer.add_child(hud)
 	var bar: ControlHintBar = HINT_BAR_SCENE.instantiate()
 	layer.add_child(bar)
+	var gameplay: PackedScene = load(GAMEPLAY_PATH) as PackedScene
+	for property: StringName in [&"right_margin", &"height"]:
+		var value: Variant = HintFitCases.scene_value(gameplay, &"ControlHintBar", property)
+		if value != null:
+			bar.set(property, value)
 	var screen: Vector2 = Vector2(BASE_SCREEN_SIZE)
 	var expected: Rect2 = Rect2(
 			bar.left_margin,

@@ -11,17 +11,17 @@
 
 extends RefCounted
 ## The HUD's cases for the ui/display suite (combat UI plan, UI5 row): the tile info and the unit
-## panel against state and [method CombatSession.stats]; the turn counter and its colour past par;
-## a banner per phase change, the darkness phase's included, and the turn bar naming each; the
-## darkness banner's text on its darkness-filled panel; the objective's text; the darkness
-## counter against [method Darkness.source_counters] before and after arrival; the fact log against
-## [method CombatSession.describe_batch]; target labels by name; the panel area clear of the turn
-## bar and the map; and Use, listed exactly where the validator accepts it and sending the command
-## it accepted. No autoload is named or needed.
+## panel against state and [method CombatSession.stats]; the turn track's heading, par line and
+## warning past par; a banner per phase change, the darkness phase's included, and the turn bar and
+## track's chip naming each; the darkness banner's text on its darkness-filled panel; the
+## objective's text; the track's darkness line against [method Darkness.source_counters] before
+## and after arrival; the fact log against [method CombatSession.describe_batch]; target labels by
+## name; the panel area clear of the turn bar and the map; and Use, listed exactly where the
+## validator accepts it and sending the command it accepted. No autoload is named or needed.
 ##
-## [b]The harness[/b] is turn_input_cases.gd's (the board, the turn bar, swap window, panel host
-## and message under a [CanvasLayer], and a [BattleController] on the M1 battle) with a
-## [BattleHud] on that layer and the board framed in its map area, as in the gameplay scene. The
+## [b]The harness[/b] is turn_input_cases.gd's (the board, swap window, panel host and message
+## under a [CanvasLayer], and a [BattleController] on the M1 battle) with a [BattleHud] on that
+## layer, its own turn bar the controller's, the board framed in its map area, as in gameplay. The
 ## HUD redraws on the board's settles; where a case moves the cursor itself it calls
 ## [method BattleHud.refresh] to stand for the frame that would redraw it. Use runs on the map
 ## suite's object fixture ([code]tests/map/object_cases.gd[/code]), which has every usable kind,
@@ -37,7 +37,6 @@ const ObjectCases = preload("res://tests/map/object_cases.gd")
 const M1_DEFINITION: String = "res://maps/standard/m1_greybox.tres"
 const VIEW_SCENE: PackedScene = preload("res://ui/battle/board/battle_view.tscn")
 const PANEL_HOST_SCENE: PackedScene = preload("res://ui/battle/menus/panel_host.tscn")
-const TURN_BAR_SCENE: PackedScene = preload("res://ui/battle/hud/turn_bar.tscn")
 const SWAP_WINDOW_SCENE: PackedScene = preload("res://ui/battle/menus/swap_window.tscn")
 const MESSAGE_SCENE: PackedScene = preload("res://ui/battle/hud/battle_message.tscn")
 const ACTION_MENU_SCENE: PackedScene = preload("res://ui/battle/menus/action_menu.tscn")
@@ -45,7 +44,6 @@ const TARGET_PICKER_SCENE: PackedScene = preload("res://ui/battle/input/target_p
 const CONFIRM_SCENE: PackedScene = preload("res://ui/battle/menus/confirm_dialog.tscn")
 const FORECAST_SCENE: PackedScene = preload("res://ui/battle/forecast/forecast_panel.tscn")
 const HUD_SCENE: PackedScene = preload("res://ui/battle/hud/battle_hud.tscn")
-const TURN_COUNTER_SCENE: PackedScene = preload("res://ui/battle/hud/turn_counter.tscn")
 const BANNER_SCENE: PackedScene = preload("res://ui/battle/hud/phase_banner.tscn")
 const UNIT_PANEL_SCENE: PackedScene = preload("res://ui/battle/unit/unit_panel.tscn")
 const ThemeCases = preload("res://tests/ui/theme/theme_cases.gd")
@@ -62,6 +60,9 @@ const MAX_WAIT_PHASES: int = 4
 
 # The screen size the layout case lays out at: the project's base size.
 const BASE_SCREEN_SIZE: Vector2i = Vector2i(1280, 720)
+
+# The panel area's width: the board's targeting column, the forecast's width.
+const PANEL_AREA_WIDTH: float = 330.0
 
 const PLAYER: CombatFact.CombatSide = CombatFact.CombatSide.PLAYER
 const ENEMY: CombatFact.CombatSide = CombatFact.CombatSide.ENEMY
@@ -92,12 +93,32 @@ func run() -> void:
 	_test_unit_panel()
 	_test_turns_and_darkness()
 	_test_darkness_banner()
-	_test_turn_colour()
 	_test_danger_chips()
 	_test_objective()
 	_test_target_labels()
 	_test_panel_area()
+	_test_end_turn_count()
 	_test_use()
+
+
+# On turn 1 of M1: the line under End Turn counts the units that can still act, the same count End
+# Turn's question asks with, in the same words.
+func _test_end_turn_count() -> void:
+	var rig: Rig = _rig(true)
+	if rig == null:
+		return
+	var left: int = rig.h.controller.units_left_to_act()
+	var line: String = rig.h.bar.get_line()
+	rig.h.controller.request_end_turn()
+	var dialog: ConfirmDialog = rig.h.host.top() as ConfirmDialog
+	var question: String = "" if dialog == null else dialog.get_message()
+	_check.call("end turn: the count under it is End Turn's question's count, in its words", (
+			left > 0
+			and left == TurnInputModel.acting_units(rig.h.session, 0).size()
+			and line == TurnBar.units_left_text(left)
+			and question == "%s. End the turn?" % [TurnBar.units_left_text(left)]
+	), "%d left; line '%s'; question '%s'" % [left, line, question])
+	rig.close()
 
 
 # Every tile of the M1 map under the cursor: the tile info shows its terrain's name and bonuses and
@@ -210,47 +231,46 @@ func _test_unit_panel() -> void:
 	rig.close()
 
 
-# From the swap window, End Turn alone: after every settle the turn counter reads the turn against
-# par, coloured only past par; the darkness counter is source_counters' first count, saying arrives
-# before arrival and next wave after; a banner shows per Phase Start and darkness phase played,
-# and the turn bar's status names each as it plays; the fact log holds describe_batch's line for
-# every batch since bind.
+# From the swap window, End Turn alone: after every settle the turn track's heading reads the
+# turn, its par line the turn against par, in the warning style only past par; its darkness line is
+# source_counters' first count, the darkness's turn before arrival and the next wave after; a
+# banner shows per Phase Start and darkness phase played, and the turn bar's status and the
+# track's chip name each as it plays; the fact log holds describe_batch's line for every batch.
 func _test_turns_and_darkness() -> void:
 	var rig: Rig = _rig(false)
 	if rig == null:
 		return
 	var session: CombatSession = rig.h.session
-	var counter: TurnCounter = rig.hud.get_turn_counter()
-	var darkness: DarknessCounter = rig.hud.get_darkness_counter()
+	var track: TurnTrack = rig.hud.get_turn_track()
 	var banner: PhaseBanner = rig.hud.get_phase_banner()
 	var banners_before: int = banner.get_shown_count()
 	var wrong_turn: PackedStringArray = []
 	var wrong_dark: PackedStringArray = []
-	var swap_text: String = counter.get_text()
+	var swap_text: String = track.get_heading()
 	rig.h.controller.request_start()
 	BattleViewCases.settle(rig.h.view)
 	var saw_before: bool = false
 	var saw_after: bool = false
 	var saw_past_par: bool = false
 	for _phase: int in MAX_PHASES + 1:
-		_check_turn(session, counter, wrong_turn)
-		var problem: String = _darkness_problem(session, darkness)
+		_check_turn(session, track, wrong_turn)
+		var problem: String = _darkness_problem(session, track)
 		if not problem.is_empty():
 			wrong_dark.append("turn %d: %s" % [session.state.turn, problem])
 		saw_before = saw_before or not session.state.map.has_darkness_arrived
 		saw_after = saw_after or session.state.map.has_darkness_arrived
-		saw_past_par = saw_past_par or counter.is_past_par_shown()
+		saw_past_par = saw_past_par or track.is_warning_shown()
 		if session.is_finished:
 			break
 		rig.send(EndTurnCommand.new(0))
 	var par: int = _map.turn_par
-	_check.call("turn counter: 'before turn 1' in the swap window, then turn N of par N", (
-			swap_text == counter.before_first_turn_format % [par] and wrong_turn.is_empty()
+	_check.call("turn track: 'Before turn 1 · par N' in the swap window, then turn and par line", (
+			swap_text == track.before_first_turn_format % [par] and wrong_turn.is_empty()
 	), "%s; %s" % [swap_text, "; ".join(wrong_turn.slice(0, 3))])
-	_check.call("turn counter: coloured once past par, and only then (played to turn %d)" % [
+	_check.call("turn track: the warning style once past par, and only then (played to turn %d)" % [
 		session.state.turn,
 	], saw_past_par == (session.state.turn > par) and wrong_turn.is_empty())
-	_check.call("darkness counter: source_counters' count before and after arrival", (
+	_check.call("turn track: the darkness line from source_counters before and after arrival", (
 			wrong_dark.is_empty() and saw_before and saw_after
 	), "before %s, after %s; %s" % [saw_before, saw_after, "; ".join(wrong_dark.slice(0, 3))])
 	var shown: int = banner.get_shown_count() - banners_before
@@ -273,6 +293,9 @@ func _test_turns_and_darkness() -> void:
 	_check.call("turn bar: the status follows each phase as it plays, the darkness's included", (
 			rig.wrong_status.is_empty()
 	), "; ".join(rig.wrong_status.slice(0, 3)))
+	_check.call("turn track: the phase chip names each phase as it plays", (
+			rig.wrong_chip.is_empty()
+	), "; ".join(rig.wrong_chip.slice(0, 3)))
 	var logged: PackedStringArray = rig.hud.get_fact_log().get_lines()
 	_check.call("fact log: describe_batch's line for every batch since bind, in order", (
 			not rig.lines.is_empty() and logged == rig.lines
@@ -348,31 +371,6 @@ func _test_danger_chips() -> void:
 	])
 
 
-# The counter on its own: within par it keeps the scene's theme type, past par it takes
-# past_par_type, the battle text colour on the danger chip.
-func _test_turn_colour() -> void:
-	var counter: TurnCounter = TURN_COUNTER_SCENE.instantiate()
-	_root.add_child(counter)
-	var view: HudViewModel.TurnView = HudViewModel.TurnView.new()
-	view.par = 5
-	view.turn = 5
-	counter.show_turn(view)
-	var at_par: bool = counter.is_past_par_shown()
-	var at_par_text: String = counter.get_text()
-	view.turn = 6
-	counter.show_turn(view)
-	_check.call("turn counter: turn 5 of par 5 is plain, turn 6 takes the past-par chip", (
-			not at_par
-			and at_par_text == "Turn 5 of par 5"
-			and counter.is_past_par_shown()
-			and counter.get_text_type() == counter.past_par_type
-			and counter.get_text_color().is_equal_approx(
-					UiTokens.combat_color(UiTokens.COMBAT_TEXT)
-			)
-	), "%s %s, then %s" % [at_par_text, at_par, counter.get_text()])
-	counter.free()
-
-
 # M1's objective (Rout) shows as text; every objective has one.
 func _test_objective() -> void:
 	var rig: Rig = _rig(true)
@@ -440,8 +438,8 @@ func _test_target_labels() -> void:
 	rig.close()
 
 
-# At the base size: the panel area, the HUD's left column and the turn bar cover none
-# of the map; the panel area clips and stops above the turn bar, so the forecast with its
+# At the base size: the HUD's columns and the turn bar cover none of the map, and the panel area is
+# the 330 column at the right edge; it clips and stops above the turn bar, so the forecast with its
 # breakdown open stays off the turn bar and End Turn, scrolling instead; it fits the area's width.
 func _test_panel_area() -> void:
 	var window: Window = _root.get_window()
@@ -455,16 +453,16 @@ func _test_panel_area() -> void:
 	var area: Rect2 = rig.h.host.get_area_rect()
 	var bar: Rect2 = rig.h.bar.get_global_rect()
 	var left: Control = rig.hud.get_node(^"LeftColumn")
+	var right: Control = rig.hud.get_node(^"RightColumn")
 	var covers: PackedStringArray = []
-	# The phase banner is left out: it shows for 2 s under the heirloom bar's row, over the map's
-	# top edge by design (ui-lift.md, UL6); combat_feedback_cases.gd checks its place.
+	# Left out, as they float over the map's top edge by design while they show: the phase banner
+	# (ui-lift.md, UL6; combat_feedback_cases.gd checks its place), and, the battle frame having no
+	# top strip, the swap window and the message. The panel area lays over the map's right edge
+	# while a panel is open (panel_host.gd); its own place is checked below.
 	var widgets: Dictionary[String, Rect2] = {
-		"panel area": area,
 		"left column": left.get_global_rect(),
-		"event log": rig.hud.get_event_log().get_global_rect(),
+		"right column": right.get_global_rect(),
 		"turn bar": bar,
-		"swap window": rig.h.swap.get_global_rect(),
-		"message": rig.h.message.get_global_rect(),
 	}
 	for widget_name: String in widgets:
 		if widgets[widget_name].intersects(map):
@@ -472,6 +470,11 @@ func _test_panel_area() -> void:
 	_check.call("layout: at 1280×720 no HUD widget's area covers the M1 map", (
 			map.has_area() and covers.is_empty()
 	), "map %s; %s" % [map, "; ".join(covers)])
+	_check.call("layout: the panel area is the 330 column at the right column's edge, over it", (
+			is_equal_approx(area.size.x, PANEL_AREA_WIDTH)
+			and is_equal_approx(area.end.x, right.get_global_rect().end.x)
+			and area.position.y >= right.get_global_rect().position.y
+	), "area %s, right column %s" % [area, right.get_global_rect()])
 
 	var steps: PackedStringArray = []
 	var pick: Array = []
@@ -728,40 +731,53 @@ func _unit_problem(session: CombatSession, unit_id: String, panel: UnitPanel) ->
 	if (
 			texts[0] != view.name
 			or texts[2] != panel.hp_format % [view.hp, view.max_hp]
-			or texts[3] != panel.guard_format % [view.block, view.stance, view.stance_max]
+			or texts[3] != panel.block_format % [view.block]
+			or texts[7] != panel.stance_format % [view.stance, view.stance_max]
 			or (not weapon_name.is_empty() and not texts[5].begins_with(weapon_name))
 	):
 		return "shows %s" % [texts]
 	return ""
 
 
-# Appends why the counter doesn't show the session's turn against par, coloured iff past it.
-func _check_turn(session: CombatSession, counter: TurnCounter, wrong: PackedStringArray) -> void:
+# Appends why the track doesn't show the session's turn and its par line, warning iff past par.
+func _check_turn(session: CombatSession, track: TurnTrack, wrong: PackedStringArray) -> void:
 	var turn: int = session.state.turn
 	var par: int = session.setup.map.turn_par
-	var expected: String = counter.turn_format % [turn, par]
-	if counter.get_text() != expected or counter.is_past_par_shown() != (turn > par):
-		wrong.append("turn %d: '%s', coloured %s" % [
-			turn, counter.get_text(), counter.is_past_par_shown(),
+	var line: String = track.to_par_format % [par - turn]
+	if turn == par:
+		line = track.par_turn_text
+	elif turn > par:
+		line = track.over_par_format % [turn - par]
+	var shown: String = track.get_lines()[0]
+	if (
+			track.get_heading() != track.turn_format % [turn]
+			or shown != line
+			or track.is_warning_shown() != (turn > par)
+	):
+		wrong.append("turn %d: '%s' / '%s', warning %s" % [
+			turn, track.get_heading(), shown, track.is_warning_shown(),
 		])
 
 
-# Why the darkness counter doesn't match source_counters; empty when it does.
-func _darkness_problem(session: CombatSession, darkness: DarknessCounter) -> String:
+# Why the track's darkness line doesn't match source_counters; empty when it does.
+func _darkness_problem(session: CombatSession, track: TurnTrack) -> String:
 	var counters: PackedInt32Array = Darkness.source_counters(session.state)
-	var view: HudViewModel.DarknessView = darkness.get_view()
+	var view: HudViewModel.TrackView = track.get_view()
 	if counters.is_empty() or view == null:
 		return "no counter (%s)" % [counters]
+	var darkness: HudViewModel.DarknessView = view.darkness
 	var arrived: bool = session.state.map.has_darkness_arrived
-	if view.turns != counters[0] or view.has_arrived != arrived or not view.is_coming:
-		return "view %d %s, counters %s %s" % [view.turns, view.has_arrived, counters, arrived]
-	var expected: String = darkness.arrives_format % [view.turns]
+	if darkness.turns != counters[0] or darkness.has_arrived != arrived or not darkness.is_coming:
+		return "view %d %s, counters %s %s" % [
+			darkness.turns, darkness.has_arrived, counters, arrived,
+		]
+	var expected: String = track.darkness_turn_format % [
+		maxi(session.state.turn, 1) + counters[0],
+	]
 	if arrived:
-		expected = darkness.wave_format % [view.turns]
-	if view.turns <= 1:
-		expected = darkness.wave_now_text if arrived else darkness.arrives_now_text
-	if darkness.get_text() != expected:
-		return "shows '%s', expected '%s'" % [darkness.get_text(), expected]
+		expected = track.wave_now_text if counters[0] <= 1 else track.wave_format % [counters[0]]
+	if track.get_lines()[1] != expected:
+		return "shows '%s', expected '%s'" % [track.get_lines()[1], expected]
 	return ""
 
 
@@ -813,11 +829,11 @@ func _rig(is_started: bool) -> Rig:
 	rig.h = h
 	rig.hud = HUD_SCENE.instantiate()
 	h.hud.add_child(rig.hud)
-	h.bar = TURN_BAR_SCENE.instantiate()
+	h.bar = rig.hud.get_turn_bar()
 	h.swap = SWAP_WINDOW_SCENE.instantiate()
 	h.host = PANEL_HOST_SCENE.instantiate()
 	h.message = MESSAGE_SCENE.instantiate()
-	for widget: Control in [h.bar, h.swap, h.host, h.message]:
+	for widget: Control in [h.swap, h.host, h.message]:
 		h.hud.add_child(widget)
 	h.controller = BattleController.new()
 	h.controller.action_menu_scene = ACTION_MENU_SCENE
@@ -920,6 +936,8 @@ class Rig:
 	var was_darkness_last: bool = false
 	## Each turn bar status that didn't name the phase as it began to play.
 	var wrong_status: PackedStringArray = []
+	## Each phase the track's chip didn't name as it began to play.
+	var wrong_chip: PackedStringArray = []
 
 	## Keeps [param batch]'s log line.
 	func record_line(batch: CombatSession.FactBatch) -> void:
@@ -932,12 +950,15 @@ class Rig:
 		was_darkness_last = false
 		var side_name: String = (CombatFact.CombatSide.find_key(fact.side) as String).to_lower()
 		_check_status("Turn %d · %s phase" % [fact.amount, side_name])
+		var track: TurnTrack = hud.get_turn_track()
+		_check_chip(track.player_phase_text if fact.side == PLAYER else track.enemy_phase_text)
 
 	## Counts turn [param turn]'s darkness phase, played, and checks the turn bar names it.
 	func count_darkness(turn: int) -> void:
 		darkness_phases += 1
 		was_darkness_last = true
 		_check_status("Turn %d · darkness phase" % [turn])
+		_check_chip(hud.get_turn_track().darkness_phase_text)
 
 	## Sends [param command] straight to the encounter and lets it play.
 	func send(command: Command) -> void:
@@ -961,6 +982,13 @@ class Rig:
 		if h.view.darkness_phase_started.is_connected(count_darkness):
 			h.view.darkness_phase_started.disconnect(count_darkness)
 		h.close()
+
+	# Appends to wrong_chip when the track's chip doesn't read expected. The HUD hears the fact
+	# first, as it connected first.
+	func _check_chip(expected: String) -> void:
+		var shown: String = hud.get_turn_track().get_phase_text()
+		if shown != expected:
+			wrong_chip.append("'%s', expected '%s'" % [shown, expected])
 
 	# Appends to wrong_status when the turn bar doesn't show expected, unless the battle is over
 	# (it then shows Won or Lost).

@@ -6,37 +6,48 @@
 # File:     unit_panel.gd
 # Author:
 # Created:  November 5, 2026
-# Modified: December 2, 2026
+# Modified: December 4, 2026
 # ==============================================================================
 
 class_name UnitPanel
 extends PanelContainer
-## The hovered or selected unit: HP, base stats, weapon, Block and Stance, and whether it can't
-## gain Block (combat UI plan, question 11 and UI12; Godot_FE FR-UI-3's footer, XP left to P08). A
-## default weapon, in hand or stowed, has its [DefaultTag] beside its line; a powder keg shows its
-## tier by its name and its blast for the weapon. It draws the [HudViewModel.UnitView] [BattleHud]
-## builds for the unit under the cursor, else the selected one; no rules; with none it hides.[br]
-## Its Details button is a mouse way to the [UnitDetailPanel] ([signal details_pressed], which
-## [BattleScreen] hands on); while the mouse is over the panel ([method is_mouse_over]) [BattleHud]
-## keeps it on its unit. It never takes focus, so a click leaves accept with the board. An enemy's
-## name is [code]text[/code] with an "Enemy" chip, as [code]danger[/code] text fails contrast. In
-## co-op a player unit's owner shows under its name, beside its seat's [SeatSwatch].
+## The hovered or selected unit, at the top of the battle HUD's right column: sprite and name,
+## "Has acted", HP, a Block chip and Stance, the base stats, the weapon (its [DefaultTag], greyed,
+## when a default), Stowed and Pouch, and a "Can't gain Block" row under Haunted's ban. A powder keg
+## shows its tier by its name and its blast for the weapon. It draws the [HudViewModel.UnitView]
+## [BattleHud] builds for the unit under the cursor, else the selected one; no rules; with none it
+## hides, and the log below takes its room. Its side shows as its frame's left edge (a seat's
+## colour, the enemy's red). Its Details button, with Unit detail's key on it, is a mouse way to
+## the [UnitDetailPanel] ([signal details_pressed]); it never takes focus, so a click leaves accept
+## with the board. While the mouse is over the panel ([method is_mouse_over]) [BattleHud] keeps it
+## on its unit. In co-op a player unit's owner shows under its name, beside its [SeatSwatch].
 ##
-## @tutorial(Combat UI plan): docs/plans/2026-11-04-combat-ui.md
+## @tutorial(Battle HUD): docs/design/ui-redesign/decisions.md
 
 ## The Details button was clicked. [param unit_id]: the unit shown.
 signal details_pressed(unit_id: String)
 
-## The HP line: [code]%d[/code] HP now, then its maximum.
+## The frame's theme type by side; a player unit's adds its seat ([code]UnitPanelSeat0[/code]).
+const PLAYER_PANEL_TYPE: String = "UnitPanelSeat"
+const ENEMY_PANEL_TYPE: StringName = &"UnitPanelEnemy"
+const NEUTRAL_PANEL_TYPE: StringName = &"UnitPanelNeutral"
+
+## The highest seat with its own frame colour; a higher one draws seat 0's.
+const LAST_SEAT: int = 3
+
+## The HP line beside the bar: [code]%d[/code] HP now, then its maximum.
 @export var hp_format: String = "HP %d / %d"
 
-## The Block and Stance line: [code]%d[/code] Block, then Stance now and after a refresh.
-@export var guard_format: String = "Block %d · Stance %d / %d"
+## The Block chip: [code]%d[/code] Block.
+@export var block_format: String = "Block %d"
 
-## Added to the Block and Stance line while the unit can't gain Block (Haunted's ban), so the
-## ban reads in words on keyboard, mouse and pad alike.[br]
+## The Stance line beside the Block chip: [code]%d[/code] Stance now, then after a refresh.
+@export var stance_format: String = "Stance %d / %d"
+
+## The row under the weapon while the unit can't gain Block (Haunted's ban), so the ban reads in
+## words on keyboard, mouse and pad alike.[br]
 ## [b]Empty:[/b] the panel doesn't name the ban; the token's mark still shows it.
-@export var block_ban_text: String = " · Can't gain Block"
+@export var block_ban_text: String = "Can't gain Block"
 
 ## The weapon line: [code]%s[/code] its name, then [code]%d[/code] damage, Hit and a range text.
 @export var weapon_format: String = "%s · Dmg %d · Hit %d · Rng %s"
@@ -57,23 +68,41 @@ signal details_pressed(unit_id: String)
 ## [b]Empty:[/b] a keg shows the weapon line ([member no_weapon_text]).
 @export var keg_blast_format: String = UnitDetailViewModel.KEG_BLAST_FORMAT
 
-## The line under the name once the unit has acted this phase; empty hides it.
+## The word at the header's right once the unit has acted this phase; empty hides it.
 @export var acted_text: String = "Has acted"
 
-## The name's colour for player units. Defaults to the [code]block[/code] token (5.01:1 on
-## [code]panel[/code]).
-@export var player_color: Color = UiTokens.color(UiTokens.BLOCK)
-
-## The name's colour for enemy units; anything else (a breakable) keeps the theme's. Defaults to
-## the [code]text[/code] token: the side shows in the chip ([member enemy_chip_text]).
-@export var enemy_color: Color = UiTokens.color(UiTokens.TEXT)
-
-## The chip beside an enemy's name, [code]text[/code] on [code]danger_fill[/code] (5.42:1).[br]
-## [b]Empty:[/b] no chip; the side shows only in the token on the board.
+## The chip under an enemy's name, [code]text[/code] on [code]danger_fill[/code] (5.42:1).[br]
+## [b]Empty:[/b] no chip; the side shows in the frame's edge and the token on the board.
 @export var enemy_chip_text: String = "Enemy"
 
-var _view: HudViewModel.UnitView = null
+## The Details button's word.
+@export var details_text: String = "Details"
 
+## The sprite of each unit type ([code]assets/sprites/units/unit_sprites.tres[/code]).[br]
+## [b]Unset:[/b] the sprite frame stays empty.
+@export var sprites: UnitSpriteTable = null
+
+## The [UnitStatCell] scene, one per base stat.[br]
+## [b]Unset:[/b] the stats don't show.
+@export var stat_cell_scene: PackedScene = null
+
+## Draws the Details button's key chip as the hint bar draws a key, for the device family in use.
+## [b]Unset:[/b] no key chip shows.
+@export var hints: ControlHintBar = null
+
+## The action whose key the Details button's chip shows: the one that opens Unit detail.
+@export var details_action: StringName = &"unit_detail"
+
+## How tall the key chip draws a glyph, to sit in the 32-unit button.[br]
+## [b]Units:[/b] pixels at the base size.
+@export_range(8, 32, 1) var glyph_height: int = 16
+
+var _view: HudViewModel.UnitView = null
+var _cells: Array[UnitStatCell] = []
+# The family the key chip was last drawn for; -2 before the first draw (-1 is no hint bar).
+var _chip_family: int = -2
+
+@onready var _sprite: TextureRect = %Sprite
 @onready var _name: Label = %UnitName
 @onready var _side_chip: Label = %SideChip
 @onready var _owner_row: Control = %OwnerRow
@@ -82,13 +111,20 @@ var _view: HudViewModel.UnitView = null
 @onready var _status: Label = %Status
 @onready var _hp_bar: ProgressBar = %HpBar
 @onready var _hp: Label = %Hp
-@onready var _guard: Label = %Guard
-@onready var _stats: Label = %Stats
+@onready var _block: Label = %Block
+@onready var _stance: Label = %Stance
+@onready var _stats: GridContainer = %Stats
 @onready var _weapon: Label = %Weapon
 @onready var _weapon_tag: DefaultTag = %WeaponTag
+@onready var _gear_line: Control = %GearLine
 @onready var _gear: Label = %Gear
 @onready var _stowed_tag: DefaultTag = %StowedTag
+@onready var _ban_row: Control = %BanRow
+@onready var _ban: Label = %Ban
 @onready var _details: Button = %DetailsButton
+@onready var _details_text: Label = %DetailsText
+@onready var _key_chip: Control = %KeyChip
+@onready var _key: RichTextLabel = %Key
 
 
 # Follows late Steam names while in the tree, so a panel taken out of it is never called.
@@ -98,12 +134,22 @@ func _enter_tree() -> void:
 
 func _ready() -> void:
 	_details.pressed.connect(_on_details_button_pressed)
+	_details_text.text = details_text
 	_side_chip.text = enemy_chip_text
 	_side_chip.visible = false
+	_build_cells()
 
 
 func _exit_tree() -> void:
 	CampaignLink.unfollow_names(_on_steam_network_member_name_changed)
+
+
+# The key chip follows the device in use; drawn again only when the family changes.
+func _process(_delta: float) -> void:
+	var family: int = hints.get_family() if is_instance_valid(hints) else -1
+	if family != _chip_family:
+		_chip_family = family
+		_draw_key_chip()
 
 
 ## Shows [param view]; hides for null.
@@ -115,14 +161,12 @@ func show_unit(view: HudViewModel.UnitView) -> void:
 	_name.text = view.name
 	if view.keg_tier > 0 and not keg_name_format.is_empty():
 		_name.text = keg_name_format % [view.name, KegTierMark.numeral_of(view.keg_tier)]
-	match view.side:
-		CombatFact.CombatSide.PLAYER:
-			_name.add_theme_color_override(&"font_color", player_color)
-		CombatFact.CombatSide.ENEMY:
-			_name.add_theme_color_override(&"font_color", enemy_color)
-		_:
-			_name.remove_theme_color_override(&"font_color")
+	var is_player: bool = view.side == CombatFact.CombatSide.PLAYER
 	var is_enemy: bool = view.side == CombatFact.CombatSide.ENEMY
+	theme_type_variation = _panel_type(view)
+	_name.theme_type_variation = &"UnitNameAlly" if is_player else &"UnitName"
+	_hp_bar.theme_type_variation = &"UnitHpBarAlly" if is_player else &"UnitHpBarEnemy"
+	_sprite.texture = sprites.sprite_for(view.unit_type) if sprites != null else null
 	_side_chip.visible = is_enemy and not enemy_chip_text.is_empty()
 	_show_owner(view)
 	_status.text = acted_text if view.has_acted else ""
@@ -130,26 +174,24 @@ func show_unit(view: HudViewModel.UnitView) -> void:
 	_hp_bar.max_value = maxf(float(view.max_hp), 1.0)
 	_hp_bar.value = float(view.hp)
 	_hp.text = hp_format % [view.hp, view.max_hp]
-	_guard.text = guard_format % [view.block, view.stance, view.stance_max]
-	if not view.can_gain_block:
-		_guard.text += block_ban_text
-	var stats: PackedStringArray = []
-	for i: int in view.stat_names.size():
-		stats.append("%s %d" % [view.stat_names[i], view.stat_values[i]])
-	# Two rows of three, which fit the HUD column.
-	var half: int = ceili(stats.size() / 2.0)
-	_stats.text = "%s\n%s" % ["  ".join(stats.slice(0, half)), "  ".join(stats.slice(half))]
+	_block.text = block_format % [view.block]
+	_stance.text = stance_format % [view.stance, view.stance_max]
+	_show_stats(view)
 	_weapon.text = _weapon_text(view)
-	_weapon_tag.visible = view.is_weapon_default and view.keg_tier <= 0
+	var is_default: bool = view.is_weapon_default and view.keg_tier <= 0
+	_weapon_tag.visible = is_default
+	_weapon.theme_type_variation = &"UnitWeaponTextDefault" if is_default else &"UnitWeaponText"
 	var gear: PackedStringArray = []
 	if not view.stowed_name.is_empty():
 		gear.append("Stowed: %s" % [view.stowed_name])
 	if not view.pouch_name.is_empty():
 		gear.append("Pouch: %s" % [view.pouch_name])
 	_gear.text = " · ".join(gear)
-	_gear.visible = not gear.is_empty()
+	_gear_line.visible = not gear.is_empty()
 	# The Pouch holds one thing, so a stowed weapon is the gear line's only entry.
 	_stowed_tag.visible = view.is_stowed_default and not view.stowed_name.is_empty()
+	_ban.text = block_ban_text
+	_ban_row.visible = not view.can_gain_block and not block_ban_text.is_empty()
 
 
 ## Whether the mouse is over the panel while it shows, so [BattleHud] keeps it on its unit.
@@ -172,6 +214,11 @@ func is_stowed_tag_shown() -> bool:
 	return _stowed_tag.visible
 
 
+## Whether the "Can't gain Block" row shows, for tests.
+func is_ban_shown() -> bool:
+	return _ban_row.visible
+
+
 ## The owner line as shown ("Player 2's unit"), empty while hidden, for tests.
 func get_owner_text() -> String:
 	return _owner.text if _owner_row.visible else ""
@@ -187,16 +234,64 @@ func get_details_button() -> Button:
 	return _details
 
 
+## The Details button's key chip without markup or glyphs; empty while it is hidden, for tests.
+func get_details_key_text() -> String:
+	return _key.get_parsed_text() if _key_chip.visible else ""
+
+
+## The sprite shown; null with none, for tests.
+func get_sprite() -> Texture2D:
+	return _sprite.texture
+
+
 ## The view shown; null when none is.
 func get_view() -> HudViewModel.UnitView:
 	return _view
 
 
-## Every line shown, for tests: name, status, HP, Block and Stance, stats, weapon, gear.
+## Every line shown, for tests: name, status, HP, Block, stats ("MGT 5  SPD 6 …"), weapon, gear,
+## then Stance and the ban row's ("" while hidden).
 func get_texts() -> PackedStringArray:
+	var stats: PackedStringArray = []
+	for cell: UnitStatCell in _cells:
+		if cell.visible:
+			stats.append(cell.get_text())
 	return PackedStringArray([
-		_name.text, _status.text, _hp.text, _guard.text, _stats.text, _weapon.text, _gear.text,
+		_name.text, _status.text, _hp.text, _block.text, "  ".join(stats), _weapon.text,
+		_gear.text, _stance.text, _ban.text if _ban_row.visible else "",
 	])
+
+
+# One cell per base stat, made once.
+func _build_cells() -> void:
+	if stat_cell_scene == null:
+		return
+	for _row: Array in HudViewModel.STAT_ROWS:
+		var cell: UnitStatCell = stat_cell_scene.instantiate() as UnitStatCell
+		if cell == null:
+			push_error("UnitPanel: stat_cell_scene is not a UnitStatCell - %s" % [stat_cell_scene])
+			return
+		_stats.add_child(cell)
+		_cells.append(cell)
+
+
+func _show_stats(view: HudViewModel.UnitView) -> void:
+	for i: int in _cells.size():
+		var has_stat: bool = i < view.stat_names.size()
+		_cells[i].visible = has_stat
+		if has_stat:
+			_cells[i].show_stat(view.stat_names[i], view.stat_values[i])
+
+
+# The frame by side: a player unit's seat colour, the enemy's red, else the neutral border.
+func _panel_type(view: HudViewModel.UnitView) -> StringName:
+	match view.side:
+		CombatFact.CombatSide.PLAYER:
+			var seat: int = view.seat if view.seat >= 0 and view.seat <= LAST_SEAT else 0
+			return StringName("%s%d" % [PLAYER_PANEL_TYPE, seat])
+		CombatFact.CombatSide.ENEMY:
+			return ENEMY_PANEL_TYPE
+	return NEUTRAL_PANEL_TYPE
 
 
 # The owner line in co-op, for a player unit: its owner named for this machine's seat, beside its
@@ -223,6 +318,16 @@ func _weapon_text(view: HudViewModel.UnitView) -> String:
 	return weapon_format % [view.weapon_name, view.weapon_damage, view.weapon_hit, reach]
 
 
+# The chip shows the details action's key for the family in use; hidden with no hint bar or no
+# binding.
+func _draw_key_chip() -> void:
+	var markup: String = ""
+	if is_instance_valid(hints) and hints.is_bound(details_action):
+		markup = hints.key_markup(details_action, glyph_height)
+	_key.text = markup
+	_key_chip.visible = not markup.is_empty()
+
+
 func _on_details_button_pressed() -> void:
 	if _view != null:
 		details_pressed.emit(_view.unit_id)
@@ -232,4 +337,3 @@ func _on_details_button_pressed() -> void:
 func _on_steam_network_member_name_changed(_steam_id: int) -> void:
 	if _view != null:
 		_show_owner(_view)
-

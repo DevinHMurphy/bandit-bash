@@ -1,10 +1,10 @@
-[gd_scene load_steps=14 format=3]
+[gd_scene load_steps=17 format=3]
 
 [ext_resource type="Script" path="res://ui/battle/hud/battle_hud.gd" id="1_hud"]
 [ext_resource type="Theme" path="res://ui/theme/battle_theme.tres" id="2_theme"]
-[ext_resource type="PackedScene" path="res://ui/battle/hud/turn_counter.tscn" id="3_turn"]
+[ext_resource type="PackedScene" path="res://ui/battle/hud/turn_track.tscn" id="3_track"]
 [ext_resource type="PackedScene" path="res://ui/battle/objectives/objective_panel.tscn" id="4_objective"]
-[ext_resource type="PackedScene" path="res://ui/battle/hud/darkness_counter.tscn" id="5_darkness"]
+[ext_resource type="PackedScene" path="res://ui/battle/hud/turn_bar.tscn" id="5_turn_bar"]
 [ext_resource type="PackedScene" path="res://ui/battle/board/tile_info.tscn" id="6_tile"]
 [ext_resource type="PackedScene" path="res://ui/battle/unit/unit_panel.tscn" id="7_unit"]
 [ext_resource type="PackedScene" path="res://ui/battle/hud/fact_log.tscn" id="8_log"]
@@ -13,6 +13,8 @@
 [ext_resource type="PackedScene" path="res://ui/common/heirlooms/heirloom_bar.tscn" id="11_heirlooms"]
 [ext_resource type="PackedScene" path="res://ui/battle/hud/fast_forward_wait.tscn" id="12_fast_forward_wait"]
 [ext_resource type="PackedScene" path="res://ui/battle/hud/viewing_label.tscn" id="13_viewing"]
+[ext_resource type="PackedScene" path="res://ui/battle/hud/rune_bar.tscn" id="14_runes"]
+[ext_resource type="PackedScene" path="res://ui/battle/hud/saved_chip.tscn" id="15_saved"]
 
 [node name="BattleHud" type="Control"]
 layout_mode = 3
@@ -31,11 +33,12 @@ anchors_preset = 9
 anchor_bottom = 1.0
 offset_left = 8.0
 offset_top = 8.0
-offset_right = 240.0
-offset_bottom = -56.0
+offset_right = 228.0
+offset_bottom = -46.0
 mouse_filter = 2
+theme_type_variation = &"HudColumn"
 
-[node name="TurnCounter" parent="LeftColumn" instance=ExtResource("3_turn")]
+[node name="TurnTrack" parent="LeftColumn" instance=ExtResource("3_track")]
 unique_name_in_owner = true
 layout_mode = 2
 
@@ -43,15 +46,7 @@ layout_mode = 2
 unique_name_in_owner = true
 layout_mode = 2
 
-[node name="DarknessCounter" parent="LeftColumn" instance=ExtResource("5_darkness")]
-unique_name_in_owner = true
-layout_mode = 2
-
 [node name="TileInfo" parent="LeftColumn" instance=ExtResource("6_tile")]
-unique_name_in_owner = true
-layout_mode = 2
-
-[node name="UnitPanel" parent="LeftColumn" instance=ExtResource("7_unit")]
 unique_name_in_owner = true
 layout_mode = 2
 
@@ -65,9 +60,36 @@ unique_name_in_owner = true
 visible = false
 layout_mode = 2
 
-[node name="EventLog" parent="." instance=ExtResource("10_event_log")]
-unique_name_in_owner = true
+[node name="RightColumn" type="VBoxContainer" parent="."]
 layout_mode = 1
+anchors_preset = 11
+anchor_left = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -258.0
+offset_top = 8.0
+offset_right = -8.0
+offset_bottom = -46.0
+grow_horizontal = 0
+mouse_filter = 2
+theme_type_variation = &"HudColumn"
+
+[node name="UnitPanel" parent="RightColumn" instance=ExtResource("7_unit")]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="RuneBar" parent="RightColumn" instance=ExtResource("14_runes")]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="EventLog" parent="RightColumn" instance=ExtResource("10_event_log")]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="TurnBar" parent="RightColumn" instance=ExtResource("5_turn_bar")]
+unique_name_in_owner = true
+layout_mode = 2
 
 [node name="MapArea" type="Control" parent="."]
 unique_name_in_owner = true
@@ -75,10 +97,10 @@ layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = 248.0
-offset_top = 72.0
-offset_right = -316.0
-offset_bottom = -72.0
+offset_left = 236.0
+offset_top = 8.0
+offset_right = -266.0
+offset_bottom = -46.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
@@ -87,10 +109,18 @@ mouse_filter = 2
 unique_name_in_owner = true
 visible = false
 layout_mode = 1
-offset_left = 248.0
-offset_top = 8.0
-offset_right = 280.0
-offset_bottom = 40.0
+offset_left = 246.0
+offset_top = 18.0
+offset_right = 278.0
+offset_bottom = 50.0
+
+[node name="SavedChip" parent="." instance=ExtResource("15_saved")]
+unique_name_in_owner = true
+layout_mode = 1
+offset_left = -276.0
+offset_top = 18.0
+offset_right = -276.0
+offset_bottom = 18.0
 
 [node name="PhaseBanner" parent="." instance=ExtResource("9_banner")]
 unique_name_in_owner = true
@@ -99,9 +129,9 @@ anchors_preset = 5
 anchor_left = 0.5
 anchor_right = 0.5
 offset_left = -204.0
-offset_top = 44.0
+offset_top = 58.0
 offset_right = 136.0
-offset_bottom = 92.0
+offset_bottom = 106.0
 grow_horizontal = 2
 
 [node name="FastForwardWait" parent="." instance=ExtResource("12_fast_forward_wait")]
@@ -124,8 +154,8 @@ layout_mode = 1
 anchors_preset = 1
 anchor_left = 1.0
 anchor_right = 1.0
-offset_left = -496.0
-offset_top = 44.0
-offset_right = -324.0
-offset_bottom = 72.0
+offset_left = -448.0
+offset_top = 52.0
+offset_right = -276.0
+offset_bottom = 80.0
 grow_horizontal = 0

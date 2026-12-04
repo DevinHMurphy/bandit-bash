@@ -6,7 +6,7 @@
 # File:     panel_host.gd
 # Author:
 # Created:  November 4, 2026
-# Modified: November 7, 2026
+# Modified: December 4, 2026
 # ==============================================================================
 
 class_name PanelHost
@@ -18,9 +18,10 @@ extends Control
 ## Panels below the top are hidden and disabled, so neither the mouse nor focus reaches them; the
 ## one uncovered by [method back] shows again with focus on its first choice. Panels go in the
 ## [code]%Slot[/code] node, inside the [code]%Scroll[/code] area whose place on screen is set in
-## the scene: the right-hand column between the HUD's top strip and the turn bar, beside the map
-## area ([BattleHud]). A panel taller than the area (the forecast with its breakdown open) scrolls,
-## following focus, instead of growing over the turn bar. The host and the area let the mouse
+## the scene: 330 wide, the forecast's width, above the turn bar, over the HUD's right column and
+## the map area's right edge ([BattleHud]). A panel taller than the area (the forecast with its
+## breakdown open) scrolls, following focus, instead of growing over the turn bar. The host and
+## the area let the mouse
 ## through, so clicks off a panel reach the board.[br]
 ## [b]Focus:[/b] while a panel is open some control inside it always has focus, so a pad or the
 ## keyboard can always move: each frame ([method keep_focus]) a top panel that lost focus to a
@@ -31,6 +32,8 @@ extends Control
 
 var _stack: Array[BattlePanel] = []
 
+# ASSUMPTION: the scene's %Scroll area is the board's 330 targeting column, laid over the map's
+# right edge, until targeting docks in the right column and the map narrows to make room.
 @onready var _slot: Control = %Slot
 @onready var _scroll: ScrollContainer = %Scroll
 

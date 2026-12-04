@@ -4,24 +4,74 @@
 [ext_resource type="Theme" path="res://ui/theme/battle_theme.tres" id="2_theme"]
 
 [node name="TurnBar" type="PanelContainer"]
-anchors_preset = 12
+anchors_preset = 3
+anchor_left = 1.0
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = 8.0
-offset_top = -48.0
+offset_left = -258.0
+offset_top = -90.0
 offset_right = -8.0
-offset_bottom = -8.0
-grow_horizontal = 2
+offset_bottom = -46.0
+grow_horizontal = 0
 grow_vertical = 0
+mouse_filter = 2
 theme = ExtResource("2_theme")
+theme_type_variation = &"EndTurnBar"
 script = ExtResource("1_bar")
 
-[node name="Row" type="HBoxContainer" parent="."]
+[node name="EndTurnButton" type="Button" parent="."]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
-theme_override_constants/separation = 12
+focus_mode = 0
+theme_type_variation = &"EndTurnButton"
 
-[node name="DarknessChip" type="PanelContainer" parent="Row"]
+[node name="HoldFill" type="ProgressBar" parent="EndTurnButton"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_type_variation = &"EndTurnHoldFill"
+max_value = 1.0
+step = 0.0
+show_percentage = false
+
+[node name="Content" type="HBoxContainer" parent="EndTurnButton"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 10.0
+offset_right = -10.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_type_variation = &"HudRow"
+
+[node name="Text" type="VBoxContainer" parent="EndTurnButton/Content"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+mouse_filter = 2
+theme_type_variation = &"UnitNameColumn"
+
+[node name="Title" type="Label" parent="EndTurnButton/Content/Text"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"EndTurnTitle"
+text = "End Turn"
+
+[node name="Line" type="HBoxContainer" parent="EndTurnButton/Content/Text"]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"HudRow"
+
+[node name="DarknessChip" type="PanelContainer" parent="EndTurnButton/Content/Text/Line"]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
@@ -29,20 +79,33 @@ size_flags_vertical = 4
 mouse_filter = 2
 theme_type_variation = &"DarknessRowPanel"
 
-[node name="Text" type="Label" parent="Row/DarknessChip"]
+[node name="Text" type="Label" parent="EndTurnButton/Content/Text/Line/DarknessChip"]
 layout_mode = 2
-theme_type_variation = &"SmallLabel"
+theme_type_variation = &"DarknessChipText"
 text = "Darkness"
 
-[node name="Status" type="Label" parent="Row"]
+[node name="Status" type="Label" parent="EndTurnButton/Content/Text/Line"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
+theme_type_variation = &"EndTurnLine"
 text = "Battle"
-vertical_alignment = 1
+text_overrun_behavior = 3
 
-[node name="EndTurnButton" type="Button" parent="Row"]
+[node name="HoldChip" type="PanelContainer" parent="EndTurnButton/Content"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+theme_type_variation = &"KeyChipDark"
+
+[node name="HoldKey" type="RichTextLabel" parent="EndTurnButton/Content/HoldChip"]
 unique_name_in_owner = true
 layout_mode = 2
-focus_mode = 0
-text = "End Turn"
+mouse_filter = 2
+theme_type_variation = &"KeyChipText"
+bbcode_enabled = true
+fit_content = true
+scroll_active = false
+autowrap_mode = 0

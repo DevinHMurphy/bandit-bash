@@ -6,6 +6,7 @@
 [node name="TileInfo" type="PanelContainer"]
 mouse_filter = 2
 theme = ExtResource("2_theme")
+theme_type_variation = &"HudFramePanel"
 script = ExtResource("1_info")
 
 [node name="Column" type="VBoxContainer" parent="."]

@@ -12,7 +12,7 @@
 class_name ControlHintBar
 extends PanelContainer
 ## A screen's control hints: the keys of the actions live now, with what each does
-## ("T End turn · R Danger zone · Q/E Target"), built from action names, not a per-screen enum.
+## ("T End turn · R Danger · Q/E Target"), built from action names, not a per-screen enum.
 ##
 ## [b]Which actions:[/b] [method HintSource.get_live_actions] of [member controller], or a co-op
 ## [PauseMenu]'s while one is open, less any unbound in the family in use; this bar adds none.
@@ -26,8 +26,8 @@ extends PanelContainer
 ## shows.[br]
 ## [b]Hold:[/b] while [method HintSource.get_hold_action] is held toward its hold, its hint's
 ## label fills with the key colour from the left as [method HintSource.get_hold_progress] rises.[br]
-## [b]Layout:[/b] one line along a screen edge (the Position exports; by default the battle's
-## strip beside the turn bar, clear of the map). A line wider than the bar narrows its gaps
+## [b]Layout:[/b] one line along a screen edge (the Position exports; the battle's runs under its
+## whole frame, beside the [CoopBar] in co-op). A line wider than the bar narrows its gaps
 ## ([member compact_separator]), then leaves out hints in [member drop_order]'s order until it fits.
 ##
 ## @tutorial(Combat UI plan): docs/plans/2026-11-04-combat-ui.md
@@ -132,7 +132,7 @@ const _PAUSE_MENU_GROUP: StringName = &"pause_menu"
 @export var glyphs: ControlGlyphTable = null
 
 # ASSUMPTION: no basis in Godot_FE (its ControlsUI drew its 256 px icons scaled by its layout);
-# sized to sit inside the 40 px bar beside its 13 px text.
+# sized to sit inside the bar beside its 13 px text (the battle's 30 px bar leaves 22 for it).
 ## How tall a glyph is drawn in the bar; its width follows its own proportions.[br]
 ## [b]Units:[/b] pixels at the base size.
 @export_range(8, 64, 1) var glyph_height: int = 20
@@ -159,19 +159,19 @@ const _PAUSE_MENU_GROUP: StringName = &"pause_menu"
 		left_margin = value
 		_apply_position()
 
-## The gap between the bar and the screen's right edge. Set with the turn bar's width in
-## [code]gameplay.tscn[/code]: at 316 the turn bar fills the 300 px beside it, above which the
-## panel stack's column runs.[br]
+## The gap between the bar and the screen's right edge. The battle sets 8, under its whole frame,
+## and co-op widens it for the [CoopBar] ([member CoopBattle.hint_bar_right_margin]); screens
+## out of battle set 8.[br]
 ## [b]Units:[/b] pixels at the base size. [b]0:[/b] the bar runs to the right edge.
 @export_range(0.0, 2000.0, 1.0) var right_margin: float = 316.0:
 	set(value):
 		right_margin = value
 		_apply_position()
 
-## The bar's height. With [member edge_margin] it must stay within the strip the HUD's map area
-## leaves along that edge ([code]battle_hud.tscn[/code]'s 56 px at the bottom), or it covers the
-## map.[br]
-## [b]Units:[/b] pixels at the base size. [b]Default tuned for:[/b] the turn bar's 40 px.
+## The bar's height. With [member edge_margin] it must stay within the strip a screen leaves along
+## that edge, or it covers what is there: the battle sets 30, its frame's hint row, inside the
+## 46 px [code]battle_hud.tscn[/code]'s map area leaves at the bottom.[br]
+## [b]Units:[/b] pixels at the base size. [b]Default tuned for:[/b] screens out of battle.
 @export_range(16.0, 200.0, 1.0) var height: float = 40.0:
 	set(value):
 		height = value
@@ -205,10 +205,8 @@ const _PAUSE_MENU_GROUP: StringName = &"pause_menu"
 	&"unit_detail",
 ]
 
-# ASSUMPTION: the labels beyond the plan's examples (Danger zone, End turn, Target, Weapon, Fast,
-# Skip, Debug) have no basis: Move, Select, Back, Pause, Resume, Start, Units, Choose, Confirm,
-# Pick, Swap, Pick tile, Runes, Discard, Log, Scroll (the log's), Toggle, Heirlooms, Maps, Close
-# (co-op's panels, CoopBattle), and Menu's "Hold: End turn" and "Hold: Start" (B shows Pause).
+# ASSUMPTION: no design doc words Debug, Move, Select, Back, Units, Choose, Confirm, Pick, Swap,
+# Pick tile, Runes, Discard, Log, Scroll (the log's), Toggle, Heirlooms or co-op panels' Close.
 ## What each action does, by action name, or by [code]CONTEXT/action[/code] where a context
 ## ([method HintSource.get_hint_context]) gives it another meaning; the context's key wins.
 ## [b]Missing:[/b] the action's own name shows.
@@ -220,7 +218,7 @@ const _PAUSE_MENU_GROUP: StringName = &"pause_menu"
 	"ui_accept": "Select",
 	"ui_cancel": "Back",
 	"end_turn": "End turn",
-	"toggle_danger_zone": "Danger zone",
+	"toggle_danger_zone": "Danger",
 	"cycle_weapon": "Weapon",
 	"fast_forward": "Fast",
 	"skip_playback": "Skip",
@@ -419,14 +417,15 @@ func label_for(context: StringName, action: StringName) -> String:
 
 
 ## The bar's markup for [param action]'s binding in the family in use ([method get_family]): its
-## glyph from [member glyphs] as an image [member glyph_height] tall, a stick push's arrow after
-## it, else [method key_text] escaped for BBCode. The one place a binding becomes what the bar
-## draws.
-func key_markup(action: StringName) -> String:
+## glyph from [member glyphs] as an image [param height] tall ([member glyph_height] at 0), a
+## stick push's arrow after it, else [method key_text] escaped for BBCode. The one place a binding
+## becomes what the bar, and the HUD's key chips, draw.
+func key_markup(action: StringName, height: int = 0) -> String:
 	var glyph: Texture2D = glyph_of(action)
 	if glyph == null:
 		return _escape(key_text(action))
-	var markup: String = "[img height=%d]%s[/img]" % [glyph_height, glyph.resource_path]
+	var shown_height: int = glyph_height if height <= 0 else height
+	var markup: String = "[img height=%d]%s[/img]" % [shown_height, glyph.resource_path]
 	var arrow: String = _arrow_of(action)
 	return markup if arrow.is_empty() else "%s %s" % [markup, arrow]
 
