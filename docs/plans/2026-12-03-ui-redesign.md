@@ -298,7 +298,7 @@ boards are the ones it rebuilds:
 | UR11 | Army, CoopSwaps | not yet |
 | UR12 | Armory, Guildhall | not yet |
 | UR13 | ItemPick, Victory | not yet |
-| UR14 | HudScreen2, HudScreen2Deck | not yet |
+| UR14 | HudScreen2, HudScreen2Deck | [revision 4](../design/ui-redesign/revision-4.md) |
 | UR15 | MapScene7, MapUnits7, MapUnits7Detailed, MapUnits7Stripes, CObjectives, CSeize, CDefend, CSurvive, CBoss, CTileOverlays | not yet |
 | UR16 | CIntents, CIntentIcons | not yet |
 | UR17 | CActionMenu, CRadialMotion, CPouchSwap, CPouchUse | not yet |
@@ -311,8 +311,10 @@ boards are the ones it rebuilds:
 A revised step also builds the state boards its revision file names; its entry under
 [Work Breakdown](#work-breakdown) lists them with the points still open.
 
-The HUD (UR14) needs the most from a revision: where the hovered or selected unit's panel lives,
-the heirloom and curse bar and the Saved indicator, and the turn track's other states.
+The HUD (UR14) needed the most from a revision: where the hovered or selected unit's panel lives,
+the heirloom and curse bar and the Saved indicator, and the turn track's other states. Revision 4
+places all of them. It also touched up boards of UR6, UR7 and UR8 with the answers to Claude
+Design's questions; those entries list what changed.
 
 ### Taking in a revised hand-off
 
@@ -443,6 +445,17 @@ nothing.
   - SaveSelectErrors, NewRunError: the reasons are the engine's ("File already in use",
     "Can't write file").
   - NewRun: the title is "New Run" (`ui/screens/new_run_screen.tscn:33`).
+- Revision 4 touched up these boards
+  ([revision 4](../design/ui-redesign/revision-4.md), Part 2):
+  - Main, MainNoRun, MainCoop, MainLoadError: the bar shows "B Change save" (Esc). The game's
+    label is "Back" (`ui/battle/hud/control_hint_bar.gd:221`). Request 4 left the name to the
+    board, so build it as drawn, as a label in the screen's hint bar.
+  - MainAbandon: titled "Abandon Run". Its line is still the board's; build the game's
+    (`ui-redesign/decisions.md`, 5).
+  - MainLoadError: Continue stays pressable and focused (P24 question 88).
+  - SaveSelect: the hosted card lists names and commanders in place of its sprite strip (P24
+    question 89). Save 2's restored-copy note sits under its Delete, so both Deletes line up.
+  - SaveSelectDelete: titled "Delete Save".
 
 **UR7: co-op front screens.** medium · 🟡 · depends on: UR6.
 - Screens: Lobby (`ui/screens/lobby_screen.tscn`, `friend_lobby_row.tscn`,
@@ -490,7 +503,18 @@ nothing.
     Remove (`ui/net/seat_wait_overlay.gd:106-108, 120-126`). ☰ and Esc still open the pause menu
     over it (`seat_wait_overlay.gd:17-18`), which its hint bar doesn't show; the build asks
     whether to add ☰ Pause.
-  - SeatWaitBattle: the HUD behind it is from before UR14's revision; build the overlay only.
+  - SeatWaitBattle is redrawn over the revised co-op HUD
+    ([revision 4](../design/ui-redesign/revision-4.md)). It is in the battle style all the way
+    down, with its own Paused hint bars (✥ Move, A Select) and no Remove note. Build the overlay
+    to it; the HUD behind is UR14's. Focus is drawn on Remove Player 2: build the game's, as for
+    SeatWait above.
+- Revision 4 touched up these boards
+  ([revision 4](../design/ui-redesign/revision-4.md), Part 2):
+  - Lobby, LobbyClient, LobbyResume: the switch is gone. The Ready button reads "Ready", or "Not
+    ready" while you are Ready (P24 question 90).
+  - LobbyClosed: redrawn as Host and Join with the status line (P24 question 92). It carries
+    LobbyStart's text, so LobbyStart's point above applies to it too.
+  - SeatWait, SeatWaitError, SeatWaitBattle: the Remove note is gone (P24 question 94).
 
 **UR8: campaign map, vote and pause.** medium · 🟡 · depends on: UR5, UR4.
 - Screens: `ui/campaign/campaign_map_screen.tscn`, `campaign_map_view.tscn`,
@@ -541,6 +565,20 @@ nothing.
     after its question: "… The match goes on."
   - PauseNoRun: a menu with no run never opens over the campaign map. "No run in progress." is
     question 94.
+- Revision 4 touched up these boards
+  ([revision 4](../design/ui-redesign/revision-4.md), Part 2):
+  - Every board with the run bar reads "Convoy 3 / 4". The example map has no Key combat on floors
+    7 and 11.
+  - CampaignMapQuiet is laid out as its own screen (P24 question 93), but its header reads "Quiet
+    road" and its title "A quiet road". The game's is "Unknown" in both
+    (`ui-redesign/decisions.md`, 20).
+  - CoopVote and its states use the plain Ready button (P24 question 90).
+  - CoopVoteTeam lists teammates with their sprites (P24 question 95), but each note shows the
+    vote and Ready state. Build the game's note: "Voted for Floor 9 · Unknown." or "Hasn't
+    voted.", then any swap sentences (`ui-redesign/decisions.md`, 39).
+  - PauseNoRun is drawn over Main, which has no pause menu. The no-run menu shows only on a run
+    screen opened with no campaign loaded (`ui/common/pause_menu.gd:215-218`); only the
+    background is wrong.
 
 **UR9: events.** high · 🟡 · depends on: UR8.
 - Screens: `ui/campaign/events/` (every scene), `placement_panel.tscn`; new shared Pick a unit and
@@ -593,6 +631,39 @@ nothing.
 - One turn track for turns and the darkness, every state (before turn 1, no par, past par, hold
   maps, par 14). Review §6: HudScreen2.
 - Captures: `300_battle_start`, `499_worst_case_hud`, `499_hint_bars`.
+- Boards: [revision 4](../design/ui-redesign/revision-4.md). State boards: HudScreen2Selected,
+  HudScreen2Hover, HudScreen2Tile, HudScreen2Track, HudScreen2Hints, HudScreen2Hold,
+  HudScreen2Coop, HudScreen2PastPar, HudScreen2Deck. `TurnTrack` and `HudHints` are the boards'
+  components for the turn track and the hint bar. The game's answers to the revision's questions
+  are in `ui-redesign/decisions.md`, "Settled from the game's code (revision 4)".
+- Scope from the boards: the unit panel moves to the top of the right column, above Runes, when a
+  unit is selected or under the cursor, and the Log shrinks; with no unit it isn't drawn. The
+  Tile panel stays in the left column. The heirloom and curse bar floats at the map's top-left,
+  the Saved indicator at its top-right (today at the screen's right edge,
+  `ui/battle/gameplay.tscn:126-128`). In co-op the hint bar is 884 wide beside a 372-wide co-op
+  bar. At 1280×800 only the map grows.
+- Placed by the frame, built by later steps: the heirloom bar's key and tooltips, and its curse
+  half and counters (UR20); Find on Y, and the objective mark and rule in the Tile panel (UR15);
+  the intent tooltip (UR16); the forecast's Details on Y (UR18); the co-op bar's own scenes
+  (UR21). UR14 leaves room for them and doesn't build them.
+- Points still open:
+  - BUG-102: the hint fit check runs at the co-op bar's real width, 884, not the default 316
+    margin (`tests/ui/battle/hud/hint_fit_cases.gd`), with every action the idle and move rows
+    list (`ui-redesign/open-questions.md` 42).
+  - The hint bar's labels and ☰'s form: P24 question 120. The keyboard's Esc is Pause, not Menu.
+  - The turn track's lines: P24 question 121. "Before turn 1 · par N" and the two "Next darkness
+    wave …" lines are the game's (`ui/battle/hud/turn_counter.gd:31`,
+    `darkness_counter.gd:31-34`).
+  - The unit panel: P24 question 123. The Militia's values on HudScreen2Hover aren't the game's
+    (`open-questions.md` 43).
+  - The focus ring on Details: P24 question 124.
+  - The Tile panel: the heading is the terrain's name ("Floor", not "Gatehouse floor").
+  - The curse half of the bar: P24 question 122 (built in UR20).
+  - The co-op bar: P24 question 125.
+  - The End Turn button: the game's capitals, "End Turn" (`ui/battle/hud/turn_bar.tscn:48`). Its
+    fill and line are P24 question 126.
+  - The Saved indicator: the failed-save line has no board; it stays until the next good save
+    (`ui/common/save_indicator.gd:32-38`).
 
 **UR15: map tokens and objectives.** high · 🟡 · depends on: UR14, UR2.
 - Files: `ui/battle/unit/` (`unit_token.tscn`, `unit_info.tscn`, `hp_bar.tscn`, the marks),
