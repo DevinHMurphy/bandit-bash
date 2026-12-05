@@ -318,7 +318,9 @@ func _set_as_battle(bar: ControlHintBar) -> void:
 
 ## [param property] of the node named [param node_name] in [param scene] as the scene sets it,
 ## read from its [SceneState] without instancing it; null when unset or not found.
-static func scene_value(scene: PackedScene, node_name: StringName, property: StringName) -> Variant:
+static func scene_value(
+		scene: PackedScene, node_name: StringName, property: StringName
+) -> Variant:
 	if scene == null:
 		return null
 	var state: SceneState = scene.get_state()

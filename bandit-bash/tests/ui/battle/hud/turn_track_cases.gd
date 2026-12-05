@@ -147,7 +147,7 @@ func _test_after_arrival() -> void:
 	), "'%s', '%s', dark %s, ☾ on %d" % [waiting, _track.get_lines()[1], all_dark, moon])
 
 
-# A map the darkness never comes to: "No darkness" beside the struck moon; no ☾, no dark cell.
+# A map the darkness never comes to: "No darkness" beside the grey moon; no ☾, no dark cell.
 func _test_no_darkness() -> void:
 	var view: HudViewModel.TrackView = _view(2, 4, 0, false)
 	view.darkness.is_coming = false
@@ -157,7 +157,7 @@ func _test_no_darkness() -> void:
 		if cell.get_box_type() == &"TrackCellDark" or cell.get_mark() == "☾":
 			dark += 1
 	var moon_off: TextureRect = _track.get_node(^"%MoonOffIcon") as TextureRect
-	_check.call("turn track: no darkness, 'No darkness' by the struck moon, no dark cell", (
+	_check.call("turn track: no darkness, 'No darkness' by the grey moon, no dark cell", (
 			_track.get_lines()[1] == "No darkness" and moon_off.visible and dark == 0
 	), "'%s', icon %s, %d dark" % [_track.get_lines()[1], moon_off.visible, dark])
 

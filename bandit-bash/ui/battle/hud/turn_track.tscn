@@ -4,8 +4,8 @@
 [ext_resource type="Theme" path="res://ui/theme/battle_theme.tres" id="2_theme"]
 [ext_resource type="PackedScene" path="res://ui/battle/hud/turn_track_cell.tscn" id="3_cell"]
 [ext_resource type="Texture2D" path="res://assets/icons/objectives/tile_danger.svg" id="4_warn"]
-[ext_resource type="Texture2D" path="res://assets/icons/hud/moon.svg" id="5_moon"]
-[ext_resource type="Texture2D" path="res://assets/icons/hud/moon_off.svg" id="6_moon_off"]
+[ext_resource type="Texture2D" path="res://ui/battle/hud/icons/moon.svg" id="5_moon"]
+[ext_resource type="Texture2D" path="res://ui/battle/hud/icons/moon_off.svg" id="6_moon_off"]
 
 [node name="TurnTrack" type="PanelContainer"]
 mouse_filter = 2

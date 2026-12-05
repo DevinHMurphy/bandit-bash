@@ -6,7 +6,7 @@
 # File:     499_sapper_and_sticks.gd
 # Author:
 # Created:  November 29, 2026
-# Modified: November 29, 2026
+# Modified: December 4, 2026
 # ==============================================================================
 
 extends "res://tools/captures/capture_group.gd"
@@ -15,7 +15,7 @@ extends "res://tools/captures/capture_group.gd"
 ## Watch Post map with a Sapper added on a lever: its hover with its plan and follow-up as one line
 ## (staged as "Pull the lever, then attack <unit>" where the AI's own has none), then the danger
 ## zone with the doors its lever moves outlined, a door's tile panel warning. Then the event log
-## opened, its hints (RS → Close; Scroll only once the log scrolls) by an Xbox and a PlayStation
+## opened, its hints (View → Close; Scroll only once the log scrolls) by an Xbox and a PlayStation
 ## pad. The run comes back after, so the next group starts on the map as 499_hint_bars left it.
 ## Runs after 499_hint_bars by name, before 500.[br]
 ## Needs: the map, as the hint bar shots leave it (499_hint_bars).

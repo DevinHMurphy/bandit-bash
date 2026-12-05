@@ -637,8 +637,6 @@ const MotionScript = preload("res://scripts/autoload/motion.gd")
 ## [b]Unset:[/b] no intents, lines or target rules show.
 @export var intent_display: IntentDisplay = null
 
-# ASSUMPTION: the bar sits in the HUD's top-right strip, above the panel column (rune_bar.tscn's
-# offsets); the user's layout pass may move it.
 ## The seat's rune slots, which cast any held rune or discard one at any point of the player
 ## phase.[br]
 ## [b]Unset:[/b] runes are cast only from the unit menu, and open_runes does nothing.

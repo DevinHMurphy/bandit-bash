@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" path="res://ui/battle/hud/turn_track_cell.gd" id="1_cell"]
 [ext_resource type="Theme" path="res://ui/theme/battle_theme.tres" id="2_theme"]
-[ext_resource type="Texture2D" path="res://assets/icons/hud/moon.svg" id="3_moon"]
+[ext_resource type="Texture2D" path="res://ui/battle/hud/icons/moon.svg" id="3_moon"]
 
 [node name="TurnTrackCell" type="VBoxContainer"]
 size_flags_horizontal = 3

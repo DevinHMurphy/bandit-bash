@@ -40,8 +40,8 @@ const HINT_BAR_TYPE: StringName = &"BattleHintBar"
 # A failed save's line, as the save indicator words it.
 const FAILED_LINE: String = "Save failed (can't write). Your last save is kept."
 
-# The Button boxes a text inside a button is drawn on, by state.
-const BUTTON_BOXES: Array[StringName] = [&"normal", &"hover", &"pressed", &"focus"]
+# The Button boxes a text inside a button is drawn on, by state; focus draws over them, not under.
+const BUTTON_BOXES: Array[StringName] = [&"normal", &"hover", &"pressed"]
 
 # How far up from a text the search for its box goes.
 const MAX_DEPTH: int = 16
@@ -219,7 +219,8 @@ func _scan_on(node: Control, box: StyleBoxFlat, where: String) -> void:
 		var control: Control = found as Control
 		if control.is_visible_in_tree() and not _text_of(control).is_empty():
 			var behind: Array = _box_behind(control, &"normal")
-			if String(behind[1]).begins_with("EndTurnButton"):
+			var box_name: String = behind[1]
+			if box_name.begins_with("EndTurnButton"):
 				_note(control, _colour_of(control), fill, "hold fill", where)
 
 
