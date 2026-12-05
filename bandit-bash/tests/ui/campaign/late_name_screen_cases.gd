@@ -6,7 +6,7 @@
 # File:     late_name_screen_cases.gd
 # Author:
 # Created:  December 2, 2026
-# Modified: December 2, 2026
+# Modified: December 4, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -130,7 +130,7 @@ func _test_map_team() -> void:
 	))
 	var followers: int = _begin()
 	var screen: Control = _add(MAP_SCENE)
-	_press_key(KEY_CTRL)
+	_press_key(KEY_U)
 	var army: ArmyView = screen.call(&"get_army_view")
 	army.get_team_button().pressed.emit()
 	var panel: TeamPanel = screen.call(&"get_team_panel")

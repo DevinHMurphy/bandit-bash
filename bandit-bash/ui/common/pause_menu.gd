@@ -18,11 +18,15 @@ extends CanvasLayer
 ## and ends the match for everyone ([code]NetRelay.end_match()[/code]). A client: Resume, Options,
 ## Leave Match (a drop: everyone waits, and it can rejoin from the lobby) and Forfeit, which asks
 ## first and sends a [ForfeitCommand] for the local seat: the archive and the move to the main
-## menu follow from the host's word, a refusal shows its reason. In battle Board Key shows the
-## [BoardKey]; Options and the questions show in the buttons' place too. A Steam invite during a
-## solo run asks "Save & Quit and join?" ([signal SceneRouter.invite_confirmation_requested]).[br]
+## menu follow from the host's word, a refusal shows its reason. A Steam invite during a solo run
+## asks "Save & Quit and join?" ([signal SceneRouter.invite_confirmation_requested]).[br]
+## [b]Looks:[/b] out of battle the buttons are a panel at the left over a dim layer, with the seed
+## and the floor under them; Options opens beside them and a question as a dialog over them, the
+## buttons kept in sight but out of reach. The battle ([member board_key_scene] set) keeps the
+## centred panel, where Board Key, Options and the questions show in the buttons' place.[br]
 ## [b]Focus:[/b] while open something of its own always has focus, so a pad can always move; on
 ## close the control focused before it opened has focus again.
+## @todo: TOD-001 - give the battle its own look and drop the centred one.
 
 # ============================================================
 # INPUT MAP SETUP (ui_cancel built in, overridden in project.godot's [input] for its pad button):
@@ -31,10 +35,11 @@ extends CanvasLayer
 #                                              board key go back to the buttons, else it closes)
 #   "open_menu"  -> no key; Menu [Options]    (a tap, acting on release: opens the menu; while
 #                                              open closes it from the buttons or the board key,
-#                                              and does nothing in the options or a question. A
-#                                              release whose press this menu never saw does
-#                                              nothing, so the battle's held Menu, which takes its
-#                                              release, never opens it)
+#                                              and does nothing in a question. In the options the
+#                                              panel reads it first, in its _input, and a tap
+#                                              presses its Apply. A release whose press this menu
+#                                              never saw does nothing, so the battle's held Menu,
+#                                              which takes its release, never opens it)
 #   "ui_up" / "ui_down" / "ui_left" /         (not read here: the GUI moves focus between the
 #   "ui_right" / "ui_accept"                   buttons and presses the focused one, by key, d-pad,
 #                                              stick or A [Cross])
@@ -84,17 +89,23 @@ const LIVE_ACTIONS: Dictionary[StringName, Array] = {
 }
 
 # The title by role: solo pauses; in co-op the game goes on, so it isn't "Paused".
-# ASSUMPTION: the co-op title's wording, and the confirms' (pause_menu.tscn); no design doc words
-# them.
 const _SOLO_TITLE: String = "Paused"
 const _COOP_TITLE: String = "Menu"
 
-# ASSUMPTION: the forfeit's status wordings; no design doc words them.
 const _FORFEITING_TEXT: String = "Forfeiting..."
 const _FORFEIT_REFUSED_TEXT: String = "Couldn't forfeit: %s."
 
-## The board key Board Key opens ([BoardKey]); the battle screen sets it.[br]
-## [b]Unset:[/b] the menu has no Board Key button (every screen but the battle's).
+# The line under the seed, out of battle: the run's floor, or that there is no run. Drafts for the
+# wording pass, as the boards word them.
+const _WHERE_FORMAT: String = "Floor %d / %d · progress saves at each stop"
+const _NO_RUN_TEXT: String = "No run in progress."
+
+# A question's least size in the battle's look, as it was before the dialog look.
+const _BATTLE_QUESTION_SIZE: Vector2 = Vector2(420.0, 0.0)
+
+## The board key Board Key opens ([BoardKey]); the battle screen sets it, which also keeps the
+## battle's centred look (class doc).[br]
+## [b]Unset:[/b] no Board Key button, and the out-of-battle look (every screen but the battle's).
 @export var board_key_scene: PackedScene = null
 
 # The role the menu last opened as; it holds until the next open.
@@ -114,13 +125,23 @@ var _is_menu_down: bool = false
 var _is_forfeiting: bool = false
 var _followed_session: CampaignSession = null
 
+# Whether the menu keeps the battle's centred look: set once in _ready() from board_key_scene.
+var _is_battle_look: bool = false
+
 @onready var _root: Control = %Root
+@onready var _dim: ColorRect = %Dim
 @onready var _panel: Control = %Panel
 @onready var _column: Control = %Column
 @onready var _title_label: Label = %Title
 @onready var _board_key_button: Button = %BoardKeyButton
+@onready var _divider: Control = %Divider
 @onready var _status_label: Label = %Status
+@onready var _note_label: Label = %Note
 @onready var _seed_label: Label = %Seed
+@onready var _where_label: Label = %Where
+@onready var _side: Control = %Side
+@onready var _dialog_dim: ColorRect = %DialogDim
+@onready var _dialog: Control = %Dialog
 @onready var _resume_button: Button = %ResumeButton
 @onready var _options_button: Button = %OptionsButton
 @onready var _save_quit_button: Button = %SaveQuitButton
@@ -135,6 +156,12 @@ var _followed_session: CampaignSession = null
 func _ready() -> void:
 	add_to_group(GROUP)
 	_root.visible = false
+	_dim.color = UiTokens.with_alpha(UiTokens.BG, UiTokens.DIM_PAUSE_ALPHA)
+	_dialog_dim.color = UiTokens.with_alpha(UiTokens.BG, UiTokens.DIM_PAUSE_ALPHA)
+	if board_key_scene != null:
+		_apply_battle_look()
+	# Every part but the buttons starts hidden, so nothing reads the options or a question as open.
+	_show_part(_column)
 	_resume_button.pressed.connect(close)
 	_options_button.pressed.connect(open_options)
 	_save_quit_button.pressed.connect(_on_save_quit_button_pressed)
@@ -222,6 +249,10 @@ func open_as(role: Role) -> void:
 	_seed_label.visible = run != null
 	if run != null:
 		_seed_label.text = "Seed %s" % [RunSeed.format(run.run_seed)]
+	if not _is_battle_look:
+		_note_label.visible = is_coop
+		_where_label.text = _where_text(run)
+		_where_label.visible = not _where_label.text.is_empty()
 
 	_show_part(_column)
 	_root.visible = true
@@ -262,6 +293,31 @@ func step_back() -> void:
 ## Whether the menu shows.
 func is_open() -> bool:
 	return _root.visible
+
+
+## Whether the buttons are what the menu shows and reads: no options, question or board key open.
+func is_on_buttons() -> bool:
+	return (
+			_root.visible and _column.visible and not _options.visible
+			and not _save_quit_confirm.visible and not _forfeit_confirm.visible
+			and not is_board_key_open()
+	)
+
+
+## Whether the menu keeps the battle's centred look (class doc).
+func is_battle_look() -> bool:
+	return _is_battle_look
+
+
+## The line under the seed out of battle: the run's floor, or no run; empty while it is hidden.
+## For tests.
+func get_where_text() -> String:
+	return _where_label.text if _where_label.visible else ""
+
+
+## Whether the co-op note, that the game keeps running, shows. For tests.
+func is_note_shown() -> bool:
+	return _note_label.visible
 
 
 ## The role the menu last opened as.
@@ -409,7 +465,7 @@ func _read_menu_tap(event: InputEvent) -> bool:
 	if not _root.visible:
 		open()
 		return true
-	if _column.visible or is_board_key_open():
+	if is_on_buttons() or is_board_key_open():
 		close()
 		return true
 	return false
@@ -424,7 +480,7 @@ func _is_coop_open() -> bool:
 # menu may be closed again or its screen gone (change_scene_to_file takes the old scene out of the
 # tree at once), and then it does nothing.
 func _focus_first_button() -> void:
-	if not is_inside_tree() or not _root.visible or not _column.visible:
+	if not is_inside_tree() or not is_on_buttons():
 		return
 	_first_button().grab_focus()
 
@@ -477,11 +533,76 @@ func _build_board_key() -> void:
 	_board_key_button.pressed.connect(open_board_key)
 
 
-# Shows shown alone in the panel: the buttons' column, the board key, the options or a question.
+# Shows the part the menu reads: the buttons' column, the board key, the options or a question.
+# The battle's look shows it alone in the panel. Out of battle the buttons stay in sight, the
+# options beside them and a question over them, and take no focus or clicks meanwhile.
 func _show_part(shown: Control) -> void:
-	for part: Control in [_column, _board_key, _options, _save_quit_confirm, _forfeit_confirm]:
-		if part != null:
-			part.visible = part == shown
+	if _is_battle_look:
+		for part: Control in [_column, _board_key, _options, _save_quit_confirm, _forfeit_confirm]:
+			if part != null:
+				part.visible = part == shown
+		return
+	var is_question: bool = shown == _save_quit_confirm or shown == _forfeit_confirm
+	_options.visible = shown == _options
+	_side.visible = _options.visible
+	_save_quit_confirm.visible = shown == _save_quit_confirm
+	_forfeit_confirm.visible = shown == _forfeit_confirm
+	_dialog.visible = is_question
+	_dialog_dim.visible = is_question
+	var is_buttons: bool = shown == _column
+	_column.focus_behavior_recursive = (
+			Control.FOCUS_BEHAVIOR_INHERITED if is_buttons else Control.FOCUS_BEHAVIOR_DISABLED
+	)
+	_column.mouse_behavior_recursive = (
+			Control.MOUSE_BEHAVIOR_INHERITED if is_buttons else Control.MOUSE_BEHAVIOR_DISABLED
+	)
+
+
+# The line under the seed for run, the campaign file the menu opened over: the session's floor,
+# else nothing; "No run in progress." with no run.
+func _where_text(run: CampaignData) -> String:
+	if run == null:
+		return _NO_RUN_TEXT
+	var session: CampaignSession = CampaignService.session
+	if session == null or session.run == null or session.run.graph == null:
+		return ""
+	return _WHERE_FORMAT % [session.run.floor_number, session.run.graph.get_floor_count()]
+
+
+# TODO(TOD-001): the battle's pause gets its own look; drop this and the centred layout then.
+# The battle's look as it was before the out-of-battle one: the panel centred with no dim, the
+# status and seed under the title, and Options and the questions in the buttons' place.
+func _apply_battle_look() -> void:
+	_is_battle_look = true
+	_dim.visible = false
+	_panel.custom_minimum_size = Vector2.ZERO
+	_panel.theme_type_variation = &""
+	_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER, Control.PRESET_MODE_MINSIZE)
+	_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_panel.grow_vertical = Control.GROW_DIRECTION_BOTH
+	for label: Label in [_title_label, _status_label, _seed_label]:
+		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		label.custom_minimum_size = Vector2.ZERO
+	_seed_label.theme_type_variation = &"MutedLabel"
+	_status_label.theme_type_variation = &""
+	_column.move_child(_status_label, 1)
+	_column.move_child(_seed_label, 2)
+	for hidden: Control in [_divider, _note_label, _where_label, _side, _dialog]:
+		hidden.visible = false
+	for button: Button in [
+		_resume_button, _board_key_button, _options_button, _save_quit_button, _leave_button,
+		_forfeit_button,
+	]:
+		button.alignment = HORIZONTAL_ALIGNMENT_CENTER
+		button.custom_minimum_size = Vector2.ZERO
+	_resume_button.theme_type_variation = &"PrimaryButton"
+	_options.reparent(_panel, false)
+	for confirm: MenuConfirm in [_save_quit_confirm, _forfeit_confirm]:
+		confirm.reparent(_panel, false)
+		confirm.question_text = "%s %s" % [confirm.title_text, confirm.question_text]
+		confirm.title_text = ""
+		confirm.is_centered = true
+		confirm.custom_minimum_size = _BATTLE_QUESTION_SIZE
 
 
 # Follows session's rejections for a forfeit's refusal, letting go of the one followed before.

@@ -6,7 +6,7 @@
 # File:     node_screen_cases.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: December 2, 2026
+# Modified: December 4, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -16,7 +16,7 @@ extends RefCounted
 ## entry and taken by Enter, a Legendary placed by clicks, Leave's question answered by B without
 ## the pause menu; the Feast cooking by keys, Train by clicks (the commander greyed out), re-gearing
 ## and a bare Feast by pad, refused choices saying why; the heirloom taken by Enter and by click,
-## B backing out; the army viewed from the map by Ctrl, a click and L3 (unit_detail), its size
+## B backing out; the army viewed from the map by U, a click and L3 (open_army), its size
 ## shown, a convoy item scrapped in one press; a node inspected once the run is gone ignored.
 ## Leaving for the map is the walk's (run_all.gd), which routes; nothing here changes scene.
 ## Writes save files, so it runs only with a test user folder; it deletes user://saves/ before
@@ -361,7 +361,7 @@ func _test_map_army_view() -> void:
 	var screen: Control = _add(MAP_SCENE)
 	var army: ArmyView = screen.call(&"get_army_view")
 	var hints: ScreenHints = screen.get_node(^"%ScreenHints")
-	_press_key(KEY_CTRL)
+	_press_key(KEY_U)
 	var opened: bool = army.visible and army.get_mode() == ArmyView.Mode.VIEW
 	var size_label: Label = army.get_node(^"%ArmySize")
 	var max_size: int = RunOperations.max_army_size(seat_run, _catalog)
@@ -381,11 +381,10 @@ func _test_map_army_view() -> void:
 	var scrap: Array[Button] = army.get_convoy_panel().get_scrap_buttons()
 	var first_focused: bool = not scrap.is_empty() and scrap[0].has_focus()
 	_press_key(KEY_ENTER)
-	_check.call("map army (keys): Ctrl opens it to view only; Enter on Scrap scraps in one press", (
+	_check.call("map army (keys): U opens it to view only; Enter on Scrap scraps in one press", (
 			opened and slots_locked and first_focused and hints.context == &"ARMY"
 			and seat_run.convoy.size() == held - 1 and seat_run.gold > gold_before
-			and (screen.get_node(^"%RunHeader") as RunHeader).get_gold_text()
-					== "Gold %d" % [seat_run.gold]
+			and HostedScreen.run_bar_of(screen).get_texts()[2] == "Gold %d" % [seat_run.gold]
 	), "open %s, locked %s, convoy %d" % [opened, slots_locked, seat_run.convoy.size()])
 	_press_key(KEY_ESCAPE)
 	_check.call("map army (keys): Esc closes it, not the pause menu; the hints go back to MAP", (
@@ -456,7 +455,12 @@ func _saved_has(key: String) -> bool:
 
 
 # scene instanced into the root at SCREEN_SIZE, anchored top-left, laid out.
+# The campaign map in a screen host, as in play; any other screen alone.
 func _add(path: String) -> Control:
+	if path == MAP_SCENE:
+		var hosted: Control = HostedScreen.add(_root, path, SCREEN_SIZE)
+		_lay_out(HostedScreen.host_of(hosted))
+		return hosted
 	var scene: PackedScene = load(path)
 	var screen: Control = scene.instantiate()
 	_root.add_child(screen)
@@ -467,8 +471,7 @@ func _add(path: String) -> Control:
 
 
 func _remove(screen: Control) -> void:
-	_root.remove_child(screen)
-	screen.free()
+	HostedScreen.remove(screen)
 
 
 func _row_of(army: ArmyView, unit_id: String) -> UnitGearRow:

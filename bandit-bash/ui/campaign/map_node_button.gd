@@ -6,13 +6,15 @@
 # File:     map_node_button.gd
 # Author:
 # Created:  November 14, 2026
-# Modified: November 19, 2026
+# Modified: December 4, 2026
 # ==============================================================================
 
 class_name MapNodeButton
 extends Button
-## One node of the campaign map: a square in its type's colour with its letter (or icon), marked
-## by where it stands on the run's route ([enum Mark]).
+## One node of the campaign map: a circle on the panel, ringed and lettered in its type's colour
+## (or showing its icon), marked by where it stands on the run's route ([enum Mark]): a reachable
+## node ringed in [member reachable_color] on the raised panel, the route in [member route_color],
+## the current node filled with the parchment token.
 ##
 ## Only a [constant Mark.REACHABLE] node takes focus and presses; the others stay disabled, but
 ## still show their tooltip and report hovering, so any node can be inspected. Placed and wired by
@@ -32,6 +34,12 @@ enum Mark {
 
 # What focus on a node sounds (Godot_FE's campaign_map_room.gd).
 const _FOCUS_CUE: StringName = &"campaign_map_room_hovered"
+
+# The ring of a stop off the route and out of reach, in its type's colour: the boards' 2.
+const _RING_WIDTH: int = 2
+
+# A corner radius past any node's half side, which StyleBoxFlat caps to a circle.
+const _ROUND: int = 64
 
 ## How a node off the route and out of reach is tinted (Godot_FE drew its unfocused rooms at
 ## [code]#828282[/code]).[br]
@@ -105,18 +113,35 @@ func _apply_mark() -> void:
 	disabled = not is_reachable
 	focus_mode = Control.FOCUS_ALL if is_reachable else Control.FOCUS_NONE
 	modulate = dimmed_modulate if _mark == Mark.OTHER else Color.WHITE
-	var outline: Color = Color.TRANSPARENT
+	var ring: Color = _fill
+	var width: int = _RING_WIDTH
 	if is_reachable:
-		outline = reachable_color
+		ring = reachable_color
+		width = outline_width
 	elif _mark != Mark.OTHER:
-		outline = route_color
+		ring = route_color
+		width = outline_width
+	var back: Color = UiTokens.color(UiTokens.PANEL)
+	if _mark == Mark.CURRENT:
+		back = UiTokens.color(UiTokens.PARCHMENT)
+	elif is_reachable:
+		back = UiTokens.color(UiTokens.PANEL_RAISED)
 	for style_name: StringName in [&"normal", &"hover", &"pressed", &"disabled"]:
 		var box: StyleBoxFlat = StyleBoxFlat.new()
-		box.bg_color = _fill.lightened(0.2) if style_name == &"hover" else _fill
-		box.border_color = outline
-		box.set_border_width_all(outline_width if outline.a > 0.0 else 0)
-		box.set_corner_radius_all(4)
+		box.bg_color = back.lightened(0.15) if style_name == &"hover" else back
+		box.border_color = ring
+		box.set_border_width_all(width)
+		# StyleBoxFlat caps a corner at half the side, so this draws a circle at any size.
+		box.set_corner_radius_all(_ROUND)
+		box.anti_aliasing = true
 		add_theme_stylebox_override(style_name, box)
+	# The current node's parchment keeps the theme's dark letter; every other stop is lettered in
+	# its type's colour, as the key draws it.
+	for color_name: StringName in [&"font_color", &"font_disabled_color", &"font_hover_color"]:
+		if _mark == Mark.CURRENT:
+			remove_theme_color_override(color_name)
+		else:
+			add_theme_color_override(color_name, _fill)
 
 
 # ASSUMPTION: hovering a reachable node by mouse sounds the focus cue (Godot_FE's rooms sounded

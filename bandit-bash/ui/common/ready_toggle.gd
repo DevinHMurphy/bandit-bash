@@ -6,7 +6,7 @@
 # File:     ready_toggle.gd
 # Author:
 # Created:  November 24, 2026
-# Modified: November 24, 2026
+# Modified: December 4, 2026
 # ==============================================================================
 
 class_name ReadyToggle
@@ -19,13 +19,17 @@ extends Button
 ## press takes it back; each press emits [signal ready_changed]. [signal pressed] still comes with
 ## every press: a screen's handler skips the one that took Ready back ([method is_taking_back]).
 ## [member detail] follows the label in brackets. With key or pad focus it shows the glyph of
-## [member press_action] in [member hint_bar]'s device family. Never disables itself.
+## [member press_action] in [member hint_bar]'s device family. Never disables itself.[br]
+## The [code]ready_toggle[/code] action (R; pad Y) presses it from anywhere on its screen: the
+## screen reads it and calls [method press]. The campaign map's vote and the quiet road read it;
+## the lobby and loading take it next.
 ##
 ## @tutorial(Co-op ready checks): docs/plans/2026-11-24-coop-ready-checks.md
 
 # ============================================================
 # INPUT MAP SETUP: none read here. "ui_accept" (Enter, Space; pad A [Cross]) presses the focused
-# toggle through the GUI; a click presses it too.
+# toggle through the GUI; a click presses it too. "ready_toggle" (R; pad Y) is read by the screen,
+# which calls press().
 # ============================================================
 
 ## The player made this seat Ready ([param is_ready] true) or took it back. Solo: true on every
@@ -136,6 +140,20 @@ func set_ready(value: bool) -> void:
 	if not is_node_ready():
 		return
 	_show_label()
+
+
+## Presses the toggle as a click would, emitting what a click emits in the same order (co-op:
+## [signal toggled] and [signal ready_changed], then [signal pressed]). Does nothing while
+## disabled or hidden. Returns whether it pressed.
+func press() -> bool:
+	if disabled or not is_visible_in_tree():
+		return false
+	if toggle_mode:
+		# The setter runs _toggled() and emits toggled, as a click does before pressed.
+		button_pressed = not button_pressed
+	_pressed()
+	pressed.emit()
+	return true
 
 
 ## Whether the press being handled took Ready back, for a [signal pressed] handler to skip it.

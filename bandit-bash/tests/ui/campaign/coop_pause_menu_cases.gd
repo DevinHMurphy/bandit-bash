@@ -106,7 +106,7 @@ func _new_run() -> CampaignSession:
 func _test_map_host() -> void:
 	var screen: Control = _add(MAP_SCENE)
 	var menu: PauseMenu = screen.get_node(^"PauseMenu") as PauseMenu
-	var bar: ControlHintBar = screen.get_node(^"ControlHintBar") as ControlHintBar
+	var bar: ControlHintBar = HostedScreen.hint_bar_of(screen)
 	var army: Control = screen.call(&"get_army_view")
 	var before: Control = _root.gui_get_focus_owner()
 	menu.open_as(PauseMenu.Role.HOST)
@@ -122,8 +122,8 @@ func _test_map_host() -> void:
 			and bar.get_shown_actions() == MENU_ACTIONS
 			and bar.get_text().contains("Close") and not bar.get_text().contains("Resume")
 	), "%s; %s; '%s'" % [_shown_buttons(menu), bar.get_context(), bar.get_text()])
-	_press_key(KEY_CTRL)
-	_check.call("map host: a key the map reads (Ctrl, the army) does nothing under the menu", (
+	_press_key(KEY_U)
+	_check.call("map host: a key the map reads (U, the army) does nothing under the menu", (
 			not army.visible and menu.is_open()
 	), "army %s" % [army.visible])
 	_press_key(KEY_DOWN)
@@ -223,7 +223,7 @@ func _test_map_solo() -> void:
 	var kept: SettingsData = (_saves.get(&"settings") as SettingsData).copy()
 	var screen: Control = _add(MAP_SCENE)
 	var menu: PauseMenu = screen.get_node(^"PauseMenu") as PauseMenu
-	var bar: ControlHintBar = screen.get_node(^"ControlHintBar") as ControlHintBar
+	var bar: ControlHintBar = HostedScreen.hint_bar_of(screen)
 	_test_menu_button(menu)
 	menu.open_as(PauseMenu.Role.SOLO)
 	menu.keep_focus()
@@ -479,7 +479,12 @@ func _shown_buttons(menu: PauseMenu) -> Array[String]:
 	return shown
 
 
+# The campaign map in a screen host, as in play; any other screen alone.
 func _add(path: String) -> Control:
+	if path == MAP_SCENE:
+		var hosted: Control = HostedScreen.add(_root, path, SCREEN_SIZE)
+		_lay_out(HostedScreen.host_of(hosted))
+		return hosted
 	var scene: PackedScene = load(path)
 	var screen: Control = scene.instantiate()
 	_root.add_child(screen)
@@ -490,8 +495,7 @@ func _add(path: String) -> Control:
 
 
 func _remove(screen: Node) -> void:
-	_root.remove_child(screen)
-	screen.free()
+	HostedScreen.remove(screen)
 
 
 # Sorts the containers under node twice, parents first, as a frame's deferred sort would.

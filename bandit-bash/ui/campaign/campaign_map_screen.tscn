@@ -1,14 +1,10 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://ui/campaign/campaign_map_screen.gd" id="1_screen"]
-[ext_resource type="PackedScene" path="res://ui/campaign/run_header.tscn" id="2_header"]
 [ext_resource type="PackedScene" path="res://ui/campaign/campaign_map_view.tscn" id="3_view"]
 [ext_resource type="PackedScene" path="res://ui/campaign/map_legend.tscn" id="4_legend"]
-[ext_resource type="PackedScene" path="res://ui/battle/input/input_device_adapter.tscn" id="5_device"]
 [ext_resource type="Script" path="res://ui/common/screen_hints.gd" id="6_hints"]
-[ext_resource type="PackedScene" path="res://ui/battle/hud/control_hint_bar.tscn" id="7_bar"]
 [ext_resource type="PackedScene" path="res://ui/common/pause_menu.tscn" id="8_pause"]
-[ext_resource type="PackedScene" path="res://ui/common/heirlooms/heirloom_bar.tscn" id="9_heirlooms"]
 [ext_resource type="PackedScene" path="res://ui/campaign/army_view.tscn" id="10_army"]
 [ext_resource type="PackedScene" path="res://ui/campaign/team_panel.tscn" id="11_team"]
 [ext_resource type="PackedScene" path="res://ui/campaign/route_vote_status.tscn" id="12_votes"]
@@ -24,6 +20,44 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_screen")
+hint_labels = Dictionary[String, String]({
+"ARMY/ui_accept": "Scrap",
+"ARMY/ui_cancel": "Close",
+"DRAWN/ui_cancel": "Pause",
+"DRAWN_COOP/ui_cancel": "Pause",
+"HEIRLOOMS/open_heirlooms": "Close",
+"HEIRLOOMS/ui_cancel": "Close",
+"HEIRLOOMS/ui_left": "Choose",
+"HEIRLOOMS/ui_right": "Choose",
+"MAP/ui_accept": "Choose",
+"MAP/ui_cancel": "Pause",
+"PAUSED/ui_cancel": "Resume",
+"PAUSED/open_menu": "Resume",
+"PAUSED/ui_down": "Choose",
+"PAUSED/ui_up": "Choose",
+"SWAPS/ui_cancel": "Back",
+"TEAM/team_panel": "Close",
+"TEAM/ui_accept": "Heirlooms",
+"TEAM/ui_cancel": "Close",
+"TEAM_HEIRLOOMS/ui_left": "Choose",
+"TEAM_HEIRLOOMS/ui_right": "Choose",
+"VOTE/ui_accept": "Vote",
+"VOTE/ui_cancel": "Pause",
+"VOTE_READY/ui_accept": "Ready",
+"VOTE_READY/ui_cancel": "Pause",
+"VOTE_READY/ui_up": "Vote",
+"open_army": "Army",
+"open_heirlooms": "Heirlooms",
+"open_menu": "Pause",
+"ready_toggle": "Ready",
+"team_panel": "Team",
+"ui_accept": "Select",
+"ui_cancel": "Back",
+"ui_down": "Move",
+"ui_left": "Move",
+"ui_right": "Move",
+"ui_up": "Move"
+})
 
 [node name="Layout" type="MarginContainer" parent="."]
 layout_mode = 1
@@ -33,33 +67,17 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-theme_override_constants/margin_left = 8
-theme_override_constants/margin_top = 8
-theme_override_constants/margin_right = 8
+theme_override_constants/margin_left = 0
+theme_override_constants/margin_top = 48
+theme_override_constants/margin_right = 0
 theme_override_constants/margin_bottom = 56
 
-[node name="Column" type="VBoxContainer" parent="Layout"]
+[node name="Body" type="HBoxContainer" parent="Layout"]
 layout_mode = 2
 mouse_filter = 2
+theme_override_constants/separation = 0
 
-[node name="RunHeader" parent="Layout/Column" instance=ExtResource("2_header")]
-unique_name_in_owner = true
-layout_mode = 2
-title = "Campaign map"
-
-[node name="HeirloomBar" parent="Layout/Column" instance=ExtResource("9_heirlooms")]
-unique_name_in_owner = true
-visible = false
-layout_mode = 2
-handles_focus_input = true
-
-[node name="Body" type="HBoxContainer" parent="Layout/Column"]
-layout_mode = 2
-size_flags_vertical = 3
-mouse_filter = 2
-theme_override_constants/separation = 16
-
-[node name="MapScroll" type="ScrollContainer" parent="Layout/Column/Body"]
+[node name="MapScroll" type="ScrollContainer" parent="Layout/Body"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
@@ -67,64 +85,113 @@ size_flags_vertical = 3
 follow_focus = true
 horizontal_scroll_mode = 0
 
-[node name="CampaignMapView" parent="Layout/Column/Body/MapScroll" instance=ExtResource("3_view")]
+[node name="CampaignMapView" parent="Layout/Body/MapScroll" instance=ExtResource("3_view")]
+unique_name_in_owner = true
+layout_mode = 2
+node_size = Vector2(44, 44)
+floor_gap = 44.0
+padding = Vector2(56, 16)
+
+[node name="Side" type="PanelContainer" parent="Layout/Body"]
+custom_minimum_size = Vector2(408, 0)
+layout_mode = 2
+theme_type_variation = &"FloatingPanel"
+
+[node name="SideScroll" type="ScrollContainer" parent="Layout/Body/Side"]
+layout_mode = 2
+follow_focus = true
+horizontal_scroll_mode = 0
+
+[node name="SideColumn" type="VBoxContainer" parent="Layout/Body/Side/SideScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+mouse_filter = 2
+theme_override_constants/separation = 12
+
+[node name="NodeInfo" type="Label" parent="Layout/Body/Side/SideScroll/SideColumn"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(360, 0)
+layout_mode = 2
+theme_type_variation = &"HeaderLabel"
+text = "Choose the next node."
+autowrap_mode = 3
+
+[node name="StopCards" type="VBoxContainer" parent="Layout/Body/Side/SideScroll/SideColumn"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="CoopSide" type="VBoxContainer" parent="Layout/Body/Side/SideScroll/SideColumn"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 12
+
+[node name="RouteVoteStatus" parent="Layout/Body/Side/SideScroll/SideColumn/CoopSide" instance=ExtResource("12_votes")]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+
+[node name="TeamReadyStatus" parent="Layout/Body/Side/SideScroll/SideColumn/CoopSide" instance=ExtResource("15_ready_status")]
 unique_name_in_owner = true
 layout_mode = 2
 
-[node name="Side" type="VBoxContainer" parent="Layout/Column/Body"]
-custom_minimum_size = Vector2(240, 0)
+[node name="SwapStatus" parent="Layout/Body/Side/SideScroll/SideColumn/CoopSide" instance=ExtResource("13_swaps")]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+
+[node name="Status" type="Label" parent="Layout/Body/Side/SideScroll/SideColumn"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(360, 0)
+layout_mode = 2
+theme_type_variation = &"BodyLabel"
+autowrap_mode = 3
+
+[node name="KeyBox" type="VBoxContainer" parent="Layout/Body/Side/SideScroll/SideColumn"]
+unique_name_in_owner = true
 layout_mode = 2
 mouse_filter = 2
+theme_override_constants/separation = 8
 
-[node name="LegendTitle" type="Label" parent="Layout/Column/Body/Side"]
+[node name="LegendTitle" type="Label" parent="Layout/Body/Side/SideScroll/SideColumn/KeyBox"]
 layout_mode = 2
 theme_type_variation = &"HeaderLabel"
 text = "Nodes"
 
-[node name="MapLegend" parent="Layout/Column/Body/Side" node_paths=PackedStringArray("map_view") instance=ExtResource("4_legend")]
+[node name="MapLegend" parent="Layout/Body/Side/SideScroll/SideColumn/KeyBox" node_paths=PackedStringArray("map_view") instance=ExtResource("4_legend")]
 unique_name_in_owner = true
 layout_mode = 2
-map_view = NodePath("../../MapScroll/CampaignMapView")
+map_view = NodePath("../../../../../MapScroll/CampaignMapView")
 
-[node name="NodeInfo" type="Label" parent="Layout/Column/Body/Side"]
-unique_name_in_owner = true
+[node name="Spacer" type="Control" parent="Layout/Body/Side/SideScroll/SideColumn"]
 layout_mode = 2
-text = "Choose the next node."
-autowrap_mode = 3
+size_flags_vertical = 3
+mouse_filter = 2
 
-[node name="Status" type="Label" parent="Layout/Column/Body/Side"]
-unique_name_in_owner = true
+[node name="Buttons" type="HBoxContainer" parent="Layout/Body/Side/SideScroll/SideColumn"]
 layout_mode = 2
-autowrap_mode = 3
+mouse_filter = 2
+theme_override_constants/separation = 8
 
-[node name="ArmyButton" type="Button" parent="Layout/Column/Body/Side"]
+[node name="ArmyButton" type="Button" parent="Layout/Body/Side/SideScroll/SideColumn/Buttons"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 36)
+custom_minimum_size = Vector2(0, 40)
 layout_mode = 2
+size_flags_horizontal = 3
 focus_mode = 0
 text = "Army"
 
-[node name="CoopSide" type="VBoxContainer" parent="Layout/Column/Body"]
+[node name="HeirloomsButton" type="Button" parent="Layout/Body/Side/SideScroll/SideColumn/Buttons"]
 unique_name_in_owner = true
-visible = false
-custom_minimum_size = Vector2(220, 0)
+custom_minimum_size = Vector2(0, 40)
 layout_mode = 2
-mouse_filter = 2
-theme_override_constants/separation = 16
-
-[node name="RouteVoteStatus" parent="Layout/Column/Body/CoopSide" instance=ExtResource("12_votes")]
-unique_name_in_owner = true
-visible = false
-layout_mode = 2
-
-[node name="TeamReadyStatus" parent="Layout/Column/Body/CoopSide" instance=ExtResource("15_ready_status")]
-unique_name_in_owner = true
-layout_mode = 2
-
-[node name="SwapStatus" parent="Layout/Column/Body/CoopSide" instance=ExtResource("13_swaps")]
-unique_name_in_owner = true
-visible = false
-layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+text = "Heirlooms"
 
 [node name="ArmyView" parent="." instance=ExtResource("10_army")]
 unique_name_in_owner = true
@@ -142,65 +209,21 @@ unique_name_in_owner = true
 layout_mode = 1
 hints = NodePath("../ScreenHints")
 
-[node name="InputDeviceAdapter" parent="." instance=ExtResource("5_device")]
-
 [node name="ScreenHints" type="Node" parent="."]
 unique_name_in_owner = true
 script = ExtResource("6_hints")
 actions = Dictionary[StringName, PackedStringArray]({
-&"MAP": PackedStringArray("ui_left", "ui_right", "ui_accept", "unit_detail", "heirloom_bar_focus", "ui_cancel"),
-&"VOTE": PackedStringArray("ui_left", "ui_right", "ui_down", "ui_accept", "unit_detail", "heirloom_bar_focus", "ui_cancel"),
-&"VOTE_READY": PackedStringArray("ui_up", "ui_accept", "unit_detail", "ui_cancel"),
-&"DRAWN": PackedStringArray("ui_cancel"),
-&"DRAWN_COOP": PackedStringArray("ui_cancel"),
-&"SWAPS": PackedStringArray("ui_up", "ui_down", "ui_left", "ui_right", "ui_accept", "ui_cancel"),
 &"ARMY": PackedStringArray("ui_up", "ui_down", "ui_accept", "ui_cancel"),
-&"HEIRLOOMS": PackedStringArray("ui_left", "ui_right", "ui_cancel", "heirloom_bar_focus"),
-&"TEAM": PackedStringArray("ui_up", "ui_down", "ui_accept", "ui_cancel"),
-&"TEAM_HEIRLOOMS": PackedStringArray("ui_left", "ui_right", "ui_cancel")
-})
-
-[node name="ControlHintBar" parent="." node_paths=PackedStringArray("controller", "device") instance=ExtResource("7_bar")]
-unique_name_in_owner = true
-layout_mode = 1
-controller = NodePath("../ScreenHints")
-device = NodePath("../InputDeviceAdapter")
-right_margin = 8.0
-labels = Dictionary[String, String]({
-"MAP/ui_accept": "Choose",
-"MAP/ui_cancel": "Pause",
-"ARMY/ui_accept": "Scrap",
-"ARMY/ui_cancel": "Close",
-"MAP/unit_detail": "Army",
-"VOTE/ui_accept": "Vote",
-"VOTE/ui_cancel": "Pause",
-"VOTE/unit_detail": "Army",
-"VOTE/ui_down": "Ready",
-"VOTE_READY/ui_up": "Vote",
-"VOTE_READY/ui_accept": "Ready",
-"VOTE_READY/ui_cancel": "Pause",
-"VOTE_READY/unit_detail": "Army",
-"DRAWN/ui_cancel": "Pause",
-"DRAWN_COOP/ui_cancel": "Pause",
-"SWAPS/ui_cancel": "Back",
-"HEIRLOOMS/heirloom_bar_focus": "Close",
-"HEIRLOOMS/ui_cancel": "Close",
-"HEIRLOOMS/ui_left": "Choose",
-"HEIRLOOMS/ui_right": "Choose",
-"TEAM/ui_accept": "Heirlooms",
-"TEAM/ui_cancel": "Close",
-"TEAM_HEIRLOOMS/ui_left": "Choose",
-"TEAM_HEIRLOOMS/ui_right": "Choose",
-"PAUSED/ui_cancel": "Resume",
-"PAUSED/ui_down": "Choose",
-"PAUSED/ui_up": "Choose",
-"ui_accept": "Select",
-"heirloom_bar_focus": "Heirlooms",
-"ui_cancel": "Back",
-"ui_down": "Move",
-"ui_left": "Move",
-"ui_right": "Move",
-"ui_up": "Move"
+&"DRAWN": PackedStringArray("ui_cancel", "open_menu"),
+&"DRAWN_COOP": PackedStringArray("ui_cancel", "open_menu"),
+&"HEIRLOOMS": PackedStringArray("ui_left", "ui_right", "ui_cancel", "open_heirlooms"),
+&"MAP": PackedStringArray("ui_left", "ui_right", "ui_accept", "open_army", "open_heirlooms", "ui_cancel", "open_menu"),
+&"SWAPS": PackedStringArray("ui_up", "ui_down", "ui_left", "ui_right", "ui_accept", "ui_cancel"),
+&"TEAM": PackedStringArray("ui_up", "ui_down", "ui_accept", "ui_cancel", "team_panel"),
+&"TEAM_HEIRLOOMS": PackedStringArray("ui_left", "ui_right", "ui_cancel"),
+&"VOTE": PackedStringArray("ui_left", "ui_right", "ui_accept", "ready_toggle", "team_panel", "open_army", "open_heirlooms", "ui_cancel", "open_menu"),
+&"VOTE_READY": PackedStringArray("ui_up", "ui_accept", "team_panel", "open_army", "ui_cancel", "open_menu")
 })
 
 [node name="PauseMenu" parent="." instance=ExtResource("8_pause")]
+unique_name_in_owner = true

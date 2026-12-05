@@ -6,14 +6,14 @@
 # File:     map_legend.gd
 # Author:
 # Created:  November 14, 2026
-# Modified: November 19, 2026
+# Modified: December 4, 2026
 # ==============================================================================
 
 class_name MapLegend
-extends VBoxContainer
-## The campaign map's key: each node type's colour and letter, with its name
-## ([constant CampaignMapView.TYPE_NAMES]), read from [member map_view] so the two never
-## disagree.
+extends GridContainer
+## The campaign map's key, in two columns: each node type's badge in its colour with its letter,
+## and its name ([constant CampaignMapView.TYPE_NAMES]), read from [member map_view] so the two
+## never disagree.
 ##
 ## Built once, when it enters the tree, a [MapLegendRow] per type. Takes no input.
 
@@ -23,9 +23,9 @@ const ROW_SCENE: PackedScene = preload("res://ui/campaign/map_legend_row.tscn")
 ## [b]Unset:[/b] the legend stays empty.
 @export var map_view: CampaignMapView = null
 
-## The side of each colour swatch.[br]
+## The side of each type's badge, a circle.[br]
 ## [b]Units:[/b] pixels at the base size.
-@export_range(8.0, 40.0, 1.0) var swatch_size: float = 14.0
+@export_range(8.0, 40.0, 1.0) var swatch_size: float = 26.0
 
 
 func _ready() -> void:
@@ -40,7 +40,7 @@ func _ready() -> void:
 		row.show_type(color, letter, CampaignMapView.TYPE_NAMES[type])
 
 
-## The legend's lines as text ("S  Combat"), for tests.
+## The key's entries as text ("S  Combat"), in type order, for tests.
 func get_lines() -> PackedStringArray:
 	var lines: PackedStringArray = []
 	for child: Node in get_children():

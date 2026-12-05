@@ -6,37 +6,45 @@
 # File:     map_legend_row.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: November 19, 2026
+# Modified: December 4, 2026
 # ==============================================================================
 
 class_name MapLegendRow
 extends HBoxContainer
-## One line of the campaign map's key ([MapLegend]): a node type's colour swatch, then its letter
-## and name. Filled by the legend ([method show_type]); takes no input.
+## One entry of the campaign map's key ([MapLegend]): a node type's badge as the map draws its
+## stops (its letter in a circle of its colour, [method MapStopCard.paint_badge]), then its name.
+## Filled by the legend ([method show_type]); takes no input.
 
-## The side of the colour swatch.[br]
-## [b]Units:[/b] pixels at the base size.
-@export_range(8.0, 40.0, 1.0) var swatch_size: float = 14.0:
+## The badge's side; the badge is a circle.[br]
+## [b]Units:[/b] base units.
+@export_range(8.0, 40.0, 1.0) var swatch_size: float = 26.0:
 	set(value):
 		swatch_size = value
 		if not is_node_ready():
 			return
-		_swatch.custom_minimum_size = Vector2(swatch_size, swatch_size)
+		_badge.custom_minimum_size = Vector2(swatch_size, swatch_size)
+		MapStopCard.paint_badge(_badge, _color, swatch_size)
 
-@onready var _swatch: ColorRect = %Swatch
+var _color: Color = Color.GRAY
+var _letter: String = ""
+
+@onready var _badge: Label = %Badge
 @onready var _label: Label = %Label
 
 
 func _ready() -> void:
-	_swatch.custom_minimum_size = Vector2(swatch_size, swatch_size)
+	_badge.custom_minimum_size = Vector2(swatch_size, swatch_size)
 
 
 ## Shows a node type in [param color], as [param letter] and [param type_name].
 func show_type(color: Color, letter: String, type_name: String) -> void:
-	_swatch.color = color
-	_label.text = "%s  %s" % [letter, type_name]
+	_color = color
+	_letter = letter
+	_badge.text = letter
+	_label.text = type_name
+	MapStopCard.paint_badge(_badge, color, swatch_size)
 
 
-## The line's text ("S  Combat").
+## The entry's text, its letter and name ("S  Combat").
 func get_text() -> String:
-	return _label.text
+	return "%s  %s" % [_letter, _label.text]

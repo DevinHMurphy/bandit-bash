@@ -12,15 +12,18 @@
 class_name TeamPanel
 extends Control
 ## A co-op run's teammates, over the campaign screen that opened it on request: a [TeammateRow]
-## per seat but the screen's own, each with their gold, army and heirlooms as the run saved them,
-## then Close. Reading only; the dimmed backdrop takes every click outside the panel.
+## per seat but the screen's own, each with their gold, army, units and heirlooms as the run saved
+## them and the screen's note, then Close at the end. Reading only; the dimmed backdrop takes
+## every click outside the panel.
 ##
-## The screen calls [method open] from its Team button and [method refresh] after any batch while
-## it shows. It sets [member hints]' context to TEAM while open, TEAM_HEIRLOOMS while a row's
-## heirlooms have focus, and gives back the context and the focus it found when it closes.
+## The screen calls [method open] from its Team button or the team_panel action and
+## [method refresh] after any batch while it shows. It sets [member hints]' context to TEAM while
+## open, TEAM_HEIRLOOMS while a row's heirlooms have focus, and gives back the context and the
+## focus it found when it closes.
 
 # ============================================================
-# INPUT MAP SETUP (built-in ui_* actions):
+# INPUT MAP SETUP (built-in ui_* actions; "team_panel" (Tab; pad X) is read by the screen, which
+# opens and closes the panel):
 #   "ui_up" / "ui_down" -> arrows; d-pad, left stick   (through the GUI: along the rows and Close;
 #                          the ends stop)
 #   "ui_accept"         -> Enter, Space; pad A [Cross] (through the GUI: a row's heirlooms, or

@@ -50,7 +50,7 @@ const RUN_SEED: int = 0xA510
 const SCREEN_SIZE: Vector2 = Vector2(1280.0, 720.0)
 
 # The placeholder's note and the copy it shows (node_placeholder_screen.tscn).
-const NOTE_PATH: NodePath = ^"Layout/Column/Center/Box/Note"
+const NOTE_PATH: NodePath = ^"%Note"
 const QUIET_ROAD_TEXT: String = "The road is quiet. Nothing happens here."
 
 # The devices Continue is pressed with, one placeholder each.
@@ -326,8 +326,7 @@ func _add(path: String) -> Control:
 
 
 func _remove(screen: Control) -> void:
-	_root.remove_child(screen)
-	screen.free()
+	HostedScreen.remove(screen)
 
 
 # Sorts the screen's containers twice, parents first, as a frame's deferred sort would.

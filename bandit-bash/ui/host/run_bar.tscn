@@ -5,7 +5,7 @@
 
 [node name="RunBar" type="PanelContainer"]
 visible = false
-custom_minimum_size = Vector2(0, 36)
+custom_minimum_size = Vector2(0, 48)
 layout_mode = 3
 anchors_preset = 10
 anchor_right = 1.0
@@ -13,42 +13,116 @@ grow_horizontal = 2
 mouse_filter = 2
 script = ExtResource("1_bar")
 
-[node name="Column" type="VBoxContainer" parent="."]
+[node name="Row" type="HBoxContainer" parent="."]
 layout_mode = 2
 mouse_filter = 2
+theme_override_constants/separation = 16
 
-[node name="Row" type="HBoxContainer" parent="Column"]
-layout_mode = 2
-mouse_filter = 2
-
-[node name="Title" type="Label" parent="Column/Row"]
+[node name="Title" type="Label" parent="Row"]
 unique_name_in_owner = true
 layout_mode = 2
+size_flags_vertical = 4
 theme_type_variation = &"HeaderLabel"
+
+[node name="CoopChip" type="PanelContainer" parent="Row"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+theme_type_variation = &"RowPanel"
+
+[node name="Coop" type="Label" parent="Row/CoopChip"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+
+[node name="HeirloomBar" parent="Row" instance=ExtResource("2_heirlooms")]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_vertical = 4
+
+[node name="Spacer" type="Control" parent="Row"]
+layout_mode = 2
 size_flags_horizontal = 3
+mouse_filter = 2
 
-[node name="Floor" type="Label" parent="Column/Row"]
+[node name="Floor" type="HBoxContainer" parent="Row"]
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+theme_override_constants/separation = 4
+
+[node name="FloorName" type="Label" parent="Row/Floor"]
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+text = "Floor"
+
+[node name="FloorValue" type="Label" parent="Row/Floor"]
 unique_name_in_owner = true
 layout_mode = 2
+theme_type_variation = &"BodyLabel"
 
-[node name="Gold" type="Label" parent="Column/Row"]
+[node name="FloorOf" type="Label" parent="Row/Floor"]
 unique_name_in_owner = true
 layout_mode = 2
+theme_type_variation = &"MutedLabel"
 
-[node name="Army" type="Label" parent="Column/Row"]
+[node name="Army" type="HBoxContainer" parent="Row"]
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+theme_override_constants/separation = 4
+
+[node name="ArmyName" type="Label" parent="Row/Army"]
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+text = "Army"
+
+[node name="ArmyValue" type="Label" parent="Row/Army"]
 unique_name_in_owner = true
 layout_mode = 2
+theme_type_variation = &"BodyLabel"
 
-[node name="Convoy" type="Label" parent="Column/Row"]
+[node name="ArmyOf" type="Label" parent="Row/Army"]
 unique_name_in_owner = true
 layout_mode = 2
+theme_type_variation = &"MutedLabel"
 
-[node name="Coop" type="Label" parent="Column/Row"]
-unique_name_in_owner = true
-visible = false
+[node name="Convoy" type="HBoxContainer" parent="Row"]
 layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+theme_override_constants/separation = 4
 
-[node name="HeirloomBar" parent="Column" instance=ExtResource("2_heirlooms")]
-unique_name_in_owner = true
-visible = false
+[node name="ConvoyName" type="Label" parent="Row/Convoy"]
 layout_mode = 2
+theme_type_variation = &"MutedLabel"
+text = "Convoy"
+
+[node name="ConvoyValue" type="Label" parent="Row/Convoy"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"BodyLabel"
+
+[node name="ConvoyOf" type="Label" parent="Row/Convoy"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+
+[node name="Gold" type="HBoxContainer" parent="Row"]
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+theme_override_constants/separation = 4
+
+[node name="GoldName" type="Label" parent="Row/Gold"]
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+text = "Gold"
+
+[node name="GoldValue" type="Label" parent="Row/Gold"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"BodyLabel"
