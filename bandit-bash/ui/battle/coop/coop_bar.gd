@@ -11,11 +11,11 @@
 
 class_name CoopBar
 extends PanelContainer
-## A co-op battle's strip in the HUD's bottom row, beside the turn bar: Maps, naming the map
+## A co-op battle's strip at the right of the HUD's bottom row, beside the hint bar: Maps, naming the map
 ## viewed beside its owner's seat colour and marked while a teammate calls for aid, and the seat's
 ## own [AidButton] while its map is fought. The mouse's way in: keys and pads open the [MapsPanel]
-## with ally_maps (M, LT), and reach the call for aid there. Only asks: [CoopBattle] acts. Its buttons never take focus, so they
-## never take ui_accept from the board.
+## with ally_maps (M, LT), and reach the call for aid there. Only asks: [CoopBattle] acts. Its
+## buttons never take focus, so they never take ui_accept from the board.
 
 ## Maps was pressed.
 signal maps_pressed()

@@ -672,7 +672,7 @@ func _test_solo() -> void:
 			not coop.is_bound()
 			and not coop.get_bar().visible
 			and hints.controller == _screen.get_controller()
-			and is_equal_approx(hints.right_margin, 316.0)
+			and is_equal_approx(hints.right_margin, 8.0)
 			and not coop.open_maps()
 	))
 	BattleViewCases.settle(_screen.get_view())

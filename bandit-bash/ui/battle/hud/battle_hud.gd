@@ -6,27 +6,27 @@
 # File:     battle_hud.gd
 # Author:
 # Created:  November 5, 2026
-# Modified: December 1, 2026
+# Modified: December 4, 2026
 # ==============================================================================
 
 class_name BattleHud
 extends Control
-## The battle screen's HUD (Godot_FE FR-UI-3 minus XP): [TurnCounter], [ObjectivePanel],
-## [DarknessCounter], [TileInfo] and [UnitPanel] down the left over the hidden debug [FactLog]; the
-## [EventLog] on the right; [PhaseBanner], [HeirloomBar], co-op [FastForwardWait] and
-## [ViewingLabel] in the top strip; [code]%MapArea[/code] left free for the camera to frame the map
-## in ([member BattleView.map_area]), uncovered at 1280×720 and wider. The left column grows only
-## down, its tile info giving way while it can't hold it, so its top stays on screen.[br]
+## The battle screen's HUD frame (Godot_FE FR-UI-3 minus XP): [TurnTrack], [ObjectivePanel] and
+## [TileInfo] down the left over the hidden debug [FactLog]; [UnitPanel], [RuneBar], [EventLog] and
+## [TurnBar] down the right, the log taking the unit panel's room while no unit shows; between them
+## [code]%MapArea[/code] for the camera to frame the map in ([member BattleView.map_area]), the
+## only part that grows with the screen. Over the map's corners float the [HeirloomBar] and the
+## [SavedChip], under it the [ViewingLabel]; the [PhaseBanner] and co-op [FastForwardWait] at its
+## top. The left column's tile info gives way while the column can't hold it.[br]
 ## [b]Reading only:[/b] [HudViewModel] views; it never changes combat state or input. Widgets
-## redraw when the board settles ([signal BattleView.settled]), never during playback, so no panel
-## runs ahead of the board; the tile info and unit panel follow the cursor and selection. Phase
-## Start facts move the banner and turn as they play; each batch adds a fact log line; each frame
-## shows a held fast-forward's waits, below the swap window while it shows. On a teammate's co-op
-## map the left column and event log frame take its owner's colour, named by the [ViewingLabel].
-## @tutorial(Combat UI plan): docs/plans/2026-11-04-combat-ui.md
+## redraw when the board settles ([signal BattleView.settled]), never during playback; the tile
+## info and unit panel follow the cursor and selection. Phase Start facts move the banner, turn and
+## phase as they play. On a teammate's co-op map the panels take its owner's colour.
+## @tutorial(Battle HUD): docs/design/ui-redesign/decisions.md
 
 ## The left column's panels' theme type on a teammate's map, then the owner's seat (0 to 3): the
-## panel with that seat's colour on its border ([code]battle_theme.tres[/code]).
+## panel with that seat's colour on its border ([code]battle_theme.tres[/code]). The [TurnTrack]
+## takes it itself ([method TurnTrack.show_owner]).
 const PANEL_SEAT_TYPE: String = "HudPanelSeat"
 
 ## Likewise for the panels' [code]HudHeading[/code] labels, in the seat's text colour.
@@ -38,6 +38,10 @@ const _HEADING_TYPE: StringName = &"HudHeading"
 # The space between the swap window's foot and the wait line moved below it: the scene's gap
 # between the wait line and the phase banner.
 const _SWAP_GAP: float = 4.0
+
+## The battle's hint bar, whose key drawing the [TurnBar]'s and [UnitPanel]'s key chips share.[br]
+## [b]Unset:[/b] neither shows a key chip.
+@export var hint_bar: ControlHintBar = null
 
 var _session: CombatSession = null
 var _controller: BattleController = null
@@ -68,18 +72,18 @@ var _accent_panels: Dictionary[Control, StringName] = {}
 var _accent_headings: Array[Label] = []
 
 @onready var _left_column: VBoxContainer = $LeftColumn
-@onready var _turn_counter: TurnCounter = %TurnCounter
+@onready var _turn_track: TurnTrack = %TurnTrack
 @onready var _objective: ObjectivePanel = %ObjectivePanel
-@onready var _darkness: DarknessCounter = %DarknessCounter
 @onready var _tile_info: TileInfo = %TileInfo
 @onready var _unit_panel: UnitPanel = %UnitPanel
+@onready var _rune_bar: RuneBar = %RuneBar
+@onready var _turn_bar: TurnBar = %TurnBar
 @onready var _fact_log: FactLog = %FactLog
 @onready var _event_log: EventLog = %EventLog
 @onready var _banner: PhaseBanner = %PhaseBanner
 @onready var _map_area: Control = %MapArea
-# ASSUMPTION: "the battle HUD's top strip" (ui-lift.md) read as the band above the map area, the
-# bar at its left edge; the scene sets its place, and the phase banner's below its row.
 @onready var _heirloom_bar: HeirloomBar = %HeirloomBar
+@onready var _saved_chip: SavedChip = %SavedChip
 @onready var _fast_forward_wait: FastForwardWait = %FastForwardWait
 @onready var _viewing: ViewingLabel = %ViewingLabel
 
@@ -88,7 +92,10 @@ func _ready() -> void:
 	_wait_top = _fast_forward_wait.offset_top
 	_viewing_top = _viewing.offset_top
 	_left_column.sort_children.connect(_on_left_column_sort_children)
-	for panel: Control in [_turn_counter, _objective, _darkness, _tile_info, _unit_panel]:
+	_turn_bar.hints = hint_bar
+	_unit_panel.hints = hint_bar
+	_accent_headings.append(_turn_track.get_heading_label())
+	for panel: Control in [_objective, _tile_info]:
 		_accent_panels[panel] = panel.theme_type_variation
 		for found: Node in panel.find_children("*", "Label", true, false):
 			var label: Label = found as Label
@@ -133,6 +140,7 @@ func bind(session: CombatSession, controller: BattleController, view: BattleView
 	_session = session
 	_controller = controller
 	_view = view
+	_turn_bar.hold_source = controller
 	_session.batch_resolved.connect(_on_session_batch_resolved)
 	_session.bus.flow.phase_started.connect(_on_flow_phase_started)
 	if is_instance_valid(_view):
@@ -175,6 +183,8 @@ func unbind() -> void:
 		_view.show_objective(null)
 	_event_log.unbind()
 	_heirloom_bar.unbind()
+	_turn_bar.hold_source = null
+	_turn_track.show_phase(TurnTrack.Phase.NONE)
 	_session = null
 	_controller = null
 	_view = null
@@ -190,8 +200,8 @@ func unbind() -> void:
 func refresh() -> void:
 	if _session == null:
 		return
-	_turn_counter.show_turn(HudViewModel.turn_view(_session))
-	_darkness.show_darkness(HudViewModel.darkness_view(_session))
+	_turn_track.show_track(HudViewModel.track_view(_session))
+	_turn_track.show_phase(_settled_phase())
 	var objective: HudViewModel.ObjectiveView = HudViewModel.objective_view(_session)
 	_objective.show_view(objective)
 	if is_instance_valid(_view):
@@ -212,9 +222,9 @@ func get_map_area() -> Control:
 	return _map_area
 
 
-## The turn counter, for tests.
-func get_turn_counter() -> TurnCounter:
-	return _turn_counter
+## The turn track, for tests.
+func get_turn_track() -> TurnTrack:
+	return _turn_track
 
 
 ## The objective, for tests.
@@ -222,9 +232,19 @@ func get_objective() -> ObjectivePanel:
 	return _objective
 
 
-## The darkness counter, for tests.
-func get_darkness_counter() -> DarknessCounter:
-	return _darkness
+## End Turn: [BattleController] says when it can be pressed and what its line reads.
+func get_turn_bar() -> TurnBar:
+	return _turn_bar
+
+
+## The rune bar: [BattleController] draws and takes its input.
+func get_rune_bar() -> RuneBar:
+	return _rune_bar
+
+
+## The save indicator's chip, for tests and captures.
+func get_saved_chip() -> SavedChip:
+	return _saved_chip
 
 
 ## The tile info, for tests.
@@ -313,12 +333,12 @@ func _show_owner(seat: int) -> void:
 	_viewing.show_owner(seat)
 	# The HUD reaches the log's frame through EventLog.show_seat, never the log's nodes.
 	_event_log.show_seat(seat)
+	_turn_track.show_owner(seat)
 	_apply_owner_colours()
 
 
-# Gives the left column's panels and headings the owner's seat types, or their own back. A
-# heading [TurnCounter] has set to its past-par type keeps it; called again after each of its
-# updates, which reset its heading to HudHeading.
+# Gives the left column's panels and headings the owner's seat types, or their own back. A heading
+# of another type than HudHeading or a seat's keeps it.
 func _apply_owner_colours() -> void:
 	var suffix: String = ""
 	if _owner_seat >= 0:
@@ -414,9 +434,7 @@ func _unit_to_show(tile: Vector2i) -> String:
 
 # The fact log is only hidden here: BattleScreen shows it with the save debug panel.
 func _show_widgets(is_shown: bool) -> void:
-	var widgets: Array[Control] = [
-		_turn_counter, _objective, _darkness, _tile_info, _unit_panel, _event_log,
-	]
+	var widgets: Array[Control] = [_turn_track, _objective, _tile_info, _unit_panel, _event_log]
 	for widget: Control in widgets:
 		widget.visible = is_shown
 	if not is_shown:
@@ -437,6 +455,7 @@ func _on_left_column_sort_children() -> void:
 
 func _on_view_darkness_phase_started(_turn: int) -> void:
 	_banner.show_darkness()
+	_turn_track.show_phase(TurnTrack.Phase.DARKNESS)
 
 
 func _on_session_batch_resolved(batch: CombatSession.FactBatch) -> void:
@@ -449,7 +468,39 @@ func _on_flow_phase_started(fact: CombatFact) -> void:
 	# Enemy Phase), as Godot_FE's turn banners; the vision's per-unit and per-combat windows (Unit
 	# Turn Start, Before Combat, ...) get none, as a banner would flash over every exchange.
 	_banner.show_phase(fact.side, fact.amount)
-	var turn: HudViewModel.TurnView = HudViewModel.turn_view(_session)
-	turn.turn = fact.amount
-	_turn_counter.show_turn(turn)
+	_turn_track.show_track(_track_at(fact.amount))
+	_turn_track.show_phase(_phase_of(fact.side))
 	_apply_owner_colours()
+
+
+# The track as it stood at turn, while playback lags the state: its counters move back by the
+# turns the state has run ahead.
+func _track_at(turn: int) -> HudViewModel.TrackView:
+	var track: HudViewModel.TrackView = HudViewModel.track_view(_session)
+	var ahead: int = track.turn - turn
+	track.turn = turn
+	if track.darkness.is_coming:
+		track.darkness.turns += ahead
+	if track.is_hold():
+		track.turns_to_hold += ahead
+	return track
+
+
+# The phase the settled state stands in: none once the battle is over; the darkness's while the
+# enemy's has ended into it, as the state still names the enemy then.
+func _settled_phase() -> TurnTrack.Phase:
+	if _session.is_finished:
+		return TurnTrack.Phase.NONE
+	var phase: TurnTrack.Phase = _phase_of(_session.state.phase_side)
+	if phase == TurnTrack.Phase.ENEMY and _turn_track.get_phase() == TurnTrack.Phase.DARKNESS:
+		return TurnTrack.Phase.DARKNESS
+	return phase
+
+
+func _phase_of(side: CombatFact.CombatSide) -> TurnTrack.Phase:
+	match side:
+		CombatFact.CombatSide.PLAYER:
+			return TurnTrack.Phase.PLAYER
+		CombatFact.CombatSide.ENEMY:
+			return TurnTrack.Phase.ENEMY
+	return TurnTrack.Phase.NONE

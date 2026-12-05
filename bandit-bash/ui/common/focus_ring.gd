@@ -50,6 +50,16 @@ extends Control
 			return
 		_build_box()
 
+## The battle's [UiTokens] combat colour of the outline ([constant UiTokens.COMBAT_GOLD] for the
+## battle's ring), read with [method UiTokens.combat_color] in place of [member color_token].[br]
+## [b]Empty:[/b] the ring takes [member color_token], as out of battle.
+@export var combat_color_token: StringName = &"":
+	set(value):
+		combat_color_token = value
+		if not is_node_ready():
+			return
+		_build_box()
+
 # The control the ring outlines; null while hidden.
 var _target: Control = null
 # The glide to the target's rect; null or finished once the ring sits on it.
@@ -157,7 +167,10 @@ func _build_box() -> void:
 	_box.draw_center = false
 	_box.set_border_width_all(roundi(outline_width))
 	_box.set_corner_radius_all(corner_radius)
-	_box.border_color = UiTokens.color(color_token)
+	_box.border_color = (
+			UiTokens.color(color_token) if combat_color_token.is_empty()
+			else UiTokens.combat_color(combat_color_token)
+	)
 	queue_redraw()
 
 

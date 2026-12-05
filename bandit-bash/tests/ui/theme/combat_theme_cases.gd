@@ -6,7 +6,7 @@
 # File:     combat_theme_cases.gd
 # Author:
 # Created:  December 3, 2026
-# Modified: December 3, 2026
+# Modified: December 4, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -82,6 +82,7 @@ const TITLE_TYPES: Array[StringName] = [
 	&"TooltipName", &"RibbonLabel", &"KeywordTooltipName", &"EventLogHeaderLabel",
 	&"EventLogDarknessLabel", &"PhaseBannerLabel", &"HudHeadingSeat0", &"HudHeadingSeat1",
 	&"HudHeadingSeat2", &"HudHeadingSeat3", &"CombatPanelTitle", &"CombatBannerTitle",
+	&"UnitName", &"UnitNameAlly",
 ]
 
 ## Text types drawn in the icon font.

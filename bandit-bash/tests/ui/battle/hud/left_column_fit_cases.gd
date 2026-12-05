@@ -6,22 +6,22 @@
 # File:     left_column_fit_cases.gd
 # Author:
 # Created:  December 1, 2026
-# Modified: December 1, 2026
+# Modified: December 4, 2026
 # ==============================================================================
 
 extends RefCounted
-## The battle HUD's left column inside the window at its tallest, for the ui/display suite: a Key
+## The battle HUD's two columns inside the window at their tallest, for the ui/display suite: a Key
 ## combat on the Gatehouse (Seize) and the Hall (the boss), each with a reinforcement point and
 ## its key pack, at 1280×720, 1920×1080 and 1280×800. Every player unit gets Haunted's Block ban
 ## and every unit panel row (acted, a stowed weapon, a pouch item: the army's longest weapon name
 ## for both), and every unit is shown under the cursor; then each player unit, not acted, is
-## selected with the cursor on an empty tile, which shows the tile info as well. Each time the
+## selected with the cursor on an empty tile, which shows the tile info as well. Each time the left
 ## column's top is at or below the window's, its bottom inside it and within its room (clear of
-## the hint bar), it stays left of the map area, the turn counter and objective show, and the tile
-## info hides only where the column can't hold it. Just bound, the column's first sort, which runs
-## before its panels lay their lines out, keeps the tile info where the column holds it. The check
-## is checked at 1280×720: the tallest column overflows with its tile info forced back, and runs
-## over the map area unwrapped.
+## the hint bar), it stays left of the map area, the turn track and objective show, and the tile
+## info hides only where the column can't hold it; the right column likewise stays in its room,
+## right of the map area, with the unit panel and End Turn whole inside it. Just bound, the left
+## column's first sort keeps the tile info where the column holds it. The check is checked at
+## 1280×720: with the column's room cut below its full height, the tile info gives way.
 
 # The suite that runs this file; tests/case_files.gd finds it by this line.
 const SUITE: String = "ui/display"
@@ -32,7 +32,6 @@ const BattleViewCases = preload("res://tests/ui/battle/board/battle_view_cases.g
 const VIEW_SCENE: PackedScene = preload("res://ui/battle/board/battle_view.tscn")
 const HUD_SCENE: PackedScene = preload("res://ui/battle/hud/battle_hud.tscn")
 const PANEL_HOST_SCENE: PackedScene = preload("res://ui/battle/menus/panel_host.tscn")
-const TURN_BAR_SCENE: PackedScene = preload("res://ui/battle/hud/turn_bar.tscn")
 const SWAP_WINDOW_SCENE: PackedScene = preload("res://ui/battle/menus/swap_window.tscn")
 const MESSAGE_SCENE: PackedScene = preload("res://ui/battle/hud/battle_message.tscn")
 const ACTION_MENU_SCENE: PackedScene = preload("res://ui/battle/menus/action_menu.tscn")
@@ -154,6 +153,9 @@ func _test_hovered(h: TurnInputCases.Harness, hud: BattleHud, tag: String) -> Fi
 		var problem: String = fit.problem()
 		if not problem.is_empty():
 			problems.append("%s: %s" % [problem, fit.describe()])
+		var right: String = _right_problem(hud)
+		if not right.is_empty():
+			problems.append("%s: right column %s" % [fit.label, right])
 		if tallest == null or fit.full_height > tallest.full_height:
 			tallest = fit
 	_check.call(tag + ": every unit under the cursor, players with every row, fits the window", (
@@ -162,6 +164,25 @@ func _test_hovered(h: TurnInputCases.Harness, hud: BattleHud, tag: String) -> Fi
 	if tallest != null:
 		print("      %s: tallest %s" % [tag, tallest.describe()])
 	return tallest
+
+
+# Why the right column doesn't fit: out of its room or the window, over the map area, or the unit
+# panel or End Turn cut off inside it; empty when it fits.
+func _right_problem(hud: BattleHud) -> String:
+	var right: Control = hud.get_node(^"RightColumn") as Control
+	var column: Rect2 = right.get_global_rect()
+	var room: float = hud.size.y * (right.anchor_bottom - right.anchor_top)
+	room += right.offset_bottom - right.offset_top
+	var problems: PackedStringArray = []
+	if column.size.y > room + 0.5 or not hud.get_global_rect().encloses(column):
+		problems.append("%d tall in a %d room" % [roundi(column.size.y), roundi(room)])
+	if column.position.x < hud.get_map_area().get_global_rect().end.x:
+		problems.append("over the map area (left edge %d)" % [roundi(column.position.x)])
+	var panel: UnitPanel = hud.get_unit_panel()
+	for shown: Control in [panel, hud.get_turn_bar()]:
+		if shown.visible and not column.grow(0.5).encloses(shown.get_global_rect()):
+			problems.append("%s cut off at %s" % [shown.name, shown.get_global_rect()])
+	return ", ".join(problems)
 
 
 # Each player unit, not acted, with its stowed weapon and pouch item, selected with the cursor on
@@ -193,34 +214,31 @@ func _test_selected(h: TurnInputCases.Harness, hud: BattleHud, tag: String) -> v
 	), "%d shown; %s" % [shown, "; ".join(problems)])
 
 
-# The tallest column with its tile info forced back on must overflow its room, or the fit cases
-# couldn't see the bug: the column then grows down past the hint bar.
+# The tallest column with its room cut below its full height: the tile info gives way, and forced
+# back on, the column overflows the cut room, so the fit cases can see the bug of a column grown
+# down past the hint bar. The room is given back after.
 func _test_check_fails(
 		h: TurnInputCases.Harness, hud: BattleHud, tallest: Fit, tag: String
 ) -> void:
 	var state: CombatState = h.session.state
 	_give_rows(state.unit(tallest.unit_id), _longest_weapon(h.session), true)
 	h.controller.move_cursor(state.tile_of(tallest.unit_id))
-	_measure(hud)
+	var full: Fit = _measure(hud)
+	var left: Control = hud.get_node(^"LeftColumn") as Control
+	var kept_bottom: float = left.offset_bottom
+	# Cut the room to just under the column's full height, so the tile info can't fit.
+	left.offset_bottom -= full.room - full.full_height + 1.0
+	var cut: Fit = _measure(hud)
 	var info: TileInfo = hud.get_tile_info()
-	var was_hidden: bool = not info.visible
+	var gave_way: bool = not info.visible
 	info.visible = true
 	_lay_out(hud)
 	var forced: Fit = Fit.read(hud)
+	left.offset_bottom = kept_bottom
 	_measure(hud)
-	_check.call(tag + ": the tallest column overflows with its tile info forced back", (
-			was_hidden and forced.problem().contains("room")
-	), "tile info hidden %s; forced %s" % [was_hidden, forced.describe()])
-
-	var guard: Label = hud.get_unit_panel().get_node(^"%Guard") as Label
-	var wrap: TextServer.AutowrapMode = guard.autowrap_mode
-	guard.autowrap_mode = TextServer.AUTOWRAP_OFF
-	var unwrapped: Fit = _measure(hud)
-	guard.autowrap_mode = wrap
-	_measure(hud)
-	_check.call(tag + ": an unwrapped Block line with Haunted's ban runs over the map area", (
-			unwrapped.problem().contains("map area")
-	), unwrapped.problem())
+	_check.call(tag + ": with the room cut, the tile info gives way; forced back, it overflows", (
+			gave_way and cut.problem().is_empty() and forced.problem().contains("room")
+	), "gave way %s; cut %s; forced %s" % [gave_way, cut.describe(), forced.describe()])
 
 
 # The battle on map at KEY_FLOOR against its key pack, with the board, HUD and controller as the
@@ -250,11 +268,11 @@ func _harness(map: CombatMapDefinition) -> TurnInputCases.Harness:
 	_root.add_child(h.hud)
 	var hud: BattleHud = HUD_SCENE.instantiate()
 	h.hud.add_child(hud)
-	h.bar = TURN_BAR_SCENE.instantiate()
+	h.bar = hud.get_turn_bar()
 	h.swap = SWAP_WINDOW_SCENE.instantiate()
 	h.host = PANEL_HOST_SCENE.instantiate()
 	h.message = MESSAGE_SCENE.instantiate()
-	for widget: Control in [h.bar, h.swap, h.host, h.message]:
+	for widget: Control in [h.swap, h.host, h.message]:
 		h.hud.add_child(widget)
 	h.controller = BattleController.new()
 	h.controller.action_menu_scene = ACTION_MENU_SCENE
@@ -293,18 +311,19 @@ func _sort_column(hud: BattleHud) -> void:
 	left.sort_children.emit()
 
 
-# Lays the left column out as frames would: sorts its containers, parents first, and re-measures
+# Lays both columns out as frames would: sorts their containers, parents first, and re-measures
 # each control at the width the sort gave it, LAYOUT_ROUNDS times; then nudges the window, as a
-# resize gives the column the size its minimum needs at once rather than a frame later.
+# resize gives a column the size its minimum needs at once rather than a frame later.
 func _lay_out(hud: BattleHud) -> void:
-	var left: Control = hud.get_node(^"LeftColumn")
-	for _round: int in LAYOUT_ROUNDS:
-		left.notification(Container.NOTIFICATION_SORT_CHILDREN)
-		for node: Node in left.find_children("*", "Control", true, false):
-			var control: Control = node as Control
-			if control is Container:
-				control.notification(Container.NOTIFICATION_SORT_CHILDREN)
-			control.update_minimum_size()
+	for column_path: NodePath in [^"LeftColumn", ^"RightColumn"]:
+		var column: Control = hud.get_node(column_path)
+		for _round: int in LAYOUT_ROUNDS:
+			column.notification(Container.NOTIFICATION_SORT_CHILDREN)
+			for node: Node in column.find_children("*", "Control", true, false):
+				var control: Control = node as Control
+				if control is Container:
+					control.notification(Container.NOTIFICATION_SORT_CHILDREN)
+				control.update_minimum_size()
 	var window: Window = _root.get_window()
 	var size: Vector2i = window.size
 	window.size = size + Vector2i(0, 1)
@@ -393,7 +412,7 @@ class Fit:
 	var is_tile_shown: bool = false
 	## Whether the tile info has a tile on the map to show.
 	var has_tile: bool = false
-	## Whether the turn counter and objective show inside the window.
+	## Whether the turn track and objective show inside the window.
 	var is_top_shown: bool = false
 	## Each shown panel's height, for the detail text.
 	var heights: PackedStringArray = []
@@ -415,7 +434,7 @@ class Fit:
 			fit.full_height += (
 					info.get_combined_minimum_size().y + left.get_theme_constant(&"separation")
 			)
-		var top: Array[Control] = [hud.get_turn_counter(), hud.get_objective()]
+		var top: Array[Control] = [hud.get_turn_track(), hud.get_objective()]
 		fit.is_top_shown = true
 		for panel: Control in top:
 			if not panel.is_visible_in_tree() or not fit.window.encloses(panel.get_global_rect()):
@@ -427,7 +446,7 @@ class Fit:
 		return fit
 
 	## What's wrong: the column out of the window, past its room or over the map area, the turn
-	## counter or objective not shown, or the tile info hidden though the column holds it; empty
+	## track or objective not shown, or the tile info hidden though the column holds it; empty
 	## when nothing is.
 	func problem() -> String:
 		var problems: PackedStringArray = []
@@ -438,7 +457,7 @@ class Fit:
 		if column.size.y > room + 0.5:
 			problems.append("%d tall in a %d room" % [roundi(column.size.y), roundi(room)])
 		if not is_top_shown:
-			problems.append("turn counter or objective not shown")
+			problems.append("turn track or objective not shown")
 		if has_tile and not is_tile_shown and full_height <= room:
 			problems.append("tile info hidden though the column holds it")
 		return ", ".join(problems)

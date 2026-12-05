@@ -6,7 +6,7 @@
 # File:     seat_colour_cases.gd
 # Author:
 # Created:  November 30, 2026
-# Modified: December 1, 2026
+# Modified: December 4, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -157,7 +157,7 @@ func _test_viewing_a_teammate() -> void:
 	var mate_look: String = _look(hud)
 	var chip: String = hud.get_viewing_label().get_text()
 	_check.call("%s: borders and headings in the owner's colour, the chip names them" % [tag], (
-			own_look == "-1||HudHeading|HudHeading"
+			own_look == "-1|HudFramePanel|HudHeading|HudHeading"
 			and mate_look == "1|HudPanelSeat1|HudHeadingSeat1|HudHeadingSeat1"
 			and chip == "Viewing Player 2's map"
 			and hud.get_viewing_label().theme_type_variation == &"ViewingChipSeat1"
@@ -341,14 +341,14 @@ func _named_texts(
 	])
 
 
-# The HUD's look: the owner seat, the unit panel's type, the turn counter's and tile info's
-# heading types, joined by "|".
+# The HUD's look: the owner seat, the turn track's frame type, its and the tile info's heading
+# types, joined by "|".
 func _look(hud: BattleHud) -> String:
-	var turn_heading: Label = hud.get_turn_counter().find_child("Text", true, false) as Label
+	var turn_heading: Label = hud.get_turn_track().get_heading_label()
 	var tile_heading: Label = hud.get_tile_info().find_child("Terrain", true, false) as Label
 	return "%d|%s|%s|%s" % [
 		hud.get_owner_seat(),
-		hud.get_unit_panel().theme_type_variation,
+		hud.get_turn_track().theme_type_variation,
 		turn_heading.theme_type_variation if turn_heading != null else "?",
 		tile_heading.theme_type_variation if tile_heading != null else "?",
 	]

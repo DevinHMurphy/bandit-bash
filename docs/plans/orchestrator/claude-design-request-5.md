@@ -228,6 +228,29 @@ Start from `review-2026-12-03.md` §6 (CUnitDetail, CUnitDetailBonus).
   - PauseNoRun: the no-run menu shows only on a run screen opened with no campaign loaded.
     Draw it over a run screen, not over Main.
 
+### From the HUD frame as built (UR14)
+
+The HUD frame is built. Please draw the battle boards on it as it is:
+- **Colours are tokens.** The frame maps each of your one-off colours to a combat token:
+  - a future cell is `combat_inset`;
+  - a past-par cell is `combat_enemy_tint`;
+  - a darkness cell is the inset fill with a `combat_dark` border;
+  - dark text on gold is `combat_screen`;
+  - the warning panel is the panel fill with a `combat_loss` border.
+  Use the tokens in new boards.
+- **The Saved chip** is opaque, not see-through.
+- **The hint bar** keeps the game's form (one hint per button, P24 120).
+- **Stance** on the unit panel is a text line ("Stance 2 / 3"), not pips.
+- **The swap window and the battle message** float over the map's top edge; there is no top
+  strip.
+- **The log's filter row** stays, at 12 px, until Combat options' filters and the "Showing …"
+  line replace it.
+- **The weapon icon** on the unit panel is left out until weapon art exists.
+- **While a panel is open,** the panel area is 330 wide over the map's right edge, until the
+  forecast docks (your group 13).
+- **A failed save** shows in its own chip where Saved shows, in the loss style, wrapping from
+  300 wide. Please draw it.
+
 ### From the campaign map, vote and pause as built (UR8)
 
 Where the build kept the game's text or form, please match the boards to it:

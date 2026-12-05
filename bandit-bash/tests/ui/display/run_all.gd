@@ -6,7 +6,7 @@
 # File:     run_all.gd
 # Author:
 # Created:  November 7, 2026
-# Modified: November 19, 2026
+# Modified: December 4, 2026
 # ==============================================================================
 
 extends "res://tests/ui/ui_suite.gd"
@@ -138,7 +138,7 @@ func _start_panel_case() -> bool:
 # _finish_wide_case().
 func _finish_panel_case() -> void:
 	var covering: PackedStringArray = _hud_over_map()
-	_check("hud: at 1280×720 no HUD widget, panel or bar covers the M1 map", (
+	_check("hud: at 1280×720 no HUD widget or bar covers the M1 map", (
 			covering.size() == 1 and covering[0].begins_with("map ")
 	), "; ".join(covering))
 	var pause: Node = _panel_screen.get_node(^"PauseMenu")
@@ -282,10 +282,9 @@ func _finish_detail_click_case() -> void:
 	), "button %s, opened %s, stage %d" % [rect, opened, controller.get_stage()])
 
 
-# The map's screen rect first, as "map <rect>", then each HUD widget, panel area or bar of the
-# panel case's screen whose rect meets it, hidden ones included (the banner, the swap window and
-# the message show at times). Each widget is checked on its own: the HUD's full-screen roots let
-# everything through and draw nothing.
+# The map's screen rect first, as "map <rect>", then each HUD widget or bar of the panel case's
+# screen whose rect meets it, hidden ones included. Each widget is checked on its own:
+# the HUD's full-screen roots let everything through and draw nothing.
 func _hud_over_map() -> PackedStringArray:
 	var view: BattleView = _panel_screen.call(&"get_view")
 	var camera: Camera2D = root.get_camera_2d()
@@ -297,23 +296,19 @@ func _hud_over_map() -> PackedStringArray:
 		found.append("the map has no area")
 		return found
 	var hud: BattleHud = _panel_screen.call(&"get_hud")
-	var host: PanelHost = _panel_screen.get_node(^"%PanelHost")
-	# The phase banner is left out: it shows for 2 s under the heirloom bar's row, over the map's
-	# top edge by design (ui-lift.md, UL6); combat_feedback_cases.gd checks its place.
+	# Left out, as they float over the map's top edge by design while they show: the phase banner
+	# (ui-lift.md, UL6; combat_feedback_cases.gd checks its place), and, the battle frame having no
+	# top strip, the swap window and the message. The panel area, empty here, lays over the map's
+	# right edge while a panel is open (panel_host.gd); hud_cases.gd checks its place.
 	var widgets: Array[Control] = [
-		hud.get_turn_counter(), hud.get_objective(), hud.get_darkness_counter(),
-		hud.get_tile_info(), hud.get_unit_panel(), hud.get_fact_log(), hud.get_event_log(),
-		_panel_screen.get_node(^"%TurnBar") as Control,
+		hud.get_turn_track(), hud.get_objective(), hud.get_tile_info(), hud.get_unit_panel(),
+		hud.get_fact_log(), hud.get_event_log(), hud.get_rune_bar(), hud.get_turn_bar(),
 		_panel_screen.get_node(^"%ControlHintBar") as Control,
-		_panel_screen.get_node(^"%SwapWindow") as Control,
-		_panel_screen.get_node(^"%BattleMessage") as Control,
 		_panel_screen.get_node(^"%SaveDebugPanel") as Control,
 	]
 	for widget: Control in widgets:
 		if widget.get_global_rect().intersects(map):
 			found.append("%s %s" % [widget.name, widget.get_global_rect()])
-	if host.get_area_rect().intersects(map):
-		found.append("panel area %s" % [host.get_area_rect()])
 	return found
 
 

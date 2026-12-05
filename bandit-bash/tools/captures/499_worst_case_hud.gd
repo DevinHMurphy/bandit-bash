@@ -6,7 +6,7 @@
 # File:     499_worst_case_hud.gd
 # Author:
 # Created:  December 1, 2026
-# Modified: December 1, 2026
+# Modified: December 4, 2026
 # ==============================================================================
 
 extends "res://tools/captures/capture_group.gd"
@@ -14,9 +14,10 @@ extends "res://tools/captures/capture_group.gd"
 ## run in CampaignService, which save nothing, as 499_wall_joins' do: a Key combat on the Gatehouse
 ## and on the Hall, each with a reinforcement point. Every player unit gets a stowed weapon and a
 ## pouch item and many modifiers: Haunted, the Bloodied Banner, the Champion's Belt and the
-## Hunter's Horn through their facts as they play, and the Hakkapel its Charge (3 tiles moved). The
-## Hakkapel, acted, is shot under the cursor on each map; on the Gatehouse the Drengr, not acted,
-## is then selected with the cursor on an empty tile. The run comes back after, so the next group
+## Hunter's Horn through their facts as they play. The unit with the army's longest weapon name,
+## acted (3 tiles moved, its Charge on if it has one), is shot under the cursor on each map; on the
+## Gatehouse another unit, not acted, is then selected with the cursor on an empty tile. Both come
+## from the army the run holds, whatever its unit types. The run comes back after, so the next group
 ## starts on the map. Runs after 499_wall_joins by name, before 500.[br]
 ## Needs: the map, as the wall join shots leave it (499_wall_joins).
 
@@ -25,10 +26,7 @@ const FACTION: String = "mercenary"
 const GATEHOUSE: String = "res://maps/key/gatehouse.tres"
 const HALL: String = "res://maps/key/hall.tres"
 
-# The unit shot under the cursor, whose unit panel is the army's tallest in left_column_fit_cases
-# (its weapon line wraps), with its own Charge on; and the unit shot selected.
-const HOVERED_TYPE: String = "hakkapel"
-const SELECTED_TYPE: String = "drengr"
+# The trait whose Charge the unit shot under the cursor shows, when it has it.
 const CHARGE_EFFECT: String = "charge"
 const TILES_MOVED: int = 3
 
@@ -54,8 +52,8 @@ func run() -> bool:
 	return router_screen() == SCREEN_MAP
 
 
-# The Key combat on map_path with every player unit staged, the Hakkapel under the cursor; then,
-# when is_moving_shot, the Drengr selected with the cursor on an empty tile.
+# The Key combat on map_path with every player unit staged, the one with the longest weapon name
+# under the cursor; then, when is_moving_shot, another selected with the cursor on an empty tile.
 func _map_shots(map_path: String, shot_name: String, is_moving_shot: bool) -> void:
 	var staged: CampaignSession = _staged_battle(map_path)
 	if staged == null:
@@ -69,10 +67,10 @@ func _map_shots(map_path: String, shot_name: String, is_moving_shot: bool) -> vo
 	settle(view)
 	await frames(SETTLE_FRAMES)
 	var session: CombatSession = view.get_session()
-	var hovered: String = _unit_of_type(session, HOVERED_TYPE)
-	var selected: String = _unit_of_type(session, SELECTED_TYPE)
+	var hovered: String = _longest_weapon_holder(session)
+	var selected: String = _mover_other_than(session, hovered)
 	if hovered.is_empty() or selected.is_empty():
-		fail("worst-case HUD: no %s or %s on %s" % [HOVERED_TYPE, SELECTED_TYPE, map_path])
+		fail("worst-case HUD: no two player units to shoot on %s" % [map_path])
 		staged.close()
 		return
 	_stage_units(session, hovered)
@@ -87,8 +85,10 @@ func _map_shots(map_path: String, shot_name: String, is_moving_shot: bool) -> vo
 	if is_moving_shot:
 		controller.confirm_tile(session.state.tile_of(selected))
 		var empty: Vector2i = _empty_move_tile(session, selected)
-		if empty == CombatFact.NO_TILE or not controller.move_cursor(empty):
-			fail("worst-case HUD: the %s has no empty tile to move to" % [SELECTED_TYPE])
+		if not controller.move_cursor(empty):
+			fail("worst-case HUD: %s has no empty tile to move to" % [
+				BattleText.name_of(session, selected),
+			])
 		else:
 			await frames(SETTLE_FRAMES)
 			await capture(shot_name + "_moving")
@@ -161,10 +161,24 @@ func _stage_units(session: CombatSession, acted_id: String) -> void:
 		])
 
 
-# The first player unit of unit_type; empty for none.
-static func _unit_of_type(session: CombatSession, unit_type: String) -> String:
+# The player unit whose equipped weapon has the longest name, so its weapon line wraps most and
+# its unit panel is the army's tallest; empty for none.
+static func _longest_weapon_holder(session: CombatSession) -> String:
+	var found: String = ""
+	var longest: int = -1
 	for unit_id: String in session.state.units_of(PLAYER):
-		if session.state.unit(unit_id).unit_type == unit_type:
+		var weapon_id: String = session.state.unit(unit_id).equipped_weapon_id
+		var length: int = BattleText.name_of(session, weapon_id).length()
+		if not weapon_id.is_empty() and length > longest:
+			found = unit_id
+			longest = length
+	return found
+
+
+# The first player unit but other_id that has an empty tile to move to; empty for none.
+static func _mover_other_than(session: CombatSession, other_id: String) -> String:
+	for unit_id: String in session.state.units_of(PLAYER):
+		if unit_id != other_id and _empty_move_tile(session, unit_id) != CombatFact.NO_TILE:
 			return unit_id
 	return ""
 

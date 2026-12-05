@@ -128,14 +128,16 @@ Not a bug.
 | [BUG-094](#bug-094-some-runes-are-labelled-by-content-id-on-the-host) | A rune minted by a battle grant, map loot or an event is labelled by its content id on the host (`campaign_run_state.gd:520`, `:739`; `rune_outcome.gd:79`), so the battle rune picker shows "mend", not "Mend" | P08 / P09 | S3 | New | December 2, 2026, BF35 report (by reading) | With BUG-091's Lane B step |
 | [BUG-095](#bug-095-a-co-op-clients-unit-detail-showed-the-hosts-commander-sprite) | On a co-op client's combat unit detail panel, the text was right but the sprite showed the host's commander, and the item icons showed the host's items (user, seen on dev before BF35) | P10 / P11 / P07 | S3 | New: re-check in the playtest build | December 2, 2026, user playtest | Re-check after BF35; then a Lane E step if it persists |
 | [BUG-096](#bug-096-capture-group-485-cant-skip-a-co-op-starting-offer) | Capture group 485_coop_screens can't skip a co-op starting offer ("veteran_company can still be taken, so the offer can't be skipped"), then calls `get_army_button` on the starting heirloom screen (`tools/captures/485_coop_screens.gd:101`); also on plain dev | P14 (captures) | S4 | New | December 2, 2026, DW3 report | The capture-fix step, with BUG-086 and BUG-097 (Lane G) |
-| [BUG-097](#bug-097-capture-group-499-looks-for-units-the-new-armies-dont-hold) | Capture group 499_worst_case_hud looks for a Hakkapel or Drengr on `maps/key/gatehouse.tres` and `hall.tres`, which SA1's starting armies no longer hold | P14 (captures) | S4 | New | December 2, 2026, DW3 report | The capture-fix step, with BUG-086 and BUG-096 (Lane G) |
+| [BUG-097](#bug-097-capture-group-499-looks-for-units-the-new-armies-dont-hold) | Capture group 499_worst_case_hud looks for a Hakkapel or Drengr on `maps/key/gatehouse.tres` and `hall.tres`, which SA1's starting armies no longer hold | P14 (captures) | S4 | Fixed (UR14 merge, December 4, 2026: the group shoots the unit with the longest weapon name and another that can move, whatever the army holds) | December 2, 2026, DW3 report | The capture-fix step, with BUG-086 and BUG-096 (Lane G) |
 | [BUG-098](#bug-098-capture-group-150-names-its-first-shot-for-the-drengr) | Capture group 150_commander_select names its first shot `new_run_commander_drengr`, but since SA1 it shows the Serjeant (`tools/captures/150_commander_select.gd`) | P14 (captures) | S4 | New | December 2, 2026, SA3 report | The capture-fix step (Lane G) |
 | [BUG-099](#bug-099-the-darkness-shows-on-an-allys-map-as-if-it-were-your-own) | In co-op, viewing an ally's map shows darkness as if it were your own: it appeared on the ally's board where it shouldn't be present | P10 / P11 (co-op battle) / P07 (board) | S3 | New | December 2, 2026, user playtest at ca2f6f0c | Lane A (the board), after the playtest |
 | [BUG-100](#bug-100-the-maps-panels-captions-read-as-headings-for-the-row-below) | In the co-op Maps panel, the status captions ("Your units can act", "Viewing") sit under the row they describe, so they read as headings for the next row (`ui/battle/coop/maps_panel.tscn`) | P11 (co-op battle) | S4 | Assigned (UR21) | November 30, 2026, UL22 captures (orchestrator) | UR21 (rebuilds `ui/battle/coop/`) |
 | [BUG-101](#bug-101-a-leader-map-whose-pack-fields-no-leader-can-never-be-won) | A Defeat the leader map whose pack fields no leader at that step leaves the leader slot empty, and the map can then never be won (`enemy_setup.gd:145-148`, `objectives.gd:157-162`); not yet shown that any pack draws that way | P05 (enemy packs) / P04 (objectives) | S1 if reachable | New | December 3, 2026, design review (orchestrator) | Lane D check, after the playtest |
-| [BUG-102](#bug-102-the-hint-fit-cases-miss-the-co-op-bars-width) | The hint fit cases check the co-op rows at the default 316 px right margin, but the gameplay screen's co-op hint bar is narrower beside the CoopBar, so an overflow reaches the captures before a test fails (`tests/ui/battle/hud/hint_fit_cases.gd`) | P24 / P11 (co-op HUD), tests | S4 | Assigned (UR14) | December 4, 2026, UR4 report | UR14 (the HUD frame) |
-| [BUG-103](#bug-103-the-battles-pause-and-options-lose-their-focus-outline) | Since UR6 cleared `game_theme.tres`'s focus-box borders (the FocusRing draws the outline out of battle), the battle's pause menu and its Options show only the fill on focus, and an HSlider or LineEdit there shows nothing | P24 (focus ring) | S3 (a pad player can lose focus in the battle's pause) | Assigned (UR14) | December 4, 2026, UR6 report | UR14 (the focus ring in battle) |
+| [BUG-102](#bug-102-the-hint-fit-cases-miss-the-co-op-bars-width) | The hint fit cases check the co-op rows at the default 316 px right margin, but the gameplay screen's co-op hint bar is narrower beside the CoopBar, so an overflow reaches the captures before a test fails (`tests/ui/battle/hud/hint_fit_cases.gd`) | P24 / P11 (co-op HUD), tests | S4 | Fixed (UR14 merge, December 4, 2026: `hint_fit_cases.gd` fits the co-op rows at gameplay's 884) | December 4, 2026, UR4 report | UR14 (the HUD frame) |
+| [BUG-103](#bug-103-the-battles-pause-and-options-lose-their-focus-outline) | Since UR6 cleared `game_theme.tres`'s focus-box borders (the FocusRing draws the outline out of battle), the battle's pause menu and its Options show only the fill on focus, and an HSlider or LineEdit there shows nothing | P24 (focus ring) | S3 (a pad player can lose focus in the battle's pause) | Fixed (UR14 merge, December 4, 2026: a gold FocusRing on layer 11 in `gameplay.tscn`, above the pause menu, running while paused) | December 4, 2026, UR6 report | UR14 (the focus ring in battle) |
 | [BUG-104](#bug-104-capture-group-503-ends-the-capture-run) | Capture group 503_key_recruit_pick ends the capture run: 500 ends the campaign, so `campaign()` is null in 503, its `_back_to_map` hands the map a null session, the map routes to GAMEPLAY and `run()` returns false, so 600 and 700 never run (700's run-end shot is never taken); also on dev | P14 (captures) | S3 (every capture run loses its last groups) | New | December 4, 2026, UR8 report | The capture-fix step (Lane G) |
+| [BUG-105](#bug-105-the-capture-tool-flags-battle-text-under-14) | The capture tool applies its 14 px text floor (`tools/capture_screens.gd:37`, `MIN_FONT_SIZE`) to every screen, but the battle's floor is 12 (`docs/design/ui-style.md:362`, P24's tokens), so since UR14 every battle shot reports its 12 and 13 px text: about 5,000 issues per size | P14 (captures), P24 | S3 (it hides real layout issues behind false ones, and every battle UI step's capture verdict fails) | New | December 4, 2026, UR14 report | BF38 (Lane G) [ready] |
+| [BUG-106](#bug-106-song-markers-over-top-row-enemies-leave-the-window) | Since UR14 the map starts at y 8, and `IntentDisplay`'s SongMarkers over enemies on the map's top row draw above the window at 1280x720 and 1920x1080 (18 issues per size: warcaller_song, keg_tier and sapper shots) | P24 (intents) | S4 | Assigned (UR16) | December 4, 2026, UR14 report | UR16 (intents): frame or clamp the marks |
 | [BUG-086](#bug-086-two-capture-groups-fail-on-combat_rework) | On `combat_rework`, capture group 490_coop_map is refused at "skip starting heirloom" ("mercenary_contract can still be taken") and then calls `get_army_button` on the starting heirloom screen; group 496 finds no seed whose starting offer has keywords on its first and middle cards. Likely cause: CR2 removed Tactician's Manual, changing every seed's starting offer | P14 (captures) / P19 | S3 (capture tools only; the game passes every test) | New | December 1, 2026, CR7 report | after the playtest, with the rework's join |
 
 ### BUG-001 No Block at the start of combat
@@ -1458,6 +1460,8 @@ question 5; the results and unclaimed-chest cases).
   hakkapel or drengr" on `maps/key/gatehouse.tres` and `hall.tres`; SA1's starting armies hold
   neither.
 - **Fix:** with BUG-096. S4.
+- **Fixed** by UR14 (merged December 4, 2026): the group now shoots the player unit with the
+  longest weapon name and another unit that can move, whatever the army holds.
 
 ### BUG-098 Capture group 150 names its first shot for the Drengr
 
@@ -1511,6 +1515,8 @@ question 5; the results and unclaimed-chest cases).
 - **Fix:** UR14, which rebuilds the HUD frame and the hint bar: fit-check the co-op rows at the
   co-op bar's real width, 884 (revision 4's HudScreen2Coop), counting every idle and move action
   (`ui-redesign/open-questions.md` 42; URB2). S4 (a test gap).
+- **Fixed** by UR14 (merged December 4, 2026): `hint_fit_cases.gd` reads gameplay's co-op margin
+  and fits the co-op rows at 884, in the bar's drop order.
 
 ### BUG-103 The battle's pause and options lose their focus outline
 
@@ -1520,6 +1526,10 @@ question 5; the results and unclaimed-chest cases).
   fill, and an HSlider or LineEdit shows nothing. Expected: an outline on the focused control.
 - **Fix:** UR14 places the focus ring in battle, menus and panels included (`ui/common/pause_menu.*`
   is UR8's file while it runs: place the ring from the battle's side). S3.
+- **Fixed** by UR14 (merged December 4, 2026): `gameplay.tscn` holds a gold FocusRing on canvas
+  layer 11, above the pause menu's 10, and it runs while paused, so it follows focus through the
+  pause menu, Options and their sliders; `battle_focus_cases.gd` covers it. No change to
+  `pause_menu.*`.
 
 ### BUG-104 Capture group 503 ends the capture run
 
@@ -1529,3 +1539,21 @@ question 5; the results and unclaimed-chest cases).
   and 700 (and 700's run-end shot) are never taken. Expected: every group runs.
 - **Where:** `tools/captures/503_key_recruit_pick.gd:36-41, 131-134` (SA3's group).
 - **Fix:** the capture-fix step (Lane G): stage 503's own campaign, or run it before 500. S3.
+
+### BUG-105 The capture tool flags battle text under 14
+
+- **Found** by UR14 (December 4, 2026): `tools/capture_screens.gd:37` applies `MIN_FONT_SIZE` 14 to
+  every screen. The battle's text floor is 12 (`docs/design/ui-style.md:362`; P24's combat tokens),
+  and UR14's frame draws battle text at 12 and 13, so every battle shot reports it: about 5,000
+  issues per size, which bury any real layout issue. Expected: 12 for controls under the battle
+  theme, 14 elsewhere.
+- **Fix:** BF38 (Lane G): read the floor from the control's theme (battle or out of battle). S3,
+  since every battle UI step's capture verdict now fails on it.
+
+### BUG-106 Song markers over top-row enemies leave the window
+
+- **Found** by UR14 (December 4, 2026): the map area now starts at y 8 (it started at 72 under the
+  old top strip), so `IntentDisplay`'s SongMarkers over enemies on the map's top row draw above
+  the window at 1280x720 and 1920x1080: 18 issues per size (the warcaller_song, keg_tier and
+  sapper shots). Expected: the marks stay on screen.
+- **Fix:** UR16 (intents): frame the view so the top row's marks fit, or clamp the marks. S4.
