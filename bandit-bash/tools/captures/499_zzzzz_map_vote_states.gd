@@ -3,7 +3,7 @@
 # Copyright (c) 2026 Derc Development
 # Licensed under the MIT License. See LICENSE.
 #
-# File:     504_map_vote_states.gd
+# File:     499_zzzzz_map_vote_states.gd
 # Author:
 # Created:  December 4, 2026
 # Modified: December 4, 2026
@@ -14,11 +14,10 @@ extends "res://tools/captures/capture_group.gd"
 ## RUN_SEED standing in for the run in CampaignService (as 490's does; nothing is saved), the host
 ## not yet voted while two teammates have ("Ready (vote first)"), the shares once the host votes,
 ## the Team panel opened by Tab, and the draw with a follower's line, its moment held; then the
-## quiet road in co-op and solo, each an Unknown entered on a run built in memory. Last, the solo
-## pause menu with no run (the run has ended by now): Quit to Menu and "No run in progress.". The
-## run comes back after, on its map.[br]
-## The other pause variants need a live run, so 494_coop_pause_menu shoots them.[br]
-## Needs: the map, as 503_key_recruit_pick leaves it.
+## quiet road in co-op and solo, each an Unknown entered on a run built in memory. The run comes
+## back after, on its map, so 500 starts as before. The pause variants are 494_coop_pause_menu's;
+## the menu with no run is 501_solo_pause_options' first shot, after 500 ends the run.[br]
+## Needs: the map, as 499_zzzz_rule_keywords leaves it.
 
 const Fixture = preload("res://tests/campaign/node_fixture.gd")
 
@@ -30,6 +29,8 @@ const SCREEN_PLACEHOLDER: int = 11
 const HELD_DRAW: float = 60.0
 
 var _session: CampaignSession = null
+# Every run staged here, closed once the run is back on its map and no screen links to them.
+var _staged: Array[CampaignSession] = []
 
 
 func run() -> bool:
@@ -41,14 +42,14 @@ func run() -> bool:
 	await _quiet_road(4, "quiet_road_coop4")
 	await _quiet_road(1, "quiet_road_solo")
 	_use(kept)
-	await goto(SCREEN_MAP, "map_after_vote_states")
-	var menu: PauseMenu = scene().get_node_or_null(^"PauseMenu") as PauseMenu
-	if menu != null:
-		menu.open_as(PauseMenu.Role.SOLO)
-		await frames(SETTLE_FRAMES)
-		await capture("pause_no_run")
-		menu.close()
-		await frames(SETTLE_FRAMES)
+	node(^"SceneRouter").call(&"goto_screen", SCREEN_MAP)
+	await frames(SETTLE_FRAMES)
+	if router_screen() != SCREEN_MAP:
+		fail("the run didn't come back on its map (screen %d)" % [router_screen()])
+		return false
+	for staged: CampaignSession in _staged:
+		staged.close()
+	_staged.clear()
 	return true
 
 
@@ -83,7 +84,6 @@ func _vote_states() -> void:
 	if scene().call(&"is_drawing") != true:
 		fail("the host's draw didn't show")
 	await capture("coop4_draw_followed")
-	_session.close()
 
 
 # The quiet road on a run of count seats built in memory, inside its first Unknown.
@@ -96,7 +96,6 @@ func _quiet_road(count: int, shot_name: String) -> void:
 	await goto(SCREEN_PLACEHOLDER, shot_name)
 	if router_screen() != SCREEN_PLACEHOLDER:
 		fail("the staged Unknown didn't show the quiet road (screen %d)" % [router_screen()])
-	_session.close()
 
 
 # Puts session in CampaignService for the host's seat.
@@ -132,6 +131,7 @@ func _new_run(count: int) -> CampaignSession:
 			CampaignData.Mode.MULTIPLAYER if count > 1 else CampaignData.Mode.SOLO
 	)
 	var made: CampaignSession = CampaignSession.new(mode, RUN_SEED, seats)
+	_staged.append(made)
 	var start: RunStart = RunStart.build(
 			load(RULES_PATH) as CampaignMapRules,
 			made.rng.stream(RngKey.new(RngKey.RngPurpose.MAP_GENERATION)),
