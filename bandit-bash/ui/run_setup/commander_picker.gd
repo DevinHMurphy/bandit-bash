@@ -6,14 +6,15 @@
 # File:     commander_picker.gd
 # Author:
 # Created:  November 30, 2026
-# Modified: November 30, 2026
+# Modified: December 4, 2026
 # ==============================================================================
 
 class_name CommanderPicker
 extends VBoxContainer
-## The commander select, shared by the New Run screen and the lobby's overlay: the faction header,
-## the selected commander's [CommanderDetail], the [CommanderCarousel], and Back and the confirm
-## button. Each change of selection redraws the detail.
+## The commander select, shared by the New Run screen and the lobby's overlay: the selected
+## commander's [CommanderDetail] (the faction under its name), then the [CommanderCarousel] on the
+## left and Back and the confirm button on the right, under the status line ([method show_status]).
+## Each change of selection redraws the detail.
 ##
 ## The carousel keeps keyboard and pad focus ([method focus_carousel]); Back and confirm never
 ## take it and are reached by mouse, or by Esc / B and Enter / A on the carousel, which press them
@@ -26,7 +27,7 @@ extends VBoxContainer
 # INPUT MAP SETUP (read by the CommanderCarousel while it has focus; see its block):
 #   previous / next  -> ui_left / ui_right, carousel_prev / carousel_next, target_prev / target_next
 #   "ui_accept"      -> Enter, Space; pad A  (presses the confirm button)
-#   "ui_cancel"      -> Esc; pad B, Menu     (presses Back; also Back's shortcut when focus is
+#   "ui_cancel"      -> Esc; pad B           (presses Back; also Back's shortcut when focus is
 #                       elsewhere)
 #   Mouse: the arrows and side cards, Back and the confirm button.
 # ============================================================
@@ -44,22 +45,17 @@ signal back_requested()
 		if is_node_ready():
 			_confirm_button.text = confirm_text
 
-## The faction header's caption, before the faction's name.
-@export var faction_caption: String = "Faction"
-
 var _model: CommanderSelectModel = null
 
-@onready var _faction_caption: Label = %FactionCaption
-@onready var _faction_name: Label = %FactionName
 @onready var _detail: CommanderDetail = %CommanderDetail
 @onready var _carousel: CommanderCarousel = %CommanderCarousel
 @onready var _back_button: Button = %BackButton
 @onready var _confirm_button: Button = %ConfirmButton
+@onready var _status: Label = %Status
 
 
 func _ready() -> void:
 	_confirm_button.text = confirm_text
-	_faction_caption.text = faction_caption
 	_carousel.selection_changed.connect(_on_commander_carousel_selection_changed)
 	_carousel.accepted.connect(_on_commander_carousel_accepted)
 	_carousel.cancelled.connect(_on_commander_carousel_cancelled)
@@ -71,11 +67,23 @@ func _ready() -> void:
 ## when it lists no such commander.
 func show_model(model: CommanderSelectModel, selected_type_id: String = "") -> void:
 	_model = model
-	_faction_name.text = model.faction_name
+	_detail.faction_name = model.faction_name
 	var selected: int = maxi(model.index_of(selected_type_id), 0)
 	_carousel.show_commanders(model.type_ids(), model.names(), selected)
 	_detail.show_entry(model.entry_at(selected))
 	_confirm_button.disabled = model.entries.is_empty()
+
+
+## Shows [param text] on the error line above the buttons, in the theme's warning style; empty
+## hides the line.
+func show_status(text: String) -> void:
+	_status.text = text
+	_status.visible = not text.is_empty()
+
+
+## The error line's text; empty while it is hidden.
+func get_status() -> String:
+	return _status.text
 
 
 ## Gives the carousel keyboard and pad focus.
@@ -105,13 +113,21 @@ func get_back_button() -> Button:
 	return _back_button
 
 
+## The faction shown under the commander's name; empty before [method show_model].
 func get_faction_name() -> String:
-	return _faction_name.text
+	return _model.faction_name if _model != null else ""
 
 
 func _on_commander_carousel_selection_changed(index: int) -> void:
 	if _model != null:
 		_detail.show_entry(_model.entry_at(index))
+
+
+## Presses the confirm button as Enter or A on the carousel does, so it sounds and acts as a
+## click; does nothing while the button is disabled. The screen's own shortcuts call it.
+func press_confirm() -> void:
+	if not _confirm_button.disabled:
+		_confirm_button.pressed.emit()
 
 
 # Enter or A on the carousel presses confirm, so it sounds and acts as a click does.

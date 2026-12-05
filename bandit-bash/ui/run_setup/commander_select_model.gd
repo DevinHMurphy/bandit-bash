@@ -6,7 +6,7 @@
 # File:     commander_select_model.gd
 # Author:
 # Created:  November 30, 2026
-# Modified: November 30, 2026
+# Modified: December 4, 2026
 # ==============================================================================
 
 class_name CommanderSelectModel
@@ -19,6 +19,10 @@ extends RefCounted
 ## the catalog's problems say why.
 ##
 ## @tutorial(Commanders plan): docs/plans/2026-11-30-commanders.md
+
+## The default weapon's line under its name: [code]%d[/code] damage, [code]%d[/code] hit,
+## [code]%s[/code] the profile's name ("Dmg 7 · Hit 80 · Balance"), as the New Run board words it.
+const WEAPON_LINE_FORMAT: String = "Dmg %d · Hit %d · %s"
 
 ## The stats the stat line shows, in its order: HP / MGT / SPD / DEF / RES / MOV / CON. Each is
 ## named by its [enum CombatValue.Stat] key.
@@ -101,6 +105,12 @@ static func _entry_of(
 	for weapon_type: String in commander.weapon_types:
 		entry.weapon_names.append(weapon_type.capitalize())
 	entry.stance = commander.stance
+	var weapon: WeaponDefinition = catalog.weapon(commander.starting_weapon_id)
+	if weapon != null:
+		entry.weapon = weapon
+		entry.weapon_line = WEAPON_LINE_FORMAT % [
+			weapon.damage, weapon.hit, WeaponProfile.name_of(weapon.profile),
+		]
 	for stat: CombatValue.Stat in STAT_ORDER:
 		var value: int = commander.base_stats.get(stat, 0)
 		entry.stat_names.append(CombatValue.Stat.find_key(stat) as String)
@@ -130,8 +140,13 @@ class Entry:
 	var display_name: String = ""
 	## Its weapon types' names ("Sword"), in the definition's order.
 	var weapon_names: PackedStringArray = []
-	## Its Stance, the base the pips show.
+	## Its Stance, the base the stat line shows.
 	var stance: int = 0
+	## Its default weapon, the type's starting weapon; null when the catalog lacks it.
+	var weapon: WeaponDefinition = null
+	## [member weapon]'s line ([constant CommanderSelectModel.WEAPON_LINE_FORMAT]); empty
+	## without one.
+	var weapon_line: String = ""
 	## The stat line's names, in [constant CommanderSelectModel.STAT_ORDER]'s order.
 	var stat_names: PackedStringArray = []
 	## The base value of each stat in [member stat_names], 0 for one the definition lacks.

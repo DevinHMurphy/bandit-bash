@@ -18,7 +18,7 @@ extends RefCounted
 ## a route's load freezes the shown screen, not the host; the run bar and hint bar hide by default
 ## and show on request; the focus ring follows focus in the host; the battle is a scene change
 ## both ways, the ring gone with the host, the overlays kept; the run bar shows a real solo run's
-## values. Start, Results and the battle open with no run.
+## values. Save Select, Results and the battle open with no run or save.
 
 # The suite that runs this file; tests/case_files.gd finds it by this line.
 const SUITE: String = "ui/host"
@@ -41,7 +41,7 @@ const SAVE_NUMBER: int = 1
 # Any fixed run seed.
 const RUN_SEED: int = 0x51A7E
 
-const START_FILE: String = "start_screen.tscn"
+const SAVE_SELECT_FILE: String = "save_select_screen.tscn"
 const RESULTS_FILE: String = "results_screen.tscn"
 const GAMEPLAY_FILE: String = "gameplay.tscn"
 
@@ -117,9 +117,9 @@ func _run_frames() -> void:
 func _test_first_screen() -> bool:
 	GroupClock.lap("host: first screen")
 	Motion.instant = true
-	SceneRouter.goto_screen(SceneRouter.Screen.START)
+	SceneRouter.goto_screen(SceneRouter.Screen.SAVE_SELECT)
 	var entered: bool = await _wait_until(func() -> bool:
-		return _shows(START_FILE) and SceneRouter.is_screen_ready()
+		return _shows(SAVE_SELECT_FILE) and SceneRouter.is_screen_ready()
 	)
 	var host: ScreenHost = SceneRouter.get_host()
 	var passed: bool = (
@@ -152,7 +152,7 @@ func _test_overlap_and_free() -> void:
 	var slot: ScreenSlot = host.get_slot()
 	Motion.instant = false
 	var leaving: Control = host.get_screen() as Control
-	SceneRouter.goto_screen(SceneRouter.Screen.START)
+	SceneRouter.goto_screen(SceneRouter.Screen.SAVE_SELECT)
 	var ready_before: bool = SceneRouter.is_screen_ready()
 	var leaving_ref: WeakRef = weakref(leaving)
 	await _wait_for_next(host, leaving_ref)
@@ -226,7 +226,7 @@ func _test_frozen_while_loading() -> void:
 	Motion.instant = true
 	var shown: Node = host.get_screen()
 	var shown_ref: WeakRef = weakref(shown)
-	SceneRouter.call(&"_load_route", SceneRouter.Screen.START)
+	SceneRouter.call(&"_load_route", SceneRouter.Screen.SAVE_SELECT)
 	_check.call("host: the old screen is frozen while the next loads; the host's chrome isn't", (
 			SceneRouter.is_route_loading() and not SceneRouter.is_screen_ready()
 			and shown.process_mode == Node.PROCESS_MODE_DISABLED
@@ -235,7 +235,7 @@ func _test_frozen_while_loading() -> void:
 	shown = null
 	var landed: bool = await _wait_until(func() -> bool:
 		return (
-				_shows(START_FILE) and not SceneRouter.is_route_loading()
+				_shows(SAVE_SELECT_FILE) and not SceneRouter.is_route_loading()
 				and SceneRouter.is_screen_ready()
 		)
 	)
@@ -250,6 +250,8 @@ func _test_chrome() -> void:
 	var host: ScreenHost = SceneRouter.get_host()
 	var bar: RunBar = host.get_run_bar()
 	var hints: HintBarSlot = host.get_hint_bar()
+	SceneRouter.goto_screen(SceneRouter.Screen.RESULTS)
+	await _wait_until(func() -> bool: return _shows(RESULTS_FILE) and SceneRouter.is_screen_ready())
 	_check.call("host: the run bar and hint bar stay hidden for a screen asking for neither", (
 			not bar.visible and hints.get_source() == null and not hints.get_bar().visible
 	))
@@ -267,11 +269,24 @@ func _test_chrome() -> void:
 			source != null and source == probe.get_node(^"Hints")
 			and hints.get_bar().visible and hints.get_bar().get_text().contains(PROBE_LABEL)
 	), hints.get_bar().get_text())
-	SceneRouter.goto_screen(SceneRouter.Screen.START)
-	await _wait_until(func() -> bool: return _shows(START_FILE) and SceneRouter.is_screen_ready())
+	SceneRouter.goto_screen(SceneRouter.Screen.RESULTS)
+	await _wait_until(func() -> bool: return _shows(RESULTS_FILE) and SceneRouter.is_screen_ready())
 	_check.call("host: the next screen asking for neither hides both again", (
 			not bar.visible and hints.get_source() == null
 	))
+	SceneRouter.goto_screen(SceneRouter.Screen.SAVE_SELECT)
+	await _wait_until(func() -> bool:
+		return _shows(SAVE_SELECT_FILE) and SceneRouter.is_screen_ready()
+	)
+	var menu: Node = SceneRouter.get_screen_node()
+	var menu_hints: HintSource = null
+	if menu != null and menu.has_method(&"get_hint_source"):
+		menu_hints = menu.call(&"get_hint_source") as HintSource
+	hints.get_bar().refresh()
+	_check.call("host: Save Select's hints fill the host's bar, with no run bar", (
+			not bar.visible and menu_hints != null and hints.get_source() == menu_hints
+			and hints.get_bar().visible
+	), hints.get_bar().get_text())
 	await _tree.process_frame
 
 
@@ -314,9 +329,9 @@ func _test_battle_round_trip() -> void:
 	_check.call("host: the focus ring doesn't follow focus into the battle", (
 			ring_ref.get_ref() == null
 	))
-	SceneRouter.goto_screen(SceneRouter.Screen.START)
+	SceneRouter.goto_screen(SceneRouter.Screen.SAVE_SELECT)
 	var back: bool = await _wait_until(func() -> bool:
-		return _shows(START_FILE) and SceneRouter.is_screen_ready()
+		return _shows(SAVE_SELECT_FILE) and SceneRouter.is_screen_ready()
 	)
 	var next_host: ScreenHost = SceneRouter.get_host()
 	_check.call("host: leaving the battle changes back to a new host showing the next screen", (

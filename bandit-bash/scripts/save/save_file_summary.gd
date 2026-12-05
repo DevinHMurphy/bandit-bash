@@ -6,7 +6,7 @@
 # File:     save_file_summary.gd
 # Author:
 # Created:  October 14, 2026
-# Modified: October 14, 2026
+# Modified: December 4, 2026
 # ==============================================================================
 
 class_name SaveFileSummary
@@ -14,7 +14,9 @@ extends RefCounted
 ## What Save Select shows for one save file, read without opening it.
 ##
 ## Built by [code]SaveService.get_summary()[/code]. Covers the profile and both campaign slots;
-## the multiplayer slot only ever holds a campaign this save file hosts.
+## the multiplayer slot only ever holds a campaign this save file hosts. Each run's
+## [CampaignData.RunSummary] is as of its last save; an empty one (a save from before it) shows
+## the floor alone.
 
 ## Whether and how the save file can be opened.
 enum State {
@@ -56,6 +58,10 @@ var solo_floors_climbed: int = 0
 ## [b]Units:[/b] Unix seconds, UTC. 0 unless [member solo_state] is [constant READY].
 var solo_last_opened: int = 0
 
+## The solo run as of its last save. Empty unless [member solo_state] is [constant READY] and the
+## run was saved since the summary existed.
+var solo_summary: CampaignData.RunSummary = CampaignData.RunSummary.new()
+
 ## The multiplayer campaign slot, using the same states: [constant EMPTY] means no campaign.
 ## Only read when [member state] is [constant READY].
 var multi_state: State = State.EMPTY
@@ -66,3 +72,17 @@ var multi_player_count: int = 0
 ## When the hosted campaign was last saved.[br]
 ## [b]Units:[/b] Unix seconds, UTC. 0 unless [member multi_state] is [constant READY].
 var multi_last_opened: int = 0
+
+## Floors climbed in the hosted campaign. 0 unless [member multi_state] is [constant READY].
+var multi_floors_climbed: int = 0
+
+## Each seat's Steam id in the hosted campaign, in seat order, as decimal strings; the host first.
+## Empty unless [member multi_state] is [constant READY].
+var multi_steam_ids: PackedStringArray = []
+
+## Each seat's commander pick in the hosted campaign, by [member multi_steam_ids]' index: a unit
+## type content id. [b]Empty entry:[/b] the faction's first commander.
+var multi_commander_type_ids: PackedStringArray = []
+
+## The hosted campaign as of its last save, for the host's seat. Empty as [member solo_summary].
+var multi_summary: CampaignData.RunSummary = CampaignData.RunSummary.new()

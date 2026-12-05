@@ -31,10 +31,12 @@ signal screen_changed(screen: Screen)
 signal invite_confirmation_requested()
 
 # Screen flow. Most edges are authored as NavButton exports inside each screen scene, not here.
-#   Precondition: boot.tscn opens START once; no other screen is entered before that.
-#   START       -> SAVE_SELECT, quit
-#   SAVE_SELECT -> MAIN_MENU (only after a save file opens; save_select_screen.gd), START
+#   Precondition: boot.tscn opens MAIN_MENU once, after opening the last selected save file, or
+#                  SAVE_SELECT when none can be opened; no other screen is entered before that.
+#   START       -> the Main Menu's scene: kept as a value (saved and sent), routed to MAIN_MENU's
+#   SAVE_SELECT -> MAIN_MENU (a save file opened, or B with one open; save_select_screen.gd), quit
 #   MAIN_MENU   -> LOADING (Continue Run), NEW_RUN, LOBBY (multiplayer), OPTIONS, SAVE_SELECT
+#                  (Change save, B), quit
 #   NEW_RUN     -> LOADING (after the run's first save with the commander picked there;
 #                  new_run_screen.gd), MAIN_MENU. The faction picker is skipped: the MVP has one.
 #   OPTIONS     -> back to whichever screen opened it (only MAIN_MENU links to it)
@@ -67,8 +69,8 @@ signal invite_confirmation_requested()
 # isn't paused, each peer loading the screen on a thread; a client's moves nobody (it asks the
 # host for the run and waits for its route); solo falls back to local, loaded at once.
 # Entering START, SAVE_SELECT or MAIN_MENU ends any lobby session, so Leave Match also leaves the
-# lobby. Entering SAVE_SELECT also closes the open save file (save_select_screen.gd).
-# There is no way to MAIN_MENU without an open save file: every path in passes SAVE_SELECT.
+# lobby. SAVE_SELECT leaves the open save file open; opening another closes it first.
+# There is no way to MAIN_MENU without an open save file: boot or SAVE_SELECT opens one first.
 # RESULTS is the run's end (won or lost) and the multiplayer round placeholder; it offers both
 # exits. A combat's own results are COMBAT_RESULTS.
 ## Every screen in the game.
@@ -98,7 +100,7 @@ enum Screen {
 
 ## [enum Screen] -> scene path. Every [enum Screen] value needs an entry.
 const SCREEN_PATHS: Dictionary[Screen, String] = {
-	Screen.START: "res://ui/screens/start_screen.tscn",
+	Screen.START: "res://ui/screens/main_menu.tscn",
 	Screen.LOBBY: "res://ui/screens/lobby_screen.tscn",
 	Screen.LOADING: "res://ui/screens/loading_gate.tscn",
 	Screen.GAMEPLAY: "res://ui/battle/gameplay.tscn",
@@ -290,7 +292,6 @@ func is_route_loading() -> bool:
 ## and the frame's end it lands at. Read the shown screen here, not from
 ## [member SceneTree.current_scene], which is the host out of battle.
 func get_screen_node() -> Node:
-	# ASSUMPTION: one accessor here serves every reader of the shown screen (tests, captures).
 	var scene: Node = get_tree().current_scene
 	if scene is ScreenHost:
 		var host: ScreenHost = scene
@@ -601,7 +602,6 @@ func _show(screen: Screen, scene: PackedScene) -> Error:
 	if _is_host_live():
 		_host.show_screen(scene)
 		return OK
-	# ASSUMPTION: boot hands over here like a battle's end; boot.tscn doesn't instance a host.
 	var host: ScreenHost = _build_host()
 	if host == null:
 		return ERR_CANT_CREATE

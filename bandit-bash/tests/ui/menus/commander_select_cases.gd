@@ -6,14 +6,15 @@
 # File:     commander_select_cases.gd
 # Author:
 # Created:  November 30, 2026
-# Modified: December 2, 2026
+# Modified: December 4, 2026
 # ==============================================================================
 
 extends RefCounted
 ## The commander select for tests/ui/menus/run_all.gd: the model lists the Mercenary commanders in
 ## the faction's order; the picker opens on the faction's default, the New Run screen's too, and
-## its carousel wraps both ways; the detail shows each commander's stats, Stance, weapons, trait,
-## heirloom and army from data, and a commander with no portrait shows its sprite scaled ×4 with
+## its carousel wraps both ways; the detail shows each commander's stat tiles (Stance second), the
+## faction and weapons, the default weapon, trait, heirloom and army from data, and a commander
+## with no portrait shows its sprite scaled ×6 with
 ## nearest filtering, one with a portrait that; keyboard (arrows, A / D, Q / E) and pad (d-pad,
 ## left stick, LB / RB) step, Enter and A confirm the selected commander, Esc and B go back, and
 ## up, down and Tab leave focus on the carousel. Mouse clicks are walked by the suite itself on the
@@ -32,9 +33,11 @@ const BERSERKER: String = "berserker"
 # The faction's commanders in its order (data/factions/mercenary.tres).
 const ORDER: PackedStringArray = [SERJEANT, IRON_VIPER, BERSERKER]
 
-# The fallback portrait's scale and the map sprites' edge (P15 question 48).
-const FALLBACK_SCALE: int = 4
+# The fallback portrait's scale (commander_detail.tscn) and the map sprites' edge.
+const FALLBACK_SCALE: int = 6
 const SPRITE_SIDE: float = 32.0
+# The stat line's tiles: HP, Stance, MGT, SPD, DEF, RES, MOV, CON.
+const STAT_TILES: int = 8
 
 # Pad inputs: the right and left shoulders, as project.godot binds target_next / target_prev.
 const RIGHT_SHOULDER: JoyButton = JOY_BUTTON_RIGHT_SHOULDER
@@ -76,8 +79,8 @@ func _test_model_order() -> void:
 	), "%s" % [model.type_ids()])
 
 
-# The picker opens on the Serjeant, the centre card selected with its neighbours either side; it
-# wraps back from the first to the last and on from the last to the first.
+# The picker opens on the Serjeant, the centre card selected with its neighbours either side, all
+# one size (the selection is the pressed look); it wraps both ways.
 func _test_opens_and_wraps() -> void:
 	var picker: CommanderPicker = _add_picker()
 	var carousel: CommanderCarousel = picker.get_carousel()
@@ -89,7 +92,7 @@ func _test_opens_and_wraps() -> void:
 			and cards[1].get_type_id() == SERJEANT and cards[1].is_selected()
 			and cards[0].get_type_id() == BERSERKER and not cards[0].is_selected()
 			and cards[2].get_type_id() == IRON_VIPER and not cards[2].is_selected()
-			and cards[1].get_sprite_side() > cards[0].get_sprite_side()
+			and cards[1].get_sprite_side() == cards[0].get_sprite_side()
 			and picker.get_faction_name() == "Mercenary"
 	), "%s; %s" % [opened, _card_ids(cards)])
 	var seen: PackedStringArray = []
@@ -108,9 +111,9 @@ func _test_opens_and_wraps() -> void:
 	_remove(picker)
 
 
-# Each commander's detail, read against its definition: name, weapons, Stance pips, the stat line
-# HP / MGT / SPD / DEF / RES / MOV / CON, the trait and the heirloom (name, icon, generated text)
-# and the army's names and sprites.
+# Each commander's detail, read against its definition: name, faction and weapons, the stat tiles
+# HP / Stance / MGT / SPD / DEF / RES / MOV / CON, the default weapon's line, the trait and the
+# heirloom (name, icon, generated text) and the army's names and sprites.
 func _test_detail_from_data() -> void:
 	var picker: CommanderPicker = _add_picker()
 	var detail: CommanderDetail = picker.get_detail()
@@ -123,14 +126,23 @@ func _test_detail_from_data() -> void:
 		var problems: PackedStringArray = []
 		if (detail.get_node(^"%NameLabel") as Label).text != definition.display_name:
 			problems.append("name")
-		var weapons: String = (detail.get_node(^"%Weapons") as Label).text
+		var weapon_names: PackedStringArray = []
 		for weapon_type: String in definition.weapon_types:
-			if not weapons.contains(weapon_type.capitalize()):
-				problems.append("weapon %s" % [weapon_type])
-		var pips: StancePips = detail.get_stance_pips()
-		if pips.stance != definition.stance or pips.stance_max != definition.stance:
-			problems.append("stance %d/%d" % [pips.stance, pips.stance_max])
+			weapon_names.append(weapon_type.capitalize())
+		var weapons: String = (detail.get_node(^"%Weapons") as Label).text
+		if weapons != detail.weapons_format % ["Mercenary", ", ".join(weapon_names)]:
+			problems.append("weapons '%s'" % [weapons])
 		var stat_line: CommanderStatLine = detail.get_stat_line()
+		if stat_line.get_value_text(detail.stance_name) != str(definition.stance):
+			problems.append("stance %s" % [stat_line.get_value_text(detail.stance_name)])
+		if stat_line.get_names().size() != STAT_TILES or stat_line.get_names()[1] != "Stance":
+			problems.append("tiles %s" % [stat_line.get_names()])
+		var weapon: WeaponDefinition = _catalog.weapon(definition.starting_weapon_id)
+		var weapon_line: String = (detail.get_node(^"%WeaponLine") as Label).text
+		if weapon == null or not weapon_line.begins_with("Dmg %d · Hit %d · " % [
+			weapon.damage, weapon.hit,
+		]):
+			problems.append("weapon line '%s'" % [weapon_line])
 		for stat: CombatValue.Stat in CommanderSelectModel.STAT_ORDER:
 			var stat_name: String = CombatValue.Stat.find_key(stat) as String
 			var expected: int = definition.base_stats.get(stat, 0)
@@ -159,20 +171,21 @@ func _test_detail_from_data() -> void:
 		):
 			problems.append("army %s" % [detail.get_army_row().get_names()])
 		_check.call("commander select: %s's detail shows its data" % [type_id], (
-				problems.is_empty() and stat_line.get_child_count() == 14
+				problems.is_empty()
 		), ", ".join(problems))
 	_remove(picker)
 
 
-# No portrait: the map sprite at ×4 with nearest filtering. A portrait in the table: it shows.
+# No portrait: the map sprite at ×6 with nearest filtering. A portrait in the table: it shows.
 func _test_portrait_fallback() -> void:
 	var picker: CommanderPicker = _add_picker()
 	var detail: CommanderDetail = picker.get_detail()
 	var portrait_rect: TextureRect = detail.get_portrait_rect()
 	var side: float = SPRITE_SIDE * float(FALLBACK_SCALE)
 	var sprite: Texture2D = detail.sprites.sprite_for(SERJEANT)
-	_check.call("commander select: a commander with no portrait shows its sprite ×4, nearest", (
-			detail.portraits != null
+	_check.call("commander select: a commander with no portrait shows its sprite ×6, nearest", (
+			detail.fallback_scale == FALLBACK_SCALE
+			and detail.portraits != null
 			and detail.portraits.portrait_for(SERJEANT) == null
 			and detail.is_portrait_fallback()
 			and sprite != null

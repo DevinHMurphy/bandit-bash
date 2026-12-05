@@ -6,7 +6,7 @@
 # File:     commander_carousel.gd
 # Author:
 # Created:  November 30, 2026
-# Modified: November 30, 2026
+# Modified: December 4, 2026
 # ==============================================================================
 
 class_name CommanderCarousel
@@ -29,7 +29,7 @@ extends HBoxContainer
 #   "carousel_prev" / "carousel_next" -> A / D                    (previous / next commander)
 #   "target_prev" / "target_next"   -> Q / E; LB / RB             (previous / next commander)
 #   "ui_accept"                     -> Enter, Space; pad A        (accepted: confirm the pick)
-#   "ui_cancel"                     -> Esc; pad B, Menu           (cancelled: back)
+#   "ui_cancel"                     -> Esc; pad B                 (cancelled: back)
 #   "ui_up" / "ui_down", "ui_focus_next" / "ui_focus_prev" -> held, so focus stays here
 #   Mouse: the arrow buttons, or a click on a side card.
 # ============================================================
