@@ -124,19 +124,19 @@ Not a bug.
 | [BUG-090](#bug-090-a-co-op-client-has-no-labels-for-the-hosts-enemies) | A co-op client has no labels for the host's enemy units (its own enemy setup minted other ids), so a prefixed enemy shows its type name only | P10 / P11 (co-op battle) | S4 | Fixed (BF35 merge, December 2, 2026) | December 2, 2026, DW4 report | BF35 |
 | [BUG-091](#bug-091-map-loot-is-labelled-by-content-id) | Map loot is labelled by its content id (`campaign_run_state.gd:742`, `ids.next_item_id(definition_id)`), so a map-loot Equipment or Pouch item shows `iron_cloak` and no icon in battle | P08 (campaign run) | S3 | New | December 2, 2026, DW4 report | Any small Lane B step |
 | [BUG-092](#bug-092-a-wide-tag-tooltip-on-the-starting-offers-middle-card-covers-the-next-card) | On the starting offer, a 5-column tag tooltip on the middle card covers the next card (x 428–748 against the next card at 732.5) at all three window sizes; the Serjeant's seed-0 Ancestral Weapon offer (Tomahawk, Dark Sword, Spear) shows it | P15 (UI) | S3 | Fixed (SA1 merge, December 2, 2026) | December 2, 2026, SA1 report | SA1 |
-| [BUG-093](#bug-093-a-level-only-per-amount-shows-a-permanent-modifier-row) | `ModifierViewModel._is_conditional` treats any `per` amount as reading the board, so an amount that reads only the unit's level would show a permanent modifier row; nothing shows it today (P23 35 built the Serjeant's trait as a Block grant) | P07 / P15 (UI) | S4 | New | December 2, 2026, SA1 report | Any small Lane A step |
+| [BUG-093](#bug-093-a-level-only-per-amount-shows-a-permanent-modifier-row) | `ModifierViewModel._is_conditional` treats any `per` amount as reading the board, so an amount that reads only the unit's level would show a permanent modifier row; nothing shows it today (P23 35 built the Serjeant's trait as a Block grant) | P07 / P15 (UI) | S4 | New | December 2, 2026, SA1 report | UR15 (Lane A; folded December 4, 2026) |
 | [BUG-094](#bug-094-some-runes-are-labelled-by-content-id-on-the-host) | A rune minted by a battle grant, map loot or an event is labelled by its content id on the host (`campaign_run_state.gd:520`, `:739`; `rune_outcome.gd:79`), so the battle rune picker shows "mend", not "Mend" | P08 / P09 | S3 | New | December 2, 2026, BF35 report (by reading) | With BUG-091's Lane B step |
 | [BUG-095](#bug-095-a-co-op-clients-unit-detail-showed-the-hosts-commander-sprite) | On a co-op client's combat unit detail panel, the text was right but the sprite showed the host's commander, and the item icons showed the host's items (user, seen on dev before BF35) | P10 / P11 / P07 | S3 | New: re-check in the playtest build | December 2, 2026, user playtest | Re-check after BF35; then a Lane E step if it persists |
 | [BUG-096](#bug-096-capture-group-485-cant-skip-a-co-op-starting-offer) | Capture group 485_coop_screens can't skip a co-op starting offer ("veteran_company can still be taken, so the offer can't be skipped"), then calls `get_army_button` on the starting heirloom screen (`tools/captures/485_coop_screens.gd:101`); also on plain dev | P14 (captures) | S4 | New | December 2, 2026, DW3 report | The capture-fix step, with BUG-086 and BUG-097 (Lane G) |
 | [BUG-097](#bug-097-capture-group-499-looks-for-units-the-new-armies-dont-hold) | Capture group 499_worst_case_hud looks for a Hakkapel or Drengr on `maps/key/gatehouse.tres` and `hall.tres`, which SA1's starting armies no longer hold | P14 (captures) | S4 | Fixed (UR14 merge, December 4, 2026: the group shoots the unit with the longest weapon name and another that can move, whatever the army holds) | December 2, 2026, DW3 report | The capture-fix step, with BUG-086 and BUG-096 (Lane G) |
 | [BUG-098](#bug-098-capture-group-150-names-its-first-shot-for-the-drengr) | Capture group 150_commander_select names its first shot `new_run_commander_drengr`, but since SA1 it shows the Serjeant (`tools/captures/150_commander_select.gd`) | P14 (captures) | S4 | New | December 2, 2026, SA3 report | The capture-fix step (Lane G) |
-| [BUG-099](#bug-099-the-darkness-shows-on-an-allys-map-as-if-it-were-your-own) | In co-op, viewing an ally's map shows darkness as if it were your own: it appeared on the ally's board where it shouldn't be present | P10 / P11 (co-op battle) / P07 (board) | S3 | New | December 2, 2026, user playtest at ca2f6f0c | Lane A (the board), after the playtest |
+| [BUG-099](#bug-099-the-darkness-shows-on-an-allys-map-as-if-it-were-your-own) | In co-op, viewing an ally's map shows darkness as if it were your own: it appeared on the ally's board where it shouldn't be present | P10 / P11 (co-op battle) / P07 (board) | S3 | Assigned (UR21) | December 2, 2026, user playtest at ca2f6f0c | UR21 (co-op battle; the user, December 4, 2026: UI first) |
 | [BUG-100](#bug-100-the-maps-panels-captions-read-as-headings-for-the-row-below) | In the co-op Maps panel, the status captions ("Your units can act", "Viewing") sit under the row they describe, so they read as headings for the next row (`ui/battle/coop/maps_panel.tscn`) | P11 (co-op battle) | S4 | Assigned (UR21) | November 30, 2026, UL22 captures (orchestrator) | UR21 (rebuilds `ui/battle/coop/`) |
 | [BUG-101](#bug-101-a-leader-map-whose-pack-fields-no-leader-can-never-be-won) | A Defeat the leader map whose pack fields no leader at that step leaves the leader slot empty, and the map can then never be won (`enemy_setup.gd:145-148`, `objectives.gd:157-162`); not yet shown that any pack draws that way | P05 (enemy packs) / P04 (objectives) | S1 if reachable | New | December 3, 2026, design review (orchestrator) | Lane D check, after the playtest |
 | [BUG-102](#bug-102-the-hint-fit-cases-miss-the-co-op-bars-width) | The hint fit cases check the co-op rows at the default 316 px right margin, but the gameplay screen's co-op hint bar is narrower beside the CoopBar, so an overflow reaches the captures before a test fails (`tests/ui/battle/hud/hint_fit_cases.gd`) | P24 / P11 (co-op HUD), tests | S4 | Fixed (UR14 merge, December 4, 2026: `hint_fit_cases.gd` fits the co-op rows at gameplay's 884) | December 4, 2026, UR4 report | UR14 (the HUD frame) |
 | [BUG-103](#bug-103-the-battles-pause-and-options-lose-their-focus-outline) | Since UR6 cleared `game_theme.tres`'s focus-box borders (the FocusRing draws the outline out of battle), the battle's pause menu and its Options show only the fill on focus, and an HSlider or LineEdit there shows nothing | P24 (focus ring) | S3 (a pad player can lose focus in the battle's pause) | Fixed (UR14 merge, December 4, 2026: a gold FocusRing on layer 11 in `gameplay.tscn`, above the pause menu, running while paused) | December 4, 2026, UR6 report | UR14 (the focus ring in battle) |
-| [BUG-104](#bug-104-capture-group-503-ends-the-capture-run) | Capture group 503_key_recruit_pick ends the capture run: 500 ends the campaign, so `campaign()` is null in 503, its `_back_to_map` hands the map a null session, the map routes to GAMEPLAY and `run()` returns false, so 600 and 700 never run (700's run-end shot is never taken); also on dev | P14 (captures) | S3 (every capture run loses its last groups) | New | December 4, 2026, UR8 report | The capture-fix step (Lane G) |
-| [BUG-105](#bug-105-the-capture-tool-flags-battle-text-under-14) | The capture tool applies its 14 px text floor (`tools/capture_screens.gd:37`, `MIN_FONT_SIZE`) to every screen, but the battle's floor is 12 (`docs/design/ui-style.md:362`, P24's tokens), so since UR14 every battle shot reports its 12 and 13 px text: about 5,000 issues per size | P14 (captures), P24 | S3 (it hides real layout issues behind false ones, and every battle UI step's capture verdict fails) | New | December 4, 2026, UR14 report | BF38 (Lane G) [ready] |
+| [BUG-104](#bug-104-capture-group-503-ends-the-capture-run) | Capture group 503_key_recruit_pick ends the capture run: 500 ends the campaign, so `campaign()` is null in 503, its `_back_to_map` hands the map a null session, the map routes to GAMEPLAY and `run()` returns false, so 600 and 700 never run (700's run-end shot is never taken); also on dev | P14 (captures) | S3 (every capture run loses its last groups) | Fixed (BF38 merge, December 5, 2026: 503 returns to the Main Menu once the run has ended; 600 and 700 run and the run-end shot is taken) | December 4, 2026, UR8 report | BF38 (Lane G), with BUG-105 |
+| [BUG-105](#bug-105-the-capture-tool-flags-battle-text-under-14) | The capture tool applies its 14 px text floor (`tools/capture_screens.gd:37`, `MIN_FONT_SIZE`) to every screen, but the battle's floor is 12 (`docs/design/ui-style.md:362`, P24's tokens), so since UR14 every battle shot reports its 12 and 13 px text: about 5,000 issues per size | P14 (captures), P24 | S3 (it hides real layout issues behind false ones, and every battle UI step's capture verdict fails) | Fixed (BF38 merge, December 5, 2026: the floor is read from the control's nearest theme, 12 under the battle theme, 14 elsewhere; 0 text-size issues at all three sizes) | December 4, 2026, UR14 report | BF38 (Lane G) |
 | [BUG-106](#bug-106-song-markers-over-top-row-enemies-leave-the-window) | Since UR14 the map starts at y 8, and `IntentDisplay`'s SongMarkers over enemies on the map's top row draw above the window at 1280x720 and 1920x1080 (18 issues per size: warcaller_song, keg_tier and sapper shots) | P24 (intents) | S4 | Assigned (UR16) | December 4, 2026, UR14 report | UR16 (intents): frame or clamp the marks |
 | [BUG-086](#bug-086-two-capture-groups-fail-on-combat_rework) | On `combat_rework`, capture group 490_coop_map is refused at "skip starting heirloom" ("mercenary_contract can still be taken") and then calls `get_army_button` on the starting heirloom screen; group 496 finds no seed whose starting offer has keywords on its first and middle cards. Likely cause: CR2 removed Tactician's Manual, changing every seed's starting offer | P14 (captures) / P19 | S3 (capture tools only; the game passes every test) | New | December 1, 2026, CR7 report | after the playtest, with the rework's join |
 
@@ -1425,7 +1425,7 @@ question 5; the results and unclaimed-chest cases).
   as board-reading, so an amount that reads only the unit's level (fixed for a battle) would show a
   modifier row all battle and take the unit detail's opening focus. Nothing shows it today: the
   Serjeant's trait is a Before Combat Block grant (P23 question 35).
-- **Fix:** any small Lane A step. S4.
+- **Fix:** UR15, which rebuilds the modifier row (folded December 4, 2026). S4.
 
 ### BUG-094 Some runes are labelled by content id on the host
 
@@ -1478,9 +1478,13 @@ question 5; the results and unclaimed-chest cases).
   `DARKNESS_ADVANCED` fact (`_on_world_darkness_advanced`, `:1705`). A darkness fact from the
   viewer's own map playing while the board shows the ally's, or layers not redrawn on the switch,
   would draw it. Not yet reproduced.
-- **To confirm with the user:** host or client; on switching to the ally's map or during a
-  darkness phase while viewing it; whether the pattern matched the viewer's own map.
-- **Fix:** a Lane A step after the playtest. S3.
+- **The viewer was the client** (user, December 4, 2026). So the client's mirror of the ally's
+  map is the suspect: its darkness layers, or a darkness fact relayed for another map.
+- **Confirmed** (user, December 4, 2026): the darkness display didn't update on switching to the
+  ally's map, so the ally's board showed the viewer's own darkness progress. The layers aren't
+  redrawn from the viewed map's model on the switch.
+- **Fix:** UR21 (co-op battle), which rebuilds the map switching: redraw the darkness layers from
+  the viewed session's model on every switch, on the client too. S3.
 
 ### BUG-100 The Maps panel's captions read as headings for the row below
 
@@ -1538,7 +1542,10 @@ question 5; the results and unclaimed-chest cases).
   `run()` returns false, which stops the capture run. Nothing after 503 runs, on dev too, so 600
   and 700 (and 700's run-end shot) are never taken. Expected: every group runs.
 - **Where:** `tools/captures/503_key_recruit_pick.gd:36-41, 131-134` (SA3's group).
-- **Fix:** the capture-fix step (Lane G): stage 503's own campaign, or run it before 500. S3.
+- **Fix:** BF38 (Lane G), with BUG-105: stage 503's own campaign, or run it before 500. S3.
+- **Fixed** by BF38 (December 5, 2026): `_home_screen()` returns the map while the throwaway run
+  lasts, else the Main Menu, and `_back_home` goes there after each shot; `run()` succeeds on that
+  screen. 600's three sheets and 700's `362_run_end` are taken at every size.
 
 ### BUG-105 The capture tool flags battle text under 14
 
@@ -1549,6 +1556,11 @@ question 5; the results and unclaimed-chest cases).
   theme, 14 elsewhere.
 - **Fix:** BF38 (Lane G): read the floor from the control's theme (battle or out of battle). S3,
   since every battle UI step's capture verdict now fails on it.
+- **Fixed** by BF38 (December 5, 2026): `_font_floor_of` finds the nearest theme on the control or
+  a Control or Window ancestor; the battle theme's floor is `BATTLE_MIN_FONT_SIZE` 12, any other
+  (or none) `MIN_FONT_SIZE` 14. Issues per size fell from about 5,000 to 18 (BUG-106's song
+  markers). The check reads the theme's `font_size`, not a Label's `LabelSettings` (BF38's
+  follow-up, queued in Lane G [after P24]).
 
 ### BUG-106 Song markers over top-row enemies leave the window
 
