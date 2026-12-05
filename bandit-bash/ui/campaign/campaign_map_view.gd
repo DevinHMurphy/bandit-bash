@@ -6,7 +6,7 @@
 # File:     campaign_map_view.gd
 # Author:
 # Created:  November 14, 2026
-# Modified: December 1, 2026
+# Modified: December 4, 2026
 # ==============================================================================
 
 class_name CampaignMapView
@@ -80,7 +80,7 @@ const TYPE_NAMES: Dictionary[CampaignGraph.NodeType, String] = {
 ## The least space between one floor's nodes and the next's: the style guide's 4-unit gap
 ## between rows. Sets the view's minimum height with [member node_size].[br]
 ## [b]Units:[/b] pixels at the base size. [b]0:[/b] neighbouring floors may touch.
-@export_range(0.0, 32.0, 1.0) var floor_gap: float = 4.0
+@export_range(0.0, 64.0, 1.0) var floor_gap: float = 4.0
 
 ## The gap between the view's edges and the grid.[br]
 ## [b]Units:[/b] pixels at the base size.

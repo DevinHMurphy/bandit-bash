@@ -14,8 +14,8 @@ extends "res://tests/ui/ui_suite.gd"
 ## Loading through the starting heirloom offer (by keyboard) to the map, into four nodes and back,
 ## by keyboard, mouse and pad in turn. The map
 ## (only the reachable nodes enabled and focusable, the route marked, left and right between the
-## choices, the header, legend and hints; the heirloom bar on every visit, a staged War Ledger's
-## saved count included, reached by H and by the right stick and left by Esc and B), the battle
+## choices, the run bar, legend and hints; the run bar's heirlooms on every visit, a staged War
+## Ledger's saved count included, reached by H and by R3 and left by Esc and B), the battle
 ## won and its victory sequence over the board
 ## (Grade, Recap filling and skipped, level-ups, Rewards, the item picker and placement: to the
 ## convoy, scrapped, equipped, Back by pad without the pause menu; Leave), a quit and Continue
@@ -427,17 +427,17 @@ func _on_map(scene: Node) -> void:
 			_pending_map_click = _expected_node
 		"pad":
 			_use_pad()
-			var bar: ControlHintBar = scene.get_node(^"%ControlHintBar")
+			var bar: ControlHintBar = _hint_bar(scene)
 			bar.refresh()
 			_check("map (pad): the hint bar draws pad glyphs", (
 					bar.get_markup().contains("[img")
 			), bar.get_markup())
 			var heirlooms: HeirloomBar = scene.call(&"get_heirloom_bar")
 			var focused: Control = scene.get_viewport().gui_get_focus_owner()
-			_press_axis(JOY_AXIS_RIGHT_X, -1.0)
+			_press_pad(JOY_BUTTON_RIGHT_STICK)
 			var on_bar: bool = heirlooms.get_focused_index() >= 0
 			_press_pad(JOY_B)
-			_check("map (pad): RS left focuses the heirloom bar; B comes back, no pause menu", (
+			_check("map (pad): R3 focuses the run bar's heirlooms; B comes back, no pause menu", (
 					on_bar
 					and not paused
 					and scene.get_viewport().gui_get_focus_owner() == focused
@@ -487,8 +487,12 @@ func _check_map(scene: Node, view: CampaignMapView, run: CampaignRunState) -> vo
 			wrong.append("node %d" % [node_id])
 		if run.visited.has(node_id) and button.get_mark() < MapNodeButton.Mark.VISITED:
 			wrong.append("route node %d unmarked" % [node_id])
-	var header: RunHeader = scene.get_node(^"%RunHeader")
-	var bar: ControlHintBar = scene.get_node(^"%ControlHintBar")
+	var host: Node = _host_of(scene)
+	var run_bar_node: Node = host.call(&"get_run_bar") if host != null else null
+	var run_bar: PackedStringArray = PackedStringArray(["", "", ""])
+	if run_bar_node != null:
+		run_bar = run_bar_node.call(&"get_texts")
+	var bar: ControlHintBar = _hint_bar(scene)
 	bar.refresh()
 	_check("map %d: only the %d reachable nodes take focus, the route is marked" % [
 		_entered, expected.size(),
@@ -513,14 +517,13 @@ func _check_map(scene: Node, view: CampaignMapView, run: CampaignRunState) -> vo
 			and bar_shown == expected_bar
 			and expected_bar.has("%s=%d" % [STAGED_HEIRLOOM, LEDGER_COUNT])
 	), "%s vs %s" % [bar_shown, expected_bar])
-	_check("map %d: the header shows the floor and gold; the hints show Choose" % [_entered], (
-			header.get_floor_text() == "Floor %d / %d" % [
-				run.floor_number, run.graph.get_floor_count(),
-			]
-			and header.get_gold_text() == "Gold %d" % [run.seat_run(0).gold]
+	_check("map %d: the run bar shows the floor and gold; the hints show Choose" % [_entered], (
+			run_bar[0] == "Campaign map"
+			and run_bar[1] == "Floor %d / %d" % [run.floor_number, run.graph.get_floor_count()]
+			and run_bar[2] == "Gold %d" % [run.seat_run(0).gold]
 			and bar.get_context() == &"MAP"
 			and bar.get_text().contains("Choose")
-	), "%s; %s; %s" % [header.get_floor_text(), bar.get_context(), bar.get_text()])
+	), "%s; %s; %s" % [run_bar, bar.get_context(), bar.get_text()])
 	if _entered == 0:
 		var legend: MapLegend = scene.get_node(^"%MapLegend")
 		_check("map: the legend lists every node type", (
@@ -1409,9 +1412,32 @@ func _press_axis(axis: JoyAxis, pushed: float = 1.0) -> void:
 
 
 func _hint_context(scene: Node) -> StringName:
-	var bar: ControlHintBar = scene.get_node(^"%ControlHintBar")
+	var bar: ControlHintBar = _hint_bar(scene)
 	bar.refresh()
 	return bar.get_context()
+
+
+# The hint bar drawing scene's hints: its own, or its screen host's.
+func _hint_bar(scene: Node) -> ControlHintBar:
+	var own: ControlHintBar = scene.get_node_or_null(^"%ControlHintBar") as ControlHintBar
+	if own != null:
+		return own
+	var host: Node = _host_of(scene)
+	if host == null:
+		return null
+	var slot: Node = host.call(&"get_hint_bar")
+	return slot.call(&"get_bar") as ControlHintBar
+
+
+# The screen host scene is shown in, else null. Untyped: this script is parsed before the
+# autoloads the host's scripts name exist.
+func _host_of(scene: Node) -> Node:
+	var node: Node = scene.get_parent()
+	while node != null:
+		if node.has_method(&"get_run_bar") and node.has_method(&"get_hint_bar"):
+			return node
+		node = node.get_parent()
+	return null
 
 
 func _run() -> CampaignRunState:

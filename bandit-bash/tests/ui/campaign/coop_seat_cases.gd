@@ -6,7 +6,7 @@
 # File:     coop_seat_cases.gd
 # Author:
 # Created:  November 21, 2026
-# Modified: November 24, 2026
+# Modified: December 4, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -134,10 +134,8 @@ func _test_map() -> void:
 	own.pending_offers.erase(StartingOffer.OFFER_KEY)
 	host.pending_offers.erase(StartingOffer.OFFER_KEY)
 	var screen: Control = _add(MAP_SCENE)
-	var header: RunHeader = screen.get_node(^"%RunHeader")
-	_check.call("map: the header shows seat 1's gold", (
-			header.get_gold_text() == "Gold %d" % [OWN_GOLD]
-	), header.get_gold_text())
+	var gold: String = HostedScreen.run_bar_of(screen).get_texts()[2]
+	_check.call("map: the run bar shows seat 1's gold", gold == "Gold %d" % [OWN_GOLD], gold)
 	host_offer.store(host)
 	_batches.clear()
 	var map_view: CampaignMapView = screen.call(&"get_map_view")
@@ -149,13 +147,13 @@ func _test_map() -> void:
 			and status == "Can't go there: Player 1 hasn't taken its starting heirloom."
 	), "%s; %s" % [status, _batches])
 	host.pending_offers.erase(StartingOffer.OFFER_KEY)
-	_press_key(KEY_CTRL)
+	_press_key(KEY_U)
 	var army: ArmyView = screen.call(&"get_army_view")
 	var rows_own: bool = not army.get_rows().is_empty()
 	for row: UnitGearRow in army.get_rows():
 		rows_own = rows_own and own.unit(row.unit_id) != null
 	var team_button: Button = army.get_team_button()
-	_check.call("map: Ctrl opens seat 1's army, with Team in co-op", (
+	_check.call("map: U opens seat 1's army, with Team in co-op", (
 			army.visible and rows_own and team_button.visible
 	), "rows %d, team %s" % [army.get_rows().size(), team_button.visible])
 	_test_team_panel_by_keys(screen, team_button, &"ARMY")
@@ -165,9 +163,10 @@ func _test_map() -> void:
 	host.convoy.append(beet)
 	_batches.clear()
 	_submit(ScrapItemCommand.new(0, beet))
-	_check.call("map: the teammate's scrap rebuilds the header with seat 1's gold", (
-			_only_batch(0, false) and header.get_gold_text() == "Gold %d" % [OWN_GOLD + 1]
-	), header.get_gold_text())
+	gold = HostedScreen.run_bar_of(screen).get_texts()[2]
+	_check.call("map: the teammate's scrap redraws the run bar with seat 1's gold", (
+			_only_batch(0, false) and gold == "Gold %d" % [OWN_GOLD + 1]
+	), gold)
 	_remove(screen)
 	offer.store(own)
 	host_offer.store(host)
@@ -473,11 +472,11 @@ func _test_placeholder() -> void:
 	var session: CampaignSession = _session()
 	Fixture.enter(session.run, CampaignGraph.NodeType.UNKNOWN)
 	var screen: Control = _add(PLACEHOLDER_SCENE)
-	var header: RunHeader = screen.get_node(^"%RunHeader")
+	var gold: String = HostedScreen.run_bar_of(screen).get_texts()[2]
 	_check.call("placeholder: seat 1's gold and Team show", (
-			header.get_gold_text() == "Gold %d" % [session.run.seat_run(1).gold]
+			gold == "Gold %d" % [session.run.seat_run(1).gold]
 			and (screen.call(&"get_team_button") as Button).visible
-	), header.get_gold_text())
+	), gold)
 	session.run.flow.stage = RunFlow.Stage.MAP
 	_batches.clear()
 	(screen.call(&"get_continue_button") as Button).grab_focus()
@@ -600,7 +599,12 @@ func _on_session_campaign_batch_resolved(batch: CampaignBatch) -> void:
 
 
 # scene instanced into the root at SCREEN_SIZE, anchored top-left, laid out.
+# The campaign map and the quiet road in a screen host, as in play; any other screen alone.
 func _add(path: String) -> Control:
+	if path == MAP_SCENE or path == PLACEHOLDER_SCENE:
+		var hosted: Control = HostedScreen.add(_root, path, SCREEN_SIZE)
+		_lay_out(HostedScreen.host_of(hosted))
+		return hosted
 	var scene: PackedScene = load(path)
 	var screen: Control = scene.instantiate()
 	_root.add_child(screen)
@@ -611,8 +615,7 @@ func _add(path: String) -> Control:
 
 
 func _remove(screen: Control) -> void:
-	_root.remove_child(screen)
-	screen.free()
+	HostedScreen.remove(screen)
 
 
 func _focus_starting(buttons: Array[Button], prefix: String) -> void:

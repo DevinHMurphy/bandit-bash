@@ -6,7 +6,7 @@
 # File:     screen_hints.gd
 # Author:
 # Created:  November 14, 2026
-# Modified: November 14, 2026
+# Modified: December 4, 2026
 # ==============================================================================
 
 class_name ScreenHints
@@ -34,8 +34,11 @@ const PAUSED_CONTEXT: StringName = &"PAUSED"
 ## [code]project.godot[/code]'s input map.
 @export var actions: Dictionary[StringName, PackedStringArray] = {}
 
-## The actions live while the pause menu has paused the tree: its focus moves, presses and closes.
-@export var paused_actions: PackedStringArray = ["ui_up", "ui_down", "ui_accept", "ui_cancel"]
+## The actions live while the pause menu has paused the tree: its focus moves, presses and closes
+## (B, and a Menu tap, which the hint bar names Resume).
+@export var paused_actions: PackedStringArray = [
+	"ui_up", "ui_down", "ui_accept", "ui_cancel", "open_menu",
+]
 
 
 func get_hint_context() -> StringName:

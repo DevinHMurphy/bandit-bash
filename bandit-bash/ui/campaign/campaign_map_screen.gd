@@ -10,45 +10,47 @@
 # ==============================================================================
 
 extends Control
-## The campaign map for the local seat: the whole run's map, the route taken, and the nodes it can
-## enter next. Solo chooses one ([ChooseNodeCommand]). Co-op votes ([RouteVoteCommand]) on the
-## nodes and in the [RouteVoteStatus], whose Ready (a [ReadyToggle]) is the seat's Ready at the
-## ready gate ([ScreenGate], shown by the [TeamReadyStatus]); a Ready seat's vote is locked, and
-## the host's Ready needs a vote. Once every seat is through, the host draws ([RouteDrawCommand]);
-## every machine shows the drawn node for [member draw_moment], then the host routes.
-##
-## Sends through a [CampaignLink]; once a batch the screen follows leaves the map with no draw to
-## show, solo and the host go where the run belongs ([method RunScreen.go]). A refusal shows its
-## reason. Army (its button, or unit_detail) opens the [ArmyView]; in co-op Team opens the
-## [TeamPanel] and Swaps the [SwapPanel]; the [SwapStatus] shows the seat's swaps. Every batch
-## rebuilds the screen; the run's facts play ([CampaignPlayback]) as it opens and after each batch.
+## The campaign map for the local seat: the whole run's map at the left, the route taken and the
+## stops it can enter next, and a side panel. Solo chooses one ([ChooseNodeCommand]), each next
+## stop a [MapStopCard] in the panel. Co-op votes ([RouteVoteCommand]) on the stops and in the
+## [RouteVoteStatus], whose Ready (a [ReadyToggle]) is the seat's Ready at the ready gate
+## ([ScreenGate]); a Ready seat's vote is locked, and the host's Ready needs a vote. Once every
+## seat is through, the host draws ([RouteDrawCommand]); every machine shows the drawn stop for
+## [member draw_moment], then the host routes.[br]
+## Sends through a [CampaignLink]; once a batch leaves the map with no draw to show, solo and the
+## host go where the run belongs ([method RunScreen.go]). A refusal shows its reason. Army opens
+## the [ArmyView], Heirlooms the run bar's heirlooms; in co-op Team opens the [TeamPanel] and the
+## army view's Swaps the [SwapPanel]. Shown in a [ScreenHost], under its run bar and hint bar.
+## Every batch rebuilds the screen; the run's facts play ([CampaignPlayback]) as it opens.
 ##
 ## @tutorial(Campaign and run flow, Co-op): docs/design/campaign-run.md
 
 # ============================================================
-# INPUT MAP SETUP (built-in ui_* actions; read through the GUI, not here):
-#   "ui_left" / "ui_right" -> Left / Right arrows; d-pad, left stick    (move focus between the
-#                             reachable nodes, in column order; the ends stop. On the heirloom
-#                             bar: between its icons, wrapping)
-#   "ui_up" / "ui_down"    -> Up / Down arrows; d-pad, left stick      (solo: deliberately inert,
-#                             focus stays on the node; the map scrolls only to follow focus
-#                             (MapScroll) and by the mouse wheel. Co-op: down from a node goes to
-#                             the vote's Ready; up, left or right from Ready back to the nodes)
-#   "ui_accept"            -> Enter, Space; pad A [Cross]               (choose the focused node;
+# INPUT MAP SETUP (project.godot [input]; ui_* through the GUI unless named here):
+#   "ui_left" / "ui_right" -> Left / Right arrows; d-pad, left stick   (move focus between the
+#                             reachable stops, in column order; the ends stop. On the heirlooms:
+#                             between their icons, wrapping)
+#   "ui_up" / "ui_down"    -> Up / Down arrows; d-pad, left stick     (solo: deliberately inert,
+#                             focus stays on the stop; the map scrolls only to follow focus and by
+#                             the mouse wheel. Co-op: down from a stop goes to the vote's Ready;
+#                             up, left or right from Ready back to the stops)
+#   "ui_accept"            -> Enter, Space; pad A [Cross]              (choose the focused stop;
 #                             in co-op vote for it, or on Ready press or take back Ready)
-#   "ui_cancel"            -> Esc; pad B [Circle] (the pause menu, which
-#                             reads it; on the heirloom bar the bar reads it, closing itself)
-#   "heirloom_bar_focus"   -> H; RS pushed left [R stick]               (read by the HeirloomBar:
-#                             focuses it, then back to the node; hints HEIRLOOMS meanwhile)
-# The army view opens on battle's unit_detail: no pad button is free, and a map-only action's pad
-# binding would act in battle; "view details" reads the same on both.
-#   "unit_detail"          -> Ctrl; LS [L3]                             (read here in
-#                             _unhandled_input, not during the draw: opens the army view; inside
-#                             it the view reads ui_cancel, closing it, and the GUI moves between
-#                             its Scrap buttons and, in co-op, Team and Swaps, which open the team
-#                             and swap panels; each reads its own ui_cancel, back to the view)
-#   Mouse: a click on a reachable node chooses or votes for it, on Army opens the army view, on
-#   Ready presses or takes back the seat's Ready; hovering any node describes it, a vote badge
+#   "ui_cancel"            -> Esc; pad B [Circle]   (the pause menu, which reads it; while the
+#                             heirlooms have focus, read here in _input: back to the map)
+#   "open_menu"            -> no key; pad Menu      (the pause menu, which reads it)
+#   "open_army"            -> U; pad L3              (read in _unhandled_input: opens the army view;
+#                             inside it the view reads ui_cancel, closing it)
+#   "open_heirlooms"       -> H; pad R3              (read in _unhandled_input: focus onto the run
+#                             bar's heirlooms; again, or ui_cancel, back to the map)
+#   "ready_toggle"         -> R; pad Y               (co-op, read in _unhandled_input: presses the
+#                             vote's Ready, or says why it can't be pressed yet)
+#   "team_panel"           -> Tab; pad X             (co-op, read in _input before the GUI, which
+#                             takes Tab for focus: opens the team panel over the map; again closes
+#                             it. Not while the co-op menu is open)
+#   None is read during the draw or while a panel is open over the map.
+#   Mouse: a click on a reachable stop chooses or votes for it, on Army or Heirlooms opens them, on
+#   Ready presses or takes back the seat's Ready; hovering any stop describes it, a vote badge
 #   names its voters, and any heirloom shows its tooltip; the wheel scrolls the map.
 # ============================================================
 
@@ -71,12 +73,30 @@ const HINT_DRAWN_COOP: StringName = &"DRAWN_COOP"
 const HINT_ARMY: StringName = &"ARMY"
 
 ## The input action that opens the army view.
-const ARMY_ACTION: StringName = &"unit_detail"
+const ARMY_ACTION: StringName = &"open_army"
+
+## The input action that moves focus onto the run bar's heirlooms.
+const HEIRLOOMS_ACTION: StringName = &"open_heirlooms"
+
+## The input action that presses the vote's Ready.
+const READY_ACTION: StringName = &"ready_toggle"
+
+## The input action that opens and closes the team panel.
+const TEAM_ACTION: StringName = &"team_panel"
+
+## The run bar's title while the map shows.
+const RUN_BAR_TITLE: String = "Campaign map"
+
+const CARD_SCENE: PackedScene = preload("res://ui/campaign/map_stop_card.tscn")
 
 ## How long every machine shows the drawn node and its votes before the host moves the team on.
 ## [br][b]Units:[/b] seconds. [b]0:[/b] at once, with no moment ([method end_draw_moment]).
 # 1.5 s: the battle's phase banner hold (PhaseBanner.hold_time); RF-069 has no value.
 @export_range(0.0, 5.0, 0.05) var draw_moment: float = 1.5
+
+## What the host's hint bar calls each action, by action or [code]CONTEXT/action[/code], as
+## [member ControlHintBar.labels] reads them ([method get_hint_labels]).
+@export var hint_labels: Dictionary[String, String] = {}
 
 var _is_leaving: bool = false
 # Whether the drawn node shows; the run is already inside it and the team is moving on.
@@ -89,15 +109,18 @@ var _is_revealed: bool = false
 var _focus_before_army: Control = null
 var _link: CampaignLink = null
 var _gate: ScreenGate = null
+# The run bar's heirlooms while followed (shown in a ScreenHost); null outside one.
+var _run_heirlooms: HeirloomBar = null
 
-@onready var _header: RunHeader = %RunHeader
 @onready var _map_view: CampaignMapView = %CampaignMapView
 @onready var _map_scroll: ScrollContainer = %MapScroll
 @onready var _info_label: Label = %NodeInfo
+@onready var _stop_cards: VBoxContainer = %StopCards
 @onready var _status_label: Label = %Status
+@onready var _key_box: Control = %KeyBox
 @onready var _hints: ScreenHints = %ScreenHints
-@onready var _heirlooms: HeirloomBar = %HeirloomBar
 @onready var _army_button: Button = %ArmyButton
+@onready var _heirlooms_button: Button = %HeirloomsButton
 @onready var _army_view: ArmyView = %ArmyView
 @onready var _team_panel: TeamPanel = %TeamPanel
 @onready var _swap_panel: SwapPanel = %SwapPanel
@@ -105,7 +128,7 @@ var _gate: ScreenGate = null
 @onready var _ready_status: TeamReadyStatus = %TeamReadyStatus
 @onready var _swap_status: SwapStatus = %SwapStatus
 @onready var _coop_side: VBoxContainer = %CoopSide
-@onready var _hint_bar: ControlHintBar = %ControlHintBar
+@onready var _pause_menu: PauseMenu = %PauseMenu
 
 
 # Follows late Steam names while in the tree, so a screen taken out of it is never called.
@@ -126,9 +149,9 @@ func _ready() -> void:
 	_link.refused.connect(_on_link_refused)
 	_map_view.node_chosen.connect(_on_map_view_node_chosen)
 	_map_view.node_inspected.connect(_on_map_view_node_inspected)
-	_heirlooms.navigation_started.connect(_on_heirloom_bar_navigation_started)
-	_heirlooms.navigation_ended.connect(_on_heirloom_bar_navigation_ended)
+	_follow_run_heirlooms(_host_heirlooms())
 	_army_button.pressed.connect(_open_army)
+	_heirlooms_button.pressed.connect(_open_heirlooms)
 	_army_view.command_ready.connect(_on_army_view_command_ready)
 	_army_view.closed.connect(_on_army_view_closed)
 	_army_view.team_requested.connect(_on_army_view_team_requested)
@@ -139,22 +162,25 @@ func _ready() -> void:
 	_gate.ready_seats_changed.connect(_on_gate_ready_seats_changed)
 	_vote_status.continued.connect(_on_vote_status_continued)
 	var ready_toggle: ReadyToggle = _ready_toggle()
-	ready_toggle.hint_bar = _hint_bar
+	ready_toggle.hint_bar = _host_hint_bar()
 	ready_toggle.ready_changed.connect(_on_ready_toggle_ready_changed)
 	ready_toggle.focus_entered.connect(_on_ready_toggle_focus_entered)
 	ready_toggle.focus_exited.connect(_on_ready_toggle_focus_exited)
 	var run: CampaignRunState = session.run
-	# The vote and swaps have their own column, so the legend's column keeps solo's layout.
 	_coop_side.visible = _link.is_coop()
+	# The vote takes the key's room in co-op; solo lists the stops it can enter.
+	_key_box.visible = not _link.is_coop()
+	_stop_cards.visible = not _link.is_coop()
 	_map_view.focus_below = ready_toggle if _link.is_coop() else null
-	_show_seat()
 	_map_view.show_run(run)
 	_show_coop()
+	_show_stop_cards()
 	_status_label.text = "" if not _map_view.get_reachable().is_empty() else "No node is reachable."
 	_info_label.text = (
 			"Vote for the next node, then press Ready." if _link.is_coop()
 			else "Choose the next node."
 	)
+	_info_label.theme_type_variation = &"MutedLabel" if _link.is_coop() else &"HeaderLabel"
 	_hints.context = _map_context()
 	_map_view.focus_first_reachable.call_deferred()
 	# Follow-focus scrolls before the map's height is laid out, so each layout pass scrolls the
@@ -165,20 +191,58 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	CampaignLink.unfollow_names(_on_steam_network_member_name_changed)
+	_follow_run_heirlooms(null)
 	if _link != null:
 		_link.close()
 	if _gate != null:
 		_gate.close()
 
 
-func _unhandled_input(event: InputEvent) -> void:
-	if (
-			_is_leaving or _is_drawing or _army_view.visible or _team_panel.visible
-			or _swap_panel.visible or not event.is_action_pressed(ARMY_ACTION)
-	):
+func _input(event: InputEvent) -> void:
+	if _is_leaving or _link == null or not event.is_pressed() or event.is_echo():
 		return
-	get_viewport().set_input_as_handled()
-	_open_army()
+	if is_instance_valid(_run_heirlooms) and _run_heirlooms.is_navigable():
+		if event.is_action_pressed(&"ui_cancel") or event.is_action_pressed(HEIRLOOMS_ACTION):
+			get_viewport().set_input_as_handled()
+			_run_heirlooms.close_focus()
+		return
+	if not event.is_action_pressed(TEAM_ACTION) or not _link.is_coop() or _pause_menu.is_open():
+		return
+	if _team_panel.visible:
+		get_viewport().set_input_as_handled()
+		_team_panel.close()
+	elif not _is_drawing and not _is_panel_open():
+		get_viewport().set_input_as_handled()
+		_open_team()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if _is_leaving or _is_drawing or _is_panel_open() or event.is_echo():
+		return
+	if event.is_action_pressed(ARMY_ACTION):
+		get_viewport().set_input_as_handled()
+		_open_army()
+	elif event.is_action_pressed(HEIRLOOMS_ACTION):
+		get_viewport().set_input_as_handled()
+		_open_heirlooms()
+	elif event.is_action_pressed(READY_ACTION) and _link.is_coop():
+		get_viewport().set_input_as_handled()
+		_press_ready()
+
+
+## The run bar's title while the map shows ([ScreenHost]).
+func get_run_bar_title() -> String:
+	return RUN_BAR_TITLE
+
+
+## The hints the host's hint bar draws ([ScreenHost]).
+func get_hint_source() -> HintSource:
+	return _hints
+
+
+## What the host's hint bar calls each action ([member hint_labels]).
+func get_hint_labels() -> Dictionary[String, String]:
+	return hint_labels
 
 
 ## The army view, for tests and captures.
@@ -191,6 +255,11 @@ func get_army_button() -> Button:
 	return _army_button
 
 
+## The Heirlooms button, for tests.
+func get_heirlooms_button() -> Button:
+	return _heirlooms_button
+
+
 ## The map, for tests.
 func get_map_view() -> CampaignMapView:
 	return _map_view
@@ -201,14 +270,23 @@ func get_info_text() -> String:
 	return _info_label.text
 
 
-## The heirloom bar, for tests.
+## The run bar's heirlooms the screen moves focus onto, for tests; null outside a [ScreenHost].
 func get_heirloom_bar() -> HeirloomBar:
-	return _heirlooms
+	return _run_heirlooms if is_instance_valid(_run_heirlooms) else null
 
 
 ## The status line's text, for tests.
 func get_status_text() -> String:
 	return _status_label.text
+
+
+## The solo side panel's cards, one per stop the run can enter next, for tests and captures.
+func get_stop_cards() -> Array[MapStopCard]:
+	var cards: Array[MapStopCard] = []
+	for child: Node in _stop_cards.get_children():
+		if child is MapStopCard and not child.is_queued_for_deletion():
+			cards.append(child as MapStopCard)
+	return cards
 
 
 ## The team panel, for tests and captures.
@@ -237,6 +315,11 @@ func get_swap_status() -> SwapStatus:
 	return _swap_status
 
 
+## The pause menu, for tests and captures.
+func get_pause_menu() -> PauseMenu:
+	return _pause_menu
+
+
 ## Whether the drawn node shows while the team moves on, for tests and captures.
 func is_drawing() -> bool:
 	return _is_drawing
@@ -250,13 +333,6 @@ func end_draw_moment() -> void:
 		return
 	_is_leaving = true
 	RunScreen.go()
-
-
-# The header and heirloom bar for the local seat, as the run saved them.
-func _show_seat() -> void:
-	var run: CampaignRunState = _link.session.run
-	_header.show_run(run, _link.seat)
-	_heirlooms.show_views(HeirloomViewModel.for_run(run.seat_run(_link.seat)))
 
 
 # In co-op, the open vote on the nodes and in the side panel, each Ready seat's vote locked, the
@@ -295,6 +371,27 @@ func _show_coop() -> void:
 	_swap_status.show_swaps(run, _link.seat)
 
 
+# Solo: a card per stop the run can enter next, in the map's column order, described for the
+# seat's gold.
+func _show_stop_cards() -> void:
+	for child: Node in _stop_cards.get_children():
+		_stop_cards.remove_child(child)
+		child.queue_free()
+	if _link.is_coop():
+		return
+	var run: CampaignRunState = _link.session.run
+	var seat_run: SeatRun = run.seat_run(_link.seat)
+	var gold: int = seat_run.gold if seat_run != null else 0
+	for node_id: int in _map_view.get_reachable():
+		var type: CampaignGraph.NodeType = run.graph.type_of(node_id)
+		var color: Color = _map_view.type_colors.get(type, Color.GRAY)
+		var letter: String = _map_view.type_letters.get(type, "?")
+		var stop_name: String = CampaignMapView.TYPE_NAMES.get(type, "?")
+		var card: MapStopCard = CARD_SCENE.instantiate()
+		_stop_cards.add_child(card)
+		card.show_stop(node_id, color, letter, stop_name, MapStopCard.description_of(type, gold))
+
+
 # The vote's Ready, a ReadyToggle in the vote status.
 func _ready_toggle() -> ReadyToggle:
 	return _vote_status.get_continue_button() as ReadyToggle
@@ -303,6 +400,49 @@ func _ready_toggle() -> ReadyToggle:
 # The hint context while the nodes have focus.
 func _map_context() -> StringName:
 	return HINT_VOTE if _link != null and _link.is_coop() else HINT_CONTEXT
+
+
+# Whether a panel shows over the map: the army view, the team panel or the swap panel.
+func _is_panel_open() -> bool:
+	return _army_view.visible or _team_panel.visible or _swap_panel.visible
+
+
+# The ScreenHost the screen is shown in; null when opened alone (tests).
+func _host() -> ScreenHost:
+	var node: Node = get_parent()
+	while node != null:
+		var host: ScreenHost = node as ScreenHost
+		if host != null:
+			return host
+		node = node.get_parent()
+	return null
+
+
+# The host's hint bar, whose glyphs the vote's Ready shows; null outside a host.
+func _host_hint_bar() -> ControlHintBar:
+	var host: ScreenHost = _host()
+	return host.get_hint_bar().get_bar() if host != null else null
+
+
+# The host's run bar's heirlooms; null outside a host.
+func _host_heirlooms() -> HeirloomBar:
+	var host: ScreenHost = _host()
+	return host.get_run_bar().get_heirloom_bar() if host != null else null
+
+
+# Follows bar's focus for the hints, letting go of the one followed before: the bar outlives the
+# screen, so it is let go in _exit_tree, its focus dropped.
+func _follow_run_heirlooms(bar: HeirloomBar) -> void:
+	if is_instance_valid(_run_heirlooms):
+		_run_heirlooms.set_navigable(false)
+		if _run_heirlooms.navigation_started.is_connected(_on_heirloom_bar_navigation_started):
+			_run_heirlooms.navigation_started.disconnect(_on_heirloom_bar_navigation_started)
+		if _run_heirlooms.navigation_ended.is_connected(_on_heirloom_bar_navigation_ended):
+			_run_heirlooms.navigation_ended.disconnect(_on_heirloom_bar_navigation_ended)
+	_run_heirlooms = bar
+	if bar != null:
+		bar.navigation_started.connect(_on_heirloom_bar_navigation_started)
+		bar.navigation_ended.connect(_on_heirloom_bar_navigation_ended)
 
 
 # Each teammate's vote and swaps, for the team panel's notes.
@@ -361,8 +501,8 @@ func _on_link_batch_resolved(batch: CampaignBatch, is_answer: bool) -> void:
 		return
 	if is_answer:
 		_status_label.text = ""
-	_show_seat()
 	_show_coop()
+	_show_stop_cards()
 	if _army_view.visible and (_link.touches_seat(batch) or _names_seat_in_swap(batch)):
 		_army_view.refresh()
 	if _link.is_coop():
@@ -401,6 +541,8 @@ func _show_draw(drawn: int, followers: PackedInt32Array) -> void:
 	_swap_panel.close()
 	_team_panel.close()
 	_army_view.close()
+	if is_instance_valid(_run_heirlooms):
+		_run_heirlooms.close_focus()
 	var run: CampaignRunState = _link.session.run
 	# The drawn node was in view while voting; the rebuild would scroll the map back to its top.
 	var kept_scroll: int = _map_scroll.scroll_vertical
@@ -409,7 +551,6 @@ func _show_draw(drawn: int, followers: PackedInt32Array) -> void:
 	_map_scroll.set_deferred(&"scroll_vertical", kept_scroll)
 	_vote_status.show_draw(run, _link.seat, drawn, followers)
 	_swap_status.show_swaps(run, _link.seat)
-	_show_seat()
 	_info_label.text = "The team's next node is drawn."
 	_status_label.text = ""
 	_hints.context = HINT_DRAWN_COOP if _gate.is_gated() else HINT_DRAWN
@@ -432,6 +573,12 @@ func _on_vote_status_continued() -> void:
 		return
 	_status_label.text = ""
 	_gate.set_ready(true)
+
+
+# ready_toggle: presses the vote's Ready as a click would; greyed ("vote first"), says why.
+func _press_ready() -> void:
+	if not _ready_toggle().press():
+		_status_label.text = "Vote for a node before you're Ready."
 
 
 # A press that takes Ready back unlocks the seat's vote.
@@ -516,6 +663,7 @@ func _on_map_scroll_sort_children() -> void:
 
 
 # Ending a run routes away from the map, but an inspect can still arrive after the run is gone.
+# The inspected stop's card is outlined, solo.
 func _on_map_view_node_inspected(node_id: int) -> void:
 	var session: CampaignSession = CampaignService.session
 	if session == null or session.run == null:
@@ -523,6 +671,8 @@ func _on_map_view_node_inspected(node_id: int) -> void:
 	var where: String = RouteVoteStatus.node_text(session.run.graph, node_id)
 	var hint: String = "  (vote for it)" if _link.is_coop() else "  (choose it)"
 	_info_label.text = where + (hint if _map_view.get_reachable().has(node_id) else "")
+	for card: MapStopCard in get_stop_cards():
+		card.set_highlighted(card.node_id == node_id)
 
 
 # Opens the army view to view and scrap, remembering the focus to give back.
@@ -534,12 +684,28 @@ func _open_army() -> void:
 	_hints.context = HINT_ARMY
 
 
+# Moves focus onto the run bar's heirlooms, or back off them; nothing outside a host or while the
+# seat holds none.
+func _open_heirlooms() -> void:
+	if _is_leaving or _is_drawing or not is_instance_valid(_run_heirlooms):
+		return
+	if _run_heirlooms.is_navigable():
+		_run_heirlooms.close_focus()
+	else:
+		_run_heirlooms.open_focus()
+
+
+# Opens the team panel over the map, with each teammate's vote and swaps.
+func _open_team() -> void:
+	_team_panel.open(_link.session, _link.seat, _team_notes())
+
+
 func _on_army_view_command_ready(command: CampaignCommand) -> void:
 	_link.send(command)
 
 
 func _on_army_view_team_requested() -> void:
-	_team_panel.open(_link.session, _link.seat, _team_notes())
+	_open_team()
 
 
 func _on_army_view_swaps_requested() -> void:
@@ -569,6 +735,7 @@ func _on_heirloom_bar_navigation_started() -> void:
 func _on_heirloom_bar_navigation_ended() -> void:
 	_hints.context = _map_context()
 
+
 # Steam reported a name late: the open Team view's notes again, each row redrawn in place so focus
 # on a teammate's heirlooms stays (TeamPanel.refresh() would rebuild the rows and drop it).
 func _on_steam_network_member_name_changed(_steam_id: int) -> void:
@@ -576,8 +743,6 @@ func _on_steam_network_member_name_changed(_steam_id: int) -> void:
 		return
 	var notes: Dictionary[int, String] = _team_notes()
 	var catalog: EffectCatalog.Index = EffectCatalog.index()
-	# The screen redraws the panel's rows (TeamPanel.get_rows()) in place, so no TeamPanel method
-	# takes the notes and focus on a teammate's heirlooms stays.
 	for row: TeammateRow in _team_panel.get_rows():
 		var note: String = notes.get(row.shown_seat, "")
 		row.show_seat(_link.session.run, row.shown_seat, catalog, note)

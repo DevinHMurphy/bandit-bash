@@ -11,12 +11,14 @@
 
 class_name RunBar
 extends PanelContainer
-## The run's strip along the top of the out-of-battle screens that ask for it ([ScreenHost]): the
-## screen's title, the floor, the seat's gold, "Army N / M", "Convoy N / M", "Co-op · N players"
-## in a run of two seats or more, and the seat's heirlooms then curses ([HeirloomBar]). It never
-## moves or fades between screens; only its values change. It follows the campaign session (a new
-## one, each resolved batch) while shown, and the host refreshes it as each screen enters.
-## Reading only: takes no input or focus.
+## The run's strip along the top of the out-of-battle screens that ask for it ([ScreenHost]), one
+## row: the screen's title, a "Co-op · N players" chip in a run of two seats or more, the seat's
+## heirlooms then curses after a divider ([HeirloomBar]), and at the right "Floor N / M",
+## "Army N / M", "Convoy N / M" and the seat's gold. The convoy's M is the seat's max army size
+## ([method ItemPlacement.convoy_capacity]). It never moves or fades between screens; only its
+## values change. It follows the campaign session (a new one, each resolved batch) while shown,
+## and the host refreshes it as each screen enters. Takes no input; a screen moves focus onto the
+## heirlooms ([method get_heirloom_bar]).
 ##
 ## @tutorial(UI redesign, the screen host): docs/plans/2026-12-03-ui-redesign.md
 
@@ -32,16 +34,22 @@ extends PanelContainer
 var _session: CampaignSession = null
 
 @onready var _title_label: Label = %Title
-@onready var _floor_label: Label = %Floor
-@onready var _gold_label: Label = %Gold
-@onready var _army_label: Label = %Army
-@onready var _convoy_label: Label = %Convoy
+@onready var _coop_chip: Control = %CoopChip
 @onready var _coop_label: Label = %Coop
+@onready var _floor_value: Label = %FloorValue
+@onready var _floor_of: Label = %FloorOf
+@onready var _army_value: Label = %ArmyValue
+@onready var _army_of: Label = %ArmyOf
+@onready var _convoy_value: Label = %ConvoyValue
+@onready var _convoy_of: Label = %ConvoyOf
+@onready var _gold_value: Label = %GoldValue
 @onready var _heirlooms: HeirloomBar = %HeirloomBar
 
 
 func _ready() -> void:
 	_title_label.text = title
+	# Gold amounts read in the accent token (ui-style.md); no label type carries it in body size.
+	_gold_value.add_theme_color_override(&"font_color", UiTokens.color(UiTokens.ACCENT))
 	CampaignService.session_started.connect(_on_campaign_service_session_started)
 	CampaignService.session_ended.connect(_on_campaign_service_session_ended)
 	visibility_changed.connect(_on_visibility_changed)
@@ -70,36 +78,44 @@ func refresh() -> void:
 func show_run(run: CampaignRunState, seat: int) -> void:
 	var seat_run: SeatRun = run.seat_run(seat) if run != null else null
 	if seat_run == null:
-		for label: Label in [_floor_label, _gold_label, _army_label, _convoy_label, _coop_label]:
+		for label: Label in [
+			_floor_value, _floor_of, _army_value, _army_of, _convoy_value, _convoy_of,
+			_gold_value, _coop_label,
+		]:
 			label.text = ""
-		_coop_label.visible = false
+		_coop_chip.visible = false
 		var none: Array[HeirloomViewModel] = []
 		_heirlooms.show_views(none)
 		return
 	var catalog: EffectCatalog.Index = EffectCatalog.index()
 	var floors: int = run.graph.get_floor_count() if run.graph != null else 0
-	_floor_label.text = "Floor %d / %d" % [run.floor_number, floors]
-	_gold_label.text = "Gold %d" % [seat_run.gold]
-	var army_size: int = RunOperations.max_army_size(seat_run, catalog)
-	_army_label.text = "Army %d / %d" % [seat_run.army.size(), army_size]
-	var capacity: int = ItemPlacement.convoy_capacity(seat_run, catalog)
-	_convoy_label.text = "Convoy %d / %d" % [seat_run.convoy.size(), capacity]
+	_show_value(_floor_value, _floor_of, run.floor_number, floors)
+	_show_value(
+			_army_value, _army_of, seat_run.army.size(),
+			RunOperations.max_army_size(seat_run, catalog)
+	)
+	_show_value(
+			_convoy_value, _convoy_of, seat_run.convoy.size(),
+			ItemPlacement.convoy_capacity(seat_run, catalog)
+	)
+	_gold_value.text = str(seat_run.gold)
 	var players: int = run.seat_numbers().size()
-	_coop_label.visible = players > 1
+	_coop_chip.visible = players > 1
 	_coop_label.text = "Co-op · %d players" % [players] if players > 1 else ""
 	_heirlooms.show_views(HeirloomViewModel.for_run(seat_run, catalog))
 
 
-## The texts shown, in order: title, floor, gold, army, convoy, co-op (empty while hidden). For
+## The texts shown, in order: title, floor, gold, army, convoy, co-op (empty while hidden), each
+## read as one line ("Floor 7 / 18", "Gold 138", "Convoy 3 / 4"); blank values read empty. For
 ## tests.
 func get_texts() -> PackedStringArray:
-	var coop: String = _coop_label.text if _coop_label.visible else ""
+	var coop: String = _coop_label.text if _coop_chip.visible else ""
 	return PackedStringArray([
 		_title_label.text,
-		_floor_label.text,
-		_gold_label.text,
-		_army_label.text,
-		_convoy_label.text,
+		_read_value("Floor", _floor_value, _floor_of),
+		"Gold %s" % [_gold_value.text] if not _gold_value.text.is_empty() else "",
+		_read_value("Army", _army_value, _army_of),
+		_read_value("Convoy", _convoy_value, _convoy_of),
 		coop,
 	])
 
@@ -107,6 +123,19 @@ func get_texts() -> PackedStringArray:
 ## The bar's heirloom row.
 func get_heirloom_bar() -> HeirloomBar:
 	return _heirlooms
+
+
+# A count against its most: the count in body text, "/ most" muted beside it.
+func _show_value(value_label: Label, of_label: Label, count: int, most: int) -> void:
+	value_label.text = str(count)
+	of_label.text = "/ %d" % [most]
+
+
+# A value as one line, "Army 4 / 4"; empty while blank.
+func _read_value(value_name: String, value_label: Label, of_label: Label) -> String:
+	if value_label.text.is_empty():
+		return ""
+	return "%s %s %s" % [value_name, value_label.text, of_label.text]
 
 
 func _follow(session: CampaignSession) -> void:

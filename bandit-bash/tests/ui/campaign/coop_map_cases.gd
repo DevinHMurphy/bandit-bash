@@ -6,7 +6,7 @@
 # File:     coop_map_cases.gd
 # Author:
 # Created:  November 23, 2026
-# Modified: December 1, 2026
+# Modified: December 4, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -151,7 +151,7 @@ func _test_votes(count: int, local: int) -> void:
 
 # The Team panel's notes name each teammate's vote: voted for a node, or not yet.
 func _test_team_votes(screen: Control, run: CampaignRunState, others: PackedInt32Array) -> void:
-	_press_key(KEY_CTRL)
+	_press_key(KEY_U)
 	var army: ArmyView = screen.call(&"get_army_view")
 	army.get_team_button().pressed.emit()
 	var panel: TeamPanel = screen.call(&"get_team_panel")
@@ -204,7 +204,7 @@ func _check_draw(
 	), "%s; drawn %d; votes shown %d; %s" % [status.get_heading(), drawn, shown_votes,
 		hints.context])
 	_batches.clear()
-	_press_key(KEY_CTRL)
+	_press_key(KEY_U)
 	var army: ArmyView = screen.call(&"get_army_view")
 	_check.call("draw (%s): the army view stays shut while the draw shows" % [tag], (
 			not army.visible and _batches.is_empty()
@@ -391,7 +391,7 @@ func _test_swaps(count: int, local: int) -> void:
 	_remove(screen)
 	_service.call(&"set_local_seat", partner)
 	var other_screen: Control = _add(MAP_SCENE)
-	_press_key(KEY_CTRL)
+	_press_key(KEY_U)
 	var other_army: ArmyView = other_screen.call(&"get_army_view")
 	_check.call("swaps (%s): the teammate's own army shows their swapped unit too" % [tag], (
 			_row_text(other_army, theirs[0]).ends_with(
@@ -401,7 +401,7 @@ func _test_swaps(count: int, local: int) -> void:
 	_remove(other_screen)
 	_service.call(&"set_local_seat", local)
 	screen = _add(MAP_SCENE)
-	_press_key(KEY_CTRL)
+	_press_key(KEY_U)
 	army = screen.call(&"get_army_view")
 	_submit(WithdrawSwapCommand.new(partner, local))
 	_check.call("swaps (%s): the swap shows until it ends; the teammate's withdraw ends it" % [
@@ -581,7 +581,7 @@ func _test_solo() -> void:
 			and not has_badge and hints.context == &"MAP"
 			and screen.call(&"get_info_text") == "Choose the next node."
 	), "%s; %s" % [screen.call(&"get_info_text"), hints.context])
-	_press_key(KEY_CTRL)
+	_press_key(KEY_U)
 	var army: ArmyView = screen.call(&"get_army_view")
 	_check.call("solo: the army view offers neither Team nor Swaps", (
 			army.visible and not army.get_team_button().visible
@@ -624,9 +624,9 @@ func _start(count: int, local: int) -> CampaignSession:
 	return session
 
 
-# Opens screen's army view by Ctrl, then its Swaps by click: the swap panel.
+# Opens screen's army view by U, then its Swaps by click: the swap panel.
 func _open_swaps(screen: Control) -> SwapPanel:
-	_press_key(KEY_CTRL)
+	_press_key(KEY_U)
 	var army: ArmyView = screen.call(&"get_army_view")
 	_click(army.get_swaps_button())
 	return screen.call(&"get_swap_panel") as SwapPanel
@@ -749,8 +749,7 @@ func _add(path: String) -> Control:
 
 
 func _remove(screen: Control) -> void:
-	_root.remove_child(screen)
-	screen.free()
+	HostedScreen.remove(screen)
 
 
 # Sorts the screen's containers twice, parents first, as a frame's deferred sort would.

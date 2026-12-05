@@ -14,13 +14,20 @@ extends "res://tools/captures/capture_group.gd"
 ## session runs here: the host's menu, its Save & Quit question and its Options; the client's menu
 ## and its Forfeit question. Nothing pauses, so the map's hint bar shows the menu's co-op set, the
 ## host's menu shot again with an Xbox pad's hints (B and Menu Close), then closed by a Menu tap.
-## Each question is shot, then declined, and the menu closes after, so 500 starts on the map as
-## before.
+## Then the run's other variants: solo (Paused, the tree paused beneath), the host's failed save,
+## the client's forfeit on its way ("Forfeiting...", Forfeit greyed) and refused. The two status
+## lines are staged on the menu's %Status (a real failed save or refusal would close the save file
+## or drop a seat, which later groups need). Each question is shot, then declined, and the menu
+## closes after, so 500 starts on the map as before.
 ## [br]
 ## Needs: the map, as the rune bar shots leave it (493_battle_rune_bar_keywords).
 
 
 const HELPER_PATH: NodePath = ^"/root/InputHelper"
+
+# The host's failed-save and the client's refused-forfeit lines, as PauseMenu words them.
+const SAVE_FAILED_TEXT: String = "Couldn't save (%s). The match goes on."
+const FORFEIT_REFUSED_TEXT: String = "Couldn't forfeit: paused."
 
 
 func run() -> bool:
@@ -60,8 +67,39 @@ func run() -> bool:
 	await capture("coop_pause_client_forfeit")
 	menu.get_forfeit_confirm().cancel()
 	menu.close()
-	await frames(SETTLE_FRAMES)
+	await _run_variants(menu)
 	return true
+
+
+# Solo, the host's failed save, and the client's forfeit on its way and refused.
+func _run_variants(menu: PauseMenu) -> void:
+	note("pause variant shots: the failed save and the refusal staged on the menu's status line")
+	menu.open_as(PauseMenu.Role.SOLO)
+	await frames(SETTLE_FRAMES)
+	await capture("pause_solo")
+	menu.close()
+	menu.open_as(PauseMenu.Role.HOST)
+	_stage_status(menu, SAVE_FAILED_TEXT % [error_string(ERR_FILE_CANT_WRITE)])
+	await frames(SETTLE_FRAMES)
+	await capture("coop_pause_host_save_failed")
+	menu.close()
+	menu.set(&"_is_forfeiting", true)
+	menu.open_as(PauseMenu.Role.CLIENT)
+	await frames(SETTLE_FRAMES)
+	await capture("coop_pause_client_forfeiting")
+	menu.close()
+	menu.set(&"_is_forfeiting", false)
+	menu.open_as(PauseMenu.Role.CLIENT)
+	_stage_status(menu, FORFEIT_REFUSED_TEXT)
+	await frames(SETTLE_FRAMES)
+	await capture("coop_pause_client_forfeit_refused")
+	menu.close()
+	await frames(SETTLE_FRAMES)
+
+
+# Shows text on the open menu's status line, as its own failure would.
+func _stage_status(menu: PauseMenu, text: String) -> void:
+	(menu.get_node(^"%Status") as Label).text = text
 
 
 # Menu pressed and let go, as a pad's tap.

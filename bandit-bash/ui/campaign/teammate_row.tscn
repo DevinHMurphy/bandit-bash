@@ -2,24 +2,57 @@
 
 [ext_resource type="Script" path="res://ui/campaign/teammate_row.gd" id="1_row"]
 [ext_resource type="PackedScene" path="res://ui/common/heirlooms/heirloom_bar.tscn" id="2_heirlooms"]
+[ext_resource type="Resource" path="res://assets/sprites/units/unit_sprites.tres" id="3_sprites"]
 
 [node name="TeammateRow" type="VBoxContainer"]
-theme_override_constants/separation = 4
+theme_override_constants/separation = 0
 script = ExtResource("1_row")
+sprites = ExtResource("3_sprites")
 
-[node name="NameButton" type="Button" parent="."]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(420, 36)
+[node name="Card" type="PanelContainer" parent="."]
 layout_mode = 2
-size_flags_horizontal = 0
+theme_type_variation = &"RowPanel"
+
+[node name="Row" type="HBoxContainer" parent="Card"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Edge" type="ColorRect" parent="Card/Row"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(4, 0)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Content" type="VBoxContainer" parent="Card/Row"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="NameButton" type="Button" parent="Card/Row/Content"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 36)
+layout_mode = 2
 text = "Player 2 · Gold 0 · Army 0 / 0"
 alignment = 0
 
-[node name="HeirloomBar" parent="." instance=ExtResource("2_heirlooms")]
+[node name="Units" type="HBoxContainer" parent="Card/Row/Content"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="Sprites" type="HBoxContainer" parent="Card/Row/Content/Units"]
 unique_name_in_owner = true
 layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_constants/separation = 6
 
-[node name="Note" type="Label" parent="."]
+[node name="HeirloomBar" parent="Card/Row/Content/Units" instance=ExtResource("2_heirlooms")]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+
+[node name="Note" type="Label" parent="Card/Row/Content"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(420, 0)
 layout_mode = 2

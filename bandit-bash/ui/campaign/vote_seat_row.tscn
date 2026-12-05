@@ -1,0 +1,38 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/campaign/vote_seat_row.gd" id="1_row"]
+[ext_resource type="PackedScene" path="res://ui/common/seat_swatch.tscn" id="2_swatch"]
+
+[node name="VoteSeatRow" type="PanelContainer"]
+mouse_filter = 2
+theme_type_variation = &"RowPanel"
+script = ExtResource("1_row")
+
+[node name="Row" type="HBoxContainer" parent="."]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 10
+
+[node name="Edge" parent="Row" instance=ExtResource("2_swatch")]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(4, 28)
+layout_mode = 2
+swatch_size = Vector2(4, 28)
+
+[node name="Who" type="Label" parent="Row"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(88, 0)
+layout_mode = 2
+theme_type_variation = &"BodyLabel"
+text = "Player 2"
+text_overrun_behavior = 3
+
+[node name="Vote" type="Label" parent="Row"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(160, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"MutedLabel"
+text = "hasn't voted"
+autowrap_mode = 3
