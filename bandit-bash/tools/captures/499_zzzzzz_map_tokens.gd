@@ -35,7 +35,7 @@ const BOSS: CampaignGraph.NodeType = CampaignGraph.NodeType.BOSS
 const PLAYER: CombatFact.CombatSide = CombatFact.CombatSide.PLAYER
 const ENEMY: CombatFact.CombatSide = CombatFact.CombatSide.ENEMY
 
-# Block given to the darkness shot's units, so both Block styles have some to draw.
+# Block shown on the darkness shot's units, so both Block styles have some to draw.
 const STAGED_BLOCK: int = 4
 
 # The staged run whose battle is on screen; null between shots.
@@ -145,16 +145,20 @@ func _mark_shots() -> void:
 	_close()
 
 
-# Crossroads with the darkness under two player units and Block on them, staged: the stripes in
-# the badge style, then in the segment style.
+# Crossroads with the darkness under two player units, staged, and Block shown on their tokens
+# (the phase start clears Block on the state): the stripes in the badge style, then in the
+# segment style.
 func _darkness_shots() -> void:
 	var session: CombatSession = await _open(CROSSROADS, STANDARD, _flood_two)
 	if session == null:
 		return
-	note("map tokens: Crossroads staged with Gloom under two player units, each with %d Block" % [
+	note("map tokens: Crossroads staged with Gloom under two player units, %d Block on each" % [
 		STAGED_BLOCK,
 	])
 	var view: BattleView = battle_view()
+	var units: PackedStringArray = session.state.units_of(PLAYER)
+	for i: int in mini(2, units.size()):
+		view.token_of(units[i]).show_block(STAGED_BLOCK)
 	view.show_darkness_damage()
 	await frames(SETTLE_FRAMES)
 	await capture("map_darkness_block_badge")
@@ -235,7 +239,6 @@ func _flood_two(session: CombatSession) -> void:
 		session.state.map.darkness.layers[session.state.tile_of(units[i])] = (
 				WhileLayerCondition.Layer.GLOOM
 		)
-		session.state.unit(units[i]).block = STAGED_BLOCK
 
 
 # A new solo run on run_seed, as CampaignService builds one, its starting offer gone, as after the
