@@ -1,0 +1,8 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://ui/battle/objectives/objective_chip_layer.gd" id="1_layer"]
+[ext_resource type="PackedScene" path="res://ui/battle/objectives/objective_chip.tscn" id="2_chip"]
+
+[node name="ObjectiveChipLayer" type="CanvasLayer"]
+script = ExtResource("1_layer")
+chip_scene = ExtResource("2_chip")

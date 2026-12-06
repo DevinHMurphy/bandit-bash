@@ -1,0 +1,37 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://ui/battle/board/tile_objective_line.gd" id="1_line"]
+[ext_resource type="Theme" uid="uid://bi25fbqd4wl3o" path="res://ui/theme/battle_theme.tres" id="2_theme"]
+[ext_resource type="PackedScene" path="res://ui/battle/unit/badge_glyph.tscn" id="3_badge"]
+
+[node name="TileObjectiveLine" type="HBoxContainer"]
+visible = false
+mouse_filter = 2
+theme = ExtResource("2_theme")
+theme_override_constants/separation = 4
+script = ExtResource("1_line")
+
+[node name="Icon" parent="." instance=ExtResource("3_badge")]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 0
+
+[node name="Text" type="VBoxContainer" parent="."]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_constants/separation = 0
+
+[node name="Title" type="Label" parent="Text"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"HudText"
+text = "Seize tile"
+autowrap_mode = 3
+
+[node name="Rule" type="Label" parent="Text"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"HudNote"
+text = "End a unit's turn here to win."
+autowrap_mode = 3

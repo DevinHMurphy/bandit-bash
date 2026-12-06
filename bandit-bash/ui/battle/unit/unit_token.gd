@@ -6,15 +6,14 @@
 # File:     unit_token.gd
 # Author:
 # Created:  November 4, 2026
-# Modified: December 1, 2026
+# Modified: December 5, 2026
 # ==============================================================================
 
 class_name UnitToken
 extends Node2D
-## One unit on the battle board: its sprite, or its type's letters when it has none, in the world;
-## its HP, Stance, Block, range-tracked icon, a lit keg's fuse, its held weapon's [ProfileMark],
-## an elite's mark and its active modifiers on its [UnitInfo] (combat UI plan; RF-025, RF-063).
-##
+## One unit on the battle board: its sprite, or its type's letters, in the world; its values and
+## marks (HP, Stance, Block, profile, fuse, elite, crown, objective tile, the darkness's next
+## hurt, modifiers) on its [UnitInfo] (combat UI plan; RF-025, RF-063).[br]
 ## [BattleView] places one per unit, moves it and gives it each value as the facts play; the token
 ## keeps the values shown and passes them to [member info], which the [UnitInfoLayer] keeps over
 ## it on screen. It holds no rules. Its origin is the tile's centre, laid out for 32 px tiles.[br]
@@ -171,6 +170,15 @@ var keg_tier: int = 0
 ## ([UnitInfoLayer] sets them through [method show_modifiers]).
 var modifiers: Array[ModifierViewModel] = []
 
+## Whether the objective marks the unit as its leader or boss.
+var is_leader_marked: bool = false
+
+## The objective tile the unit stands on, as its badge column shows it; null for none.
+var objective_mark: ObjectiveTileMark = null
+
+## The HP the darkness takes when it next hurts the unit, striped on its bar; 0 for none.
+var darkness_damage: int = 0
+
 ## Its bars, numbers and icons on the [UnitInfoLayer], which sets this; null draws none of them.
 var info: UnitInfo = null
 
@@ -198,7 +206,7 @@ func show_unit(view: BoardViewModel.UnitView) -> void:
 	seat = view.seat
 	is_elite = view.is_elite
 	if is_instance_valid(info):
-		info.show_side(side)
+		info.show_owner(side, seat)
 		info.show_elite(is_elite)
 	show_profile(view.profile)
 	_letter.text = letters_for(view.unit_type)
@@ -263,6 +271,8 @@ func show_hp(current: int, maximum: int) -> void:
 	max_hp = maxi(maximum, 1)
 	if is_instance_valid(info):
 		info.show_hp(hp, max_hp)
+	if darkness_damage > 0:
+		show_darkness_damage(darkness_damage)
 
 
 ## Shows [param current] Stance of [param maximum] on the pips; Stance is never shown below 0, and
@@ -351,6 +361,34 @@ func flash(color: Color, seconds: float) -> Tween:
 	tween.pause()
 	tween.tween_property(self, ^"flash_amount", 0.0, seconds)
 	return tween
+
+
+## Shows the crown of the objective's leader or boss while [param is_marked], in
+## [param style] ([method UnitInfo.show_leader]).
+func show_leader(is_marked: bool, style: LeaderMark.Style) -> void:
+	is_leader_marked = is_marked
+	if is_instance_valid(info):
+		info.show_leader(is_marked, style)
+
+
+## Shows [param mark], the objective tile the unit stands on, in its info's badge column; null for
+## none.
+func show_objective_mark(mark: ObjectiveTileMark) -> void:
+	objective_mark = mark
+	if is_instance_valid(info):
+		info.show_objective_mark(mark)
+
+
+## Stripes the [param amount] HP the darkness takes when it next hurts the unit; 0 stripes
+## nothing.
+func show_darkness_damage(amount: int) -> void:
+	darkness_damage = maxi(amount, 0)
+	if not is_instance_valid(info):
+		return
+	if darkness_damage > 0:
+		info.show_darkness(hp - darkness_damage)
+	else:
+		info.clear_darkness()
 
 
 ## Whether the unit can't act again before its side's next phase: it acted and has no second
@@ -458,6 +496,8 @@ func outline_of(of_side: CombatFact.CombatSide, of_seat: int = -1) -> Color:
 # The gray on the sprite's shader, then the letters' body through _apply_flash().
 func _apply_gray() -> void:
 	_set_param(GRAY_PARAM, spent_gray if is_grayed() else 0.0)
+	if is_instance_valid(info):
+		info.set_dimmed(is_grayed())
 	_apply_flash()
 
 

@@ -6,7 +6,7 @@
 # File:     modifier_row_cases.gd
 # Author:
 # Created:  December 1, 2026
-# Modified: December 1, 2026
+# Modified: December 5, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -63,6 +63,7 @@ func run() -> void:
 	_catalog = EffectCatalog.index()
 	_table = ModifierGlyphTable.load_default()
 	_test_none()
+	_test_own_level()
 	_test_one_with_tooltip()
 	_test_scroll()
 	_test_playback()
@@ -84,6 +85,30 @@ func _test_none() -> void:
 			views.is_empty() and not info.get_modifier_row().visible
 	), _names(views))
 	_free(host)
+
+
+# An always-on +1 armor per this unit's level: the engine still reads it on every query, but no
+# move on the board changes it, so it shows no row, like any always-on trait (BUG-093).
+func _test_own_level() -> void:
+	var session: CombatSession = _battle()
+	var id: String = _place(session, "lance_armor", PLAYER, Vector2i(0, 0))
+	var before: float = session.stats(id).get_value(CombatValue.Key.ARMOR)
+	var per_level: ModifyValue = ModifyValue.new()
+	per_level.key = CombatValue.Key.ARMOR
+	per_level.value = 1.0
+	per_level.per = LevelOf.new()
+	var definition: EffectDefinition = EffectDefinition.new()
+	definition.id = "own_level_armor"
+	definition.operations = [per_level]
+	session.engine.register(EffectInstance.new(
+			session.ids.next_effect_id("Own Level"), definition,
+			EffectOwner.for_unit(id, 0, PLAYER), Modifier.SourceKind.UNIT_TRAIT, "Own Level",
+	))
+	var after: float = session.stats(id).get_value(CombatValue.Key.ARMOR)
+	var views: Array[ModifierViewModel] = ModifierViewModel.read_unit(session, id, _table)
+	_check.call("modifier row: a per amount of the unit's own level shows no row", (
+			per_level.is_live() and after > before and views.is_empty()
+	), "armor %.1f -> %.1f; %s" % [before, after, _names(views)])
 
 
 # Two Hounds side by side: each one's Pack (+2 Attack per adjacent ally) shows one icon, its glyph

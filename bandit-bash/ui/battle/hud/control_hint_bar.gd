@@ -6,7 +6,7 @@
 # File:     control_hint_bar.gd
 # Author:
 # Created:  November 6, 2026
-# Modified: December 4, 2026
+# Modified: December 5, 2026
 # ==============================================================================
 
 class_name ControlHintBar
@@ -97,6 +97,7 @@ const COOP_MENU_LABELS: Dictionary[String, String] = {
 	"COOP_OPTIONS/ui_left": "Volume",
 	"COOP_OPTIONS/ui_right": "Volume",
 	"COOP_OPTIONS/ui_accept": "Select",
+	"COOP_OPTIONS/open_menu": "Apply",
 	"COOP_OPTIONS/ui_cancel": "Back",
 	"COOP_CONFIRM/ui_left": "Choose",
 	"COOP_CONFIRM/ui_right": "Choose",
@@ -224,6 +225,7 @@ const _PAUSE_MENU_GROUP: StringName = &"pause_menu"
 	"skip_playback": "Skip",
 	"toggle_save_debug": "Debug",
 	"unit_detail": "Info",
+	"find_objective": "Find",
 	"open_runes": "Runes",
 	"event_log_focus": "Log",
 	"heirloom_bar_focus": "Heirlooms",

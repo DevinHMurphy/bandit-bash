@@ -1,0 +1,14 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://ui/battle/unit/badge_glyph.gd" id="1_badge"]
+[ext_resource type="Theme" uid="uid://bi25fbqd4wl3o" path="res://ui/theme/battle_theme.tres" id="2_theme"]
+
+[node name="BadgeGlyph" type="Control"]
+custom_minimum_size = Vector2(14, 14)
+layout_mode = 3
+anchors_preset = 0
+offset_right = 14.0
+offset_bottom = 14.0
+mouse_filter = 2
+theme = ExtResource("2_theme")
+script = ExtResource("1_badge")

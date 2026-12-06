@@ -6,7 +6,7 @@
 # File:     bindings_cases.gd
 # Author:
 # Created:  December 4, 2026
-# Modified: December 4, 2026
+# Modified: December 5, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -16,7 +16,7 @@ extends RefCounted
 ## held for Motion's Reveal length, an early release cancelling (a tap: the pause menu, End Turn's
 ## question), the hold acting once, its hint filling; Menu held in the swap window starting the
 ## battle; X opening the runes in IDLE and MOVE, LT skipping only during playback and doing nothing
-## in a solo IDLE, Y inert in every stage; R3 the danger zone, View the log, RS ← the heirloom bar
+## in a solo IDLE, Y (Find, alone on it) inert in every stage of M1, a Rout map; R3 the danger zone, View the log, RS ← the heirloom bar
 ## and RS → nothing; the rows and labels per stage; Motion.speed following the fast-forward during
 ## playback only. X as the next weapon in the forecast is the hint walk's (hint_bar_cases.gd); the
 ## co-op ally maps on LT are coop_screen_cases.gd's.[br]
@@ -50,7 +50,11 @@ const BINDINGS: Dictionary[StringName, Array] = {
 	&"skip_playback": [["X"], ["axis:4+"]],
 	&"ally_maps": [["M"], ["axis:4+"]],
 	&"fast_forward": [["F"], ["axis:5+"]],
+	&"find_objective": [["G"], ["button:3"]],
 }
+
+# The only battle action on Y, until the forecast's details share it by stage.
+const ON_Y: Array[StringName] = [&"find_objective"]
 
 var _check: Callable
 var _root: Window = null
@@ -104,9 +108,12 @@ func _test_input_map() -> void:
 	for action: StringName in actions:
 		for event: InputEvent in InputMap.action_get_events(action):
 			var button: InputEventJoypadButton = event as InputEventJoypadButton
-			if button != null and button.button_index == JOY_BUTTON_Y:
+			if (
+					button != null and button.button_index == JOY_BUTTON_Y
+					and not ON_Y.has(action)
+			):
 				on_y.append(action)
-	_check.call("bindings: ui_cancel is Esc and B, Menu is open_menu's alone, Y is free", (
+	_check.call("bindings: ui_cancel is Esc and B, Menu is open_menu's alone, Y is Find's alone", (
 			wrong.is_empty() and on_y.is_empty()
 	), "; ".join(wrong) + (" | on Y %s" % [on_y] if not on_y.is_empty() else ""))
 
@@ -125,6 +132,8 @@ func _test_rows() -> void:
 			wrong.append("%s has both of X's actions" % [context])
 		if row.has(&"skip_playback") != (context == &"PLAYBACK"):
 			wrong.append("%s skip_playback %s" % [context, row.has(&"skip_playback")])
+		if row.has(&"find_objective") != (context in [&"IDLE", &"MOVE"]):
+			wrong.append("%s find_objective %s" % [context, row.has(&"find_objective")])
 		var ends: bool = context in [&"SWAP", &"SWAP_PICKED", &"IDLE", &"MOVE"]
 		if row.has(&"end_turn") != ends:
 			wrong.append("%s end_turn %s" % [context, row.has(&"end_turn")])

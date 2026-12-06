@@ -128,7 +128,7 @@ says otherwise.
 | End turn | T (asks while units can act); T held (no question) | ☰ held | idle, move | leaves Y (UR4) |
 | Start battle | T; T held | ☰ held | the swap window | leaves Y (UR4) |
 | Next / previous unit or target | E / Q | RB / LB | idle, targeting, detail | — |
-| Find (the objective's marked enemy or tile, cycling) | G | Y | idle, move | new `find_objective` (UR15) |
+| Find (the objective's marked enemy or tile, cycling) | G | Y | idle, move; hidden where nothing is marked (Rout, Survive) | new `find_objective` (UR15) |
 | Forecast details (breakdown) | Tab | Y | the forecast | new `forecast_details` (UR18) |
 | Next weapon | C | X | the forecast | — |
 | Runes | V | X | idle, move | leaves R3 (UR4) |

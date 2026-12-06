@@ -6,7 +6,7 @@
 # File:     battle_controller.gd
 # Author:
 # Created:  November 4, 2026
-# Modified: December 4, 2026
+# Modified: December 6, 2026
 # ==============================================================================
 
 class_name BattleController
@@ -181,8 +181,14 @@ extends HintSource
 #                                                it, a filter toggles, "↓ N new" returns to the
 #                                                newest line: the GUI's own, in any stage. A click
 #                                                on the board in EVENT_LOG closes it)
-#   Y [Triangle]                              (unbound in battle: Find and the forecast's details
-#                                                come with their own steps)
+#   "find_objective"        -> G; Y           (IDLE, MOVE: the cursor and camera go to what the
+#                              [Triangle]        objective marks, the next one from a marked tile,
+#                                                wrapping (ObjectiveFinder): the marked enemies
+#                                                left, or the seize or defend tiles. MOVE keeps the
+#                                                selection and draws the path there. Rout and
+#                                                Survive mark nothing: harmless, its hint hidden.
+#                                                Y is also the forecast's details, with their own
+#                                                step)
 # Bindings follow the redesign's Bindings table (the P24 plan). X (open_runes, cycle_weapon) and
 # LT (skip_playback, ally_maps) each carry two actions, read by stage as LB and RB are: each stage
 # reads only its own (LIVE_ACTIONS' rows), so the chain in _unhandled_input checks the stage
@@ -223,7 +229,7 @@ extends HintSource
 #              toggle_selected_unit); elsewhere inert -- Godot_FE's game menu on an empty tile is
 #              not ported, End Turn has its own key and button. Q / E move the cursor and camera
 #              to the next or previous of the seat's units that can act (cycle_unit), selecting
-#              nothing. In every stage the cursor on an enemy shows its target rule and narrows
+#              nothing; find_objective to what the objective marks (find_objective). In every stage the cursor on an enemy shows its target rule and narrows
 #              the intent lines to its own.
 # MOVE:        a unit selected: its move, attack (red) and support (purple) tiles drawn, and the
 #              path to the cursor while
@@ -235,7 +241,8 @@ extends HintSource
 #              previewed, and the live ones until one is drawn and once it clears. The danger
 #              zone stays the board's here.
 #              Accept on another move tile walks the token there (WALK); on its own tile it opens
-#              the action menu at once (ACTION); elsewhere inert. Either way the picked tile's
+#              the action menu at once (ACTION); elsewhere inert. find_objective moves the cursor
+#              as in IDLE, the selection kept. Either way the picked tile's
 #              preview is kept (below). Cancel -> IDLE.
 # WALK:        the token walks the path to the picked tile at the playback walk speed
 #              (BattleView.stage_walk), locally: the session is untouched. No overlay; the path
@@ -417,7 +424,8 @@ const ENEMY: CombatFact.CombatSide = CombatFact.CombatSide.ENEMY
 # bar is refused, RUNE_SLOTS' left and right with one rune held, the event log's scrolling (and
 # EVENT_LOG's up and down) while it fits or doesn't show, event_log_focus with no log shown,
 # EVENT_LOG's left and right while collapsed to its header, heirloom_bar_focus with no icon shown,
-# and HEIRLOOM_BAR's left and right with one icon. The scroll actions are in exactly the rows
+# HEIRLOOM_BAR's left and right with one icon, and find_objective where the objective marks
+# nothing (Rout, Survive). The scroll actions are in exactly the rows
 # where no panel covers the log.
 # tests/ui/hint_bar_cases.gd presses every action in every context it
 # reaches, by key and by pad, and fails when one acts outside its row or a listed one does
@@ -439,15 +447,15 @@ const LIVE_ACTIONS: Dictionary[StringName, Array] = {
 	],
 	&"IDLE": [
 		&"ui_up", &"ui_down", &"ui_left", &"ui_right", &"ui_accept", &"target_prev",
-		&"target_next", &"unit_detail", &"open_runes", &"event_log_focus", &"heirloom_bar_focus",
-		&"event_log_scroll_up", &"event_log_scroll_down", &"end_turn", &"open_menu",
-		&"toggle_danger_zone", &"fast_forward", &"ui_cancel", &"toggle_save_debug",
+		&"target_next", &"find_objective", &"unit_detail", &"open_runes", &"event_log_focus",
+		&"heirloom_bar_focus", &"event_log_scroll_up", &"event_log_scroll_down", &"end_turn",
+		&"open_menu", &"toggle_danger_zone", &"fast_forward", &"ui_cancel", &"toggle_save_debug",
 	],
 	&"MOVE": [
-		&"ui_up", &"ui_down", &"ui_left", &"ui_right", &"ui_accept", &"ui_cancel", &"unit_detail",
-		&"open_runes", &"event_log_focus", &"heirloom_bar_focus", &"event_log_scroll_up",
-		&"event_log_scroll_down", &"end_turn", &"open_menu", &"toggle_danger_zone",
-		&"fast_forward", &"toggle_save_debug",
+		&"ui_up", &"ui_down", &"ui_left", &"ui_right", &"ui_accept", &"ui_cancel",
+		&"find_objective", &"unit_detail", &"open_runes", &"event_log_focus",
+		&"heirloom_bar_focus", &"event_log_scroll_up", &"event_log_scroll_down", &"end_turn",
+		&"open_menu", &"toggle_danger_zone", &"fast_forward", &"toggle_save_debug",
 	],
 	&"RUNE_SLOTS": [
 		&"ui_left", &"ui_right", &"ui_up", &"ui_down", &"ui_accept", &"ui_cancel", &"open_runes",
@@ -916,6 +924,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			request_unit_detail()
 	elif _is_forecast_open() and event.is_action_pressed(&"cycle_weapon"):
 		cycle_weapon()
+	elif event.is_action_pressed(&"find_objective"):
+		find_objective()
 	elif event.is_action_pressed(&"target_next"):
 		_cycle(true)
 	elif event.is_action_pressed(&"target_prev"):
@@ -1382,6 +1392,21 @@ func cycle_unit(forward: bool) -> String:
 	return unit_id
 
 
+## find_objective in IDLE and MOVE: moves the cursor and the camera to what the objective marks,
+## the next one when the cursor is on one ([method ObjectiveFinder.next_tile]); MOVE keeps its
+## selection. Returns that tile; [constant CombatFact.NO_TILE], doing nothing, in any other stage,
+## while input isn't taken, or when the objective marks nothing.
+func find_objective() -> Vector2i:
+	if not is_accepting_input() or _stage not in [Stage.IDLE, Stage.MOVE]:
+		return CombatFact.NO_TILE
+	var tile: Vector2i = ObjectiveFinder.next_tile(_session, _cursor)
+	if tile == CombatFact.NO_TILE:
+		return tile
+	move_cursor(tile)
+	view.focus_tile(tile)
+	return tile
+
+
 ## Draws the hovered tile's move preview once it is done: its damage, and its intents as
 ## previewed (from WALK to CONFIRM, its danger zone too). Every frame, in any stage, playback
 ## included, the queue also starts the next preview when none runs: the hover's, else the sweep's
@@ -1783,6 +1808,9 @@ func _can_act_now(context: StringName, action: StringName) -> bool:
 			return _can_focus_log()
 		&"heirloom_bar_focus":
 			return _can_focus_heirlooms()
+		# ASSUMPTION: on a map that marks nothing (Rout, Survive) Find hides and does nothing.
+		&"find_objective":
+			return not ObjectiveFinder.targets(_session).is_empty()
 		&"event_log_scroll_up", &"event_log_scroll_down":
 			return event_log != null and event_log.can_scroll()
 		&"ui_left", &"ui_right":

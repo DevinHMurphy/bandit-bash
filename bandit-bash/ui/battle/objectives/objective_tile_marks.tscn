@@ -1,0 +1,8 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://ui/battle/objectives/objective_tile_marks.gd" id="1_marks"]
+[ext_resource type="FontFile" path="res://assets/fonts/material_design_icons/material_design_icons.ttf" id="2_mdi"]
+
+[node name="ObjectiveTileMarks" type="Node2D"]
+script = ExtResource("1_marks")
+glyph_font = ExtResource("2_mdi")
