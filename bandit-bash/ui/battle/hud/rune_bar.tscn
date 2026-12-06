@@ -22,6 +22,7 @@ offset_right = -8.0
 offset_bottom = 104.0
 grow_horizontal = 0
 theme = ExtResource("2_theme")
+theme_type_variation = &"HudFramePanel"
 script = ExtResource("1_bar")
 slot_scene = ExtResource("3_slot")
 icons = Dictionary[String, Texture2D]({
@@ -50,16 +51,16 @@ theme_type_variation = &"HudHeading"
 text = "Runes"
 vertical_alignment = 1
 
-[node name="Slots" type="HBoxContainer" parent="Column/Row"]
+[node name="Slots" type="HBoxContainer" parent="Column"]
 unique_name_in_owner = true
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 14
+alignment = 1
 
 [node name="RuneText" parent="Column" instance=ExtResource("11_text")]
 unique_name_in_owner = true
 visible = false
-custom_minimum_size = Vector2(280, 0)
 layout_mode = 2
 mouse_filter = 2
 theme_type_variation = &"EffectTextMuted"

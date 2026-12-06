@@ -6,16 +6,17 @@
 # File:     capture_screens.gd
 # Author:
 # Created:  November 18, 2026
-# Modified: November 29, 2026
+# Modified: December 5, 2026
 # ==============================================================================
 
 extends SceneTree
 ## Screenshots every screen at one window size, for checking the UI's layout by eye (UI style
 ## guide: base 1280×720, shown at 1920×1080 and the Steam Deck's 1280×800). Runs each group in
 ## [code]tools/captures/[/code] in its file number's order on one throwaway run; each shot is
-## [code]<out>/<size>/<nn>_<name>.png[/code]. Each shot lists as issues visible text under
-## [constant MIN_FONT_SIZE] base units, visible controls outside the window, and labels whose text
-## runs past their box ([method text_overflow]); the count is printed at the end.[br]
+## [code]<out>/<size>/<nn>_<name>.png[/code]. Each shot lists as issues visible text under its
+## floor ([constant BATTLE_MIN_FONT_SIZE] under the battle theme, else [constant MIN_FONT_SIZE]),
+## visible controls outside the window, and labels whose text runs past their box
+## ([method text_overflow]); the count is printed at the end.[br]
 ## To add shots, add [code]tools/captures/<number>_<name>.gd[/code] extending
 ## [code]capture_group.gd[/code] by path; its number places it; its doc names what it needs.[br]
 ## Run it through [code]tools/run_captures.sh[/code]: the run writes save file 1, so the tool
@@ -33,8 +34,13 @@ const GROUP_DIR: String = "res://tools/captures"
 ## comparison with the default path, so any folder the script didn't make is refused too.
 const USER_DIR_PREFIX: String = "bandit_bash_captures"
 
-## The style guide's floor for text, in base units.
+## The style guide's text floor out of battle, in base units: for text whose theme
+## ([method _font_floor_of]) is any but the battle theme, or none (the project theme's).
 const MIN_FONT_SIZE: int = 14
+
+## The style guide's text floor in battle, in base units: for text whose theme
+## ([method _font_floor_of]) is the battle theme, [constant UiTokens.BATTLE_THEME_PATH].
+const BATTLE_MIN_FONT_SIZE: int = 12
 
 ## Pixels text may run past its box before [method text_overflow] reports it: the same half pixel
 ## of rounding the outside-the-window check allows.
@@ -177,7 +183,7 @@ func _issues_in(top: Node) -> PackedStringArray:
 		if not control.is_visible_in_tree():
 			continue
 		var size: int = _font_size_of(control)
-		if size > 0 and size < MIN_FONT_SIZE and _has_text(control):
+		if size > 0 and size < _font_floor_of(control) and _has_text(control):
 			found.append("%s text at %d" % [control.get_path(), size])
 		var overflow: String = _unknown_overflow(control, text_overflow(control))
 		if not overflow.is_empty():
@@ -199,6 +205,21 @@ func _font_size_of(control: Control) -> int:
 	if control is Label or control is Button or control is LineEdit:
 		return control.get_theme_font_size(&"font_size")
 	return 0
+
+
+# The text floor for control's theme: the nearest set on it or an ancestor, which Godot reads its
+# font size from first. Like Godot, the walk climbs only through Controls and Windows; any other
+# parent (a CanvasLayer, a Node2D) ends it, and the project theme applies.
+func _font_floor_of(control: Control) -> int:
+	var holder: Node = control
+	while holder is Control or holder is Window:
+		var theme: Theme = holder.get(&"theme")
+		if theme != null:
+			if theme.resource_path == UiTokens.BATTLE_THEME_PATH:
+				return BATTLE_MIN_FONT_SIZE
+			return MIN_FONT_SIZE
+		holder = holder.get_parent()
+	return MIN_FONT_SIZE
 
 
 func _has_text(control: Control) -> bool:

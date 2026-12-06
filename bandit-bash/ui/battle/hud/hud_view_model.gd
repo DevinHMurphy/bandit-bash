@@ -6,7 +6,7 @@
 # File:     hud_view_model.gd
 # Author:
 # Created:  November 5, 2026
-# Modified: December 2, 2026
+# Modified: December 4, 2026
 # ==============================================================================
 
 class_name HudViewModel
@@ -18,9 +18,9 @@ extends RefCounted
 ##
 ## Each builder reads state and [method CombatSession.stats] only, never changes either, and holds
 ## no rule of its own: the numbers are the session's ([Objectives], [Reinforcements]), the names
-## [method BattleText.name_of]'s. The widgets ([TileInfo], [UnitPanel], [TurnCounter],
-## [DarknessCounter], [ObjectivePanel] and its objective scenes) format them; tests check the views
-## without rendering.
+## [method BattleText.name_of]'s. The widgets ([TileInfo], [UnitPanel], [TurnTrack],
+## [ObjectivePanel] and its objective scenes) format them; tests check the views without
+## rendering.
 ##
 ## @tutorial(Combat UI plan): docs/plans/2026-11-04-combat-ui.md
 
@@ -44,6 +44,16 @@ const OBJECTIVE_TEXT: Dictionary[CombatMapDefinition.Objective, String] = {
 	CombatMapDefinition.Objective.SURVIVE: "Survive %d turns",
 	CombatMapDefinition.Objective.DEFEND: "Defend the marked tile for %d turns",
 }
+
+## The objectives a map is held for, which the turn track counts down to END in place of par:
+## their grade counts turns ended early, and the darkness never comes to them.
+const HOLD_OBJECTIVES: Array[CombatMapDefinition.Objective] = [
+	CombatMapDefinition.Objective.SURVIVE,
+	CombatMapDefinition.Objective.DEFEND,
+]
+
+## How many cells the turn track numbers all of; past it only the current cell keeps its number.
+const TRACK_NUMBERED_CELLS: int = 10
 
 ## What a door's tile says when a Sapper's lever could move it next turn
 ## ([member DangerZone.doors]): a pull flips every door of its group, so an open door is closed and
@@ -94,6 +104,7 @@ static func unit_view(session: CombatSession, unit_id: String) -> UnitView:
 	var view: UnitView = UnitView.new()
 	view.unit_id = unit_id
 	view.name = BattleText.name_of(session, unit_id)
+	view.unit_type = state.unit_type_of(unit_id)
 	view.side = unit.side
 	view.seat = state.seat_of(unit_id)
 	view.hp = unit.hp
@@ -132,6 +143,21 @@ static func turn_view(session: CombatSession) -> TurnView:
 	var view: TurnView = TurnView.new()
 	view.turn = session.state.turn
 	view.par = session.setup.map.turn_par if session.setup != null else 0
+	return view
+
+
+## The turn track on [param session]: the turn against par, the darkness's counter, and on a
+## Survive or Defend map the turns left to hold ([member ObjectiveView.turns_left]).
+static func track_view(session: CombatSession) -> TrackView:
+	var view: TrackView = TrackView.new()
+	var turn: TurnView = turn_view(session)
+	view.turn = turn.turn
+	view.par = turn.par
+	view.darkness = darkness_view(session)
+	var objective: ObjectiveView = objective_view(session)
+	if objective != null and HOLD_OBJECTIVES.has(objective.objective):
+		view.hold_turns = objective.survive_turns
+		view.turns_to_hold = objective.turns_left
 	return view
 
 
@@ -278,6 +304,8 @@ class UnitView:
 	var unit_id: String = ""
 	## Its name ([method BattleText.name_of]).
 	var name: String = ""
+	## Its unit type or enemy class id ([method CombatState.unit_type_of]), which keys its sprite.
+	var unit_type: String = ""
 	## Its side.
 	var side: CombatFact.CombatSide = CombatFact.CombatSide.NONE
 	## The seat that owns it ([method CombatState.seat_of]); -1 for none (an enemy).
@@ -342,6 +370,125 @@ class TurnView:
 	## Whether the turn is past par, which colours the counter. Never with no par set.
 	func is_past_par() -> bool:
 		return par > 0 and turn > par
+
+
+## The turn track: one row of turn cells for par, the darkness and a held map's last turn, read
+## from the same session values as [TurnView] and [DarknessView]. [method cells] lays them out;
+## [TurnTrack] draws them.
+class TrackView:
+	extends RefCounted
+
+	## The turn: 0 before turn 1's Phase Start (the opening swap window).
+	var turn: int = 0
+	## The map's par; 0 when it has none set.
+	var par: int = 0
+	## The darkness's counter; never null.
+	var darkness: DarknessView = DarknessView.new()
+	## A Survive or Defend map's turns to hold ([member CombatMapDefinition.survive_turns]); 0 on
+	## any other map, which [method is_hold] reads.
+	var hold_turns: int = 0
+	## Turns left to hold, this one included ([member ObjectiveView.turns_left]).
+	var turns_to_hold: int = 0
+
+	## Whether the map is held for its turns (Survive, Defend): the track ends at END, not par.
+	func is_hold() -> bool:
+		return hold_turns > 0
+
+	## Whether the track marks par: a par is set and the map isn't held.
+	func has_par() -> bool:
+		return par > 0 and not is_hold()
+
+	## Whether the turn is past par, which draws the track in its warning style.
+	func is_past_par() -> bool:
+		return has_par() and turn > par
+
+	## The first turn played in the darkness, the turn after the one it arrives at the end of;
+	## before arrival only, else 0.
+	func darkness_turn() -> int:
+		if not darkness.is_coming or darkness.has_arrived:
+			return 0
+		return maxi(turn, 1) + darkness.turns
+
+	## The cell that carries the ☾ mark: before arrival [method darkness_turn], after it the turn
+	## after the next wave; 0 when the darkness never comes.
+	func moon_turn() -> int:
+		if not darkness.is_coming:
+			return 0
+		return maxi(turn, 1) + darkness.turns
+
+	## Every cell, turn 1 first: one past the furthest of par, the ☾ cell and the turn, or a held
+	## map's turns to hold. Past [constant HudViewModel.TRACK_NUMBERED_CELLS] cells only the
+	## current one is numbered.
+	func cells() -> Array[TrackCell]:
+		var last: int = 0
+		if is_hold():
+			last = maxi(hold_turns, turn)
+		else:
+			last = maxi(maxi(par if has_par() else 0, moon_turn()), maxi(turn, 1)) + 1
+		var first_dark: int = darkness_turn() if not darkness.has_arrived else turn + 1
+		var cells: Array[TrackCell] = []
+		for n: int in range(1, last + 1):
+			var cell: TrackCell = TrackCell.new()
+			cell.turn = n
+			cell.is_numbered = last <= HudViewModel.TRACK_NUMBERED_CELLS or n == turn
+			if n == turn:
+				cell.state = TrackCell.State.NOW_OVER if is_past_par() else TrackCell.State.NOW
+			elif n < turn:
+				cell.state = (
+						TrackCell.State.PAST_PAR if has_par() and n > par else TrackCell.State.PAST
+				)
+			elif darkness.is_coming and first_dark > 0 and n >= first_dark:
+				cell.state = TrackCell.State.DARK
+			if is_hold() and n == hold_turns:
+				cell.mark = TrackCell.Mark.END
+			elif has_par() and n == par:
+				cell.mark = TrackCell.Mark.PAR
+			elif n == moon_turn():
+				cell.mark = TrackCell.Mark.MOON
+			cells.append(cell)
+		return cells
+
+
+## One cell of the turn track.
+class TrackCell:
+	extends RefCounted
+
+	## How a cell is drawn.
+	enum State {
+		## A turn still to come.
+		FUTURE = 0,
+		## A turn played within par.
+		PAST = 1,
+		## A turn played past par.
+		PAST_PAR = 2,
+		## A turn to come in the darkness.
+		DARK = 3,
+		## The turn now.
+		NOW = 4,
+		## The turn now, past par.
+		NOW_OVER = 5,
+	}
+
+	## The mark over a cell.
+	enum Mark {
+		## None.
+		NONE = 0,
+		## Par, with an edge on the cell's right.
+		PAR = 1,
+		## A held map's last turn, with an edge on the cell's right.
+		END = 2,
+		## The darkness's turn, or the turn after its next wave.
+		MOON = 3,
+	}
+
+	## The turn the cell stands for, from 1.
+	var turn: int = 0
+	## How it is drawn.
+	var state: State = State.FUTURE
+	## What marks it.
+	var mark: Mark = Mark.NONE
+	## Whether its number shows.
+	var is_numbered: bool = true
 
 
 ## The darkness's counter.

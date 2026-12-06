@@ -299,6 +299,16 @@ intents step (UR16) and the objectives step (UR15) wire them.
 | `intents/rule/` | 12: allies, curse, defeat, exposed, hold, lowdef, lowhp, nearest, objects, pack, throne, wounded | `targetRule` |
 | `objectives/` | 7: seize, defend, danger, reinforce, reinforce closed, leader, boss | each tile's own |
 
+**The battle HUD's own icons** (`ui/battle/hud/icons/`, P24 UR14) aren't in the hand-off: they
+are the boards' inline SVG paths written out as files, each 24 × 24 in the colour its board draws,
+imported as the icons above. Bandit Bash's own art, under the game's licence.
+
+| File | Draws | Source | Colour |
+|------|-------|--------|--------|
+| `moon.svg` | the turn track's darkness line and ☾ cells | TurnTrack board | #B48CFF |
+| `moon_off.svg` | "No darkness" | TurnTrack board | #6B7480 |
+| `saved.svg` | the Saved chip | HudScreen2 board | #7FD08C |
+
 **Import:** every icon alike, as P24 decision 46 sets: `svg/scale` 2.0 (48 px, at least the 36 px
 a 24-unit row icon needs at 1920 × 1080), mipmaps on, lossless. A scene that draws one smaller
 than 24 units (the map chip's 10) sets its `texture_filter` to linear with mipmaps.

@@ -637,8 +637,6 @@ const MotionScript = preload("res://scripts/autoload/motion.gd")
 ## [b]Unset:[/b] no intents, lines or target rules show.
 @export var intent_display: IntentDisplay = null
 
-# ASSUMPTION: the bar sits in the HUD's top-right strip, above the panel column (rune_bar.tscn's
-# offsets); the user's layout pass may move it.
 ## The seat's rune slots, which cast any held rune or discard one at any point of the player
 ## phase.[br]
 ## [b]Unset:[/b] runes are cast only from the unit menu, and open_runes does nothing.
@@ -1526,16 +1524,24 @@ func request_end_turn() -> void:
 	var command: EndTurnCommand = TurnInputModel.end_turn_command(_session, _seat)
 	if command == null:
 		return
-	var left: int = TurnInputModel.acting_units(_session, _seat).size()
+	var left: int = units_left_to_act()
 	if left == 0:
 		_send(command)
 		return
 	var dialog: BattlePanel = _open_panel(Stage.END_CONFIRM, confirm_dialog_scene, (
-			"%d %s can still act. End the turn?" % [left, "unit" if left == 1 else "units"]
+			"%s. End the turn?" % [TurnBar.units_left_text(left)]
 	))
 	if dialog != null:
 		dialog.confirmed.connect(_on_end_turn_dialog_confirmed)
 		dialog.cancelled.connect(_on_panel_cancelled)
+
+
+## How many of the seat's units can still act this turn: End Turn's question asks while any can,
+## and the [TurnBar] shows the same count under its button. 0 with no battle bound.
+func units_left_to_act() -> int:
+	if _session == null:
+		return 0
+	return TurnInputModel.acting_units(_session, _seat).size()
 
 
 ## Start in the opening swap window ([StartCommand]). Ignored outside it.
@@ -2955,6 +2961,7 @@ func _refresh_widgets() -> void:
 			and not _is_waiting
 			and TurnInputModel.end_turn_command(_session, _seat) != null
 	)
+	turn_bar.show_units_left(units_left_to_act())
 	turn_bar.show_status(_status_text())
 	turn_bar.show_darkness(_is_played_darkness)
 

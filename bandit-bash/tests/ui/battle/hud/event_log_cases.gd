@@ -403,6 +403,9 @@ func _test_layout() -> void:
 		if camera != null:
 			camera.force_update_scroll()
 		var map: Rect2 = rig.h.view.get_global_transform_with_canvas() * rig.h.view.map_rect()
+		# The log sits in the HUD's right column, which places it when it sorts, as a frame would.
+		var right: Control = rig.hud.get_node(^"RightColumn")
+		right.notification(Container.NOTIFICATION_SORT_CHILDREN)
 		var log_rect: Rect2 = rig.hud.get_event_log().get_global_rect()
 		_check.call("layout: at 1280×720 the event log covers none of the M1 map", (
 				map.has_area() and log_rect.has_area() and not log_rect.intersects(map)

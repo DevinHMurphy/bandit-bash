@@ -6,7 +6,7 @@
 # File:     503_key_recruit_pick.gd
 # Author:
 # Created:  December 2, 2026
-# Modified: December 2, 2026
+# Modified: December 5, 2026
 # ==============================================================================
 
 extends "res://tools/captures/capture_group.gd"
@@ -15,8 +15,9 @@ extends "res://tools/captures/capture_group.gd"
 ## Key combat's Results with a recruit pick of three beside the heirloom (Rewards, the cards by
 ## key, the unit to replace, the Chopper's hand-over at Best fit, and Leave refused while the pick
 ## is open); the New Run screen on its default, the Serjeant, its portrait the map sprite; and a
-## Camp's Train choice with the basics greyed out saying why. The run comes back after each, so
-## 600 starts on the map as 502 left it.[br]
+## Camp's Train choice with the basics greyed out saying why. The throwaway run comes back after
+## each, on the map, or on the Main Menu once it has ended ([method _home_screen]), so 600 and
+## 700 still run after it.[br]
 ## Needs: the map, as 502_default_weapon leaves it.
 
 # SceneRouter.Screen.CAMP (the script can't name the autoload; see the base).
@@ -43,9 +44,9 @@ func run() -> bool:
 	_shot_run = campaign()
 	await _pick_shots()
 	await goto(SCREEN_NEW_RUN, "new_run_commander_serjeant")
-	await _back_to_map(null)
+	await _back_home(null)
 	await _train_shot()
-	return router_screen() == SCREEN_MAP
+	return router_screen() == _home_screen()
 
 
 # Results' Rewards, the pick's cards, the unit to replace and the hand-over; then Back out and
@@ -54,7 +55,7 @@ func _pick_shots() -> void:
 	var staged: CampaignSession = _new_solo(RUN_SEED)
 	if staged == null or not _stage_node(staged.run, CampaignGraph.NodeType.KEY):
 		fail("the staged solo run couldn't reach a Key combat")
-		await _back_to_map(staged)
+		await _back_home(staged)
 		return
 	_stage_results(staged)
 	node(^"CampaignService").set(&"session", staged)
@@ -63,7 +64,7 @@ func _pick_shots() -> void:
 	var overlay: VictoryOverlay = scene().call(&"get_overlay") if scene() != null else null
 	if overlay == null:
 		fail("the Results screen shows no victory sequence")
-		await _back_to_map(staged)
+		await _back_home(staged)
 		return
 	for _press: int in 2:
 		overlay.get_primary_button().pressed.emit()
@@ -75,14 +76,14 @@ func _pick_shots() -> void:
 			row = each
 	if row == null:
 		fail("the Rewards list no recruit pick")
-		await _back_to_map(staged)
+		await _back_home(staged)
 		return
 	row.pressed.emit()
 	await frames(SETTLE_FRAMES)
 	var picker: KeyRecruitPicker = overlay.get_picker() as KeyRecruitPicker
 	if picker == null:
 		fail("the recruit row opened no picker")
-		await _back_to_map(staged)
+		await _back_home(staged)
 		return
 	await capture("key_recruit_pick")
 	picker.get_pick_panel().get_cards()[0].pressed.emit()
@@ -104,7 +105,7 @@ func _pick_shots() -> void:
 	overlay.get_primary_button().pressed.emit()
 	await frames(SETTLE_FRAMES)
 	await capture("key_recruit_leave_refused")
-	await _back_to_map(staged)
+	await _back_home(staged)
 
 
 # A Camp's Train choice, the Fighter focused, the commander and the basics greyed out.
@@ -112,7 +113,7 @@ func _train_shot() -> void:
 	var staged: CampaignSession = _new_solo(RUN_SEED)
 	if staged == null or not _stage_node(staged.run, CampaignGraph.NodeType.CAMP):
 		fail("the staged solo run couldn't reach a Camp")
-		await _back_to_map(staged)
+		await _back_home(staged)
 		return
 	node(^"CampaignService").set(&"session", staged)
 	node(^"SceneRouter").call(&"goto_screen", SCREEN_CAMP)
@@ -124,17 +125,26 @@ func _train_shot() -> void:
 		train.pressed.emit()
 		await frames(SETTLE_FRAMES)
 		await capture("camp_train_basics")
-	await _back_to_map(staged)
+	await _back_home(staged)
 
 
-# The throwaway run back in CampaignService and the map shown; staged closed once the screen
-# holding a link to it is gone.
-func _back_to_map(staged: CampaignSession) -> void:
+# The throwaway run back in CampaignService and its screen shown ([method _home_screen]); staged
+# closed once the screen holding a link to it is gone.
+func _back_home(staged: CampaignSession) -> void:
 	node(^"CampaignService").set(&"session", _shot_run)
-	node(^"SceneRouter").call(&"goto_screen", SCREEN_MAP)
+	node(^"SceneRouter").call(&"goto_screen", _home_screen())
 	await frames(SETTLE_FRAMES)
 	if staged != null:
 		staged.close()
+
+
+# The screen between and after the shots: the map while the throwaway run lasts, else the Main
+# Menu, which needs no run. A map opened with no run routes on to the battle (RunScreen.of), which
+# 600 and 700 can't follow; 500_campaign_after_battle ends the run before this group.
+func _home_screen() -> int:
+	if _shot_run != null and _shot_run.run != null:
+		return SCREEN_MAP
+	return SCREEN_MAIN_MENU
 
 
 # A won Key combat's report, the first heirloom it can draw and a recruit pick of RECRUIT_TYPES
