@@ -6,24 +6,30 @@
 # File:     unit_info.gd
 # Author:
 # Created:  November 6, 2026
-# Modified: December 1, 2026
+# Modified: December 6, 2026
 # ==============================================================================
 
 class_name UnitInfo
 extends Control
-## One unit's bars, numbers and icons on the screen-space [UnitInfoLayer]: its [HpBar] with the HP
-## inside and its [ProfileMark] at the end, its [StancePips], [ModifierRow], [BlockBadge] and
-## [BlockBanMark], the range-tracked icon (UI12), a lit keg's [FuseBadge] or an elite's [EliteMark]
-## in that corner, a keg's [KegTierMark], and while shown its [ItemSlots] down the left (RF-074).
-##
-## Its origin is the unit's centre on screen, in screen pixels around a tile about 59 px wide.
-## [UnitToken] gives it each value as the facts play, [UnitInfoLayer] its slots; this only draws
-## them. The layer places it over its token as the camera or the token moves.[br]
+## One unit's bars, numbers and icons on the screen-space [UnitInfoLayer] (MapUnits7): its
+## [UnitBand] in its seat's or side's colour with the [ProfileMark] in its tab, the HP number and
+## [HpBar] on the band, its [StancePips] under the bar and its [ModifierRow] below the tile, its
+## [BlockBadge] and [BlockBanMark] above the band, the badge column top right (a marked enemy's
+## crown, an [EliteMark], the objective tile it stands on), the range-tracked icon, a keg's
+## [FuseBadge] and [KegTierMark], and while shown its [ItemSlots] down the left (RF-074).[br]
+## Its origin is the unit's centre on screen, in screen pixels around a tile about 64 px wide.
+## [UnitToken] gives it each value as the facts play; this only draws them.[br]
 ## [b]The pips and the modifier row[/b] are children of the HP bar, anchored along its bottom
-## edge, the row just under the pips, so both span the bar's width however it is sized or moved.
+## edge, so both span the bar's width however it is sized or moved.
 ##
-## @tutorial(Combat UI plan): docs/plans/2026-11-04-combat-ui.md
+## @tutorial(UI redesign plan): docs/plans/2026-12-03-ui-redesign.md
 
+## How the HP bar draws Block ([enum HpBar.BlockStyle]): on the badge, or as a segment on the bar
+## too. Applied at ready.
+# ASSUMPTION: the badge style ships; the segment style keeps the badge for the number.
+@export var block_style: HpBar.BlockStyle = HpBar.BlockStyle.BADGE
+
+# ASSUMPTION: the band shows the current HP alone, before the bar (MapUnits7), not "14/22".
 @onready var _hp_bar: HpBar = %HpBar
 @onready var _stance_pips: StancePips = %StancePips
 # ASSUMPTION: the scene leaves 2 units between the pips and the row (no basis); its icons' 16-unit
@@ -33,14 +39,23 @@ extends Control
 @onready var _block_ban: BlockBanMark = %BlockBanMark
 @onready var _range_icon: Control = %RangeTrackedIcon
 @onready var _fuse_badge: FuseBadge = %FuseBadge
-# A keg (the fuse's owner) is never prefixed, so the elite mark shares the fuse's corner.
+# A keg (the fuse's owner) is never prefixed nor marked, so the column shares the fuse's corner.
+# ASSUMPTION: three badges at once (crown, elite, objective) run down onto the Block badge; no map
+# marks an elite leader on an objective tile.
+@onready var _badge_column: VBoxContainer = %BadgeColumn
+@onready var _leader_badge: BadgeGlyph = %LeaderBadge
 @onready var _elite_mark: EliteMark = %EliteMark
+@onready var _objective_badge: BadgeGlyph = %ObjectiveBadge
+@onready var _band: UnitBand = %UnitBand
 @onready var _profile_mark: ProfileMark = %ProfileMark
 @onready var _keg_tier_mark: KegTierMark = %KegTierMark
-# The slots' size and place have no basis: 12-unit squares 1 apart, x -40 to -28 and
-# y -28 to 10, clear of the Block badge, ban mark, range icon and profile mark; about 10 units of
-# the column lie over the left neighbour's tile, under an elite's crown or a keg's fuse there.
+# The slots' size and place have no basis: 12-unit squares 1 apart, x -46 to -34 and
+# y -28 to 10, clear of the band and its tab; the column lies over the left neighbour's tile.
 @onready var _item_slots: ItemSlots = %ItemSlots
+
+
+func _ready() -> void:
+	_hp_bar.block_style = block_style
 
 
 ## Shows [param current] HP of [param maximum] on the bar and in its number.
@@ -92,9 +107,27 @@ func clear_stance_preview() -> void:
 	_stance_pips.clear_preview()
 
 
-## Shows [param amount] Block on the badge.
+## Shows [param amount] Block on the badge, and on the bar in [constant HpBar.SEGMENT] style.
 func show_block(amount: int) -> void:
 	_block_badge.show_block(amount)
+	_hp_bar.show_block(amount)
+
+
+## Draws Block in [param style] ([member block_style]) from now on.
+func set_block_style(style: HpBar.BlockStyle) -> void:
+	block_style = style
+	_hp_bar.block_style = style
+
+
+## Stripes the HP the darkness takes when it next hurts the unit, down to [param after]
+## ([method HpBar.show_darkness]); Block stays whole.
+func show_darkness(after: int) -> void:
+	_hp_bar.show_darkness(after)
+
+
+## Stripes nothing: the darkness won't hurt the unit next.
+func clear_darkness() -> void:
+	_hp_bar.clear_darkness()
 
 
 ## Shows the [BlockBanMark] while [param is_banned]: the unit can't gain Block.
@@ -122,15 +155,69 @@ func show_elite(is_elite: bool) -> void:
 	_elite_mark.show_elite(is_elite)
 
 
-## Shows [param side]'s style on the [ProfileMark] at the HP bar's end: filled for the player
-## side, hollow for the enemy, nothing for neither.
+## Shows [param side]'s style on the [ProfileMark] in the band's tab: filled for the player
+## side, hollow for the enemy, nothing for neither. The band takes the side's colour.
 func show_side(side: CombatFact.CombatSide) -> void:
+	show_owner(side, -1)
+
+
+## Shows [param side] and [param seat]: the [ProfileMark]'s style, and the band's edge in the
+## seat's colour, else the side's ([method UnitBand.show_owner]).
+func show_owner(side: CombatFact.CombatSide, seat: int) -> void:
 	_profile_mark.show_side(side)
+	_band.show_owner(side, seat)
 
 
-## Shows [param profile], the held weapon's, as the [ProfileMark]'s shape.
+## Dims the band's edge while [param is_dimmed]: the unit is spent in its side's phase.
+func set_dimmed(is_dimmed: bool) -> void:
+	_band.set_dimmed(is_dimmed)
+
+
+## Shows the crown badge while [param is_marked]: the objective's leader or boss, on a boss's dark
+## red fill for [constant LeaderMark.BOSS], else the leader's.
+func show_leader(is_marked: bool, style: LeaderMark.Style) -> void:
+	_leader_badge.fill_token = (
+			UiTokens.TILE_BOSS_BADGE if style == LeaderMark.Style.BOSS
+			else UiTokens.TILE_LEADER_BADGE
+	)
+	_leader_badge.visible = is_marked
+
+
+## Shows [param mark], the objective tile the unit stands on, in the badge column; null hides it.
+func show_objective_mark(mark: ObjectiveTileMark) -> void:
+	_objective_badge.visible = mark != null
+	if mark == null:
+		return
+	_objective_badge.show_glyph(ObjectiveTileMark.GLYPHS[mark.kind],
+			ObjectiveTileMark.COLOR_TOKENS[mark.kind])
+	_objective_badge.is_struck = mark.is_struck()
+
+
+## Shows [param profile], the held weapon's, as the [ProfileMark]'s shape; the band has no tab
+## without one.
 func show_profile(profile: WeaponProfile.Profile) -> void:
 	_profile_mark.show_profile(profile)
+	_band.show_tab(profile != WeaponProfile.Profile.NONE)
+
+
+## The band.
+func get_band() -> UnitBand:
+	return _band
+
+
+## The crown badge.
+func get_leader_badge() -> BadgeGlyph:
+	return _leader_badge
+
+
+## The objective tile's badge.
+func get_objective_badge() -> BadgeGlyph:
+	return _objective_badge
+
+
+## The badge column.
+func get_badge_column() -> VBoxContainer:
+	return _badge_column
 
 
 ## The fuse badge.

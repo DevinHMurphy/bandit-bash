@@ -6,7 +6,7 @@
 # File:     pause_menu.gd
 # Author:
 # Created:  October 14, 2026
-# Modified: December 4, 2026
+# Modified: December 5, 2026
 # ==============================================================================
 
 class_name PauseMenu
@@ -84,7 +84,9 @@ const LIVE_ACTIONS: Dictionary[StringName, Array] = {
 	HINT_MENU: [&"ui_up", &"ui_down", &"ui_accept", &"ui_cancel", &"open_menu"],
 	# Up and down listed for the board key's rule rows, labelled as the menu's.
 	HINT_BOARD_KEY: [&"ui_up", &"ui_down", &"ui_accept", &"ui_cancel", &"open_menu"],
-	HINT_OPTIONS: [&"ui_up", &"ui_down", &"ui_left", &"ui_right", &"ui_accept", &"ui_cancel"],
+	HINT_OPTIONS: [
+		&"ui_up", &"ui_down", &"ui_left", &"ui_right", &"ui_accept", &"open_menu", &"ui_cancel",
+	],
 	HINT_CONFIRM: [&"ui_left", &"ui_right", &"ui_accept", &"ui_cancel"],
 }
 

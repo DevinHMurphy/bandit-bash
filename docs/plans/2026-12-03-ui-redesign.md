@@ -128,7 +128,7 @@ says otherwise.
 | End turn | T (asks while units can act); T held (no question) | ☰ held | idle, move | leaves Y (UR4) |
 | Start battle | T; T held | ☰ held | the swap window | leaves Y (UR4) |
 | Next / previous unit or target | E / Q | RB / LB | idle, targeting, detail | — |
-| Find (the objective's marked enemy or tile, cycling) | G | Y | idle, move | new `find_objective` (UR15) |
+| Find (the objective's marked enemy or tile, cycling) | G | Y | idle, move; hidden where nothing is marked (Rout, Survive) | new `find_objective` (UR15) |
 | Forecast details (breakdown) | Tab | Y | the forecast | new `forecast_details` (UR18) |
 | Next weapon | C | X | the forecast | — |
 | Runes | V | X | idle, move | leaves R3 (UR4) |
@@ -299,7 +299,7 @@ boards are the ones it rebuilds:
 | UR12 | Armory, Guildhall | not yet |
 | UR13 | ItemPick, Victory | not yet |
 | UR14 | HudScreen2, HudScreen2Deck | [revision 4](../design/ui-redesign/revision-4.md) |
-| UR15 | MapScene7, MapUnits7, MapUnits7Detailed, MapUnits7Stripes, CObjectives, CSeize, CDefend, CSurvive, CBoss, CTileOverlays | not yet |
+| UR15 | MapScene7, MapUnits7, MapUnits7Detailed, MapUnits7Stripes, CObjectives, CSeize, CDefend, CSurvive, CBoss, CTileOverlays | not redrawn: built from the original boards and the settled rules (user, December 5, 2026) |
 | UR16 | CIntents, CIntentIcons | not yet |
 | UR17 | CActionMenu, CRadialMotion, CPouchSwap, CPouchUse | not yet |
 | UR18 | CTarget, Panel11, PanelBreakdown11, P11A–D, B11A–D, Other11, O11Ward, O11Shove, O11Rune | not yet |

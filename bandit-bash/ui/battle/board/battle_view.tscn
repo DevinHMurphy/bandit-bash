@@ -1,4 +1,4 @@
-[gd_scene load_steps=25 format=3]
+[gd_scene load_steps=27 format=3]
 
 [ext_resource type="Script" path="res://ui/battle/board/battle_view.gd" id="1_view"]
 [ext_resource type="PackedScene" path="res://ui/battle/unit/unit_token.tscn" id="2_token"]
@@ -24,6 +24,8 @@
 [ext_resource type="PackedScene" path="res://ui/battle/board/map_object_mark.tscn" id="22_object_mark"]
 [ext_resource type="PackedScene" path="res://ui/battle/board/strike_feedback.tscn" id="23_feedback"]
 [ext_resource type="PackedScene" path="res://ui/battle/board/door_overlay.tscn" id="24_doors"]
+[ext_resource type="PackedScene" path="res://ui/battle/objectives/objective_tile_marks.tscn" id="25_tile_marks"]
+[ext_resource type="PackedScene" path="res://ui/battle/objectives/objective_chip_layer.tscn" id="26_chips"]
 
 [node name="BattleView" type="Node2D"]
 script = ExtResource("1_view")
@@ -50,6 +52,9 @@ unique_name_in_owner = true
 unique_name_in_owner = true
 
 [node name="ReinforcementOverlay" parent="." instance=ExtResource("20_points")]
+unique_name_in_owner = true
+
+[node name="ObjectiveTileMarks" parent="." instance=ExtResource("25_tile_marks")]
 unique_name_in_owner = true
 
 [node name="DangerOverlay" parent="." instance=ExtResource("12_danger")]
@@ -79,13 +84,16 @@ unique_name_in_owner = true
 [node name="PathPreview" parent="." instance=ExtResource("9_path")]
 unique_name_in_owner = true
 
+[node name="TileCursor" parent="." instance=ExtResource("10_cursor")]
+unique_name_in_owner = true
+
 [node name="Tokens" type="Node2D" parent="."]
 unique_name_in_owner = true
 
 [node name="TargetMarks" type="Node2D" parent="."]
 unique_name_in_owner = true
 
-[node name="TileCursor" parent="." instance=ExtResource("10_cursor")]
+[node name="ObjectiveChipLayer" parent="." instance=ExtResource("26_chips")]
 unique_name_in_owner = true
 
 [node name="UnitInfoLayer" parent="." instance=ExtResource("17_info_layer")]

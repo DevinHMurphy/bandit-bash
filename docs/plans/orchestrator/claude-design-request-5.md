@@ -1,4 +1,4 @@
-# Revision 5 request: the event screens, and three battle groups
+# Revision 5 request: the event screens, and two battle groups
 
 December 4, 2026. For Claude Design, from the developer. Revision 4 has been taken in and the HUD
 frame is being built. Thank you. This request asks for more than one group at once, so the
@@ -7,7 +7,7 @@ battle steps can run side by side once the HUD frame lands.
 ## Before you start: use the attached files
 
 Your copies of `decisions.md` and `open-questions.md` were older than ours last time. That's
-why questions 8 to 23 looked unanswered (see Part 5). Please start from the copies attached to
+why questions 8 to 23 looked unanswered (see Part 4). Please start from the copies attached to
 this request:
 - `decisions.md` holds both "Settled from the game's code" sections, for revisions 1 to 3 and for
   revision 4;
@@ -20,13 +20,17 @@ Number new questions from 56.
 | Part | Your group | Boards |
 |---|---|---|
 | 1 | 4, the event screens | Event, EventOutcome, EventRecruit, CoopEvent |
-| 2 | 10, map tokens and objectives | MapScene7, MapUnits7, MapUnits7Detailed, MapUnits7Stripes, CObjectives, CSeize, CDefend, CSurvive, CBoss, CTileOverlays |
-| 3 | 12, the action menu and the pouch | CActionMenu, CActionMenuRadial, CRadialMotion, CPouchSwap, CPouchUse |
-| 4 | 14, unit detail | CUnitDetail, CUnitDetailBonus |
-| 5 | Points back from revision 4's intake, and from the menus as built | as listed |
+| 2 | 12, the action menu and the pouch | CActionMenu, CActionMenuRadial, CRadialMotion, CPouchSwap, CPouchUse |
+| 3 | 14, unit detail | CUnitDetail, CUnitDetailBonus |
+| 4 | Points back from revision 4's intake, and from the menus as built | as listed |
 
-If all four groups are too much for one revision, send group 4 as revision 5 and groups 10, 12
-and 14 as revision 6, whichever is ready first.
+Group 10 (map tokens and objectives) isn't in this request. We're building it now from your
+original boards and the rules already settled in `decisions.md` ("Objectives and tiles"). We'll
+send you its screenshots later to check, including a new elite mark for prefixed enemies, since
+the crown now belongs to leaders and bosses.
+
+If all three groups are too much for one revision, send group 4 as revision 5 and groups 12 and
+14 as revision 6, whichever is ready first.
 
 Keep the format of revision 4:
 - boards at 1280×768 with both hint bars (Xbox in the frame, keyboard under it);
@@ -88,56 +92,7 @@ What each board needs (the review's points):
 
 ---
 
-## Part 2: group 10, map tokens and objectives
-
-Start from `review-2026-12-03.md` §6 (MapScene7 to CTileOverlays) and §2 items 7 to 9.
-Decided:
-- **Find (Y / G)** jumps the cursor to the objective's marked enemy or tile, cycling. Show it on
-  CObjectives.
-- **The darkness damage preview** on tokens, HP only: Block stays whole, and only HP takes the
-  purple stripes (MapUnits7Stripes).
-- **The Tile panel** names the terrain ("Castle Gate", "House"). On an objective tile, the mark
-  and its rule sit under the terrain name, above Avoid and Armor. The armor line is split:
-  "Avoid 30 · +3 armor, +0 vs Magic".
-- **Reinforcement points:**
-  - an open point carries a "Turn N" chip;
-  - a closed point is drawn grey, struck through, reading "Closed";
-  - there is no "Closed by ‹unit›";
-  - a point closes after its last wave, when the darkness arrives, or when a Rout win cancels
-    the waves.
-- **Leader and boss styles** are separate: leaders have a gold outline and a crown; bosses a
-  heavier double outline and a crown on dark red. On key maps the leader slot is always the
-  mini-boss.
-- **No Rout pips:** Rout reads "Enemies left: N".
-
-Fix on the boards:
-- **Enemies are never greyed in the player phase.** A unit with a move left after acting stays in
-  colour.
-- **Clouded Sight** hides every intent chip, line and tooltip. Draw one board with it.
-- **Token marks:**
-  - the Block ban (Haunted: a slashed shield);
-  - a new elite mark for prefixed enemies (today's crown collides with the leader crown);
-  - the range-tracked icon;
-  - the modifier row under the pips;
-  - Stance above max (Triage's overflow colour);
-  - a keg's fuse badge and tier.
-- **Real values:**
-  - the Gatehouse's par is 7, with one seize tile and one reinforcement point at the end of
-    turn 3;
-  - the Village has one defend tile and points at turns 2 and 4;
-  - the Hilltop's points are at turns 2 and 4;
-  - hold maps read "Turn N of par 5" and "No darkness on this map";
-  - Powder Keep's par is 14, and its boss is "Stalwart Powder Baron", 31 / 31 HP;
-  - a standard map's leader is a pack leader with a prefix ("Sturdy Warcaller"), and leader maps
-    have exactly one;
-  - no Rout map has reinforcement points; the Hall's boss map has one at turn 3.
-- **The turn track** is revision 4's TurnTrack with its lines (P24 121).
-- **Log strings:** "Battle resumed", "The darkness arrives", "A darkness wave rises",
-  "Reinforcements at (x, y) in N turns", and moves in the present tense.
-
----
-
-## Part 3: group 12, the action menu and the pouch
+## Part 2: group 12, the action menu and the pouch
 
 Start from `review-2026-12-03.md` §6 (CActionMenu, CRadialMotion, CPouchSwap, CPouchUse).
 Decided:
@@ -167,7 +122,7 @@ Fix on the boards:
 
 ---
 
-## Part 4: group 14, unit detail
+## Part 3: group 14, unit detail
 
 Start from `review-2026-12-03.md` §6 (CUnitDetail, CUnitDetailBonus).
 - **CUnitDetail:**
@@ -189,7 +144,7 @@ Start from `review-2026-12-03.md` §6 (CUnitDetail, CUnitDetailBonus).
 
 ---
 
-## Part 5: points back
+## Part 4: points back
 
 ### From revision 4's intake (`open-questions.md` 42 to 55)
 

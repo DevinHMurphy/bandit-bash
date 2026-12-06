@@ -6,7 +6,7 @@
 # File:     battle_view.gd
 # Author:
 # Created:  November 4, 2026
-# Modified: December 1, 2026
+# Modified: December 5, 2026
 # ==============================================================================
 
 class_name BattleView
@@ -14,8 +14,9 @@ extends Node2D
 ## The battle board, drawn from one [CombatSession]: terrain and its joined walls ([JoinedTerrain],
 ## redrawn as a door or breakable's change plays), [MapObjectMark]s, a [UnitToken] per
 ## unit with its [UnitInfo] on the [UnitInfoLayer], the [DarknessOverlay], turn input's overlays,
-## path, marks and cursor, the objective's tiles and [LeaderMark]s, and the [CameraRig] framing
-## the map in [member map_area].[br]
+## path, marks and cursor, the objective's tiles ([ObjectiveTileMarks], [ObjectiveChipLayer]) and
+## [LeaderMark]s, and the [CameraRig] framing the map in [member map_area]. Its draw order is
+## terrain, objective overlays, ranges, path and cursor, units, then marks, infos and pop-ups.[br]
 ## [method bind] builds it from state ([BoardViewModel]), skipping facts already queued; then
 ## facts reach it only through [member CombatSession.playback], which [method advance] steps each
 ## frame. Each fact plays its animation as it plays, never before: walks, pop-ups
@@ -297,12 +298,17 @@ var _leader_marks: Dictionary[String, LeaderMark] = {}
 # The mark of each map object drawn (BoardViewModel.is_drawn), by object id.
 var _object_marks: Dictionary[String, MapObjectMark] = {}
 
+# The objective shown (show_objective), redrawn on its tiles as units move onto and off them.
+var _objective: HudViewModel.ObjectiveView = null
+
 @onready var _map_holder: Node2D = %MapHolder
 @onready var _darkness: DarknessOverlay = %DarknessOverlay
 @onready var _object_layer: Node2D = %Objects
 @onready var _seize_overlay: TileOverlay = %SeizeOverlay
 @onready var _defend_overlay: TileOverlay = %DefendOverlay
 @onready var _point_overlay: TileOverlay = %ReinforcementOverlay
+@onready var _tile_marks: ObjectiveTileMarks = %ObjectiveTileMarks
+@onready var _chip_layer: ObjectiveChipLayer = %ObjectiveChipLayer
 @onready var _token_layer: Node2D = %Tokens
 @onready var _camera: CameraRig = %CameraRig
 @onready var _move_overlay: TileOverlay = %MoveOverlay
@@ -371,6 +377,7 @@ func bind(session: CombatSession) -> void:
 	_strike_block.clear()
 	_strike_block_amount.clear()
 	_release_beat(null)
+	show_darkness_damage()
 	_follow_info()
 
 
@@ -426,6 +433,8 @@ func advance(delta: float) -> void:
 		staged_walk_finished.emit(arrived)
 	if is_settled() and not _is_settled:
 		_is_settled = true
+		show_darkness_damage()
+		_show_objective_tiles()
 		settled.emit()
 
 
@@ -573,15 +582,23 @@ func show_target_marks(marks: Array[TargetMark.Spec]) -> void:
 		mark.position = tile_to_position(spec.tile)
 
 
-## Draws [param view]'s objective on the board: its seize and defend tiles, its open
-## reinforcement points, and a [LeaderMark] on each marked enemy still on the map, removing the
-## marks of enemies no longer marked. Every objective's tiles are drawn whatever the objective, as
-## a map only authors the markers its objective uses. Null clears them all. Reads the view only.
+## Draws [param view]'s objective on the board: its seize and defend tiles, its points open and
+## closed with their icons and chips ([ObjectiveTileMark]), and a [LeaderMark] and crown on each
+## marked enemy still on the map, a boss's on a boss map, removing those no longer marked. Every
+## objective's tiles are drawn whatever the objective, as a map only authors the markers its
+## objective uses. Null clears them all. Reads the view only.
 func show_objective(view: HudViewModel.ObjectiveView) -> void:
+	_objective = view
 	var empty: Array[Vector2i] = []
 	_seize_overlay.show_tiles(empty if view == null else view.seize_tiles)
 	_defend_overlay.show_tiles(empty if view == null else view.defend_tiles)
 	_point_overlay.show_tiles(empty if view == null else view.open_point_tiles())
+	_show_objective_tiles()
+	var style: LeaderMark.Style = (
+			LeaderMark.Style.BOSS
+			if view != null and view.combat_type == CombatMapDefinition.CombatType.BOSS
+			else LeaderMark.Style.LEADER
+	)
 	var marked: PackedStringArray = [] if view == null else view.marked_left_ids
 	for unit_id: String in _leader_marks.keys():
 		var shown: LeaderMark = _leader_marks[unit_id]
@@ -590,17 +607,50 @@ func show_objective(view: HudViewModel.ObjectiveView) -> void:
 		if marked.has(unit_id) and is_instance_valid(shown) and shown.get_parent() == token:
 			continue
 		_leader_marks.erase(unit_id)
+		if is_instance_valid(token):
+			token.show_leader(false, style)
 		if is_instance_valid(shown):
 			shown.queue_free()
 	if leader_mark_scene == null:
 		return
 	for unit_id: String in marked:
 		var token: UnitToken = token_of(unit_id)
-		if token == null or _leader_marks.has(unit_id):
+		if token == null:
+			continue
+		token.show_leader(true, style)
+		if _leader_marks.has(unit_id):
+			_leader_marks[unit_id].style = style
 			continue
 		var mark: LeaderMark = leader_mark_scene.instantiate()
+		mark.style = style
 		token.add_child(mark)
 		_leader_marks[unit_id] = mark
+
+
+## Stripes, on each unit the darkness hurts next, the HP it takes ([method Darkness.damage_at]):
+## the units on flooded tiles, as the darkness hurts before it spreads. Block is never striped.
+## Called as the board is bound and each time it settles; tests call it directly.
+func show_darkness_damage() -> void:
+	if _session == null:
+		return
+	for unit_id: String in _tokens:
+		var token: UnitToken = _tokens[unit_id]
+		if not is_instance_valid(token):
+			continue
+		var amount: int = 0
+		if token.side in [CombatFact.CombatSide.PLAYER, CombatFact.CombatSide.ENEMY]:
+			amount = Darkness.damage_at(_session.engine, unit_id, token.tile)
+		token.show_darkness_damage(amount)
+
+
+## The objective tiles' marks drawn on the board.
+func get_tile_marks() -> ObjectiveTileMarks:
+	return _tile_marks
+
+
+## The objective tiles' chips.
+func get_chip_layer() -> ObjectiveChipLayer:
+	return _chip_layer
 
 
 ## The units outlined as marked enemies now, for tests.
@@ -867,6 +917,9 @@ func _clear_board() -> void:
 	clear_target_marks()
 	for overlay: TileOverlay in [_seize_overlay, _defend_overlay, _point_overlay]:
 		overlay.clear()
+	_objective = null
+	_tile_marks.clear()
+	_chip_layer.clear()
 	for child: Node in _token_layer.get_children():
 		_token_layer.remove_child(child)
 		child.queue_free()
@@ -907,6 +960,8 @@ func _build_map(definition: CombatMapDefinition) -> void:
 	for overlay: TileOverlay in overlays:
 		overlay.tile_size = _tile_size()
 		overlay.origin = origin
+	_tile_marks.tile_size = _tile_size()
+	_tile_marks.origin = origin
 	_cursor.tile_size = _tile_size()
 
 
@@ -1236,7 +1291,30 @@ func _add_cosmetic(tween: Tween) -> void:
 # Puts each unit's info over its token as the camera draws the board now.
 func _follow_info() -> void:
 	_is_info_dirty = false
-	_info_layer.follow(_camera.board_to_screen())
+	var to_screen: Transform2D = _camera.board_to_screen()
+	_info_layer.follow(to_screen)
+	_chip_layer.follow(to_screen)
+
+
+# The objective's tile marks and chips, and each unit's objective badge, from where units stand
+# now: a tile a unit stands on gives its icon to that unit's badge column.
+func _show_objective_tiles() -> void:
+	var marks: Array[ObjectiveTileMark] = ObjectiveTileMark.marks_of(_objective)
+	var occupied: Array[Vector2i] = []
+	for unit_id: String in _tokens:
+		var token: UnitToken = _tokens[unit_id]
+		if not is_instance_valid(token):
+			continue
+		var mark: ObjectiveTileMark = ObjectiveTileMark.mark_at(_objective, token.tile)
+		token.show_objective_mark(mark)
+		if mark != null:
+			occupied.append(token.tile)
+	_tile_marks.show_marks(marks, occupied)
+	var feet: Array[Vector2] = []
+	for mark: ObjectiveTileMark in marks:
+		var foot: Vector2 = tile_to_position(mark.tile) + Vector2(0.0, _tile_size().y * 0.5)
+		feet.append(to_global(foot))
+	_chip_layer.show_marks(marks, feet, occupied)
 
 
 # Each unit's info drawing other HP, Stance or profile mark (shape or side) than its token holds.

@@ -6,13 +6,14 @@
 # File:     tile_info.gd
 # Author:
 # Created:  November 5, 2026
-# Modified: December 1, 2026
+# Modified: December 5, 2026
 # ==============================================================================
 
 class_name TileInfo
 extends PanelContainer
-## The tile under the cursor: its terrain, the avoid and armor it gives, who or what stands on it
-## (combat UI plan, question 11; Godot_FE FR-UI-3's tile info), and under them, on a door a
+## The tile under the cursor: its terrain, on a tile the objective marks its [TileObjectiveLine]
+## (mark, title, rule), the avoid and armor it gives, who or what stands on it (Godot_FE
+## FR-UI-3's tile info), and under them, on a door a
 ## Sapper's lever could move, its warning ([member HudViewModel.TileView.door_warning]). Its DEF
 ## and RES bonus is armor in each exchange (profiles-and-defense.md, Terrain): one figure when
 ## both match, else one per damage type. No tile heals, so no heal line.
@@ -41,6 +42,7 @@ extends PanelContainer
 var _view: HudViewModel.TileView = null
 
 @onready var _terrain: Label = %Terrain
+@onready var _objective_line: TileObjectiveLine = %ObjectiveLine
 @onready var _bonuses: Label = %Bonuses
 @onready var _occupant: Label = %Occupant
 @onready var _warning: Label = %Warning
@@ -53,6 +55,7 @@ func show_tile(view: HudViewModel.TileView) -> void:
 	if not visible:
 		return
 	_terrain.text = view.terrain_name
+	_objective_line.show_mark(view.objective_mark)
 	if view.defense == view.resistance:
 		_bonuses.text = bonus_format % [view.avoid, view.defense]
 	else:
@@ -78,6 +81,11 @@ func get_warning_text() -> String:
 ## The view shown; null before [method show_tile].
 func get_view() -> HudViewModel.TileView:
 	return _view
+
+
+## The objective's title and rule shown, for tests; empty on a tile it doesn't mark.
+func get_objective_texts() -> PackedStringArray:
+	return _objective_line.get_texts() if visible else PackedStringArray()
 
 
 ## The three lines shown, for tests: terrain, bonuses, occupant.
