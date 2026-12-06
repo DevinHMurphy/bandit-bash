@@ -6,18 +6,18 @@
 # File:     lobby_state_cases.gd
 # Author:
 # Created:  December 5, 2026
-# Modified: December 5, 2026
+# Modified: December 6, 2026
 # ==============================================================================
 
 extends RefCounted
 ## The lobby's states for tests/ui/menus/run_all.gd, on the real SteamNetwork: the start (Host
 ## Lobby, the code field and Join, the friends' games, Back, hints START, Steam's absence in the
 ## danger text when it is missing); the resume start (Host Resume Lobby alone, the campaign's
-## players Missing); the join errors and the closed lobby as the status line, in the danger text
-## (without Steam, Steam's line shows in their place, so the lobby's own line is read);
-## and, hosting on the ENet dev transport, the lobby (hints LOBBY, no Back, open seats up to its
-## size) with Ready by R and its label. Everything is undone: the lobby left, the dev link and the
-## campaign restored. Saves nothing.
+## players Missing); Host Lobby greyed with its blocker line for a save file that hosts a campaign
+## (written in an empty slot of the suite's test user folder, then deleted); the join errors and the
+## closed lobby as the status line, in the danger text (without Steam, Steam's line shows in their
+## place, so the lobby's own line is read); and, hosting on the ENet dev transport, the lobby (hints
+## LOBBY, no Back, open seats up to its size) with Ready by R and its label. Everything is undone.
 
 # The suite that runs this file; tests/case_files.gd finds it by this line.
 const SUITE: String = "ui/menus"
@@ -34,6 +34,12 @@ const STEAM_OFF_TEXT: String = "Steam is not available. Open Steam, then restart
 const CLOSED_TEXT: String = "The host closed the lobby."
 const JOIN_FAILED_TEXT: String = "Could not join that lobby. Check the code and try again."
 const OPEN_LINE: String = "Open · share the code or invite a friend"
+const HOSTS_TEXT: String = (
+		"This save file already hosts a campaign. Resume or abandon it from the Main Menu."
+)
+
+# The players of the campaign written for the greyed Host Lobby: no account of this machine's.
+const HOSTED_STEAM_IDS: PackedInt64Array = [11, 12]
 
 var _check: Callable
 var _root: Window = null
@@ -56,6 +62,7 @@ func run() -> void:
 	_test_start()
 	_test_errors()
 	_test_resume_start()
+	_test_hosting_save()
 	_test_lobby()
 
 
@@ -121,6 +128,46 @@ func _test_resume_start() -> void:
 	), "%s; %s" % [host.text, states])
 	SaveService.campaign = null
 	_end(screen)
+
+
+# From Multiplayer, with a save file that hosts a campaign the Main Menu hasn't loaded: Host Lobby
+# is greyed and the status line says why. The run is written to an empty slot, the slot deleted
+# afterwards and the save file open before reopened.
+func _test_hosting_save() -> void:
+	var kept_number: int = SaveService.current_save_number
+	var slot: int = _free_multiplayer_slot()
+	if slot == SaveService.NO_SAVE_FILE:
+		_check.call("lobby states: a save slot is free for the hosted campaign", false)
+		return
+	SaveService.open_save_file(slot)
+	var started: Error = SaveService.start_new_multiplayer_run(HOSTED_STEAM_IDS)
+	SaveService.clear_campaign()
+	var screen: Control = _add_screen()
+	var host: Button = screen.get_node(^"%HostButton")
+	var status: Label = screen.get_node(^"%Status")
+	var blocker: String = screen.call(&"_get_host_blocker")
+	var line: String = status.text
+	if not SteamManager.is_available:
+		line = screen.call(&"_get_lobby_status_text", false, false, blocker)
+	_check.call("lobby states: a save that hosts a campaign greys Host Lobby, saying why", (
+			started == OK
+			and host.is_visible_in_tree() and host.text == "Host Lobby" and host.disabled
+			and blocker == HOSTS_TEXT and line == HOSTS_TEXT and _is_danger(status)
+	), "start %s; '%s'; disabled %s" % [error_string(started), line, host.disabled])
+	_end(screen)
+	SaveService.delete_save_file(slot)
+	if kept_number != SaveService.NO_SAVE_FILE:
+		SaveService.open_save_file(kept_number)
+
+
+# The last empty save slot other than the open one, or NO_SAVE_FILE.
+static func _free_multiplayer_slot() -> int:
+	var kept_number: int = SaveService.current_save_number
+	for slot: int in range(SaveService.SAVE_FILE_COUNT, 0, -1):
+		var state: SaveFileSummary.State = SaveService.get_summary(slot).state
+		if slot != kept_number and state == SaveFileSummary.State.EMPTY:
+			return slot
+	return SaveService.NO_SAVE_FILE
 
 
 func _test_lobby() -> void:
