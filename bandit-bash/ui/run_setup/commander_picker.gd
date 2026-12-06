@@ -20,6 +20,8 @@ extends VBoxContainer
 ## take it and are reached by mouse, or by Esc / B and Enter / A on the carousel, which press them
 ## so each sounds as a press does. It reports the pick ([signal confirmed]) or leaving
 ## ([signal back_requested]) and never starts a run or sends a pick itself. Holds no rules.
+## In a lobby ([method show_choosers]) the cards mark who chose each commander and a
+## [ChosenByChip] under the portrait names the others who chose the one shown; never a block.
 ##
 ## @tutorial(Commanders plan): docs/plans/2026-11-30-commanders.md
 
@@ -46,12 +48,14 @@ signal back_requested()
 			_confirm_button.text = confirm_text
 
 var _model: CommanderSelectModel = null
+var _choosers: CommanderChoosers = null
 
 @onready var _detail: CommanderDetail = %CommanderDetail
 @onready var _carousel: CommanderCarousel = %CommanderCarousel
 @onready var _back_button: Button = %BackButton
 @onready var _confirm_button: Button = %ConfirmButton
 @onready var _status: Label = %Status
+@onready var _chosen_by: ChosenByChip = %ChosenByChip
 
 
 func _ready() -> void:
@@ -61,6 +65,9 @@ func _ready() -> void:
 	_carousel.cancelled.connect(_on_commander_carousel_cancelled)
 	_confirm_button.pressed.connect(_on_confirm_button_pressed)
 	_back_button.pressed.connect(_on_back_button_pressed)
+	# Under the portrait, name and weapons, in the detail's hero column: the detail stays the
+	# New Run screen's as it is, and the picker, still its ancestor, keeps it as its own.
+	_chosen_by.reparent(_detail.get_portrait_rect().get_parent(), false)
 
 
 ## Shows [param model]'s commanders with [param selected_type_id] selected; the faction's first
@@ -72,6 +79,20 @@ func show_model(model: CommanderSelectModel, selected_type_id: String = "") -> v
 	_carousel.show_commanders(model.type_ids(), model.names(), selected)
 	_detail.show_entry(model.entry_at(selected))
 	_confirm_button.disabled = model.entries.is_empty()
+	_chosen_by.show_choosers(_choosers, get_selected_type_id())
+
+
+## Marks who of [param choosers] chose each commander, on the cards and under the portrait; null
+## clears the marks.
+func show_choosers(choosers: CommanderChoosers) -> void:
+	_choosers = choosers
+	_carousel.show_choosers(choosers)
+	_chosen_by.show_choosers(choosers, get_selected_type_id())
+
+
+## The chip under the portrait, for tests and captures.
+func get_chosen_by_chip() -> ChosenByChip:
+	return _chosen_by
 
 
 ## Shows [param text] on the error line above the buttons, in the theme's warning style; empty
@@ -121,6 +142,7 @@ func get_faction_name() -> String:
 func _on_commander_carousel_selection_changed(index: int) -> void:
 	if _model != null:
 		_detail.show_entry(_model.entry_at(index))
+	_chosen_by.show_choosers(_choosers, get_selected_type_id())
 
 
 ## Presses the confirm button as Enter or A on the carousel does, so it sounds and acts as a

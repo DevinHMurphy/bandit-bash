@@ -129,7 +129,7 @@ Not a bug.
 | [BUG-095](#bug-095-a-co-op-clients-unit-detail-showed-the-hosts-commander-sprite) | On a co-op client's combat unit detail panel, the text was right but the sprite showed the host's commander, and the item icons showed the host's items (user, seen on dev before BF35) | P10 / P11 / P07 | S3 | New: re-check in the playtest build | December 2, 2026, user playtest | Re-check after BF35; then a Lane E step if it persists |
 | [BUG-096](#bug-096-capture-group-485-cant-skip-a-co-op-starting-offer) | Capture group 485_coop_screens can't skip a co-op starting offer ("veteran_company can still be taken, so the offer can't be skipped"), then calls `get_army_button` on the starting heirloom screen (`tools/captures/485_coop_screens.gd:101`); also on plain dev | P14 (captures) | S4 | New | December 2, 2026, DW3 report | The capture-fix step, with BUG-086 and BUG-097 (Lane G) |
 | [BUG-097](#bug-097-capture-group-499-looks-for-units-the-new-armies-dont-hold) | Capture group 499_worst_case_hud looks for a Hakkapel or Drengr on `maps/key/gatehouse.tres` and `hall.tres`, which SA1's starting armies no longer hold | P14 (captures) | S4 | Fixed (UR14 merge, December 4, 2026: the group shoots the unit with the longest weapon name and another that can move, whatever the army holds) | December 2, 2026, DW3 report | The capture-fix step, with BUG-086 and BUG-096 (Lane G) |
-| [BUG-098](#bug-098-capture-group-150-names-its-first-shot-for-the-drengr) | Capture group 150_commander_select names its first shot `new_run_commander_drengr`, but since SA1 it shows the Serjeant (`tools/captures/150_commander_select.gd`) | P14 (captures) | S4 | New | December 2, 2026, SA3 report | The capture-fix step (Lane G) |
+| [BUG-098](#bug-098-capture-group-150-names-its-first-shot-for-the-drengr) | Capture group 150_commander_select names its first shot `new_run_commander_drengr`, but since SA1 it shows the Serjeant (`tools/captures/150_commander_select.gd`) | P14 (captures) | S4 | Fixed (UR7 merge, December 6, 2026: the shot is `new_run_commander_serjeant`; 150's "equal" shot now sets the host's pick, so the picks are equal) | December 2, 2026, SA3 report | UR7 (Lane C) |
 | [BUG-099](#bug-099-the-darkness-shows-on-an-allys-map-as-if-it-were-your-own) | In co-op, viewing an ally's map shows darkness as if it were your own: it appeared on the ally's board where it shouldn't be present | P10 / P11 (co-op battle) / P07 (board) | S3 | Assigned (UR21) | December 2, 2026, user playtest at ca2f6f0c | UR21 (co-op battle; the user, December 4, 2026: UI first) |
 | [BUG-100](#bug-100-the-maps-panels-captions-read-as-headings-for-the-row-below) | In the co-op Maps panel, the status captions ("Your units can act", "Viewing") sit under the row they describe, so they read as headings for the next row (`ui/battle/coop/maps_panel.tscn`) | P11 (co-op battle) | S4 | Assigned (UR21) | November 30, 2026, UL22 captures (orchestrator) | UR21 (rebuilds `ui/battle/coop/`) |
 | [BUG-101](#bug-101-a-leader-map-whose-pack-fields-no-leader-can-never-be-won) | A Defeat the leader map whose pack fields no leader at that step leaves the leader slot empty, and the map can then never be won (`enemy_setup.gd:145-148`, `objectives.gd:157-162`); not yet shown that any pack draws that way | P05 (enemy packs) / P04 (objectives) | S1 if reachable | New | December 3, 2026, design review (orchestrator) | Lane D check, after the playtest |
@@ -138,6 +138,7 @@ Not a bug.
 | [BUG-104](#bug-104-capture-group-503-ends-the-capture-run) | Capture group 503_key_recruit_pick ends the capture run: 500 ends the campaign, so `campaign()` is null in 503, its `_back_to_map` hands the map a null session, the map routes to GAMEPLAY and `run()` returns false, so 600 and 700 never run (700's run-end shot is never taken); also on dev | P14 (captures) | S3 (every capture run loses its last groups) | Fixed (BF38 merge, December 5, 2026: 503 returns to the Main Menu once the run has ended; 600 and 700 run and the run-end shot is taken) | December 4, 2026, UR8 report | BF38 (Lane G), with BUG-105 |
 | [BUG-105](#bug-105-the-capture-tool-flags-battle-text-under-14) | The capture tool applies its 14 px text floor (`tools/capture_screens.gd:37`, `MIN_FONT_SIZE`) to every screen, but the battle's floor is 12 (`docs/design/ui-style.md:362`, P24's tokens), so since UR14 every battle shot reports its 12 and 13 px text: about 5,000 issues per size | P14 (captures), P24 | S3 (it hides real layout issues behind false ones, and every battle UI step's capture verdict fails) | Fixed (BF38 merge, December 5, 2026: the floor is read from the control's nearest theme, 12 under the battle theme, 14 elsewhere; 0 text-size issues at all three sizes) | December 4, 2026, UR14 report | BF38 (Lane G) |
 | [BUG-106](#bug-106-song-markers-over-top-row-enemies-leave-the-window) | Since UR14 the map starts at y 8, and `IntentDisplay`'s SongMarkers over enemies on the map's top row draw above the window at 1280x720 and 1920x1080 (18 issues per size: warcaller_song, keg_tier and sapper shots; 5 more per size in UR15's 499_zzzzzz_map_tokens Crossroads and Bandit Camp shots) | P24 (intents) | S4 | Assigned (UR16) | December 4, 2026, UR14 report | UR16 (intents): frame or clamp the marks |
+| [BUG-107](#bug-107-a-leaving-lobby-tries-to-move-focus) | Going from the lobby to the Main Menu logs "This control can't grab focus" from `lobby_screen.gd` `_keep_focus`: a deferred call from the lobby's last `_refresh` runs after `ScreenSlot._retire` turned its focus off | P24 (screen host) | S4 (a warning only) | New | December 6, 2026, UR7 report | [after P24], or any step that touches `lobby_screen.gd` |
 | [BUG-086](#bug-086-two-capture-groups-fail-on-combat_rework) | On `combat_rework`, capture group 490_coop_map is refused at "skip starting heirloom" ("mercenary_contract can still be taken") and then calls `get_army_button` on the starting heirloom screen; group 496 finds no seed whose starting offer has keywords on its first and middle cards. Likely cause: CR2 removed Tactician's Manual, changing every seed's starting offer | P14 (captures) / P19 | S3 (capture tools only; the game passes every test) | New | December 1, 2026, CR7 report | after the playtest, with the rework's join |
 
 ### BUG-001 No Block at the start of combat
@@ -1470,6 +1471,9 @@ question 5; the results and unclaimed-chest cases).
 - **Found** by SA3 (December 2, 2026): `tools/captures/150_commander_select.gd` names its first shot
   `new_run_commander_drengr`, but since SA1 the default commander is the Serjeant.
 - **Fix:** the capture-fix step, with BUG-086, BUG-096 and BUG-097. S4.
+- **Fixed** by UR7 (December 6, 2026): the first shot is renamed `new_run_commander_serjeant`. UR7
+  also found 150's "equal" shot set Player 2 to the Drengr against the host's Serjeant; it now
+  sets the host's pick.
 
 ### BUG-099 The darkness shows on an ally's map as if it were your own
 
@@ -1572,3 +1576,12 @@ question 5; the results and unclaimed-chest cases).
   sapper shots). Expected: the marks stay on screen. UR15 (December 6, 2026) adds 5 more per size
   in its `499_zzzzzz_map_tokens` Crossroads and Bandit Camp shots (23 per size).
 - **Fix:** UR16 (intents): frame the view so the top row's marks fit, or clamp the marks. S4.
+
+### BUG-107 A leaving lobby tries to move focus
+
+- **Found** by UR7 (December 6, 2026): going from the lobby to the Main Menu logs "This control
+  can't grab focus" from `lobby_screen.gd`'s `_keep_focus`. A deferred call from the lobby's last
+  `_refresh` runs after `ScreenSlot._retire` turned the screen's focus off. Harmless; it predates
+  UR7.
+- **Fix:** return early from `_keep_focus` while `focus_behavior_recursive` is DISABLED. [after
+  P24], or any step that touches `lobby_screen.gd`. S4.

@@ -6,16 +6,16 @@
 # File:     495_coop_ready_ui.gd
 # Author:
 # Created:  November 24, 2026
-# Modified: November 24, 2026
+# Modified: December 6, 2026
 # ==============================================================================
 
 extends "res://tools/captures/capture_group.gd"
 ## The co-op waiting UI, staged on the solo run, as no Steam session runs here: the map's
 ## [TeamReadyStatus] beside the vote's column with 2 and then 4 seats in mixed states; the loading
-## screen's bars at mixed progress for 2 and 4 players; its Continue as a co-op [ReadyToggle], not
-## Ready (the keyboard's glyph) and Ready (an Xbox pad's glyph), the device family in use put back
-## after. Every state is set on the elements directly, so nothing is sent or saved; the group ends
-## on the map, as it found it, so 500 starts where 494 left it.[br]
+## screen's rows at mixed progress for 2 and 4 players; its Continue as a co-op [ReadyToggle] with
+## the line beside it, not Ready (the keyboard's glyph) and Ready (an Xbox pad's glyph), the device
+## family in use put back after. Every state is set on the elements directly, so nothing is sent or
+## saved; the group ends on the map, as it found it, so 500 starts where 494 left it.[br]
 ## Needs: the map, as the co-op pause menu shots leave it (494_coop_pause_menu).
 
 # The Input Helper autoload, which tells the device adapters the pad family in use.
@@ -94,6 +94,7 @@ func _loading() -> void:
 		was = adapter.get_family()
 	toggle.is_coop = true
 	hints.context = &"LOADING_COOP"
+	(scene().get_node(^"%Line") as Control).visible = true
 	toggle.grab_focus()
 	_set_family("keyboard", -1)
 	await frames(SETTLE_FRAMES)

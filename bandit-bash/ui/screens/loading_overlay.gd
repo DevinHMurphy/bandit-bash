@@ -6,18 +6,18 @@
 # File:     loading_overlay.gd
 # Author:
 # Created:  November 29, 2026
-# Modified: November 29, 2026
+# Modified: December 6, 2026
 # ==============================================================================
 
 class_name LoadingOverlay
 extends CanvasLayer
-## The loading screen of a co-op hand-off, over every screen of every machine: a bar per player
-## ([TeamReadyStatus]) with the player's name and Loading, Done or Ready, filled from that
-## machine's load of the next screen. Its relay ([method follow]) decides: it shows while the
-## ready gate that relay knows is open with two seats or more and any seat hasn't loaded the
+## The loading screen of a co-op hand-off, over every screen of every machine: a row per player
+## ([TeamReadyStatus]) with the player's name and commander and "Loading 72%", Done or Ready, filled
+## from that machine's load of the next screen. Its relay ([method follow]) decides: it shows while
+## the ready gate that relay knows is open with two seats or more and any seat hasn't loaded the
 ## gate's screen, the battle's start included; it hides once every seat has, or the gate closes.
-## Only a hand-off that changes scene shows it: a gate first heard while this machine already
-## shows its screen (the battle's end) doesn't, nor does the Loading screen's, which has bars.[br]
+## Only a hand-off that changes scene shows it: a gate first heard while this machine already shows
+## its screen (the battle's end) doesn't, nor does the Loading screen's, which has bars.[br]
 ## [code]CampaignService[/code] holds one, so it outlives the scenes a route swaps. Clicks stop
 ## here; keys still reach the screen beneath, as the seat wait overlay's do. Its layer sits under
 ## that overlay's and the pause menu's, so a pause shows above it.

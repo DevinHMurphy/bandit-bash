@@ -6,17 +6,19 @@
 # File:     seat_wait_overlay_cases.gd
 # Author:
 # Created:  November 23, 2026
-# Modified: November 23, 2026
+# Modified: December 5, 2026
 # ==============================================================================
 
 extends "res://tests/net/net_case_base.gd"
 ## Wait overlay cases for tests/net/run_all.gd ([SeatWaitOverlay]), on a relay off the network,
 ## which hosts as solo does: it shows at the first wait, a line per dropped seat with its time,
-## Save & Quit for the host and no Remove; Enter, pad A and a click press its button and a click
-## elsewhere stops on it; the host's Remove shows once a seat has waited the full wait, for the
-## seat waited for longest, reached and pressed by keyboard, pad and mouse; focus comes back from
-## the screen beneath but not from a layer above; it hides when nobody is waited for, focus back
-## where it was; a client that lost the host sees it reconnecting with Leave Match and no Remove.
+## Save & Quit for the host and no Remove; a row per seat; its bar's Pause only where a pause menu
+## can open; the battle's look over the battle; Enter, pad A and a click press its button and a
+## click elsewhere stops on it; the host's one Remove shows once a seat has waited the full wait,
+## on the row of the seat waited for longest, reached and pressed by keyboard, pad and mouse;
+## focus comes back from the screen beneath but not from a layer above; it hides when nobody is
+## waited for, focus back where it was; a client that lost the host sees it reconnecting with
+## Leave Match and no Remove.
 
 # The suite that runs this file; tests/case_files.gd finds it by this line.
 const SUITE: String = "net"
@@ -64,6 +66,17 @@ func run() -> void:
 			_text(overlay, ^"%Lines")
 					== "Waiting for Player 2 · 1:15\nWaiting for Player 3 · 0:05"
 	), _text(overlay, ^"%Lines"))
+	var row_lines: PackedStringArray = []
+	for row: SeatWaitRow in overlay.get_rows():
+		row_lines.append(row.get_line_text())
+	_check("overlay: a row per waited seat, Waiting for <name> · m:ss, focus on Save & Quit", (
+			row_lines == PackedStringArray([
+				"Waiting for Player 2 · 1:15", "Waiting for Player 3 · 0:05",
+			])
+			and leave.has_focus()
+	), str(row_lines))
+	_test_hint_bar(overlay)
+	_test_battle_look(overlay)
 
 	# The button's own handler leaves the screen; these cases count presses instead.
 	leave.pressed.disconnect(overlay._on_leave_button_pressed)
@@ -143,6 +156,15 @@ func _test_remove(relay: NetRelayScript, overlay: SeatWaitOverlay) -> void:
 	_check("overlay: with two seats past the wait, Remove is for the one waited for longest", (
 			remove.text == "Remove Player 2"
 	), remove.text)
+	var rows: Array[SeatWaitRow] = overlay.get_rows()
+	_check("overlay: the one Remove sits on the longest wait's row, focus still on Save & Quit", (
+			rows.size() == 2
+			and rows[0].get_seat() == 1
+			and rows[0].is_ancestor_of(remove)
+			and not rows[1].is_ancestor_of(remove)
+			and overlay.get_removable_seat() == 1
+			and leave.has_focus()
+	), "seat %d" % [overlay.get_removable_seat()])
 
 	remove.pressed.disconnect(overlay._on_remove_button_pressed)
 	remove.pressed.connect(_on_pressed)
@@ -150,12 +172,12 @@ func _test_remove(relay: NetRelayScript, overlay: SeatWaitOverlay) -> void:
 	# Laid out first: focus finds its neighbour by position.
 	overlay.propagate_notification(Container.NOTIFICATION_SORT_CHILDREN)
 	leave.grab_focus()
-	_press_key(KEY_RIGHT)
+	_press_key(KEY_UP)
 	var by_key: bool = remove.has_focus()
 	_press_pad(JOY_BUTTON_A)
-	_press_pad(JOY_BUTTON_DPAD_LEFT)
+	_press_pad(JOY_BUTTON_DPAD_DOWN)
 	var back_by_pad: bool = leave.has_focus()
-	_press_pad(JOY_BUTTON_DPAD_RIGHT)
+	_press_pad(JOY_BUTTON_DPAD_UP)
 	var by_pad: bool = remove.has_focus()
 	_click(remove.get_global_rect().get_center())
 	_check("overlay: Remove is reached by arrows and the d-pad, pressed by pad A and a click", (
@@ -168,6 +190,49 @@ func _test_remove(relay: NetRelayScript, overlay: SeatWaitOverlay) -> void:
 
 func _on_pressed() -> void:
 	_presses += 1
+
+
+# Pause shows on the overlay's own bar only while a pause menu can open over it.
+func _test_hint_bar(overlay: SeatWaitOverlay) -> void:
+	var bar: ControlHintBar = overlay.get_hint_bar()
+	bar.refresh()
+	var without: String = bar.get_text()
+	var without_context: StringName = bar.get_context()
+	var menu: Node = Node.new()
+	menu.add_to_group(&"pause_menu")
+	_root.add_child(menu)
+	overlay.refresh()
+	bar.refresh()
+	var with_menu: String = bar.get_text()
+	var with_context: StringName = bar.get_context()
+	menu.free()
+	overlay.refresh()
+	_check("overlay: its bar shows Pause only where a pause menu can open", (
+			without_context == SeatWaitOverlay.HINT_NO_MENU
+			and not without.contains("Pause")
+			and with_context == SeatWaitOverlay.HINT_CONTEXT
+			and with_menu.contains("Pause")
+			and with_menu.contains("Select")
+	), "'%s' / '%s'" % [without, with_menu])
+
+
+# Over the battle the overlay takes the battle's theme and its rows the battle's colours.
+func _test_battle_look(overlay: SeatWaitOverlay) -> void:
+	var kept: SceneRouter.Screen = SceneRouter.current_screen
+	SceneRouter.current_screen = SceneRouter.Screen.GAMEPLAY
+	overlay.refresh()
+	var in_battle: bool = overlay.is_battle_look()
+	var rows_in_battle: bool = true
+	for row: SeatWaitRow in overlay.get_rows():
+		rows_in_battle = rows_in_battle and row.is_battle
+	var themed: bool = (overlay.get_node(^"%Blocker") as Control).theme != null
+	SceneRouter.current_screen = kept
+	overlay.refresh()
+	_check("overlay: over the battle it takes the battle's look, elsewhere its own", (
+			in_battle and rows_in_battle and themed
+			and not overlay.is_battle_look()
+			and (overlay.get_node(^"%Blocker") as Control).theme == null
+	), "battle %s, rows %s, themed %s" % [in_battle, rows_in_battle, themed])
 
 
 func _overlay_of(relay: NetRelayScript) -> SeatWaitOverlay:

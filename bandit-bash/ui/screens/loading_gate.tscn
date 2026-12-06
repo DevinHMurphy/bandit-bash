@@ -3,9 +3,9 @@
 [ext_resource type="Script" path="res://ui/screens/loading_gate.gd" id="1_gate"]
 [ext_resource type="PackedScene" path="res://ui/common/team_ready_status.tscn" id="2_status"]
 [ext_resource type="PackedScene" path="res://ui/common/ready_toggle.tscn" id="3_toggle"]
-[ext_resource type="PackedScene" path="res://ui/battle/input/input_device_adapter.tscn" id="4_device"]
+[ext_resource type="PackedScene" path="res://ui/common/background_glow.tscn" id="4_glow"]
 [ext_resource type="Script" path="res://ui/common/screen_hints.gd" id="5_hints"]
-[ext_resource type="PackedScene" path="res://ui/battle/hud/control_hint_bar.tscn" id="6_bar"]
+[ext_resource type="Resource" path="res://assets/sprites/units/unit_sprites.tres" id="6_sprites"]
 
 [node name="LoadingGate" type="Control"]
 layout_mode = 3
@@ -15,8 +15,18 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_gate")
+hint_labels = Dictionary[String, String]({
+"LOADING/ui_accept": "Continue",
+"LOADING_COOP/ui_accept": "Select",
+"ready_toggle": "Ready"
+})
 
-[node name="Center" type="CenterContainer" parent="."]
+[node name="BackgroundGlow" parent="." instance=ExtResource("4_glow")]
+unique_name_in_owner = true
+layout_mode = 1
+alpha = 0.07
+
+[node name="Layout" type="MarginContainer" parent="."]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -24,49 +34,71 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
+theme_override_constants/margin_top = 64
+theme_override_constants/margin_bottom = 56
 
-[node name="Column" type="VBoxContainer" parent="Center"]
+[node name="Column" type="VBoxContainer" parent="Layout"]
+custom_minimum_size = Vector2(800, 0)
 layout_mode = 2
-theme_override_constants/separation = 16
+size_flags_horizontal = 4
+mouse_filter = 2
+theme_override_constants/separation = 8
 
-[node name="Title" type="Label" parent="Center/Column"]
+[node name="Eyebrow" type="Label" parent="Layout/Column"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+horizontal_alignment = 1
+uppercase = true
+
+[node name="Title" type="Label" parent="Layout/Column"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"TitleLabel"
 text = "Loading"
 horizontal_alignment = 1
 
-[node name="TeamReadyStatus" parent="Center/Column" instance=ExtResource("2_status")]
+[node name="Gap" type="Control" parent="Layout/Column"]
+custom_minimum_size = Vector2(0, 24)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="TeamReadyStatus" parent="Layout/Column" instance=ExtResource("2_status")]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(420, 0)
 layout_mode = 2
 loaded_state = 3
 shows_bars = true
 min_seats = 1
+shows_commanders = true
+sprites = ExtResource("6_sprites")
 
-[node name="ContinueButton" parent="Center/Column" instance=ExtResource("3_toggle")]
-unique_name_in_owner = true
+[node name="ActionsGap" type="Control" parent="Layout/Column"]
+custom_minimum_size = Vector2(0, 16)
 layout_mode = 2
-size_flags_horizontal = 4
-theme_type_variation = &"PrimaryButton"
+mouse_filter = 2
 
-[node name="InputDeviceAdapter" parent="." instance=ExtResource("4_device")]
+[node name="Actions" type="HBoxContainer" parent="Layout/Column"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 16
+
+[node name="ContinueButton" parent="Layout/Column/Actions" instance=ExtResource("3_toggle")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(200, 44)
+layout_mode = 2
+
+[node name="Line" type="Label" parent="Layout/Column/Actions"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+text = "The run starts once everyone is Ready."
 
 [node name="ScreenHints" type="Node" parent="."]
 unique_name_in_owner = true
 script = ExtResource("5_hints")
 actions = Dictionary[StringName, PackedStringArray]({
 &"LOADING": PackedStringArray("ui_accept"),
-&"LOADING_COOP": PackedStringArray("ui_accept")
-})
-
-[node name="ControlHintBar" parent="." node_paths=PackedStringArray("controller", "device") instance=ExtResource("6_bar")]
-unique_name_in_owner = true
-layout_mode = 1
-controller = NodePath("../ScreenHints")
-device = NodePath("../InputDeviceAdapter")
-right_margin = 8.0
-labels = Dictionary[String, String]({
-"LOADING/ui_accept": "Continue",
-"LOADING_COOP/ui_accept": "Ready"
+&"LOADING_COOP": PackedStringArray("ui_accept", "ready_toggle")
 })

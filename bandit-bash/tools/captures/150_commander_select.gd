@@ -6,13 +6,14 @@
 # File:     150_commander_select.gd
 # Author:
 # Created:  November 30, 2026
-# Modified: November 30, 2026
+# Modified: December 5, 2026
 # ==============================================================================
 
 extends "res://tools/captures/capture_group.gd"
 ## The commander select: the New Run screen on each of the three commanders, then the lobby hosted
 ## on the ENet dev transport with a stand-in second member, on different and on equal picks, the
-## commander picker open over it, and the own Commander button locked by Ready. The second member
+## commander picker open over it on a shared pick (its marks and chip) and on the other's, and
+## Change commander locked by Ready. The second member
 ## and its picks are put in the SteamNetwork autoload's list as the host's admission and its pick
 ## request would, said in a NOTE; the lobby is left afterwards and no run is started, so 200
 ## starts the throwaway run as before.[br]
@@ -22,11 +23,13 @@ extends "res://tools/captures/capture_group.gd"
 const SECOND_PEER: int = 2
 
 const IRON_VIPER: String = "iron_viper"
-const DRENGR: String = "drengr"
+
+# The host's stand-in Steam id on the dev transport: its peer id.
+const HOST_STEAM_ID: int = 1
 
 
 func run() -> bool:
-	await goto(SCREEN_NEW_RUN, "new_run_commander_drengr")
+	await goto(SCREEN_NEW_RUN, "new_run_commander_serjeant")
 	var picker: Node = scene().call(&"get_picker")
 	var carousel: Node = picker.call(&"get_carousel")
 	for shot_name: String in ["new_run_commander_iron_viper", "new_run_commander_berserker"]:
@@ -50,17 +53,26 @@ func _lobby_shots() -> void:
 	net.call(&"_set_member_commander", SECOND_PEER, IRON_VIPER)
 	await frames(SETTLE_FRAMES)
 	await capture("lobby_commanders_different")
-	net.call(&"_set_member_commander", SECOND_PEER, DRENGR)
+	var button: Button = scene().get_node_or_null(^"%CommanderButton") as Button
+	if button == null:
+		fail("the lobby has no Change commander button")
+		return
+	button.pressed.emit()
+	await frames(SETTLE_FRAMES)
+	var picker: Node = scene().get_node(^"%CommanderPicker")
+	var carousel: Node = picker.call(&"get_carousel")
+	carousel.call(&"step", 1)
+	await frames(SETTLE_FRAMES)
+	await capture("lobby_commander_overlay_other")
+	(picker.get_node(^"%BackButton") as Button).pressed.emit()
+	var host_pick: String = net.call(&"member_commander", HOST_STEAM_ID)
+	net.call(&"_set_member_commander", SECOND_PEER, host_pick)
 	await frames(SETTLE_FRAMES)
 	await capture("lobby_commanders_equal")
-	var chip_button: Button = _own_pick_button()
-	if chip_button == null:
-		fail("the lobby has no own Commander button")
-	else:
-		chip_button.pressed.emit()
-		await frames(SETTLE_FRAMES)
-		await capture("lobby_commander_overlay")
-		(scene().get_node(^"%CommanderPicker/%BackButton") as Button).pressed.emit()
+	button.pressed.emit()
+	await frames(SETTLE_FRAMES)
+	await capture("lobby_commander_overlay")
+	(picker.get_node(^"%BackButton") as Button).pressed.emit()
 	net.call(&"set_local_ready", true)
 	await frames(SETTLE_FRAMES)
 	await capture("lobby_commander_ready_locked")
@@ -83,14 +95,3 @@ func _add_second_member(net: Node) -> void:
 	net.set(&"_member_ready", ready_flags)
 	net.set(&"_member_commanders", commanders)
 	net.call(&"_broadcast_members")
-
-
-# The own row's Commander button in the lobby's member list; null when it isn't shown.
-func _own_pick_button() -> Button:
-	for row: Node in scene().get_node(^"%MembersList").get_children():
-		for child: Node in row.get_children():
-			if child.has_method(&"get_pick_button"):
-				var button: Button = child.call(&"get_pick_button")
-				if button.visible:
-					return button
-	return null

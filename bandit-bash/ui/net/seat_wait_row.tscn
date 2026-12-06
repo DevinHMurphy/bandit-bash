@@ -1,0 +1,31 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/net/seat_wait_row.gd" id="1_row"]
+
+[node name="SeatWaitRow" type="PanelContainer"]
+custom_minimum_size = Vector2(0, 52)
+script = ExtResource("1_row")
+
+[node name="Row" type="HBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Name" type="Label" parent="Row"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(76, 0)
+layout_mode = 2
+theme_type_variation = &"BodyLabel"
+text = "Player 2"
+vertical_alignment = 1
+
+[node name="Line" type="Label" parent="Row"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"BodyLabel"
+text = "Waiting for Player 2 · 0:00"
+vertical_alignment = 1
+
+[node name="ButtonSlot" type="HBoxContainer" parent="Row"]
+unique_name_in_owner = true
+layout_mode = 2

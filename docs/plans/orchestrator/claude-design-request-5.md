@@ -230,3 +230,23 @@ stands; please match it on the boards:
 - Quit on Main and Save Select acts at once. Only B on Save Select, with no save open, asks
   "Quit the game?".
 - Options puts Reduced motion under its own "Display" heading.
+
+### From the co-op front screens as built (UR7)
+
+Lobby, Loading and the waiting overlay are built. Please match the boards to them:
+- **The open seat** is drawn with a solid border and no fill. A dashed border needs a drawing
+  element we don't have; if you want it dashed, say so and we'll add one.
+- **The Ready chip's fill** #2f5a3a has no token. It's built as the page background with heal
+  text. Use a token, or tell us which one to add.
+- **A seat row's sub-line** reads only "Host", "You" or "Host · You". "Joined" and "Not back
+  yet" repeat what the row already shows.
+- **B / Esc in a lobby** does nothing, and there is no Back hint: leaving drops the seat. Leave
+  is its own button.
+- **Status and errors** sit in one status line beside the title, in danger text on a failure.
+  The dev transport line stays there too, not in the details panel.
+- **Without Steam,** Steam's line stands over every other error, so the error states can only
+  show on a machine with Steam.
+- **The code field:** please draw its look; the build uses a plain field.
+- **Lines left out** until our wording pass, because they repeat the rows: "2 of 4 players ·
+  waiting for everyone to be ready", "Starts when Player 2 is ready.", the resume subtitle,
+  "Battle paused", "Join with a code" and "Waiting for Player 2."

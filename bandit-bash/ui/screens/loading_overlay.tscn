@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://ui/screens/loading_overlay.gd" id="1_overlay"]
 [ext_resource type="PackedScene" path="res://ui/common/team_ready_status.tscn" id="2_status"]
+[ext_resource type="Resource" path="res://assets/sprites/units/unit_sprites.tres" id="3_sprites"]
 
 [node name="LoadingOverlay" type="CanvasLayer"]
 process_mode = 3
@@ -28,6 +29,7 @@ grow_vertical = 2
 
 [node name="Panel" type="PanelContainer" parent="Blocker/Center"]
 layout_mode = 2
+theme_type_variation = &"FloatingPanel"
 
 [node name="Column" type="VBoxContainer" parent="Blocker/Center/Panel"]
 layout_mode = 2
@@ -41,7 +43,9 @@ horizontal_alignment = 1
 
 [node name="TeamReadyStatus" parent="Blocker/Center/Panel/Column" instance=ExtResource("2_status")]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(420, 0)
+custom_minimum_size = Vector2(640, 0)
 layout_mode = 2
 loaded_state = 3
 shows_bars = true
+shows_commanders = true
+sprites = ExtResource("3_sprites")

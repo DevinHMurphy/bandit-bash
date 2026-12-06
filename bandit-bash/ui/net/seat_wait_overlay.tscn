@@ -1,6 +1,9 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://ui/net/seat_wait_overlay.gd" id="1_wait"]
+[ext_resource type="PackedScene" path="res://ui/battle/input/input_device_adapter.tscn" id="2_device"]
+[ext_resource type="Script" path="res://ui/common/screen_hints.gd" id="3_hints"]
+[ext_resource type="PackedScene" path="res://ui/battle/hud/control_hint_bar.tscn" id="4_bar"]
 
 [node name="SeatWaitOverlay" type="CanvasLayer"]
 process_mode = 3
@@ -8,12 +11,23 @@ layer = 9
 script = ExtResource("1_wait")
 
 [node name="Blocker" type="Control" parent="."]
+unique_name_in_owner = true
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+
+[node name="Dim" type="Panel" parent="Blocker"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
 
 [node name="Center" type="CenterContainer" parent="Blocker"]
 layout_mode = 1
@@ -22,49 +36,92 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+mouse_filter = 2
 
 [node name="Panel" type="PanelContainer" parent="Blocker/Center"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(700, 0)
 layout_mode = 2
+theme_type_variation = &"FloatingPanel"
 
 [node name="Column" type="VBoxContainer" parent="Blocker/Center/Panel"]
 layout_mode = 2
+theme_override_constants/separation = 12
 
 [node name="Title" type="Label" parent="Blocker/Center/Panel/Column"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"TitleLabel"
 text = "Waiting for players"
-horizontal_alignment = 1
 
 [node name="Lines" type="Label" parent="Blocker/Center/Panel/Column"]
 unique_name_in_owner = true
+visible = false
 layout_mode = 2
+theme_type_variation = &"TitleLabel"
 text = "Waiting for Player 2 · 0:00"
 horizontal_alignment = 1
 
 [node name="Note" type="Label" parent="Blocker/Center/Panel/Column"]
+unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"MutedLabel"
 text = "The game is paused until everyone is back."
-horizontal_alignment = 1
+
+[node name="Rows" type="VBoxContainer" parent="Blocker/Center/Panel/Column"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 8
 
 [node name="Status" type="Label" parent="Blocker/Center/Panel/Column"]
 unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(600, 0)
 layout_mode = 2
-horizontal_alignment = 1
+theme_type_variation = &"MutedLabel"
+autowrap_mode = 3
 
 [node name="Buttons" type="HBoxContainer" parent="Blocker/Center/Panel/Column"]
+unique_name_in_owner = true
 layout_mode = 2
-alignment = 1
+theme_override_constants/separation = 12
 
 [node name="LeaveButton" type="Button" parent="Blocker/Center/Panel/Column/Buttons"]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
-theme_type_variation = &"PrimaryButton"
 text = "Leave Match"
 
 [node name="RemoveButton" type="Button" parent="Blocker/Center/Panel/Column/Buttons"]
 unique_name_in_owner = true
 visible = false
+custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
 text = "Remove"
+
+[node name="InputDeviceAdapter" parent="Blocker" instance=ExtResource("2_device")]
+
+[node name="ScreenHints" type="Node" parent="Blocker"]
+unique_name_in_owner = true
+script = ExtResource("3_hints")
+context = &"WAITING"
+actions = Dictionary[StringName, PackedStringArray]({
+&"WAITING": PackedStringArray("ui_up", "ui_down", "ui_left", "ui_right", "ui_accept", "open_menu", "ui_cancel"),
+&"WAITING_NO_MENU": PackedStringArray("ui_up", "ui_down", "ui_left", "ui_right", "ui_accept")
+})
+
+[node name="ControlHintBar" parent="Blocker" node_paths=PackedStringArray("controller", "device") instance=ExtResource("4_bar")]
+unique_name_in_owner = true
+layout_mode = 1
+controller = NodePath("../ScreenHints")
+device = NodePath("../InputDeviceAdapter")
+right_margin = 8.0
+labels = Dictionary[String, String]({
+"WAITING/open_menu": "Pause",
+"WAITING/ui_cancel": "Pause",
+"ui_accept": "Select",
+"ui_down": "Move",
+"ui_left": "Move",
+"ui_right": "Move",
+"ui_up": "Move"
+})
