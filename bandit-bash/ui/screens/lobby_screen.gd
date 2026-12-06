@@ -23,42 +23,6 @@ extends Control
 ## a resume lobby, the reason under it. Focus starts on the first enabled main action, else Back
 ## or Leave. Shown in a [ScreenHost] with no run bar.
 
-# ==============================================================================
-# Bandit Bash
-# Copyright (c) 2026 Derc Development
-# Licensed under the MIT License. See LICENSE.
-#
-# File:     lobby_screen.gd
-# Author:
-# Created:  October 9, 2026
-# Modified: December 5, 2026
-# ==============================================================================
-
-extends Control
-## Steam lobby screen: host, join, Ready, invite, and start or resume a multiplayer campaign.
-## Out of a lobby: Host Lobby, the code field and Join, and the friends' games. In one: the code
-## and Invite Friends beside a [LobbySeatRow] per member and per open seat up to the lobby's size,
-## then Ready ([ReadyToggle]), Change commander and the host's Start. One status line beside the
-## title says what is going on, in the danger text when something failed.
-##
-## [b]Modes:[/b] when the Main Menu loaded the save file's multiplayer campaign
-## ([code]SaveService.campaign[/code]) this is a [i]resume[/i] lobby: only that campaign's players
-## are admitted, missing ones are listed, and the host's Resume needs every one present and Ready.
-## Otherwise it is a [i]new[/i] lobby: anyone may join, and Start locks the admitted members in as
-## the campaign's players.[br]
-## [b]Joining:[/b] by lobby code, from the friends' games list, or from an accepted invite waiting
-## in [code]SteamNetwork.pending_invite_lobby_id[/code]. A lobby advertising another game version
-## is left at once; the host's admission check is the real gate, and its refusal reason is shown.
-## [br]
-## [b]Visibility:[/b] [method _refresh] derives every widget's state from live session state.
-## Without Steam the buttons are disabled and the status says why. Focus starts on the first
-## enabled main action (Start, Host, Ready, Join), else Back or Leave, and returns there when a
-## refresh hides or disables the focused control. Shown in a [ScreenHost] with no run bar.[br]
-## [b]Commanders:[/b] each row shows its member's pick; Change commander opens the
-## [CommanderPicker] over the screen with every member's pick marked, and its choice goes to
-## [code]SteamNetwork.set_commander()[/code]. Locked while Ready and in a resume lobby, the
-## reason under it.
-
 # ============================================================
 # INPUT MAP SETUP (built-in ui_* actions; read through the GUI, not here):
 #   "ui_up" / "ui_down"    -> arrows; d-pad, left stick   (move along the column)

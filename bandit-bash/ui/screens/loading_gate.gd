@@ -10,7 +10,7 @@
 # ==============================================================================
 
 extends Control
-## Loading: the gate every run passes on its way in. Under the title, where the run goes ("Floor 8
+## Loading: the gate every run passes on its way in. Above the title, where the run goes ("Floor 8
 ## · Campaign map", [method destination_text]); a row per player ([TeamReadyStatus]) with their
 ## commander and sprite, a bar of their machine's load and "Loading 72%", "Done" or "Ready"; then
 ## Continue ([ReadyToggle]): solo a plain Continue, in co-op this seat's Ready with the line beside
