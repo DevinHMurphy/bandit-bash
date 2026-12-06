@@ -21,8 +21,9 @@ extends Button
 ## [member detail] follows the label in brackets. With key or pad focus it shows the glyph of
 ## [member press_action] in [member hint_bar]'s device family. Never disables itself.[br]
 ## The [code]ready_toggle[/code] action (R; pad Y) presses it from anywhere on its screen: the
-## screen reads it and calls [method press]. The campaign map's vote and the quiet road read it;
-## the lobby and loading take it next.
+## screen reads it and calls [method press]. In co-op, [member hint_bar]'s label for that action
+## reads as the toggle does ("Ready", then "Not ready"), as does any label of
+## [member press_action] that names the toggle, so the hint and the button never disagree.
 ##
 ## @tutorial(Co-op ready checks): docs/plans/2026-11-24-coop-ready-checks.md
 
@@ -35,6 +36,10 @@ extends Button
 ## The player made this seat Ready ([param is_ready] true) or took it back. Solo: true on every
 ## press.
 signal ready_changed(is_ready: bool)
+
+## The input action that presses the toggle from anywhere on its screen, whose hint follows the
+## label.
+const READY_ACTION: StringName = &"ready_toggle"
 
 ## The label in solo: what the screen's button has always read ("Continue", "Leave").
 @export var solo_text: String = "Continue":
@@ -79,7 +84,8 @@ signal ready_changed(is_ready: bool)
 		_apply_mode()
 
 ## The screen's hint bar, whose glyphs, device family and glyph size the toggle's glyph follows
-## ([method ControlHintBar.glyph_of]). [b]Unset:[/b] no glyph shows.
+## ([method ControlHintBar.glyph_of]), and whose Ready label follows the toggle's in co-op.
+## [b]Unset:[/b] no glyph shows.
 @export var hint_bar: ControlHintBar = null:
 	set(value):
 		_disconnect_device()
@@ -88,6 +94,7 @@ signal ready_changed(is_ready: bool)
 			return
 		_connect_device()
 		_show_glyph()
+		_show_hint_label()
 
 ## The input action whose glyph shows while the toggle has focus: the one that presses it.
 @export var press_action: StringName = &"ui_accept":
@@ -176,6 +183,32 @@ func _show_label() -> void:
 	if is_coop:
 		label = unready_text if button_pressed else ready_text
 	text = label if detail.is_empty() else "%s (%s)" % [label, detail]
+	_show_hint_label()
+
+
+# Co-op: the hint bar's Ready label reads as the toggle does. Its entries for READY_ACTION, bare or
+# by context, change, and so does an entry of press_action reading the other label: the screen
+# named the toggle there. The labels are copied first, as the bar may share the screen's own.
+func _show_hint_label() -> void:
+	if not is_coop or not is_instance_valid(hint_bar):
+		return
+	var label: String = unready_text if button_pressed else ready_text
+	var other: String = ready_text if button_pressed else unready_text
+	var labels: Dictionary[String, String] = hint_bar.labels.duplicate()
+	labels[String(READY_ACTION)] = label
+	var press_suffix: String = "/%s" % [press_action]
+	var ready_suffix: String = "/%s" % [READY_ACTION]
+	for key: String in hint_bar.labels:
+		var names_toggle: bool = (
+				(key == String(press_action) or key.ends_with(press_suffix))
+				and labels[key] == other
+		)
+		if key.ends_with(ready_suffix) or names_toggle:
+			labels[key] = label
+	if labels == hint_bar.labels:
+		return
+	hint_bar.labels = labels
+	hint_bar.refresh()
 
 
 # The press action's glyph while the toggle has focus, at the hint bar's glyph size; else none.

@@ -107,6 +107,7 @@ autowrap_mode = 3
 
 [node name="TeamReadyStatus" parent="Layout/Center/Box" instance=ExtResource("12_ready_status")]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(420, 0)
 layout_mode = 2
 size_flags_horizontal = 4
 

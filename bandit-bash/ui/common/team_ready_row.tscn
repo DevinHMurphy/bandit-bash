@@ -1,38 +1,62 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://ui/common/team_ready_row.gd" id="1_row"]
-[ext_resource type="PackedScene" path="res://ui/common/seat_swatch.tscn" id="2_swatch"]
 
-[node name="TeamReadyRow" type="HBoxContainer"]
+[node name="TeamReadyRow" type="PanelContainer"]
 mouse_filter = 2
-theme_override_constants/separation = 8
 script = ExtResource("1_row")
 
-[node name="Swatch" parent="." instance=ExtResource("2_swatch")]
-unique_name_in_owner = true
-visible = false
+[node name="Row" type="HBoxContainer" parent="."]
 layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 16
 
-[node name="Name" type="Label" parent="."]
+[node name="Names" type="VBoxContainer" parent="Row"]
+custom_minimum_size = Vector2(110, 0)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+theme_override_constants/separation = 0
+
+[node name="Name" type="Label" parent="Row/Names"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(96, 0)
 layout_mode = 2
 theme_type_variation = &"BodyLabel"
 text = "Player 2"
 
-[node name="Bar" type="ProgressBar" parent="."]
+[node name="Commander" type="Label" parent="Row/Names"]
 unique_name_in_owner = true
 visible = false
-custom_minimum_size = Vector2(200, 16)
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+
+[node name="Sprite" type="TextureRect" parent="Row"]
+unique_name_in_owner = true
+visible = false
+texture_filter = 1
+custom_minimum_size = Vector2(44, 40)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Bar" type="ProgressBar" parent="Row"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(200, 6)
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 4
 mouse_filter = 2
+max_value = 1000.0
 show_percentage = false
 
-[node name="State" type="Label" parent="."]
+[node name="State" type="Label" parent="Row"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(72, 0)
+custom_minimum_size = Vector2(110, 0)
 layout_mode = 2
+size_flags_horizontal = 8
 theme_type_variation = &"MutedLabel"
 text = "Loading"
+horizontal_alignment = 2

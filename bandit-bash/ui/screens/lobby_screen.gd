@@ -6,11 +6,40 @@
 # File:     lobby_screen.gd
 # Author:
 # Created:  October 9, 2026
-# Modified: December 4, 2026
+# Modified: December 6, 2026
+# ==============================================================================
+
+extends Control
+## Steam lobby screen: host or join, then Ready, invite, and start or resume a co-op campaign.
+## Out of a lobby: Host Lobby, the code field and Join, the friends' games. In one: the code and
+## Invite Friends beside a [LobbySeatRow] per member and open seat, then Ready ([ReadyToggle]),
+## Change commander and the host's Start. One status line beside the title, in the danger text
+## when something failed. [method _refresh] derives every widget from live session state.[br]
+## [b]Resume:[/b] with the save's multiplayer campaign loaded, only its players are admitted, the
+## missing ones listed, and Resume needs all of them Ready. [b]Joining:[/b] by code, a friend's
+## game or a pending invite; a lobby of another version is left at once.[br]
+## [b]Commanders:[/b] Change commander opens the [CommanderPicker] over the screen, every pick
+## marked; the choice goes to [code]SteamNetwork.set_commander()[/code]. Locked while Ready and in
+## a resume lobby, the reason under it. Focus starts on the first enabled main action, else Back
+## or Leave. Shown in a [ScreenHost] with no run bar.
+
+# ==============================================================================
+# Bandit Bash
+# Copyright (c) 2026 Derc Development
+# Licensed under the MIT License. See LICENSE.
+#
+# File:     lobby_screen.gd
+# Author:
+# Created:  October 9, 2026
+# Modified: December 5, 2026
 # ==============================================================================
 
 extends Control
 ## Steam lobby screen: host, join, Ready, invite, and start or resume a multiplayer campaign.
+## Out of a lobby: Host Lobby, the code field and Join, and the friends' games. In one: the code
+## and Invite Friends beside a [LobbySeatRow] per member and per open seat up to the lobby's size,
+## then Ready ([ReadyToggle]), Change commander and the host's Start. One status line beside the
+## title says what is going on, in the danger text when something failed.
 ##
 ## [b]Modes:[/b] when the Main Menu loaded the save file's multiplayer campaign
 ## ([code]SaveService.campaign[/code]) this is a [i]resume[/i] lobby: only that campaign's players
@@ -21,15 +50,14 @@ extends Control
 ## in [code]SteamNetwork.pending_invite_lobby_id[/code]. A lobby advertising another game version
 ## is left at once; the host's admission check is the real gate, and its refusal reason is shown.
 ## [br]
-## [b]Visibility:[/b] [method _refresh] derives every widget's state from live session state, so
-## the screen cannot drift into a half-updated combination. Without Steam the screen stays usable:
-## the buttons are disabled and the status says why. Focus starts on the first enabled main
-## action (Start, Host, Ready, Join), else Back or Leave, and returns there when a refresh hides
-## or disables the focused control.[br]
-## [b]Commanders:[/b] each member's row shows its pick ([LobbyCommanderChip]); the own row's
-## Commander button opens the [CommanderPicker] over the screen, whose pick goes to
-## [code]SteamNetwork.set_commander()[/code], and the chip changes when the host's broadcast
-## comes back. The button is locked while Ready and in a resume lobby, with the reason beside it.
+## [b]Visibility:[/b] [method _refresh] derives every widget's state from live session state.
+## Without Steam the buttons are disabled and the status says why. Focus starts on the first
+## enabled main action (Start, Host, Ready, Join), else Back or Leave, and returns there when a
+## refresh hides or disables the focused control. Shown in a [ScreenHost] with no run bar.[br]
+## [b]Commanders:[/b] each row shows its member's pick; Change commander opens the
+## [CommanderPicker] over the screen with every member's pick marked, and its choice goes to
+## [code]SteamNetwork.set_commander()[/code]. Locked while Ready and in a resume lobby, the
+## reason under it.
 
 # ============================================================
 # INPUT MAP SETUP (built-in ui_* actions; read through the GUI, not here):
@@ -40,19 +68,39 @@ extends Control
 #                             field, Enter submits the code)
 #   "ui_cancel"            -> Esc; pad B [Circle] (Back's shortcut, to the Main
 #                             Menu; inert in a lobby, where Back is hidden: Leave Lobby leaves)
-#   Mouse: clicks on the buttons and fields.
+#   "ready_toggle"         -> R; pad Y                    (in a lobby, read in _unhandled_input:
+#                             presses Ready, or takes it back)
+#   Mouse: clicks on the buttons and fields. Menu does nothing here.
 # While the commander picker is open its carousel keeps focus and reads the keys (see
 # CommanderCarousel's block): previous / next by ui_left / ui_right, carousel_prev /
 # carousel_next and target_prev / target_next; ui_accept chooses; ui_cancel closes it.
-# Hint contexts: MENU; COMMANDER while the picker is open.
+# Hint contexts: START out of a lobby; LOBBY in one; COMMANDER while the picker is open.
 # ============================================================
 
-const _FRIEND_ROW_SCENE: PackedScene = preload("res://ui/screens/friend_lobby_row.tscn")
-const _CHIP_SCENE: PackedScene = preload("res://ui/screens/lobby_commander_chip.tscn")
+## The hint context out of a lobby.
+const HINT_START: StringName = &"START"
 
-# The hint contexts: the lobby's, and the commander picker's while it is open.
-const _MENU_HINTS: StringName = &"MENU"
-const _COMMANDER_HINTS: StringName = &"COMMANDER"
+## The hint context in a lobby.
+const HINT_LOBBY: StringName = &"LOBBY"
+
+## The hint context while the commander picker is open.
+const HINT_COMMANDER: StringName = &"COMMANDER"
+
+## The input action that presses Ready from anywhere on the screen.
+const READY_ACTION: StringName = &"ready_toggle"
+
+## The picker's line under its title: [code]%s[/code] the lobby owner's name, then this machine's.
+const PICKER_LINE_FORMAT: String = "%s's lobby · you are %s"
+
+const _FRIEND_ROW_SCENE: PackedScene = preload("res://ui/screens/friend_lobby_row.tscn")
+const _ROW_SCENE: PackedScene = preload("res://ui/screens/lobby_seat_row.tscn")
+
+# A member row's line under the name.
+const _HOST_MARK: String = "Host"
+const _OWN_MARK: String = "You"
+
+# The status without Steam, also in the friends' games.
+const _STEAM_OFF_TEXT: String = "Steam is not available. Open Steam, then restart the game."
 
 # Why the own Commander button is locked: Ready locks a pick, and a resume lobby takes none.
 const _READY_LOCK_TEXT: String = "Take back Ready to change your commander"
@@ -67,33 +115,46 @@ const _DEV_HOST_ADDRESS: String = "127.0.0.1"
 # Ends the line while a dev client still connects, when it stands alone as a pending request does.
 const _DEV_JOINING_SUFFIX: String = "..."
 
+## What the host's hint bar calls each action, by action or [code]CONTEXT/action[/code], as
+## [member ControlHintBar.labels] reads them ([method get_hint_labels]). The Ready label follows
+## the toggle ([ReadyToggle]).
+@export var hint_labels: Dictionary[String, String] = {}
+
 # Text for a request that is in flight, or "" when idle. Non-empty disables Host and Join.
 var _pending_text: String = ""
 # Why the last request failed, or "" when there is nothing to report. Cleared on the next request.
 var _error_text: String = ""
-# This machine's chip in the member list; null when it isn't listed.
-var _own_chip: LobbyCommanderChip = null
+# This machine's pick as its row shows it; "" when it isn't listed.
+var _own_type_id: String = ""
 
 @onready var _title_label: Label = %Title
 @onready var _status_label: Label = %Status
 @onready var _version_label: Label = %VersionLabel
-@onready var _code_row: HBoxContainer = %CodeRow
+@onready var _start_box: VBoxContainer = %StartBox
+@onready var _details: PanelContainer = %Details
 @onready var _code_field: LineEdit = %CodeField
 @onready var _copy_button: Button = %CopyButton
 @onready var _host_button: Button = %HostButton
 @onready var _join_row: HBoxContainer = %JoinRow
 @onready var _join_input: LineEdit = %JoinInput
 @onready var _join_button: Button = %JoinButton
-@onready var _friends_row: HBoxContainer = %FriendsRow
+@onready var _friends_panel: PanelContainer = %FriendsPanel
 @onready var _refresh_friends_button: Button = %RefreshFriendsButton
 @onready var _friends_list: VBoxContainer = %FriendsList
 @onready var _members_list: VBoxContainer = %MembersList
-@onready var _ready_toggle: CheckButton = %ReadyToggle
+@onready var _actions_gap: Control = %ActionsGap
+@onready var _actions: HBoxContainer = %Actions
+@onready var _ready_toggle: ReadyToggle = %ReadyToggle
+@onready var _commander_button: Button = %CommanderButton
+@onready var _lock_note: Label = %LockNote
 @onready var _invite_button: Button = %InviteButton
 @onready var _start_button: Button = %StartButton
 @onready var _leave_button: Button = %LeaveButton
 @onready var _back_button: Button = %BackButton
 @onready var _commander_overlay: Control = %CommanderOverlay
+@onready var _backdrop: Panel = %Backdrop
+@onready var _glow: BackgroundGlow = %BackgroundGlow
+@onready var _picker_line: Label = %PickerLine
 @onready var _commander_picker: CommanderPicker = %CommanderPicker
 @onready var _screen_hints: ScreenHints = %ScreenHints
 
@@ -112,7 +173,9 @@ func _ready() -> void:
 	_join_input.text_submitted.connect(_on_join_input_text_submitted)
 	_copy_button.pressed.connect(_on_copy_button_pressed)
 	_refresh_friends_button.pressed.connect(_rebuild_friends_list)
-	_ready_toggle.toggled.connect(_on_ready_toggle_toggled)
+	_ready_toggle.ready_changed.connect(_on_ready_toggle_ready_changed)
+	_ready_toggle.hint_bar = _host_hint_bar()
+	_commander_button.pressed.connect(_open_commander_picker)
 	_invite_button.pressed.connect(_on_invite_button_pressed)
 	_start_button.pressed.connect(_on_start_button_pressed)
 	_leave_button.pressed.connect(_on_leave_button_pressed)
@@ -126,6 +189,10 @@ func _ready() -> void:
 	SteamNetwork.lobby_data_updated.connect(_on_steam_network_lobby_data_updated)
 
 	_version_label.text = "Game version %s" % [SaveFile.get_running_version()]
+	var backdrop: StyleBoxFlat = StyleBoxFlat.new()
+	backdrop.bg_color = UiTokens.color(UiTokens.BG)
+	_backdrop.add_theme_stylebox_override(&"panel", backdrop)
+	_glow.colour = UiTokens.color(UiTokens.ACCENT)
 	_rebuild_friends_list()
 	_refresh()
 
@@ -136,6 +203,44 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	CampaignLink.unfollow_names(_on_steam_network_member_name_changed)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_echo() or _commander_overlay.visible or not _ready_toggle.is_visible_in_tree():
+		return
+	if event.is_action_pressed(READY_ACTION):
+		get_viewport().set_input_as_handled()
+		_ready_toggle.press()
+
+
+## The hints the host's hint bar draws ([ScreenHost]).
+func get_hint_source() -> HintSource:
+	return _screen_hints
+
+
+## What the host's hint bar calls each action ([member hint_labels]).
+func get_hint_labels() -> Dictionary[String, String]:
+	return hint_labels
+
+
+## The rows shown, members then missing players then open seats, for tests and captures.
+func get_rows() -> Array[LobbySeatRow]:
+	var rows: Array[LobbySeatRow] = []
+	for child: Node in _members_list.get_children():
+		var row: LobbySeatRow = child as LobbySeatRow
+		if row != null and not row.is_queued_for_deletion():
+			rows.append(row)
+	return rows
+
+
+## The reason Change commander is locked, as shown under it; "" when it isn't.
+func get_lock_text() -> String:
+	return _lock_note.text if _lock_note.visible else ""
+
+
+## The picker's line under its title, for tests and captures.
+func get_picker_line() -> String:
+	return _picker_line.text
 
 
 ## The control a pad lands on first: the first shown and enabled of the main actions, else Back
@@ -210,7 +315,7 @@ func _on_copy_button_pressed() -> void:
 	DisplayServer.clipboard_set(_code_field.text)
 
 
-func _on_ready_toggle_toggled(is_ready: bool) -> void:
+func _on_ready_toggle_ready_changed(is_ready: bool) -> void:
 	SteamNetwork.set_local_ready(is_ready)
 
 
@@ -243,27 +348,46 @@ func _on_leave_button_pressed() -> void:
 	_refresh()
 
 
-# Opens the commander picker over the screen on this machine's pick; it keeps focus while open.
+# Opens the commander picker over the screen on this machine's pick, every member's marked; it
+# keeps focus while open.
 func _open_commander_picker() -> void:
-	if not _get_commander_lock_text().is_empty() or _own_chip == null:
+	if not _get_commander_lock_text().is_empty() or _own_type_id.is_empty():
 		return
 	_commander_picker.show_model(
-			CommanderSelectModel.build(CampaignService.DEFAULT_FACTION_ID),
-			_own_chip.get_type_id()
+			CommanderSelectModel.build(CampaignService.DEFAULT_FACTION_ID), _own_type_id
 	)
+	_show_choosers()
 	_commander_overlay.visible = true
-	_screen_hints.context = _COMMANDER_HINTS
+	_screen_hints.context = HINT_COMMANDER
 	_commander_picker.focus_carousel()
 
 
-# Closes the picker; focus returns to the own Commander button, else the screen's default.
+# Closes the picker; focus returns to Change commander, else the screen's default.
 func _close_commander_picker() -> void:
 	_commander_overlay.visible = false
-	_screen_hints.context = _MENU_HINTS
+	_screen_hints.context = _main_hints()
 	if _can_focus_own_pick():
-		_own_chip.get_pick_button().grab_focus()
+		_commander_button.grab_focus()
 	else:
 		_keep_focus.call_deferred()
+
+
+# The marks on the picker and the line under its title, from the members as they are now.
+func _show_choosers() -> void:
+	var choosers: CommanderChoosers = CommanderChoosers.new()
+	var members: Array[SteamNetwork.LobbyMember] = SteamNetwork.get_members()
+	var own_name: String = ""
+	for place: int in members.size():
+		var member: SteamNetwork.LobbyMember = members[place]
+		var seat: int = _seat_of(member.steam_id, place)
+		var shown: String = _member_name(member.steam_id, place)
+		choosers.add(_get_member_commander(member.steam_id), seat, shown)
+		if member.peer_id == SteamNetwork.local_peer_id():
+			choosers.own_seat = seat
+			own_name = shown
+	_commander_picker.show_choosers(choosers)
+	var owner_name: String = _member_name(SteamNetwork.get_lobby_owner(), CampaignData.HOST_SEAT)
+	_picker_line.text = PICKER_LINE_FORMAT % [owner_name, own_name]
 
 
 # Sends the pick; true means applied or sent, and the chip changes on the host's broadcast.
@@ -351,25 +475,37 @@ func _refresh() -> void:
 	var is_host: bool = in_lobby and SteamNetwork.is_authoritative()
 	var can_request: bool = SteamManager.is_available and _pending_text.is_empty()
 	var host_blocker: String = _get_host_blocker()
+	var lock_text: String = _get_commander_lock_text()
 
-	_host_button.visible = not in_lobby
+	_start_box.visible = not in_lobby
 	_host_button.disabled = not can_request or not host_blocker.is_empty()
 	_host_button.text = "Host Resume Lobby" if _is_resume_mode() else "Host Lobby"
-	_join_row.visible = not in_lobby and not _is_resume_mode()
+	_join_row.visible = not _is_resume_mode()
 	_join_button.disabled = not can_request
-	_friends_row.visible = not in_lobby and not _is_resume_mode() and SteamManager.is_available
-	_friends_list.visible = _friends_row.visible
-	_code_row.visible = in_lobby
-	_ready_toggle.visible = in_lobby
-	_ready_toggle.set_pressed_no_signal(_is_local_member_ready())
+	_friends_panel.visible = not in_lobby and not _is_resume_mode()
+	_refresh_friends_button.disabled = not SteamManager.is_available
+	_details.visible = in_lobby
+	_actions_gap.visible = in_lobby
+	_actions.visible = in_lobby
+	_ready_toggle.set_ready(_is_local_member_ready())
+	_commander_button.disabled = not lock_text.is_empty()
+	_commander_button.tooltip_text = lock_text
+	_lock_note.text = lock_text
+	_lock_note.visible = in_lobby and not lock_text.is_empty()
 	_invite_button.visible = is_host
 	_start_button.visible = is_host
 	_start_button.text = "Resume Campaign" if _is_resume_mode() else "Start Campaign"
 	_start_button.disabled = not _can_start()
 	_leave_button.visible = in_lobby
 	_back_button.visible = not in_lobby
+	if not _commander_overlay.visible:
+		_screen_hints.context = _main_hints()
 
 	_status_label.text = _get_status_text(in_lobby, is_host, host_blocker)
+	var status_token: StringName = (
+			UiTokens.DANGER_TEXT if _is_status_a_problem(host_blocker) else UiTokens.TEXT_MUTED
+	)
+	_status_label.add_theme_color_override(&"font_color", UiTokens.color(status_token))
 
 	if in_lobby:
 		var owner_name: String = _member_name(
@@ -382,9 +518,39 @@ func _refresh() -> void:
 		_code_field.text = ""
 
 	_rebuild_member_list()
-	if _commander_overlay.visible and not _get_commander_lock_text().is_empty():
-		_close_commander_picker()
+	if _commander_overlay.visible:
+		if lock_text.is_empty():
+			_show_choosers()
+		else:
+			_close_commander_picker()
 	_keep_focus.call_deferred()
+
+
+# Whether the status line reports a failure, shown in the danger text: an error, Steam missing,
+# or why this machine can't host.
+func _is_status_a_problem(host_blocker: String) -> bool:
+	if not _error_text.is_empty():
+		return true
+	if not SteamManager.is_available and _get_dev_peer() == null:
+		return true
+	return SteamNetwork.current_lobby_id == 0 and not host_blocker.is_empty()
+
+
+# The hint context for the screen under the picker.
+func _main_hints() -> StringName:
+	return HINT_LOBBY if SteamNetwork.current_lobby_id != 0 else HINT_START
+
+
+# The host hint bar, whose glyphs and Ready label the toggle follows; null outside a ScreenHost
+# (tests that open the screen alone).
+func _host_hint_bar() -> ControlHintBar:
+	var node: Node = get_parent()
+	while node != null:
+		var host: ScreenHost = node as ScreenHost
+		if host != null:
+			return host.get_hint_bar().get_bar()
+		node = node.get_parent()
+	return null
 
 
 # Moves focus to the default when nothing usable has it: on opening, and after a refresh hid or
@@ -441,7 +607,7 @@ func _get_status_text(in_lobby: bool, is_host: bool, host_blocker: String) -> St
 	var dev_peer: ENetMultiplayerPeer = _get_dev_peer()
 	if dev_peer == null:
 		if not SteamManager.is_available:
-			return "Steam is not available. Open Steam, then restart the game."
+			return _STEAM_OFF_TEXT
 		return _get_lobby_status_text(in_lobby, is_host, host_blocker)
 	var transport_text: String = _get_dev_transport_text(dev_peer)
 	if dev_peer.get_connection_status() != MultiplayerPeer.CONNECTION_CONNECTED:
@@ -493,16 +659,34 @@ func _get_lobby_status_text(in_lobby: bool, is_host: bool, host_blocker: String)
 	return "Joined. Press Ready, then wait for the host."
 
 
+# The seat steam_id holds: its campaign seat in a resume lobby, else place, its place in the list,
+# which Start makes its seat.
+func _seat_of(steam_id: int, place: int) -> int:
+	if _is_resume_mode():
+		for player: CampaignData.PlayerRun in SaveService.campaign.players:
+			if player.steam_id == str(steam_id):
+				return player.seat
+	return place
+
+
+# The lobby's size, for its open seats: Steam's limit on a Steam lobby, else the campaign's players
+# in a resume lobby, else the default a new lobby is hosted with.
+func _lobby_size() -> int:
+	if SteamManager.is_available and _get_dev_peer() == null:
+		var limit: int = Steam.getLobbyMemberLimit(SteamNetwork.current_lobby_id)
+		if limit > 0:
+			return limit
+	if _is_resume_mode():
+		return SaveService.campaign.players.size()
+	return SteamNetwork.DEFAULT_MAX_PLAYERS
+
+
 # The name steam_id shows by, as the run names its seat (CampaignLink.shown_name): the Steam name,
 # cut; "Player N" until Steam has it, without Steam, and on the ENet dev transport. N counts from
 # the seat it holds in a resume lobby, else from place, its place in the list, which Start makes
 # its seat. The run's fallback and cut, here too; Steam's "[unknown]" and dev ids never show.
 func _member_name(steam_id: int, place: int) -> String:
-	var seat: int = place
-	if _is_resume_mode():
-		for player: CampaignData.PlayerRun in SaveService.campaign.players:
-			if player.steam_id == str(steam_id):
-				seat = player.seat
+	var seat: int = _seat_of(steam_id, place)
 	if CampaignLink.staged_names.has(seat):
 		return CampaignLink.shown_name(
 				seat, CampaignLink.STEAM_ACCOUNT_ID_MIN, CampaignLink.staged_names[seat]
@@ -514,59 +698,67 @@ func _member_name(steam_id: int, place: int) -> String:
 	return CampaignLink.shown_name(seat, steam_id, steam_name)
 
 
-# Each member's row: its name (_member_name), host and Ready, then its commander chip, the own
-# row's a button; then, in a resume lobby, a "<name>  ·  missing" line per campaign player not
-# admitted, named by its seat, like the label part of a member's row (no focus stop). The own
-# button keeps focus across the rebuild, which every lobby_state_changed and late Steam name
-# brings, and a joiner's row replaces its missing line there.
+# A row per member: its name (_member_name) in its seat's colour, "Host" / "You" under it, its
+# commander and Ready; then, in a resume lobby, a row per campaign player not admitted, Missing,
+# with the saved commander; then, in a lobby, an open row per seat left up to its size. Every
+# lobby_state_changed and late Steam name rebuilds it; rows take no focus.
 func _rebuild_member_list() -> void:
-	var had_pick_focus: bool = (
-			is_instance_valid(_own_chip) and _own_chip.get_pick_button().has_focus()
-	)
-	_own_chip = null
+	_own_type_id = ""
 	for child: Node in _members_list.get_children():
+		_members_list.remove_child(child)
 		child.queue_free()
 
 	var owner_id: int = SteamNetwork.get_lobby_owner()
-	var lock_text: String = _get_commander_lock_text()
 	var members: Array[SteamNetwork.LobbyMember] = SteamNetwork.get_members()
+	var taken: PackedInt32Array = []
 	for place: int in members.size():
 		var member: SteamNetwork.LobbyMember = members[place]
-		var row: HBoxContainer = HBoxContainer.new()
-		_members_list.add_child(row)
-		var label: Label = Label.new()
-		label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		label.text = _member_name(member.steam_id, place)
-		if member.steam_id == owner_id:
-			label.text += " (host)"
-		label.text += "  ·  %s  ·" % ["Ready" if member.is_ready else "Not ready"]
-		row.add_child(label)
-		var chip: LobbyCommanderChip = _CHIP_SCENE.instantiate() as LobbyCommanderChip
-		row.add_child(chip)
 		var is_own: bool = member.peer_id == SteamNetwork.local_peer_id()
-		chip.show_commander(_get_member_commander(member.steam_id), is_own, lock_text)
+		var marks: PackedStringArray = []
+		if member.steam_id == owner_id:
+			marks.append(_HOST_MARK)
 		if is_own:
-			_own_chip = chip
-			chip.pick_pressed.connect(_open_commander_picker)
+			marks.append(_OWN_MARK)
+		var type_id: String = _get_member_commander(member.steam_id)
+		if is_own:
+			_own_type_id = type_id
+		var seat: int = _seat_of(member.steam_id, place)
+		taken.append(seat)
+		_add_row().show_member(
+				seat, _member_name(member.steam_id, place), " · ".join(marks), type_id,
+				LobbySeatRow.READY_TEXT if member.is_ready else LobbySeatRow.NOT_READY_TEXT
+		)
 	var missing: PackedInt64Array = _get_missing_steam_ids()
 	if not missing.is_empty():
 		for player: CampaignData.PlayerRun in SaveService.campaign.players:
 			var steam_id: int = player.steam_id.to_int()
 			if not missing.has(steam_id):
 				continue
-			var missing_label: Label = Label.new()
-			missing_label.text = "%s  ·  missing" % [_member_name(steam_id, player.seat)]
-			_members_list.add_child(missing_label)
-	if had_pick_focus and _can_focus_own_pick():
-		_own_chip.get_pick_button().grab_focus()
+			taken.append(player.seat)
+			_add_row().show_member(
+					player.seat, _member_name(steam_id, player.seat), "",
+					_get_member_commander(steam_id), LobbySeatRow.MISSING_TEXT
+			)
+	if SteamNetwork.current_lobby_id == 0:
+		return
+	for seat: int in _lobby_size():
+		if not taken.has(seat):
+			_add_row().show_open(seat)
 
 
-# Whether the own Commander button may take focus: shown, enabled, and the screen in the tree
-# (the router keeps screens out of it, where asking for focus is an error).
+func _add_row() -> LobbySeatRow:
+	var row: LobbySeatRow = _ROW_SCENE.instantiate() as LobbySeatRow
+	_members_list.add_child(row)
+	return row
+
+
+# Whether Change commander may take focus: shown, enabled, and the screen in the tree (the router
+# keeps screens out of it, where asking for focus is an error).
 func _can_focus_own_pick() -> bool:
 	return (
 			is_inside_tree()
-			and _own_chip != null
+			and _commander_button.is_visible_in_tree()
+			and not _own_type_id.is_empty()
 			and _get_commander_lock_text().is_empty()
 	)
 
@@ -578,7 +770,15 @@ func _rebuild_friends_list() -> void:
 	var lobbies: Array[SteamNetwork.FriendLobby] = SteamNetwork.get_friend_lobbies()
 	if lobbies.is_empty():
 		var none_label: Label = Label.new()
-		none_label.text = "No friends are in a lobby right now."
+		none_label.theme_type_variation = &"MutedLabel"
+		none_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		none_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		none_label.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		none_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		none_label.text = (
+				"No friends are in a lobby right now." if SteamManager.is_available
+				else _STEAM_OFF_TEXT
+		)
 		_friends_list.add_child(none_label)
 		return
 

@@ -4,36 +4,33 @@
 [ext_resource type="Resource" path="res://assets/sprites/units/unit_sprites.tres" id="2_sprites"]
 
 [node name="LobbyCommanderChip" type="HBoxContainer"]
-theme_override_constants/separation = 8
+mouse_filter = 2
+theme_override_constants/separation = 16
 script = ExtResource("1_chip")
 sprites = ExtResource("2_sprites")
 
 [node name="Sprite" type="TextureRect" parent="."]
 unique_name_in_owner = true
 texture_filter = 1
-custom_minimum_size = Vector2(32, 32)
+custom_minimum_size = Vector2(60, 60)
 layout_mode = 2
 size_flags_vertical = 4
 mouse_filter = 2
 expand_mode = 1
 stretch_mode = 5
 
-[node name="NameLabel" type="Label" parent="."]
-unique_name_in_owner = true
+[node name="Names" type="VBoxContainer" parent="."]
 layout_mode = 2
 size_flags_vertical = 4
-theme_type_variation = &"BodyLabel"
+mouse_filter = 2
+theme_override_constants/separation = 0
 
-[node name="PickButton" type="Button" parent="."]
-unique_name_in_owner = true
-visible = false
-custom_minimum_size = Vector2(0, 32)
+[node name="Caption" type="Label" parent="Names"]
 layout_mode = 2
+theme_type_variation = &"MutedLabel"
 text = "Commander"
 
-[node name="Reason" type="Label" parent="."]
+[node name="NameLabel" type="Label" parent="Names"]
 unique_name_in_owner = true
-visible = false
 layout_mode = 2
-size_flags_vertical = 4
-theme_type_variation = &"MutedLabel"
+theme_type_variation = &"HeaderLabel"

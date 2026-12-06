@@ -2,9 +2,9 @@
 
 [ext_resource type="Script" path="res://ui/screens/lobby_screen.gd" id="1_lobby"]
 [ext_resource type="Script" path="res://ui/common/nav_button.gd" id="2_nav"]
-[ext_resource type="PackedScene" path="res://ui/battle/input/input_device_adapter.tscn" id="3_device"]
+[ext_resource type="PackedScene" path="res://ui/common/ready_toggle.tscn" id="3_toggle"]
 [ext_resource type="Script" path="res://ui/common/screen_hints.gd" id="4_hints"]
-[ext_resource type="PackedScene" path="res://ui/battle/hud/control_hint_bar.tscn" id="5_bar"]
+[ext_resource type="PackedScene" path="res://ui/common/background_glow.tscn" id="5_glow"]
 [ext_resource type="PackedScene" path="res://ui/run_setup/commander_picker.tscn" id="6_picker"]
 
 [sub_resource type="InputEventAction" id="InputEventAction_back"]
@@ -21,127 +21,254 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_lobby")
+hint_labels = Dictionary[String, String]({
+"COMMANDER/ui_accept": "Choose",
+"COMMANDER/ui_cancel": "Back",
+"COMMANDER/ui_left": "Commander",
+"COMMANDER/ui_right": "Commander",
+"START/ui_cancel": "Back",
+"ready_toggle": "Ready",
+"ui_accept": "Select",
+"ui_down": "Move",
+"ui_left": "Move",
+"ui_right": "Move",
+"ui_up": "Move"
+})
 
-[node name="Center" type="CenterContainer" parent="."]
+[node name="Layout" type="MarginContainer" parent="."]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 64
+theme_override_constants/margin_top = 48
+theme_override_constants/margin_right = 64
+theme_override_constants/margin_bottom = 56
 
-[node name="Column" type="VBoxContainer" parent="Center"]
+[node name="Column" type="VBoxContainer" parent="Layout"]
 layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 24
 
-[node name="Title" type="Label" parent="Center/Column"]
+[node name="Header" type="HBoxContainer" parent="Layout/Column"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 16
+
+[node name="Title" type="Label" parent="Layout/Column/Header"]
 unique_name_in_owner = true
 layout_mode = 2
+size_flags_vertical = 8
 theme_type_variation = &"TitleLabel"
 text = "Lobby"
-horizontal_alignment = 1
 
-[node name="Status" type="Label" parent="Center/Column"]
+[node name="Status" type="Label" parent="Layout/Column/Header"]
 unique_name_in_owner = true
 layout_mode = 2
-horizontal_alignment = 1
+size_flags_horizontal = 3
+size_flags_vertical = 8
+theme_type_variation = &"BodyLabel"
+autowrap_mode = 3
 
-[node name="VersionLabel" type="Label" parent="Center/Column"]
+[node name="Body" type="HBoxContainer" parent="Layout/Column"]
+layout_mode = 2
+size_flags_vertical = 3
+mouse_filter = 2
+theme_override_constants/separation = 32
+
+[node name="Side" type="VBoxContainer" parent="Layout/Column/Body"]
+custom_minimum_size = Vector2(340, 0)
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 12
+
+[node name="StartBox" type="VBoxContainer" parent="Layout/Column/Body/Side"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_type_variation = &"MutedLabel"
-horizontal_alignment = 1
+mouse_filter = 2
+theme_override_constants/separation = 12
 
-[node name="CodeRow" type="HBoxContainer" parent="Center/Column"]
+[node name="HostButton" type="Button" parent="Layout/Column/Body/Side/StartBox"]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(280, 44)
 layout_mode = 2
-
-[node name="CodeLabel" type="Label" parent="Center/Column/CodeRow"]
-layout_mode = 2
-text = "Lobby code:"
-
-[node name="CodeField" type="LineEdit" parent="Center/Column/CodeRow"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(180, 0)
-layout_mode = 2
-editable = false
-
-[node name="CopyButton" type="Button" parent="Center/Column/CodeRow"]
-unique_name_in_owner = true
-layout_mode = 2
-text = "Copy"
-
-[node name="HostButton" type="Button" parent="Center/Column"]
-unique_name_in_owner = true
-layout_mode = 2
+size_flags_horizontal = 0
 theme_type_variation = &"PrimaryButton"
 text = "Host Lobby"
 
-[node name="JoinRow" type="HBoxContainer" parent="Center/Column"]
+[node name="JoinRow" type="HBoxContainer" parent="Layout/Column/Body/Side/StartBox"]
 unique_name_in_owner = true
 layout_mode = 2
+theme_override_constants/separation = 8
 
-[node name="JoinInput" type="LineEdit" parent="Center/Column/JoinRow"]
+[node name="JoinInput" type="LineEdit" parent="Layout/Column/Body/Side/StartBox/JoinRow"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(180, 0)
+custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
+size_flags_horizontal = 3
 placeholder_text = "Lobby code"
 
-[node name="JoinButton" type="Button" parent="Center/Column/JoinRow"]
+[node name="JoinButton" type="Button" parent="Layout/Column/Body/Side/StartBox/JoinRow"]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
 text = "Join"
 
-[node name="FriendsRow" type="HBoxContainer" parent="Center/Column"]
+[node name="Details" type="PanelContainer" parent="Layout/Column/Body/Side"]
 unique_name_in_owner = true
 layout_mode = 2
+theme_type_variation = &"FloatingPanel"
 
-[node name="FriendsLabel" type="Label" parent="Center/Column/FriendsRow"]
+[node name="Column" type="VBoxContainer" parent="Layout/Column/Body/Side/Details"]
 layout_mode = 2
-theme_type_variation = &"HeaderLabel"
-text = "Friends' games"
+theme_override_constants/separation = 14
 
-[node name="RefreshFriendsButton" type="Button" parent="Center/Column/FriendsRow"]
+[node name="CodeLabel" type="Label" parent="Layout/Column/Body/Side/Details/Column"]
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+text = "Lobby code"
+
+[node name="CodeRow" type="HBoxContainer" parent="Layout/Column/Body/Side/Details/Column"]
 unique_name_in_owner = true
 layout_mode = 2
-text = "Refresh"
+theme_override_constants/separation = 8
 
-[node name="FriendsList" type="VBoxContainer" parent="Center/Column"]
+[node name="CodeField" type="LineEdit" parent="Layout/Column/Body/Side/Details/Column/CodeRow"]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
+size_flags_horizontal = 3
+editable = false
 
-[node name="MembersList" type="VBoxContainer" parent="Center/Column"]
+[node name="CopyButton" type="Button" parent="Layout/Column/Body/Side/Details/Column/CodeRow"]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
+text = "Copy"
 
-[node name="ReadyToggle" type="CheckButton" parent="Center/Column"]
+[node name="InviteButton" type="Button" parent="Layout/Column/Body/Side/Details/Column"]
 unique_name_in_owner = true
-layout_mode = 2
-text = "Ready"
-
-[node name="InviteButton" type="Button" parent="Center/Column"]
-unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
 text = "Invite Friends"
 
-[node name="StartButton" type="Button" parent="Center/Column"]
-unique_name_in_owner = true
+[node name="Rule" type="HSeparator" parent="Layout/Column/Body/Side/Details/Column"]
 layout_mode = 2
-theme_type_variation = &"PrimaryButton"
-text = "Start Match"
 
-[node name="LeaveButton" type="Button" parent="Center/Column"]
+[node name="VersionLabel" type="Label" parent="Layout/Column/Body/Side/Details/Column"]
 unique_name_in_owner = true
 layout_mode = 2
+theme_type_variation = &"MutedLabel"
+
+[node name="Fill" type="Control" parent="Layout/Column/Body/Side"]
+layout_mode = 2
+size_flags_vertical = 3
+mouse_filter = 2
+
+[node name="LeaveButton" type="Button" parent="Layout/Column/Body/Side"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+size_flags_horizontal = 0
 text = "Leave Lobby"
 
-[node name="BackButton" type="Button" parent="Center/Column" groups=["ui_sound_back"]]
+[node name="BackButton" type="Button" parent="Layout/Column/Body/Side" groups=["ui_sound_back"]]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
+size_flags_horizontal = 0
 shortcut = SubResource("Shortcut_back")
 shortcut_in_tooltip = false
 text = "Back"
 script = ExtResource("2_nav")
 target_screen = 5
+
+[node name="Main" type="VBoxContainer" parent="Layout/Column/Body"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="FriendsPanel" type="PanelContainer" parent="Layout/Column/Body/Main"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+theme_type_variation = &"FloatingPanel"
+
+[node name="Column" type="VBoxContainer" parent="Layout/Column/Body/Main/FriendsPanel"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="FriendsRow" type="HBoxContainer" parent="Layout/Column/Body/Main/FriendsPanel/Column"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="FriendsLabel" type="Label" parent="Layout/Column/Body/Main/FriendsPanel/Column/FriendsRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"HeaderLabel"
+text = "Friends' games"
+
+[node name="RefreshFriendsButton" type="Button" parent="Layout/Column/Body/Main/FriendsPanel/Column/FriendsRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+text = "Refresh"
+
+[node name="FriendsList" type="VBoxContainer" parent="Layout/Column/Body/Main/FriendsPanel/Column"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 8
+
+[node name="MembersList" type="VBoxContainer" parent="Layout/Column/Body/Main"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="ActionsGap" type="Control" parent="Layout/Column/Body/Main"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 16)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Actions" type="HBoxContainer" parent="Layout/Column/Body/Main"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="ReadyToggle" parent="Layout/Column/Body/Main/Actions" instance=ExtResource("3_toggle")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(160, 44)
+layout_mode = 2
+is_coop = true
+
+[node name="CommanderButton" type="Button" parent="Layout/Column/Body/Main/Actions"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+text = "Change commander"
+
+[node name="Fill" type="Control" parent="Layout/Column/Body/Main/Actions"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+
+[node name="StartButton" type="Button" parent="Layout/Column/Body/Main/Actions"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+theme_type_variation = &"PrimaryButton"
+text = "Start Campaign"
+
+[node name="LockNote" type="Label" parent="Layout/Column/Body/Main"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
 
 [node name="CommanderOverlay" type="Control" parent="."]
 unique_name_in_owner = true
@@ -153,7 +280,8 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="Center" type="CenterContainer" parent="CommanderOverlay"]
+[node name="Backdrop" type="Panel" parent="CommanderOverlay"]
+unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -161,41 +289,59 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="Panel" type="PanelContainer" parent="CommanderOverlay/Center"]
-layout_mode = 2
-theme_type_variation = &"FloatingPanel"
+[node name="BackgroundGlow" parent="CommanderOverlay" instance=ExtResource("5_glow")]
+unique_name_in_owner = true
+layout_mode = 1
+alpha = 0.13
+centre = Vector2(0.23, 0.5)
 
-[node name="CommanderPicker" parent="CommanderOverlay/Center/Panel" instance=ExtResource("6_picker")]
+[node name="Margin" type="MarginContainer" parent="CommanderOverlay"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 48
+theme_override_constants/margin_top = 24
+theme_override_constants/margin_right = 48
+theme_override_constants/margin_bottom = 56
+
+[node name="Column" type="VBoxContainer" parent="CommanderOverlay/Margin"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="Header" type="HBoxContainer" parent="CommanderOverlay/Margin/Column"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 16
+
+[node name="PickerTitle" type="Label" parent="CommanderOverlay/Margin/Column/Header"]
+layout_mode = 2
+size_flags_vertical = 8
+theme_type_variation = &"TitleLabel"
+text = "Choose your commander"
+
+[node name="PickerLine" type="Label" parent="CommanderOverlay/Margin/Column/Header"]
 unique_name_in_owner = true
 layout_mode = 2
-confirm_text = "Choose"
+size_flags_vertical = 8
+theme_type_variation = &"BodyLabel"
 
-[node name="InputDeviceAdapter" parent="." instance=ExtResource("3_device")]
+[node name="CommanderPicker" parent="CommanderOverlay/Margin/Column" instance=ExtResource("6_picker")]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+confirm_text = "Choose"
 
 [node name="ScreenHints" type="Node" parent="."]
 unique_name_in_owner = true
 script = ExtResource("4_hints")
-context = &"MENU"
+context = &"START"
 actions = Dictionary[StringName, PackedStringArray]({
 &"COMMANDER": PackedStringArray("ui_left", "ui_right", "ui_accept", "ui_cancel"),
-&"MENU": PackedStringArray("ui_up", "ui_down", "ui_left", "ui_right", "ui_accept", "ui_cancel")
-})
-
-[node name="ControlHintBar" parent="." node_paths=PackedStringArray("controller", "device") instance=ExtResource("5_bar")]
-unique_name_in_owner = true
-layout_mode = 1
-controller = NodePath("../ScreenHints")
-device = NodePath("../InputDeviceAdapter")
-right_margin = 8.0
-labels = Dictionary[String, String]({
-"COMMANDER/ui_accept": "Choose",
-"COMMANDER/ui_cancel": "Back",
-"COMMANDER/ui_left": "Commander",
-"COMMANDER/ui_right": "Commander",
-"ui_accept": "Select",
-"ui_cancel": "Back",
-"ui_down": "Move",
-"ui_left": "Move",
-"ui_right": "Move",
-"ui_up": "Move"
+&"LOBBY": PackedStringArray("ui_up", "ui_down", "ui_left", "ui_right", "ui_accept", "ready_toggle"),
+&"START": PackedStringArray("ui_up", "ui_down", "ui_left", "ui_right", "ui_accept", "ui_cancel")
 })

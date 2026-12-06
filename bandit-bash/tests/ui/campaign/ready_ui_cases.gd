@@ -6,7 +6,7 @@
 # File:     ready_ui_cases.gd
 # Author:
 # Created:  November 24, 2026
-# Modified: November 24, 2026
+# Modified: December 4, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -81,7 +81,7 @@ func _test_status_two_seats() -> void:
 	), str(status.get_lines()))
 	status.set_state(PackedInt32Array(), PackedInt32Array([0]), {1: 0.25}, names)
 	_check.call("ready status (2 seats): Ready taken back reads Choosing; unloaded reads Loading", (
-			status.get_lines() == PackedStringArray(["You · Choosing", "Player 2 · Loading"])
+			status.get_lines() == PackedStringArray(["You · Choosing", "Player 2 · Loading 25%"])
 			and is_equal_approx(status.progress_of(1), 0.25)
 			and is_equal_approx(status.progress_of(0), 1.0)
 	), "%s; %.2f" % [status.get_lines(), status.progress_of(1)])
@@ -94,7 +94,7 @@ func _test_status_four_seats() -> void:
 	status.set_state(PackedInt32Array([1]), PackedInt32Array([0, 1, 3]), progress, NAMES)
 	_check.call("ready status (4 seats): mixed states, the loading seat at its progress", (
 			status.get_lines() == PackedStringArray([
-				"You · Choosing", "Player 2 · Ready", "Player 3 · Loading",
+				"You · Choosing", "Player 2 · Ready", "Player 3 · Loading 40%",
 				"Player 4 · Choosing",
 			])
 			and is_equal_approx(status.get_row(2).get_progress(), 0.4)
@@ -108,7 +108,7 @@ func _test_status_four_seats() -> void:
 		bars = bars and status.get_row(seat).is_bar_shown()
 	_check.call("ready status (4 seats, loading screen): loaded seats read Done, bars shown", (
 			status.get_lines() == PackedStringArray([
-				"You · Done", "Player 2 · Ready", "Player 3 · Loading", "Player 4 · Done",
+				"You · Done", "Player 2 · Ready", "Player 3 · Loading 40%", "Player 4 · Done",
 			])
 			and bars
 			and is_equal_approx(status.get_row(3).get_progress(), 1.0)
@@ -292,11 +292,11 @@ func _test_loading_screen() -> void:
 			and button.solo_text == "Continue"
 	), str(status.get_lines()))
 	var expected: Array[PackedStringArray] = [
-		PackedStringArray(["You · Loading"]),
-		PackedStringArray(["You · Done", "Player 2 · Loading"]),
-		PackedStringArray(["You · Ready", "Player 2 · Loading", "Player 3 · Done"]),
+		PackedStringArray(["You · Loading 10%"]),
+		PackedStringArray(["You · Done", "Player 2 · Loading 50%"]),
+		PackedStringArray(["You · Ready", "Player 2 · Loading 50%", "Player 3 · Done"]),
 		PackedStringArray([
-			"You · Ready", "Player 2 · Loading", "Player 3 · Done", "Player 4 · Loading",
+			"You · Ready", "Player 2 · Loading 50%", "Player 3 · Done", "Player 4 · Loading 75%",
 		]),
 	]
 	var ready_seats: PackedInt32Array = [0]

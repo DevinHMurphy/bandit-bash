@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://ui/run_setup/commander_card.gd" id="1_card"]
 [ext_resource type="Resource" path="res://assets/sprites/units/unit_sprites.tres" id="2_sprites"]
+[ext_resource type="PackedScene" path="res://ui/run_setup/seat_pips.tscn" id="3_pips"]
 
 [node name="CommanderCard" type="Button"]
 custom_minimum_size = Vector2(160, 80)
@@ -36,8 +37,33 @@ mouse_filter = 2
 expand_mode = 1
 stretch_mode = 5
 
-[node name="NameLabel" type="Label" parent="Row"]
-unique_name_in_owner = true
+[node name="Names" type="VBoxContainer" parent="Row"]
 layout_mode = 2
 size_flags_vertical = 4
+mouse_filter = 2
+theme_override_constants/separation = 0
+
+[node name="NameLabel" type="Label" parent="Row/Names"]
+unique_name_in_owner = true
+layout_mode = 2
 text = "Commander"
+
+[node name="MarkLabel" type="Label" parent="Row/Names"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_type_variation = &"SmallLabel"
+text = "You"
+
+[node name="SeatPips" parent="." instance=ExtResource("3_pips")]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -16.0
+offset_top = -12.0
+offset_right = 8.0
+offset_bottom = 12.0
+grow_horizontal = 0
