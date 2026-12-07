@@ -960,6 +960,7 @@ UR14, UR3.
 ### Finish
 
 **UR22: the motion pass.** Lane C's slot · medium · 🟢 · depends on: UR13, UR20.
+- Its sequences stay here, not folded into the screen steps (user, December 7, 2026).
 - Each screen step builds its own enter, exit and stagger through Motion; the radial menu and the
   banners build theirs. UR22 builds the rest of `motion.md`'s table: the map's floor reveal, the
   stop press and route dash, the event pick, the Armory's buy and refusal, the Camp Feast, the
