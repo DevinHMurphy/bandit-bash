@@ -6,7 +6,7 @@
 # File:     default_weapon_event_cases.gd
 # Author:
 # Created:  December 2, 2026
-# Modified: December 2, 2026
+# Modified: December 7, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -16,7 +16,8 @@ extends RefCounted
 ## covered or fallen unit's default is refused; a weapon prefix follows the same rule; two weapon
 ## blocks share the one item; the picker lists each showing default as "Simple Sword (default), on
 ## Sellsword"; and a co-op seat's choice naming its own default crosses the wire and is validated
-## on the host, a teammate's refused. The three real events' values are content_cases.gd's.
+## on the host, a teammate's refused naming its seat. The three real events' values are
+## content_cases.gd's.
 ##
 ## @tutorial(Default weapon plan): docs/plans/2026-12-02-default-weapon.md
 
@@ -195,8 +196,9 @@ func _test_coop() -> void:
 	)
 	_fx.chooser(made, pool, 1, 0)
 	var stolen: CampaignBatch = made.submit(_through_wire(made, pool, mate_default))
-	_check("co-op default: a choice naming a teammate's default is refused on the host", (
+	_check("co-op default: a choice naming a teammate's default is refused, naming its seat", (
 			not opened.is_rejected() and stolen.is_rejected()
+			and stolen.rejected_reason.contains("belongs to seat 0's army, not seat 1's")
 			and _fx.soldier(mate).weapon_id.is_empty()
 	), "%s / %s" % [opened.rejected_reason, stolen.rejected_reason])
 	var sent: EventOptionCommand = _through_wire(made, pool, own_default)

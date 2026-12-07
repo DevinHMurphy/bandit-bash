@@ -6,7 +6,7 @@
 # File:     screen_cases.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: December 2, 2026
+# Modified: December 7, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -89,19 +89,20 @@ func run() -> void:
 func _test_option_list() -> void:
 	var screen: Control = _open_screen()
 	var panel: EventPanel = screen.call(&"get_panel")
-	var header: RunHeader = screen.call(&"get_header")
+	var bar: RunBar = HostedScreen.run_bar_of(screen)
 	var drawn: Array[CampaignFact] = _facts(CampaignFact.Kind.EVENT_DRAWN)
-	_ok("screen: on the game's empty pool the event shows closed, with Leave", (
+	_ok("screen: on the game's empty pool the event shows closed, with Leave, under Event", (
 			panel.get_step() == EventPanel.Step.CLOSED and panel.get_leave_button().visible
-			and header.title == "Event"
+			and bar != null and bar.visible and bar.title == "Event"
 	), str(EventPanel.Step.find_key(panel.get_step())))
 	_ok("screen: the draw's fact plays once as it opens, sounding event_map_enter", (
 			drawn.size() == 1 and _cues.cue_for_campaign(drawn[0]) == &"event_map_enter"
 	), "%d drawn" % [drawn.size()])
 	_reopen(panel)
-	_ok("screen: re-opened on the test event, the header takes its name", (
-			header.title == "Trial of the Three Doors"
-	), header.title)
+	_ok("screen: re-opened on the test event, the story takes its name; the bar still says Event", (
+			panel.get_story().get_title_text() == "Trial of the Three Doors"
+			and bar != null and bar.title == "Event"
+	), panel.get_story().get_title_text())
 	var before: PackedStringArray = _card_texts(panel)
 	var context: StringName = screen.call(&"get_hint_context")
 	_close(screen)
@@ -120,13 +121,13 @@ func _test_chooser() -> void:
 	var screen: Control = _open_screen()
 	var panel: EventPanel = _reopen(_panel_of(screen))
 	panel.focus_first()
-	var pressed: bool = _fx.press("key", panel.get_cards()[Fixture.TEMPER], "right")
+	var pressed: bool = _fx.press("key", panel.get_cards()[Fixture.TEMPER], "down")
 	var question: String = panel.get_chooser().get_question()
 	var before: PackedStringArray = _button_texts(panel.get_chooser().get_choice_buttons())
 	var context: StringName = screen.call(&"get_hint_context")
 	# A new run's units are on their defaults, so focus lands on one under the CHOOSE hints.
 	var focused: Button = screen.get_viewport().gui_get_focus_owner() as Button
-	var on_default: bool = focused != null and EventChooser.default_entry_of(focused) != null
+	var on_default: bool = focused != null and EventChooser.is_default_choice(focused)
 	_close(screen)
 	var after_screen: Control = _quit_and_continue()
 	var after: EventPanel = null if after_screen == null else after_screen.call(&"get_panel")
@@ -269,13 +270,9 @@ func _open_event(event: EventDefinition) -> void:
 	), "" if batch == null else batch.rejected_reason)
 
 
-# The event screen as the router opens it, laid out at the base viewport.
+# The event screen as the router opens it, in its own ScreenHost at the base viewport.
 func _open_screen() -> Control:
-	var screen: Control = (load(SCREEN_PATH) as PackedScene).instantiate()
-	_root.add_child(screen)
-	screen.set_anchors_preset(Control.PRESET_TOP_LEFT)
-	screen.size = Fixture.SCREEN_SIZE
-	return screen
+	return HostedScreen.add(_root, SCREEN_PATH, Fixture.SCREEN_SIZE)
 
 
 # Re-opens panel's screen (its owner) on the test event's pool, as tests and captures do over the
@@ -290,8 +287,7 @@ func _reopen(panel: EventPanel) -> EventPanel:
 func _close(screen: Control) -> void:
 	if screen == null:
 		return
-	_root.remove_child(screen)
-	screen.free()
+	HostedScreen.remove(screen)
 
 
 # Saves and quits, then Continues from the save through Loading, as Save & Quit then Continue
@@ -343,7 +339,7 @@ func _card_texts(panel: EventPanel) -> PackedStringArray:
 func _button_texts(buttons: Array[Button]) -> PackedStringArray:
 	var texts: PackedStringArray = []
 	for button: Button in buttons:
-		texts.append(button.text)
+		texts.append(EventChooser.text_of(button))
 	return texts
 
 

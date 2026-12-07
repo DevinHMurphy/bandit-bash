@@ -6,13 +6,14 @@
 # File:     450_event_screen.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: December 1, 2026
+# Modified: December 7, 2026
 # ==============================================================================
 
 extends "res://tools/captures/capture_group.gd"
 ## The event screen over the game's events (data/events/). The Dark Goblet opens at the run's next
-## node made an Unknown one: its option list, Infuse's weapon chooser and its outcome. The Clockwork Hermit's greyed Augment Unit and the Bandit Toll's vote view (two seats,
-## one vote cast) are runs built in memory, shown on the same screen (its header stays the solo
+## node made an Unknown one: its option list, Infuse's weapon chooser and its outcome. The
+## Clockwork Hermit's greyed Augment Unit and the Bandit Toll's vote view (two seats, one vote
+## cast) are runs built in memory, shown on the same screen (the host's run bar stays the solo
 ## run's), so the throwaway run's gold is untouched for later groups. Then the goblet's outcome
 ## again, and Leave returns to the map for the next group.[br]
 ## Needs: the map reached by the victory's Leave (400_victory).

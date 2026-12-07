@@ -6,22 +6,36 @@
 # File:     event_story.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: November 19, 2026
+# Modified: December 7, 2026
 # ==============================================================================
 
 class_name EventStory
-extends HBoxContainer
-## The event's scene as the player reads it before choosing: its art on the left, its name and
-## text beside it. An event with no art ([member EventDefinition.art] unset) shows
-## [member placeholder_art], or with none the slot's muted placeholder word, until the art pass.
-## Shows a problem instead when the event can't be shown. Reads no input.
+extends VBoxContainer
+## The event's scene as the player reads it, the left column of the event screen: its art, its
+## name, then its text, or once an option is being picked for "You chose ‹option›: ‹what it does›"
+## in its place. In a team choice a note says how the team's vote works. An event with no art
+## ([member EventDefinition.art] unset) shows [member placeholder_art], or with none the slot's
+## muted placeholder word, until the art pass. Shows a problem instead when the event can't be
+## shown. Reads no input.
 ##
 ## @tutorial(Events): docs/design/events.md
+
+## The line that replaces the event's text while an option is picked for.
+const CHOSE_FORMAT: String = "You chose %s: %s"  # ASSUMPTION: (P24 242)
+
+## The team choice note's heading and text.
+const TEAM_NOTE_HEADING: String = "Team choice"
+# ASSUMPTION: (P24 248) the board's note, corrected to the game's rule: the draw waits for every
+# vote, with no Ready.
+const TEAM_NOTE_TEXT: String = (
+		"Everyone votes. Once every vote is in, one option is drawn: more votes make it more"
+		+ " likely. Its result applies to the whole team."
+)
 
 ## The art slot's size.[br]
 ## [b]Units:[/b] base units. [b]0:[/b] the slot takes no room (the art is still drawn at its own
 ## size inside its frame).
-@export var art_size: Vector2 = Vector2(200.0, 150.0):
+@export var art_size: Vector2 = Vector2(424.0, 288.0):
 	set(value):
 		art_size = value
 		if not is_node_ready():
@@ -32,34 +46,58 @@ extends HBoxContainer
 ## word shows on its frame instead.
 @export var placeholder_art: Texture2D = null
 
-## The width the event's text wraps at, so it reads as a paragraph beside the art.[br]
+## The width the column's text wraps at, the art's width on the boards.[br]
 ## [b]Units:[/b] base units. [b]0:[/b] as wide as the text, unwrapped.
-@export var text_width: float = 620.0:
+@export var text_width: float = 424.0:
 	set(value):
 		text_width = value
 		if not is_node_ready():
 			return
-		_text_label.custom_minimum_size.x = text_width
+		_apply_width()
 
 @onready var _frame: PanelContainer = %ArtFrame
 @onready var _art: TextureRect = %Art
 @onready var _placeholder_label: Label = %ArtPlaceholder
 @onready var _title_label: Label = %Title
 @onready var _text_label: Label = %Text
+@onready var _chose_label: Label = %Chose
+@onready var _note: PanelContainer = %TeamNote
+@onready var _note_heading: Label = %NoteHeading
+@onready var _note_text: Label = %NoteText
 
 
 func _ready() -> void:
 	_frame.custom_minimum_size = art_size
-	_text_label.custom_minimum_size.x = text_width
+	_apply_width()
+	# The event's name in the body colour on the heading face, as the boards set it.
+	_title_label.add_theme_color_override(&"font_color", UiTokens.color(UiTokens.TEXT))
+	_note_heading.text = TEAM_NOTE_HEADING
+	_note_text.text = TEAM_NOTE_TEXT
+	_note.visible = false
+	_chose_label.visible = false
 
 
-## Shows [param event]: its art (or the placeholder), name and text.
+## Shows [param event]: its art (or the placeholder), name and text; no option chosen.
 func show_event(event: EventDefinition) -> void:
 	var picture: Texture2D = event.art if event.art != null else placeholder_art
 	_art.texture = picture
 	_placeholder_label.visible = picture == null
 	_title_label.text = event.title if not event.title.is_empty() else event.id
 	_text_label.text = event.text
+	show_choice("", "")
+
+
+## Shows "You chose [param title]: [param text]" in the text's place; an empty [param title] shows
+## the event's text again.
+func show_choice(title: String, text: String) -> void:
+	_chose_label.text = CHOSE_FORMAT % [title, text] if not title.is_empty() else ""
+	_chose_label.visible = not title.is_empty()
+	_text_label.visible = title.is_empty()
+
+
+## Shows or hides the team choice note.
+func show_team_note(is_shown: bool) -> void:
+	_note.visible = is_shown
 
 
 ## Shows that no event can be shown here, and [param problem] as the reason.
@@ -68,6 +106,8 @@ func show_problem(problem: String) -> void:
 	_placeholder_label.visible = true
 	_title_label.text = "This event can't be shown"
 	_text_label.text = "The %s. Leave returns to the map." % [problem]
+	show_choice("", "")
+	_note.visible = false
 
 
 ## The heading shown, for tests.
@@ -75,11 +115,22 @@ func get_title_text() -> String:
 	return _title_label.text
 
 
-## The text shown, for tests.
+## The text shown: the event's, or the "You chose" line in its place. For tests.
 func get_text() -> String:
-	return _text_label.text
+	return _chose_label.text if _chose_label.visible else _text_label.text
+
+
+## Whether the team choice note shows, for tests.
+func is_team_note_shown() -> bool:
+	return _note.visible
 
 
 ## Whether the placeholder shows in the art slot, for tests.
 func is_placeholder_shown() -> bool:
 	return _placeholder_label.visible
+
+
+func _apply_width() -> void:
+	for label: Label in [_title_label, _text_label, _chose_label]:
+		label.custom_minimum_size.x = text_width
+	_note.custom_minimum_size.x = text_width

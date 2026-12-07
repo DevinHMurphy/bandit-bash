@@ -6,7 +6,7 @@
 # File:     placement_panel.gd
 # Author:
 # Created:  November 14, 2026
-# Modified: December 4, 2026
+# Modified: December 7, 2026
 # ==============================================================================
 
 class_name PlacementPanel
@@ -18,9 +18,10 @@ extends Control
 ##
 ## It builds one [ItemPlacement] by [ItemPlacement]'s own rules and emits
 ## [signal placement_chosen]; the screen sends the command, which checks it again. Each step lists
-## its choices as one column of buttons, so a pad moves up and down within it; the panel's dimmed
-## backdrop takes every click outside it. Each choice shows the unit's item in that slot and the
-## scrap gold, with the icon of any held item it names; there is no stat comparison.
+## its choices as one column of buttons, so a pad moves up and down within it; as a modal, its
+## dimmed backdrop takes every click outside it ([member is_inline]). Each choice shows the unit's
+## item in that slot and the scrap gold, with the icon of any held item it names; there is no stat
+## comparison.
 
 # ============================================================
 # INPUT MAP SETUP:
@@ -59,6 +60,16 @@ enum Step {
 	CONVOY_SCRAP = 2,
 }
 
+## Whether the panel sits in its parent's layout, as the event's right column places it: no
+## backdrop, drawn at its least size from its top left corner, which a container lays out.
+## [b]Off:[/b] a modal over the screen, its backdrop taking every click outside it.
+@export var is_inline: bool = false:
+	set(value):
+		is_inline = value
+		if not is_node_ready():
+			return
+		_apply_inline()
+
 var _step: Step = Step.DESTINATION
 var _seat_run: SeatRun = null
 var _definition: ItemDefinition = null
@@ -72,10 +83,21 @@ var _placement: ItemPlacement = null
 @onready var _question_label: Label = %Question
 @onready var _choices: VBoxContainer = %Choices
 @onready var _problem_label: Label = %Problem
+@onready var _backdrop: ColorRect = $Backdrop
+@onready var _center: CenterContainer = $Center
 
 
 func _ready() -> void:
 	visible = false
+	_center.minimum_size_changed.connect(update_minimum_size)
+	_apply_inline()
+
+
+# Inline, the panel's least size is its column's, so a container lays it out; as a modal, none.
+func _get_minimum_size() -> Vector2:
+	if not is_inline or not is_node_ready():
+		return Vector2.ZERO
+	return _center.get_combined_minimum_size()
 
 
 func _input(event: InputEvent) -> void:
@@ -270,6 +292,16 @@ func _finish_column() -> void:
 		button.focus_previous = button.focus_neighbor_top
 		button.focus_next = button.focus_neighbor_bottom
 	column[0].grab_focus()
+
+
+func _apply_inline() -> void:
+	_backdrop.visible = not is_inline
+	# Inline, the panel is its content's size at the column's left, so the centred content sits at
+	# its top left. CenterContainer's use_top_left would instead report no least size and centre
+	# the content on that corner, half outside the panel.
+	size_flags_horizontal = Control.SIZE_SHRINK_BEGIN if is_inline else Control.SIZE_FILL
+	mouse_filter = Control.MOUSE_FILTER_IGNORE if is_inline else Control.MOUSE_FILTER_STOP
+	update_minimum_size()
 
 
 func _convoy_text() -> String:

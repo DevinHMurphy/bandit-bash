@@ -6,7 +6,7 @@
 # File:     502_default_weapon.gd
 # Author:
 # Created:  December 2, 2026
-# Modified: December 2, 2026
+# Modified: December 7, 2026
 # ==============================================================================
 
 extends "res://tools/captures/capture_group.gd"
@@ -141,7 +141,7 @@ func _picker() -> void:
 	panel.open(made, 0, pool, EffectCatalog.index())
 	await frames(SETTLE_FRAMES)
 	var buttons: Array[Button] = panel.get_chooser().get_choice_buttons()
-	if buttons.is_empty() or EventChooser.default_entry_of(buttons[0]) == null:
+	if buttons.is_empty() or not EventChooser.is_default_choice(buttons[0]):
 		fail("the Upgrade Gear picker shows no default first")
 	else:
 		buttons[0].grab_focus()

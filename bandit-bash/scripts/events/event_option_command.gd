@@ -6,7 +6,7 @@
 # File:     event_option_command.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: November 22, 2026
+# Modified: December 7, 2026
 # ==============================================================================
 
 class_name EventOptionCommand
@@ -116,9 +116,9 @@ func _context(run: CampaignRunState, event: EventDefinition) -> EventContext:
 	return EventContext.of(run, seat, event, option_index, catalog, ids, stream, choice)
 
 
-# Why the sender's picks name a teammate's army: the first unit or item id among them that
-# another seat owns and the sender doesn't. Empty when none does. Instance ids are unique across
-# seats, so an id both own can't happen.
+# Why the sender's picks name a teammate's army: the first unit, item or showing default id among
+# them that another seat owns and the sender doesn't, naming that seat. Empty when none does.
+# Instance ids are unique across seats, so an id both own can't happen.
 func _teammate_pick_problem(run: CampaignRunState) -> String:
 	if choice == null:
 		return ""
@@ -145,6 +145,10 @@ func _picked_ids() -> PackedStringArray:
 	return found
 
 
-# Whether seat_run holds the unit (living or fallen) or the item id.
+# Whether seat_run holds the unit (living or fallen), the item, or the default its living unit
+# shows (ItemPlacement.showing_default_of) by that id.
 static func _is_owned_by(seat_run: SeatRun, id: String) -> bool:
-	return seat_run != null and (seat_run.unit(id) != null or seat_run.items.has(id))
+	return seat_run != null and (
+			seat_run.unit(id) != null or seat_run.items.has(id)
+			or ItemPlacement.showing_default_of(seat_run, id) != null
+	)

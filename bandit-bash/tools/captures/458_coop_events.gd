@@ -6,16 +6,17 @@
 # File:     458_coop_events.gd
 # Author:
 # Created:  November 22, 2026
-# Modified: November 22, 2026
+# Modified: December 7, 2026
 # ==============================================================================
 
 extends "res://tools/captures/capture_group.gd"
 ## The event screen in a 2-seat host run, for seat 0 and for seat 1, over the game's events
 ## (data/events/). The Dark Goblet, which each seat chooses alone: seat 0's options with the
 ## teammate still choosing, seat 0 waiting after Pour It Away, seat 1's options with seat 0's
-## choice shown, and seat 1's outcome. The Bandit Toll, a team vote: seat 0's vote view with seat
-## 1's vote, the draw, seat 0 waiting after taking Fight, seat 1's drawn view with seat 0 taken,
-## then seat 1's Fight once both have, and its Team panel.[br]
+## choice shown, and seat 1's outcome. The Bandit Toll, a team vote: Pay the Toll refused while
+## seat 1 can't pay (staged), seat 0's vote view with seat 1's vote, the draw, seat 0 waiting
+## after taking Fight, seat 1's drawn view with seat 0 taken, then seat 1's Fight once both have,
+## and its Team panel.[br]
 ## A seeded 2-seat session stands in for the solo run's in CampaignService while the shots are
 ## taken, every command submitted on it directly, which saves nothing. The solo session then comes
 ## back and the group ends on its map, as it found it, so 460 starts where 455 left it.[br]
@@ -85,6 +86,14 @@ func _alone() -> void:
 func _team() -> void:
 	if not _stage(_events.event(BANDIT_TOLL)):
 		return
+	# CoopEventRefusal: the teammate can't pay the toll, so Pay the Toll is greyed for the team,
+	# naming the seat. Its gold comes back for the shots after.
+	var mate: SeatRun = _coop.run.seat_run(TEAMMATE)
+	var gold: int = mate.gold
+	mate.gold = 0
+	note("the teammate's gold staged at 0 for the refusal shot, then put back")
+	await _show(CampaignData.HOST_SEAT, "coop_event_refusal_seat0")
+	mate.gold = gold
 	_coop.submit(EventNode.vote(_coop, TEAMMATE, FIGHT, _events, _catalog))
 	await _show(CampaignData.HOST_SEAT, "coop_event_vote_seat0")
 	_coop.submit(EventNode.vote(_coop, CampaignData.HOST_SEAT, FIGHT, _events, _catalog))

@@ -6,7 +6,7 @@
 # File:     outcome_cases.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: December 2, 2026
+# Modified: December 7, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -17,8 +17,8 @@ extends RefCounted
 ## random item grants (rare weapon, rare tome, trinket, the same draw from the same stream) and a
 ## full convoy refused; item modification (effects and deltas, "Infused"); heirlooms (a curse
 ## refused); runes (a free slot, a full set needing a discard, still offered); the prefix re-roll
-## (never the same, never a commander); the revive's fallen-unit rule; the surprise combat's
-## descriptor; named curses repeating as copies. Touches no save files.
+## (never the same, never a commander); the revive's fallen-unit rule and 10% (at least 1); the
+## surprise combat's descriptor; named curses repeating as copies. Touches no save files.
 
 # The suite that runs this file; tests/case_files.gd finds it by this line.
 const SUITE: String = "events"
@@ -444,6 +444,7 @@ func _test_revive() -> void:
 	), living.rejected_reason)
 	var lost: UnitInstance = seat_run.army[2]
 	var weapon_id: String = lost.weapon_id
+	var level: int = lost.level
 	_fx.fell(seat_run, lost)
 	var unit_max: int = EventOutcome.max_hp(lost, _fx.catalog)
 	var result: EventResult = _resolve(made, [revive], EventChoice.new(lost.instance_id))
@@ -455,6 +456,16 @@ func _test_revive() -> void:
 			and _fx.kinds(result.facts) == [CampaignFact.Kind.UNIT_REVIVED]
 			and result.facts[0].amount == expected
 	), "%s, hp %d of %d" % [result.rejected_reason, lost.hp, unit_max])
+	var option: EventOption = EventOption.new()
+	option.outcomes.append(revive)
+	var returns: PackedInt32Array = []
+	for max_hp: int in [5, 23, 25]:
+		returns.append(revive.returning_hp(max_hp))
+	_check("revive: 10% of max HP halves up, at least 1, at its level; the screen shows the same", (
+			returns == PackedInt32Array([1, 2, 3]) and lost.level == level
+			and EventScreenModel.revive_hp(option, 23) == 2
+			and EventScreenModel.revive_hp(option, unit_max) == expected
+	), "%s, level %d of %d" % [returns, lost.level, level])
 	var other: UnitInstance = seat_run.army[1]
 	_fx.fell(seat_run, other)
 	seat_run.army.append(UnitInstance.new(made.ids.next_unit_id("archer"), "archer"))

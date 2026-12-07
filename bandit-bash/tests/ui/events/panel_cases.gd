@@ -6,7 +6,7 @@
 # File:     panel_cases.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: December 2, 2026
+# Modified: December 7, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -71,7 +71,7 @@ func _test_greyed() -> void:
 	var cards: Array[EventOptionCard] = panel.get_cards()
 	var tithe: EventOptionCard = cards[Fixture.TITHE]
 	panel.focus_first()
-	_fx.press_key(KEY_RIGHT)
+	_fx.press_key(KEY_DOWN)
 	var skipped: bool = _root.gui_get_focus_owner() == cards[Fixture.WALK_AWAY]
 	_ok("greyed: Pay the Tithe says why on its card, can't be pressed or focused", (
 			tithe.disabled and tithe.focus_mode == Control.FOCUS_NONE
@@ -122,11 +122,11 @@ func _test_unit_chooser() -> void:
 			and buttons.size() == seat_run.army.size() + 1 and buttons[-1].text == "Back"
 			and commander != null and commander.disabled
 			and commander.focus_mode == Control.FOCUS_NONE
-			and commander.text.contains("(%s is a commander, which never has a prefix)" % [
-				commander_name,
-			])
-			and buttons[0].text.contains("HP ") and others_open
-	), "" if commander == null else commander.text)
+			and EventChooser.text_of(commander).contains(
+					"%s is a commander, which never has a prefix" % [commander_name]
+			)
+			and EventChooser.text_of(buttons[0]).contains("HP ") and others_open
+	), "" if commander == null else EventChooser.text_of(commander))
 	_fx.close_panel(panel)
 
 
@@ -147,9 +147,9 @@ func _test_weapon_chooser() -> void:
 	var lance: Button = Fixture.button_starting(buttons, "Simple Lance")
 	_ok("weapon chooser: held weapons by holder; a modified bow Infused; a lance greyed: no fit", (
 			bow_button != null and not bow_button.disabled
-			and bow_button.text.contains(", on Archer")
+			and EventChooser.text_of(bow_button).ends_with("Archer")
 			and lance != null and lance.disabled
-			and lance.text.contains("doesn't fit a lance")
+			and EventChooser.text_of(lance).contains("doesn't fit a lance")
 	), " | ".join(_texts(buttons)))
 	_fx.close_panel(panel)
 
@@ -160,11 +160,11 @@ func _test_fallen_and_rune_choosers() -> void:
 	var panel: EventPanel = _fx.open_panel(made)
 	panel.get_cards()[Fixture.PRAYER].pressed.emit()
 	var buttons: Array[Button] = panel.get_chooser().get_choice_buttons()
-	_ok("fallen chooser: the fallen unit by name and max HP, then Back", (
-			buttons.size() == 2 and buttons[0].text.begins_with(
-					EventScreenModel.title_of(fallen, _fx.base.catalog)
-			)
-			and buttons[0].text.contains("fallen (max HP ") and not buttons[0].disabled
+	var fallen_text: String = EventChooser.text_of(buttons[0]) if not buttons.is_empty() else ""
+	_ok("fallen chooser: the fallen unit by name and the HP it returns with, then Back", (
+			buttons.size() == 2
+			and fallen_text.begins_with(EventScreenModel.title_of(fallen, _fx.base.catalog))
+			and fallen_text.contains("returns at HP ") and not buttons[0].disabled
 	), " | ".join(_texts(buttons)))
 	_fx.close_panel(panel)
 
@@ -251,7 +251,8 @@ func _test_summary() -> void:
 	var curse: CurseDefinition = _fx.base.catalog.curse(rolls.curse_id)
 	var leave: Button = panel.get_leave_button()
 	_ok("summary: what the option gave by name, its curse with tier; Leave focused", (
-			panel.get_summary().get_heading() == "You chose Take the Prize"
+			panel.get_summary().get_heading() == "Take the Prize"
+			and panel.get_summary().get_kicker() == "You chose"
 			and lines.contains("Gained %s (Rare" % [weapon.display_name])
 			and lines.contains("Cursed: %s (Minor curse)." % [curse.display_name])
 			and leave.visible and leave.text == "Leave" and not leave.disabled
@@ -277,7 +278,7 @@ func _test_closed() -> void:
 func _texts(buttons: Array[Button]) -> PackedStringArray:
 	var texts: PackedStringArray = []
 	for button: Button in buttons:
-		texts.append(button.text)
+		texts.append(EventChooser.text_of(button))
 	return texts
 
 

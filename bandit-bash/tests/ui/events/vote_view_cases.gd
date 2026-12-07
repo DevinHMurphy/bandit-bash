@@ -6,7 +6,7 @@
 # File:     vote_view_cases.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: November 22, 2026
+# Modified: December 7, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -52,7 +52,8 @@ func _test_vote() -> void:
 			first.get_step() == EventPanel.Step.VOTE and status.visible
 			and status.get_heading() == "Team choice: everyone votes"
 			and status.get_detail().begins_with("0 of 2 votes cast. You haven't voted.")
-			and first.get_cards()[Fixture.FIGHT].get_card_text().contains("Votes: 0")
+			and first.get_cards()[Fixture.FIGHT].get_share_text() == "0 of 2 · 0%"
+			and first.get_cards()[Fixture.FIGHT].get_tag().is_empty()
 	), status.get_detail())
 
 	var pressed: bool = _press(first, "key", Fixture.FIGHT)
@@ -60,7 +61,10 @@ func _test_vote() -> void:
 	_ok("vote view: seat 0 votes Fight by key; its card and the status line show it", (
 			pressed and vote == Fixture.FIGHT
 			and first.get_step() == EventPanel.Step.VOTE
-			and first.get_cards()[Fixture.FIGHT].get_card_text().contains("Votes: 1 (your vote)")
+			and first.get_cards()[Fixture.FIGHT].get_share_text() == "1 of 2 · 50%"
+			and first.get_cards()[Fixture.FIGHT].get_card_text().ends_with(
+					EventOptionCard.OWN_VOTE_TEXT
+			)
 			and status.get_detail().begins_with("1 of 2 votes cast. Your vote: Fight.")
 	), status.get_detail())
 
@@ -68,8 +72,14 @@ func _test_vote() -> void:
 	vote = made.run.events.votes.get(0, EventRunState.NO_OPTION)
 	_ok("vote view: seat 0 changes its vote to Intimidate by mouse", (
 			pressed and vote == Fixture.INTIMIDATE
-			and first.get_cards()[Fixture.FIGHT].get_card_text().contains("Votes: 0")
-			and first.get_cards()[Fixture.INTIMIDATE].get_card_text().contains("Votes: 1 (your vote)")
+			and first.get_cards()[Fixture.FIGHT].get_share_text() == "0 of 2 · 0%"
+			and not first.get_cards()[Fixture.FIGHT].get_card_text().contains(
+					EventOptionCard.OWN_VOTE_TEXT
+			)
+			and first.get_cards()[Fixture.INTIMIDATE].get_share_text() == "1 of 2 · 50%"
+			and first.get_cards()[Fixture.INTIMIDATE].get_card_text().contains(
+					EventOptionCard.OWN_VOTE_TEXT
+			)
 	), first.get_cards()[Fixture.INTIMIDATE].get_card_text())
 	_fx.close_panel(first)
 
@@ -112,7 +122,8 @@ func _test_vote() -> void:
 			waiting and pressed and second.get_step() == EventPanel.Step.OUTCOME
 			and made.run.seat_run(1).gold == gold[1] + Fixture.LOOT_GOLD
 			and made.run.events.is_finished()
-			and second.get_summary().get_heading() == "You chose Intimidate"
+			and second.get_summary().get_heading() == "Intimidate"
+			and second.get_summary().get_kicker() == "The team drew it with 2 of 2 votes."
 			and second.get_summary().get_lines().contains("(Minor curse)")
 	), second.get_summary().get_lines())
 	_fx.close_panel(second)
@@ -137,7 +148,7 @@ func _press(panel: EventPanel, device: String, index: int) -> bool:
 	if index >= cards.size() or cards[index].disabled:
 		return false
 	panel.focus_first()
-	return _fx.press(device, cards[index], "right")
+	return _fx.press(device, cards[index], "down")
 
 
 func _ok(case_name: String, passed: bool, detail: String = "") -> void:

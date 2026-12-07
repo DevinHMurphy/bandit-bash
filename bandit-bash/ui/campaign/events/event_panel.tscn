@@ -21,90 +21,111 @@ grow_vertical = 2
 mouse_filter = 2
 script = ExtResource("1_panel")
 
-[node name="Center" type="CenterContainer" parent="."]
+[node name="Scroll" type="ScrollContainer" parent="."]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+follow_focus = true
+horizontal_scroll_mode = 0
+
+[node name="Margin" type="MarginContainer" parent="Scroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
 mouse_filter = 2
+theme_override_constants/margin_left = 32
+theme_override_constants/margin_top = 36
+theme_override_constants/margin_right = 32
+theme_override_constants/margin_bottom = 24
 
-[node name="Box" type="VBoxContainer" parent="Center"]
+[node name="Columns" type="HBoxContainer" parent="Scroll/Margin"]
 layout_mode = 2
+size_flags_horizontal = 4
 mouse_filter = 2
-theme_override_constants/separation = 12
+theme_override_constants/separation = 38
 
-[node name="EventStory" parent="Center/Box" instance=ExtResource("2_story")]
+[node name="EventStory" parent="Scroll/Margin/Columns" instance=ExtResource("2_story")]
 unique_name_in_owner = true
 layout_mode = 2
-size_flags_horizontal = 4
+size_flags_vertical = 0
 
-[node name="EventVoteStatus" parent="Center/Box" instance=ExtResource("3_votes")]
+[node name="Right" type="VBoxContainer" parent="Scroll/Margin/Columns"]
+custom_minimum_size = Vector2(638, 0)
+layout_mode = 2
+size_flags_vertical = 0
+mouse_filter = 2
+theme_override_constants/separation = 10
+
+[node name="EventVoteStatus" parent="Scroll/Margin/Columns/Right" instance=ExtResource("3_votes")]
 unique_name_in_owner = true
 layout_mode = 2
 
-[node name="EventTeamStatus" parent="Center/Box" instance=ExtResource("7_team")]
+[node name="Cards" type="VBoxContainer" parent="Scroll/Margin/Columns/Right"]
 unique_name_in_owner = true
 layout_mode = 2
-size_flags_horizontal = 4
-
-[node name="TeamReadyStatus" parent="Center/Box" instance=ExtResource("10_ready_status")]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_horizontal = 4
-
-[node name="Cards" type="HBoxContainer" parent="Center/Box"]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_horizontal = 4
 mouse_filter = 2
 theme_override_constants/separation = 8
 
-[node name="EventChooser" parent="Center/Box" instance=ExtResource("4_chooser")]
+[node name="EventChooser" parent="Scroll/Margin/Columns/Right" instance=ExtResource("4_chooser")]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
-size_flags_horizontal = 4
 
-[node name="EventHandOverPanel" parent="Center/Box" instance=ExtResource("8_hand_over")]
+[node name="EventHandOverPanel" parent="Scroll/Margin/Columns/Right" instance=ExtResource("8_hand_over")]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
-size_flags_horizontal = 4
+size_flags_horizontal = 0
 
-[node name="EventOutcomeSummary" parent="Center/Box" instance=ExtResource("5_summary")]
+[node name="PlacementPanel" parent="Scroll/Margin/Columns/Right" instance=ExtResource("6_placement")]
 unique_name_in_owner = true
-visible = false
 layout_mode = 2
-size_flags_horizontal = 4
+is_inline = true
 
-[node name="LeaveButton" parent="Center/Box" instance=ExtResource("9_toggle")]
+[node name="EventOutcomeSummary" parent="Scroll/Margin/Columns/Right" instance=ExtResource("5_summary")]
 unique_name_in_owner = true
 visible = false
-custom_minimum_size = Vector2(200, 48)
 layout_mode = 2
-size_flags_horizontal = 4
+
+[node name="EventTeamStatus" parent="Scroll/Margin/Columns/Right" instance=ExtResource("7_team")]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Actions" type="HBoxContainer" parent="Scroll/Margin/Columns/Right"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 16
+
+[node name="LeaveButton" parent="Scroll/Margin/Columns/Right/Actions" instance=ExtResource("9_toggle")]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(180, 44)
+layout_mode = 2
+size_flags_vertical = 4
 theme_type_variation = &"PrimaryButton"
 text = "Leave"
 solo_text = "Leave"
 
-[node name="TeamButton" type="Button" parent="Center/Box"]
+[node name="TeamButton" type="Button" parent="Scroll/Margin/Columns/Right/Actions"]
 unique_name_in_owner = true
 visible = false
-custom_minimum_size = Vector2(120, 36)
+custom_minimum_size = Vector2(120, 44)
 layout_mode = 2
-size_flags_horizontal = 4
+size_flags_vertical = 4
 text = "Team"
 
-[node name="Status" type="Label" parent="Center/Box"]
+[node name="TeamReadyStatus" parent="Scroll/Margin/Columns/Right/Actions" instance=ExtResource("10_ready_status")]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(640, 0)
 layout_mode = 2
-size_flags_horizontal = 4
-horizontal_alignment = 1
-autowrap_mode = 3
+size_flags_horizontal = 3
+size_flags_vertical = 4
 
-[node name="PlacementPanel" parent="." instance=ExtResource("6_placement")]
+[node name="Status" type="Label" parent="Scroll/Margin/Columns/Right"]
 unique_name_in_owner = true
-layout_mode = 1
+custom_minimum_size = Vector2(638, 0)
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+autowrap_mode = 3

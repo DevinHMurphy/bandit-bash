@@ -6,7 +6,7 @@
 # File:     seat_name_markup_cases.gd
 # Author:
 # Created:  December 1, 2026
-# Modified: December 1, 2026
+# Modified: December 7, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -177,8 +177,9 @@ func _test_plain_label() -> void:
 	), "%s, '%s'" % [row_names, waiting])
 
 
-# The outcome summary for seat 0, which chose, while seats still_choosing haven't: its lines as
-# plain text, as the label draws them, its keywords and its marked text, by those keys.
+# The outcome summary for seat 0, which chose, while seats still_choosing haven't: its waiting
+# line as plain text and as its Label draws it, its changes' keywords, and the waiting line in
+# its marked form, by those keys.
 func _summary_of(still_choosing: PackedInt32Array) -> Dictionary[String, Variant]:
 	var view: EventView = EventView.new()
 	view.seat = 0
@@ -190,20 +191,19 @@ func _summary_of(still_choosing: PackedInt32Array) -> Dictionary[String, Variant
 	view.choices[0] = 0
 	for seat: int in still_choosing:
 		view.choices[seat] = EventRunState.NO_OPTION
-	var lines: PackedStringArray = EventScreenModel.summary_lines(
-			view, null, EffectCatalog.index()
-	)
 	var summary: EventOutcomeSummary = (
 			load(SUMMARY_SCENE) as PackedScene
 	).instantiate() as EventOutcomeSummary
 	_root.add_child(summary)
-	summary.show_outcome("Heed It", lines)
-	var text: EffectText = summary.get_effect_text()
+	summary.show_outcome(view, null, EffectCatalog.index())
+	# The waiting line is the summary's last, in a plain Label: it draws its text as written.
+	var lines: PackedStringArray = summary.get_lines().split("\n")
+	var waiting: String = lines[-1] if not lines.is_empty() else ""
 	var found: Dictionary[String, Variant] = {
-		"plain": summary.get_lines(),
-		"drawn": text.get_parsed_text(),
-		"keywords": text.get_keyword_ids(),
-		"marked": text.marked_text,
+		"plain": waiting,
+		"drawn": waiting,
+		"keywords": summary.get_effect_text().get_keyword_ids(),
+		"marked": EventScreenModel.waiting_line(view, true),
 	}
 	_root.remove_child(summary)
 	summary.free()

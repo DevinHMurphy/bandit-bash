@@ -6,7 +6,7 @@
 # File:     event_screen_model.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: December 2, 2026
+# Modified: December 7, 2026
 # ==============================================================================
 
 class_name EventScreenModel
@@ -35,6 +35,38 @@ const REVIVED_PLACE: String = "Revived"
 ## unit.
 const RECRUIT_NOUN: String = "recruit"
 const REVIVED_NOUN: String = "revived unit"
+
+## Each option card's tag for the step choosing it opens, by [enum EventOutcome.Chooser]
+## ([method pick_tag]).
+const PICK_TAGS: Dictionary[EventOutcome.Chooser, String] = {
+	EventOutcome.Chooser.UNIT: "Pick a unit",
+	EventOutcome.Chooser.WEAPON: "Pick a weapon",
+	EventOutcome.Chooser.FALLEN_UNIT: "Pick a fallen unit",
+}
+
+## The option card's tag when choosing it asks which unit leaves a full army.
+const LEAVING_TAG: String = "Pick who makes room"
+
+## The option card's tag when choosing it asks where a new item goes.
+const PLACE_TAG: String = "Choose where it goes"
+
+## The outcome's line over a solo seat's option ([method outcome_kicker]).
+const CHOSE_KICKER: String = "You chose"  # ASSUMPTION: (P24 242)
+
+## A unit's level and HP on a picker row ([method unit_detail]).
+const UNIT_DETAIL_FORMAT: String = "Lv %d · HP %d / %d"
+
+## The commander's line on a picker row, in place of its level.
+const COMMANDER_DETAIL_FORMAT: String = "Commander · HP %d / %d"
+
+## A fallen unit's line on the revive pick: its level, and the HP it returns with of its max.
+const FALLEN_DETAIL_FORMAT: String = "Lv %d · returns at HP %d / %d"
+
+## A weapon's profile on a picker row ([method weapon_profile]).
+const WEAPON_PROFILE_FORMAT: String = "%s · Dmg %d · Hit %d · Crit %d · Rng %s · Wt %d"
+
+## Where a weapon in the convoy is, on the weapon pick.
+const CONVOY_HOLDER: String = "Convoy"
 
 
 ## The lines [param shown] adds under its text on its card ([param is_done] false) or in the
@@ -171,9 +203,18 @@ static func chooser_entries(
 				var choice: EventChoice = EventChoice.new(unit.instance_id)
 				var shown: String = unit_text(unit, catalog, is_fallen)
 				var reason: String = _pick_reason(run, seat, event, option_index, catalog, choice)
-				entries.append(Entry.new(unit.instance_id, shown, reason.replace(
+				var entry: Entry = Entry.new(unit.instance_id, shown, reason.replace(
 						unit.instance_id, title_of(unit, catalog)
-				)))
+				))
+				_describe_unit(entry, unit, seat_run, catalog)
+				if is_fallen:
+					var unit_max: int = EventOutcome.max_hp(unit, catalog)
+					entry.detail = FALLEN_DETAIL_FORMAT % [
+						unit.level, revive_hp(option, unit_max), unit_max,
+					]
+				else:
+					entry.preview = stat_preview(option, unit, catalog)
+				entries.append(entry)
 		EventOutcome.Chooser.WEAPON:
 			for item_id: String in _weapon_ids(seat_run, catalog):
 				var choice: EventChoice = EventChoice.new("", item_id)
@@ -184,6 +225,7 @@ static func chooser_entries(
 						item_id, "%s, %s" % [item_name, place], reason.replace(item_id, item_name)
 				)
 				entry.holder_text = place
+				_describe_weapon(entry, seat_run, item_id, catalog)
 				var holder: UnitInstance = ItemPlacement.showing_default_of(seat_run, item_id)
 				if holder != null:
 					entry.default_weapon = holder.default_weapon(catalog)
@@ -226,9 +268,12 @@ static func leaving_entries(
 	var seat_run: SeatRun = run.seat_run(seat)
 	for unit: UnitInstance in seat_run.army:
 		var reason: String = EventHandOver.leave_problem(run, seat, unit.instance_id)
-		entries.append(Entry.new(unit.instance_id, leaving_text(unit, catalog), reason.replace(
-				unit.instance_id, title_of(unit, catalog)
-		)))
+		var entry: Entry = Entry.new(
+				unit.instance_id, leaving_text(unit, catalog),
+				reason.replace(unit.instance_id, title_of(unit, catalog))
+		)
+		_describe_unit(entry, unit, seat_run, catalog)
+		entries.append(entry)
 	return entries
 
 
@@ -378,17 +423,118 @@ static func summary_lines(
 		lines.append(shown.option.text)
 	lines.append_array(option_lines(shown, seat_run, catalog, true))
 	if view.is_team_vote:
-		lines.append("The team drew it with %d of %d votes." % [
-			shown.vote_count, view.votes.size(),
-		])
-	if view.is_combat_pending:
-		lines.append("A surprise combat begins: a Standard combat, with its full rewards.")
+		lines.append(outcome_kicker(view))
+	var notice: String = outcome_notice(view)
+	if not notice.is_empty():
+		lines.append(notice)
 	elif not view.is_finished:
-		# The escape lives at this one marked-text caller.
-		lines.append("Waiting for %s to choose." % [
-			EffectTerms.escape(seat_names(view.seats_still_choosing())),
-		])
+		lines.append(waiting_line(view, true))
 	return lines
+
+
+## The line over the chosen option's title on the outcome: in a team vote
+## [code]The team drew it with 2 of 2 votes.[/code], else [constant CHOSE_KICKER]. Empty with none
+## chosen.
+static func outcome_kicker(view: EventView) -> String:
+	if not view.is_open() or view.chosen == EventRunState.NO_OPTION:
+		return ""
+	if not view.is_team_vote:
+		return CHOSE_KICKER
+	return "The team drew it with %d of %d votes." % [
+		view.options[view.chosen].vote_count, view.votes.size(),
+	]
+
+
+## The outcome's notice: a surprise combat waiting for Fight; empty with none.
+static func outcome_notice(view: EventView) -> String:
+	if not view.is_combat_pending:
+		return ""
+	return "A surprise combat begins: a Standard combat, with its full rewards."
+
+
+## Who the team still waits on, [code]Waiting for Player 2 to choose.[/code], the names escaped
+## for marked text when [param is_marked] ([method seat_names]); empty once every seat has chosen.
+static func waiting_line(view: EventView, is_marked: bool = false) -> String:
+	var waiting: PackedInt32Array = view.seats_still_choosing()
+	if view.is_finished or waiting.is_empty():
+		return ""
+	var names: String = seat_names(waiting)
+	return "Waiting for %s to choose." % [EffectTerms.escape(names) if is_marked else names]
+
+
+## The tag on [param option]'s card naming the step choosing it opens for [param seat_run]: a
+## pick ([constant PICK_TAGS]), the unit that makes room ([constant LEAVING_TAG]), or where a new
+## item goes ([constant PLACE_TAG]). Empty when choosing it asks nothing more.
+static func pick_tag(
+		option: EventOption, seat_run: SeatRun, catalog: EffectCatalog.Index
+) -> String:
+	var chooser: EventOutcome.Chooser = option.chooser()
+	if PICK_TAGS.has(chooser):
+		return PICK_TAGS[chooser]
+	if seat_run != null and needs_leaving_unit(option, seat_run, catalog):
+		return LEAVING_TAG
+	if not item_blocks(option).is_empty():
+		return PLACE_TAG
+	return ""
+
+
+## What [param option]'s stat blocks on its chosen unit would make of [param unit]'s stats, as
+## the unit pick previews it: [code]MGT 5 → 7 · Max HP 23 → 19[/code]. Max HP never goes below
+## [constant StatOutcome.MIN_MAX_HP]. Empty when it changes no stat of a chosen unit.
+static func stat_preview(
+		option: EventOption, unit: UnitInstance, catalog: EffectCatalog.Index
+) -> String:
+	var parts: PackedStringArray = []
+	var stats: StatSheet = unit.stats(catalog)
+	for outcome: EventOutcome in option.outcomes:
+		var change: StatOutcome = outcome as StatOutcome
+		if change == null or change.target != EventOutcome.Target.CHOSEN or change.amount == 0:
+			continue
+		if not CombatValue.PERMANENT_KEYS.has(change.stat):
+			continue
+		var before: int = stats.get_int(CombatValue.PERMANENT_KEYS[change.stat])
+		var after: int = before + change.amount
+		if change.stat == CombatValue.Stat.HP:
+			after = maxi(after, StatOutcome.MIN_MAX_HP)
+		parts.append("%s %d → %d" % [_stat_name(change.stat), before, after])
+	return " · ".join(parts)
+
+
+## [param unit]'s line on a picker row: [constant UNIT_DETAIL_FORMAT], or the commander's
+## [constant COMMANDER_DETAIL_FORMAT] for [param seat_run]'s commander.
+static func unit_detail(
+		unit: UnitInstance, seat_run: SeatRun, catalog: EffectCatalog.Index
+) -> String:
+	var unit_max: int = EventOutcome.max_hp(unit, catalog)
+	var hp: int = EventOutcome.current_hp(unit, unit_max)
+	if seat_run != null and unit.instance_id == seat_run.commander_id:
+		return COMMANDER_DETAIL_FORMAT % [hp, unit_max]
+	return UNIT_DETAIL_FORMAT % [unit.level, hp, unit_max]
+
+
+## [param weapon]'s profile on a picker row: [code]Lance · Dmg 4 · Hit 85 · Crit 0 · Rng 1 · Wt
+## 8[/code], from its definition. Empty for null.
+static func weapon_profile(weapon: WeaponDefinition) -> String:
+	if weapon == null:
+		return ""
+	var reach: String = (
+			str(weapon.range_min) if weapon.range_min == weapon.range_max
+			else "%d-%d" % [weapon.range_min, weapon.range_max]
+	)
+	return WEAPON_PROFILE_FORMAT % [
+		weapon.weapon_type.capitalize(), weapon.damage, weapon.hit, weapon.crit, reach,
+		weapon.weight,
+	]
+
+
+## The HP a fallen unit of max HP [param unit_max] returns with through [param option]'s revive
+## block ([method ReviveOutcome.returning_hp]); [param unit_max] when it has none.
+static func revive_hp(option: EventOption, unit_max: int) -> int:
+	for outcome: EventOutcome in option.outcomes:
+		var revive: ReviveOutcome = outcome as ReviveOutcome
+		if revive != null:
+			return revive.returning_hp(unit_max)
+	return unit_max
 
 
 ## [param seats] by name ([method CampaignLink.seat_name]), in order, as a sentence lists them:
@@ -518,6 +664,50 @@ static func _own_item_name(
 	return own_id if item == null else held_item_name(item, catalog)
 
 
+# Fills entry's picker parts for unit: its sprite's type, name and level-and-HP line.
+static func _describe_unit(
+		entry: Entry, unit: UnitInstance, seat_run: SeatRun, catalog: EffectCatalog.Index
+) -> void:
+	entry.unit_type_id = unit.unit_type_id
+	entry.title = title_of(unit, catalog)
+	entry.detail = unit_detail(unit, seat_run, catalog)
+
+
+# Fills entry's picker parts for the weapon item_id: its icon, name, profile and holder; a showing
+# default's from its unit's default weapon, with the tooltip saying what a default is.
+static func _describe_weapon(
+		entry: Entry, seat_run: SeatRun, item_id: String, catalog: EffectCatalog.Index
+) -> void:
+	var holder: UnitInstance = ItemPlacement.showing_default_of(seat_run, item_id)
+	var weapon: WeaponDefinition = null
+	if holder != null:
+		weapon = holder.default_weapon(catalog)
+		entry.title = "" if weapon == null else weapon.display_name
+		entry.is_default = true
+	else:
+		var item: ItemInstance = seat_run.items.get(item_id, null)
+		weapon = null if item == null else catalog.item(item.definition_id) as WeaponDefinition
+		entry.title = item_id if item == null else held_item_name(item, catalog)
+		for unit: UnitInstance in seat_run.army:
+			if unit.item_ids().has(item_id):
+				holder = unit
+				break
+	entry.icon = null if weapon == null else weapon.icon
+	entry.detail = weapon_profile(weapon)
+	entry.holder_type_id = "" if holder == null else holder.unit_type_id
+	entry.holder_name = CONVOY_HOLDER if holder == null else title_of(holder, catalog)
+
+
+# A permanent stat's short name for a preview: MGT, Max HP, Hit.
+static func _stat_name(stat: int) -> String:
+	if stat == CombatValue.Stat.HP:
+		return "Max HP"
+	if stat == CombatValue.HIT_STAT:
+		return "Hit"
+	var key: Variant = CombatValue.Stat.find_key(stat)
+	return str(stat) if key == null else key as String
+
+
 static func _granted_rune(rune: RuneOutcome, index: int, rolls: EventRolls) -> String:
 	return rolls.pick(index) if rune.is_random else rune.rune_id
 
@@ -559,8 +749,24 @@ class Entry:
 	## for a unit or a rune slot.
 	var holder_text: String = ""
 	## The weapon a showing default entry names, which the chooser draws greyed with its
-	## [DefaultTag] ([DefaultWeaponEntry]); null for any other entry.
+	## [DefaultTag]; null for any other entry.
 	var default_weapon: WeaponDefinition = null
+	## Its name alone on a picker row; empty for a rune slot.
+	var title: String = ""
+	## The line under its name on a picker row: a unit's level and HP, a weapon's profile.
+	var detail: String = ""
+	## What picking a unit would change, previewed on its focused row; empty for none.
+	var preview: String = ""
+	## A unit's type, for the row's sprite; empty for a weapon or a rune slot.
+	var unit_type_id: String = ""
+	## A weapon's holder's type, for the row's holder sprite; empty in the convoy.
+	var holder_type_id: String = ""
+	## A weapon's holder by name, or [constant CONVOY_HOLDER], at the row's right.
+	var holder_name: String = ""
+	## A weapon's icon; null for none.
+	var icon: Texture2D = null
+	## Whether it is a unit's showing default.
+	var is_default: bool = false
 
 	func _init(entry_id: String = "", entry_text: String = "", refusal: String = "") -> void:
 		id = entry_id

@@ -6,16 +6,16 @@
 # File:     event_vote_status.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: December 2, 2026
+# Modified: December 7, 2026
 # ==============================================================================
 
 class_name EventVoteStatus
 extends VBoxContainer
-## The team's vote on a team-choice event of more than one seat: how the vote works, how many
-## have voted and this seat's own vote while it is open, then the option the votes drew; under
-## it, each teammate's vote by name ([method vote_text]). Each option's own count shows on its
-## card. Hidden outside a team vote: solo shows a team choice as an ordinary choice (events.md,
-## Co-op). A Steam name that arrives late redraws the vote. Reads no input.
+## The team's vote on a team-choice event of more than one seat: a heading with, under it, how
+## many have voted and this seat's own vote while it is open, then the option the votes drew. Each
+## option's share shows on its card, each teammate's vote ([method vote_phrase]) on its row of the
+## [EventTeamStatus]. Hidden outside a team vote: solo shows a team choice as an ordinary choice
+## (events.md, Co-op). A Steam name that arrives late redraws the vote. Reads no input.
 ##
 ## @tutorial(Events, Co-op): docs/design/events.md
 
@@ -23,9 +23,11 @@ extends VBoxContainer
 # before it.
 var _last_shown: Callable = Callable()
 
+# The teammates' votes as sentences, in seat order, for tests.
+var _seat_lines: PackedStringArray = []
+
 @onready var _heading_label: Label = %Heading
 @onready var _detail_label: Label = %Detail
-@onready var _seats_label: Label = %Seats
 
 
 # Follows late Steam names while in the tree, so a status taken out of it is never called.
@@ -36,6 +38,8 @@ func _enter_tree() -> void:
 
 func _ready() -> void:
 	visible = false
+	# The heading in the body colour on the heading face, as the boards set it.
+	_heading_label.add_theme_color_override(&"font_color", UiTokens.color(UiTokens.TEXT))
 
 
 func _exit_tree() -> void:
@@ -47,13 +51,12 @@ func _exit_tree() -> void:
 func show_votes(view: EventView, seat_count: int) -> void:
 	_last_shown = show_votes.bind(view, seat_count)
 	visible = view.is_open() and view.is_team_vote
+	_seat_lines = PackedStringArray()
 	if not visible:
 		return
-	var lines: PackedStringArray = []
-	for teammate: int in EventTeamStatus.teammates_of(view):
-		lines.append(vote_text(view, teammate))
-	_seats_label.text = "\n".join(lines)
-	_seats_label.visible = not lines.is_empty()
+	if view.is_vote_needed():
+		for teammate: int in EventTeamStatus.teammates_of(view):
+			_seat_lines.append(vote_text(view, teammate))
 	var own: int = view.votes.get(view.seat, EventRunState.NO_OPTION)
 	var own_text: String = (
 			"" if own == EventRunState.NO_OPTION
@@ -84,11 +87,10 @@ func get_detail() -> String:
 	return _detail_label.text
 
 
-## Each teammate's vote as shown, one line each in seat order, for tests.
+## Each teammate's vote as shown, one sentence each in seat order ([method vote_text]), while the
+## vote is open; empty after the draw. For tests.
 func get_seat_lines() -> PackedStringArray:
-	if _seats_label.text.is_empty():
-		return PackedStringArray()
-	return _seats_label.text.split("\n")
+	return _seat_lines
 
 
 # Steam reported a name late: the last vote again, from the same view.
@@ -100,8 +102,13 @@ func _on_steam_network_member_name_changed(_steam_id: int) -> void:
 ## Seat [param seat]'s vote in [param view] as its line reads: "Player 2 voted for Fight." or
 ## "Player 2 hasn't voted.".
 static func vote_text(view: EventView, seat: int) -> String:
+	return "%s %s." % [CampaignLink.seat_name(seat), vote_phrase(view, seat)]
+
+
+## [method vote_text] without the seat's name or the full stop, as its row shows it beside the
+## name: "voted for Fight", "hasn't voted".
+static func vote_phrase(view: EventView, seat: int) -> String:
 	var vote: int = view.votes.get(seat, EventRunState.NO_OPTION)
-	var shown_name: String = CampaignLink.seat_name(seat)
 	if vote < 0 or vote >= view.options.size():
-		return "%s hasn't voted." % [shown_name]
-	return "%s voted for %s." % [shown_name, view.options[vote].option.title]
+		return "hasn't voted"
+	return "voted for %s" % [view.options[vote].option.title]

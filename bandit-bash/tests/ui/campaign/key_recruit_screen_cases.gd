@@ -6,7 +6,7 @@
 # File:     key_recruit_screen_cases.gd
 # Author:
 # Created:  December 2, 2026
-# Modified: December 2, 2026
+# Modified: December 7, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -176,8 +176,8 @@ func _test_take_by_key() -> void:
 			picker.get_step() == KeyRecruitPicker.Step.REPLACE
 			and overlay.get_hint_context() == &"HEIRLOOM"
 			and commander != null and commander.disabled
-			and commander.text.contains("the commander never leaves the army")
-	), commander.text if commander != null else "no Serjeant")
+			and EventChooser.text_of(commander).contains("the commander never leaves the army")
+	), EventChooser.text_of(commander) if commander != null else "no Serjeant")
 	_step_to(buttons, "Militia", false)
 	_press_key(KEY_ENTER)
 	var joined: UnitInstance = seat_run.unit(pick.recruits[0].unit.instance_id)
@@ -636,7 +636,7 @@ func _step_to(buttons: Array[Button], prefix: String, by_pad: bool) -> void:
 
 func _starting(buttons: Array[Button], prefix: String) -> Button:
 	for button: Button in buttons:
-		if button.text.begins_with(prefix):
+		if EventChooser.text_of(button).begins_with(prefix):
 			return button
 	return null
 
@@ -657,9 +657,22 @@ func _remove(screen: Control) -> void:
 	screen.free()
 
 
-# Sorts the screen's containers twice, parents first, as a frame's deferred sort would.
+# Sorts the screen's containers twice, parents first, as a frame's deferred sort would. Before
+# each pass every wrapping label is shaped again at its width and each picker row fits its
+# content, as drawing and the frame's end would (a label laid out narrow keeps that wrap until
+# drawn, which tests never do).
 func _lay_out(screen: Control) -> void:
 	for _pass: int in 2:
+		for node: Node in screen.find_children("*", "Label", true, false):
+			var label: Label = node as Label
+			if label.autowrap_mode == TextServer.AUTOWRAP_OFF or label.text.is_empty():
+				continue
+			var text: String = label.text
+			label.text = ""
+			label.text = text
+		for node: Node in screen.find_children("*", "Button", true, false):
+			if node is UnitPickRow:
+				(node as UnitPickRow).fit_content()
 		for node: Node in screen.find_children("*", "Container", true, false):
 			node.notification(Container.NOTIFICATION_SORT_CHILDREN)
 

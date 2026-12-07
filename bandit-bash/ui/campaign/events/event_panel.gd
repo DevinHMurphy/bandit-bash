@@ -6,25 +6,23 @@
 # File:     event_panel.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: December 4, 2026
+# Modified: December 7, 2026
 # ==============================================================================
 
 class_name EventPanel
 extends Control
 ## The event open at the run's node, asked over its steps ([enum Step]) for one seat: the
-## [EventStory], its options ([EventOptionCard]) with the team's [EventVoteStatus] and each
-## teammate's part ([EventTeamStatus]), then whatever the option chosen needs (the unit, fallen
-## unit or weapon, then the unit that leaves a full army, each from an [EventChooser], and where
-## its items go from the [EventHandOverPanel]; where each new item goes from the
-## [PlacementPanel]; a rune to discard), and last the [EventOutcomeSummary] and Leave or Fight (a
-## [ReadyToggle], Ready in co-op, taken back by a problem shown), with Team in co-op
-## ([member offers_team]); the [TeamReadyStatus] shows the ready gate the screen feeds it. While
-## Leave, Fight or Team holds key or pad focus, the summary's keywords show as tooltips beside it.
-##
-## Each step comes from the saved [EventView] ([method refresh]); unsaved picks start over.
-## Commands are built with [EventNode] and emitted ([signal command_ready]); the screen sends them
-## and calls [method refresh], [method refresh_team] (a teammate's) or [method show_problem].
-##
+## [EventStory] on the left; on the right its options ([EventOptionCard], a column) under the
+## team's [EventVoteStatus], then whatever the option chosen needs (the unit, fallen unit or
+## weapon, then the unit that leaves a full army, each from an [EventChooser], and where its items
+## go from the [EventHandOverPanel]; where each new item goes from the inline [PlacementPanel]; a
+## rune to discard), and last the [EventOutcomeSummary]; under them each teammate's part
+## ([EventTeamStatus]) and Leave or Fight (a [ReadyToggle], Ready in co-op, taken back by a problem
+## shown) beside Team in co-op ([member offers_team]) and the [TeamReadyStatus]. Leave, Fight or
+## Team with key or pad focus shows the summary's keywords as tooltips. Each step comes from the
+## saved [EventView] ([method refresh]); unsaved picks start over. Commands built with [EventNode]
+## go out by [signal command_ready]; the screen sends them and calls [method refresh],
+## [method refresh_team] or [method show_problem].
 ## @tutorial(Events and curses plan): docs/plans/2026-11-12-events-and-curses.md
 
 # ============================================================
@@ -34,9 +32,9 @@ extends Control
 #                  PLACEMENT the PlacementPanel reads it; in the other steps it is left to the
 #                  pause menu)
 #   "ui_left" / "ui_right" / "ui_up" / "ui_down" / "ui_accept"   (not read here: the GUI moves
-#                  focus along the cards, a chooser's column or the hand-over's rows and presses
-#                  the focused one, by key, d-pad, stick or A [Cross]; down from the cards or
-#                  Leave reaches Team, up from Team returns)
+#                  focus up and down the cards, through a picker's rows or the hand-over's and
+#                  presses the focused one, by key, d-pad, stick or A [Cross]; down from the last
+#                  card reaches Leave or Team, left and right step between them, up returns)
 #   Mouse: a click on a card, choice, place, Leave or Team presses it; Back steps back as
 #   ui_cancel does.
 # ============================================================
@@ -110,8 +108,12 @@ const _TEAM_STEPS: Array[Step] = [
 	Step.CLOSED, Step.OPTIONS, Step.VOTE, Step.DRAWN, Step.OUTCOME,
 ]
 
-## Whether the Team button shows, beside the cards and Leave: set by the screen in co-op before
-## [method open]. [b]Off:[/b] solo, no Team button.
+## The columns the leaving step's army sits in, as the full-army boards set it.[br]
+## [b]1:[/b] one column.
+@export_range(1, 4, 1) var leaving_columns: int = 2
+
+## Whether the Team button shows, beside Leave: set by the screen in co-op before [method open].
+## [b]Off:[/b] solo, no Team button.
 var offers_team: bool = false
 
 var _step: Step = Step.CLOSED
@@ -140,13 +142,13 @@ var _column_ids: PackedStringArray = []
 @onready var _votes: EventVoteStatus = %EventVoteStatus
 @onready var _team: EventTeamStatus = %EventTeamStatus
 @onready var _ready_status: TeamReadyStatus = %TeamReadyStatus
-@onready var _cards: HBoxContainer = %Cards
+@onready var _cards: VBoxContainer = %Cards
 @onready var _chooser: EventChooser = %EventChooser
 @onready var _summary: EventOutcomeSummary = %EventOutcomeSummary
 @onready var _leave_button: ReadyToggle = %LeaveButton
 @onready var _team_button: Button = %TeamButton
 @onready var _status_label: Label = %Status
-@onready var _placement: PlacementPanel = %PlacementPanel
+@onready var _placement: PlacementPanel = %PlacementPanel  # ASSUMPTION: (P24 243)
 @onready var _hand_over: EventHandOverPanel = %EventHandOverPanel
 
 
@@ -167,6 +169,8 @@ func _ready() -> void:
 	_team_button.pressed.connect(_on_team_button_pressed)
 	get_viewport().gui_focus_changed.connect(_on_viewport_gui_focus_changed)
 	# Focus released to nothing changes no focus owner, so the buttons report leaving too.
+	# A problem reads in the danger text token, as the boards draw refusals.
+	_status_label.add_theme_color_override(&"font_color", UiTokens.color(UiTokens.DANGER_TEXT))
 	_leave_button.focus_exited.connect(_refresh_keywords)
 	_team_button.focus_exited.connect(_refresh_keywords)
 	var lines: EffectText = _summary.get_effect_text()
@@ -411,6 +415,7 @@ func _show_cards(step: Step) -> void:
 		card.pressed.connect(_on_card_pressed.bind(shown.index))
 	_enter(step)
 	_link_cards()
+	_link_team()
 
 
 # Draws shown on card at step: its lines, the team's votes on it, and why it can't be chosen, each
@@ -421,16 +426,20 @@ func _show_card(card: EventOptionCard, shown: EventView.OptionView, step: Step) 
 		refusal = "the team drew another option"
 	if _is_coop():
 		refusal = CampaignLink.name_seats(refusal)
-	var vote_line: String = ""
-	if _view.is_team_vote:
-		var own_vote: int = _view.votes.get(_seat, EventRunState.NO_OPTION)
-		vote_line = "Votes: %d%s" % [
-			shown.vote_count, " (your vote)" if own_vote == shown.index else "",
-		]
 	var seat_run: SeatRun = _session.run.seat_run(_seat)
-	card.show_option(
-			shown, EventScreenModel.option_lines(shown, seat_run, _catalog), refusal, vote_line
+	var lines: PackedStringArray = EventScreenModel.option_lines(shown, seat_run, _catalog)
+	if step == Step.VOTE:
+		var own_vote: int = _view.votes.get(_seat, EventRunState.NO_OPTION)
+		card.show_option(
+				shown, lines, refusal, "", shown.vote_count, _seat_count(),
+				own_vote == shown.index
+		)
+		return
+	# ASSUMPTION: (P24 245) the drafted tags name what choosing the option asks next.
+	var tag: String = "" if not refusal.is_empty() else EventScreenModel.pick_tag(
+			shown.option, seat_run, _catalog
 	)
+	card.show_option(shown, lines, refusal, tag)
 
 
 # Begins the picks for option index: its chooser first, if it has one.
@@ -450,14 +459,19 @@ func _show_chooser() -> void:
 	var option: EventOption = _view.event.options[_option]
 	_choice = EventChoice.new()
 	_next_block = 0
-	_story.show_event(_view.event)
+	_show_chosen_story()
 	_show_team_parts()
 	_enter(Step.CHOOSER)
+	var kind: EventChooser.Kind = (
+			EventChooser.Kind.WEAPON if option.chooser() == EventOutcome.Chooser.WEAPON
+			else EventChooser.Kind.UNIT
+	)
 	_chooser.show_entries(
 			EventScreenModel.chooser_question(option.chooser(), option.title),
 			EventScreenModel.chooser_entries(
 					_session.run, _seat, _view.event, _option, _catalog
-			)
+			),
+			kind
 	)
 
 
@@ -468,12 +482,14 @@ func _show_leaving() -> void:
 	var title: String = _view.event.options[_option].title
 	_choice.replaced_id = ""
 	_clear_picks_after_leaving()
-	_story.show_event(_view.event)
+	_show_chosen_story()
 	_show_team_parts()
 	_enter(Step.LEAVING)
 	_chooser.show_entries(
 			EventScreenModel.leaving_question(title, seat_run, _catalog),
-			EventScreenModel.leaving_entries(_session.run, _seat, _catalog)
+			EventScreenModel.leaving_entries(_session.run, _seat, _catalog),
+			EventChooser.Kind.UNIT,
+			leaving_columns
 	)
 
 
@@ -483,10 +499,10 @@ func _show_hand_over() -> void:
 	var seat_run: SeatRun = _session.run.seat_run(_seat)
 	var option: EventOption = _view.event.options[_option]
 	_clear_picks_after_leaving()
-	_story.show_event(_view.event)
+	_show_chosen_story()
 	_show_team_parts()
 	_enter(Step.HAND_OVER)
-	_hand_over.show_hand_over(
+	_hand_over.show_hand_over(  # ASSUMPTION: (P24 253)
 			seat_run,
 			EventOutcome.living_unit(seat_run, _choice.replaced_id),
 			EventScreenModel.joining(
@@ -543,6 +559,7 @@ func _next_pick() -> void:
 		var item_id: String = EventScreenModel.granted_item(
 				option, block, _view.options[_option].rolls
 		)
+		_show_chosen_story()
 		_enter(Step.PLACEMENT)
 		_placement.open(seat_run, _catalog.item(item_id), item_id, _catalog, _session.ids)
 		return
@@ -551,10 +568,12 @@ func _next_pick() -> void:
 			and _choice.rune_discard_slot == EventChoice.NO_SLOT
 	):
 		_placement.close()
+		_show_chosen_story()
 		_enter(Step.RUNE)
 		_chooser.show_entries(
 				"Every rune slot is full. Which rune is discarded for the new one?",
-				EventScreenModel.rune_entries(seat_run, _catalog)
+				EventScreenModel.rune_entries(seat_run, _catalog),
+				EventChooser.Kind.RUNE
 		)
 		return
 	command_ready.emit(EventNode.choose(
@@ -576,10 +595,7 @@ func _show_outcome() -> void:
 
 # The chosen option's summary as the view stands, the seats still choosing named.
 func _show_summary() -> void:
-	var shown: EventView.OptionView = _view.options[_view.chosen]
-	_summary.show_outcome(shown.option.title, EventScreenModel.summary_lines(
-			_view, _session.run.seat_run(_seat), _catalog
-	))
+	_summary.show_outcome(_view, _session.run.seat_run(_seat), _catalog)
 
 
 # Shows the parts step uses, clears the status line and focuses the step's first control a frame
@@ -627,51 +643,68 @@ func _focus_step() -> void:
 	focus_first()
 
 
-# The enabled cards as one row: left and right step along it and stop at its ends; up stays put,
-# down goes to Team when it shows.
+# The enabled cards as one column: up and down step along it and stop at its top; down from the
+# last goes to the first action under it (_link_team), else stays. Left and right stay put.
 func _link_cards() -> void:
-	var row: Array[Control] = []
+	var column: Array[Control] = []
 	for card: EventOptionCard in get_cards():
 		if not card.disabled:
-			row.append(card)
-	for i: int in row.size():
-		var control: Control = row[i]
+			column.append(card)
+	var below: Control = _first_action()
+	for i: int in column.size():
+		var control: Control = column[i]
 		var self_path: NodePath = control.get_path_to(control)
-		control.focus_neighbor_left = control.get_path_to(row[maxi(i - 1, 0)])
-		control.focus_neighbor_right = control.get_path_to(row[mini(i + 1, row.size() - 1)])
-		control.focus_neighbor_top = self_path
+		control.focus_neighbor_top = control.get_path_to(column[maxi(i - 1, 0)])
+		var next: Control = column[i + 1] if i + 1 < column.size() else below
 		control.focus_neighbor_bottom = (
-				control.get_path_to(_team_button) if _team_button.visible else self_path
+				control.get_path_to(next) if next != null else self_path
 		)
-		control.focus_previous = control.focus_neighbor_left
-		control.focus_next = control.focus_neighbor_right
+		control.focus_neighbor_left = self_path
+		control.focus_neighbor_right = self_path
+		control.focus_previous = control.focus_neighbor_top
+		control.focus_next = control.focus_neighbor_bottom
 
 
-# Team under the step's controls: up from it to the first enabled card, else an enabled Leave,
-# else it stays; down from Leave to it. Left, right and down from Team stay put.
+# Leave and Team side by side under the step's controls: left and right between them, up from
+# each to the last enabled card, else it stays; down stays put.
 func _link_team() -> void:
-	if not _team_button.visible:
-		_leave_button.focus_neighbor_bottom = NodePath()
-		return
-	var above: Control = _team_button
+	var actions: Array[Control] = []
+	for button: Button in [_leave_button, _team_button]:
+		if button.visible and not button.disabled:
+			actions.append(button)
+	var above: Control = null
 	for card: EventOptionCard in get_cards():
 		if not card.disabled:
 			above = card
-			break
-	if above == _team_button and _leave_button.visible and not _leave_button.disabled:
-		above = _leave_button
-	var self_path: NodePath = _team_button.get_path_to(_team_button)
-	_team_button.focus_neighbor_top = _team_button.get_path_to(above)
-	_team_button.focus_neighbor_bottom = self_path
-	_team_button.focus_neighbor_left = self_path
-	_team_button.focus_neighbor_right = self_path
-	_leave_button.focus_neighbor_bottom = _leave_button.get_path_to(_team_button)
+	for i: int in actions.size():
+		var control: Control = actions[i]
+		var self_path: NodePath = control.get_path_to(control)
+		control.focus_neighbor_left = control.get_path_to(actions[maxi(i - 1, 0)])
+		control.focus_neighbor_right = control.get_path_to(actions[mini(i + 1, actions.size() - 1)])
+		control.focus_neighbor_top = control.get_path_to(above) if above != null else self_path
+		control.focus_neighbor_bottom = self_path
+
+
+# The first of Leave and Team that shows and can be pressed; null with neither.
+func _first_action() -> Control:
+	for button: Button in [_leave_button, _team_button]:
+		if button.visible and not button.disabled:
+			return button
+	return null
+
+
+# The event's story with the option being picked for in place of its text, as each pick shows it.
+func _show_chosen_story() -> void:
+	_story.show_event(_view.event)
+	var option: EventOption = _view.event.options[_option]
+	_story.show_choice(option.title, option.text)
 
 
 # Shows the team's vote and each teammate's part as the view stands.
 func _show_team_parts() -> void:
 	_votes.show_votes(_view, _seat_count())
 	_team.show_team(_view)
+	_story.show_team_note(_view.is_open() and _view.is_team_vote and _view.is_vote_needed())
 
 
 # Enables or disables button, taking it out of the focus order while disabled.

@@ -6,19 +6,19 @@
 # File:     459_event_hand_over.gd
 # Author:
 # Created:  November 23, 2026
-# Modified: December 2, 2026
+# Modified: December 7, 2026
 # ==============================================================================
 
 extends "res://tools/captures/capture_group.gd"
 ## The event screen's hand-over and the outcome's keyword column, over the game's events
 ## (data/events/). The Mirror of Doubt opens at the run's next node made an Unknown one; the shots
 ## are runs built in memory, shown on the same screen, so the throwaway run's roster is untouched:
-## the Mercenary Camp's volunteer replacing a soldier carrying a Common weapon, a buckler and a
-## Potion, as the hand-over opens and after Best fit (the weapon covering the volunteer's
-## default); the Broken Shrine of Valor's revived unit taking the leaving archer's Guard Tonic,
-## its own Potion noted for the convoy (starting units carry nothing, so the shots give these);
-## then the volunteer's outcome with Leave focused as by a pad, its curse's keywords as one column
-## beside the summary. The mirror's Walk Away and Leave return to the map for the next group.[br]
+## the Mercenary Camp's volunteer, staged as a Fighter, replacing a soldier carrying a Common axe,
+## a buckler and a Potion, as the hand-over opens and after Best fit (the axe covering the
+## Fighter's default); the Broken Shrine of Valor's revived unit taking the leaving archer's
+## Guard Tonic, its own Potion noted for the convoy (starting units carry nothing, so the shots
+## give these); then the volunteer's outcome with Leave focused as by a pad, its curse's keywords
+## as one column beside the summary. The mirror's Walk Away and Leave return to the map.[br]
 ## Needs: the map left by the co-op event shots (458_coop_events).
 
 # SceneRouter.Screen.EVENT (the script can't name the autoload; see the base).
@@ -42,6 +42,13 @@ const WALK_AWAY: int = 2
 const FILL_TYPE: String = "archer"
 const FILL_SOURCE: String = "capture"
 
+# The volunteer staged as the recruit, its recruit block's index in the option, and the weapon
+# type the leaving soldier carries, so Best fit puts that weapon on the Fighter, as the board
+# draws it.
+const RECRUIT_TYPE: String = "fighter"
+const RECRUIT_BLOCK: int = 0
+const CARRIED_WEAPON_TYPE: String = "axe"
+
 # The Equipment item the leaving soldier carries, so the hand-over shows all three slots.
 const EQUIPMENT_ID: String = "buckler"
 
@@ -61,7 +68,11 @@ func run() -> bool:
 	if hiring != null:
 		var seat_run: SeatRun = hiring.run.seat_run(0)
 		var leaving: UnitInstance = _soldier(seat_run)
-		_give_weapon(hiring, leaving)
+		hiring.run.events.seat_event(0).rolls_of(VOLUNTEER).picks[RECRUIT_BLOCK] = RECRUIT_TYPE
+		note("the volunteer is staged as a %s, the leaving soldier given an %s" % [
+			RECRUIT_TYPE, CARRIED_WEAPON_TYPE,
+		])
+		_give_weapon(hiring, leaving, CARRIED_WEAPON_TYPE)
 		_give_equipment(hiring, leaving)
 		_give_pouch(hiring, leaving, SOLDIER_POUCH_ID)
 		panel.open(hiring, 0, events, catalog)
@@ -232,26 +243,25 @@ func _fill_army(made: CampaignSession, seat_run: SeatRun) -> void:
 		RunOperations.recruit(made.run, seat_run.seat, joining, FILL_SOURCE)
 
 
-# Gives unit a new Common weapon of a type it wields in its Weapon slot, covering its default; a
-# NOTE for no unit or no such weapon.
-func _give_weapon(made: CampaignSession, unit: UnitInstance) -> void:
+# Gives unit a new Common weapon of weapon_type in its Weapon slot, covering its default, whether
+# or not it wields one (it is leaving); a NOTE for no unit or no such weapon.
+func _give_weapon(made: CampaignSession, unit: UnitInstance, weapon_type: String) -> void:
 	if unit == null:
 		note("no soldier to give a weapon, so the hand-over shows fewer rows")
 		return
 	var catalog: EffectCatalog.Index = EffectCatalog.index()
-	var types: PackedStringArray = ItemPlacement.weapon_types_of(unit, catalog)
 	var kinds: Array[EffectCatalog.Kind] = [EffectCatalog.Kind.WEAPON]
 	for definition: ItemDefinition in ItemPools.items_of(catalog, kinds):
 		var weapon: WeaponDefinition = definition as WeaponDefinition
 		if (
 				weapon != null and weapon.rarity == ItemDefinition.Rarity.COMMON
-				and types.has(weapon.weapon_type)
+				and weapon.weapon_type == weapon_type
 		):
 			var item: ItemInstance = ItemInstance.new(made.ids.next_item_id(weapon.id), weapon.id)
 			made.run.seat_run(0).items[item.instance_id] = item
 			ItemPlacement.put_item(unit, Loadout.Slot.WEAPON, item.instance_id)
 			return
-	note("no Common weapon the soldier wields, so the hand-over shows fewer rows")
+	note("no Common %s, so the hand-over shows fewer rows" % [weapon_type])
 
 
 # Gives unit a new EQUIPMENT_ID item in its Equipment slot; a NOTE for no unit.

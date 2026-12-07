@@ -6,7 +6,7 @@
 # File:     team_apply_cases.gd
 # Author:
 # Created:  November 21, 2026
-# Modified: November 23, 2026
+# Modified: December 7, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -14,10 +14,11 @@ extends RefCounted
 ## EventOptionCommand, in 2, 3 and 4 seats: Bandit Toll (data/events/) and a test team event with
 ## picks (the goblet made a team choice). Each apply changes only the sender's army and records
 ## only its facts; the view lists who still chooses; picks naming a teammate's unit or item are
-## refused, changing nothing; Bandit Toll's surprise combat waits for the last seat; a quit and
-## Continue between two seats' applies keeps both; Leave waits for every seat's choice and the
-## surprise combat (BUG-034); solo plays as before; and an Unknown that rolled a shop, Treasure or
-## combat opens no event. Touches no save files.
+## refused, changing nothing; a granted item is each seat's own copy, placed its own way; Bandit
+## Toll's surprise combat waits for the last seat; a quit and Continue between two seats' applies
+## keeps both; Leave waits for every seat's choice and the surprise combat (BUG-034); solo plays as
+## before; and an Unknown that rolled a shop, Treasure or combat opens no event. Touches no save
+## files.
 
 const SUITE: String = "events"
 
@@ -58,6 +59,7 @@ func run() -> void:
 		_test_toll_loot(count)
 		_test_picks(count)
 	_test_teammate_placement()
+	_test_seat_copies()
 	_test_quit_between_applies()
 	_test_quit_before_the_fight()
 	_test_leave_waits_for_the_team()
@@ -144,6 +146,30 @@ func _test_teammate_placement() -> void:
 			wrong.is_rejected() and wrong.rejected_reason.contains("belongs to seat 1's army")
 			and not own.is_rejected() and _states(team.run)[1] == before[1]
 	), "%s / %s" % [wrong.rejected_reason, own.rejected_reason])
+
+
+# A drawn team option granting an item: each seat gets its own copy and places it its own way,
+# seat 0 into its convoy and seat 1 scrapped for gold.
+func _test_seat_copies() -> void:
+	var team: CampaignSession = _team(2, _drill, ICE)
+	var first: SeatRun = team.run.seat_run(0)
+	var second: SeatRun = team.run.seat_run(1)
+	var convoys: Array[int] = [first.convoy.size(), second.convoy.size()]
+	var gold: int = second.gold
+	var kept: EventChoice = EventChoice.new()
+	kept.placements[0] = ItemPlacement.new(ItemPlacement.Destination.CONVOY)
+	var scrapped: EventChoice = EventChoice.new()
+	scrapped.placements[0] = ItemPlacement.new(ItemPlacement.Destination.SCRAP)
+	var placed: CampaignBatch = _fx.choose(team, _drill, 0, ICE, kept)
+	var sold: CampaignBatch = _fx.choose(team, _drill, 1, ICE, scrapped)
+	var copy: String = "" if first.convoy.is_empty() else first.convoy[-1]
+	_check("seat copies: each seat places its own copy of the drawn item, its own way", (
+			not placed.is_rejected() and not sold.is_rejected()
+			and first.convoy.size() == convoys[0] + 1 and first.items.has(copy)
+			and not second.items.has(copy) and second.convoy.size() == convoys[1]
+			and second.gold > gold and team.run.events.is_finished()
+			and _fx.is_whole(first) and _fx.is_whole(second)
+	), "%s / %s" % [placed.rejected_reason, sold.rejected_reason])
 
 
 func _test_quit_between_applies() -> void:

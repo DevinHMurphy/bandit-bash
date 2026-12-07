@@ -4,7 +4,8 @@
 [ext_resource type="PackedScene" path="res://ui/common/text/effect_text.tscn" id="2_text"]
 
 [node name="EventOptionCard" type="Button"]
-custom_minimum_size = Vector2(300, 200)
+custom_minimum_size = Vector2(638, 76)
+size_flags_horizontal = 3
 script = ExtResource("1_card")
 
 [node name="Content" type="MarginContainer" parent="."]
@@ -16,46 +17,90 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-theme_override_constants/margin_left = 12
-theme_override_constants/margin_top = 8
-theme_override_constants/margin_right = 12
-theme_override_constants/margin_bottom = 8
+theme_override_constants/margin_left = 18
+theme_override_constants/margin_top = 12
+theme_override_constants/margin_right = 18
+theme_override_constants/margin_bottom = 12
 
-[node name="Text" type="VBoxContainer" parent="Content"]
+[node name="Line" type="HBoxContainer" parent="Content"]
 layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 16
+
+[node name="Text" type="VBoxContainer" parent="Content/Line"]
+layout_mode = 2
+size_flags_horizontal = 3
 size_flags_vertical = 4
 mouse_filter = 2
-theme_override_constants/separation = 4
+theme_override_constants/separation = 2
 
-[node name="Title" type="Label" parent="Content/Text"]
+[node name="Title" type="Label" parent="Content/Line/Text"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_type_variation = &"BodyLabel"
+theme_type_variation = &"HeaderLabel"
 text = "Option"
 autowrap_mode = 3
 
-[node name="OptionText" type="Label" parent="Content/Text"]
+[node name="OptionText" type="Label" parent="Content/Line/Text"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"BodyLabel"
 text = "What it does"
 autowrap_mode = 3
 
-[node name="Effects" parent="Content/Text" instance=ExtResource("2_text")]
+[node name="Effects" parent="Content/Line/Text" instance=ExtResource("2_text")]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
 
-[node name="Votes" type="Label" parent="Content/Text"]
+[node name="Problem" type="Label" parent="Content/Line/Text"]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
-theme_type_variation = &"BodyLabel"
+theme_type_variation = &"MutedLabel"
 autowrap_mode = 3
 
-[node name="Problem" type="Label" parent="Content/Text"]
+[node name="TagChip" type="PanelContainer" parent="Content/Line"]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
-theme_type_variation = &"BodyLabel"
-autowrap_mode = 3
+size_flags_vertical = 4
+mouse_filter = 2
+theme_type_variation = &"RowPanel"
+
+[node name="Tag" type="Label" parent="Content/Line/TagChip"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+text = "Pick a unit"
+
+[node name="Share" type="VBoxContainer" parent="Content/Line"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(150, 0)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+theme_override_constants/separation = 6
+
+[node name="ShareBar" type="ProgressBar" parent="Content/Line/Share"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(150, 8)
+layout_mode = 2
+mouse_filter = 2
+show_percentage = false
+
+[node name="ShareText" type="Label" parent="Content/Line/Share"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+text = "0 of 2 · 0%"
+horizontal_alignment = 2
+
+[node name="OwnVote" type="Label" parent="Content/Line/Share"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+text = "Your vote"
+horizontal_alignment = 2

@@ -6,7 +6,7 @@
 # File:     option_device_cases.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: December 2, 2026
+# Modified: December 7, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -14,9 +14,10 @@ extends RefCounted
 ## pad (d-pad and A), each on a new run in memory with its event open: an option with nothing to
 ## pick (Walk Away); a chosen unit (+2 MGT), through the saved chooser stage; a chosen weapon, a
 ## unit's showing default made a real one (+2 weight, Infused); a new item placed in the convoy,
-## with its minor curse; a rune taking a full slot's place; a fallen unit revived; a solo team
-## choice taken as an ordinary choice; a surprise combat left pending, its Leave become Fight. Each
-## ends on the outcome with the change made in the run.
+## with its minor curse; a Pouch item onto a full Pouch, through the replace step; a rune taking a
+## full slot's place; a fallen unit revived; a solo team choice taken as an ordinary choice; a
+## surprise combat left pending, its Leave become Fight. Each ends on the outcome with the change
+## made in the run.
 
 # The suite that runs this file; tests/case_files.gd finds it by this line.
 const SUITE: String = "ui/events"
@@ -24,6 +25,9 @@ const SUITE: String = "ui/events"
 const Fixture = preload("res://tests/ui/events/event_screen_fixture.gd")
 
 const DEVICES: PackedStringArray = ["key", "mouse", "pad"]
+# The Pouch item granted onto a full Pouch, and the unit type holding one (stage_pouches).
+const POUCH_ITEM: String = "potion"
+const POUCH_HOLDER: String = "hakkapel"
 
 var _check: Callable
 var _fx: Fixture = null
@@ -45,6 +49,7 @@ func run() -> void:
 		_test_unit(device)
 		_test_weapon(device)
 		_test_placement(device)
+		_test_full_pouch(device)
 		_test_rune(device)
 		_test_fallen(device)
 		_test_team_solo(device)
@@ -57,7 +62,7 @@ func _test_plain(device: String) -> void:
 	var pressed: bool = _press_card(panel, device, Fixture.WALK_AWAY)
 	_ok("%s: Walk Away, with nothing to pick, resolves at once to the outcome" % [device], (
 			pressed and _is_done(panel, Fixture.WALK_AWAY)
-			and panel.get_summary().get_heading() == "You chose Walk Away"
+			and panel.get_summary().get_heading() == "Walk Away"
 	), _state(panel))
 	_fx.close_panel(panel)
 
@@ -138,6 +143,43 @@ func _test_placement(device: String) -> void:
 	_fx.close_panel(panel)
 
 
+# A Potion gained while the Hakkapel's Pouch holds one: its choice isn't greyed, reads what it
+# replaces, and leads to the placement's own replace step for the held one.
+func _test_full_pouch(device: String) -> void:
+	var grant: ItemGrantOutcome = ItemGrantOutcome.new()
+	grant.item_id = POUCH_ITEM
+	var made: CampaignSession = _fx.session_with(_fx.base.event_of([grant]))
+	_fx.base.stage_pouches(made)
+	var seat_run: SeatRun = made.run.seat_run(0)
+	var holder: UnitInstance = _fx.base.unit_of_type(seat_run, POUCH_HOLDER)
+	var held: String = "" if holder == null else holder.pouch_id
+	var panel: EventPanel = _fx.open_panel(made)
+	var pressed: bool = holder != null and _press_card(panel, device, 0)
+	var placement: PlacementPanel = panel.get_placement_panel()
+	var onto: Button = null if holder == null else Fixture.button_starting(
+			placement.get_choice_buttons(), "Equip on %s, replacing " % [
+				CombatResultsModel.unit_name(made.ids, seat_run, holder.instance_id, _fx.base.catalog),
+			]
+	)
+	var open: bool = (
+			pressed and panel.get_step() == EventPanel.Step.PLACEMENT and onto != null
+			and not onto.disabled and onto.focus_mode == Control.FOCUS_ALL
+	)
+	var replacing: bool = open and _fx.press(device, onto, "down") and (
+			placement.get_step() == PlacementPanel.Step.DISPLACED
+	)
+	var to_convoy: Button = Fixture.button_starting(placement.get_choice_buttons(), "Send ")
+	var sent: bool = replacing and to_convoy != null and _fx.press(device, to_convoy, "down")
+	_ok("%s: a full Pouch isn't greyed; it asks what happens to the held item, sent to the convoy" % [
+		device,
+	], (
+			sent and _is_done(panel, 0) and not held.is_empty()
+			and holder.pouch_id != held and seat_run.items.has(holder.pouch_id)
+			and seat_run.convoy.has(held) and _fx.base.is_whole(seat_run)
+	), "%s; %s" % [_state(panel), "" if onto == null else onto.text])
+	_fx.close_panel(panel)
+
+
 func _test_rune(device: String) -> void:
 	var made: CampaignSession = _fx.session_with(Fixture.runes(), 1, false, true)
 	var seat_run: SeatRun = made.run.seat_run(0)
@@ -148,7 +190,7 @@ func _test_rune(device: String) -> void:
 	var discarding: bool = panel.get_step() == EventPanel.Step.RUNE
 	var buttons: Array[Button] = panel.get_chooser().get_choice_buttons()
 	var chose: bool = buttons.size() == SeatRun.RUNE_SLOT_COUNT + 1 and _fx.press(
-			device, buttons[1], "down"
+			device, buttons[1], "right"
 	)
 	var picked: String = made.run.events.seat_event(0).rolls_of(Fixture.RUNE_STONE).pick(0)
 	_ok("%s: Rune Stone with every slot full asks which to discard; slot 2 takes the new rune" % [
@@ -171,7 +213,7 @@ func _test_fallen(device: String) -> void:
 	var buttons: Array[Button] = panel.get_chooser().get_choice_buttons()
 	var lists_fallen: bool = (
 			panel.get_step() == EventPanel.Step.CHOOSER and buttons.size() == 2
-			and buttons[0].text.contains("fallen")
+			and EventChooser.text_of(buttons[0]).contains("returns at HP ")
 	)
 	var chose: bool = _fx.press(device, buttons[0], "down")
 	_ok("%s: Offer a Prayer lists the fallen; the one chosen rejoins the army" % [device], (
@@ -222,7 +264,7 @@ func _press_card(panel: EventPanel, device: String, index: int) -> bool:
 	if index >= cards.size() or cards[index].disabled:
 		return false
 	panel.focus_first()
-	return _fx.press(device, cards[index], "right")
+	return _fx.press(device, cards[index], "down")
 
 
 func _card_text(panel: EventPanel, index: int) -> String:

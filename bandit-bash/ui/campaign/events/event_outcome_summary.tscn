@@ -8,16 +8,77 @@ mouse_filter = 2
 theme_override_constants/separation = 8
 script = ExtResource("1_summary")
 
-[node name="Heading" type="Label" parent="."]
+[node name="Kicker" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+text = "You chose"
+
+[node name="Title" type="Label" parent="."]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(638, 0)
+layout_mode = 2
+theme_type_variation = &"TitleLabel"
+text = "Option"
+autowrap_mode = 3
+
+[node name="OutcomeText" type="Label" parent="."]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(638, 0)
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+autowrap_mode = 3
+
+[node name="Text" type="Label" parent="."]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(638, 0)
+layout_mode = 2
+theme_type_variation = &"BodyLabel"
+text = "What it does."
+autowrap_mode = 3
+
+[node name="Changes" type="PanelContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"FloatingPanel"
+
+[node name="Margin" type="MarginContainer" parent="Changes"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_top = 12
+theme_override_constants/margin_right = 16
+theme_override_constants/margin_bottom = 12
+
+[node name="Column" type="VBoxContainer" parent="Changes/Margin"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="ChangesHeading" type="Label" parent="Changes/Margin/Column"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"HeaderLabel"
-text = "You chose"
-horizontal_alignment = 1
 
-[node name="Lines" parent="." instance=ExtResource("2_text")]
+[node name="Lines" parent="Changes/Margin/Column" instance=ExtResource("2_text")]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(608, 0)
 layout_mode = 2
-horizontal_alignment = 1
 marked_text = "What it did."
+
+[node name="Notice" type="Label" parent="."]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(638, 0)
+layout_mode = 2
+theme_type_variation = &"BodyLabel"
+autowrap_mode = 3
+
+[node name="Waiting" type="Label" parent="."]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(638, 0)
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+autowrap_mode = 3

@@ -6,43 +6,45 @@
 # File:     event_screen.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: December 4, 2026
+# Modified: December 7, 2026
 # ==============================================================================
 
 extends Control
-## The event an Unknown node holds, for the local seat: the [EventPanel] under the run's header and
-## [HeirloomBar]; in co-op, Team opens the [TeamPanel] with each teammate's vote or choice.
+## The event an Unknown node holds, for the local seat: the [EventPanel], shown in a [ScreenHost]
+## under its run bar ("Event", the seat's heirlooms) and over its hint bar; in co-op, Team opens
+## the [TeamPanel] with each teammate's vote or choice.
 ##
 ## Commands go through a [CampaignLink] ([method CampaignService.submit_command], which saves),
-## and the screen rebuilds from what the session reports, never the submit's return: the seat's
-## own batches show the saved step again (a quit Continues there), a teammate's updates votes and
-## choices but keeps the seat's picks, and a refusal shows on the panel. Facts play
-## ([CampaignPlayback]) for the batches it follows. Leave or Fight (the panel's [ReadyToggle], its
-## glyph from this hint bar) is the seat's Ready at the ready gate ([ScreenGate], its state in the
-## panel's [TeamReadyStatus]); once every seat is through (solo: at once) [LeaveNodeCommand] goes,
-## or with a combat pending the team goes to the battle ([method RunScreen.go]). Opened elsewhere,
-## it sends the run on. Uses the game's events.
-##
+## and the screen rebuilds from what the session reports: the seat's own batches show the saved
+## step again (a quit Continues there), a teammate's updates votes and choices but keeps the seat's
+## picks, and a refusal shows on the panel. Facts play ([CampaignPlayback]). Leave or Fight (the
+## panel's [ReadyToggle]) is the seat's Ready at the ready gate ([ScreenGate]); once every seat is
+## through (solo: at once) [LeaveNodeCommand] goes, or the team goes to a pending battle
+## ([method RunScreen.go]). Opened elsewhere, it sends the run on. Uses the game's events.
 ## @tutorial(Events and curses plan): docs/plans/2026-11-12-events-and-curses.md
 
 # ============================================================
-# INPUT MAP SETUP (built-in ui_* actions, read through the GUI and the panel; the panel's own block
+# INPUT MAP SETUP (project.godot [input]; ui_* through the GUI and the panel, whose own block
 # lists what it reads):
-#   "ui_left" / "ui_right" -> arrows; d-pad, left stick      (along the option cards)
-#   "ui_up" / "ui_down"    -> arrows; d-pad, left stick      (along a chooser, the unit that
-#                             leaves, its hand-over's rows, or a placement; in co-op, down from
-#                             the cards or Leave to Team, and the team panel's rows)
+#   "ui_up" / "ui_down"    -> arrows; d-pad, left stick      (along the option cards, a picker,
+#                             the hand-over's rows or a placement; down from the cards to Leave
+#                             or Team; the team panel's rows)
+#   "ui_left" / "ui_right" -> arrows; d-pad, left stick      (between a two-column picker's rows,
+#                             the rune slots, Leave and Team, the heirlooms)
 #   "ui_accept"            -> Enter, Space; pad A [Cross]    (choose or vote for the focused card,
-#                             the focused choice or place, or Leave / Fight / Team; the hints say
-#                             Team while it has focus)
-#   "ui_cancel"            -> Esc; pad B [Circle] (Back in a chooser, the unit
-#                             that leaves, its hand-over or the rune discard, read by the panel;
-#                             in a placement
-#                             the placement panel reads it; the team panel reads it while open; on
-#                             the cards and the outcome the pause menu reads it; on the heirloom
-#                             bar the bar reads it, closing itself)
-#   "heirloom_bar_focus"   -> H; RS pushed left [R stick]    (read by the HeirloomBar: focuses it,
-#                             then back; hints HEIRLOOMS meanwhile)
+#                             press the focused choice or place, or Leave / Fight / Team)
+#   "ui_cancel"            -> Esc; pad B [Circle] (Back in a pick, read by the panel or the
+#                             placement panel; the team panel reads it while open; on the cards
+#                             and the outcome the pause menu reads it; while the heirlooms have
+#                             focus, read here in _input: back to the event)
+#   "open_menu"            -> no key; pad Menu    (the pause menu, which reads it)
+#   "open_heirlooms"       -> H; pad R3           (read in _unhandled_input: focus onto the run
+#                             bar's heirlooms; again, or ui_cancel, back to the event)
+#   "ready_toggle"         -> R; pad Y            (co-op, read in _unhandled_input while Leave or
+#                             Fight shows: presses it, the seat's Ready, or takes Ready back)
+#   "team_panel"           -> Tab; pad X          (co-op, read in _input before the GUI, which
+#                             takes Tab for focus, while Team shows: opens the team panel; again
+#                             closes it. Not while the pause menu is open)
 #   Mouse: a click on a card, choice, Leave or Team presses it; hovering an heirloom or a keyword
 #   shows its tooltip.
 # ============================================================
@@ -72,6 +74,9 @@ const COOP_CONTEXTS: Dictionary[StringName, StringName] = {
 	&"FIGHT": &"FIGHT_COOP",
 }
 
+## The cards' hint context in co-op, where Team opens the team panel.
+const OPTIONS_COOP_CONTEXT: StringName = &"OPTIONS_COOP"
+
 ## The hint context while the Team button holds focus, on whatever step shows it: accept opens
 ## the team panel, whatever the step's own accept does.
 const TEAM_FOCUS_CONTEXT: StringName = &"ON_TEAM"
@@ -80,8 +85,21 @@ const TEAM_FOCUS_CONTEXT: StringName = &"ON_TEAM"
 ## whatever has focus (Team in co-op).
 const WAITING_CONTEXT: StringName = &"WAITING"
 
-## The header's title while no event can be shown.
-const NO_EVENT_TITLE: String = "Event"
+## The run bar's title while the event shows.
+const RUN_BAR_TITLE: String = "Event"  # ASSUMPTION: (P24 240)
+
+## The input action that moves focus onto the run bar's heirlooms.
+const HEIRLOOMS_ACTION: StringName = &"open_heirlooms"
+
+## The input action that presses Leave or Fight, the seat's Ready, in co-op.
+const READY_ACTION: StringName = &"ready_toggle"  # ASSUMPTION: (P24 241)
+
+## The input action that opens and closes the team panel, in co-op.
+const TEAM_ACTION: StringName = &"team_panel"  # ASSUMPTION: (P24 241)
+
+## What the host's hint bar calls each action, by action or [code]CONTEXT/action[/code], as
+## [member ControlHintBar.labels] reads them ([method get_hint_labels]).
+@export var hint_labels: Dictionary[String, String] = {}
 
 var _is_leaving: bool = false
 var _step_context: StringName = &"OPTIONS"
@@ -89,13 +107,13 @@ var _is_on_heirlooms: bool = false
 var _seat: int = CampaignData.HOST_SEAT
 var _link: CampaignLink = null
 var _gate: ScreenGate = null
+# The run bar's heirlooms while followed (shown in a ScreenHost); null outside one.
+var _run_heirlooms: HeirloomBar = null
 
-@onready var _header: RunHeader = %RunHeader
-@onready var _heirlooms: HeirloomBar = %HeirloomBar
 @onready var _panel: EventPanel = %EventPanel
 @onready var _team_panel: TeamPanel = %TeamPanel
 @onready var _hints: ScreenHints = %ScreenHints
-@onready var _hint_bar: ControlHintBar = %ControlHintBar
+@onready var _pause_menu: PauseMenu = %PauseMenu
 
 
 func _ready() -> void:
@@ -110,8 +128,7 @@ func _ready() -> void:
 	_link.refused.connect(_on_link_refused)
 	_gate = ScreenGate.new(SceneRouter.Screen.EVENT, _panel.get_ready_status())
 	_gate.released.connect(_on_gate_released)
-	_heirlooms.navigation_started.connect(_on_heirloom_bar_navigation_started)
-	_heirlooms.navigation_ended.connect(_on_heirloom_bar_navigation_ended)
+	_follow_run_heirlooms(_host_heirlooms())
 	_panel.step_changed.connect(_on_panel_step_changed)
 	_panel.command_ready.connect(_on_panel_command_ready)
 	_panel.leave_requested.connect(_on_panel_leave_requested)
@@ -121,25 +138,72 @@ func _ready() -> void:
 	_panel.offers_team = _link.is_coop()
 	var leave: ReadyToggle = _panel.get_leave_button() as ReadyToggle
 	if leave != null:
-		leave.hint_bar = _hint_bar
+		leave.hint_bar = _host_hint_bar()
 		leave.ready_changed.connect(_on_leave_ready_changed)
 	_panel.open(session, _seat)
-	_show_run()
 	CampaignPlayback.play_pending(session)
 
 
 func _exit_tree() -> void:
+	_follow_run_heirlooms(null)
 	if _link != null:
 		_link.close()
 	if _gate != null:
 		_gate.close()
 
 
+func _input(event: InputEvent) -> void:
+	if _is_leaving or _link == null or not event.is_pressed() or event.is_echo():
+		return
+	if is_instance_valid(_run_heirlooms) and _run_heirlooms.is_navigable():
+		if event.is_action_pressed(&"ui_cancel") or event.is_action_pressed(HEIRLOOMS_ACTION):
+			get_viewport().set_input_as_handled()
+			_run_heirlooms.close_focus()
+		return
+	if not event.is_action_pressed(TEAM_ACTION) or not _link.is_coop() or _pause_menu.is_open():
+		return
+	if _team_panel.visible:
+		get_viewport().set_input_as_handled()
+		_team_panel.close()
+	elif _panel.get_team_button().is_visible_in_tree():
+		get_viewport().set_input_as_handled()
+		_on_panel_team_requested()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if _is_leaving or _link == null or _team_panel.visible or event.is_echo():
+		return
+	if event.is_action_pressed(HEIRLOOMS_ACTION):
+		get_viewport().set_input_as_handled()
+		_open_heirlooms()
+		return
+	if not event.is_action_pressed(READY_ACTION) or not _link.is_coop():
+		return
+	var leave: ReadyToggle = _panel.get_leave_button() as ReadyToggle
+	if leave != null and leave.is_visible_in_tree():
+		get_viewport().set_input_as_handled()
+		leave.press()
+
+
+## The run bar's title while the event shows ([ScreenHost]).
+func get_run_bar_title() -> String:
+	return RUN_BAR_TITLE
+
+
+## The hints the host's hint bar draws ([ScreenHost]).
+func get_hint_source() -> HintSource:
+	return _hints
+
+
+## What the host's hint bar calls each action ([member hint_labels]).
+func get_hint_labels() -> Dictionary[String, String]:
+	return hint_labels
+
+
 ## Shows the open event again from [param pool], read with [param catalog] (null: the game's
-## own), header included: for tests and captures, whose test-only events the game's pool lacks.
+## own): for tests and captures, whose test-only events the game's pool lacks.
 func reopen(pool: EventPool, catalog: EffectCatalog.Index = null) -> void:
 	_panel.open(CampaignService.session, _seat, pool, catalog)
-	_show_run()
 
 
 ## The event panel, for tests and captures.
@@ -147,14 +211,9 @@ func get_panel() -> EventPanel:
 	return _panel
 
 
-## The heirloom bar, for tests.
+## The run bar's heirlooms the screen moves focus onto, for tests; null outside a [ScreenHost].
 func get_heirloom_bar() -> HeirloomBar:
-	return _heirlooms
-
-
-## The header, for tests.
-func get_header() -> RunHeader:
-	return _header
+	return _run_heirlooms if is_instance_valid(_run_heirlooms) else null
 
 
 ## The team panel, for tests and captures.
@@ -162,18 +221,14 @@ func get_team_panel() -> TeamPanel:
 	return _team_panel
 
 
+## The pause menu, for tests.
+func get_pause_menu() -> PauseMenu:
+	return _pause_menu
+
+
 ## The hint context shown, for tests.
 func get_hint_context() -> StringName:
 	return _hints.context
-
-
-# The header and bar as the run stands for the seat, titled with the event's name.
-func _show_run() -> void:
-	var session: CampaignSession = CampaignService.session
-	var view: EventView = _panel.get_view()
-	_header.show_run(session.run, _seat)
-	_header.title = view.event.title if view.is_open() else NO_EVENT_TITLE
-	_heirlooms.show_views(HeirloomViewModel.for_run(session.run.seat_run(_seat)))
 
 
 # Whether the run has left this event: it stands elsewhere, and no surprise combat chosen here
@@ -192,6 +247,54 @@ func _team_notes() -> Dictionary[int, String]:
 	for teammate: int in _link.teammates():
 		notes[teammate] = EventTeamStatus.choice_text(view, teammate) if view.is_open() else ""
 	return notes
+
+
+# The ScreenHost the screen is shown in; null when opened alone.
+func _host() -> ScreenHost:
+	var node: Node = get_parent()
+	while node != null:
+		var host: ScreenHost = node as ScreenHost
+		if host != null:
+			return host
+		node = node.get_parent()
+	return null
+
+
+# The host's hint bar, whose glyphs Leave's Ready shows; null outside a host.
+func _host_hint_bar() -> ControlHintBar:
+	var host: ScreenHost = _host()
+	return host.get_hint_bar().get_bar() if host != null else null
+
+
+# The host's run bar's heirlooms; null outside a host.
+func _host_heirlooms() -> HeirloomBar:
+	var host: ScreenHost = _host()
+	return host.get_run_bar().get_heirloom_bar() if host != null else null
+
+
+# Follows bar's focus for the hints, letting go of the one followed before: the bar outlives the
+# screen, so it is let go in _exit_tree, its focus dropped.
+func _follow_run_heirlooms(bar: HeirloomBar) -> void:
+	if is_instance_valid(_run_heirlooms):
+		_run_heirlooms.set_navigable(false)
+		if _run_heirlooms.navigation_started.is_connected(_on_heirloom_bar_navigation_started):
+			_run_heirlooms.navigation_started.disconnect(_on_heirloom_bar_navigation_started)
+		if _run_heirlooms.navigation_ended.is_connected(_on_heirloom_bar_navigation_ended):
+			_run_heirlooms.navigation_ended.disconnect(_on_heirloom_bar_navigation_ended)
+	_run_heirlooms = bar
+	if bar != null:
+		bar.navigation_started.connect(_on_heirloom_bar_navigation_started)
+		bar.navigation_ended.connect(_on_heirloom_bar_navigation_ended)
+
+
+# Focus onto the run bar's heirlooms, or back off them.
+func _open_heirlooms() -> void:
+	if not is_instance_valid(_run_heirlooms):
+		return
+	if _run_heirlooms.is_navigable():
+		_run_heirlooms.close_focus()
+	else:
+		_run_heirlooms.open_focus()
 
 
 func _on_panel_command_ready(command: CampaignCommand) -> void:
@@ -235,7 +338,7 @@ func _on_panel_team_requested() -> void:
 # Any seat's batch: one the screen follows plays its facts and, once the run has left the event,
 # moves the team on (the host and solo; a client waits for the route). While the run is still
 # here, the seat's own batches show the saved step again and a teammate's updates the team's
-# parts, keeping the seat's picks under way.
+# parts, keeping the seat's picks under way. The run bar follows the session itself.
 func _on_link_batch_resolved(batch: CampaignBatch, is_answer: bool) -> void:
 	if _is_leaving:
 		return
@@ -252,7 +355,6 @@ func _on_link_batch_resolved(batch: CampaignBatch, is_answer: bool) -> void:
 		_panel.refresh()
 	else:
 		_panel.refresh_team()
-	_show_run()
 	_team_panel.refresh(_team_notes())
 
 
@@ -276,6 +378,8 @@ func _on_panel_step_changed(step: EventPanel.Step) -> void:
 		_step_context = FIGHT_CONTEXT
 	if _gate.is_gated():
 		_step_context = COOP_CONTEXTS.get(_step_context, _step_context)
+	if _link.is_coop() and _step_context == &"OPTIONS":
+		_step_context = OPTIONS_COOP_CONTEXT
 	if not _team_panel.visible:
 		_show_hints()
 

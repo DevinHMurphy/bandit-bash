@@ -2,25 +2,26 @@
 
 [ext_resource type="Script" path="res://ui/campaign/events/event_story.gd" id="1_story"]
 
-[node name="EventStory" type="HBoxContainer"]
+[node name="EventStory" type="VBoxContainer"]
 mouse_filter = 2
 theme_override_constants/separation = 16
 script = ExtResource("1_story")
 
 [node name="ArtFrame" type="PanelContainer" parent="."]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(200, 150)
+custom_minimum_size = Vector2(424, 288)
 layout_mode = 2
-size_flags_vertical = 0
+size_flags_horizontal = 0
 mouse_filter = 2
 theme_type_variation = &"RowPanel"
 
 [node name="Art" type="TextureRect" parent="ArtFrame"]
 unique_name_in_owner = true
+texture_filter = 1
 layout_mode = 2
 mouse_filter = 2
 expand_mode = 1
-stretch_mode = 5
+stretch_mode = 6
 
 [node name="ArtPlaceholder" type="Label" parent="ArtFrame"]
 unique_name_in_owner = true
@@ -32,20 +33,62 @@ vertical_alignment = 1
 
 [node name="Words" type="VBoxContainer" parent="."]
 layout_mode = 2
-size_flags_vertical = 4
 mouse_filter = 2
-theme_override_constants/separation = 8
+theme_override_constants/separation = 12
 
 [node name="Title" type="Label" parent="Words"]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(424, 0)
 layout_mode = 2
 theme_type_variation = &"TitleLabel"
 text = "Event"
+autowrap_mode = 3
 
 [node name="Text" type="Label" parent="Words"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(620, 0)
+custom_minimum_size = Vector2(424, 0)
 layout_mode = 2
 theme_type_variation = &"BodyLabel"
 text = "What the player reads before choosing."
+autowrap_mode = 3
+
+[node name="Chose" type="Label" parent="Words"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(424, 0)
+layout_mode = 2
+theme_type_variation = &"BodyLabel"
+autowrap_mode = 3
+
+[node name="TeamNote" type="PanelContainer" parent="."]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(424, 0)
+layout_mode = 2
+size_flags_horizontal = 0
+mouse_filter = 2
+theme_type_variation = &"RowPanel"
+
+[node name="Margin" type="MarginContainer" parent="TeamNote"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 14
+theme_override_constants/margin_top = 10
+theme_override_constants/margin_right = 14
+theme_override_constants/margin_bottom = 10
+
+[node name="Lines" type="VBoxContainer" parent="TeamNote/Margin"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 4
+
+[node name="NoteHeading" type="Label" parent="TeamNote/Margin/Lines"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"HeaderLabel"
+
+[node name="NoteText" type="Label" parent="TeamNote/Margin/Lines"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
 autowrap_mode = 3
