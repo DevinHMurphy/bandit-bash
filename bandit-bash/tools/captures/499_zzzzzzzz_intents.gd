@@ -17,7 +17,8 @@ extends "res://tools/captures/capture_group.gd"
 ## preview's chips, one changed; then, staged on the display over the first enemy, a Use object's
 ## description led by the chest, the darkness's rule, and a singing enemy on each top-row corner
 ## (BUG-106: chip and song dot inside the map); and every token's item slots shown beside the
-## chips. Staged shots are noted. The run comes back after, on its map, so 500 starts as before.
+## chips. The phase banner is hidden, as it covers the top row; staged shots are noted. The run
+## comes back after, on its map, so 500 starts as before.
 ## Runs after the 499_zzzzzzz_ groups by name.[br]
 ## Needs: the map, as 499_zzzzzzz_event_states leaves it.
 
@@ -67,6 +68,9 @@ func _intent_shots() -> void:
 	controller.request_start()
 	settle(view)
 	await frames(SETTLE_FRAMES)
+	# The phase start's banner covers the map's top row, where the enemies' chips stand.
+	(scene().call(&"get_hud") as BattleHud).get_phase_banner().visible = false
+	note("intent shots: the phase banner hidden, as it covers the top row")
 	var session: CombatSession = view.get_session()
 	if session.intents == null or session.intents.enemies.is_empty():
 		fail("the staged battle plans no intents")
@@ -96,6 +100,8 @@ func _live_shots(session: CombatSession, view: BattleView, controller: BattleCon
 	await frames(SETTLE_FRAMES)
 	await capture("intents_info_toggled")
 	controller.toggle_intent_info()
+	# Off every enemy, so every preview line shows, not only the cursor's enemy's.
+	controller.move_cursor(_empty_tile(session))
 	var changed: PackedStringArray = [first]
 	note("intents_preview: the session's intents drawn as a move preview's, %s's changed" % [
 		BattleText.name_of(session, first),
