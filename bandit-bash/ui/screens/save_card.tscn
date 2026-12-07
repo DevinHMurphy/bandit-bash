@@ -2,21 +2,23 @@
 
 [ext_resource type="Script" path="res://ui/screens/save_card.gd" id="1_card"]
 [ext_resource type="Resource" path="res://assets/sprites/units/unit_sprites.tres" id="2_sprites"]
+[ext_resource type="PackedScene" path="res://ui/screens/army_strip.tscn" id="3_strip"]
 
 [node name="SaveCard" type="VBoxContainer"]
-custom_minimum_size = Vector2(320, 0)
+custom_minimum_size = Vector2(304, 0)
 size_flags_horizontal = 3
+size_flags_vertical = 0
 theme_override_constants/separation = 8
 script = ExtResource("1_card")
 sprites = ExtResource("2_sprites")
 
 [node name="CardButton" type="Button" parent="."]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 300)
+custom_minimum_size = Vector2(0, 330)
 layout_mode = 2
-size_flags_vertical = 3
 
 [node name="Margin" type="MarginContainer" parent="CardButton"]
+unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -25,92 +27,98 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 theme_override_constants/margin_left = 20
-theme_override_constants/margin_top = 16
+theme_override_constants/margin_top = 20
 theme_override_constants/margin_right = 20
-theme_override_constants/margin_bottom = 16
+theme_override_constants/margin_bottom = 20
 
 [node name="Column" type="VBoxContainer" parent="CardButton/Margin"]
 layout_mode = 2
 mouse_filter = 2
-theme_override_constants/separation = 6
+theme_override_constants/separation = 10
 
 [node name="Heading" type="HBoxContainer" parent="CardButton/Margin/Column"]
 layout_mode = 2
 mouse_filter = 2
+theme_override_constants/separation = 12
 
 [node name="Title" type="Label" parent="CardButton/Margin/Column/Heading"]
 unique_name_in_owner = true
 layout_mode = 2
-size_flags_horizontal = 3
 theme_type_variation = &"HeaderLabel"
 text = "Save 1"
 
-[node name="Player" type="Label" parent="CardButton/Margin/Column"]
+[node name="Player" type="Label" parent="CardButton/Margin/Column/Heading"]
 unique_name_in_owner = true
-layout_mode = 2
-theme_type_variation = &"BodyLabel"
-text_overrun_behavior = 3
-
-[node name="PlayTime" type="Label" parent="CardButton/Margin/Column"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_type_variation = &"MutedLabel"
-
-[node name="Separator" type="HSeparator" parent="CardButton/Margin/Column"]
-layout_mode = 2
-mouse_filter = 2
-
-[node name="SoloRow" type="HBoxContainer" parent="CardButton/Margin/Column"]
-layout_mode = 2
-mouse_filter = 2
-theme_override_constants/separation = 12
-
-[node name="CommanderSprite" type="TextureRect" parent="CardButton/Margin/Column/SoloRow"]
-unique_name_in_owner = true
-texture_filter = 1
-custom_minimum_size = Vector2(48, 48)
-layout_mode = 2
-mouse_filter = 2
-expand_mode = 1
-stretch_mode = 5
-
-[node name="SoloText" type="VBoxContainer" parent="CardButton/Margin/Column/SoloRow"]
 layout_mode = 2
 size_flags_horizontal = 3
-size_flags_vertical = 4
-mouse_filter = 2
+theme_type_variation = &"MutedLabel"
+horizontal_alignment = 2
+text_overrun_behavior = 3
 
-[node name="SoloLine" type="Label" parent="CardButton/Margin/Column/SoloRow/SoloText"]
+[node name="ArmyStrip" parent="CardButton/Margin/Column" instance=ExtResource("3_strip")]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="SoloEyebrow" type="Label" parent="CardButton/Margin/Column"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"EyebrowLabel"
+text = "Run in progress"
+uppercase = true
+
+[node name="SoloLine" type="Label" parent="CardButton/Margin/Column"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(200, 0)
 layout_mode = 2
 theme_type_variation = &"BodyLabel"
 autowrap_mode = 3
 
-[node name="SoloDate" type="Label" parent="CardButton/Margin/Column/SoloRow/SoloText"]
+[node name="SoloDate" type="Label" parent="CardButton/Margin/Column"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"MutedLabel"
 
-[node name="HostedLine" type="Label" parent="CardButton/Margin/Column"]
+[node name="HostedPanel" type="PanelContainer" parent="CardButton/Margin/Column"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(240, 0)
 layout_mode = 2
-theme_type_variation = &"MutedLabel"
-autowrap_mode = 3
+mouse_filter = 2
+theme_type_variation = &"InsetPanel"
 
-[node name="HostedRows" type="VBoxContainer" parent="CardButton/Margin/Column"]
+[node name="HostedRows" type="VBoxContainer" parent="CardButton/Margin/Column/HostedPanel"]
 unique_name_in_owner = true
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 2
 
+[node name="HostedEyebrow" type="Label" parent="CardButton/Margin/Column"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"EyebrowLabel"
+text = "Hosted campaign"
+uppercase = true
+
+[node name="HostedLine" type="Label" parent="CardButton/Margin/Column"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(200, 0)
+layout_mode = 2
+theme_type_variation = &"BodyLabel"
+autowrap_mode = 3
+
+[node name="Spacer" type="Control" parent="CardButton/Margin/Column"]
+layout_mode = 2
+size_flags_vertical = 3
+mouse_filter = 2
+
+[node name="PlayTime" type="Label" parent="CardButton/Margin/Column"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+
 [node name="InfoPanel" type="PanelContainer" parent="."]
 unique_name_in_owner = true
 visible = false
-custom_minimum_size = Vector2(0, 300)
+custom_minimum_size = Vector2(0, 330)
 layout_mode = 2
-size_flags_vertical = 3
 theme_type_variation = &"RowPanel"
 
 [node name="Column" type="VBoxContainer" parent="InfoPanel"]
@@ -136,15 +144,30 @@ autowrap_mode = 3
 
 [node name="NewButton" type="Button" parent="InfoPanel/Column"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(140, 40)
+custom_minimum_size = Vector2(140, 44)
 layout_mode = 2
 size_flags_horizontal = 4
-theme_type_variation = &"PrimaryButton"
 text = "New"
+
+[node name="ErrorLine" type="Label" parent="."]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(240, 0)
+layout_mode = 2
+theme_type_variation = &"ErrorLabel"
+autowrap_mode = 3
 
 [node name="DeleteButton" type="Button" parent="."]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(140, 40)
+custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
-size_flags_horizontal = 4
+size_flags_horizontal = 8
 text = "Delete"
+
+[node name="NoticeLine" type="Label" parent="."]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(240, 0)
+layout_mode = 2
+theme_type_variation = &"NoticeLabel"
+autowrap_mode = 3

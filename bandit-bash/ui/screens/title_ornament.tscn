@@ -1,0 +1,11 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/screens/title_ornament.gd" id="1_ornament"]
+
+[node name="TitleOrnament" type="Control"]
+custom_minimum_size = Vector2(232, 9)
+layout_mode = 3
+anchors_preset = 0
+size_flags_horizontal = 0
+mouse_filter = 2
+script = ExtResource("1_ornament")

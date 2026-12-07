@@ -6,14 +6,14 @@
 # File:     options_screen.gd
 # Author:
 # Created:  October 14, 2026
-# Modified: December 4, 2026
+# Modified: December 5, 2026
 # ==============================================================================
 
 extends Control
 ## Options: the open save file's settings, reached from the Main Menu. The settings themselves are
-## an [OptionsPanel] (the pause menu shows the same one); this screen titles it, gives its first
-## slider focus, and goes back to the screen that opened it on Back. Its hints show in the
-## [ScreenHost]'s bar; no run bar.
+## an [OptionsPanel] (the pause menu shows the same one); this screen titles it, keeps it within
+## the screen's height so Apply stays in view, gives its first slider focus, and goes back to the
+## screen that opened it on Back. Its hints show in the [ScreenHost]'s bar; no run bar.
 
 # ============================================================
 # INPUT MAP SETUP (none read here; the OptionsPanel's block has them all):
@@ -39,10 +39,15 @@ const HINT_LABELS: Dictionary[String, String] = {
 
 @onready var _panel: OptionsPanel = %OptionsPanel
 @onready var _hints: ScreenHints = %ScreenHints
+@onready var _margin: MarginContainer = %Margin
+@onready var _column: VBoxContainer = %Column
+@onready var _title: Label = %Title
 
 
 func _ready() -> void:
 	_panel.back_pressed.connect(_on_options_panel_back_pressed)
+	_margin.resized.connect(_fit_panel)
+	_fit_panel()
 	_panel.focus_first.call_deferred()
 
 
@@ -64,6 +69,20 @@ func get_panel() -> OptionsPanel:
 ## The volume row of [param channel], for tests; null for a channel with none.
 func get_volume_row(channel: SettingsData.Channel) -> VolumeRow:
 	return _panel.get_volume_row(channel)
+
+
+# The panel takes the height under the title, inside the margins, so its Apply row stays on
+# screen and its rows scroll above it on a short screen.
+func _fit_panel() -> void:
+	var inside: float = (
+			_margin.size.y
+			- _margin.get_theme_constant(&"margin_top")
+			- _margin.get_theme_constant(&"margin_bottom")
+	)
+	var above: float = (
+			_title.get_combined_minimum_size().y + _column.get_theme_constant(&"separation")
+	)
+	_panel.limit_height(inside - above)
 
 
 func _on_options_panel_back_pressed() -> void:

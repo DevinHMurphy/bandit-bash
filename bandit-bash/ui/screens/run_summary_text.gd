@@ -6,14 +6,14 @@
 # File:     run_summary_text.gd
 # Author:
 # Created:  December 4, 2026
-# Modified: December 4, 2026
+# Modified: December 5, 2026
 # ==============================================================================
 
 class_name RunSummaryText
 extends RefCounted
 ## The words a saved run's [CampaignData.RunSummary] shows as, shared by the Main Menu's cards and
 ## Save Select's: names from the content catalog, where the run was saved, the floor out of the
-## map's floor count, and the game's date and time. Text only; static, never instantiated.
+## map's floor count, and the short date ("Dec 2"). Text only; static, never instantiated.
 
 ## The floor shown out of the floor count: "Floor 3 / 18".
 const FLOOR_FORMAT: String = "Floor %d / %d"
@@ -29,6 +29,17 @@ const COMMANDER_LINE_FORMAT: String = "%s commander · Lv %d"
 
 ## The heirlooms carried, their names joined: "Heirlooms: Bent Nail, Old Map".
 const HEIRLOOMS_FORMAT: String = "Heirlooms: %s"
+
+## A date as the menus show it: the month's short name and the day, "Dec 2".
+const SHORT_DATE_FORMAT: String = "%s %d"
+
+## A short date with its year, for a date outside this year: "Dec 2, 2025".
+const YEAR_FORMAT: String = "%s, %d"
+
+## The months' short names, January first; English until the game is localized.
+const MONTH_NAMES: PackedStringArray = [
+	"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
+]
 
 
 ## The run's floor count, from the campaign map rules; 0 when they can't be read.
@@ -94,10 +105,20 @@ static func heirlooms_line(heirloom_ids: PackedStringArray) -> String:
 	return HEIRLOOMS_FORMAT % [", ".join(names)]
 
 
-## [param unix_seconds] (UTC) as the game writes a date and time, in the player's time zone:
-## "2026-12-02 14:03:00".
-static func local_time(unix_seconds: int) -> String:
-	# ASSUMPTION: the game's own date and time form, until the date decision row is answered
-	# (the boards draw "Dec 2").
-	var bias_minutes: int = Time.get_time_zone_from_system().get("bias", 0) as int
-	return Time.get_datetime_string_from_unix_time(unix_seconds + bias_minutes * 60, true)
+## [param unix_seconds] (UTC) as a short date in the player's time zone: "Dec 2" in the year of
+## [param now_unix] (UTC; below 0: the clock's now), "Dec 2, 2025" in any other. English month
+## names until the game is localized.
+static func short_date(unix_seconds: int, now_unix: int = -1) -> String:
+	if now_unix < 0:
+		now_unix = int(Time.get_unix_time_from_system())
+	var bias_seconds: int = (Time.get_time_zone_from_system().get("bias", 0) as int) * 60
+	var date: Dictionary = Time.get_date_dict_from_unix_time(unix_seconds + bias_seconds)
+	var today: Dictionary = Time.get_date_dict_from_unix_time(now_unix + bias_seconds)
+	var month: int = date.get("month", 1) as int
+	var text: String = SHORT_DATE_FORMAT % [
+		MONTH_NAMES[clampi(month, 1, MONTH_NAMES.size()) - 1], date.get("day", 1) as int,
+	]
+	var year: int = date.get("year", 0) as int
+	if year != (today.get("year", 0) as int):
+		text = YEAR_FORMAT % [text, year]
+	return text

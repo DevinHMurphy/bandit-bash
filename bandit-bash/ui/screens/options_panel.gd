@@ -6,15 +6,16 @@
 # File:     options_panel.gd
 # Author:
 # Created:  November 23, 2026
-# Modified: December 4, 2026
+# Modified: December 5, 2026
 # ==============================================================================
 
 class_name OptionsPanel
 extends VBoxContainer
 ## The open save file's settings: one [VolumeRow] per [enum SettingsData.Channel] under Sound, the
-## opening swap and unit inventory toggles under Battle, reduced motion under Display, Apply (also a
-## tap of ☰) and Back. The Options screen shows it,
-## and the pause menu, solo or co-op, shows it in its buttons' place, so both edit settings alike.
+## opening swap and unit inventory toggles under Battle, reduced motion under Display, then Apply
+## (also a tap of ☰) and Back side by side. The Options screen shows it, the rows scrolling over
+## the Apply row when the screen is short ([method limit_height]); the pause menu, solo or co-op,
+## shows it whole in its buttons' place, so both edit settings alike.
 ## [br]Edits a copy of [code]SaveService.settings[/code] ([method reload]). A volume is heard as
 ## its slider moves; Apply writes only the save file's settings file
 ## ([code]SaveService.save_settings()[/code]), which replaces the settings object, so a co-op
@@ -69,15 +70,18 @@ var _first_slider: HSlider = null
 # Whether an open_menu press reached the panel and its release hasn't yet: only then is a release
 # a tap, so the Menu release that opened a pause menu over the panel's screen does nothing here.
 var _is_menu_down: bool = false
+# The most height the panel may take (limit_height); 0 or less: no limit.
+var _max_height: float = 0.0
 
 @onready var _title_label: Label = %Title
 @onready var _status_label: Label = %Status
 @onready var _rows: VBoxContainer = %Rows
 @onready var _opening_swap: SettingToggle = %OpeningSwapToggle
 @onready var _unit_inventory: SettingToggle = %UnitInventoryToggle
-# ASSUMPTION: reduced motion sits under its own "Display" heading; the Pause board draws only
-# Sound and Battle, and it is no battle setting.
+# Under its own "Display" heading: it changes every screen, not only the battle.
 @onready var _reduced_motion: SettingToggle = %ReducedMotionToggle
+@onready var _scroll: ScrollContainer = %Scroll
+@onready var _settings: VBoxContainer = %Settings
 @onready var _apply_button: Button = %ApplyButton
 @onready var _back_button: Button = %BackButton
 
@@ -91,6 +95,7 @@ func _ready() -> void:
 	_reduced_motion.toggled_on.connect(_on_reduced_motion_toggled_on)
 	for channel: SettingsData.Channel in _CHANNEL_NAMES:
 		_add_row(channel)
+	_settings.minimum_size_changed.connect(_apply_height_limit)
 	reload()
 
 
@@ -138,6 +143,14 @@ func discard() -> void:
 		SaveService.settings.apply()
 
 
+## Keeps the panel at most [param max_height] base units tall: the settings rows scroll, the
+## Apply row pinned under them. 0 or less: no limit, every row shown (a host scrolling the whole
+## panel, as the pause menu does).
+func limit_height(max_height: float) -> void:
+	_max_height = max_height
+	_apply_height_limit()
+
+
 ## Gives the first volume slider focus.
 func focus_first() -> void:
 	if _first_slider != null and _first_slider.is_visible_in_tree():
@@ -167,6 +180,25 @@ func get_back_button() -> Button:
 func _apply_title() -> void:
 	_title_label.text = title_text
 	_title_label.visible = not title_text.is_empty()
+
+
+# With a limit, the rows' scroll is as tall as they are, or as the limit leaves after the title,
+# status and Apply row; without one it doesn't scroll and takes every row's height.
+func _apply_height_limit() -> void:
+	if _max_height <= 0.0:
+		_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		_scroll.custom_minimum_size = Vector2.ZERO
+		return
+	_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	var separation: int = get_theme_constant(&"separation")
+	var fixed: float = 0.0
+	for child: Node in get_children():
+		var part: Control = child as Control
+		if part == null or part == _scroll or not part.visible:
+			continue
+		fixed += part.get_combined_minimum_size().y + separation
+	var rows: float = _settings.get_combined_minimum_size().y
+	_scroll.custom_minimum_size = Vector2(0.0, clampf(_max_height - fixed, 0.0, rows))
 
 
 func _add_row(channel: SettingsData.Channel) -> void:

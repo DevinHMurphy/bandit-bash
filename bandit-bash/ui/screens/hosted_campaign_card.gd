@@ -6,7 +6,7 @@
 # File:     hosted_campaign_card.gd
 # Author:
 # Created:  December 4, 2026
-# Modified: December 4, 2026
+# Modified: December 5, 2026
 # ==============================================================================
 
 class_name HostedCampaignCard
@@ -56,7 +56,7 @@ func show_campaign(
 	_commander_type_ids = commander_type_ids
 	_floor_label.text = RunSummaryText.floor_text(floor_number, floor_count)
 	_players_label.text = PLAYERS_FORMAT % [
-		steam_ids.size(), RunSummaryText.local_time(last_opened),
+		steam_ids.size(), RunSummaryText.short_date(last_opened),
 	]
 	_draw_rows()
 

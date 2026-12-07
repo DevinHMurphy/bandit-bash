@@ -55,6 +55,12 @@ const HELPER_PATH: NodePath = ^"/root/InputHelper"
 const TITLE_TYPE: StringName = &"TitleLabel"
 const PRIMARY_TYPE: StringName = &"PrimaryButton"
 
+# The screens whose main action the boards draw in another style, by the walk's name for them:
+# Main's list as menu items, Save Select's New and Options' Apply as plain buttons.
+const MAIN_TYPES: Dictionary[String, StringName] = {
+	"main menu": &"MenuItemButton", "save select": &"", "options": &"",
+}
+
 # The launch screen: its first_screen() picks Save Select or the Main Menu.
 const BOOT_PATH: String = "res://ui/screens/boot.gd"
 
@@ -147,16 +153,16 @@ func _walk(device: String) -> void:
 
 
 # Options: the first slider has focus, outlined by the host's focus ring alone (the theme's slider
-# focus style has no border); a step by the device moves it; Apply is primary and saves; Back.
+# focus style has no border); a step by the device moves it; Apply, a plain button, saves; Back.
 func _walk_options(device: String) -> bool:
 	var scene: Node = _screen_node()
 	var apply: Button = scene.get_node(^"%OptionsPanel/%ApplyButton")
 	var row: VolumeRow = scene.call(&"get_volume_row", SettingsData.Channel.MASTER)
 	var slider: HSlider = row.get_slider()
 	var style: StyleBoxFlat = row.get_theme_stylebox(&"focus", &"HSlider") as StyleBoxFlat
-	_check("options (%s): the title is a title, Apply primary, MENU hints" % [device], (
+	_check("options (%s): the title is a title, Apply a plain button, MENU hints" % [device], (
 			_is_title(scene)
-			and apply.theme_type_variation == PRIMARY_TYPE
+			and apply.theme_type_variation == MAIN_TYPES["options"]
 			and _hint_context(scene) == &"MENU"
 			and (device != "pad" or _has_glyphs(scene))
 	))
@@ -301,16 +307,16 @@ func _press_main(
 	return _check_routed(device, where, next)
 
 
-# The title in the title style, the main action primary with focus, the hints in context (MENU
-# unless given) and, by pad, glyphs on the hint bar.
+# The title in the title style, the main action in its screen's style (MAIN_TYPES, else primary)
+# with focus, the hints in context (MENU unless given) and, by pad, glyphs on the hint bar.
 func _check_screen(
 		device: String, where: String, scene: Node, main: Button, context: StringName = &"MENU"
 ) -> void:
-	_check("%s (%s): title styled, main action primary and focused, %s hints" % [
+	_check("%s (%s): title styled, main action in its style and focused, %s hints" % [
 		where, device, context,
 	], (
 			_is_title(scene)
-			and main.theme_type_variation == PRIMARY_TYPE
+			and main.theme_type_variation == MAIN_TYPES.get(where, PRIMARY_TYPE)
 			and main.has_focus()
 			and _hint_context(scene) == context
 			and (device != "pad" or _has_glyphs(scene))

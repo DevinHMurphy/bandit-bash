@@ -8,6 +8,7 @@
 [ext_resource type="PackedScene" path="res://ui/screens/hosted_campaign_card.tscn" id="6_hosted"]
 [ext_resource type="PackedScene" path="res://ui/screens/version_label.tscn" id="7_version"]
 [ext_resource type="PackedScene" path="res://ui/screens/menu_dialog.tscn" id="8_dialog"]
+[ext_resource type="PackedScene" path="res://ui/screens/title_ornament.tscn" id="9_ornament"]
 
 [sub_resource type="InputEventAction" id="InputEventAction_back"]
 action = &"ui_cancel"
@@ -61,16 +62,19 @@ layout_mode = 2
 theme_type_variation = &"TitleLabel"
 text = "Bandit Bash"
 
+[node name="TitleOrnament" parent="Margin/Body/Left" instance=ExtResource("9_ornament")]
+layout_mode = 2
+
 [node name="Buttons" type="VBoxContainer" parent="Margin/Body/Left"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_constants/separation = 8
+theme_override_constants/separation = 2
 
 [node name="ContinueButton" type="Button" parent="Margin/Body/Left/Buttons"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 44)
+custom_minimum_size = Vector2(0, 46)
 layout_mode = 2
-theme_type_variation = &"PrimaryButton"
+theme_type_variation = &"MenuItemButton"
 text = "Continue Run"
 alignment = 0
 
@@ -86,50 +90,71 @@ offset_right = -16.0
 grow_horizontal = 0
 grow_vertical = 2
 mouse_filter = 2
-theme_type_variation = &"SmallLabel"
+theme_type_variation = &"TagLabel"
 horizontal_alignment = 2
 vertical_alignment = 1
 
 [node name="AbandonButton" type="Button" parent="Margin/Body/Left/Buttons"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 40)
+custom_minimum_size = Vector2(0, 46)
 layout_mode = 2
+theme_type_variation = &"MenuItemDangerButton"
 text = "Abandon Run"
 alignment = 0
 
 [node name="ResumeMultiButton" type="Button" parent="Margin/Body/Left/Buttons"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 40)
+custom_minimum_size = Vector2(0, 46)
 layout_mode = 2
+theme_type_variation = &"MenuItemButton"
 text = "Resume Campaign"
 alignment = 0
 
+[node name="CampaignFloorTag" type="Label" parent="Margin/Body/Left/Buttons/ResumeMultiButton"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 11
+anchor_left = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -136.0
+offset_right = -16.0
+grow_horizontal = 0
+grow_vertical = 2
+mouse_filter = 2
+theme_type_variation = &"TagLabel"
+horizontal_alignment = 2
+vertical_alignment = 1
+
 [node name="AbandonMultiButton" type="Button" parent="Margin/Body/Left/Buttons"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 40)
+custom_minimum_size = Vector2(0, 46)
 layout_mode = 2
+theme_type_variation = &"MenuItemDangerButton"
 text = "Abandon Multiplayer Campaign"
 alignment = 0
 
 [node name="NewRunButton" type="Button" parent="Margin/Body/Left/Buttons"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 44)
+custom_minimum_size = Vector2(0, 46)
 layout_mode = 2
-theme_type_variation = &"PrimaryButton"
+theme_type_variation = &"MenuItemButton"
 text = "New Run"
 alignment = 0
 
 [node name="MultiplayerButton" type="Button" parent="Margin/Body/Left/Buttons"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 40)
+custom_minimum_size = Vector2(0, 46)
 layout_mode = 2
+theme_type_variation = &"MenuItemButton"
 text = "Multiplayer"
 alignment = 0
 
 [node name="OptionsButton" type="Button" parent="Margin/Body/Left/Buttons"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 40)
+custom_minimum_size = Vector2(0, 46)
 layout_mode = 2
+theme_type_variation = &"MenuItemButton"
 text = "Options"
 alignment = 0
 script = ExtResource("1_nav")
@@ -137,11 +162,13 @@ target_screen = 6
 
 [node name="Separator" type="HSeparator" parent="Margin/Body/Left/Buttons"]
 layout_mode = 2
+theme_type_variation = &"MenuSeparator"
 
 [node name="ChangeSaveButton" type="Button" parent="Margin/Body/Left/Buttons" groups=["ui_sound_back"]]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 40)
 layout_mode = 2
+theme_type_variation = &"MenuItemMutedButton"
 shortcut = SubResource("Shortcut_back")
 shortcut_in_tooltip = false
 text = "Change save"
@@ -151,6 +178,7 @@ alignment = 0
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 40)
 layout_mode = 2
+theme_type_variation = &"MenuItemMutedButton"
 text = "Quit"
 alignment = 0
 

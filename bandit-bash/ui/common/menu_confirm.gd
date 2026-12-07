@@ -6,16 +6,17 @@
 # File:     menu_confirm.gd
 # Author:
 # Created:  November 23, 2026
-# Modified: December 4, 2026
+# Modified: December 5, 2026
 # ==============================================================================
 
 class_name MenuConfirm
 extends VBoxContainer
 ## A question a menu asks before a step that can't be undone: an optional title, the question,
-## then a cancel and a confirm button, laid out as a dialog (buttons at the right) or centred in a
-## menu's own column ([member is_centered]). It only asks: confirm emits [signal confirmed], cancel
-## (or [method cancel], which the host menu calls on ui_cancel) emits [signal cancelled]. Cancel has
-## focus when it opens ([method focus_first]), so a stray accept changes nothing.
+## then a cancel and a confirm button, each as wide as its text and 12 units apart, laid out as a
+## dialog (buttons at the right) or centred in a menu's own column ([member is_centered]). It
+## only asks: confirm emits [signal confirmed], cancel (or [method cancel], which the host menu
+## calls on ui_cancel) emits [signal cancelled]. Cancel has focus when it opens
+## ([method focus_first]), so a stray accept changes nothing.
 
 # ============================================================
 # INPUT MAP SETUP (built-in ui_* actions; read through the GUI, not here):
