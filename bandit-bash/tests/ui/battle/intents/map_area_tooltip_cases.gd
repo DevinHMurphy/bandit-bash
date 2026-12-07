@@ -6,17 +6,18 @@
 # File:     map_area_tooltip_cases.gd
 # Author:
 # Created:  November 29, 2026
-# Modified: November 29, 2026
+# Modified: December 7, 2026
 # ==============================================================================
 
 extends RefCounted
-## The enemy hover tooltip kept inside the board's map area for the ui/board suite (BUG-063): the
-## M1 battle on the board with its [IntentDisplay], framed in the HUD's map area as the gameplay
-## scene frames it, at each capture size (1280x720, 1920x1080, 1280x800). An enemy hovered on a
-## tile at each of the map's four edges and four corners, with a long two-line text, shows its
-## tooltip inside [member BattleView.map_area], so the HUD's columns never cover it: above the
-## enemy where there is room, below it on the top row. The display's own model is staged at each
-## tile. No autoload is named or needed.
+## The intent chips and description kept inside the board's map area for the ui/board suite
+## (BUG-063, BUG-106): the M1 battle on the board with its [IntentDisplay], framed in the HUD's map
+## area as the gameplay scene frames it, at each capture size (1280x720, 1920x1080, 1280x800). An
+## enemy staged on a tile at each of the map's four edges and four corners, singing, with a long
+## description, its chip pointed at: its chip sits in its tile's top-right corner, chip and song
+## dot inside [member BattleView.map_area], and its description inside it too, so the HUD's
+## columns never cover them: above the enemy where there is room, below it on the top row. No
+## autoload is named or needed.
 
 # The suite that runs this file; tests/case_files.gd finds it by this line.
 const SUITE: String = "ui/board"
@@ -36,6 +37,10 @@ const SEED: int = 0x0C0FFEE
 
 # Layout passes until the tip's height settles to its wrapped text.
 const LAYOUT_PASSES: int = 4
+
+# The staged enemy's song and rule.
+const SONG: String = "War Song"
+const RULE: String = "Heals the most wounded ally"
 
 # How far past the map area a clamped edge may land from float rounding: half a pixel.
 const TOLERANCE: float = 0.5
@@ -81,19 +86,31 @@ func _test_edges(screen: Vector2i) -> void:
 		return
 	var session: CombatSession = rig.view.get_session()
 	var enemy: String = session.state.units_of(ENEMY)[0]
-	var text: String = _long_text(session)
+	var text: String = _long_text(session, enemy)
 	var area: Rect2 = rig.hud.get_map_area().get_global_rect()
+	var chips_out: PackedStringArray = []
 	var outside: PackedStringArray = []
 	var wrong_side: PackedStringArray = []
 	var tiles: Dictionary[String, Vector2i] = _edge_tiles(session.layout.get_rect())
 	for place: String in tiles:
 		var tile: Vector2i = tiles[place]
-		rig.display.show_intents(_model(enemy, tile, text), rig.view.tile_to_position)
-		rig.display.set_hovered(enemy)
-		_settle(rig.tooltip)
+		rig.display.show_intents(_model(session, enemy, tile), rig.view.tile_to_position)
+		rig.display.point_at(enemy)
+		settle(rig.tooltip)
 		var anchor: Vector2 = rig.view.get_global_transform_with_canvas() * (
 				rig.view.tile_to_position(tile)
 		)
+		var icon: IntentIcon = rig.display.icon_of(enemy)
+		var reach: Rect2 = Rect2() if icon == null else icon.get_reach_rect()
+		var chip: Rect2 = Rect2() if icon == null else icon.get_canvas_rect()
+		var half: Vector2 = rig.view.get_global_transform_with_canvas().get_scale() * 16.0
+		var tile_rect: Rect2 = Rect2(anchor - half, half * 2.0)
+		if icon == null or not icon.has_song_mark() or not area.grow(TOLERANCE).encloses(reach):
+			chips_out.append("%s tile %s: chip and dot %s, map area %s" % [
+				place, tile, reach, area,
+			])
+		elif not tile_rect.grow(TOLERANCE).encloses(chip) or chip.end.x < anchor.x:
+			chips_out.append("%s tile %s: chip %s, tile %s" % [place, tile, chip, tile_rect])
 		var shown: Rect2 = _shown_rect(rig.tooltip)
 		var label: String = "%s tile %s at %s: tip %s, map area %s" % [
 			place, tile, anchor, shown, area,
@@ -107,6 +124,9 @@ func _test_edges(screen: Vector2i) -> void:
 		var is_below: bool = shown.position.y >= anchor.y - TOLERANCE
 		if (is_top and not is_below) or (not is_top and not is_above):
 			wrong_side.append(label)
+	_check.call("map area chips: %s, chip and song dot in the tile's corner, in the map area" % [
+		tag,
+	], chips_out.is_empty(), "; ".join(chips_out))
 	_check.call("map area tooltip: %s, inside the map area at every edge and corner" % [tag], (
 			outside.is_empty() and area.has_area()
 	), "; ".join(outside))
@@ -133,26 +153,31 @@ static func _edge_tiles(rect: Rect2i) -> Dictionary[String, Vector2i]:
 	return tiles
 
 
-# One acting enemy, enemy, staged on tile with text and no line.
-static func _model(enemy: String, tile: Vector2i, text: String) -> IntentViewModel:
+# One acting enemy, enemy, staged on tile with no line: singing, with an advance, a defeat row
+# naming the player's units and a rule, taller and wider than most real descriptions.
+static func _model(session: CombatSession, enemy: String, tile: Vector2i) -> IntentViewModel:
+	var players: PackedStringArray = session.state.units_of(PLAYER)
 	var entry: IntentViewModel.Entry = IntentViewModel.Entry.new()
 	entry.enemy_id = enemy
+	entry.enemy_name = BattleText.name_of(session, enemy)
 	entry.kind = EnemyIntent.Kind.ADVANCE
-	entry.action_text = text
+	entry.action_line = IntentViewModel.ADVANCE_LINE % [BattleText.name_of(session, players[0])]
+	entry.buff_name = SONG
+	entry.song_line = IntentViewModel.SONG_LINE % [SONG]
+	entry.defeat_line = IntentViewModel.DEFEAT_LINE % [", ".join(_names(session, players))]
+	entry.rule_text = RULE
 	entry.enemy_tile = tile
 	var model: IntentViewModel = IntentViewModel.new()
 	model.entries.append(entry)
 	return model
 
 
-# An advance and a defeat line naming the player's units, wider than most real hover texts.
-static func _long_text(session: CombatSession) -> String:
-	var players: PackedStringArray = session.state.units_of(PLAYER)
-	var lines: PackedStringArray = [
-		IntentViewModel.ADVANCE_LINE % [BattleText.name_of(session, players[0])],
-		IntentViewModel.DEFEAT_LINE % [", ".join(_names(session, players))],
-	]
-	return "\n".join(lines)
+# The description _model's entry shows, one row per line.
+static func _long_text(session: CombatSession, enemy: String) -> String:
+	var entry: IntentViewModel.Entry = _model(session, enemy, Vector2i.ZERO).entries[0]
+	return "\n".join(PackedStringArray([
+		entry.enemy_name, entry.action_line, entry.song_line, entry.defeat_line, entry.rule_text,
+	]))
 
 
 static func _names(session: CombatSession, ids: PackedStringArray) -> PackedStringArray:
@@ -162,10 +187,10 @@ static func _names(session: CombatSession, ids: PackedStringArray) -> PackedStri
 	return names
 
 
-# The wrapped text's refit, done now as frames would: each line refits its height to its width,
-# the panel sorts and shrinks to them, and its resize places the tooltip again.
-static func _settle(tooltip: IntentRuleTooltip) -> void:
-	var tip: GameTooltip = tooltip.get_tip()
+## [param tooltip]'s wrapped rows refit, done now as frames would: each refits its height to its
+## width, the panel sorts and shrinks to them, and its resize places the tooltip again.
+static func settle(tooltip: IntentRuleTooltip) -> void:
+	var tip: Control = tooltip.get_tip()
 	for _pass: int in LAYOUT_PASSES:
 		for type: String in ["Label", "RichTextLabel"]:
 			for node: Node in tip.find_children("*", type, true, false):
@@ -178,9 +203,20 @@ static func _settle(tooltip: IntentRuleTooltip) -> void:
 
 # The tooltip's panel in the root's canvas space, where the map area's rect is measured.
 static func _shown_rect(tooltip: IntentRuleTooltip) -> Rect2:
-	var tip: GameTooltip = tooltip.get_tip()
+	var tip: Control = tooltip.get_tip()
 	var placed: Transform2D = tip.get_global_transform_with_canvas()
 	return Rect2(placed.origin, tip.size * placed.get_scale())
+
+
+## The M1 battle on a board with the intent display, framed in the HUD's map area at the root's
+## size, settled; null, reported, when it can't begin. The caller closes it.
+func rig() -> Rig:
+	if _map == null:
+		_map = load(M1_DEFINITION) as CombatMapDefinition
+	if _map == null:
+		_check.call("map area tooltip: the M1 map loads", false, M1_DEFINITION)
+		return null
+	return _rig()
 
 
 # The M1 battle on a board with the intent display, framed in the HUD's map area, settled, its
@@ -221,7 +257,7 @@ class Rig:
 	var view: BattleView = null
 	## The intent display on the board.
 	var display: IntentDisplay = null
-	## The display's hover tooltip.
+	## The display's description.
 	var tooltip: IntentRuleTooltip = null
 	## The layer the HUD is on.
 	var layer: CanvasLayer = null

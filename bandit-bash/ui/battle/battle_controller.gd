@@ -93,8 +93,11 @@ extends HintSource
 #                                                the stage leaves those four or moves between the
 #                                                swap window and the turn, or the tree pauses.
 #                                                Its hint fills as it goes: get_hold_progress())
-#   "fast_forward"          -> F (hold);      (any stage, even during playback: while held, the
-#                              RT [R2] (hold)    board plays its waits and animations, WALK's walk
+#   "fast_forward"          -> F (hold);      (any stage but IDLE and MOVE, where a press holds
+#                              RT [R2] (hold)    nothing and only a release is read (RT is
+#                                                intent_info there), even during playback: while
+#                                                held, the board plays its waits and animations,
+#                                                WALK's walk
 #                                                included, BattleView.fast_forward_speed times
 #                                                faster, in order, and while playback runs Motion's
 #                                                speed is that multiplier; released, normal speed.
@@ -190,8 +193,15 @@ extends HintSource
 #                                                Survive mark nothing: harmless, its hint hidden.
 #                                                Y is also the forecast's details, with their own
 #                                                step)
-# Bindings follow the redesign's Bindings table (the P24 plan). X (open_runes, cycle_weapon) and
-# LT (skip_playback, ally_maps) each carry two actions, read by stage as LB and RB are: each stage
+#   "intent_info"           -> I; RT [R2]     (IDLE and MOVE, the hint contexts, not a forecast's:
+#                              pressed           opens the description of the enemy under the
+#                                                cursor, or closes it. It closes when the cursor
+#                                                leaves that enemy. Harmless on an enemy with no
+#                                                intent shown, its hint hidden. The trigger counts
+#                                                once per push past halfway, as fast_forward's)
+# Bindings follow the redesign's Bindings table (the P24 plan). X (open_runes, cycle_weapon), LT
+# (skip_playback, ally_maps) and RT (fast_forward, intent_info) each carry two actions, read by
+# stage as LB and RB are: each stage
 # reads only its own (LIVE_ACTIONS' rows), so the chain in _unhandled_input checks the stage
 # before the action wherever a button is shared. Every other pad input is bound to one action.
 # While a command's playback runs, the token walks to its picked tile (WALK), the map's combat is
@@ -230,8 +240,9 @@ extends HintSource
 #              toggle_selected_unit); elsewhere inert -- Godot_FE's game menu on an empty tile is
 #              not ported, End Turn has its own key and button. Q / E move the cursor and camera
 #              to the next or previous of the seat's units that can act (cycle_unit), selecting
-#              nothing; find_objective to what the objective marks (find_objective). In every stage the cursor on an enemy shows its target rule and narrows
-#              the intent lines to its own.
+#              nothing; find_objective to what the objective marks (find_objective). In every
+#              stage the cursor on an enemy narrows the intent lines to its own; intent_info
+#              opens its description (the mouse over its chip shows it wherever chips show).
 # MOVE:        a unit selected: its move, attack (red) and support (purple) tiles drawn, and the
 #              path to the cursor while
 #              the cursor is on a move tile, with that tile's move preview (requested on each
@@ -434,8 +445,8 @@ const ENEMY: CombatFact.CombatSide = CombatFact.CombatSide.ENEMY
 # tests/ui/hint_bar_cases.gd presses every action in every context it
 # reaches, by key and by pad, and fails when one acts outside its row or a listed one does
 # nothing; change a row with the blocks above.
-# ASSUMPTION: fast_forward is listed in every unpaused context, since holding it before a command
-# speeds that command's playback; skip_playback only in PLAYBACK, as it is harmless otherwise.
+# ASSUMPTION: fast_forward is listed in every unpaused context but IDLE and MOVE, where RT is
+# intent_info (P24 260); skip_playback only in PLAYBACK, as it is harmless otherwise.
 ## The actions live in each hint context ([method get_hint_context]), as [StringName]s in the
 ## order the [ControlHintBar] shows them; see [method get_live_actions].
 const LIVE_ACTIONS: Dictionary[StringName, Array] = {
@@ -451,16 +462,15 @@ const LIVE_ACTIONS: Dictionary[StringName, Array] = {
 	],
 	&"IDLE": [
 		&"ui_up", &"ui_down", &"ui_left", &"ui_right", &"ui_accept", &"target_prev",
-		&"target_next", &"end_turn", &"open_menu", &"open_runes", &"unit_detail",
+		&"target_next", &"end_turn", &"open_menu", &"open_runes", &"unit_detail", &"intent_info",
 		&"toggle_danger_zone", &"event_log_focus", &"heirloom_bar_focus", &"event_log_scroll_up",
-		&"event_log_scroll_down", &"fast_forward", &"find_objective", &"ui_cancel",
-		&"toggle_save_debug",
+		&"event_log_scroll_down", &"find_objective", &"ui_cancel", &"toggle_save_debug",
 	],
 	&"MOVE": [
 		&"ui_up", &"ui_down", &"ui_left", &"ui_right", &"ui_accept", &"ui_cancel", &"end_turn",
-		&"open_menu", &"open_runes", &"unit_detail", &"toggle_danger_zone", &"event_log_focus",
-		&"heirloom_bar_focus", &"event_log_scroll_up", &"event_log_scroll_down", &"fast_forward",
-		&"find_objective", &"toggle_save_debug",
+		&"open_menu", &"open_runes", &"unit_detail", &"intent_info", &"toggle_danger_zone",
+		&"event_log_focus", &"heirloom_bar_focus", &"event_log_scroll_up",
+		&"event_log_scroll_down", &"find_objective", &"toggle_save_debug",
 	],
 	&"RUNE_SLOTS": [
 		&"ui_left", &"ui_right", &"ui_up", &"ui_down", &"ui_accept", &"ui_cancel", &"open_runes",
@@ -741,6 +751,9 @@ var _detail_panel: UnitDetailPanel = null
 # changes it tells them again.
 var _has_detail_unit: bool = false
 
+# Whether intent_info had an enemy to describe when the hints were last told, as _has_detail_unit.
+var _has_info_enemy: bool = false
+
 # In WALK, the action menu's rows for the picked tile, opened on arrival; empty elsewhere.
 var _walk_options: Array[TurnInputModel.ActionOption] = []
 
@@ -827,6 +840,9 @@ var _forward_kind: int = _NO_KIND
 # leaves as it is: only a change of it is a press or a release (_read_fast_forward).
 var _is_forward_down: bool = false
 
+# Whether the trigger was past intent_info's deadzone at its last motion, for its edge.
+var _is_info_down: bool = false
+
 # Whether a co-op panel holds turn input off (set_held()); kept across bind() and unbind().
 var _is_held: bool = false
 
@@ -891,6 +907,12 @@ func _input(event: InputEvent) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	# RT is intent_info in IDLE and MOVE, fast_forward elsewhere (the input block); its event still
+	# reaches fast_forward there, which reads only its release, so a hold carried in lets go.
+	if event.is_action(&"intent_info") and _reads_intent_info():
+		_read_intent_info(event)
+		if not event.is_action(&"fast_forward"):
+			return
 	if event.is_action(&"fast_forward") and not event.is_echo():
 		_read_fast_forward(event)
 		return
@@ -1247,7 +1269,16 @@ func move_cursor(tile: Vector2i) -> bool:
 	if has_detail_unit != _has_detail_unit:
 		_has_detail_unit = has_detail_unit
 		live_actions_changed.emit()
+	_tell_info_enemy()
 	return true
+
+
+## Opens or closes the description of the enemy under the cursor (intent_info); false, changing
+## nothing, when it has no intent shown or there is no intent display.
+func toggle_intent_info() -> bool:
+	if not is_instance_valid(intent_display):
+		return false
+	return intent_display.toggle_info(_hovered_enemy())
 
 
 ## The unit unit_detail would show now: the one under the cursor, else the selected one (in
@@ -1824,6 +1855,9 @@ func _can_act_now(context: StringName, action: StringName) -> bool:
 		# ASSUMPTION: on a map that marks nothing (Rout, Survive) Find hides and does nothing.
 		&"find_objective":
 			return not ObjectiveFinder.targets(_session).is_empty()
+		# ASSUMPTION: (P24 266) hidden unless the enemy under the cursor has a chip.
+		&"intent_info":
+			return _has_info_enemy_now()
 		&"event_log_scroll_up", &"event_log_scroll_down":
 			return event_log != null and event_log.can_scroll()
 		&"ui_left", &"ui_right":
@@ -2378,10 +2412,46 @@ func _show_intents() -> void:
 			shown = _session.intents
 	if shown == null:
 		intent_display.clear()
+		_tell_info_enemy()
 		return
 	var model: IntentViewModel = IntentViewModel.build(_session, shown, is_preview, changed)
 	intent_display.show_intents(model, view.tile_to_position)
 	intent_display.set_hovered(_hovered_enemy())
+	_tell_info_enemy()
+
+
+# Whether intent_info is read now: in IDLE and MOVE, the hint contexts.
+func _reads_intent_info() -> bool:
+	var context: StringName = get_hint_context()
+	return context == &"IDLE" or context == &"MOVE"
+
+
+# An intent_info event: a key or button press, or the trigger crossing its deadzone (a held
+# trigger's stream of motion presses once), toggles the description.
+func _read_intent_info(event: InputEvent) -> void:
+	if event.is_echo():
+		return
+	var is_down: bool = event.is_action_pressed(&"intent_info")
+	if event is InputEventJoypadMotion:
+		var is_edge: bool = is_down != _is_info_down
+		_is_info_down = is_down
+		if not is_edge:
+			return
+	if is_down and is_accepting_input():
+		toggle_intent_info()
+
+
+# Whether the enemy under the cursor has an intent shown to describe.
+func _has_info_enemy_now() -> bool:
+	return is_instance_valid(intent_display) and intent_display.has_entry(_hovered_enemy())
+
+
+# Tells the hints again when intent_info gains or loses an enemy to describe.
+func _tell_info_enemy() -> void:
+	var has_info_enemy: bool = _has_info_enemy_now()
+	if has_info_enemy != _has_info_enemy:
+		_has_info_enemy = has_info_enemy
+		live_actions_changed.emit()
 
 
 # The enemy under the cursor; empty for none.
@@ -2684,8 +2754,12 @@ func _read_fast_forward(event: InputEvent) -> void:
 	var is_down: bool = event.is_action_pressed(&"fast_forward")
 	var is_edge: bool = not (event is InputEventJoypadMotion) or is_down != _is_forward_down
 	_is_forward_down = is_down
-	if is_edge and _session != null:
-		_hold_fast_forward(is_down)
+	if not is_edge or _session == null:
+		return
+	# ASSUMPTION: (P24 260) F is not read in IDLE and MOVE either, so one row has one fast key.
+	if is_down and _reads_intent_info():
+		return
+	_hold_fast_forward(is_down)
 
 
 # This player's fast-forward hold is now is_held: the other players hear a change, and the board

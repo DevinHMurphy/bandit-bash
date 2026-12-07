@@ -6,7 +6,7 @@
 # File:     coop_hud_cases.gd
 # Author:
 # Created:  November 30, 2026
-# Modified: December 1, 2026
+# Modified: December 7, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -142,6 +142,8 @@ func _test_fast_forward_wait() -> void:
 	var view: BattleView = _screen.get_view()
 	var shared: bool = PhaseRunner.seats_with_units(own) == PackedInt32Array([0, 1])
 	var idle: String = _read_wait(hud)
+	# Fast forward is read only while playback runs.
+	_play_on(own)
 	_hold(true)
 	var held: String = _read_wait(hud)
 	var held_slow: bool = not view.is_fast_forward()
@@ -167,13 +169,16 @@ func _test_fast_forward_wait() -> void:
 			and released.is_empty() and not wait.visible
 	), "both '%s', dropped '%s', released '%s'" % [both, dropped, released])
 	var alone: CombatSession = battle.session_of_seat(2)
+	BattleViewCases.settle(view)
 	var moved: bool = _screen.view_map(alone.session_id)
+	_play_on(alone)
 	_hold(true)
 	var alone_text: String = _read_wait(hud)
 	_check.call("%s: a hold where this player has no units shows nothing" % [tag], (
 			moved and alone_text.is_empty() and view.is_fast_forward()
 	), "moved %s, '%s'" % [moved, alone_text])
 	_hold(false)
+	BattleViewCases.settle(view)
 	_finish()
 
 
@@ -264,6 +269,16 @@ func _waits_in(texts: PackedStringArray) -> int:
 func _read_wait(hud: BattleHud) -> String:
 	hud.notification(Node.NOTIFICATION_PROCESS)
 	return hud.get_fast_forward_wait().get_text()
+
+
+# Queues an attack between session's first enemy and first player unit, so its board plays.
+func _play_on(session: CombatSession) -> void:
+	var facts: Array[CombatFact] = [CombatFact.new(
+			CombatFact.Kind.ATTACK_MADE,
+			session.state.units_of(CombatFact.CombatSide.ENEMY)[0],
+			session.state.units_of(CombatFact.CombatSide.PLAYER)[0],
+	)]
+	session.playback.enqueue(facts)
 
 
 # Presses or lets go of fast_forward through the viewport, as the key does.

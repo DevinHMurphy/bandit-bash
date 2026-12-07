@@ -6,36 +6,32 @@
 # File:     intent_line.gd
 # Author:
 # Created:  November 5, 2026
-# Modified: November 18, 2026
+# Modified: December 7, 2026
 # ==============================================================================
 
 class_name IntentLine
 extends Node2D
 ## One numbered line from an enemy to its intent's target, its number the enemy's place in the
-## expected enemy phase (combat UI plan, question 10; the orchestrator's enemies-and-intents
-## design item).
+## expected enemy phase (the turn order lives on the line, never on the chip, CIntents).
 ##
-## Drawn with an arrowhead at the target; a move preview's line is dashed. The number is a label
-## authored in the scene, styled by the theme's [code]IntentOrderLabel[/code], at the line's
-## middle. [IntentDisplay] places and reuses these, one per intent with a target.
+## Drawn in its intent kind's colour ([constant UiTokens.INTENT_ATTACK] and the rest) with an
+## arrowhead at the target; a move preview's line is dashed, in
+## [constant UiTokens.INTENT_CHIP_PREVIEW_EDGE]. The number is a label authored in the scene,
+## styled by the theme's [code]IntentOrderLabel[/code], at the line's middle and at the HUD's size
+## ([method place]). [IntentDisplay] places and reuses these, one per intent with a target.
 ##
-## @tutorial(Combat UI plan): docs/plans/2026-11-04-combat-ui.md
+## @tutorial(UI redesign plan): docs/plans/2026-12-03-ui-redesign.md
 
-## The line's colour. Defaults to the [code]accent[/code] token at 0.9 alpha.
-@export var line_color: Color = UiTokens.with_alpha(UiTokens.ACCENT, 0.9):
+# ASSUMPTION: (P24 264) the line takes its intent's colour, as the board draws Attack's red line.
+## How opaque the line is over the map.[br]
+## [b]1.0:[/b] solid. [b]0.0:[/b] invisible.
+@export_range(0.0, 1.0, 0.05) var line_alpha: float = 0.9:
 	set(value):
-		line_color = value
-		queue_redraw()
-
-# ASSUMPTION: greybox look for the exports below; the style guide gives a preview no token.
-## The line's colour in a move preview.
-@export var preview_color: Color = Color(0.7, 0.85, 1.0, 0.9):
-	set(value):
-		preview_color = value
+		line_alpha = value
 		queue_redraw()
 
 ## The line's width.[br]
-## [b]Units:[/b] pixels.
+## [b]Units:[/b] pixels on the board.
 @export_range(1.0, 8.0, 0.5) var line_width: float = 2.0:
 	set(value):
 		line_width = value
@@ -74,6 +70,9 @@ var number: int = 0
 ## Whether it shows a preview's intent.
 var is_preview: bool = false
 
+## The kind of the intent it draws, which sets its colour.
+var kind: EnemyIntent.Kind = EnemyIntent.Kind.ATTACK
+
 var _from: Vector2 = Vector2.ZERO
 var _to: Vector2 = Vector2.ZERO
 
@@ -87,7 +86,7 @@ func _draw() -> void:
 	var direction: Vector2 = along.normalized()
 	var start: Vector2 = _from + direction * end_inset
 	var end: Vector2 = _to - direction * end_inset
-	var color: Color = preview_color if is_preview else line_color
+	var color: Color = get_line_color()
 	if is_preview and dash_length > 0.0:
 		draw_dashed_line(start, end, color, line_width, dash_length)
 	else:
@@ -100,7 +99,7 @@ func _draw() -> void:
 
 
 ## Shows [param entry]'s line from [param from] to [param to], tile centres in the board's space;
-## [param is_previewed]: it is a move preview's.
+## [param is_previewed]: it is a move preview's. Call [method place] to size its number.
 func show_entry(
 		entry: IntentViewModel.Entry, from: Vector2, to: Vector2, is_previewed: bool
 ) -> void:
@@ -108,15 +107,49 @@ func show_entry(
 	target_tile = entry.target_tile
 	number = entry.order + 1
 	is_preview = is_previewed
+	kind = entry.kind
 	_from = from
 	_to = to
 	_number_label.text = str(number)
-	_number_label.position = (from + to) * 0.5 - _number_label.size * 0.5
 	visible = true
 	queue_redraw()
+
+
+## Draws the number at the HUD's size under [param canvas], the viewport's canvas transform (its
+## zoom undone), centred on the line's middle.
+func place(canvas: Transform2D) -> void:
+	var zoom: Vector2 = canvas.get_scale()
+	zoom = Vector2(maxf(zoom.x, 0.01), maxf(zoom.y, 0.01))
+	var label_size: Vector2 = _number_label.get_combined_minimum_size()
+	_number_label.size = label_size
+	_number_label.scale = Vector2(1.0 / zoom.x, 1.0 / zoom.y)
+	_number_label.position = (_from + _to) * 0.5 - label_size * 0.5 / zoom
 
 
 ## Hides the line and forgets its enemy.
 func release() -> void:
 	visible = false
 	enemy_id = ""
+
+
+## The colour drawn now: a preview's, else its kind's, at [member line_alpha].
+func get_line_color() -> Color:
+	if is_preview:
+		return UiTokens.combat_with_alpha(UiTokens.INTENT_CHIP_PREVIEW_EDGE, line_alpha)
+	return UiTokens.combat_with_alpha(color_token(kind), line_alpha)
+
+
+## The colour token of [param of_kind]'s icon and line.
+static func color_token(of_kind: EnemyIntent.Kind) -> StringName:
+	match of_kind:
+		EnemyIntent.Kind.ATTACK:
+			return UiTokens.INTENT_ATTACK
+		EnemyIntent.Kind.HEAL:
+			return UiTokens.INTENT_HEAL
+		EnemyIntent.Kind.ADVANCE:
+			return UiTokens.INTENT_ADVANCE
+		EnemyIntent.Kind.USE_OBJECT:
+			return UiTokens.INTENT_USE_OBJECT
+		EnemyIntent.Kind.SIGNATURE:
+			return UiTokens.INTENT_SIGNATURE
+	return UiTokens.INTENT_GUARD

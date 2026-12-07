@@ -879,6 +879,18 @@ URB3 (P24 190 to 209 answered, or built as recommended); UR14 and UR15 are built
 - Revision 5 re-renders CIntents and CIntentIcons on the frame only; the review's points for them
   stay open. Depends on UR14b too, for the frame it draws on. The intent key I is live only in
   idle and move, so P24 211's I for Item in the action menu doesn't meet it.
+- Built. Chips, lines and icons draw on the December 6 frame and tokens; the icons are vector
+  glyphs on a chip, and the line takes its intent's kind colour, dashed only for a preview
+  (P24 264). The description shows while the mouse is over a chip, or for the enemy under the
+  cursor once `intent_info` (I, RT) opens it; it closes when the cursor reaches another enemy
+  (P24 267). I and RT read `intent_info` in idle and move only, so fast forward isn't read there
+  (P24 260); the hint bar shows "Intent" when the cursor is on an enemy with an intent (P24 266).
+  Feature 19: the name heads the tooltip and the target rule is its last line; the order number,
+  "Has Block N" and the pin are gone (P24 262, 263, 265). Clouded Sight hides every chip, line and
+  tooltip and leaves `intent_info` dead. BUG-106: chips and song dots are clamped into the map
+  area, and keep clear of the right-hand neighbour's badges and item slots (P24 261). Left open:
+  the skull, Blood Scent's wording, per-name glyphs and the legend panel; P24 268 (fast forward
+  pressed outside playback) goes to UR17.
 
 **UR17: the action menu and the pouch.** high · 🟡 · depends on: UR14, UR4.
 - Files: `ui/battle/menus/action_menu.tscn` replaced by a radial menu (new scenes for the ring and

@@ -6,14 +6,16 @@
 # File:     intent_text_cases.gd
 # Author:
 # Created:  November 29, 2026
-# Modified: November 29, 2026
+# Modified: December 7, 2026
 # ==============================================================================
 
 extends RefCounted
-## What a hovered enemy will do this turn, for the ui/board suite, on the seeded M1 battle: every
-## enemy the session plans for shows its action under the cursor, naming its target, never an id
-## or its target rule; and one intent of every kind the enemy AI makes, against the battle's own
-## units and map objects, hovered on the [IntentDisplay], reads as its decision row words it:
+## What an enemy will do this turn, its description's action rows
+## ([method IntentRuleTooltip.get_action_text]), for the ui/board suite, on the seeded M1 battle:
+## every enemy the session plans for, its chip pointed at, shows its action, naming its target,
+## never an id or its target rule; and one intent of every kind the enemy AI makes, against the
+## battle's own units and map objects, pointed at on the [IntentDisplay], reads as its decision
+## row words it:
 ## attack (a unit, a powder keg, debris, with the units it could defeat), heal (an ally, itself),
 ## advance, regroup, wait, loot a chest, search, pull a lever, douse a Brazier, a signature move,
 ## and an intent with no plan. Object kinds the M1 map lacks are added to its state as fixtures,
@@ -78,7 +80,7 @@ func run() -> void:
 	h.close()
 
 
-# The session's own intents, each enemy hovered by the cursor.
+# The session's own intents, each enemy under the cursor with its chip pointed at.
 func _test_seeded_battle(h: TurnInputCases.Harness) -> void:
 	var display: IntentDisplay = h.controller.intent_display
 	var state: CombatState = h.session.state
@@ -86,7 +88,8 @@ func _test_seeded_battle(h: TurnInputCases.Harness) -> void:
 	var kinds: PackedStringArray = []
 	for intent: EnemyIntent in h.session.intents.enemies:
 		h.controller.move_cursor(state.tile_of(intent.unit_id))
-		var shown: String = display.get_rule_text()
+		display.point_at(intent.unit_id)
+		var shown: String = display.get_tooltip().get_action_text()
 		var kind: String = EnemyPlan.Kind.find_key(intent.plan.kind) as String
 		if not kinds.has(kind):
 			kinds.append(kind)
@@ -94,12 +97,13 @@ func _test_seeded_battle(h: TurnInputCases.Harness) -> void:
 		if not problem.is_empty():
 			problems.append("%s: %s" % [intent.unit_id, problem])
 	print("      (seeded battle plans: %s)" % [", ".join(kinds)])
-	_check.call("intent text: on the seeded battle every enemy hovered shows its action, named", (
+	display.point_at("")
+	_check.call("intent text: on the seeded battle each enemy pointed at shows its action, named", (
 			problems.is_empty() and not h.session.intents.enemies.is_empty()
 	), "; ".join(problems))
 
 
-# One intent of each kind, built on the battle's units and objects, hovered on the display.
+# One intent of each kind, built on the battle's units and objects, pointed at on the display.
 func _test_every_kind(h: TurnInputCases.Harness) -> void:
 	var session: CombatSession = h.session
 	var state: CombatState = session.state
@@ -164,16 +168,16 @@ func _test_every_kind(h: TurnInputCases.Harness) -> void:
 		intents.enemies.append(intent)
 		var model: IntentViewModel = IntentViewModel.build(session, intents, false)
 		display.show_intents(model, h.view.tile_to_position)
-		display.set_hovered(actor)
-		var shown: String = display.get_rule_text()
+		display.point_at(actor)
+		var shown: String = display.get_tooltip().get_action_text()
 		var problem: String = _text_problem(session, intent, shown)
 		_check.call("intent text: %s reads \"%s\"" % [row[0], expected.replace("\n", " / ")], (
 				shown == expected and problem.is_empty()
 		), "shows '%s'; %s" % [shown.replace("\n", " / "), problem])
-	display.set_hovered("")
+	display.point_at("")
 
 
-# What is wrong with shown as intent's hover text: empty, not its action lines, its target not
+# What is wrong with shown as intent's action rows: empty, not its action lines, its target not
 # named, or an id or the target rule in it. Empty when nothing is.
 func _text_problem(session: CombatSession, intent: EnemyIntent, shown: String) -> String:
 	var expected: String = "\n".join(IntentViewModel.action_lines(session, intent))

@@ -1,16 +1,16 @@
-[gd_scene load_steps=9 format=3]
+[gd_scene load_steps=10 format=3]
 
 [ext_resource type="Script" path="res://ui/battle/intents/intent_icon.gd" id="1_icon"]
-[ext_resource type="Theme" path="res://ui/theme/battle_theme.tres" id="2_theme"]
-[ext_resource type="Texture2D" path="res://assets/sprites/icons/physical_damage_icon.png" id="3_attack"]
-[ext_resource type="Texture2D" path="res://assets/sprites/icons/support_icon.png" id="4_heal"]
-[ext_resource type="Texture2D" path="res://assets/sprites/icons/wait_icon.png" id="5_guard"]
-[ext_resource type="Texture2D" path="res://assets/sprites/icons/arrow_icon.png" id="6_advance"]
-[ext_resource type="Texture2D" path="res://assets/sprites/icons/interact_icon.png" id="7_object"]
-[ext_resource type="Texture2D" path="res://assets/sprites/icons/skill_icon.png" id="8_signature"]
+[ext_resource type="Theme" uid="uid://bi25fbqd4wl3o" path="res://ui/theme/battle_theme.tres" id="2_theme"]
+[ext_resource type="Texture2D" uid="uid://lsmg10u4a08u" path="res://assets/icons/intents/intent/intent_attack.svg" id="3_attack"]
+[ext_resource type="Texture2D" uid="uid://yrdnxrgr7cva" path="res://assets/icons/intents/intent/intent_heal.svg" id="4_heal"]
+[ext_resource type="Texture2D" uid="uid://ce6qlqva5ywba" path="res://assets/icons/intents/intent/intent_guard.svg" id="5_guard"]
+[ext_resource type="Texture2D" uid="uid://nvdfgvfdql57" path="res://assets/icons/intents/intent/intent_advance.svg" id="6_advance"]
+[ext_resource type="Texture2D" uid="uid://dl333xloaduwj" path="res://assets/icons/intents/intent/intent_object.svg" id="7_object"]
+[ext_resource type="Texture2D" uid="uid://cw18i37nj1nck" path="res://assets/icons/intents/intent/intent_signature.svg" id="8_signature"]
+[ext_resource type="Texture2D" uid="uid://dllp4pdqhid3k" path="res://assets/icons/intents/song/song_marker.svg" id="9_song"]
 
 [node name="IntentIcon" type="Node2D"]
-texture_filter = 1
 script = ExtResource("1_icon")
 attack_texture = ExtResource("3_attack")
 heal_texture = ExtResource("4_heal")
@@ -18,35 +18,45 @@ guard_texture = ExtResource("5_guard")
 advance_texture = ExtResource("6_advance")
 use_object_texture = ExtResource("7_object")
 signature_texture = ExtResource("8_signature")
+song_texture = ExtResource("9_song")
 
-[node name="GlyphLabel" type="Label" parent="."]
+[node name="Chip" type="Panel" parent="."]
 unique_name_in_owner = true
-offset_left = 3.0
-offset_top = -28.0
-offset_right = 23.0
-offset_bottom = -8.0
+offset_right = 16.0
+offset_bottom = 16.0
 mouse_filter = 2
 theme = ExtResource("2_theme")
-theme_type_variation = &"IntentGuardGlyph"
-text = "="
-horizontal_alignment = 1
-vertical_alignment = 1
+theme_type_variation = &"IntentChip"
 
-[node name="Art" type="Sprite2D" parent="."]
+[node name="Icon" type="TextureRect" parent="Chip"]
 unique_name_in_owner = true
-visible = false
-position = Vector2(13, -18)
-
-[node name="SongMarker" type="Label" parent="."]
-unique_name_in_owner = true
-visible = false
-offset_left = 18.0
-offset_top = -35.0
-offset_right = 32.0
-offset_bottom = -19.0
+layout_mode = 0
+offset_left = 2.0
+offset_top = 2.0
+offset_right = 14.0
+offset_bottom = 14.0
 mouse_filter = 2
-theme = ExtResource("2_theme")
-theme_type_variation = &"IntentSongMarker"
-text = "♪"
-horizontal_alignment = 1
-vertical_alignment = 1
+expand_mode = 1
+stretch_mode = 5
+
+[node name="SongMarker" type="Panel" parent="Chip"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 0
+offset_left = 10.0
+offset_top = -4.0
+offset_right = 20.0
+offset_bottom = 6.0
+mouse_filter = 2
+theme_type_variation = &"IntentSongDot"
+
+[node name="SongIcon" type="TextureRect" parent="Chip/SongMarker"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 2.0
+offset_top = 2.0
+offset_right = 8.0
+offset_bottom = 8.0
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5

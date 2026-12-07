@@ -6,7 +6,7 @@
 # File:     fast_forward_press_cases.gd
 # Author:
 # Created:  November 23, 2026
-# Modified: November 23, 2026
+# Modified: December 7, 2026
 # ==============================================================================
 
 extends "res://tests/ui/battle/board/key_moment_cases.gd"
@@ -60,6 +60,8 @@ func _test_deadzone() -> void:
 	var board: Board = _solo_board("deadzone")
 	if board == null:
 		return
+	# Fast forward is read only while playback runs.
+	board.session.playback.enqueue([_fact(ATTACK_MADE, board.grunt, board.other_player)])
 	_trigger(board, TRIGGER_UNDER)
 	var under: bool = board.view.is_fast_forward()
 	_trigger(board, TRIGGER_FULL)
@@ -69,6 +71,7 @@ func _test_deadzone() -> void:
 	_check.call("fast-forward press: the trigger counts past its deadzone, under it is let go", (
 			not under and past and not dropped
 	), "under %s, past %s, dropped %s" % [under, past, dropped])
+	_settle(board.view)
 	_free(board)
 
 
@@ -144,12 +147,14 @@ func _test_trigger_coop() -> void:
 func _check_held_through_stop(
 		board: Board, label: String, press: Callable, stream: Callable, release: Callable
 ) -> void:
-	press.call()
-	var pressed: bool = board.view.is_fast_forward()
+	# Fast forward is read only while playback runs, so the press follows the enqueue.
 	var death: Array[CombatFact] = [_fact(DEFEATED, board.player, board.grunt)]
 	board.session.playback.enqueue(death)
+	press.call()
+	var pressed: bool = board.view.is_fast_forward()
 	var settled: bool = _settle(board.view)
 	var stopped: bool = not board.view.is_fast_forward()
+	board.session.playback.enqueue([_fact(ATTACK_MADE, board.grunt, board.other_player)])
 	stream.call()
 	var held_on: bool = board.view.is_fast_forward()
 	release.call()
@@ -165,6 +170,7 @@ func _check_held_through_stop(
 			not released and pressed_again
 	), "fast after release %s, after the press %s" % [released, pressed_again])
 	release.call()
+	_settle(board.view)
 
 
 # RT at value, as the pad reports it.

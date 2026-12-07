@@ -38,7 +38,8 @@ extends PanelContainer
 # keyboard event of each, its physical key shown in the keyboard's own layout outside headless
 # runs; on a pad the first joypad button or axis event of each, a stick axis with the arrow of the
 # direction it is bound to (heirloom_bar_focus: RS left, "RS ←"; event_log_scroll_up / _down: RS
-# up and down). The triggers (LT: skip_playback, ally_maps; RT: fast_forward) draw no arrow.
+# up and down). The triggers (LT: skip_playback, ally_maps; RT: fast_forward, intent_info) draw no
+# arrow.
 # ============================================================
 
 ## The screen edge the bar runs along.
@@ -208,6 +209,7 @@ const _PAUSE_MENU_GROUP: StringName = &"pause_menu"
 	&"event_log_focus",
 	&"open_runes",
 	&"toggle_danger_zone",
+	&"intent_info",
 	&"unit_detail",
 ]
 
@@ -230,6 +232,8 @@ const _PAUSE_MENU_GROUP: StringName = &"pause_menu"
 	"skip_playback": "Skip",
 	"toggle_save_debug": "Debug",
 	"unit_detail": "Info",
+	# ASSUMPTION: (P24 266) intent_info's hint reads "Intent"; TX2 words it.
+	"intent_info": "Intent",
 	"find_objective": "Find",
 	"open_runes": "Runes",
 	"event_log_focus": "Log",

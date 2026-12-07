@@ -6,7 +6,7 @@
 # File:     intent_view_model.gd
 # Author:
 # Created:  November 5, 2026
-# Modified: November 29, 2026
+# Modified: December 7, 2026
 # ==============================================================================
 
 class_name IntentViewModel
@@ -48,6 +48,9 @@ const DEFEAT_LINE: String = "Could defeat %s"
 # "Sing" for every EnemyIntent.buff_name: the Warcaller's songs are the only ones; a buff that
 # isn't a song needs its own verb.
 const SONG_LINE: String = "Sing %s"
+
+## [member Entry.object_kind] for an intent that uses no map object.
+const NO_OBJECT: int = -1
 
 ## Whether these are a move preview's re-planned intents, not the session's current ones.
 var is_preview: bool = false
@@ -92,9 +95,18 @@ static func build(
 			continue
 		var entry: Entry = Entry.new()
 		entry.enemy_id = intent.unit_id
+		entry.enemy_name = BattleText.name_of(session, intent.unit_id)
 		entry.kind = intent.kind
 		entry.order = intent.order
 		entry.rule_text = intent.target_rule_text
+		entry.rule_id = intent.target_rule_id
+		var definition: EnemyClassDefinition = EffectCatalog.index().enemy_class(
+				state.unit_type_of(intent.unit_id)
+		)
+		if definition != null:
+			entry.holds_post = definition.holds_post
+			entry.is_darkness_rule = intent.target_rule_id != definition.target_rule_id
+		_fill_lines(entry, session, intent)
 		entry.action_text = "\n".join(action_lines(session, intent))
 		entry.enemy_tile = state.tile_of(intent.unit_id)
 		entry.target_id = intent.target_id
@@ -118,18 +130,34 @@ static func build(
 ## forecast could defeat. Read from the plan and the intent, never the enemy's class, so a new class
 ## or a redesigned move needs no wording of its own.
 static func action_lines(session: CombatSession, intent: EnemyIntent) -> PackedStringArray:
+	var entry: Entry = Entry.new()
+	_fill_lines(entry, session, intent)
+	var lines: PackedStringArray = [entry.action_line]
+	for line: String in [entry.song_line, entry.signature_line, entry.defeat_line]:
+		if not line.is_empty():
+			lines.append(line)
+	return lines
+
+
+# Fills entry's action, song, signature and defeat lines and the used object's kind from intent,
+# as action_lines() words them.
+static func _fill_lines(entry: Entry, session: CombatSession, intent: EnemyIntent) -> void:
 	var action: String = _action_line(session, intent)
 	if intent.follow_up != null:
 		var then: String = _action_line(session, intent.follow_up)
 		action = FOLLOW_UP_LINE % [action, then.left(1).to_lower() + then.substr(1)]
-	var lines: PackedStringArray = [action]
-	if not intent.buff_name.is_empty():
-		lines.append(SONG_LINE % [intent.buff_name])
+	entry.action_line = action
+	entry.song_line = "" if intent.buff_name.is_empty() else SONG_LINE % [intent.buff_name]
+	entry.signature_line = ""
 	if intent.kind == EnemyIntent.Kind.SIGNATURE and not intent.signature_name.is_empty():
-		lines.append(SIGNATURE_LINE % [intent.signature_name])
+		entry.signature_line = SIGNATURE_LINE % [intent.signature_name]
+	entry.defeat_line = ""
 	if not intent.defeats.is_empty():
-		lines.append(DEFEAT_LINE % [_names(session, intent.defeats)])
-	return lines
+		entry.defeat_line = DEFEAT_LINE % [_names(session, intent.defeats)]
+	entry.object_kind = NO_OBJECT
+	var used: MapState.ObjectState = session.state.map.object(intent.target_id)
+	if intent.kind == EnemyIntent.Kind.USE_OBJECT and used != null:
+		entry.object_kind = used.kind
 
 
 # The action's own line, from what the plan does: the intent's kind stands in for a plan-less
@@ -216,15 +244,34 @@ class Entry:
 
 	## The enemy.
 	var enemy_id: String = ""
+	## Its display name, the description's heading ([BattleText]).
+	var enemy_name: String = ""
 	## Its icon.
 	var kind: EnemyIntent.Kind = EnemyIntent.Kind.GUARD
 	## Its place in the expected phase, from 0; the line shows it from 1.
 	var order: int = 0
 	## Its target rule as the player reads it; empty for an enemy with no class.
 	var rule_text: String = ""
+	## The rule it plays ([member EnemyIntent.target_rule_id]), which picks the rule's glyph.
+	var rule_id: String = ""
+	## Whether its class holds its post (the Powder Baron): its rule reads as guarding the throne.
+	var holds_post: bool = false
+	## Whether the darkness has switched it off its class's rule, to the nearest foe.
+	var is_darkness_rule: bool = false
 	## What it will do this turn, one line each ([method IntentViewModel.action_lines]); never
 	## empty for a built entry.
 	var action_text: String = ""
+	## The first of those lines, its action ("Attack Archer").
+	var action_line: String = ""
+	## The song its next landed hit sings ("Sing War Song"); empty for none.
+	var song_line: String = ""
+	## The signature move it fires first ("Also use Command"); empty for none.
+	var signature_line: String = ""
+	## The player units its forecast defeats ("Could defeat Archer"); empty for none.
+	var defeat_line: String = ""
+	## The [enum MapLayout.ObjectKind] of the map object a Use object intent uses, which leads its
+	## action line; [constant IntentViewModel.NO_OBJECT] for any other intent.
+	var object_kind: int = NO_OBJECT
 	## The tile it stands on now.
 	var enemy_tile: Vector2i = CombatFact.NO_TILE
 	## The unit it attacks, heals or advances on, or the map object it uses or blows; empty for a
