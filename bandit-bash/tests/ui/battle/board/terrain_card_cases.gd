@@ -15,7 +15,8 @@ extends RefCounted
 ## signed and its zeros hidden; each objective mark's hint in its colours, and with tile hints off
 ## no hint line while the mark still shows by the name; each Use object's hint in the Use blue,
 ## a lever's with its group letter, a door a lever moves with that lever's, a container opened or
-## searched in grey; and no lever ever greys, as a lever is no container. No autoload is named.
+## searched in grey; no lever ever greys, as a lever is no container; and a tile shown before the
+## card is ready draws once it is. No autoload is named.
 
 # The suite that runs this file; tests/case_files.gd finds it by this line.
 const SUITE: String = "ui/board"
@@ -60,7 +61,23 @@ func run() -> void:
 	_test_marks()
 	_test_hints_off()
 	_test_use()
+	_test_before_ready()
 	_holder.free()
+
+
+# A card handed its tile before it enters the tree draws that tile once it is ready.
+func _test_before_ready() -> void:
+	var card: TerrainCard = CARD_SCENE.instantiate()
+	var view: HudViewModel.TileView = _tile_view()
+	view.terrain_name = "Forest"
+	view.objective_mark = _mark(ObjectiveTileMark.Kind.SEIZE)
+	card.show_tile(view)
+	_holder.add_child(card)
+	var texts: PackedStringArray = card.get_texts()
+	_check.call("terrain card: a tile shown before the card is ready draws once it is", (
+			texts[0] == "Forest" and card.is_mark_shown()
+	), "%s, mark %s" % [texts, card.is_mark_shown()])
+	card.free()
 
 
 # Every terrain: its name, an "Empty" occupant, and each non-zero bonus as a signed capsule.

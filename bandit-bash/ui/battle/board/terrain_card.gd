@@ -153,11 +153,12 @@ func _ready() -> void:
 	show_tile(_view)
 
 
-## Shows [param view]; hides on a tile off the map or a null view.
+## Shows [param view]; hides on a tile off the map or a null view. Before the card is ready it
+## keeps the view for [method _ready] to draw.
 func show_tile(view: HudViewModel.TileView) -> void:
 	_view = view
 	visible = view != null and view.is_on_map
-	if not visible:
+	if not visible or not is_node_ready():
 		return
 	_terrain.text = view.terrain_name
 	_occupant.text = view.occupant_name if not view.occupant_name.is_empty() else empty_text

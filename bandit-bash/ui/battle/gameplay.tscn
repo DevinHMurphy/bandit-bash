@@ -137,7 +137,7 @@ move_preview_marks = NodePath("../BattleView/MovePreviewMarks")
 intent_display = NodePath("../BattleView/IntentDisplay")
 rune_bar = NodePath("../Hud/BattleHud/RightColumn/RuneBar")
 pad_repeat = NodePath("PadRepeat")
-event_log = NodePath("../Hud/BattleHud/RightColumn/EventLog")
+event_log = NodePath("../Hud/BattleHud/LeftColumn/EventLog")
 heirloom_bar = NodePath("../Hud/BattleHud/HeirloomBar")
 
 [node name="PadRepeat" parent="BattleController" instance=ExtResource("22_pad_repeat")]

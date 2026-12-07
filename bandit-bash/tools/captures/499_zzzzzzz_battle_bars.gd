@@ -31,6 +31,10 @@ const SHEET_LAYER: int = 100
 const BAR_SLOT: Vector2 = Vector2(220.0, 18.0)
 const STANCE_SLOT: Vector2 = Vector2(90.0, 18.0)
 
+# The label column's width, and the number's before each bar: wide enough for "40/40".
+const LABEL_WIDTH: float = 140.0
+const NUMBER_WIDTH: float = 40.0
+
 # The terrain card's width in the right column.
 const CARD_WIDTH: float = 250.0
 
@@ -69,7 +73,7 @@ func _bar_shots() -> void:
 		rows.add_child(row)
 		var label: Label = Label.new()
 		label.theme_type_variation = &"CombatLabel"
-		label.custom_minimum_size = Vector2(180.0, 0.0)
+		label.custom_minimum_size = Vector2(LABEL_WIDTH, 0.0)
 		label.text = state[0]
 		row.add_child(label)
 		var hp: int = state[1]
@@ -83,6 +87,7 @@ func _bar_shots() -> void:
 		bar.custom_minimum_size = BAR_SLOT
 		bar.are_chips_shown = true
 		bar.is_number_shown = true
+		bar.number_width = NUMBER_WIDTH
 		bar.is_object = state[8]
 		row.add_child(bar)
 		bar.show_hp(hp, max_hp)
