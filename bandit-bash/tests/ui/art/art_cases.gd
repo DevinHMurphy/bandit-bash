@@ -6,7 +6,7 @@
 # File:     art_cases.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: November 29, 2026
+# Modified: December 7, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -244,7 +244,7 @@ func _test_intent_icons() -> void:
 		entry.enemy_id = "enemy:art"
 		entry.kind = kind
 		icon.show_entry(entry, Vector2.ZERO, false)
-		var art: Texture2D = icon.get_art()
+		var art: Texture2D = icon.get_icon()
 		if art == null or seen.has(art):
 			wrong.append("%s: %s" % [EnemyIntent.Kind.find_key(kind), art])
 		else:

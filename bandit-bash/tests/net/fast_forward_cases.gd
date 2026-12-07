@@ -6,7 +6,7 @@
 # File:     fast_forward_cases.gd
 # Author:
 # Created:  November 23, 2026
-# Modified: November 23, 2026
+# Modified: December 7, 2026
 # ==============================================================================
 
 extends "res://tests/net/net_case_base.gd"
@@ -18,7 +18,7 @@ extends "res://tests/net/net_case_base.gd"
 ## alone on map 1 decides alone, as does a viewer with no units on a map; a player unit's defeat
 ## and an attack with the Boss let this player's hold go and leave the teammate's; other facts
 ## don't. Solo: the hold speeds the board, the same key moments let it go, a press is fast again,
-## and release slows it.
+## and release slows it. Each board presses during playback, where fast_forward is read.
 
 # The suite that runs this file; tests/case_files.gd finds it by this line.
 const SUITE: String = "net"
@@ -104,6 +104,7 @@ func _test_shared_map() -> void:
 	var board: Board = _coop_board(0, 0)
 	if board == null:
 		return
+	_play(board)
 	var map_0: int = board.session.session_id
 	var map_1: int = board.battle.session_of_seat(1).session_id
 	_check("fast-forward shared: map 0 holds both seats' units", (
@@ -142,6 +143,7 @@ func _test_alone() -> void:
 	var board: Board = _coop_board(1, 1)
 	if board == null:
 		return
+	_play(board)
 	_hold(board, true)
 	_check("fast-forward alone: a player alone on a map decides alone", (
 			PhaseRunner.seats_with_units(board.session) == PackedInt32Array([1])
@@ -151,6 +153,7 @@ func _test_alone() -> void:
 	var viewer: Board = _coop_board(1, 0)
 	if viewer == null:
 		return
+	_play(viewer)
 	_teammate(1, viewer.session.session_id, false)
 	_hold(viewer, true)
 	_check("fast-forward alone: a viewer with no units on a map decides for its own view", (
@@ -163,6 +166,7 @@ func _test_stops() -> void:
 	var board: Board = _coop_board(0, 0)
 	if board == null:
 		return
+	_play(board)
 	var map_0: int = board.session.session_id
 	var bosses: PackedStringArray = Objectives.marked_ids(board.session)
 	var own_ids: PackedStringArray = board.session.state.units_of(PLAYER)
@@ -232,6 +236,7 @@ func _test_solo() -> void:
 		_check("fast-forward solo: the keep has a Boss and player units", false)
 		_free(board)
 		return
+	_play(board)
 	_hold(board, true)
 	var held: bool = board.view.is_fast_forward()
 	var stopped: PackedStringArray = []
@@ -339,6 +344,25 @@ func _free(board: Board) -> void:
 		_root.remove_child(node)
 		node.free()
 	board.run.close()
+
+
+# Starts playback on board with a grunt's attack that stops nothing, so fast_forward is read (not
+# in idle, where RT is intent_info); no frames run here, so the attack stays queued.
+func _play(board: Board) -> void:
+	var bosses: PackedStringArray = Objectives.marked_ids(board.session)
+	var grunt_id: String = ""
+	for enemy_id: String in board.session.state.units_of(ENEMY):
+		if not bosses.has(enemy_id):
+			grunt_id = enemy_id
+			break
+	var own_ids: PackedStringArray = board.session.state.units_of(PLAYER)
+	if grunt_id.is_empty() or own_ids.is_empty():
+		_check("fast-forward: the keep has a grunt and player units to play", false)
+		return
+	var attack: Array[CombatFact] = [
+		CombatFact.new(CombatFact.Kind.ATTACK_MADE, grunt_id, own_ids[0]),
+	]
+	board.session.playback.enqueue(attack)
 
 
 # Presses or releases fast_forward as the key does.
