@@ -838,6 +838,15 @@ URB3 (P24 190 to 209 answered, or built as recommended); UR14 and UR15 are built
   - The theme defines `StyleBoxFlat_ur14pe` twice (`ui/theme/battle_theme.tres:983, 1101`), so
     `TrackPhaseEnemy` or `TrackParEdge` draws the other's style; the track's cells go in this
     step, so check the enemy phase chip's style after.
+- Built. The token's `HpBar` became the shared bar in `ui/common/bars/` beside the new
+  `StanceBar` (P24 220); chip text 12, chips 17 tall in an 18-unit slot (P24 201). The turn
+  panel is text, the Tile panel is `TerrainCard`, the columns hold Log left and Runes, unit
+  panel, Tile panel and End Turn right; the Log starts collapsed, View opening and focusing it
+  and collapsing it again, Back leaving it open (P24 204). Board values are the data's; levers
+  and chests are used on their tile and only containers grey. BUG-108's duplicate style is gone
+  (the enemy chip keeps its own). UR14b's own calls are P24 221 to 232, each built as its
+  recommendation; 220 is answered. The forecast's rows, the radial menu, Combat options and the
+  extended details stay with UR17 to UR21.
 
 **UR15: map tokens and objectives.** high · 🟡 · depends on: UR14, UR2.
 - Files: `ui/battle/unit/` (`unit_token.tscn`, `unit_info.tscn`, `hp_bar.tscn`, the marks),
@@ -973,12 +982,12 @@ Proposed; each lands in its step.
 | `action_menu.tscn` | Scene | a list | a radial menu | Proposed (UR17) | battle controller, captures | 🟡 |
 | `intent_icon.tscn` | Scene | pixel art | SVG icons | Proposed (UR16) | intent display | 🟢 |
 | The event option definition | Data | — | an optional outcome text `@export` | Proposed (UR9) | events data, content tests | 🟢 |
-| `HpBar` (`ui/battle/unit/hp_bar.gd`) | Class, exports | the token's bar, `block_style` (badge or segment), darkness stripes | the shared bar for every screen, Block after HP, no `block_style` (P24 197) | Proposed (UR14b) | `unit_info`, forecasts, Camp, Victory, unit detail | 🟡 |
-| `StancePips` | Class | the token's Stance | replaced or reshaped by `StanceBar` | Proposed (UR14b) | `unit_info`, unit panel, unit detail | 🟡 |
-| `TurnTrackCell`, `TurnTrack`'s cell and par exports | Class, scene, exports | the cell track | removed; the panel is text (P24 190) | Proposed (UR14b) | `battle_hud.tscn`, `hud_view_model.gd`, theme `TrackCell*` | 🟡 |
-| `TileInfo`, `TileObjectiveLine` | Class, scene | the Tile panel and its objective line | replaced by `TerrainCard` (P24 199) | Proposed (UR14b) | `battle_hud.tscn`, battle HUD cases | 🟡 |
-| `battle_hud.tscn` columns | Scene (structural) | Tile panel left, Log right | Log left, Tile panel right, Runes on top | Proposed (UR14b) | layout cases, captures | 🟡 |
-| `event_log_focus` (View, L) | Input meaning | focuses the Log | opens and closes it, focusing it when open (P24 204) | Proposed (UR14b) | battle controller, hint bar | 🟢 |
+| `HpBar` (`ui/battle/unit/hp_bar.gd`) | Class, exports | the token's bar, `block_style` (badge or segment), darkness stripes | the shared bar for every screen, Block after HP, no `block_style` (P24 197); moved to `ui/common/bars/`, a `Control` (P24 220) | Done (UR14b) | `unit_info`, forecasts, Camp, Victory, unit detail | 🟡 |
+| `StancePips` | Class | the token's Stance | the token keeps it, its flash colour gone; the panel draws the new `StanceBar` | Done (UR14b) | `unit_info`, unit panel, unit detail | 🟡 |
+| `TurnTrackCell`, `TurnTrack`'s cell and par exports | Class, scene, exports | the cell track | removed; the panel is text (P24 190) | Done (UR14b) | `battle_hud.tscn`, `hud_view_model.gd`, theme `TrackCell*` | 🟡 |
+| `TileInfo`, `TileObjectiveLine` | Class, scene | the Tile panel and its objective line | replaced by `TerrainCard` (P24 199) | Done (UR14b) | `battle_hud.tscn`, battle HUD cases | 🟡 |
+| `battle_hud.tscn` columns | Scene (structural) | Tile panel left, Log right | Log left, Tile panel right, Runes on top | Done (UR14b) | layout cases, captures | 🟡 |
+| `event_log_focus` (View, L) | Input meaning | focuses the Log | opens and closes it, focusing it when open (P24 204) | Done (UR14b) | battle controller, hint bar | 🟢 |
 
 ## Verification
 

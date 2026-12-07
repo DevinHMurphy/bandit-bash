@@ -6,7 +6,7 @@
 # File:     unit_info_cases.gd
 # Author:
 # Created:  November 6, 2026
-# Modified: December 5, 2026
+# Modified: December 7, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -158,8 +158,8 @@ func _test_hp_number() -> void:
 		var bar: HpBar = token.info.get_hp_bar()
 		var hp: int = state.get_hp(unit_id)
 		var expected: String = bar.text_of(hp, token.max_hp)
-		if bar.get_text() != expected or roundi(bar.value) != hp:
-			wrong.append("%s: %s (%d), has %d" % [unit_id, bar.get_text(), roundi(bar.value), hp])
+		if bar.get_text() != expected or bar.hp != hp:
+			wrong.append("%s: %s (%d), has %d" % [unit_id, bar.get_text(), bar.hp, hp])
 	_check.call("hp: every unit's bar and number show its HP", wrong.is_empty(), "; ".join(wrong))
 
 	var unit_id: String = state.units_of(PLAYER)[0]
@@ -176,8 +176,8 @@ func _test_hp_number() -> void:
 	_check.call("hp: a hit and a heal move the bar and its number", (
 			after_hit == bar.text_of(hp_before - 5, token.max_hp)
 			and bar.get_text() == bar.text_of(hp_before - 2, token.max_hp)
-			and roundi(bar.value) == hp_before - 2
-			and roundi(bar.max_value) == token.max_hp
+			and bar.hp == hp_before - 2
+			and bar.max_hp == token.max_hp
 	), "%d, hit %s, healed %s" % [hp_before, after_hit, bar.get_text()])
 	board.close()
 

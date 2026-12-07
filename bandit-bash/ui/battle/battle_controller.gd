@@ -6,7 +6,7 @@
 # File:     battle_controller.gd
 # Author:
 # Created:  November 4, 2026
-# Modified: December 6, 2026
+# Modified: December 7, 2026
 # ==============================================================================
 
 class_name BattleController
@@ -153,9 +153,10 @@ extends HintSource
 #                                                in, Right Mouse Button its way out, as everywhere)
 #   ui_up / ui_down in DETAIL                 (scroll the detail's body while it overflows; the
 #                                                Close button keeps focus. Harmless otherwise)
-#   "event_log_focus"       -> L; View        (IDLE, MOVE: focuses the event log (EVENT_LOG) on its
-#                              [Create]          header. EVENT_LOG: closes it, as cancel does.
-#                                                Harmless elsewhere)
+#   "event_log_focus"       -> L; View        (IDLE, MOVE: opens the event log and focuses it
+#                              [Create]          (EVENT_LOG) on its header. EVENT_LOG: leaves,
+#                                                collapsing it if this opened it; cancel leaves it
+#                                                open. Harmless elsewhere)
 #   "heirloom_bar_focus"    -> H; RS pushed   (IDLE, MOVE: focuses the heirloom bar (HEIRLOOM_BAR)
 #                              left [R stick]    on its last focused icon. HEIRLOOM_BAR: closes it,
 #                                                as cancel does. Harmless elsewhere and with no
@@ -308,8 +309,10 @@ extends HintSource
 #              Close or unit_detail -> the stage it was opened from, with its selection and cursor
 #              as they were, whichever unit it ended on. Opened through _history like any panel,
 #              so it is never left open by a command (none can be sent from it).
-# EVENT_LOG:   the event log focused by event_log_focus from IDLE or MOVE (the selection, its
-#              overlays, path and cursor kept, the hover preview dropped and asked again on return).
+# EVENT_LOG:   the event log opened and focused by event_log_focus from IDLE or MOVE (the selection,
+#              its overlays, path and cursor kept, the hover preview dropped and asked again on
+#              return). event_log_focus leaves it as it found it, collapsed if it opened it; any
+#              other way out leaves it open, for the scroll actions.
 #              Up and down scroll it a line; left and right move focus between its header and
 #              filters; accept presses the focused one. The board is inert; a click on it, cancel
 #              or event_log_focus -> the stage it was opened from. No command is sent from it.
@@ -411,8 +414,9 @@ const ENEMY: CombatFact.CombatSide = CombatFact.CombatSide.ENEMY
 # IDLE, PLAYBACK and INACTIVE (this node leaves Esc to it there), open_menu's tap is its in every
 # row (its hold End Turn's or Start's in SWAP, SWAP_PICKED, IDLE and MOVE), and toggle_save_debug
 # is the save debug panel's. A pad button shared by stage (X, LT) has only one of its actions in
-# any row. Order is the bar's display order: open_menu stands after end_turn, whose pad hint it
-# is, and after ui_cancel elsewhere.
+# any row. Order is the bar's display order (HudScreen2 for IDLE and MOVE): open_menu stands after
+# end_turn, whose pad hint it is, and after ui_cancel elsewhere. find_objective's key shows on the
+# Objective panel's Find row, not the bar ([member ControlHintBar.panel_actions]).
 # get_live_actions() leaves out what a row lists but can do nothing now (question 31 (a)): Q / E
 # with one target and C with one weapon in TARGET, PAIR_TARGET, CONFIRM and FORECAST, end_turn
 # where no Start or End Turn would be accepted (a co-op map with none of the seat's units), the
@@ -447,15 +451,16 @@ const LIVE_ACTIONS: Dictionary[StringName, Array] = {
 	],
 	&"IDLE": [
 		&"ui_up", &"ui_down", &"ui_left", &"ui_right", &"ui_accept", &"target_prev",
-		&"target_next", &"find_objective", &"unit_detail", &"open_runes", &"event_log_focus",
-		&"heirloom_bar_focus", &"event_log_scroll_up", &"event_log_scroll_down", &"end_turn",
-		&"open_menu", &"toggle_danger_zone", &"fast_forward", &"ui_cancel", &"toggle_save_debug",
+		&"target_next", &"end_turn", &"open_menu", &"open_runes", &"unit_detail",
+		&"toggle_danger_zone", &"event_log_focus", &"heirloom_bar_focus", &"event_log_scroll_up",
+		&"event_log_scroll_down", &"fast_forward", &"find_objective", &"ui_cancel",
+		&"toggle_save_debug",
 	],
 	&"MOVE": [
-		&"ui_up", &"ui_down", &"ui_left", &"ui_right", &"ui_accept", &"ui_cancel",
-		&"find_objective", &"unit_detail", &"open_runes", &"event_log_focus",
-		&"heirloom_bar_focus", &"event_log_scroll_up", &"event_log_scroll_down", &"end_turn",
-		&"open_menu", &"toggle_danger_zone", &"fast_forward", &"toggle_save_debug",
+		&"ui_up", &"ui_down", &"ui_left", &"ui_right", &"ui_accept", &"ui_cancel", &"end_turn",
+		&"open_menu", &"open_runes", &"unit_detail", &"toggle_danger_zone", &"event_log_focus",
+		&"heirloom_bar_focus", &"event_log_scroll_up", &"event_log_scroll_down", &"fast_forward",
+		&"find_objective", &"toggle_save_debug",
 	],
 	&"RUNE_SLOTS": [
 		&"ui_left", &"ui_right", &"ui_up", &"ui_down", &"ui_accept", &"ui_cancel", &"open_runes",
@@ -766,6 +771,9 @@ var _sent_unit_id: String = ""
 
 # The rejection of the command last sent; empty when it resolved.
 var _rejection: String = ""
+
+# Whether event_log_focus opened the log it focused, so its second press collapses it again.
+var _is_log_opened_by_focus: bool = false
 
 # Whether the danger zone is toggled on, and the zone drawn (the board at the last settle) with
 # its support tiles.
@@ -1599,16 +1607,21 @@ func request_runes() -> bool:
 	return true
 
 
-## event_log_focus: from IDLE or MOVE focuses the event log on its header (EVENT_LOG); in EVENT_LOG
-## closes it, as cancel does. Returns false, doing nothing, elsewhere, while input isn't taken, or
-## with no log showing (unset, hidden or under a panel; collapsed still focuses its header).
+## event_log_focus: from IDLE or MOVE opens the event log and focuses its header (EVENT_LOG); in
+## EVENT_LOG leaves as cancel does, collapsing it again if it opened it, so a second press undoes
+## the first. Returns false, doing nothing, elsewhere, while input isn't taken, or with no log
+## showing (unset, hidden or under a panel).
 func request_event_log() -> bool:
 	if not is_accepting_input() or not _can_focus_log():
 		return false
 	if _stage == Stage.EVENT_LOG:
+		if _is_log_opened_by_focus:
+			event_log.set_open(false)
 		return step_back()
 	if _stage != Stage.IDLE and _stage != Stage.MOVE:
 		return false
+	_is_log_opened_by_focus = not event_log.is_open()
+	event_log.set_open(true)
 	_advance(Stage.EVENT_LOG)
 	_redraw()
 	return true

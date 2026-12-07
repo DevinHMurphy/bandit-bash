@@ -6,7 +6,7 @@
 # File:     control_hint_bar.gd
 # Author:
 # Created:  November 6, 2026
-# Modified: December 5, 2026
+# Modified: December 7, 2026
 # ==============================================================================
 
 class_name ControlHintBar
@@ -185,6 +185,11 @@ const _PAUSE_MENU_GROUP: StringName = &"pause_menu"
 
 ## What joins the keys of neighbouring actions that share a label ("Q/E").
 @export var key_joiner: String = "/"
+
+## The actions a HUD panel shows the key of itself, left off the bar though live: Find, on the
+## [ObjectivePanel]'s row. Their keys are still drawn for the panel ([method key_markup]).[br]
+## [b]Empty:[/b] every live action shows on the bar.
+@export var panel_actions: Array[StringName] = [&"find_objective"]
 
 ## What stands between two hints when the line is wider than the bar with [member separator].[br]
 ## [b]Same as [member separator]:[/b] the gaps never narrow.
@@ -527,8 +532,9 @@ func _filled_of(label: String, action: StringName) -> int:
 	return roundi(clampf(controller.get_hold_progress(), 0.0, 1.0) * label.length())
 
 
-# Draws the hints for context, leaving out the actions the family in use can't press; then, while
-# the line is wider than the bar, narrows its gaps and leaves out hints by drop_order.
+# Draws the hints for context, leaving out the actions the family in use can't press and those a
+# panel shows (panel_actions); then, while the line is wider than the bar, narrows its gaps and
+# leaves out hints by drop_order.
 func _draw_hints(context: StringName) -> void:
 	_context = context
 	_is_drawn = true
@@ -541,7 +547,7 @@ func _draw_hints(context: StringName) -> void:
 		if menu != null:
 			live = menu.call(&"get_live_actions")
 		for action: StringName in live:
-			if is_bound(action):
+			if is_bound(action) and not panel_actions.has(action):
 				bound.append(action)
 	visible = not bound.is_empty()
 	var hints: Array[Hint] = _hints_of(context, bound)

@@ -6,7 +6,7 @@
 # File:     leader_objective.gd
 # Author:
 # Created:  November 7, 2026
-# Modified: November 7, 2026
+# Modified: December 7, 2026
 # ==============================================================================
 
 class_name LeaderObjective
@@ -23,12 +23,13 @@ extends ObjectiveDetail
 @export var none_text: String = "No marked enemy on the map yet"
 
 ## The note under the names, saying where the marks are.[br]
-## [b]Empty:[/b] no note.
-@export var board_note: String = "Outlined on the map"
+## [b]Empty:[/b] no note: the board's outline and the Find row say it (HudScreen2).
+@export var board_note: String = ""
 
 @onready var _left: Label = %Left
 @onready var _names: Label = %Names
 @onready var _note: Label = %Note
+@onready var _progress: ObjectiveProgress = %Progress
 
 
 func is_shown_for(view: HudViewModel.ObjectiveView) -> bool:
@@ -42,6 +43,9 @@ func show_objective(view: HudViewModel.ObjectiveView) -> void:
 		_left.text = none_text
 	else:
 		_left.text = left_format % [view.marked_left_ids.size(), view.marked_ids.size()]
+	_progress.show_progress(
+			view.marked_ids.size() - view.marked_left_ids.size(), view.marked_ids.size()
+	)
 	_names.text = ", ".join(view.marked_left_names)
 	_names.visible = not view.marked_left_names.is_empty()
 	_note.text = board_note

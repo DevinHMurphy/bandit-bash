@@ -6,18 +6,18 @@
 # File:     hud_contrast_cases.gd
 # Author:
 # Created:  December 4, 2026
-# Modified: December 4, 2026
+# Modified: December 7, 2026
 # ==============================================================================
 
 extends RefCounted
 ## The battle HUD frame's text against what it is drawn on, for the ui/theme suite, as drawn: the
-## [TurnTrack] in each state (cells, marks, lines, the phase chips, a teammate's frame), the
-## [UnitPanel] for each seat and an enemy (acted, under the ban), End Turn ([TurnBar]) able and
-## not, with its hold fill and darkness chip, the [SavedChip] saved and failed, the co-op bar and
-## the battle's hint bar. Each scene sits under the battle theme; every shown text is checked at
-## 4.5:1 against the nearest filled box behind it (a see-through box laid over the one below), and
-## a text inside End Turn also against the hold fill that passes under it. With no box behind it a
-## text is on the battle screen.
+## [TurnTrack] in each state (lines, the allies' lines, the phase chips, the purple and a teammate's
+## frame), the [UnitPanel] for each seat and an enemy (acted, under the ban), End Turn ([TurnBar])
+## able and not, with its hold fill and darkness chip, the [SavedChip] saved and failed, the co-op
+## bar and the battle's hint bar. Each scene sits under the battle theme; every shown text is
+## checked at 4.5:1 against the nearest filled box behind it (a see-through box laid over the one
+## below), the Block badge's count against its shield, and a text inside End Turn also against the
+## hold fill that passes under it. With no box behind it a text is on the battle screen.
 
 # The suite that runs this file; tests/case_files.gd finds it by this line.
 const SUITE: String = "ui/theme"
@@ -104,6 +104,10 @@ func _test_track() -> void:
 	hold.hold_turns = 6
 	hold.turns_to_hold = 4
 	views.append(hold)
+	var support: HudViewModel.TrackView = _track_view(5, 8, 2, true)
+	support.support_seats = PackedInt32Array([1, 2])
+	support.support_turns = PackedInt32Array([6, 8])
+	views.append(support)
 	var phases: Array[TurnTrack.Phase] = [
 		TurnTrack.Phase.PLAYER, TurnTrack.Phase.ENEMY, TurnTrack.Phase.DARKNESS,
 	]
@@ -114,7 +118,7 @@ func _test_track() -> void:
 			track.show_track(views[i])
 			_scan(track, "track turn %d, seat %d" % [views[i].turn, owner])
 	track.free()
-	_report("turn track: cells, marks, lines and phase chips in every state")
+	_report("turn track: lines, the allies' lines and phase chips in every state")
 
 
 # The unit panel for each seat and an enemy, acted and under the ban, and with no weapon.
@@ -205,6 +209,11 @@ func _scan(node: Control, where: String) -> void:
 		if not control.is_visible_in_tree() or _text_of(control).is_empty():
 			continue
 		var colour: Color = _colour_of(control)
+		# The Block badge's count sits on its shield, a texture tinted the Block colour, not a box.
+		if control.get_parent() is BlockBadge:
+			var shield: Color = UiTokens.combat_color(UiTokens.COMBAT_BLOCK)
+			_note(control, colour, shield, "the Block shield", where)
+			continue
 		for state: StringName in _box_states(control):
 			var behind: Array = _box_behind(control, state)
 			_note(control, colour, behind[0] as Color, "%s %s" % [behind[1], state], where)
@@ -351,6 +360,8 @@ static func _unit_view(side: CombatFact.CombatSide, seat: int) -> HudViewModel.U
 	for row: Array in HudViewModel.STAT_ROWS:
 		view.stat_names.append(row[0] as String)
 		view.stat_values.append(5)
+	view.effective_values = PackedInt32Array([10, 80, 25, 6, 5, 4, 3])
+	view.can_strike = true
 	view.weapon_name = "Simple Lance"
 	view.weapon_damage = 7
 	view.weapon_hit = 80

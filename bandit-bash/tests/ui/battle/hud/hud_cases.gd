@@ -6,7 +6,7 @@
 # File:     hud_cases.gd
 # Author:
 # Created:  November 5, 2026
-# Modified: December 4, 2026
+# Modified: December 7, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -63,6 +63,10 @@ const BASE_SCREEN_SIZE: Vector2i = Vector2i(1280, 720)
 
 # The panel area's width: the board's targeting column, the forecast's width.
 const PANEL_AREA_WIDTH: float = 330.0
+
+# Sorting rounds that settle a column: a wrapped line's height follows its width, set a round
+# before.
+const LAYOUT_ROUNDS: int = 3
 
 const PLAYER: CombatFact.CombatSide = CombatFact.CombatSide.PLAYER
 const ENEMY: CombatFact.CombatSide = CombatFact.CombatSide.ENEMY
@@ -121,14 +125,15 @@ func _test_end_turn_count() -> void:
 	rig.close()
 
 
-# Every tile of the M1 map under the cursor: the tile info shows its terrain's name and bonuses and
-# its occupant and map objects by name (M1's house on its tile); off the map it hides.
+# Every tile of the M1 map under the cursor: the terrain card shows its terrain's name, its
+# capsules (zeros hidden) and its occupant or "Empty", and a Use object's icon by the name (M1's
+# house on its tile); off the map it hides.
 func _test_tile_info() -> void:
 	var rig: Rig = _rig(true)
 	if rig == null:
 		return
 	var session: CombatSession = rig.h.session
-	var info: TileInfo = rig.hud.get_tile_info()
+	var card: TerrainCard = rig.hud.get_terrain_card()
 	var wrong: PackedStringArray = []
 	var occupied: int = 0
 	var with_objects: int = 0
@@ -140,13 +145,12 @@ func _test_tile_info() -> void:
 				wrong.append("%s: the cursor didn't move there" % [tile])
 				continue
 			rig.hud.refresh()
-			var view: HudViewModel.TileView = info.get_view()
+			var view: HudViewModel.TileView = card.get_view()
 			var terrain: MapLayout.Terrain = session.layout.terrain_at(tile)
 			var occupant: String = session.state.occupant_at(tile)
 			var expected_name: String = BattleText.name_of(session, occupant)
 			if (
 					view == null
-					or not info.visible
 					or view.tile != tile
 					or view.terrain_name != HudViewModel.terrain_name(terrain.id)
 					or view.avoid != terrain.bonus.avoid
@@ -157,30 +161,32 @@ func _test_tile_info() -> void:
 			):
 				wrong.append("%s: view differs from the layout" % [tile])
 				continue
-			var texts: PackedStringArray = info.get_texts()
-			# The tile's DEF and RES bonus reads as armor: one figure when they match.
-			var bonuses: String = info.split_bonus_format % [
-				terrain.bonus.avoid, terrain.bonus.defense, terrain.bonus.resistance,
-			]
-			if terrain.bonus.defense == terrain.bonus.resistance:
-				bonuses = info.bonus_format % [terrain.bonus.avoid, terrain.bonus.defense]
-			if texts[0] != view.terrain_name or texts[1] != bonuses:
-				wrong.append("%s: shows %s" % [tile, texts])
+			var texts: PackedStringArray = card.get_texts()
+			var capsules: PackedStringArray = []
+			for pair: Array in [
+				[card.avoid_label, terrain.bonus.avoid], [card.armor_label, terrain.bonus.defense],
+				[card.magic_label, terrain.bonus.resistance],
+			]:
+				if pair[1] as int != 0:
+					capsules.append("%s %s" % [pair[0], card.bonus_format % [pair[1]]])
+			if texts[0] != view.terrain_name or card.get_capsule_texts() != capsules:
+				wrong.append("%s: shows %s %s" % [tile, texts, card.get_capsule_texts()])
+			var objects: int = 0
+			for placed: MapState.ObjectState in session.state.map.objects_at(tile):
+				if not placed.is_destroyed:
+					objects += 1
+			if objects > 0:
+				with_objects += 1
+			if view.use_kind != MapLayout.ObjectKind.NONE and not card.is_mark_shown():
+				wrong.append("%s: no Use icon by the name" % [tile])
 			if occupant.is_empty():
-				var objects: PackedStringArray = []
-				for placed: MapState.ObjectState in session.state.map.objects_at(tile):
-					if not placed.is_destroyed:
-						objects.append(BattleText.name_of(session, placed.id))
-				if not objects.is_empty():
-					with_objects += 1
-				var line: String = info.empty_text if objects.is_empty() else " · ".join(objects)
-				if texts[2] != line:
-					wrong.append("%s: shows '%s', not '%s'" % [tile, texts[2], line])
+				if texts[1] != card.empty_text:
+					wrong.append("%s: shows '%s', not '%s'" % [tile, texts[1], card.empty_text])
 			else:
 				occupied += 1
-				if not texts[2].begins_with(expected_name) or texts[2].contains(occupant):
-					wrong.append("%s: occupant shows '%s'" % [tile, texts[2]])
-	_check.call("tile info: every M1 tile shows its terrain, bonuses, occupant and objects", (
+				if texts[1] != expected_name:
+					wrong.append("%s: occupant shows '%s'" % [tile, texts[1]])
+	_check.call("terrain card: every M1 tile shows its terrain, capsules, occupant and Use icon", (
 			wrong.is_empty()
 			and occupied == session.state.unit_ids().size()
 			and with_objects == session.state.map.objects.size()
@@ -188,8 +194,8 @@ func _test_tile_info() -> void:
 		occupied, with_objects, "; ".join(wrong.slice(0, 3)),
 	])
 
-	info.show_tile(HudViewModel.tile_view(session, rect.end + Vector2i.ONE))
-	_check.call("tile info: hides off the map", not info.visible)
+	card.show_tile(HudViewModel.tile_view(session, rect.end + Vector2i.ONE))
+	_check.call("terrain card: hides off the map", not card.visible)
 	rig.close()
 
 
@@ -251,7 +257,7 @@ func _test_turns_and_darkness() -> void:
 	BattleViewCases.settle(rig.h.view)
 	var saw_before: bool = false
 	var saw_after: bool = false
-	var saw_past_par: bool = false
+	var saw_dark_panel: bool = false
 	for _phase: int in MAX_PHASES + 1:
 		_check_turn(session, track, wrong_turn)
 		var problem: String = _darkness_problem(session, track)
@@ -259,19 +265,22 @@ func _test_turns_and_darkness() -> void:
 			wrong_dark.append("turn %d: %s" % [session.state.turn, problem])
 		saw_before = saw_before or not session.state.map.has_darkness_arrived
 		saw_after = saw_after or session.state.map.has_darkness_arrived
-		saw_past_par = saw_past_par or track.is_warning_shown()
+		if track.is_dark_shown() != session.state.map.has_darkness_arrived:
+			wrong_dark.append("turn %d: purple panel %s" % [
+				session.state.turn, track.is_dark_shown(),
+			])
+		saw_dark_panel = saw_dark_panel or track.is_dark_shown()
 		if session.is_finished:
 			break
 		rig.send(EndTurnCommand.new(0))
 	var par: int = _map.turn_par
-	_check.call("turn track: 'Before turn 1 · par N' in the swap window, then turn and par line", (
-			swap_text == track.before_first_turn_format % [par] and wrong_turn.is_empty()
+	_check.call("turn track: 'Before turn 1' in the swap window, then the turn and 'Par %d'" % [
+		par,
+	], (
+			swap_text == track.before_first_turn_text and wrong_turn.is_empty()
 	), "%s; %s" % [swap_text, "; ".join(wrong_turn.slice(0, 3))])
-	_check.call("turn track: the warning style once past par, and only then (played to turn %d)" % [
-		session.state.turn,
-	], saw_past_par == (session.state.turn > par) and wrong_turn.is_empty())
-	_check.call("turn track: the darkness line from source_counters before and after arrival", (
-			wrong_dark.is_empty() and saw_before and saw_after
+	_check.call("turn track: the darkness line from source_counters, purple once it arrives", (
+			wrong_dark.is_empty() and saw_before and saw_after and saw_dark_panel
 	), "before %s, after %s; %s" % [saw_before, saw_after, "; ".join(wrong_dark.slice(0, 3))])
 	var shown: int = banner.get_shown_count() - banners_before
 	var last_texts: PackedStringArray = banner.get_texts()
@@ -454,6 +463,15 @@ func _test_panel_area() -> void:
 	var bar: Rect2 = rig.h.bar.get_global_rect()
 	var left: Control = rig.hud.get_node(^"LeftColumn")
 	var right: Control = rig.hud.get_node(^"RightColumn")
+	# The columns sort at the frame's end; no frame passes here, so they are sorted as it would.
+	for column: Control in [left, right]:
+		for _round: int in LAYOUT_ROUNDS:
+			for node: Node in column.find_children("*", "Control", true, false):
+				if node is Container:
+					node.notification(Container.NOTIFICATION_SORT_CHILDREN)
+				(node as Control).update_minimum_size()
+			column.notification(Container.NOTIFICATION_SORT_CHILDREN)
+	bar = rig.h.bar.get_global_rect()
 	var covers: PackedStringArray = []
 	# Left out, as they float over the map's top edge by design while they show: the phase banner
 	# (ui-lift.md, UL6; combat_feedback_cases.gd checks its place), and, the battle frame having no
@@ -728,10 +746,13 @@ func _unit_problem(session: CombatSession, unit_id: String, panel: UnitPanel) ->
 	):
 		return "view differs"
 	var texts: PackedStringArray = panel.get_texts()
+	# The Block shield hides with no Block.
+	var block: String = "" if view.block <= 0 else panel.block_format % [view.block]
 	if (
-			texts[0] != view.name
+			view.effective_values != HudViewModel.effective_values(session, unit_id)
+			or texts[0] != view.name
 			or texts[2] != panel.hp_format % [view.hp, view.max_hp]
-			or texts[3] != panel.block_format % [view.block]
+			or texts[3] != block
 			or texts[7] != panel.stance_format % [view.stance, view.stance_max]
 			or (not weapon_name.is_empty() and not texts[5].begins_with(weapon_name))
 	):
@@ -739,24 +760,13 @@ func _unit_problem(session: CombatSession, unit_id: String, panel: UnitPanel) ->
 	return ""
 
 
-# Appends why the track doesn't show the session's turn and its par line, warning iff past par.
+# Appends why the track doesn't show the session's turn and "Par N", the same past par.
 func _check_turn(session: CombatSession, track: TurnTrack, wrong: PackedStringArray) -> void:
 	var turn: int = session.state.turn
 	var par: int = session.setup.map.turn_par
-	var line: String = track.to_par_format % [par - turn]
-	if turn == par:
-		line = track.par_turn_text
-	elif turn > par:
-		line = track.over_par_format % [turn - par]
 	var shown: String = track.get_lines()[0]
-	if (
-			track.get_heading() != track.turn_format % [turn]
-			or shown != line
-			or track.is_warning_shown() != (turn > par)
-	):
-		wrong.append("turn %d: '%s' / '%s', warning %s" % [
-			turn, track.get_heading(), shown, track.is_warning_shown(),
-		])
+	if track.get_heading() != track.turn_format % [turn] or shown != track.par_format % [par]:
+		wrong.append("turn %d: '%s' / '%s'" % [turn, track.get_heading(), shown])
 
 
 # Why the track's darkness line doesn't match source_counters; empty when it does.
@@ -776,8 +786,9 @@ func _darkness_problem(session: CombatSession, track: TurnTrack) -> String:
 	]
 	if arrived:
 		expected = track.wave_now_text if counters[0] <= 1 else track.wave_format % [counters[0]]
-	if track.get_lines()[1] != expected:
-		return "shows '%s', expected '%s'" % [track.get_lines()[1], expected]
+	var lines: PackedStringArray = track.get_lines()
+	if lines[lines.size() - 1] != expected:
+		return "shows '%s', expected '%s'" % [lines[lines.size() - 1], expected]
 	return ""
 
 

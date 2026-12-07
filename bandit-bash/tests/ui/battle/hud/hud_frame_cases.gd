@@ -6,7 +6,7 @@
 # File:     hud_frame_cases.gd
 # Author:
 # Created:  December 4, 2026
-# Modified: December 4, 2026
+# Modified: December 7, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -52,9 +52,9 @@ func run() -> void:
 	_test_hint_labels()
 
 
-# The unit panel in the HUD: hidden with none, the log growing into its room; a player unit's
-# seat edge, an enemy's red edge and chip; "Has acted" only once acted; Block and Stance on their
-# own; the ban row only under the ban; the details key from the hint bar.
+# The unit panel in the HUD: hidden with none, the log in the other column keeping its room; a
+# player unit's seat edge, an enemy's red edge and chip; "Has acted" only once acted; Block and
+# Stance on their own; the ban row only under the ban; the details key from the hint bar.
 func _test_unit_panel() -> void:
 	var layer: CanvasLayer = CanvasLayer.new()
 	_root.add_child(layer)
@@ -83,8 +83,8 @@ func _test_unit_panel() -> void:
 	var enemy_chip: bool = panel.is_enemy_chip_shown()
 	panel.show_unit(null)
 	_lay_out(hud)
-	_check.call("unit panel: none shows with no unit, and the log takes its room", (
-			not panel.visible and log_view.size.y > log_with_unit
+	_check.call("unit panel: none shows with no unit; the log, in the left column, keeps its", (
+			not panel.visible and is_equal_approx(log_view.size.y, log_with_unit)
 	), "log %d with a unit, %d without" % [log_with_unit, log_view.size.y])
 	_check.call("unit panel: a player unit's seat edge, an enemy's red edge and Enemy chip", (
 			player_type == &"UnitPanelSeat1" and enemy_type == &"UnitPanelEnemy" and enemy_chip
@@ -92,7 +92,7 @@ func _test_unit_panel() -> void:
 	_check.call("unit panel: 'Has acted' only once acted; Block and Stance; the ban row", (
 			texts[1].is_empty()
 			and acted[1] == "Has acted"
-			and texts[3] == "Block 3"
+			and texts[3] == "3"
 			and texts[7] == "Stance 2 / 3"
 			and texts[8].is_empty()
 			and acted[8] == "Can't gain Block"

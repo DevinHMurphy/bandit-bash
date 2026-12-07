@@ -6,7 +6,7 @@
 # File:     run_all.gd
 # Author:
 # Created:  November 7, 2026
-# Modified: December 4, 2026
+# Modified: December 7, 2026
 # ==============================================================================
 
 extends "res://tests/ui/ui_suite.gd"
@@ -301,7 +301,7 @@ func _hud_over_map() -> PackedStringArray:
 	# top strip, the swap window and the message. The panel area, empty here, lays over the map's
 	# right edge while a panel is open (panel_host.gd); hud_cases.gd checks its place.
 	var widgets: Array[Control] = [
-		hud.get_turn_track(), hud.get_objective(), hud.get_tile_info(), hud.get_unit_panel(),
+		hud.get_turn_track(), hud.get_objective(), hud.get_terrain_card(), hud.get_unit_panel(),
 		hud.get_fact_log(), hud.get_event_log(), hud.get_rune_bar(), hud.get_turn_bar(),
 		_panel_screen.get_node(^"%ControlHintBar") as Control,
 		_panel_screen.get_node(^"%SaveDebugPanel") as Control,

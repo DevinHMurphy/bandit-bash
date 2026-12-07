@@ -6,7 +6,7 @@
 # File:     hud_view_model.gd
 # Author:
 # Created:  November 5, 2026
-# Modified: December 5, 2026
+# Modified: December 7, 2026
 # ==============================================================================
 
 class_name HudViewModel
@@ -18,7 +18,7 @@ extends RefCounted
 ##
 ## Each builder reads state and [method CombatSession.stats] only, never changes either, and holds
 ## no rule of its own: the numbers are the session's ([Objectives], [Reinforcements]), the names
-## [method BattleText.name_of]'s. The widgets ([TileInfo], [UnitPanel], [TurnTrack],
+## [method BattleText.name_of]'s. The widgets ([TerrainCard], [UnitPanel], [TurnTrack],
 ## [ObjectivePanel] and its objective scenes) format them; tests check the views without
 ## rendering.
 ##
@@ -33,6 +33,14 @@ const STAT_ROWS: Array[Array] = [
 	["CON", CombatValue.Key.CON],
 	["MOV", CombatValue.Key.MOVEMENT],
 ]
+
+## The effective values a unit panel lists, in order (P24 196): DMG, HIT, CRIT and AS, then DEF,
+## RES and MOV. [member UnitView.effective_values] holds them in this order.
+const EFFECTIVE_NAMES: PackedStringArray = ["DMG", "HIT", "CRIT", "AS", "DEF", "RES", "MOV"]
+
+## How many of [constant EFFECTIVE_NAMES], from the first, a unit that can't strike (a staff, or
+## no weapon) shows as a dash: DMG, HIT and CRIT.
+const STRIKE_VALUES: int = 3
 
 ## Each objective's text, by [enum CombatMapDefinition.Objective]; [code]%d[/code] is
 ## [member CombatMapDefinition.survive_turns] (game-vision.md, Combat maps: Objectives).
@@ -51,9 +59,6 @@ const HOLD_OBJECTIVES: Array[CombatMapDefinition.Objective] = [
 	CombatMapDefinition.Objective.SURVIVE,
 	CombatMapDefinition.Objective.DEFEND,
 ]
-
-## How many cells the turn track numbers all of; past it only the current cell keeps its number.
-const TRACK_NUMBERED_CELLS: int = 10
 
 ## What a door's tile says when a Sapper's lever could move it next turn
 ## ([member DangerZone.doors]): a pull flips every door of its group, so an open door is closed and
@@ -90,6 +95,10 @@ static func tile_view(session: CombatSession, tile: Vector2i) -> TileView:
 		var object_name: String = BattleText.name_of(session, placed.id)
 		var note: String = BoardViewModel.object_note(session.state, placed)
 		view.object_names.append(object_name if note.is_empty() else "%s (%s)" % [object_name, note])
+		if view.use_kind == MapLayout.ObjectKind.NONE and _is_usable(placed.kind):
+			view.use_kind = placed.kind
+			view.use_tag = BoardViewModel.tag_of(placed)
+			view.is_use_spent = MapLayout.CONTAINERS.has(placed.kind) and placed.is_used
 		if placed.kind == MapLayout.ObjectKind.DOOR and _is_sapper_door(session, tile):
 			view.door_warning = DOOR_CLOSE_WARNING if placed.is_open else DOOR_OPEN_WARNING
 	return view
@@ -119,6 +128,10 @@ static func unit_view(session: CombatSession, unit_id: String) -> UnitView:
 		view.stat_values.append(sheet.get_int(row[1] as int))
 	view.has_acted = unit.has_acted and not unit.is_second_move_pending
 	var held: CombatState.WeaponStats = state.equipped_weapon(unit_id)
+	view.effective_values = effective_values(session, unit_id)
+	# ASSUMPTION: a unit with no weapon can't strike, so it dashes DMG, HIT and CRIT as a staff
+	# does; the boards draw only armed units (P24 226).
+	view.can_strike = held != null and not held.is_staff()
 	if held != null:
 		view.weapon_name = BattleText.name_of(session, held.id)
 		view.is_weapon_default = held.id == InstanceIdAllocator.default_weapon_id(unit_id)
@@ -139,6 +152,29 @@ static func unit_view(session: CombatSession, unit_id: String) -> UnitView:
 	return view
 
 
+## [param unit_id]'s effective values on [param session], in [constant EFFECTIVE_NAMES] order, as
+## an exchange reads them with no target (P24 196): DMG is the weapon's damage, Might and Attack
+## effects; HIT its Hit before Avoid; CRIT the base 25, the weapon's and effects' Crit; AS
+## [method ExchangeResolver.attack_speed]; DEF, RES and MOV with effects, no terrain.
+static func effective_values(session: CombatSession, unit_id: String) -> PackedInt32Array:
+	var sheet: StatSheet = session.stats(unit_id)
+	var damage: float = (
+			sheet.get_value(DamageStage.Key.ATTACK)
+			+ DamagePipeline.SCALING_MODIFIER * sheet.get_value(CombatValue.Key.MGT)
+	)
+	# A read: the exchange's rule, with no action in flight, changes nothing.
+	var speed: int = ExchangeResolver.attack_speed(session.engine, unit_id, null).get_int()
+	return PackedInt32Array([
+		ValueBreakdown.round_to_int(damage, ValueBreakdown.Rounding.HALF_UP),
+		sheet.get_int(CombatValue.Key.HIT),
+		ExchangeResolver.CRIT_BASE + sheet.get_int(CombatValue.Key.CRIT_CHANCE),
+		speed,
+		sheet.get_int(CombatValue.Key.DEF),
+		sheet.get_int(CombatValue.Key.RES),
+		sheet.get_int(CombatValue.Key.MOVEMENT),
+	])
+
+
 ## The turn against the map's par on [param session].
 static func turn_view(session: CombatSession) -> TurnView:
 	var view: TurnView = TurnView.new()
@@ -147,9 +183,10 @@ static func turn_view(session: CombatSession) -> TurnView:
 	return view
 
 
-## The turn track on [param session]: the turn against par, the darkness's counter, and on a
-## Survive or Defend map the turns left to hold ([member ObjectiveView.turns_left]).
-static func track_view(session: CombatSession) -> TrackView:
+## The turn panel on [param session]: the turn against par, the darkness's counter, on a Survive
+## or Defend map the turns left to hold ([member ObjectiveView.turns_left]), and with
+## [param encounter] (co-op) each seat's reinforcements on their way to the map.
+static func track_view(session: CombatSession, encounter: CombatEncounter = null) -> TrackView:
 	var view: TrackView = TrackView.new()
 	var turn: TurnView = turn_view(session)
 	view.turn = turn.turn
@@ -159,6 +196,8 @@ static func track_view(session: CombatSession) -> TrackView:
 	if objective != null and HOLD_OBJECTIVES.has(objective.objective):
 		view.hold_turns = objective.survive_turns
 		view.turns_to_hold = objective.turns_left
+	if encounter != null:
+		_add_support(view, session, encounter)
 	return view
 
 
@@ -260,6 +299,49 @@ static func _point_view(state: CombatState, marker: MapLayout.Marker) -> PointVi
 
 # Whether tile is a door some Sapper's lever could move next turn, in the danger zone of
 # session's current intents; false while it has none.
+# Whether a unit Uses kind, from its tile or from next to it (MapObjects).
+static func _is_usable(kind: MapLayout.ObjectKind) -> bool:
+	return MapObjects.USED_ON_TILE.has(kind) or MapObjects.USED_FROM_NEXT_TO.has(kind)
+
+
+# Each seat's units on their way to session's map, one entry per seat at its soonest arrival
+# (CoopViewModel.arrival_turn); a send that lands at once (a frozen map) has none. A unit's last
+# UNIT_SENT names its target; the won map it left keeps its record until it lands.
+static func _add_support(
+		view: TrackView, session: CombatSession, encounter: CombatEncounter
+) -> void:
+	var soonest: Dictionary[int, int] = {}
+	for unit_id: String in encounter.units_in_transit():
+		if _sent_to(encounter, unit_id) != session.session_id:
+			continue
+		var source: CombatSession = encounter.session_of_unit(unit_id)
+		if source == null:
+			continue
+		var turn: int = CoopViewModel.arrival_turn(
+				encounter, source.session_id, session.session_id
+		)
+		if turn <= CoopViewModel.AT_ONCE:
+			continue
+		var seat: int = source.state.seat_of(unit_id)
+		soonest[seat] = mini(soonest[seat], turn) if soonest.has(seat) else turn
+	var seats: Array[int] = []
+	for seat: int in soonest:
+		seats.append(seat)
+	seats.sort()
+	for seat: int in seats:
+		view.support_seats.append(seat)
+		view.support_turns.append(soonest[seat])
+
+
+# The map unit_id was last sent to: the key of its latest UNIT_SENT on the encounter's log.
+static func _sent_to(encounter: CombatEncounter, unit_id: String) -> int:
+	for i: int in range(encounter.fact_log.size() - 1, -1, -1):
+		var fact: CombatFact = encounter.fact_log[i]
+		if fact.kind == CombatFact.Kind.UNIT_SENT and fact.actor_id == unit_id:
+			return fact.key
+	return -1
+
+
 static func _is_sapper_door(session: CombatSession, tile: Vector2i) -> bool:
 	return (
 			session.intents != null
@@ -299,6 +381,14 @@ class TileView:
 	var door_warning: String = ""
 	## The objective's mark on it, as the board draws it ([ObjectiveTileMark]); null for none.
 	var objective_mark: ObjectiveTileMark = null
+	## The first object on it a unit can Use ([constant MapObjects.USED_ON_TILE],
+	## [constant MapObjects.USED_FROM_NEXT_TO]); [constant MapLayout.ObjectKind.NONE] for none.
+	var use_kind: MapLayout.ObjectKind = MapLayout.ObjectKind.NONE
+	## That object's link tag, a door group's letter or a passage's number
+	## ([method BoardViewModel.tag_of]); empty for none.
+	var use_tag: String = ""
+	## Whether that object is a container already opened or searched, which works once.
+	var is_use_spent: bool = false
 
 
 ## One unit's panel.
@@ -332,6 +422,11 @@ class UnitView:
 	var stat_names: PackedStringArray = []
 	## The base stats' values, in the same order ([method CombatSession.stats]).
 	var stat_values: PackedInt32Array = []
+	## The effective values, in [constant HudViewModel.EFFECTIVE_NAMES] order
+	## ([method HudViewModel.effective_values]).
+	var effective_values: PackedInt32Array = []
+	## Whether it holds a weapon that strikes; without one the panel dashes DMG, HIT and CRIT.
+	var can_strike: bool = false
 	## Whether it has taken its turn's action, with no second move left.
 	var has_acted: bool = false
 	## The Weapon slot's name; empty when it holds nothing.
@@ -377,9 +472,9 @@ class TurnView:
 		return par > 0 and turn > par
 
 
-## The turn track: one row of turn cells for par, the darkness and a held map's last turn, read
-## from the same session values as [TurnView] and [DarknessView]. [method cells] lays them out;
-## [TurnTrack] draws them.
+## The turn panel: the turn, par, a held map's turns, the darkness's counter and the allies'
+## reinforcements, read from the same session values as [TurnView] and [DarknessView].
+## [TurnTrack] draws them as text.
 class TrackView:
 	extends RefCounted
 
@@ -394,18 +489,18 @@ class TrackView:
 	var hold_turns: int = 0
 	## Turns left to hold, this one included ([member ObjectiveView.turns_left]).
 	var turns_to_hold: int = 0
+	## The seats whose units are on their way to the map, ascending; empty in solo.
+	var support_seats: PackedInt32Array = []
+	## Each of [member support_seats]' soonest arrival: the turn whose player phase it lands at.
+	var support_turns: PackedInt32Array = []
 
-	## Whether the map is held for its turns (Survive, Defend): the track ends at END, not par.
+	## Whether the map is held for its turns (Survive, Defend).
 	func is_hold() -> bool:
 		return hold_turns > 0
 
-	## Whether the track marks par: a par is set and the map isn't held.
+	## Whether the map has a par set; a held map's grades its win like any other's.
 	func has_par() -> bool:
-		return par > 0 and not is_hold()
-
-	## Whether the turn is past par, which draws the track in its warning style.
-	func is_past_par() -> bool:
-		return has_par() and turn > par
+		return par > 0
 
 	## The first turn played in the darkness, the turn after the one it arrives at the end of;
 	## before arrival only, else 0.
@@ -413,87 +508,6 @@ class TrackView:
 		if not darkness.is_coming or darkness.has_arrived:
 			return 0
 		return maxi(turn, 1) + darkness.turns
-
-	## The cell that carries the ☾ mark: before arrival [method darkness_turn], after it the turn
-	## after the next wave; 0 when the darkness never comes.
-	func moon_turn() -> int:
-		if not darkness.is_coming:
-			return 0
-		return maxi(turn, 1) + darkness.turns
-
-	## Every cell, turn 1 first: one past the furthest of par, the ☾ cell and the turn, or a held
-	## map's turns to hold. Past [constant HudViewModel.TRACK_NUMBERED_CELLS] cells only the
-	## current one is numbered.
-	func cells() -> Array[TrackCell]:
-		var last: int = 0
-		if is_hold():
-			last = maxi(hold_turns, turn)
-		else:
-			last = maxi(maxi(par if has_par() else 0, moon_turn()), maxi(turn, 1)) + 1
-		var first_dark: int = darkness_turn() if not darkness.has_arrived else turn + 1
-		var cells: Array[TrackCell] = []
-		for n: int in range(1, last + 1):
-			var cell: TrackCell = TrackCell.new()
-			cell.turn = n
-			cell.is_numbered = last <= HudViewModel.TRACK_NUMBERED_CELLS or n == turn
-			if n == turn:
-				cell.state = TrackCell.State.NOW_OVER if is_past_par() else TrackCell.State.NOW
-			elif n < turn:
-				cell.state = (
-						TrackCell.State.PAST_PAR if has_par() and n > par else TrackCell.State.PAST
-				)
-			elif darkness.is_coming and first_dark > 0 and n >= first_dark:
-				cell.state = TrackCell.State.DARK
-			if is_hold() and n == hold_turns:
-				cell.mark = TrackCell.Mark.END
-			elif has_par() and n == par:
-				cell.mark = TrackCell.Mark.PAR
-			elif n == moon_turn():
-				cell.mark = TrackCell.Mark.MOON
-			cells.append(cell)
-		return cells
-
-
-## One cell of the turn track.
-class TrackCell:
-	extends RefCounted
-
-	## How a cell is drawn.
-	enum State {
-		## A turn still to come.
-		FUTURE = 0,
-		## A turn played within par.
-		PAST = 1,
-		## A turn played past par.
-		PAST_PAR = 2,
-		## A turn to come in the darkness.
-		DARK = 3,
-		## The turn now.
-		NOW = 4,
-		## The turn now, past par.
-		NOW_OVER = 5,
-	}
-
-	## The mark over a cell.
-	enum Mark {
-		## None.
-		NONE = 0,
-		## Par, with an edge on the cell's right.
-		PAR = 1,
-		## A held map's last turn, with an edge on the cell's right.
-		END = 2,
-		## The darkness's turn, or the turn after its next wave.
-		MOON = 3,
-	}
-
-	## The turn the cell stands for, from 1.
-	var turn: int = 0
-	## How it is drawn.
-	var state: State = State.FUTURE
-	## What marks it.
-	var mark: Mark = Mark.NONE
-	## Whether its number shows.
-	var is_numbered: bool = true
 
 
 ## The darkness's counter.

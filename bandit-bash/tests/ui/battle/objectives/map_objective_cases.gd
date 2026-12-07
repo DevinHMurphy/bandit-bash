@@ -6,7 +6,7 @@
 # File:     map_objective_cases.gd
 # Author:
 # Created:  December 5, 2026
-# Modified: December 6, 2026
+# Modified: December 7, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -14,8 +14,8 @@ extends RefCounted
 ## CObjectives): each tile mark's kind, icon and chip (seize, defend, defend with an enemy on it,
 ## open point with its wave's turn, closed point), its icon moving into the badge column of a unit
 ## on it; a point closed each of three ways (its last wave, the darkness's arrival, a Rout win's
-## cancel); the Tile panel's heading, objective title and rule above the Avoid line, its split
-## armor and occupant; and on the six real objectives' maps, the objective panel's lines with their
+## cancel); the Terrain card's name, the mark's hint above the capsules, its split armor and
+## occupant; and on the six real objectives' maps, the objective panel's lines with their
 ## real values, the leader's or boss's marks, and Find's targets. No autoload is named or needed.
 
 # The suite that runs this file; tests/case_files.gd finds it by this line.
@@ -28,13 +28,15 @@ const FindCases = preload("res://tests/ui/battle/input/find_cases.gd")
 const M1_DEFINITION: String = "res://maps/standard/m1_greybox.tres"
 const VIEW_SCENE: PackedScene = preload("res://ui/battle/board/battle_view.tscn")
 const HUD_SCENE: PackedScene = preload("res://ui/battle/hud/battle_hud.tscn")
-const TILE_INFO_SCENE: PackedScene = preload("res://ui/battle/board/tile_info.tscn")
+const TERRAIN_CARD_SCENE: PackedScene = preload("res://ui/battle/board/terrain_card.tscn")
 
 # Any fixed seed: no case compares golden numbers.
 const SEED: int = 0x0B1EC7
 
 const PLAYER: CombatFact.CombatSide = CombatFact.CombatSide.PLAYER
 const ENEMY: CombatFact.CombatSide = CombatFact.CombatSide.ENEMY
+const OPEN: ObjectiveTileMark.Kind = ObjectiveTileMark.Kind.POINT_OPEN
+const CLOSED: ObjectiveTileMark.Kind = ObjectiveTileMark.Kind.POINT_CLOSED
 
 # Each real map with its floor and the objective panel it shows on turn 1 (CObjectives), the
 # details as "Name: its lines", joined by " || "; %d is the enemies on the map, %s the marked
@@ -42,12 +44,12 @@ const ENEMY: CombatFact.CombatSide = CombatFact.CombatSide.ENEMY
 const REAL_MAPS: Array[Array] = [
 	[
 		"res://maps/standard/bandit_camp.tres", 1,
-		"LeaderObjective: Marked left: 1 of 1 | %s | Outlined on the map",
+		"LeaderObjective: Marked left: 1 of 1 | %s",
 	],
 	["res://maps/standard/crossroads.tres", 1, "RoutObjective: Enemies left: %d"],
 	[
 		"res://maps/key/gatehouse.tres", 12,
-		"SeizeObjective: Seize tiles: 1, marked on the map | End a unit's turn on one to win"
+		"SeizeObjective: Seize tiles: 1, marked on the map"
 		+ " || ReinforcementStatus: Reinforcements: end of turn 3",
 	],
 	[
@@ -57,12 +59,12 @@ const REAL_MAPS: Array[Array] = [
 	],
 	[
 		"res://maps/key/village.tres", 12,
-		"DefendObjective: Turns left: 6 of 6 | Defend tiles: 1, marked on the map"
+		"DefendObjective: Turns left: 6 of 6"
 		+ " || ReinforcementStatus: Reinforcements: end of turn 2",
 	],
 	[
 		"res://maps/boss/powder_keep.tres", 18,
-		"LeaderObjective: Marked left: 1 of 1 | Stalwart Powder Baron | Outlined on the map",
+		"LeaderObjective: Marked left: 1 of 1 | Stalwart Powder Baron",
 	],
 ]
 
@@ -176,59 +178,60 @@ func _test_closing() -> void:
 				HudViewModel.objective_view(world.session), Vector2i(5, 3)
 		)
 		results.append("%s: %s %s %s %s" % [
-			way, ObjectiveTileMark.Kind.find_key(mark.kind), mark.chip_text(), mark.title(),
+			way, ObjectiveTileMark.Kind.find_key(mark.kind), mark.chip_text(), mark.hint(),
 			mark.is_struck(),
 		])
 	_check.call("closed points: closed after the last wave, the darkness and a Rout win", (
 			results == PackedStringArray([
-				"open: POINT_OPEN Turn 2 Reinforcements: end of turn 2 false",
-				"last wave: POINT_CLOSED Closed Closed true",
-				"darkness: POINT_CLOSED Closed Closed true",
-				"rout win: POINT_CLOSED Closed Closed true",
+				"open: POINT_OPEN Turn 2 %s false" % [ObjectiveTileMark.HINTS[OPEN] % [2]],
+				"last wave: POINT_CLOSED Closed %s true" % [ObjectiveTileMark.HINTS[CLOSED]],
+				"darkness: POINT_CLOSED Closed %s true" % [ObjectiveTileMark.HINTS[CLOSED]],
+				"rout win: POINT_CLOSED Closed %s true" % [ObjectiveTileMark.HINTS[CLOSED]],
 			])
 	), " / ".join(results))
 
 
-# The Tile panel: the terrain's name as its heading; on an objective tile the mark's title and
-# rule under it, above the Avoid line; the split armor line; the occupant with its side; nothing
-# of the objective on a plain tile. Then a real seize tile's view through HudViewModel.
+# The Terrain card: the terrain's name as its heading with the mark's icon after it; on an
+# objective tile the mark's hint above the capsules; split armor as two capsules; the occupant;
+# nothing of the objective on a plain tile. Then a real seize tile's view through HudViewModel.
 func _test_tile_panel() -> void:
-	var panel: TileInfo = TILE_INFO_SCENE.instantiate()
+	var panel: TerrainCard = TERRAIN_CARD_SCENE.instantiate()
 	_root.add_child(panel)
 	var tile: HudViewModel.TileView = HudViewModel.TileView.new()
 	tile.is_on_map = true
-	tile.terrain_name = "Forest"
-	tile.avoid = 30
-	tile.defense = 3
+	tile.terrain_name = "Fort"
+	tile.avoid = 20
+	tile.defense = 2
 	tile.resistance = 0
 	tile.occupant_id = "e1"
 	tile.occupant_name = "Stonelet"
 	tile.occupant_side = ENEMY
 	tile.objective_mark = ObjectiveTileMark.new()
-	tile.objective_mark.kind = ObjectiveTileMark.Kind.DEFEND
+	tile.objective_mark.kind = ObjectiveTileMark.Kind.DEFEND_TAKEN
 	panel.show_tile(tile)
 	var texts: PackedStringArray = panel.get_texts()
-	var objective: PackedStringArray = panel.get_objective_texts()
-	var line: Node = panel.find_child("ObjectiveLine", true, false)
-	var bonuses: Node = panel.find_child("Bonuses", true, false)
-	var terrain: Node = panel.find_child("Terrain", true, false)
-	var ordered: bool = (
-			line != null and terrain != null and bonuses != null
-			and terrain.get_index() < line.get_index() and line.get_index() < bonuses.get_index()
-	)
+	var capsules: PackedStringArray = panel.get_capsule_texts()
+	var hint: String = panel.get_hint_text()
+	var hint_type: StringName = panel.get_hint_type()
+	var marked: bool = panel.is_mark_shown()
+	var box: Node = panel.find_child("HintBox", true, false)
+	var row: Node = panel.find_child("Capsules", true, false)
+	var ordered: bool = box != null and row != null and box.get_index() < row.get_index()
 	tile.objective_mark = null
 	panel.show_tile(tile)
-	var plain: PackedStringArray = panel.get_objective_texts()
-	_check.call("tile panel: heading, the objective's title and rule above Avoid, split armor", (
-			texts == PackedStringArray([
-				"Forest", "Avoid 30 · +3 armor, +0 vs Magic", "Stonelet (enemy)",
-			])
-			and objective == PackedStringArray([
-				"Defend tile", "If an enemy ends its turn here, the map is lost.",
-			])
+	var plain: String = panel.get_hint_text()
+	_check.call("terrain card: name, the mark's hint above the capsules, Armor alone, occupant", (
+			texts == PackedStringArray(["Fort", "Stonelet"])
+			and capsules == PackedStringArray(["Avoid +20", "Armor +2"])
+			and hint == ObjectiveTileMark.HINTS[ObjectiveTileMark.Kind.DEFEND_TAKEN]
+			and hint_type == &"TerrainHintDanger"
+			and marked
 			and ordered
 			and plain.is_empty()
-	), "%s / %s / ordered %s / plain %s" % [texts, objective, ordered, plain])
+			and not panel.is_mark_shown()
+	), "%s / %s / '%s' %s / ordered %s / plain '%s'" % [
+		texts, capsules, hint, hint_type, ordered, plain,
+	])
 
 	var world: ObjectiveCases.ObjectiveWorld = ObjectiveCases.ObjectiveWorld.new(
 			CombatMapDefinition.Objective.SEIZE, 0, [[MapLayout.MarkerKind.SEIZE, Vector2i(2, 0)]]
@@ -237,10 +240,11 @@ func _test_tile_panel() -> void:
 	world.add_unit("e1", ENEMY, Vector2i(5, 3))
 	world.session.open_battle()
 	panel.show_tile(HudViewModel.tile_view(world.session, Vector2i(2, 0)))
-	var seize: PackedStringArray = panel.get_objective_texts()
-	_check.call("tile panel: a seize tile's view carries its mark", (
-			seize == PackedStringArray(["Seize tile", "End a unit's turn here to win."])
-	), str(seize))
+	var seize: String = panel.get_hint_text()
+	_check.call("terrain card: a seize tile's view carries its mark's hint", (
+			seize == "End a unit's turn here to win."
+			and panel.get_hint_type() == &"TerrainHintSeize"
+	), seize)
 	panel.free()
 
 

@@ -6,25 +6,25 @@
 # File:     battle_hud.gd
 # Author:
 # Created:  November 5, 2026
-# Modified: December 4, 2026
+# Modified: December 7, 2026
 # ==============================================================================
 
 class_name BattleHud
 extends Control
-## The battle screen's HUD frame (Godot_FE FR-UI-3 minus XP): [TurnTrack], [ObjectivePanel] and
-## [TileInfo] down the left over the hidden debug [FactLog]; [UnitPanel], [RuneBar], [EventLog] and
-## [TurnBar] down the right, the log taking the unit panel's room while no unit shows; between them
+## The battle screen's HUD frame (Godot_FE FR-UI-3 minus XP; HudScreen2): [TurnTrack] and
+## [ObjectivePanel] down the left, the [EventLog]'s bar at its foot over the hidden debug [FactLog];
+## the [RuneBar] row, [UnitPanel], [TerrainCard] and [TurnBar] down the right; between them
 ## [code]%MapArea[/code] for the camera to frame the map in ([member BattleView.map_area]), the
 ## only part that grows with the screen. Over the map's corners float the [HeirloomBar] and the
 ## [SavedChip], under it the [ViewingLabel]; the [PhaseBanner] and co-op [FastForwardWait] at its
-## top. The left column's tile info gives way while the column can't hold it.[br]
+## top. The right column's terrain card gives way while the column can't hold it.[br]
 ## [b]Reading only:[/b] [HudViewModel] views; it never changes combat state or input. Widgets
 ## redraw when the board settles ([signal BattleView.settled]), never during playback; the tile
 ## info and unit panel follow the cursor and selection. Phase Start facts move the banner, turn and
 ## phase as they play. On a teammate's co-op map the panels take its owner's colour.
 ## @tutorial(Battle HUD): docs/design/ui-redesign/decisions.md
 
-## The left column's panels' theme type on a teammate's map, then the owner's seat (0 to 3): the
+## The panels' theme type on a teammate's map, then the owner's seat (0 to 3): the
 ## panel with that seat's colour on its border ([code]battle_theme.tres[/code]). The [TurnTrack]
 ## takes it itself ([method TurnTrack.show_owner]).
 const PANEL_SEAT_TYPE: String = "HudPanelSeat"
@@ -66,15 +66,15 @@ var _viewing_top: float = 0.0
 # player's own map, in solo and while unbound.
 var _owner_seat: int = -1
 
-# The left column's panels and HudHeading labels that take a map owner's colours, and each
-# panel's own theme type, given back on the player's own map.
+# The panels and HudHeading labels that take a map owner's colours, and each panel's own theme
+# type, given back on the player's own map.
 var _accent_panels: Dictionary[Control, StringName] = {}
 var _accent_headings: Array[Label] = []
 
-@onready var _left_column: VBoxContainer = $LeftColumn
+@onready var _right_column: VBoxContainer = $RightColumn
 @onready var _turn_track: TurnTrack = %TurnTrack
 @onready var _objective: ObjectivePanel = %ObjectivePanel
-@onready var _tile_info: TileInfo = %TileInfo
+@onready var _terrain_card: TerrainCard = %TerrainCard
 @onready var _unit_panel: UnitPanel = %UnitPanel
 @onready var _rune_bar: RuneBar = %RuneBar
 @onready var _turn_bar: TurnBar = %TurnBar
@@ -91,11 +91,12 @@ var _accent_headings: Array[Label] = []
 func _ready() -> void:
 	_wait_top = _fast_forward_wait.offset_top
 	_viewing_top = _viewing.offset_top
-	_left_column.sort_children.connect(_on_left_column_sort_children)
+	_right_column.sort_children.connect(_on_right_column_sort_children)
 	_turn_bar.hints = hint_bar
 	_unit_panel.hints = hint_bar
+	_objective.hints = hint_bar
 	_accent_headings.append(_turn_track.get_heading_label())
-	for panel: Control in [_objective, _tile_info]:
+	for panel: Control in [_objective, _terrain_card]:
 		_accent_panels[panel] = panel.theme_type_variation
 		for found: Node in panel.find_children("*", "Label", true, false):
 			var label: Label = found as Label
@@ -162,6 +163,9 @@ func bind_heirlooms(campaign: CampaignSession, seat: int) -> void:
 	_campaign = campaign
 	_seat = seat
 	_show_heirlooms()
+	# The run names the co-op encounter, whose sends the turn panel shows.
+	if _session != null:
+		_turn_track.show_track(HudViewModel.track_view(_session, _encounter()))
 
 
 ## Stops drawing and hides the widgets. Does nothing when nothing is bound.
@@ -200,10 +204,11 @@ func unbind() -> void:
 func refresh() -> void:
 	if _session == null:
 		return
-	_turn_track.show_track(HudViewModel.track_view(_session))
+	_turn_track.show_track(HudViewModel.track_view(_session, _encounter()))
 	_turn_track.show_phase(_settled_phase())
 	var objective: HudViewModel.ObjectiveView = HudViewModel.objective_view(_session)
 	_objective.show_view(objective)
+	_objective.show_find(not ObjectiveFinder.targets(_session).is_empty())
 	if is_instance_valid(_view):
 		_view.show_objective(objective)
 	_show_heirlooms()
@@ -247,9 +252,9 @@ func get_saved_chip() -> SavedChip:
 	return _saved_chip
 
 
-## The tile info, for tests.
-func get_tile_info() -> TileInfo:
-	return _tile_info
+## The terrain card, for tests.
+func get_terrain_card() -> TerrainCard:
+	return _terrain_card
 
 
 ## The unit panel, for tests.
@@ -337,7 +342,7 @@ func _show_owner(seat: int) -> void:
 	_apply_owner_colours()
 
 
-# Gives the left column's panels and headings the owner's seat types, or their own back. A heading
+# Gives the panels and headings the owner's seat types, or their own back. A heading
 # of another type than HudHeading or a seat's keeps it.
 func _apply_owner_colours() -> void:
 	var suffix: String = ""
@@ -357,60 +362,64 @@ func _apply_owner_colours() -> void:
 		)
 
 
-# The tile info and unit panel for the cursor's tile.
+# The terrain card and unit panel for the cursor's tile.
 func _draw_cursor() -> void:
 	var tile: Vector2i = _cursor_tile()
 	_shown_tile = tile
 	_shown_unit = _unit_to_show(tile)
 	if tile == CombatFact.NO_TILE:
-		_tile_info.show_tile(null)
+		_terrain_card.show_tile(null)
 	else:
-		_tile_info.show_tile(HudViewModel.tile_view(_session, tile))
+		_terrain_card.show_tile(HudViewModel.tile_view(_session, tile))
 	_unit_panel.show_unit(HudViewModel.unit_view(_session, _shown_unit))
 
 
-# Hides the tile info while the left column can't hold it in its room, and shows it again once it
-# can, so the column never grows over the hint bar below: at 1280×720 a Key map's objective with a
-# reinforcement point, the tile info and a tall unit panel don't fit together. The tile info is
-# the panel that gives way: the unit panel names its occupant, and the forecast counts its terrain.
-# Run on the column's sort, which sizes the panels; their own sorts, which size their lines, come
-# later in the frame, so it lays them out first.
-func _fit_left_column() -> void:
-	var view: HudViewModel.TileView = _tile_info.get_view()
+# Hides the terrain card while the right column can't hold it in its room, and shows it again
+# once it can, so the column never grows over the hint bar below: at 1280×720 a tall unit panel,
+# the rune row and a card with a hint and a door's warning may not fit together. The card gives
+# way: the unit panel names its occupant, and the forecast counts its terrain. Run on the column's
+# sort, which sizes the panels; their own sorts, which size their lines, come later in the frame,
+# so it lays them out first.
+func _fit_right_column() -> void:
+	var view: HudViewModel.TileView = _terrain_card.get_view()
 	if _session == null or view == null or not view.is_on_map:
 		return
 	_lay_out_panels()
-	# The tile info gives way, and only while the column can't hold it, rather than whenever the
-	# unit panel shows the unit on the cursor's tile.
-	var needed: float = _left_column.get_combined_minimum_size().y
-	if not _tile_info.visible:
+	var needed: float = _right_column.get_combined_minimum_size().y
+	if not _terrain_card.visible:
 		needed += (
-				_tile_info.get_combined_minimum_size().y
-				+ _left_column.get_theme_constant(&"separation")
+				_terrain_card.get_combined_minimum_size().y
+				+ _right_column.get_theme_constant(&"separation")
 		)
-	var fits: bool = needed <= _left_column_room()
-	if _tile_info.visible != fits:
-		_tile_info.visible = fits
+	var fits: bool = needed <= _right_column_room()
+	if _terrain_card.visible != fits:
+		_terrain_card.visible = fits
 		# The column's sort is still under way, which drops the one this change asks for.
-		_left_column.queue_sort.call_deferred()
+		_right_column.queue_sort.call_deferred()
 
 
-# Sorts the left column's panels, parents first, and drops each control's measured size, so a
+# Sorts the right column's panels, parents first, and drops each control's measured size, so a
 # wrapped label is next measured at the width its panel gives it. Without it a line shown for the
-# first time measures as if one glyph wide, and a hidden tile info, never sorted, keeps that height
-# and never shows again.
+# first time measures as if one glyph wide, and a hidden card, never sorted, keeps that height and
+# never shows again.
 func _lay_out_panels() -> void:
-	for found: Node in _left_column.find_children("*", "Control", true, false):
+	for found: Node in _right_column.find_children("*", "Control", true, false):
 		var control: Control = found as Control
 		if control is Container:
 			control.notification(Container.NOTIFICATION_SORT_CHILDREN)
 		control.update_minimum_size()
 
 
-# The left column's height as its anchors and offsets place it in the HUD, before any growth.
-func _left_column_room() -> float:
-	var anchored: float = size.y * (_left_column.anchor_bottom - _left_column.anchor_top)
-	return anchored + _left_column.offset_bottom - _left_column.offset_top
+# The right column's height as its anchors and offsets place it in the HUD, before any growth.
+func _right_column_room() -> float:
+	var anchored: float = size.y * (_right_column.anchor_bottom - _right_column.anchor_top)
+	return anchored + _right_column.offset_bottom - _right_column.offset_top
+
+
+# The co-op encounter the bound battle belongs to, whose sends the turn panel names; null in solo
+# and before bind_heirlooms() names the run.
+func _encounter() -> CombatEncounter:
+	return _campaign.encounter if _campaign != null else null
 
 
 func _cursor_tile() -> Vector2i:
@@ -434,7 +443,9 @@ func _unit_to_show(tile: Vector2i) -> String:
 
 # The fact log is only hidden here: BattleScreen shows it with the save debug panel.
 func _show_widgets(is_shown: bool) -> void:
-	var widgets: Array[Control] = [_turn_track, _objective, _tile_info, _unit_panel, _event_log]
+	var widgets: Array[Control] = [
+		_turn_track, _objective, _terrain_card, _unit_panel, _event_log,
+	]
 	for widget: Control in widgets:
 		widget.visible = is_shown
 	if not is_shown:
@@ -449,8 +460,8 @@ func _on_view_settled() -> void:
 
 
 # A redraw, a panel's new height or a resize: the fit's measures are fresh only now.
-func _on_left_column_sort_children() -> void:
-	_fit_left_column()
+func _on_right_column_sort_children() -> void:
+	_fit_right_column()
 
 
 func _on_view_darkness_phase_started(_turn: int) -> void:
@@ -476,7 +487,7 @@ func _on_flow_phase_started(fact: CombatFact) -> void:
 # The track as it stood at turn, while playback lags the state: its counters move back by the
 # turns the state has run ahead.
 func _track_at(turn: int) -> HudViewModel.TrackView:
-	var track: HudViewModel.TrackView = HudViewModel.track_view(_session)
+	var track: HudViewModel.TrackView = HudViewModel.track_view(_session, _encounter())
 	var ahead: int = track.turn - turn
 	track.turn = turn
 	if track.darkness.is_coming:

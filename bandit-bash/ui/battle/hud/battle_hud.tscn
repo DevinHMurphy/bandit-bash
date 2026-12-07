@@ -5,7 +5,7 @@
 [ext_resource type="PackedScene" path="res://ui/battle/hud/turn_track.tscn" id="3_track"]
 [ext_resource type="PackedScene" path="res://ui/battle/objectives/objective_panel.tscn" id="4_objective"]
 [ext_resource type="PackedScene" path="res://ui/battle/hud/turn_bar.tscn" id="5_turn_bar"]
-[ext_resource type="PackedScene" path="res://ui/battle/board/tile_info.tscn" id="6_tile"]
+[ext_resource type="PackedScene" path="res://ui/battle/board/terrain_card.tscn" id="6_terrain"]
 [ext_resource type="PackedScene" path="res://ui/battle/unit/unit_panel.tscn" id="7_unit"]
 [ext_resource type="PackedScene" path="res://ui/battle/hud/fact_log.tscn" id="8_log"]
 [ext_resource type="PackedScene" path="res://ui/battle/hud/phase_banner.tscn" id="9_banner"]
@@ -46,19 +46,15 @@ layout_mode = 2
 unique_name_in_owner = true
 layout_mode = 2
 
-[node name="TileInfo" parent="LeftColumn" instance=ExtResource("6_tile")]
-unique_name_in_owner = true
-layout_mode = 2
-
-[node name="Spacer" type="Control" parent="LeftColumn"]
-layout_mode = 2
-size_flags_vertical = 3
-mouse_filter = 2
-
 [node name="FactLog" parent="LeftColumn" instance=ExtResource("8_log")]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
+
+[node name="EventLog" parent="LeftColumn" instance=ExtResource("10_event_log")]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
 
 [node name="RightColumn" type="VBoxContainer" parent="."]
 layout_mode = 1
@@ -74,18 +70,22 @@ grow_horizontal = 0
 mouse_filter = 2
 theme_type_variation = &"HudColumn"
 
-[node name="UnitPanel" parent="RightColumn" instance=ExtResource("7_unit")]
-unique_name_in_owner = true
-layout_mode = 2
-
 [node name="RuneBar" parent="RightColumn" instance=ExtResource("14_runes")]
 unique_name_in_owner = true
 layout_mode = 2
 
-[node name="EventLog" parent="RightColumn" instance=ExtResource("10_event_log")]
+[node name="UnitPanel" parent="RightColumn" instance=ExtResource("7_unit")]
 unique_name_in_owner = true
 layout_mode = 2
+
+[node name="TerrainCard" parent="RightColumn" instance=ExtResource("6_terrain")]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Spacer" type="Control" parent="RightColumn"]
+layout_mode = 2
 size_flags_vertical = 3
+mouse_filter = 2
 
 [node name="TurnBar" parent="RightColumn" instance=ExtResource("5_turn_bar")]
 unique_name_in_owner = true
@@ -118,9 +118,9 @@ offset_bottom = 50.0
 unique_name_in_owner = true
 layout_mode = 1
 offset_left = -276.0
-offset_top = 18.0
+offset_top = 14.0
 offset_right = -276.0
-offset_bottom = 18.0
+offset_bottom = 14.0
 
 [node name="PhaseBanner" parent="." instance=ExtResource("9_banner")]
 unique_name_in_owner = true

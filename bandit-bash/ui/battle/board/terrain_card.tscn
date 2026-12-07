@@ -1,0 +1,170 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://ui/battle/board/terrain_card.gd" id="1_card"]
+[ext_resource type="Theme" uid="uid://bi25fbqd4wl3o" path="res://ui/theme/battle_theme.tres" id="2_theme"]
+[ext_resource type="PackedScene" path="res://ui/battle/unit/badge_glyph.tscn" id="3_badge"]
+
+[node name="TerrainCard" type="PanelContainer"]
+mouse_filter = 2
+theme = ExtResource("2_theme")
+theme_type_variation = &"HudFramePanel"
+script = ExtResource("1_card")
+
+[node name="Column" type="VBoxContainer" parent="."]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"TerrainCardColumn"
+
+[node name="Header" type="HBoxContainer" parent="Column"]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"HudRow"
+
+[node name="Terrain" type="Label" parent="Column/Header"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"CombatPanelTitle"
+text = "Plain"
+
+[node name="MarkGlyph" parent="Column/Header" instance=ExtResource("3_badge")]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(16, 16)
+layout_mode = 2
+size_flags_vertical = 4
+fill_alpha = 0.0
+
+[node name="MarkIcon" type="TextureRect" parent="Column/Header"]
+unique_name_in_owner = true
+visible = false
+texture_filter = 4
+custom_minimum_size = Vector2(16, 16)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Occupant" type="Label" parent="Column/Header"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"CombatLabel"
+text = "Empty"
+horizontal_alignment = 2
+text_overrun_behavior = 3
+
+[node name="HintBox" type="PanelContainer" parent="Column"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"TerrainHintUse"
+
+[node name="Row" type="HBoxContainer" parent="Column/HintBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"HudRow"
+
+[node name="HintGlyph" parent="Column/HintBox/Row" instance=ExtResource("3_badge")]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_vertical = 0
+fill_alpha = 0.0
+
+[node name="HintIcon" type="TextureRect" parent="Column/HintBox/Row"]
+unique_name_in_owner = true
+visible = false
+texture_filter = 4
+custom_minimum_size = Vector2(14, 14)
+layout_mode = 2
+size_flags_vertical = 0
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Hint" type="Label" parent="Column/HintBox/Row"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(1, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"TerrainHintTextUse"
+autowrap_mode = 3
+
+[node name="Capsules" type="HFlowContainer" parent="Column"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"TerrainCapsules"
+
+[node name="AvoidCapsule" type="PanelContainer" parent="Column/Capsules"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"TerrainCapsule"
+
+[node name="Row" type="HBoxContainer" parent="Column/Capsules/AvoidCapsule"]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"TerrainCapsuleRow"
+
+[node name="Label" type="Label" parent="Column/Capsules/AvoidCapsule/Row"]
+layout_mode = 2
+theme_type_variation = &"TerrainCapsuleLabel"
+text = "Avoid"
+
+[node name="Value" type="Label" parent="Column/Capsules/AvoidCapsule/Row"]
+layout_mode = 2
+theme_type_variation = &"TerrainCapsuleValue"
+text = "+15"
+
+[node name="ArmorCapsule" type="PanelContainer" parent="Column/Capsules"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"TerrainCapsule"
+
+[node name="Row" type="HBoxContainer" parent="Column/Capsules/ArmorCapsule"]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"TerrainCapsuleRow"
+
+[node name="Label" type="Label" parent="Column/Capsules/ArmorCapsule/Row"]
+layout_mode = 2
+theme_type_variation = &"TerrainCapsuleLabel"
+text = "Armor"
+
+[node name="Value" type="Label" parent="Column/Capsules/ArmorCapsule/Row"]
+layout_mode = 2
+theme_type_variation = &"TerrainCapsuleValue"
+text = "+1"
+
+[node name="MagicCapsule" type="PanelContainer" parent="Column/Capsules"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"TerrainCapsule"
+
+[node name="Row" type="HBoxContainer" parent="Column/Capsules/MagicCapsule"]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"TerrainCapsuleRow"
+
+[node name="Label" type="Label" parent="Column/Capsules/MagicCapsule/Row"]
+layout_mode = 2
+theme_type_variation = &"TerrainCapsuleLabel"
+text = "vs Magic"
+
+[node name="Value" type="Label" parent="Column/Capsules/MagicCapsule/Row"]
+layout_mode = 2
+theme_type_variation = &"TerrainCapsuleValue"
+text = "+1"
+
+[node name="Warning" type="Label" parent="Column"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(1, 0)
+layout_mode = 2
+theme_type_variation = &"HudWarning"
+autowrap_mode = 3

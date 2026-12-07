@@ -6,7 +6,7 @@
 # File:     scene_scan_cases.gd
 # Author:
 # Created:  November 18, 2026
-# Modified: December 3, 2026
+# Modified: December 7, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -25,6 +25,10 @@ const UI_FOLDER: String = "res://ui/"
 
 # The only folder whose scenes may use a type under the out-of-battle floor.
 const BATTLE_FOLDER: String = "res://ui/battle/"
+
+# ASSUMPTION: the shared bars keep the battle floor: their only small text is the forecast's
+# chips, shown in battle alone (P24 232).
+const BATTLE_FLOOR_FOLDERS: PackedStringArray = ["res://ui/battle/", "res://ui/common/bars/"]
 
 # The text floors, in base units: out of battle, and in battle.
 const MIN_FONT_SIZE: int = 14
@@ -208,14 +212,15 @@ static func small_types(themes: Array[Theme]) -> Dictionary[StringName, int]:
 
 
 ## The lines of scene [param text] at [param path] naming a type of [param small] below the
-## floor there: [constant MIN_BATTLE_FONT_SIZE] under [constant BATTLE_FOLDER], else
+## floor there: [constant MIN_BATTLE_FONT_SIZE] under [constant BATTLE_FLOOR_FOLDERS], else
 ## [constant MIN_FONT_SIZE].
 static func floor_breaks(
 		path: String, text: String, small: Dictionary[StringName, int]
 ) -> PackedStringArray:
-	var floor_size: int = (
-			MIN_BATTLE_FONT_SIZE if path.begins_with(BATTLE_FOLDER) else MIN_FONT_SIZE
-	)
+	var floor_size: int = MIN_FONT_SIZE
+	for folder: String in BATTLE_FLOOR_FOLDERS:
+		if path.begins_with(folder):
+			floor_size = MIN_BATTLE_FONT_SIZE
 	var type_line: RegEx = RegEx.create_from_string(TYPE_LINE)
 	var found: PackedStringArray = []
 	var lines: PackedStringArray = text.split("\n")

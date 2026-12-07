@@ -6,7 +6,7 @@
 # File:     hint_fit_cases.gd
 # Author:
 # Created:  November 29, 2026
-# Modified: December 4, 2026
+# Modified: December 7, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -174,7 +174,9 @@ func _drop_problem(bar: ControlHintBar, hints: ScreenHints, i: int) -> String:
 	var shown: Array[StringName] = bar.get_shown_actions()
 	var left_out: PackedStringArray = []
 	for action: String in _rows[i]:
-		if bar.is_bound(StringName(action)) and not shown.has(StringName(action)):
+		var name: StringName = StringName(action)
+		# A panel's own action (Find on the Objective panel) is never on the bar.
+		if bar.is_bound(name) and not shown.has(name) and not bar.panel_actions.has(name):
 			left_out.append(action)
 	if left_out.is_empty():
 		return ""

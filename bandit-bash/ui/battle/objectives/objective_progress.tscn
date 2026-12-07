@@ -1,0 +1,10 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://ui/battle/objectives/objective_progress.gd" id="1_progress"]
+
+[node name="ObjectiveProgress" type="Control"]
+custom_minimum_size = Vector2(0, 6)
+layout_mode = 3
+anchors_preset = 0
+mouse_filter = 2
+script = ExtResource("1_progress")

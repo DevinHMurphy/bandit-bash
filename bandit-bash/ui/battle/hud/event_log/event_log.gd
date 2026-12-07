@@ -6,7 +6,7 @@
 # File:     event_log.gd
 # Author:
 # Created:  November 18, 2026
-# Modified: November 30, 2026
+# Modified: December 7, 2026
 # ==============================================================================
 
 class_name EventLog
@@ -18,9 +18,9 @@ extends VBoxContainer
 ## tracked map ([method track_maps]) keeps its newest [member max_lines] as nodes in a container
 ## of its own, written shown or not; a view switch swaps containers. Not saved. Its frame shows a
 ## teammate's map in the owner's seat colour ([method show_seat]).[br]
-## [b]Layout:[/b] the scene fills the HUD's right column above the turn bar, where the panel stack
-## opens; the panel grows up from the column's foot. Collapsed, only its 40-unit header shows. It
-## hides while a panel is open ([method set_covered]). [b]Input[/b] is [BattleController]'s (its
+## [b]Layout:[/b] the scene sits at the foot of the HUD's left column and grows up from it when
+## open. It starts collapsed to its 38-unit bar, "› Log", the newest entry and "View"; View (L)
+## opens it. It hides while a panel is open ([method set_covered]). [b]Input[/b] is [BattleController]'s (its
 ## EVENT_LOG stage, the scroll actions).
 ## @tutorial(UI lift): docs/design/ui-lift.md
 
@@ -44,20 +44,22 @@ const _SEAT_FRAME_TYPE: String = "EventLogPanelSeat"
 ## fact log). A co-op battle keeps this many live nodes for every map it tracks.
 @export_range(10, 2000, 10) var max_lines: int = 200
 
-## Whether the log is open when a battle binds it; its header toggles it.
-@export var is_open_at_start: bool = true
+## Whether the log is open when a battle binds it; its header toggles it. Combat options' Log
+## start-open setting sets it once UR20 saves it.
+@export var is_open_at_start: bool = false
 
 ## The header's title.
-@export var title_text: String = "Event log"
+@export var title_text: String = "Log"
+
+## What leads the header while collapsed, pointing at the log it opens.[br]
+## [b]Empty:[/b] the title leads.
+@export var collapsed_mark: String = "›"
 
 ## The header's word while open, which collapses it.
 @export var hide_text: String = "Hide"
 
-## The header's word while collapsed, which opens it.
-@export var show_text: String = "Show"
-
-## The header's count of lines added while collapsed: [code]%d[/code] the count.
-@export var new_format: String = "%d new"
+## The header's word while collapsed, which opens it: View, as its key's hint names it.
+@export var show_text: String = "View"
 
 ## The button back to the newest line while scrolled up: [code]%d[/code] the lines below.
 @export var jump_format: String = "↓ %d new"
@@ -597,20 +599,33 @@ func _apply_open() -> void:
 	_notify_scroll_range()
 
 
-# The header's text and the jump button: "Event log · Hide" open, "Event log · 3 new · Show"
+# The header's text and the jump button: "Log · Hide" open, "› Log · the newest entry · View"
 # collapsed; "↓ 3 new" while scrolled up with lines below.
 func _refresh_header() -> void:
 	if not is_node_ready():
 		return
 	var unseen: int = _shown.unseen if _shown != null else 0
 	var parts: PackedStringArray = [title_text]
-	if not _is_open and unseen > 0:
-		parts.append(new_format % [unseen])
+	if not _is_open:
+		if not collapsed_mark.is_empty():
+			parts[0] = "%s %s" % [collapsed_mark, title_text]
+		var newest: String = _newest_text()
+		if not newest.is_empty():
+			parts.append(newest)
 	parts.append(hide_text if _is_open else show_text)
 	_toggle.text = separator.join(parts)
 	_jump.visible = _is_open and not is_following() and unseen > 0
 	if _jump.visible:
 		_jump.text = jump_format % [unseen]
+
+
+# The newest entry the filters show; empty for none.
+func _newest_text() -> String:
+	var nodes: Array[Control] = get_entry_nodes()
+	for i: int in range(nodes.size() - 1, -1, -1):
+		if nodes[i].visible:
+			return _text_of(nodes[i])
+	return ""
 
 
 # Left and right walk the header and the filters, wrapping; up and down stay put (the arrows

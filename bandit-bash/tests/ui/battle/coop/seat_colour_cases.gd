@@ -6,7 +6,7 @@
 # File:     seat_colour_cases.gd
 # Author:
 # Created:  November 30, 2026
-# Modified: December 4, 2026
+# Modified: December 7, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -139,7 +139,7 @@ func _test_outlines_and_owners() -> void:
 	_finish()
 
 
-# A teammate's map: the left column's panels and headings take its owner's types and the chip
+# A teammate's map: the HUD's panels and headings take its owner's types and the chip
 # names it, a Steam name too; the own map gives them back.
 func _test_viewing_a_teammate() -> void:
 	var tag: String = "seat colours: viewing a teammate"
@@ -157,8 +157,8 @@ func _test_viewing_a_teammate() -> void:
 	var mate_look: String = _look(hud)
 	var chip: String = hud.get_viewing_label().get_text()
 	_check.call("%s: borders and headings in the owner's colour, the chip names them" % [tag], (
-			own_look == "-1|HudFramePanel|HudHeading|HudHeading"
-			and mate_look == "1|HudPanelSeat1|HudHeadingSeat1|HudHeadingSeat1"
+			own_look == "-1|HudFramePanel|HudHeading|HudFramePanel"
+			and mate_look == "1|HudPanelSeat1|HudHeadingSeat1|HudPanelSeat1"
 			and chip == "Viewing Player 2's map"
 			and hud.get_viewing_label().theme_type_variation == &"ViewingChipSeat1"
 	), "own %s, mate %s, '%s'" % [own_look, mate_look, chip])
@@ -341,16 +341,15 @@ func _named_texts(
 	])
 
 
-# The HUD's look: the owner seat, the turn track's frame type, its and the tile info's heading
-# types, joined by "|".
+# The HUD's look: the owner seat, the turn track's frame type, its heading's type and the terrain
+# card's frame type, joined by "|".
 func _look(hud: BattleHud) -> String:
 	var turn_heading: Label = hud.get_turn_track().get_heading_label()
-	var tile_heading: Label = hud.get_tile_info().find_child("Terrain", true, false) as Label
 	return "%d|%s|%s|%s" % [
 		hud.get_owner_seat(),
 		hud.get_turn_track().theme_type_variation,
 		turn_heading.theme_type_variation if turn_heading != null else "?",
-		tile_heading.theme_type_variation if tile_heading != null else "?",
+		hud.get_terrain_card().theme_type_variation,
 	]
 
 

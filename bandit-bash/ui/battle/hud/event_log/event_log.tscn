@@ -32,11 +32,12 @@ layout_mode = 2
 
 [node name="Toggle" type="Button" parent="Frame/Column"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 32)
+custom_minimum_size = Vector2(0, 30)
 layout_mode = 2
 focus_mode = 0
 theme_type_variation = &"EventLogToggle"
-text = "Event log  ·  Hide"
+text = "› Log  ·  View"
+text_overrun_behavior = 3
 alignment = 0
 
 [node name="FilterRow" parent="Frame/Column" instance=ExtResource("4_filters")]

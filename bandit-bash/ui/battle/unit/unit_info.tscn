@@ -1,8 +1,8 @@
-[gd_scene load_steps=15 format=3]
+[gd_scene load_steps=16 format=3]
 
 [ext_resource type="Script" path="res://ui/battle/unit/unit_info.gd" id="1_info"]
 [ext_resource type="Theme" uid="uid://bi25fbqd4wl3o" path="res://ui/theme/battle_theme.tres" id="2_theme"]
-[ext_resource type="PackedScene" path="res://ui/battle/unit/hp_bar.tscn" id="3_hp_bar"]
+[ext_resource type="PackedScene" path="res://ui/common/bars/hp_bar.tscn" id="3_hp_bar"]
 [ext_resource type="PackedScene" path="res://ui/battle/unit/stance_pips.tscn" id="4_pips"]
 [ext_resource type="PackedScene" uid="uid://bgmxqllrpuh84" path="res://ui/battle/unit/block_badge.tscn" id="5_badge"]
 [ext_resource type="PackedScene" path="res://ui/battle/unit/block_ban_mark.tscn" id="6_ban"]
@@ -14,6 +14,7 @@
 [ext_resource type="PackedScene" path="res://ui/battle/unit/item_slots.tscn" id="12_slots"]
 [ext_resource type="PackedScene" path="res://ui/battle/unit/unit_band.tscn" id="13_band"]
 [ext_resource type="PackedScene" path="res://ui/battle/unit/badge_glyph.tscn" id="14_badge_glyph"]
+[ext_resource type="PackedScene" path="res://ui/battle/unit/defeat_mark.tscn" id="15_defeat"]
 
 [node name="UnitInfo" type="Control"]
 layout_mode = 3
@@ -21,6 +22,14 @@ anchors_preset = 0
 mouse_filter = 2
 theme = ExtResource("2_theme")
 script = ExtResource("1_info")
+
+[node name="DefeatMark" parent="." instance=ExtResource("15_defeat")]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = -32.0
+offset_top = -32.0
+offset_right = 32.0
+offset_bottom = 32.0
 
 [node name="UnitBand" parent="." instance=ExtResource("13_band")]
 unique_name_in_owner = true
@@ -48,8 +57,9 @@ offset_left = -14.0
 offset_top = 19.0
 offset_right = 30.0
 offset_bottom = 26.0
+divider_width = 1.0
+is_number_shown = true
 is_maximum_shown = false
-is_number_before = true
 
 [node name="StancePips" parent="HpBar" instance=ExtResource("4_pips")]
 unique_name_in_owner = true
@@ -101,9 +111,9 @@ offset_bottom = -10.0
 [node name="BadgeColumn" type="VBoxContainer" parent="."]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 18.0
+offset_left = -32.0
 offset_top = -34.0
-offset_right = 32.0
+offset_right = -18.0
 offset_bottom = -34.0
 mouse_filter = 2
 theme_override_constants/separation = 1

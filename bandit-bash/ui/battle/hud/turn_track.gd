@@ -6,24 +6,25 @@
 # File:     turn_track.gd
 # Author:
 # Created:  December 4, 2026
-# Modified: December 4, 2026
+# Modified: December 7, 2026
 # ==============================================================================
 
 class_name TurnTrack
 extends PanelContainer
-## The turn and the darkness on one track (decisions.md, Battle HUD): the heading and phase chip,
-## a row of [TurnTrackCell]s marking par (or a held map's END) and the darkness's ☾, the line
-## against par or the turns to hold, and the darkness's line. Past par the whole panel takes the
-## warning style, with a warning icon on its line, so it never relies on colour alone.[br]
+## The turn panel, text only (HudScreen2TrackText): "Turn N" and the phase chip ("Preparing"
+## before turn 1), the par line, a held map's turns to hold, one line per seat whose
+## reinforcements are on their way, and the darkness's line. Past par reads as any other turn:
+## the heading's number shows it. Once the darkness has arrived the panel turns purple.[br]
 ## Draws a [HudViewModel.TrackView] ([method show_track]) and the phase [BattleHud] plays
 ## ([method show_phase]); holds no rules. On a teammate's map [method show_owner] gives its frame
-## the owner's seat edge, which the warning style outranks.
+## the owner's seat edge, which the purple panel outranks.
 ##
 ## @tutorial(Battle HUD): docs/design/ui-redesign/decisions.md
 
 ## The phase the chip names.
 enum Phase {
-	## No chip: before turn 1 and once the battle has ended.
+	## No chip once the battle has ended; before turn 1 the chip reads "Preparing" whatever the
+	## phase.
 	NONE = 0,
 	## The player's phase.
 	PLAYER = 1,
@@ -37,26 +38,27 @@ enum Phase {
 ## other panels take it.
 const SEAT_PANEL_TYPE: String = "HudPanelSeat"
 
-# The chip's panel and text types by phase, in battle_theme.tres.
+## The frame's theme type once the darkness has arrived.
+const DARK_PANEL_TYPE: StringName = &"TurnTrackDark"
+
+# The chip's panel and text types by phase, in battle_theme.tres; Phase.NONE's are Preparing's.
 const _PHASE_TYPES: Dictionary[Phase, Array] = {
+	Phase.NONE: [&"TrackPhasePreparing", &"TrackPhasePreparingText"],
 	Phase.PLAYER: [&"TrackPhasePlayer", &"TrackPhasePlayerText"],
 	Phase.ENEMY: [&"TrackPhaseEnemy", &"TrackPhaseEnemyText"],
 	Phase.DARKNESS: [&"TrackPhaseDarkness", &"TrackPhaseDarknessText"],
 }
-
-## One turn's cell.
-@export var cell_scene: PackedScene = null
 
 @export_group("Heading")
 
 ## The heading from turn 1: [code]%d[/code] the turn.
 @export var turn_format: String = "Turn %d"
 
-## The heading before turn 1 (the opening swap window): [code]%d[/code] the par.
-@export var before_first_turn_format: String = "Before turn 1 · par %d"
-
-## The heading before turn 1 on a map with no par, or one held for its turns.
+## The heading before turn 1 (the opening swap window).
 @export var before_first_turn_text: String = "Before turn 1"
+
+## The chip before turn 1.
+@export var preparing_text: String = "Preparing"
 
 ## The chip in the player's phase.
 @export var player_phase_text: String = "Player phase"
@@ -69,20 +71,26 @@ const _PHASE_TYPES: Dictionary[Phase, Array] = {
 
 @export_group("Lines")
 
-## Within par: [code]%d[/code] the turns to par, 1 or more.
-@export var to_par_format: String = "%d to par"
+## The par line: [code]%d[/code] the map's par, the same before, on and past it.
+@export var par_format: String = "Par %d"
 
-## On the par turn.
-@export var par_turn_text: String = "Par turn"
-
-## Past par: [code]%d[/code] the turns over par, 1 or more.
-@export var over_par_format: String = "%d over par"
-
-## On a map with no par set.
+## The par line on a map with no par set.
 @export var no_par_text: String = "No par"
 
-## On a Survive or Defend map: [code]%d[/code] the turns left to hold, this one included.
+## On a Survive or Defend map, under the par line: [code]%d[/code] the turns left to hold, this
+## one included.
 @export var to_hold_format: String = "%d to hold"
+
+## A seat's reinforcements, 2 or more turns away: [code]%s[/code] the seat's name, then
+## [code]%d[/code] the turns.
+@export var support_format: String = "%s's reinforcements arrive in %d turns"
+
+## A seat's reinforcements landing at next turn's player phase: [code]%s[/code] the seat's name.
+@export var support_next_text: String = "%s's reinforcements arrive next turn"
+
+## A seat's reinforcements landing at this turn's player phase, still waiting for a free tile:
+## [code]%s[/code] the seat's name.
+@export var support_now_text: String = "%s's reinforcements arrive this turn"
 
 ## Before the darkness arrives: [code]%d[/code] the first turn played in it.
 @export var darkness_turn_format: String = "Darkness turn %d"
@@ -101,19 +109,18 @@ const _PHASE_TYPES: Dictionary[Phase, Array] = {
 var _view: HudViewModel.TrackView = null
 var _phase: Phase = Phase.NONE
 var _owner_seat: int = -1
-# The frame's type as the scene sets it, given back within par on the player's own map.
+# The frame's type as the scene sets it, given back on the player's own map before the darkness.
 var _own_type: StringName = &""
 
 @onready var _heading: Label = %Heading
 @onready var _phase_chip: PanelContainer = %PhaseChip
 @onready var _phase_text: Label = %PhaseText
-@onready var _cells: HBoxContainer = %Cells
-@onready var _line_one: Control = %LineOne
-@onready var _warn_icon: TextureRect = %WarnIcon
-@onready var _line_one_text: Label = %LineOneText
+@onready var _par_line: Label = %ParLine
+@onready var _hold_line: Label = %HoldLine
+@onready var _support_rows: VBoxContainer = %SupportRows
 @onready var _moon_icon: TextureRect = %MoonIcon
 @onready var _moon_off_icon: TextureRect = %MoonOffIcon
-@onready var _line_two_text: Label = %LineTwoText
+@onready var _darkness_line: Label = %DarknessLine
 
 
 func _ready() -> void:
@@ -126,26 +133,25 @@ func show_track(view: HudViewModel.TrackView) -> void:
 	_view = view
 	if view == null:
 		return
-	_heading.text = _heading_text(view)
-	_show_cells(view.cells())
-	_cells.theme_type_variation = (
-			&"TrackCellsCompact" if _cells.get_child_count() > HudViewModel.TRACK_NUMBERED_CELLS
-			else &"TrackCells"
-	)
-	_show_line_one(view)
-	_show_line_two(view)
+	_heading.text = turn_format % [view.turn] if view.turn >= 1 else before_first_turn_text
+	_par_line.text = par_format % [view.par] if view.has_par() else no_par_text
+	_par_line.theme_type_variation = &"TrackLine" if view.has_par() else &"TrackLineQuiet"
+	_hold_line.text = to_hold_format % [view.turns_to_hold] if view.is_hold() else ""
+	_hold_line.visible = view.is_hold()
+	_show_support(view)
+	_show_darkness(view)
 	_show_phase_chip()
 	_apply_frame()
 
 
-## Names [param phase] on the chip; [constant Phase.NONE] hides it. Before turn 1 no chip shows.
+## Names [param phase] on the chip; [constant Phase.NONE] hides it from turn 1.
 func show_phase(phase: Phase) -> void:
 	_phase = phase
 	_show_phase_chip()
 
 
 ## Gives the frame seat [param seat]'s edge, the owner of the teammate's map viewed; -1 gives it
-## back. The warning style past par outranks it.
+## back. The purple panel after the darkness arrives outranks it.
 func show_owner(seat: int) -> void:
 	_owner_seat = seat
 	_apply_frame()
@@ -171,25 +177,23 @@ func get_phase_text() -> String:
 	return _phase_text.text if _phase_chip.visible else ""
 
 
-## The two lines shown, in order: par or hold (empty while hidden), then the darkness.
+## The lines shown, in order: par, the turns to hold, each seat's reinforcements, then the
+## darkness; a hidden line is left out.
 func get_lines() -> PackedStringArray:
-	var first: String = _line_one_text.text if _line_one.visible else ""
-	return PackedStringArray([first, _line_two_text.text])
+	var lines: PackedStringArray = [_par_line.text]
+	if _hold_line.visible:
+		lines.append(_hold_line.text)
+	for row: Node in _support_rows.get_children():
+		var shown: Control = row as Control
+		if shown != null and shown.visible:
+			lines.append((shown.get_child(1) as Label).text)
+	lines.append(_darkness_line.text)
+	return lines
 
 
-## Whether the warning style shows: the frame, the line's type and its icon.
-func is_warning_shown() -> bool:
-	return theme_type_variation == &"TurnTrackWarning" and _warn_icon.visible
-
-
-## The cells shown, turn 1 first.
-func get_cells() -> Array[TurnTrackCell]:
-	var shown: Array[TurnTrackCell] = []
-	for child: Node in _cells.get_children():
-		var cell: TurnTrackCell = child as TurnTrackCell
-		if cell != null and not cell.is_queued_for_deletion():
-			shown.append(cell)
-	return shown
+## Whether the panel shows the darkness's purple: it has arrived.
+func is_dark_shown() -> bool:
+	return theme_type_variation == DARK_PANEL_TYPE
 
 
 ## The heading label, which [BattleHud] gives a teammate's seat colour.
@@ -197,96 +201,76 @@ func get_heading_label() -> Label:
 	return _heading
 
 
-func _heading_text(view: HudViewModel.TrackView) -> String:
-	if view.turn >= 1:
-		return turn_format % [view.turn]
-	if view.has_par():
-		return before_first_turn_format % [view.par]
-	return before_first_turn_text
+# One row per seat sending, each its swatch in the seat's colour and its line; the scene holds
+# one row per teammate a four-seat run can have, and the rest hide.
+func _show_support(view: HudViewModel.TrackView) -> void:
+	var rows: Array[Node] = _support_rows.get_children()
+	for i: int in rows.size():
+		var row: Control = rows[i] as Control
+		var has_row: bool = i < view.support_seats.size()
+		row.visible = has_row
+		if not has_row:
+			continue
+		var seat: int = view.support_seats[i]
+		(row.get_child(0) as SeatSwatch).seat = seat
+		(row.get_child(1) as Label).text = _support_text(
+				CampaignLink.seat_name(seat), view.support_turns[i] - maxi(view.turn, 0)
+		)
+	_support_rows.visible = not view.support_seats.is_empty()
 
 
-# One cell scene per turn, reused across draws; the spare ones freed.
-func _show_cells(cells: Array[HudViewModel.TrackCell]) -> void:
-	var shown: Array[TurnTrackCell] = get_cells()
-	if cell_scene == null:
-		push_error("TurnTrack: no cell scene - %s" % [name])
-		return
-	while shown.size() < cells.size():
-		var made: TurnTrackCell = cell_scene.instantiate() as TurnTrackCell
-		if made == null:
-			push_error("TurnTrack: the cell scene isn't a TurnTrackCell - %s" % [cell_scene])
-			return
-		_cells.add_child(made)
-		shown.append(made)
-	for i: int in range(cells.size(), shown.size()):
-		_cells.remove_child(shown[i])
-		shown[i].queue_free()
-	for i: int in cells.size():
-		shown[i].show_cell(cells[i])
+func _support_text(seat_name: String, turns: int) -> String:
+	if turns <= 0:
+		return support_now_text % [seat_name]
+	if turns == 1:
+		return support_next_text % [seat_name]
+	return support_format % [seat_name, turns]
 
 
-func _show_line_one(view: HudViewModel.TrackView) -> void:
-	var text: String = ""
-	var type: StringName = &"TrackLine"
-	if view.is_hold():
-		text = to_hold_format % [view.turns_to_hold]
-		type = &"TrackLineHold"
-	elif view.turn < 1:
-		text = ""
-	elif not view.has_par():
-		text = no_par_text
-		type = &"TrackLineQuiet"
-	elif view.is_past_par():
-		text = over_par_format % [view.turn - view.par]
-		type = &"TrackLineWarning"
-	elif view.turn == view.par:
-		text = par_turn_text
-	else:
-		text = to_par_format % [view.par - view.turn]
-	_line_one_text.text = text
-	_line_one_text.theme_type_variation = type
-	_line_one.visible = not text.is_empty()
-	_warn_icon.visible = view.is_past_par()
-
-
-func _show_line_two(view: HudViewModel.TrackView) -> void:
+func _show_darkness(view: HudViewModel.TrackView) -> void:
 	var darkness: HudViewModel.DarknessView = view.darkness
 	var is_coming: bool = darkness.is_coming
 	if not is_coming:
-		_line_two_text.text = no_darkness_text
+		_darkness_line.text = no_darkness_text
 	elif darkness.has_arrived:
-		_line_two_text.text = (
+		_darkness_line.text = (
 				wave_now_text if darkness.turns <= 1 else wave_format % [darkness.turns]
 		)
 	else:
-		_line_two_text.text = darkness_turn_format % [view.darkness_turn()]
-	_line_two_text.theme_type_variation = &"TrackDarkLine" if is_coming else &"TrackLineQuiet"
+		_darkness_line.text = darkness_turn_format % [view.darkness_turn()]
+	_darkness_line.theme_type_variation = &"TrackDarkLine" if is_coming else &"TrackLineQuiet"
 	_moon_icon.visible = is_coming
 	_moon_off_icon.visible = not is_coming
 
 
-# The chip: hidden before turn 1, and for Phase.NONE.
+# Before turn 1 the chip reads "Preparing"; from turn 1 it names the phase, hidden for NONE.
 func _show_phase_chip() -> void:
-	var shown: bool = _phase != Phase.NONE and _view != null and _view.turn >= 1
-	_phase_chip.visible = shown
-	if not shown:
+	var is_preparing: bool = _view != null and _view.turn < 1
+	var shown: Phase = Phase.NONE if is_preparing else _phase
+	_phase_chip.visible = _view != null and (is_preparing or _phase != Phase.NONE)
+	if not _phase_chip.visible:
 		return
-	var types: Array = _PHASE_TYPES[_phase]
+	var types: Array = _PHASE_TYPES[shown]
 	_phase_chip.theme_type_variation = types[0]
 	_phase_text.theme_type_variation = types[1]
-	match _phase:
+	match shown:
+		Phase.PLAYER:
+			_phase_text.text = player_phase_text
 		Phase.ENEMY:
 			_phase_text.text = enemy_phase_text
 		Phase.DARKNESS:
 			_phase_text.text = darkness_phase_text
 		_:
-			_phase_text.text = player_phase_text
+			_phase_text.text = preparing_text
 
 
-# The warning style past par, else the owner's seat edge on a teammate's map, else the scene's.
+# The purple panel once the darkness has arrived, else the owner's seat edge on a teammate's map,
+# else the scene's.
 func _apply_frame() -> void:
-	if _view != null and _view.is_past_par():
-		theme_type_variation = &"TurnTrackWarning"
+	# ASSUMPTION: the purple panel outranks a teammate's seat edge, as the past-par warning did;
+	# no board draws a teammate's map after the darkness (P24 227).
+	if _view != null and _view.darkness.has_arrived:
+		theme_type_variation = DARK_PANEL_TYPE
 	elif _owner_seat >= 0:
 		theme_type_variation = StringName(
 				SEAT_PANEL_TYPE + str(_owner_seat % UiTokens.SEATS.size())

@@ -1,4 +1,4 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene load_steps=10 format=3]
 
 [ext_resource type="Script" path="res://ui/battle/unit/unit_panel.gd" id="1_panel"]
 [ext_resource type="Theme" path="res://ui/theme/battle_theme.tres" id="2_theme"]
@@ -6,6 +6,9 @@
 [ext_resource type="PackedScene" path="res://ui/common/default_tag.tscn" id="4_tag"]
 [ext_resource type="Resource" path="res://assets/sprites/units/unit_sprites.tres" id="5_sprites"]
 [ext_resource type="PackedScene" path="res://ui/battle/unit/unit_stat_cell.tscn" id="6_cell"]
+[ext_resource type="PackedScene" path="res://ui/common/bars/hp_bar.tscn" id="7_hp_bar"]
+[ext_resource type="PackedScene" path="res://ui/battle/unit/block_badge.tscn" id="8_block"]
+[ext_resource type="PackedScene" path="res://ui/common/bars/stance_bar.tscn" id="9_stance_bar"]
 
 [node name="UnitPanel" type="PanelContainer"]
 mouse_filter = 2
@@ -91,54 +94,59 @@ layout_mode = 2
 mouse_filter = 2
 theme_type_variation = &"HudRow"
 
-[node name="HpBar" type="ProgressBar" parent="Column/HpRow"]
+[node name="HpLabel" type="Label" parent="Column/HpRow"]
+custom_minimum_size = Vector2(20, 0)
+layout_mode = 2
+theme_type_variation = &"UnitChipText"
+text = "HP"
+
+[node name="HpBar" parent="Column/HpRow" instance=ExtResource("7_hp_bar")]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 8)
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 4
-mouse_filter = 2
-theme_type_variation = &"UnitHpBarAlly"
-step = 1.0
-show_percentage = false
+
+[node name="BlockBadge" parent="Column/HpRow" instance=ExtResource("8_block")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(18, 18)
+layout_mode = 2
+size_flags_vertical = 4
 
 [node name="Hp" type="Label" parent="Column/HpRow"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"UnitValue"
-text = "HP 0 / 0"
+text = "0 / 0"
 
-[node name="GuardRow" type="HBoxContainer" parent="Column"]
+[node name="StanceRow" type="HBoxContainer" parent="Column"]
 layout_mode = 2
 mouse_filter = 2
 theme_type_variation = &"HudRow"
 
-[node name="BlockChip" type="PanelContainer" parent="Column/GuardRow"]
-layout_mode = 2
-size_flags_vertical = 4
-mouse_filter = 2
-theme_type_variation = &"UnitBlockChip"
-
-[node name="Block" type="Label" parent="Column/GuardRow/BlockChip"]
-unique_name_in_owner = true
+[node name="StanceLabel" type="Label" parent="Column/StanceRow"]
+custom_minimum_size = Vector2(20, 0)
 layout_mode = 2
 theme_type_variation = &"UnitChipText"
-text = "Block 0"
+text = "St."
 
-[node name="Stance" type="Label" parent="Column/GuardRow"]
+[node name="StanceBar" parent="Column/StanceRow" instance=ExtResource("9_stance_bar")]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
+size_flags_vertical = 4
+
+[node name="Stance" type="Label" parent="Column/StanceRow"]
+unique_name_in_owner = true
+layout_mode = 2
 theme_type_variation = &"UnitChipText"
 text = "Stance 0 / 0"
-horizontal_alignment = 2
 
 [node name="Stats" type="GridContainer" parent="Column"]
 unique_name_in_owner = true
 layout_mode = 2
 mouse_filter = 2
 theme_type_variation = &"UnitStatGrid"
-columns = 3
+columns = 4
 
 [node name="WeaponRow" type="PanelContainer" parent="Column"]
 layout_mode = 2
