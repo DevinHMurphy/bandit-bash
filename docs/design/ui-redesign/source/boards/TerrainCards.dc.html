@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Terrain card · every state</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Alegreya:wght@700;800&amp;family=Fira+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 1280px; height: 940px; box-sizing: border-box; padding: 32px 40px; background: #14171C; font-family: 'Fira Sans', system-ui, sans-serif; color: #EDEBE6; display: flex; flex-direction: column; gap: 18px">
+  <div style="display: flex; align-items: baseline; gap: 16px"><h1 style="margin: 0; font-family: Alegreya, serif; font-weight: 800; font-size: 28px; color: #E3B341">Terrain card</h1><span style="font-size: 14px; color: #9AA3AE">The TerrainCard component, pulled out of the HUD to rework. Every state at HUD width (220 px). The heading is the terrain name, then the objective or Use icon; the hint under it leads with the same icon instead of a title.</span></div>
+  <div style="display: grid; grid-template-columns: repeat(4, 220px); gap: 28px 40px">
+    <div style="display: flex; flex-direction: column; gap: 8px; width: 220px">
+      <div style="font-size: 12px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: #B4BCC6">Plain tile</div>
+      <dc-import name="TerrainCard" mark="none" hint-size="220px,120px"></dc-import>
+      <div style="font-size: 12px; color: #9AA3AE; line-height: 1.35">Terrain name and who stands on it. Plain gives no bonus, so that line is hidden; a +0 Avoid, DEF or RES is always left out (Ruins shows Avoid alone).</div>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 8px; width: 220px">
+      <div style="font-size: 12px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: #B4BCC6">Seize tile</div>
+      <dc-import name="TerrainCard" mark="seize" hint-size="220px,120px"></dc-import>
+      <div style="font-size: 12px; color: #9AA3AE; line-height: 1.35">Gold flag after the terrain name; the hint gives the rule.</div>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 8px; width: 220px">
+      <div style="font-size: 12px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: #B4BCC6">Defend tile</div>
+      <dc-import name="TerrainCard" mark="defend" hint-size="220px,120px"></dc-import>
+      <div style="font-size: 12px; color: #9AA3AE; line-height: 1.35">Teal: your unit holds it.</div>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 8px; width: 220px">
+      <div style="font-size: 12px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: #B4BCC6">Defend tile · enemy on it</div>
+      <dc-import name="TerrainCard" mark="danger" hint-size="220px,120px"></dc-import>
+      <div style="font-size: 12px; color: #9AA3AE; line-height: 1.35">Red alert: an enemy stands on a defend tile.</div>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 8px; width: 220px">
+      <div style="font-size: 12px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: #B4BCC6">Reinforcement point</div>
+      <dc-import name="TerrainCard" mark="reinforce" hint-size="220px,120px"></dc-import>
+      <div style="font-size: 12px; color: #9AA3AE; line-height: 1.35">Orange: when enemies arrive here, and how to close it.</div>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 8px; width: 220px">
+      <div style="font-size: 12px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: #B4BCC6">Closed point</div>
+      <dc-import name="TerrainCard" mark="closed" hint-size="220px,120px"></dc-import>
+      <div style="font-size: 12px; color: #9AA3AE; line-height: 1.35">Grey with a slash: no more enemies arrive.</div>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 8px; width: 220px">
+      <div style="font-size: 12px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: #B4BCC6">Use object · lever</div>
+      <dc-import name="TerrainCard" mark="lever" hint-size="220px,120px"></dc-import>
+      <div style="font-size: 12px; color: #9AA3AE; line-height: 1.35">Soft blue for things a unit can Use from a neighbouring tile: what it does.</div>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 8px; width: 220px">
+      <div style="font-size: 12px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: #B4BCC6">Use object · chest</div>
+      <dc-import name="TerrainCard" mark="chest" hint-size="220px,120px"></dc-import>
+      <div style="font-size: 12px; color: #9AA3AE; line-height: 1.35">What it holds, and that it works once.</div>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 8px; width: 220px">
+      <div style="font-size: 12px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: #B4BCC6">Use object · used</div>
+      <dc-import name="TerrainCard" mark="used" hint-size="220px,120px"></dc-import>
+      <div style="font-size: 12px; color: #9AA3AE; line-height: 1.35">Grey once used.</div>
+    </div>
+  </div>
+  <div style="display: flex; align-items: baseline; gap: 16px; border-top: 1px solid #2E343D; padding-top: 14px; margin-top: 4px"><span style="font-family: Alegreya, serif; font-weight: 800; font-size: 20px; color: #E3B341">Tile hints off</span><span style="font-size: 13px; color: #9AA3AE">Combat options › Battle › Tile hints. Off drops the rule; the icon by the terrain name still says what the tile is.</span></div>
+  <div style="display: grid; grid-template-columns: repeat(4, 220px); gap: 28px 40px">
+    <div style="display: flex; flex-direction: column; gap: 8px; width: 220px">
+      <div style="font-size: 12px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: #B4BCC6">Seize tile</div>
+      <dc-import name="TerrainCard" mark="seize" hints="false" hint-size="220px,60px"></dc-import>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 8px; width: 220px">
+      <div style="font-size: 12px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: #B4BCC6">Defend tile · enemy on it</div>
+      <dc-import name="TerrainCard" mark="danger" hints="false" hint-size="220px,60px"></dc-import>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 8px; width: 220px">
+      <div style="font-size: 12px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: #B4BCC6">Reinforcement point</div>
+      <dc-import name="TerrainCard" mark="reinforce" hints="false" hint-size="220px,60px"></dc-import>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 8px; width: 220px">
+      <div style="font-size: 12px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: #B4BCC6">Use object · chest</div>
+      <dc-import name="TerrainCard" mark="chest" hints="false" hint-size="220px,60px"></dc-import>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":940}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

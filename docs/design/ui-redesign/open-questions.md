@@ -103,7 +103,150 @@ These change boards; none was redrawn.
     started from the editor (`ui/common/pause_menu.gd:215-218`). The state is right; only the
     background isn't one the game shows.
 
+Revision 5 redraws the boards for 42 to 55; see `revision-5.md`. Where a board keeps a canvas
+comment's change over the game's version, it is listed there under "Kept from canvas comments".
+
+## Raised in revision 5 (events, HUD as built, out-of-battle touch-ups)
+
+Strings marked "drafted" are Claude Design's, not the game's.
+
+56. **Event bodies:** only "A goblet is resting on a stone pedestal…" is the game's. What follows
+    the ellipsis, and the Mercenary Camp, Bandit Toll, Wayside Shrine and Forgotten Chapel lines,
+    are drafted. The boards show the start of each body only.
+57. **Option texts:** Infuse ("A chosen weapon gains "Hit dealt: heal 2" and +2 weight."), Pour It
+    Away ("Gain the Cleansed Goblet (unique trinket)."), Hire a Veteran, Intimidate, Fight and
+    Offer a Prayer are drafted, as are the step names "Pick a unit", "Pick a weapon" and "Choose
+    where it goes" as option tags.
+58. **A sample outcome line** (EventOutcomeLines) is marked as a placeholder. Should each option
+    get its own outcome line, or does the outcome keep showing the option's text?
+59. **Keyword tooltips:** the text ("MGT · Might: Adds to the damage of every strike.") and the
+    binding (Y on pad, K on keyboard) are drafted. Which button opens a keyword?
+60. **Infuse on a default weapon:** the note "Default weapons can be infused. They still can't be
+    moved." is drafted.
+61. **Placement:** a unit whose Pouch is full is greyed ("Pouch full"). Can a new item replace what
+    is there instead, sending the old item to the convoy?
+62. **The rune discard:** the rest of the line after "Every rune slot is full…", and "Keep my
+    runes" as the way to decline, are drafted.
+63. **Hand-over:** the leaving unit's default weapon is drawn as leaving with it. Is that right? Is
+    Best fit's rule "recruit if it can use it, else the convoy, else scrap"?
+64. **Revive (Offer a Prayer):** the list of fallen units, "Fell on floor 4 · Lv 2" and "They
+    return with full HP, at the level they fell." are drafted.
+65. **Co-op outcome:** when the team draws an item, does each player place their own copy
+    ("Choosing where it goes" on Player 2's row)? "The team moves on when everyone is Ready." is
+    drafted (also on the co-op quiet road).
+66. **The hint bar's drop order at 884:** the boards drop Scroll, Fast, Heirlooms, Units, Select,
+    then Move. The game's order (`control_hint_bar.gd:196-206`) should replace it. The pad's Scroll
+    is drawn as RS ↕ and the keyboard's as PgUp PgDn, from the Log scroll binding; Fast in idle is
+    Hold RT / Hold F.
+67. **Effective stats:** the panel shows the canvas comment's effective grid only (the base stats
+    line was cut on December 6). The Militia's effective values are worked out here as DMG
+    = MGT + weapon Dmg (10), HIT = weapon Hit + 2 × SPD (90), CRIT 0, AS = SPD (5). Please check
+    the formulas. The Serjeant's base line (MGT 5 · SPD 6 · DEF 5 · RES 4 · CON 11 · MOV 3) and
+    "Pouch: Heartbeet" are sample values to check against `data/units/`.
+68. **The unit sprite on the panel:** the game's panel has none. Keep the redesign's sprite?
+69. **The Enemy chip** isn't drawn on a HUD board yet. It comes with the enemy Unit detail in
+    revision 6.
+70. **Save failed reason:** the boards use "File: Permission denied" as the sample reason.
+71. **Two stops of one type on a floor** (CoopVoteSameType): the cue is "left" and "right" on the
+    share row, the seat lines and the map. With three, would "left / middle / right" do, or a
+    column number? The game's vote rows would need this added.
+72. **Hosted abandon dialog:** its title is drawn as "Abandon Multiplayer Campaign", taken from
+    the menu item. Is that the dialog's title?
+73. **Reduced motion's description** ("Shortens or stills moves, flashes and screen shake.") is
+    drafted.
+74. **The lobby code field:** "Lobby code" is drawn as the field's placeholder, with no label
+    above it. Is it a placeholder or a label?
+75. **Forfeit failed reason:** the sample reads "Couldn't forfeit: no run."
+76. **The Objective panel** still shows "Y Find", which isn't built. Hide it until it is?
+77. **Heartbeet's growth increase** (CPouchUse): which growth, by how much, and is it
+    permanent? The board shows "HP growth 40% → 45%" as an example.
+78. **Trait effect text** (Guildhall): Charge ("Moves 3 or more tiles before attacking: +3
+    damage.") and Overwhelm ("Breaking a foe's Stance deals +2 damage.") are drafted. What do they
+    do? Opportunist's line is from the Thief's data.
+79. **Allied support on the turn track:** the line now reads "Player 2's reinforcements arrive in
+    2 turns" ("arrive next turn", "arrive this turn"). Does the game know the arrival turn when
+    units are sent, and can several sends be on the way at once (one line each, or one summed)?
+
 ## Later
 
 These come after this redesign: the skull ("could defeat"), double-chevron and moon intent
 markers, and the Survive/Defend speed bonus.
+
+80. **Extended item details: where else?** In scope now: Unit detail, Pouch, forecast details.
+    Should the Armory, Guildhall and reward screens follow the same option (it's a combat
+    option today), or should it move to the main Options?
+
+81. **Menu hotkeys while pointing.** Should a hotkey choose instantly (as mocked) or point at the
+    wedge first and need Enter? Instant is faster; point-first is safer for Cancel and Wait.
+
+82. **Terrain table.** The tile card's terrains and bonuses are placeholders: Plain (none), Fort
+    Avoid +20 DEF +2, Castle Avoid +15 DEF +1 RES +1, Ruins Avoid +10. The game's data names
+    Plain, Floor, Road, Short Grass, Castle Gate, Throne (decisions, terrain names 37) and its
+    bonus is armor; the comments asked for DEF and RES. Use the data's names; which stats does
+    terrain change (Avoid, DEF, RES), and with what values?
+
+83. **Use objects.** Levers and chests are mocked as "Use from next to it" (any neighbouring
+    tile, using the unit's action). Is that the rule? Does a lever work more than once, and what
+    other Use objects are planned (doors, braziers…)?
+
+84. **Units already sent in co-op.** `CCoopSendSent` assumes a unit on another player's map can't
+    be sent again until it returns. Is that right, and when does it come back (when that map is
+    won, or at the end of the battle)?
+
+85. **Turn and objective in one panel?** `HudScreen2Combined` shows the turn panel and the
+    objective merged into one card (Ideation page). Build the two panels (current boards) unless
+    this is approved.
+
+## Raised at intake (December 7, revision 5 and the December 6 update)
+
+Checked against the game's code when revision 5 was taken in. Paths are inside `bandit-bash/`.
+The answers to 56 to 85 are in `decisions.md`, "Settled from the game's code (revision 5)"; the
+calls are P24 questions 190 to 217. None was redrawn.
+
+86. **TerrainCards' terrains and values:** "Castle" isn't a terrain (Castle Gate is), Fort is Avoid
+    20 with armor 2 and 2 vs Magic, Ruins Avoid 15, and a Plain gives Avoid 5, so it has a capsule
+    (`decisions.md`, 82). The capsules show armor, not the DEF and RES stats. P24 206.
+87. **Use objects:** the lever and the chest are used standing on their tile, not from next to it;
+    a lever works every time, so it never greys (`decisions.md`, 83). P24 207.
+88. **Heartbeet** heals 5 HP, not 10 (`decisions.md`, 77).
+89. **The unit panel's values** (HudScreen2Selected): HIT 92 uses a SPD term the game doesn't have
+    (the Simple Lance's Hit is 80); CRIT counts only against an Exposed foe; the Serjeant's CON is
+    13 (`decisions.md`, 67). P24 196.
+90. **Rune slots:** a seat has three, and nothing adds more (`scripts/campaign/seat_run.gd:29-30,
+    273-277`); HudScreen2Runes draws six. P24 203.
+91. **The turn panel's samples** (HudScreen2TrackText): at par 4 the darkness line reads "Darkness
+    turn 6" on turns 2 and 4 and "Darkness turn 7" on turn 6; one turn's arrival gives one number
+    (P24 129, 192). Hold maps drop the par line the game has ("Turn N of par 5"). P24 193.
+92. **The Objective panel's sample** (HudScreen2 and its states) is still "Brigand Captain",
+    "Marked left 1 of 2": a leader map has one leader, a pack leader with a prefix, and the
+    Brigand Captain is a key combat's mini-boss (review, CObjectives).
+93. **The event boards' names:** there is no Wayside Shrine, Forgotten Chapel or "Hire a Veteran"
+    (it is "Hire the Best"); the pick and placement steps ask "‹Option›: which unit?" and "Where
+    does it go?" (`decisions.md`, 56 and 57).
+94. **EventPlace** greys a unit whose Pouch is full; the game offers to replace the item and asks
+    where the old one goes (`decisions.md`, 61).
+95. **EventRuneDiscard** has "Keep my runes"; the game has no way to decline but Back
+    (`decisions.md`, 62).
+96. **EventRecruitRevive:** a revived unit returns at 10% HP (at least 1), and the floor it fell
+    on isn't kept (`decisions.md`, 64).
+97. **EventRecruitHandover:** the Fighter can't carry the Ash Spear (axes only). The board adds a
+    Best fit binding (Y, F) the plan doesn't have. P24 214.
+98. **EventPickWeapon's note:** an infused default becomes a real item, so "They still can't be
+    moved" is wrong (`decisions.md`, 60).
+99. **EventOutcomeSolo** adds a Keyword binding (Y, K); the game opens keywords by focus and hover
+    (`decisions.md`, 59). P24 213.
+100. **The forecast boards** (Panel11's data, so P11A to P11D and Other11) still carry the review's
+     points: Iron weapons, a "Bandit", "Counter · if you miss", the bonus turn above the counter,
+     and the Hedge Healer as the healer (review §6).
+101. **CCoopSendSent** still reads "Only a frozen map can take units." (any map still fought can)
+     and draws Y Send, which isn't built (review §6, CCoopSend).
+102. **The bars' chips** use 10 px text, under the battle's 12 floor (P24 question 4). P24 201.
+103. **StanceBar** has no state for Stance above its maximum (Triage), which tokens draw today
+     (review §6, MapUnits7). P24 202.
+104. **CCombatOptions:** the Opening swap line still doesn't say it covers solo battles only (review
+     §6, CCombatOptions).
+105. **Guildhall's hint** reads "RS Heirlooms"; out of battle the heirlooms are on R3.
+106. **The keyboard hint bars** read "T Hold: End turn"; T is "End turn" (a tap asks, a hold
+     doesn't; P24 120).
+107. **Two stops of one type:** a floor can hold up to six stops, and floor 9 is all Treasure, so
+     "left" and "right" can't name them all (`decisions.md`, 71). P24 215.

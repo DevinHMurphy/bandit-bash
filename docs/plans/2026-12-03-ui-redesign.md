@@ -3,6 +3,8 @@
 **Date:** December 3, 2026
 **Status:** Approved (user, December 3, 2026; decisions 1–35 in
 [P24-ui-redesign.md](decisions/P24-ui-redesign.md)). Foundations UR1 to UR3 issued first.
+Revision 5 and its December 6 update taken in by URB3 (December 7, 2026): it adds UR14b, and its
+questions are P24 rows 190 to 217.
 
 Builds RF-083 ([rebalance-and-features.md](../design/rebalance-and-features.md)) from Claude
 Design's hand-off in [docs/design/ui-redesign/](../design/ui-redesign/README.md), checked against
@@ -290,22 +292,23 @@ boards are the ones it rebuilds:
 
 | Step | Boards | Revised |
 |------|--------|---------|
-| UR6 | Main, SaveSelect, NewRun | [revision 1](../design/ui-redesign/revision-1.md) |
-| UR7 | Lobby, Loading, SeatWait, Reconnecting | [revision 2](../design/ui-redesign/revision-2.md) |
-| UR8 | CampaignMap, CoopVote, Pause | [revision 3](../design/ui-redesign/revision-3.md) |
-| UR9 | Event, EventOutcome, EventRecruit, CoopEvent | not yet |
-| UR10 | Treasure, TreasureOpen, Camp, StartingHeirloom | not yet |
-| UR11 | Army, CoopSwaps | not yet |
-| UR12 | Armory, Guildhall | not yet |
+| UR6 | Main, SaveSelect, NewRun | [revision 1](../design/ui-redesign/revision-1.md); touched up in revisions 4 and [5](../design/ui-redesign/revision-5.md) |
+| UR7 | Lobby, Loading, SeatWait, Reconnecting | [revision 2](../design/ui-redesign/revision-2.md); touched up in revisions 4 and 5 |
+| UR8 | CampaignMap, CoopVote, Pause | [revision 3](../design/ui-redesign/revision-3.md); touched up in revisions 4 and 5 |
+| UR9 | Event, EventOutcome, EventRecruit, CoopEvent | [revision 5](../design/ui-redesign/revision-5.md) (group 4) |
+| UR10 | Treasure, TreasureOpen, Camp, StartingHeirloom | not yet (December 6 touched Camp's bars and run header) |
+| UR11 | Army, CoopSwaps | not yet (December 6 touched the swap chips) |
+| UR12 | Armory, Guildhall | not yet (December 6 touched both; see their entries) |
 | UR13 | ItemPick, Victory | not yet |
 | UR14 | HudScreen2, HudScreen2Deck | [revision 4](../design/ui-redesign/revision-4.md) |
-| UR15 | MapScene7, MapUnits7, MapUnits7Detailed, MapUnits7Stripes, CObjectives, CSeize, CDefend, CSurvive, CBoss, CTileOverlays | not redrawn: built from the original boards and the settled rules (user, December 5, 2026) |
-| UR16 | CIntents, CIntentIcons | not yet |
-| UR17 | CActionMenu, CRadialMotion, CPouchSwap, CPouchUse | not yet |
-| UR18 | CTarget, Panel11, PanelBreakdown11, P11A–D, B11A–D, Other11, O11Ward, O11Shove, O11Rune | not yet |
-| UR19 | CUnitDetail, CUnitDetailBonus | not yet |
-| UR20 | CHeirloomsKey, CBanners, CPause, CCombatOptions, WeaponTypes | not yet |
-| UR21 | CCoopSwap, CCoopView, CCoopSend | not yet |
+| UR14b | BarsReference, HpBar, StanceBar, HudScreen2 and its states (TrackText, LogOpen, Runes, Selected, Hover, Tile, Hints, Hold, Coop, PastPar, SaveFailed, Deck), TurnTrack, HudHints, Objective, TerrainCard, TerrainCards, MapUnits7, MapUnits7Stripes, MapScene7, CTileOverlays (its hover row) | revision 5, December 6 update |
+| UR15 | MapScene7, MapUnits7, MapUnits7Detailed, MapUnits7Stripes, CObjectives, CSeize, CDefend, CSurvive, CBoss, CTileOverlays | not redrawn: built from the original boards and the settled rules (user, December 5, 2026). Built; December 6's token changes are UR14b's |
+| UR16 | CIntents, CIntentIcons | not yet (re-rendered on the revised frame only) |
+| UR17 | CActionMenu, CRadialMotion, CPouchSwap, CPouchUse | not yet: revision 6. December 6 touched CRadialMotion, CPouchSwap, CPouchUse |
+| UR18 | CTarget, Panel11, PanelBreakdown11, P11A–E, B11A–D, Other11, O11Ward, O11Shove, O11Rune, ExchangeRow, ExchangeRows, WeaponCompare | December 6 update for the look; the review's points still open (see its entry) |
+| UR19 | CUnitDetail, CUnitDetailBonus, CUnitDetailExtended | not yet: revision 6 |
+| UR20 | CHeirloomsKey, CBanners, CPause, CCombatOptions, CCombatOptionsKeys, WeaponTypes, HeirloomBar | December 6 update for CCombatOptions, CCombatOptionsKeys and HeirloomBar; the rest not yet |
+| UR21 | CCoopSwap, CCoopView, CCoopSend, CCoopSendSent, HudScreen2CoopAid, HudScreen2CoopView, HudScreen2CoopRaised | revision 5 (Part 4, the co-op bar) and the December 6 update for CCoopSendSent; the rest not yet |
 | UR22 | Motion, TransitionsPlay | not yet |
 
 A revised step also builds the state boards its revision file names; its entry under
@@ -315,6 +318,21 @@ The HUD (UR14) needed the most from a revision: where the hovered or selected un
 the heirloom and curse bar and the Saved indicator, and the turn track's other states. Revision 4
 places all of them. It also touched up boards of UR6, UR7 and UR8 with the answers to Claude
 Design's questions; those entries list what changed.
+
+Revision 5 redraws the events (UR9), the HUD as built and more out-of-battle touch-ups. Its
+December 6 update, from the user's canvas comments, adds shared components (`HpBar`,
+`StanceBar`, `ExchangeRow`, `TerrainCard`, `HeirloomBar`, `WeaponCompare`, the text-only
+`TurnTrack`) and reworks the HUD and the map tokens, both already built. That rework is a step of
+its own, UR14b, before UR16. The game's answers to the revision's questions are in
+`ui-redesign/decisions.md`, "Settled from the game's code (revision 5)"; the calls are P24 rows
+190 to 217.
+
+**Not to build** (the canvas's Ideation page; source kept, no pictures): `HudScreen2Track`
+(squares), `HudScreen2TrackDots`, `HudScreen2Combined`, `CTurnObjective` and `TurnObjective`
+(P24 212), and `MapUnits7Detailed` (tabled). UR15 built none of them as a scene. It took
+MapUnits7Detailed as the reference for the token's badge column (P24 184), which P24 198 now
+reconsiders. Our `png/combat/HudScreen2Track.png` and `MapUnits7Detailed.png` are kept as records
+of what UR14 and UR15 were built from.
 
 ### Taking in a revised hand-off
 
@@ -334,7 +352,7 @@ At most four builds run at once. P24 uses at most three, leaving a lane for othe
 |------|-----------------|-------------------------------|--------|--------|
 | 1 | UR1 tokens and themes | UR3 Motion | — | UR2 icons and credits |
 | 2 | UR4 bindings | — (the capture-fix step goes in Lane G) | UR5 screen host | the capture-fix step |
-| 3 on | UR14 → UR15 → UR16 → UR17 → UR18 → UR19 → UR20 → UR21 | UR6 → UR7 → UR8 → UR9 → UR10 → UR11 → UR12 → UR13 → UR22 | back to its queue | back to its queue |
+| 3 on | UR14 → UR15 → UR14b → UR16 → UR17 → UR18 → UR19 → UR20 → UR21 | UR6 → UR7 → UR8 → UR9 → UR10 → UR11 → UR12 → UR13 → UR22 | back to its queue | back to its queue |
 | last | — | — | — | UR23 recaptures; then UR24 docs (Lane F) |
 
 Within a track the order is the list's; a step whose boards are late can be passed by the next
@@ -347,6 +365,8 @@ card's wording) folds into the step that rebuilds that screen.
 |-------|-----|---------|------|------------|-----------|
 | Settings (`SettingsData`) | `core.reduced_motion` (bool, default false) | schema 3 → 4 | UR3 | No; local to the machine | Step 3 → 4 adds `false`; a bad value is repaired |
 | Settings | `core.log_filters` (array of log kinds), `core.log_open_at_start` (bool), `core.playback_mode` (`normal`, `fast`, `skip`) | schema 4 → 5 | UR20 | No; local | Step 4 → 5 adds every log kind, `false`, `normal` |
+| Settings (proposed, P24 208 and 209) | `core.tile_hints` (bool, default true), `core.detail_level` (`short`, `extended`) | in the same 4 → 5 | UR20 | No; local | Step 4 → 5 adds `true`, `short` |
+| Settings (proposed, P24 210) | the key mapping's input overrides | a later bump | its own step after UR20 | No; local | Defined by that step |
 | Campaign (`CampaignData`) | `core.summary` (commander id, level, gold, army count and size, heirloom ids, where saved) | schema 2 → 3 | UR6 | No (solo and the hosted campaign) | Step 2 → 3 adds an empty summary; Save Select shows the floor alone until the next save |
 
 Nothing in the combat or profile blocks changes. The build of UR6 checks whether the campaign
@@ -456,6 +476,15 @@ nothing.
   - SaveSelect: the hosted card lists names and commanders in place of its sprite strip (P24
     question 89). Save 2's restored-copy note sits under its Delete, so both Deletes line up.
   - SaveSelectDelete: titled "Delete Save".
+- Revision 5 touched up these boards ([revision 5](../design/ui-redesign/revision-5.md), Part 4,
+  out of battle). Built; what changes:
+  - Main and its states, SaveSelect and its states, Pause's "Display" heading, Quit at once: as
+    built. Nothing changes.
+  - MainAbandonCoop (new): drawn titled "Abandon Multiplayer Campaign"; the game's title is
+    "Abandon Run" (`ui/screens/main_menu.gd:190-197`). Build stays.
+  - December 6: the Main run card drops its heirlooms line (`ui/screens/run_card.gd:49, 59`,
+    `run_card.tscn:90`; P24 216). A small follow-up, Lane C's slot; the save summary keeps its
+    heirloom ids.
 
 **UR7: co-op front screens.** medium · 🟡 · depends on: UR6.
 - Screens: Lobby (`ui/screens/lobby_screen.tscn`, `friend_lobby_row.tscn`,
@@ -515,6 +544,11 @@ nothing.
   - LobbyClosed: redrawn as Host and Join with the status line (P24 question 92). It carries
     LobbyStart's text, so LobbyStart's point above applies to it too.
   - SeatWait, SeatWaitError, SeatWaitBattle: the Remove note is gone (P24 question 94).
+- Revision 5 touched up these boards ([revision 5](../design/ui-redesign/revision-5.md), Part 4).
+  Built; what changes: nothing. LobbyStart, LobbyClosed, LobbyJoinError, LobbyNoSteam,
+  LobbyStartResume, LobbyStartHosts (new), Lobby, LobbyResume and SeatWait's focus, Pause hint
+  and error lines now draw what UR7 built (P24 160 to 171). "Lobby code" is the join field's
+  placeholder, as built (`ui/screens/lobby_screen.tscn:107-112`).
 
 **UR8: campaign map, vote and pause.** medium · 🟡 · depends on: UR5, UR4.
 - Screens: `ui/campaign/campaign_map_screen.tscn`, `campaign_map_view.tscn`,
@@ -579,6 +613,19 @@ nothing.
   - PauseNoRun is drawn over Main, which has no pause menu. The no-run menu shows only on a run
     screen opened with no campaign loaded (`ui/common/pause_menu.gd:215-218`); only the
     background is wrong.
+- Revision 5 touched up these boards ([revision 5](../design/ui-redesign/revision-5.md), Part 4).
+  Built; what changes:
+  - CampaignMapQuiet, CoopVote, CoopVoteHost, CoopVoteResult, CoopVoteTeam, PauseCoopHost,
+    PauseForfeitAsk (new), PauseForfeit, PauseForfeitError, PauseNoRun: as built.
+  - CampaignMapQuietCoop (new): the Ready button, Team and each seat's Ready row, as built with
+    TeamReadyStatus (P24 154).
+  - CoopVoteSameType (new): a cue for stops of one type. Not built: the rows read "Floor N ·
+    ‹type›" (`ui/campaign/route_vote_status.gd:276-281`). P24 215 decides the cue; a small
+    follow-up, Lane C's slot.
+  - December 6: one `HeirloomBar` in every run header, with its key chip ("R3"). The run bar
+    already holds the bar (`ui/host/run_bar.tscn:40`); the chip comes with UR20's component. The
+    redrawn Key combat icon changes nothing built: the map draws letters until stops have icons
+    (`ui/campaign/campaign_map_view.gd:61-74`).
 
 **UR9: events.** high · 🟡 · depends on: UR8.
 - Screens: `ui/campaign/events/` (every scene), `placement_panel.tscn`; new shared Pick a unit and
@@ -587,6 +634,33 @@ nothing.
   EventOutcome, EventRecruit (4 and 8 rows), CoopEvent (2, 3 and 4 seats).
 - Captures: `450_event_screen`, `455_event_replace`, `458_coop_events`, `459_event_hand_over`,
   `502_default_weapon` (its event picker).
+- Boards: [revision 5](../design/ui-redesign/revision-5.md), group 4. State boards: EventLocked,
+  EventPickUnit, EventPickWeapon, EventPlace, EventRuneDiscard, EventOutcomeSolo,
+  EventOutcomeLines, EventOutcomeRecruit, EventOutcomeFight, EventRecruit8, EventRecruitHandover,
+  EventRecruitRevive, CoopEventDrawn, CoopEventTeam, CoopEventRefusal, CoopEvent4. The game's
+  answers to its questions (56 to 65) are in `ui-redesign/decisions.md`, "Settled from the game's
+  code (revision 5)".
+- Every review point for the four boards is drawn (review §5, Event to CoopEvent). The run header
+  uses the shared `HeirloomBar` (its "R3" chip is UR20's).
+- Points still open:
+  - Text: the game's strings stand (`decisions.md`, 56, 57): the full Dark Goblet body, "Pour It
+    Away"'s "Gain the Cleansed Goblet.", "Hire the Best" (no "Hire a Veteran"), no Wayside Shrine
+    or Forgotten Chapel. The steps ask "‹Option›: which unit?", "‹Option›: which weapon?",
+    "‹Option›: which fallen unit returns?" and "Where does it go?"; the boards' "Pick a unit",
+    "Pick a weapon" and "Choose where it goes" tags are drafts (P24 217).
+  - EventPlace: a full Pouch isn't greyed; build the game's replace step ("What happens to
+    ‹item›?", convoy or scrap) (`decisions.md`, 61).
+  - EventRuneDiscard: no "Keep my runes"; Back is the way out (`decisions.md`, 62).
+  - EventPickWeapon: the default can be infused, and is then a real item; drop "They still can't
+    be moved" (`decisions.md`, 60).
+  - EventRecruitHandover: the default leaves with the unit, as drawn; Best fit is the game's rule
+    (`decisions.md`, 63). Capture it with an axe on the Fighter, not the Ash Spear. Best fit's key
+    is P24 214.
+  - EventRecruitRevive: the unit returns at 10% HP (at least 1), at its level; no "Fell on floor
+    N", which the run doesn't keep (`decisions.md`, 64).
+  - EventOutcomeSolo: the keyword key is P24 213; the game shows keywords by focus and hover.
+  - EventOutcomeLines: the sample line stays a placeholder until TX2 (feature 8).
+  - CoopEvent: each seat places its own copy of a granted item (`decisions.md`, 65).
 
 **UR10: Treasure, Camp and the starting heirloom.** high · 🟡 · depends on: UR9 (the pickers).
 - Screens: `treasure_screen.tscn`, `chest_view.tscn`, `camp_screen.tscn`, `camp_choice_card.tscn`,
@@ -596,6 +670,9 @@ nothing.
   pick, co-op).
 - Captures: `220_starting_heirloom`, `460_treasure_and_camp`, `465_camp_train_stance`,
   `466_camp_train_preview`, `485_coop_screens`, `503_key_recruit_pick` (its Train shot).
+- December 6 (boards not yet revised): the Camp's HP bars use `HpBar` (UR14b); every run header
+  uses `HeirloomBar`; trinkets and Pouch items take the missing-art placeholder. Heartbeet's text
+  is the game's generated one (5 HP, +5% HP growth; `decisions.md`, 77).
 
 **UR11: the army view and swaps.** high · 🟡 · depends on: UR10.
 - Screens: `army_view.tscn` as a tabbed view (Gear, Team, Swaps), `unit_gear_row.tscn`,
@@ -604,6 +681,7 @@ nothing.
 - Features 5 and 7. Review §5: Army (4 and 8 rows), CoopSwaps (every state, 2 and 4 players).
 - Captures: `460_treasure_and_camp` (the army shots), `485_coop_screens`, `490_coop_map`,
   `502_default_weapon`.
+- December 6 (boards not yet revised): swap chips name the player ("Player 3's Fighter").
 
 **UR12: Armory and Guildhall.** high · 🟡 · depends on: UR11.
 - Screens: `armory_screen.tscn`, `stock_view.tscn`, `stock_card.tscn`, `purchase_panel.tscn`,
@@ -612,6 +690,12 @@ nothing.
 - Feature 9 (Armory); `compare_item`. Review §5: Armory, Guildhall.
 - Captures: `470_armory`, `475_armory_cards`, `480_guildhall`, `487_armory_compare_effects`,
   `488_shop_panel_keywords`, `502_default_weapon`.
+- December 6 (the boards' review points not yet revised): the Armory's items take the 44 px art
+  slot, its profile values the profile icons, and its compare table is the shared
+  `WeaponCompare`, built by whichever of UR12 and UR17 (CPouchSwap, compact) comes first and
+  reused by the other. The Guildhall
+  shows each trait's effect line: the game's generated texts, not the drafts (`decisions.md`,
+  78). Its hint "RS Heirlooms" is R3 out of battle (`open-questions.md` 105).
 
 **UR13: rewards.** high · 🟡 · depends on: UR12.
 - Screens: `combat_results_screen.tscn`, `item_pick_panel.tscn`, `item_offer_card.tscn`,
@@ -621,6 +705,8 @@ nothing.
   resumed, fallen, level-up).
 - Captures: `400_victory`, `405_reward_cards`, `410_recap_heals`, `499_hint_bars`,
   `503_key_recruit_pick`.
+- December 6 (boards not yet revised): Victory's HP bars use `HpBar` (UR14b), with no Block
+  (settlement 15).
 
 ### Battle (Lane A)
 
@@ -664,6 +750,94 @@ nothing.
     fill and line are P24 question 126.
   - The Saved indicator: the failed-save line has no board; it stays until the next good save
     (`ui/common/save_indicator.gd:32-38`).
+- Built. Revision 5 redraws HudScreen2 and its states on UR14's frame and confirms P24 120, 122,
+  124 to 128 and 130 to 135; its December 6 update reworks the frame, which is UR14b's.
+
+**UR14b: the shared bars, the December 6 HUD and tokens.** Lane A · high · 🟡 · depends on:
+URB3 (P24 190 to 209 answered, or built as recommended); UR14 and UR15 are built.
+- Boards: [revision 5](../design/ui-redesign/revision-5.md) › "Adjustments from canvas comments
+  (December 6)", in the README's order: BarsReference (with the HpBar and StanceBar sources), then
+  HudScreen2 and its states (TrackText, LogOpen, Runes, Selected, Hover, Tile, Hints, Hold, Coop,
+  PastPar, SaveFailed, Deck), TurnTrack, HudHints, Objective, TerrainCard, TerrainCards, the hover
+  row on CTileOverlays, then MapUnits7, MapUnits7Stripes and MapScene7. Exact sizes and colours
+  are in each board's `source/boards/*.dc.html` and `tokens.json` → combat (chips, phaseChips,
+  turnPanelDarknessArrived, tilePanel).
+- Scope:
+  1. **The shared bars.** `HpBar` and `StanceBar` as scenes any screen instances: a divider every
+     10 HP of max HP over fill and track (2 px on panels, 1 px on tokens); Block after HP on one
+     scale, the bar max HP long or HP + Block when larger, never wrapping; forecast changes (HP
+     lost, Block lost or gained, Stance lost, darkness damage) solid in their colour and pulsing
+     (opacity 1 → 0.25 → 1, 1 s), a Stance point that only may break at 55% over 1.6 s, held
+     still at 55% under reduced motion; the Defeated (Destroyed for objects), Broken and Blocked
+     chips centred on the bar, in a fixed 16 px slot wherever a forecast uses them (P24 201);
+     Stance above max and the Block ban (P24 202). XP bars aren't split.
+  2. **The HUD to the December 6 frame:** the text-only turn panel (P24 190 to 194), with its
+     phase chips and the purple panel once the Darkness has arrived; the columns rearranged; the
+     Log collapsed at the start (P24 204); the thin, icon-only Runes row (P24 203); the unit
+     panel on the bars with the effective grid (P24 195, 196); the Saved pill, 40 tall on the
+     heirloom bar's line; the hint bar's idle row in the board's order (Move, Select, Units, Hold:
+     End turn, Pause, Runes, Info, Danger, Log, Heirlooms, Scroll, Fast; Maps in co-op), with
+     Find moved to the Objective panel (P24 205); the Objective panel's lines and progress bar
+     (P24 205); the Tile panel as `TerrainCard` (P24 199, 206, 207), its hint box shown while an
+     export is on until UR20 adds the setting (P24 208).
+  3. **The tokens on the shared bars:** Block after HP with the shield and count (P24 197); the
+     darkness preview pulsing in purple, not striped, and skipping Block; a defeat's red tile
+     glow and skull over the sprite; a heal's gain in green with the HP number green; each token
+     flashing its expected HP number; the badge column (P24 198).
+- What it changes in built work (paths inside `bandit-bash/`):
+
+  | December 6 change | Built (step) | What has to change |
+  |---|---|---|
+  | Text-only turn panel | Cell track, PAR / END edges, ☾ cell, past-par warning frame and icon, "N to par", "Par turn", "N over par" (UR14: `ui/battle/hud/turn_track.gd:53-97, 200-295`, `turn_track_cell.gd`, `turn_track_cell.tscn`, `hud_view_model.gd:56, 412-475`) | Cells and their theme types go (`battle_theme.tres` `TrackCell*`); lines "Par N", the allies' line, the darkness line; "Preparing" chip before turn 1 (the chip hides there now, `turn_track.gd:270`); chip colours per `tokens.json`; purple panel after arrival (none now, `:287-295`) |
+  | Columns | Left: TurnTrack, ObjectivePanel, TileInfo, FactLog; right: UnitPanel, RuneBar, EventLog, TurnBar (UR14: `ui/battle/hud/battle_hud.tscn:30-92`); TileInfo hides when the left column overflows (`battle_hud.gd:378-395`) | Left: TurnTrack, ObjectivePanel, the Log's bar at the foot; right: Runes, UnitPanel, TerrainCard, TurnBar. The overflow rule moves to the new column. A structural scene change |
+  | Log collapsed | Opens at start, "Hide" / "Show" header (UR14: `event_log/event_log.gd:47-57, 271`) | Starts collapsed to one line with the latest entry and a View chip; View / L toggles it (P24 204); the filter row stays at 12 px until UR20 (P24 133) |
+  | Runes row | 40×76 circles with a Discard button under each, the name when no icon (UR14: `rune_slot_button.tscn:7-73`, `rune_slot_button.gd:72-74`) | One thin row: "Runes", three icon-only slots (dashed when empty), the X chip; the name on hover and focus |
+  | Unit panel | Plain 8 px bar, "HP N / M", "Block N" chip, "Stance N / M" text, base stats (UR14: `ui/battle/unit/unit_panel.tscn:94-141`, `unit_panel.gd:39-45, 168`, `hud_view_model.gd:28-35`) | `HpBar` with the shield and count, `StanceBar` with "Stance N / M", the effective grid (P24 195, 196); the rest stays |
+  | Tile panel | TileInfo's terrain heading, "Avoid N · +N armor" line, occupant, and UR15's objective line, a title over a rule (`ui/battle/board/tile_info.gd:29-73`, `tile_info.tscn:24`, `tile_objective_line.gd:27-36`, `objective_tile_mark.gd:69-83`) | `TerrainCard`: terrain name, mark or Use icon, occupant; capsules (P24 206); one hint line while Tile hints is on (P24 199, 207, 208). `TileObjectiveLine` goes |
+  | Objective panel | "End a unit's turn on one to win", "Outlined on the map", "Defend tiles: N, marked on the map", "Marked left: N of M" as text; Find on the hint bar (UR15: `seize_objective.gd:24`, `leader_objective.gd:20, 27`, `defend_objective.gd:24`; `battle_controller.gd:448-453`) | The three lines go; counts gain a segmented bar filling from the left; a Find row (Y / G) shown only when `ObjectiveFinder` has targets (P24 205) |
+  | Saved pill | Sized by its content, 12 px text (UR14: `ui/battle/hud/saved_chip.tscn`, `battle_hud.tscn:117-123`) | 40 tall on the heirloom bar's line; the failed chip stays as built (P24 134) |
+  | Token bars | Continuous bar, no dividers, Block as a badge (`BlockStyle`), a white flash for loss and heal alike, darkness as purple stripes, no reduced motion, the number keeping the current HP (UR15: `ui/battle/unit/hp_bar.gd:23-24, 34-37, 61, 69-90, 222-299`, `unit_info.gd:30`) | The shared `HpBar`: dividers, Block after HP, coloured pulses, green heal, darkness pulsing, reduced motion, the expected HP number flashing (P24 197) |
+  | Token marks | No defeat preview; badge column top right; spent band edge grey (UR15: `unit_info.tscn:101-126`, `unit_band.gd:82-105`) | Red tile glow and skull on a forecast defeat; P24 198 and 200 |
+  | Stance | Token pips that dim and flash (UR15: `ui/battle/unit/stance_pips.gd`, `unit_info.gd:100-102`) | `StanceBar` on the panel; the token's pips follow its rules (segments, the 55% may-break pulse) |
+
+- Files: new `HpBar` and `StanceBar` scenes (where they live, and whether the token's `HpBar`
+  class becomes the shared one, is the build's first question: the class name is taken by
+  `ui/battle/unit/hp_bar.gd`); `ui/battle/board/terrain_card.tscn`; the December 6 icons
+  (`icons/battle/`) under `assets/icons/battle/` with P24 46's import settings; changed:
+  `ui/battle/hud/` (`battle_hud.tscn`, `turn_track.*`, `hud_view_model.gd`, `event_log/`,
+  `rune_bar.*`, `rune_slot_button.*`, `saved_chip.tscn`, `control_hint_bar.gd` labels),
+  `ui/battle/battle_controller.gd` (the idle row, View toggling the Log),
+  `ui/battle/unit/` (`unit_panel.*`, `hp_bar.*`, `stance_pips.*`, `unit_info.*`, `unit_band.gd`,
+  `block_badge.*`), `ui/battle/objectives/` (the panel's details), `ui/theme/battle_theme.tres`
+  and `ui/theme/ui_tokens.gd` (the new tokens, P24 201); deleted: `turn_track_cell.*`,
+  `tile_info.*`, `tile_objective_line.*` once nothing uses them.
+- Tests: bar cases (segments at 40 and 23 HP; 12 HP + 45 Block reads 57 without wrapping; each
+  forecast state's flash; reduced motion still at 55%; chips centred in the 16 px slot); the
+  turn panel's every state on HudScreen2TrackText; the unit panel's grid against the combat
+  formulas for the Serjeant and the Militia; a terrain card per state, its values from
+  `data/terrain/`, hints on and off; the Log's collapsed start and View toggle; the hint fit at
+  884 (BUG-102) with the new idle row; contrast for each new token pair.
+- Captures: `300_battle_start`, `499_worst_case_hud`, `499_hint_bars`, `310_battle_elite_board`,
+  `315_battle_combat_feedback`, `336_battle_profile_marks`, `499_x_token_slots`,
+  `499_unit_modifiers`, `499_keg_tiers`; new `499_ur14b_bars` (BarsReference's states) and
+  `499_ur14b_terrain_cards`.
+- Left to later steps, as the README orders them: ExchangeRow, the forecast and WeaponCompare
+  (UR18; WeaponCompare whichever of UR12 and UR17 comes first); Combat options, Key mapping,
+  Tile hints as a setting, the Log's start-open option and the HeirloomBar component with its
+  key chip (UR20; Key mapping maybe its own step, P24 210); extended item details (UR19); the
+  co-op aid boards (UR21). None needs to come earlier: UR14b reads Tile hints and the Log's start
+  from exports, and the forecast keeps its rows until UR18 while the tokens flash on the new bars.
+- Points still open:
+  - The boards' sample values aren't the game's: HIT 92 and the Serjeant's CON 11
+    (`decisions.md`, 67); the darkness turns at par 4 (P24 192); a Plain with no capsule and the
+    "Castle", Fort and Ruins values (`decisions.md`, 82); "Brigand Captain · 1 of 2" on a leader
+    map (review §6, CObjectives). Build from the data.
+  - The keyboard bar's "T Hold: End turn" is "End turn" (P24 120).
+  - Use objects: the lever and chest are used on their tile, and a lever never greys
+    (`decisions.md`, 83).
+  - The theme defines `StyleBoxFlat_ur14pe` twice (`ui/theme/battle_theme.tres:983, 1101`), so
+    `TrackPhaseEnemy` or `TrackParEdge` draws the other's style; the track's cells go in this
+    step, so check the enemy phase chip's style after.
 
 **UR15: map tokens and objectives.** high · 🟡 · depends on: UR14, UR2.
 - Files: `ui/battle/unit/` (`unit_token.tscn`, `unit_info.tscn`, `hp_bar.tscn`, the marks),
@@ -672,6 +846,9 @@ nothing.
   CSeize, CDefend, CSurvive, CBoss, CTileOverlays.
 - Captures: `310_battle_elite_board`, `315_battle_combat_feedback`, `336_battle_profile_marks`,
   `499_x_token_slots`, `499_unit_modifiers`, `499_keg_tiers`.
+- Built. December 6 reworks its tokens, the Tile panel's objective line and the Objective panel;
+  UR14b rebuilds them (P24 197 to 200 and 205 take up 182, 184, 186 and 189). Rows 180, 181, 183,
+  185, 187 and 188 stand.
 
 **UR16: intents.** medium · 🟡 · depends on: UR15.
 - Files: `ui/battle/intents/` (`intent_display.tscn`, `intent_icon.tscn` loses its pixel art,
@@ -680,6 +857,9 @@ nothing.
   lines; `intent_info` toggles it for the enemy under the cursor; the hint bar shows it. Feature 19
   as decided. Clouded Sight hides every chip, line and tooltip.
 - Captures: `499_sapper_and_sticks`, `498_warcaller_song`, the intent hover shots.
+- Revision 5 re-renders CIntents and CIntentIcons on the frame only; the review's points for them
+  stay open. Depends on UR14b too, for the frame it draws on. The intent key I is live only in
+  idle and move, so P24 211's I for Item in the action menu doesn't meet it.
 
 **UR17: the action menu and the pouch.** high · 🟡 · depends on: UR14, UR4.
 - Files: `ui/battle/menus/action_menu.tscn` replaced by a radial menu (new scenes for the ring and
@@ -687,6 +867,12 @@ nothing.
   pick.
 - Feature 10; the peek on RT; settlements 7 and 8; the menu's own motion (`motion.md`, In battle).
 - Captures: `340_battle_attack`, `345_battle_object_attack`.
+- Boards wait for revision 6 (groups 12 and 14). December 6 already sets: wedge names inside the
+  wedges with no readout, and keyboard hotkeys beside them (P24 211); CPouchSwap's compare is
+  the shared `WeaponCompare`, compact (whichever of UR12 and UR17 comes first builds it);
+  CPouchUse drops "Afterwards the pouch is empty."; Pouch items take the missing-art placeholder;
+  HP bars on the shared `HpBar` (UR14b, so UR17 depends on it). CPouchSwap and CPouchUse still
+  read "RS Danger zone", which is R3.
 
 **UR18: targeting and the forecast.** high · 🟡 · depends on: UR17.
 - Files: `ui/battle/forecast/` (every scene), `ui/battle/input/target_picker.tscn`,
@@ -694,6 +880,20 @@ nothing.
 - Docked in the right column, 330 wide; Strike, Counter, Bonus turn; every forecast state in
   review §6; feature 18; `forecast_details`.
 - Captures: `340_battle_attack`, `499_zzz_rework_forecast`, `499_keg_tiers`.
+- December 6 (depends on UR14b for the bars): the forecast's fixed rows so both columns line up;
+  the crit line under your weapon ("Crit 50% · 54 dmg"); HP shown as HP + Block in one number with
+  the current Block on the shield; no Armor row, no defeat banner, no counter heading (a 1 px
+  divider, "Counter" kept for screen readers); every row an `ExchangeRow` (ExchangeRows), with
+  the dealt-before-armor value at the tip and the HP lost on the breakdown; "can't counter" as a
+  dashed grey row with its reason (P11E); no counter row for structures; the breakdown's "Turn N
+  · strike N" steps and its bar as the target's `HpBar`. Other11, O11Ward, O11Shove and O11Rune
+  use the heal, ward, neutral and harm rows; Shove lists the units it touches.
+- Points still open (the review's, which December 6 didn't touch; Panel11's data feeds P11A to
+  P11D and Other11): Iron weapons, a "Bandit", "Counter · if you miss", the bonus turn drawn
+  above the counter, the Hedge Healer as the player's healer, and every value in review §6 for
+  CTarget to O11Rune (`open-questions.md` 100). The forecast's Defeated chip carries the game's
+  odds, which the forecast already computes ("defeated on hit, N%",
+  `ui/battle/forecast/forecast_view_model.gd:64-67`). The chips' text size is P24 201.
 
 **UR19: unit detail.** medium · 🟢 · depends on: UR14.
 - Files: `ui/battle/unit/unit_detail_panel.tscn` and its rows.
@@ -701,6 +901,11 @@ nothing.
   CUnitDetailBonus (three slots).
 - Captures: `330_battle_details`, `335_battle_detail_keywords`, `499_stance_detail`,
   `499_zzzz_rule_keywords`.
+- Boards wait for revision 6. December 6 already sets: CUnitDetailExtended, the detail with Item
+  and trait details on Extended (P24 209); its HP and Stance on the shared bars, where today's
+  header has a plain bar and Stance as text (`ui/battle/unit/detail/unit_detail_header.tscn:51`,
+  `unit_detail_header.gd:55`), so UR19 depends on UR14b. The base stats live here once the panel
+  shows the effective grid (P24 195).
 
 **UR20: heirloom bar, key, banners, pause and options.** high · 🟡 (settings) · depends on:
 UR14, UR3.
@@ -711,12 +916,27 @@ UR14, UR3.
   WeaponTypes ("Weapon profiles", "None").
 - Captures: `320_battle_heirloom_bar`, `350_battle_event_log`, `380_battle_pause`,
   `497_hover_and_key_tags`.
+- December 6: CCombatOptions has two tabs, General and Key mapping (Q / E). General › Battle adds
+  Tile hints (P24 208) and Item and trait details (P24 209), in the same settings bump as the log
+  keys; Key mapping (CCombatOptionsKeys) is P24 210, recommended as its own step after this one.
+  `HeirloomBar` is one component, in battle and in every run header, with its key chip ("RS ←" in
+  battle, "R3" out of it); the run bar already holds the bar (`ui/host/run_bar.tscn:40`).
+- Points still open: the Opening swap row still doesn't say it covers solo battles only (review
+  §6, CCombatOptions); the Log's start-open option replaces UR14b's export.
 
 **UR21: co-op battle.** high · 🟡 · depends on: UR14, UR15.
 - Files: `ui/battle/coop/` (every scene), `ui/battle/menus/swap_window.tscn`.
 - Feature 16; settlement 14; BUG-099; BUG-100 (the Maps panel's captions); Send units only after
   your map is won. Review §6: CCoopSwap, CCoopView, CCoopSend.
 - Captures: `489_coop_battle`, `492_coop_battle_screen`, `499_coop_*`.
+- Revision 5 draws the co-op bar as built (P24 125): HudScreen2Coop, HudScreen2CoopAid ("Maps ·
+  Yours · Aid called"), HudScreen2CoopView ("Maps · Player 2", "Player 2's unit"),
+  HudScreen2CoopRaised ("Lower the call"). December 6 adds CCoopSendSent: units already sent sit
+  under "Already sent", dashed and greyed, "On Player 2's map" in that seat's colour; the header
+  reads "1 picked · 2 away". It matches the game (`ui-redesign/decisions.md`, 84). The allies'
+  reinforcements line on the turn panel is UR14b's (P24 194).
+- Points still open: CCoopSend and CCoopSendSent still read "Only a frozen map can take units."
+  (any map still fought can; review §6) and draw Y Send, which isn't built.
 
 ### Finish
 
@@ -753,6 +973,12 @@ Proposed; each lands in its step.
 | `action_menu.tscn` | Scene | a list | a radial menu | Proposed (UR17) | battle controller, captures | 🟡 |
 | `intent_icon.tscn` | Scene | pixel art | SVG icons | Proposed (UR16) | intent display | 🟢 |
 | The event option definition | Data | — | an optional outcome text `@export` | Proposed (UR9) | events data, content tests | 🟢 |
+| `HpBar` (`ui/battle/unit/hp_bar.gd`) | Class, exports | the token's bar, `block_style` (badge or segment), darkness stripes | the shared bar for every screen, Block after HP, no `block_style` (P24 197) | Proposed (UR14b) | `unit_info`, forecasts, Camp, Victory, unit detail | 🟡 |
+| `StancePips` | Class | the token's Stance | replaced or reshaped by `StanceBar` | Proposed (UR14b) | `unit_info`, unit panel, unit detail | 🟡 |
+| `TurnTrackCell`, `TurnTrack`'s cell and par exports | Class, scene, exports | the cell track | removed; the panel is text (P24 190) | Proposed (UR14b) | `battle_hud.tscn`, `hud_view_model.gd`, theme `TrackCell*` | 🟡 |
+| `TileInfo`, `TileObjectiveLine` | Class, scene | the Tile panel and its objective line | replaced by `TerrainCard` (P24 199) | Proposed (UR14b) | `battle_hud.tscn`, battle HUD cases | 🟡 |
+| `battle_hud.tscn` columns | Scene (structural) | Tile panel left, Log right | Log left, Tile panel right, Runes on top | Proposed (UR14b) | layout cases, captures | 🟡 |
+| `event_log_focus` (View, L) | Input meaning | focuses the Log | opens and closes it, focusing it when open (P24 204) | Proposed (UR14b) | battle controller, hint bar | 🟢 |
 
 ## Verification
 

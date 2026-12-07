@@ -45,11 +45,12 @@ Fixed:
   - hold maps (teal END, "4 to hold", "No darkness");
   - par 14, early and late.
 
-  Past 10 cells, only the current cell keeps its number, so par 14 fits in the 220 column.
+  Cells never shrink below the 9-turn size; par 14 clips and scrolls (changed after a comment;
+  see the adjustments at the end).
   `HudScreen2PastPar` shows the warning style on the full frame.
-- **Missing: where the unit panel lives.** It sits at the top of the right column, above Runes and
-  the Log, whenever a unit is selected or under the cursor. The Log shrinks to make room.
-  - With no unit, the panel isn't drawn and the Log takes the space (`HudScreen2`).
+- **Missing: where the unit panel lives.** It sits in the right column under Runes, above the Tile
+  panel (rearranged after a comment; see the adjustments at the end), whenever a unit is selected or under the cursor.
+  - With no unit, the panel isn't drawn and the Tile panel moves up under Runes (`HudScreen2`).
   - **Selected** (`HudScreen2Selected`): the Serjeant, with HP, the Block chip, Stance, six stats,
     the Simple Lance greyed with "Default", and a Details button (L3).
   - **Hovered** (`HudScreen2Hover`): a Militia, with "Haunted · Can't gain Block".
@@ -129,3 +130,34 @@ on your side, say which and I'll move them.
   convoy, one Ready control, Key floors, the lobby closing, the quiet road and the Team panel.
 - **The old Deck render of SeatWaitBattle is removed.** The battle Deck rule is shown by
   `HudScreen2Deck`.
+
+## Adjustments from canvas comments
+
+- **The unit panel shows effective combat stats** (`HudScreen2Selected`, `HudScreen2Hover`): the
+  values with weapon and bonuses applied, not base stats. DMG, HIT, CRIT and AS are on the first
+  row; DEF, RES and MOV are on the second. The weapon row now gives the weapon type ("Lance") in
+  place of its own damage and hit, since those are counted in.
+- **Stance is drawn as bars, as everywhere else:** the unit panel used diamonds. It now draws the
+  same row of bars as Unit detail and the forecast: gold left, grey spent, red when Exposed, with
+  "Stance 2 / 3" after them. The Block chip moved up beside the HP numbers in the solid style
+  chosen in CBlockOptions, so the panel matches Unit detail line for line. `decisions.md` now has
+  the Stance rule.
+- **The HUD's columns are rearranged** (two comments):
+  - Left: the turn track, the Objective panel, then the Log, which fills the rest of the column.
+  - Right: Runes on top, then the unit panel, then the Tile panel ("Plain"), then End turn at the
+    bottom.
+  - While targeting, the forecast takes the right column as before.
+
+  This is in the shared HUD, so every battle board's picture was re-rendered.
+- **The unit panel's state word ("Selected") is on the name's line,** right-aligned, with the
+  class line under the name.
+- **Runes is one thin row,** about half its old height. It holds the word "Runes", the three slots
+  side by side (a filled slot shows its icon and name, an empty one a dashed "Empty"), and the X
+  chip.
+- **The Log is collapsible and starts collapsed:** a one-line bar at the bottom of the left column,
+  level with End turn, showing the latest entry. View / L opens it (`HudScreen2LogOpen`, new);
+  Combat options' "open the log at battle start" starts it open.
+- **The Saved indicator matches the heirloom bar:** both are 40 tall pills on the same top line.
+- **Turn cells have a minimum size:** the 9-turn track's cells (19 wide), always numbered. Longer
+  tracks clip and scroll to keep the current turn in view, with faded edges and a thin scroll bar.
+  This replaces the narrow, unnumbered cells drawn for par 14.

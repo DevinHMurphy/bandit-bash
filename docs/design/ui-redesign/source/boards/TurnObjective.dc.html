@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Turn and objective, combined (component)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Alegreya:wght@700;800&amp;family=Fira+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<!-- Prototype: the turn track and the objective in one panel. Both are imported bare (no panel of their own) and split by a hairline.
+     The panel turns purple once the Darkness has arrived, as the turn track does on its own. -->
+<section aria-label="Turn and objective" style="width: 220px; box-sizing: border-box; padding: 8px 10px; border-radius: 8px; background: {{bg}}; border: 1px solid {{border}}; display: flex; flex-direction: column; gap: 8px">
+  <dc-import name="TurnTrack" bare="true" turn="{{turn}}" par="{{par}}" dark-turns="{{darkTurns}}" wave="{{wave}}" hold="{{hold}}" hold-turns="{{holdTurns}}" support="{{support}}" support-from="{{supportFrom}}" phase="{{phase}}" hint-size="200px,70px"></dc-import>
+  <div role="separator" style="height: 1px; background: {{rule}}"></div>
+  <dc-import name="Objective" bare="true" kind="{{kind}}" reinforcements="{{reinforcements}}" alert="{{alert}}" find-key="{{findKey}}" hint-size="200px,120px"></dc-import>
+</section>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"turn":{"editor":"int","default":2},"par":{"editor":"int","default":4},"darkTurns":{"editor":"int","default":2},"wave":{"editor":"int","default":2},"hold":{"editor":"boolean","default":false},"holdTurns":{"editor":"int","default":6},"support":{"editor":"int","default":0},"supportFrom":{"editor":"string","default":"Player 2"},"phase":{"editor":"enum","options":["player","enemy","darkness"],"default":"player"},"kind":{"editor":"enum","options":["rout","leader","boss","seize","survive","defend"],"default":"leader"},"reinforcements":{"editor":"enum","options":["none","wave","open","closed"],"default":"none"},"alert":{"editor":"boolean","default":false},"findKey":{"editor":"text","default":"Y"},"$preview":{"width":220,"height":230}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const P = this.props, num = (v, d) => (v === undefined || v === null || v === '' || isNaN(Number(v))) ? d : Number(v);
+    const yes = (v) => v === true || v === 'true';
+    const turn = num(P.turn, 2), darkTurns = num(P.darkTurns, 2);
+    const arrived = !yes(P.hold) && turn > 0 && darkTurns <= 0;
+    return {
+      turn, par: num(P.par, 4), darkTurns, wave: num(P.wave, 2), hold: yes(P.hold) ? 'true' : '', holdTurns: num(P.holdTurns, 6),
+      support: num(P.support, 0), supportFrom: P.supportFrom || 'Player 2', phase: P.phase || 'player',
+      kind: P.kind || 'leader', reinforcements: P.reinforcements || 'none', alert: yes(P.alert) ? 'true' : '', findKey: P.findKey || 'Y',
+      bg: arrived ? '#28243A' : '#262B33', border: arrived ? '#7A5FBF' : '#3A424D', rule: arrived ? '#4A3F6B' : '#3A424D'
+    };
+  }
+}
+</script>
+</body>
+</html>
