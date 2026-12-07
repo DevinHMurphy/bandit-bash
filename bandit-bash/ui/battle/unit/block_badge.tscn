@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" uid="uid://dwcndky64vjxv" path="res://ui/battle/unit/block_badge.gd" id="1_badge"]
 [ext_resource type="Theme" uid="uid://bi25fbqd4wl3o" path="res://ui/theme/battle_theme.tres" id="2_theme"]
+[ext_resource type="Texture2D" path="res://assets/icons/battle/block_shield.svg" id="3_shield"]
 
 [node name="BlockBadge" type="Panel" unique_id=1793160274]
 offset_right = 9.0
@@ -10,6 +11,20 @@ mouse_filter = 2
 theme = ExtResource("2_theme")
 theme_type_variation = &"BlockBadge"
 script = ExtResource("1_badge")
+
+[node name="Shield" type="TextureRect" parent="."]
+unique_name_in_owner = true
+texture_filter = 4
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("3_shield")
+expand_mode = 1
+stretch_mode = 5
 
 [node name="Count" type="Label" parent="." unique_id=1171998072]
 unique_name_in_owner = true

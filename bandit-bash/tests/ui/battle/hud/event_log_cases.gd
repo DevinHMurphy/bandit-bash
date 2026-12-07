@@ -6,7 +6,7 @@
 # File:     event_log_cases.gd
 # Author:
 # Created:  November 18, 2026
-# Modified: December 4, 2026
+# Modified: December 7, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -342,6 +342,11 @@ func _test_layout() -> void:
 	layer.add_child(holder)
 	var log: EventLog = LOG_SCENE.instantiate()
 	holder.add_child(log)
+	_check.call("start: the log starts collapsed to its bar (P24 204)", (
+			not log.is_open() and not log.is_open_at_start and not log.is_shown()
+	), "open %s" % [log.is_open()])
+	# These cases scroll the open list.
+	log.set_open(true)
 	for i: int in 250:
 		log.add_entry(_note(i))
 	var texts: PackedStringArray = log.get_texts()
@@ -383,11 +388,12 @@ func _test_layout() -> void:
 	_lay_out(log)
 	var collapsed_height: float = frame.size.y
 	log.set_open(true)
-	_check.call("collapse: a 40-unit header counting lines added unseen", (
+	_check.call("collapse: a 38-unit bar, '› Log', the newest entry and 'View'", (
 			collapsed_text == log.separator.join(PackedStringArray([
-				log.title_text, log.new_format % [2], log.show_text,
+				"%s %s" % [log.collapsed_mark, log.title_text],
+				log.get_shown_texts()[log.get_shown_texts().size() - 1], log.show_text,
 			]))
-			and is_equal_approx(collapsed_height, 40.0)
+			and is_equal_approx(collapsed_height, 38.0)
 	), "'%s', %.1f tall" % [collapsed_text, collapsed_height])
 	log.set_covered(true)
 	var covered: bool = not log.is_shown() and not log.can_scroll() and not frame.visible

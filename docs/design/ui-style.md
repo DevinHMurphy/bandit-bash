@@ -320,6 +320,33 @@ Read as `UiTokens.combat_seat_color(seat)` and `UiTokens.combat_seat_text_color(
 | `tile_leader_badge` | `#101318` at 70% | Behind a leader's crown |
 | `tile_boss_badge` | `#5a1e1e` | Behind a boss's crown |
 
+The December 6 bars, turn panel and Tile panel (`tokens.json` → combat: chips, phaseChips,
+turnPanelDarknessArrived, tilePanel):
+
+| Token | Value | Use |
+|---|---|---|
+| `bar_defeat` | `#ff5a5a` | The HP a forecast's defeat takes; the bar's glow |
+| `bar_broken_glow` | `#f0963c` | The Stance bar's glow when a forecast breaks it |
+| `chip_defeated` | `#b8323a` | The Defeated and Destroyed chips |
+| `chip_broken` | `#ad5f1a` | The Broken chip (the board's `#b5651d` is 4.34:1 under white) |
+| `chip_ink` | `#ffffff` | Text and icon on those chips |
+| `phase_player` | `#1f2a37` | The player phase chip, under `combat_ally_text` |
+| `phase_enemy` | `#2d2622` | The enemy phase chip, under `combat_enemy_text` |
+| `phase_darkness` | `#3a2f55` | The darkness phase chip, under `combat_dark_text` |
+| `phase_preparing` | `#1c2026` | The Preparing chip before turn 1, under `combat_text_soft` |
+| `track_dark` | `#28243a` | The turn panel once the darkness has arrived |
+| `track_dark_border` | `#7a5fbf` | Its border |
+| `tile_use` | `#8fb8ff` | A usable object's icon and hint edge on the Tile panel |
+| `tile_use_hint` | `#1e2838` | Its hint's fill, under `tile_use_hint_text` |
+| `tile_use_hint_text` | `#c7daff` | Its hint's text |
+| `tile_seize_hint` | `#2d2a1e` | A Seize tile's hint, under `combat_gold_text` |
+| `tile_defend_hint` | `#1b2e2c` | A Defend tile's hint, under `tile_defend_hint_text` |
+| `tile_defend_hint_text` | `#8febdd` | Its text |
+| `tile_danger_hint` | `#3a1e22` | A Defend tile with an enemy on it, under `tile_danger_hint_text` |
+| `tile_danger_hint_text` | `#ffb3b3` | Its text |
+| `tile_reinforce_hint` | `#33251a` | A reinforcement point's hint, under `tile_reinforce_wave_text` |
+| `tile_closed_hint` | `#22262c` | A closed point's or a used object's hint, under `combat_text_soft` |
+
 The edge widths, hatch and badge shapes of the tiles are in `tokens.json` → `objectiveTiles`, for
 the objectives step.
 

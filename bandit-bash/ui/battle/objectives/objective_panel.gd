@@ -6,7 +6,7 @@
 # File:     objective_panel.gd
 # Author:
 # Created:  November 5, 2026
-# Modified: November 7, 2026
+# Modified: December 7, 2026
 # ==============================================================================
 
 class_name ObjectivePanel
@@ -19,23 +19,54 @@ extends PanelContainer
 ## [code]%Details[/code], each an [ObjectiveDetail]; [method show_view] shows those whose
 ## [method ObjectiveDetail.is_shown_for] holds for the map and hides the rest, so a new
 ## objective's scene is added there in the editor. [BattleHud] draws it on every settle, so it
-## follows enemies falling and turns passing. Holds no rules.
+## follows enemies falling and turns passing. Under them, while the objective marks something to
+## go to ([ObjectiveFinder]), the Find row shows Find's key ([method show_find]). Holds no rules.
 ##
 ## @tutorial(Combat UI plan): docs/plans/2026-11-04-combat-ui.md
 
 ## The line shown before the objective; empty shows the objective alone.
 @export var heading: String = "Objective"
 
+## The Find row's word, after its key.
+@export var find_text: String = "Find"
+
+## Draws the Find row's key chip as the hint bar draws a key, for the device family in use.[br]
+## [b]Unset:[/b] no key chip shows; the word does.
+@export var hints: ControlHintBar = null
+
+## The action whose key the Find row shows.
+@export var find_action: StringName = &"find_objective"
+
+## How tall the key chip draws a glyph.[br]
+## [b]Units:[/b] pixels at the base size.
+@export_range(8, 32, 1) var glyph_height: int = 16
+
 var _view: HudViewModel.ObjectiveView = null
+# The family the key chip was last drawn for; -2 before the first draw (-1 is no hint bar).
+var _chip_family: int = -2
 
 @onready var _heading: Label = %Heading
 @onready var _text: Label = %Text
 @onready var _details: VBoxContainer = %Details
+@onready var _find_row: Control = %FindRow
+@onready var _find_chip: Control = %FindKeyChip
+@onready var _find_key: RichTextLabel = %FindKey
+@onready var _find_label: Label = %FindText
 
 
 func _ready() -> void:
 	_heading.text = heading
 	_heading.visible = not heading.is_empty()
+	_find_label.text = find_text
+	_find_row.visible = false
+
+
+# The key chip follows the device in use; drawn again only when the family changes.
+func _process(_delta: float) -> void:
+	var family: int = hints.get_family() if is_instance_valid(hints) else -1
+	if family != _chip_family:
+		_chip_family = family
+		_draw_find_key()
 
 
 ## Shows [param text] as the objective, with no details; [method show_view] shows both.
@@ -51,6 +82,19 @@ func show_view(view: HudViewModel.ObjectiveView) -> void:
 		detail.visible = view != null and detail.is_shown_for(view)
 		if detail.visible:
 			detail.show_objective(view)
+
+
+## Shows the Find row while [param has_targets]: the objective marks somewhere Find goes.
+func show_find(has_targets: bool) -> void:
+	_find_row.visible = has_targets
+
+
+## The Find row's key without markup or glyphs, then its word; empty while hidden, for tests.
+func get_find_text() -> String:
+	if not _find_row.visible:
+		return ""
+	var key: String = _find_key.get_parsed_text() if _find_chip.visible else ""
+	return ("%s %s" % [key, _find_label.text]).strip_edges()
 
 
 ## The view shown; null before [method show_view].
@@ -80,3 +124,12 @@ func get_shown_details() -> Array[ObjectiveDetail]:
 		if detail.visible:
 			shown.append(detail)
 	return shown
+
+
+# The chip shows the Find action's key for the family in use; hidden with no hint bar or binding.
+func _draw_find_key() -> void:
+	var markup: String = ""
+	if is_instance_valid(hints) and hints.is_bound(find_action):
+		markup = hints.key_markup(find_action, glyph_height)
+	_find_key.text = markup
+	_find_chip.visible = not markup.is_empty()

@@ -6,7 +6,7 @@
 # File:     door_mark_cases.gd
 # Author:
 # Created:  November 29, 2026
-# Modified: November 29, 2026
+# Modified: December 7, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -38,7 +38,7 @@ const CONFIRM_SCENE: PackedScene = preload("res://ui/battle/menus/confirm_dialog
 const FORECAST_SCENE: PackedScene = preload("res://ui/battle/forecast/forecast_panel.tscn")
 const DISPLAY_SCENE: PackedScene = preload("res://ui/battle/intents/intent_display.tscn")
 const MARKS_SCENE: PackedScene = preload("res://ui/battle/board/move_preview_marks.tscn")
-const TILE_INFO_SCENE: PackedScene = preload("res://ui/battle/board/tile_info.tscn")
+const TERRAIN_CARD_SCENE: PackedScene = preload("res://ui/battle/board/terrain_card.tscn")
 
 # intent_cases.gd's seed: no case compares golden numbers.
 const SEED: int = 0x0C0FFEE
@@ -116,10 +116,10 @@ func _test_no_sapper() -> void:
 	h.close()
 
 
-# Each of doors' tile panels warns by the door's state, drawn by the TileInfo scene; a tile with
-# no door says nothing.
+# Each of doors' tile panels warns by the door's state, drawn by the TerrainCard scene; a tile
+# with no door says nothing.
 func _test_warnings(h: TurnInputCases.Harness, doors: Array[Vector2i]) -> void:
-	var info: TileInfo = TILE_INFO_SCENE.instantiate()
+	var info: TerrainCard = TERRAIN_CARD_SCENE.instantiate()
 	_root.add_child(info)
 	var wrong: PackedStringArray = []
 	for tile: Vector2i in doors:

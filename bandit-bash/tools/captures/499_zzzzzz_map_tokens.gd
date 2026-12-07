@@ -6,7 +6,7 @@
 # File:     499_zzzzzz_map_tokens.gd
 # Author:
 # Created:  December 6, 2026
-# Modified: December 6, 2026
+# Modified: December 7, 2026
 # ==============================================================================
 
 extends "res://tools/captures/capture_group.gd"
@@ -162,12 +162,6 @@ func _darkness_shots() -> void:
 	view.show_darkness_damage()
 	await frames(SETTLE_FRAMES)
 	await capture("map_darkness_block_badge")
-	for unit_id: String in session.state.unit_ids():
-		var token: UnitToken = view.token_of(unit_id)
-		if token != null and is_instance_valid(token.info):
-			token.info.set_block_style(HpBar.BlockStyle.SEGMENT)
-	await frames(SETTLE_FRAMES)
-	await capture("map_darkness_block_segment")
 	_close()
 
 

@@ -6,7 +6,7 @@
 # File:     hint_bar_cases.gd
 # Author:
 # Created:  November 6, 2026
-# Modified: December 5, 2026
+# Modified: December 7, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -585,14 +585,25 @@ func _test_turn() -> void:
 	_expect_context(rig, &"END_CONFIRM")
 	_expect_acts(rig, &"ui_cancel", &"IDLE")
 	# The event log: focused by event_log_focus, its header collapsing and opening it by accept,
-	# closed by Back and by event_log_focus.
+	# left open by Back, collapsed by event_log_focus once that opened it (P24 204), then opened
+	# again for the scrolls.
+	rig.log.set_open(false)
 	_expect_acts(rig, &"event_log_focus", &"EVENT_LOG")
 	_expect_context(rig, &"EVENT_LOG")
 	_expect_acts(rig, &"ui_accept", &"EVENT_LOG")
 	_expect_acts(rig, &"ui_accept", &"EVENT_LOG")
 	_expect_acts(rig, &"ui_cancel", &"IDLE")
+	var open_after_back: bool = rig.log.is_open()
+	rig.log.set_open(false)
 	_expect_acts(rig, &"event_log_focus", &"EVENT_LOG")
+	var opened: bool = rig.log.is_open()
 	_expect_acts(rig, &"event_log_focus", &"IDLE")
+	_check.call(_tag() + ": View opens the log and collapses it again; Back leaves it open", (
+			open_after_back and opened and not rig.log.is_open()
+	), "open after Back %s, View %s, View again %s" % [
+		open_after_back, opened, rig.log.is_open(),
+	])
+	rig.log.set_open(true)
 	# The heirloom bar: focused by heirloom_bar_focus, closed by Back and by heirloom_bar_focus.
 	_expect_acts(rig, &"heirloom_bar_focus", &"HEIRLOOM_BAR")
 	_expect_context(rig, &"HEIRLOOM_BAR")
@@ -1259,6 +1270,8 @@ func _rig() -> Rig:
 	h.controller.add_child(repeat)
 	h.controller.pad_repeat = repeat
 	rig.log = EVENT_LOG_SCENE.instantiate()
+	# Open from the start (bind opens it so), as the scroll actions move only a log that shows.
+	rig.log.is_open_at_start = true
 	h.hud.add_child(rig.log)
 	h.controller.event_log = rig.log
 	rig.heirlooms = HEIRLOOM_BAR_SCENE.instantiate()

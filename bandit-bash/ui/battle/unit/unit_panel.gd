@@ -6,21 +6,21 @@
 # File:     unit_panel.gd
 # Author:
 # Created:  November 5, 2026
-# Modified: December 4, 2026
+# Modified: December 7, 2026
 # ==============================================================================
 
 class_name UnitPanel
 extends PanelContainer
-## The hovered or selected unit, at the top of the battle HUD's right column: sprite and name,
-## "Has acted", HP, a Block chip and Stance, the base stats, the weapon (its [DefaultTag], greyed,
-## when a default), Stowed and Pouch, and a "Can't gain Block" row under Haunted's ban. A powder keg
-## shows its tier by its name and its blast for the weapon. It draws the [HudViewModel.UnitView]
-## [BattleHud] builds for the unit under the cursor, else the selected one; no rules; with none it
-## hides, and the log below takes its room. Its side shows as its frame's left edge (a seat's
-## colour, the enemy's red). Its Details button, with Unit detail's key on it, is a mouse way to
-## the [UnitDetailPanel] ([signal details_pressed]); it never takes focus, so a click leaves accept
-## with the board. While the mouse is over the panel ([method is_mouse_over]) [BattleHud] keeps it
-## on its unit. In co-op a player unit's owner shows under its name, beside its [SeatSwatch].
+## The hovered or selected unit in the battle HUD's right column: sprite and name, "Has acted",
+## HP on the shared [HpBar] with its [BlockBadge], Stance on the shared [StanceBar], the effective
+## grid ([constant HudViewModel.EFFECTIVE_NAMES]), the weapon (its [DefaultTag], greyed, when a
+## default), Stowed and Pouch, and a "Can't gain Block" row under Haunted's ban. A powder keg shows
+## its tier by its name and its blast for the weapon. It draws the [HudViewModel.UnitView]
+## [BattleHud] builds; no rules; with none it hides. Its side shows as its frame's left edge and
+## its HP fill (a seat's colour, the enemy's red). Its Details button, with Unit detail's key on it,
+## is a mouse way to the [UnitDetailPanel] ([signal details_pressed]); it never takes focus. While
+## the mouse is over it ([method is_mouse_over]) [BattleHud] keeps it on its unit. In co-op a
+## player unit's owner shows under its name, beside its [SeatSwatch].
 ##
 ## @tutorial(Battle HUD): docs/design/ui-redesign/decisions.md
 
@@ -35,14 +35,17 @@ const NEUTRAL_PANEL_TYPE: StringName = &"UnitPanelNeutral"
 ## The highest seat with its own frame colour; a higher one draws seat 0's.
 const LAST_SEAT: int = 3
 
-## The HP line beside the bar: [code]%d[/code] HP now, then its maximum.
-@export var hp_format: String = "HP %d / %d"
+## The HP value after the bar: [code]%d[/code] HP now, then its maximum.
+@export var hp_format: String = "%d / %d"
 
-## The Block chip: [code]%d[/code] Block.
-@export var block_format: String = "Block %d"
+## The count on the Block shield after the bar: [code]%d[/code] Block. The shield hides at 0.
+@export var block_format: String = "%d"
 
-## The Stance line beside the Block chip: [code]%d[/code] Stance now, then after a refresh.
+## The Stance value after its bar: [code]%d[/code] Stance now, then after a refresh.
 @export var stance_format: String = "Stance %d / %d"
+
+## The grid's value for DMG, HIT and CRIT when the unit can't strike (a staff, or no weapon).
+@export var no_strike_text: String = "—"
 
 ## The row under the weapon while the unit can't gain Block (Haunted's ban), so the ban reads in
 ## words on keyboard, mouse and pad alike.[br]
@@ -82,8 +85,8 @@ const LAST_SEAT: int = 3
 ## [b]Unset:[/b] the sprite frame stays empty.
 @export var sprites: UnitSpriteTable = null
 
-## The [UnitStatCell] scene, one per base stat.[br]
-## [b]Unset:[/b] the stats don't show.
+## The [UnitStatCell] scene, one per effective value.[br]
+## [b]Unset:[/b] the grid doesn't show.
 @export var stat_cell_scene: PackedScene = null
 
 ## Draws the Details button's key chip as the hint bar draws a key, for the device family in use.
@@ -109,9 +112,10 @@ var _chip_family: int = -2
 @onready var _owner_swatch: SeatSwatch = %OwnerSwatch
 @onready var _owner: Label = %Owner
 @onready var _status: Label = %Status
-@onready var _hp_bar: ProgressBar = %HpBar
+@onready var _hp_bar: HpBar = %HpBar
 @onready var _hp: Label = %Hp
-@onready var _block: Label = %Block
+@onready var _block_badge: BlockBadge = %BlockBadge
+@onready var _stance_bar: StanceBar = %StanceBar
 @onready var _stance: Label = %Stance
 @onready var _stats: GridContainer = %Stats
 @onready var _weapon: Label = %Weapon
@@ -165,16 +169,17 @@ func show_unit(view: HudViewModel.UnitView) -> void:
 	var is_enemy: bool = view.side == CombatFact.CombatSide.ENEMY
 	theme_type_variation = _panel_type(view)
 	_name.theme_type_variation = &"UnitNameAlly" if is_player else &"UnitName"
-	_hp_bar.theme_type_variation = &"UnitHpBarAlly" if is_player else &"UnitHpBarEnemy"
 	_sprite.texture = sprites.sprite_for(view.unit_type) if sprites != null else null
 	_side_chip.visible = is_enemy and not enemy_chip_text.is_empty()
 	_show_owner(view)
 	_status.text = acted_text if view.has_acted else ""
 	_status.visible = not _status.text.is_empty()
-	_hp_bar.max_value = maxf(float(view.max_hp), 1.0)
-	_hp_bar.value = float(view.hp)
+	_hp_bar.show_fill(_fill_of(view))
+	_hp_bar.show_hp(view.hp, view.max_hp)
+	_hp_bar.show_block(view.block)
+	_block_badge.show_block(view.block)
 	_hp.text = hp_format % [view.hp, view.max_hp]
-	_block.text = block_format % [view.block]
+	_stance_bar.show_stance(view.stance, view.stance_max)
 	_stance.text = stance_format % [view.stance, view.stance_max]
 	_show_stats(view)
 	_weapon.text = _weapon_text(view)
@@ -239,6 +244,21 @@ func get_details_key_text() -> String:
 	return _key.get_parsed_text() if _key_chip.visible else ""
 
 
+## The HP bar, for tests.
+func get_hp_bar() -> HpBar:
+	return _hp_bar
+
+
+## The Stance bar, for tests.
+func get_stance_bar() -> StanceBar:
+	return _stance_bar
+
+
+## The Block shield, for tests.
+func get_block_badge() -> BlockBadge:
+	return _block_badge
+
+
 ## The sprite shown; null with none, for tests.
 func get_sprite() -> Texture2D:
 	return _sprite.texture
@@ -249,24 +269,25 @@ func get_view() -> HudViewModel.UnitView:
 	return _view
 
 
-## Every line shown, for tests: name, status, HP, Block, stats ("MGT 5  SPD 6 …"), weapon, gear,
-## then Stance and the ban row's ("" while hidden).
+## Every line shown, for tests: name, status, HP, Block ("" while the shield hides), the grid
+## ("DMG 10  HIT 80 …"), weapon, gear, then Stance and the ban row's ("" while hidden).
 func get_texts() -> PackedStringArray:
 	var stats: PackedStringArray = []
 	for cell: UnitStatCell in _cells:
 		if cell.visible:
 			stats.append(cell.get_text())
 	return PackedStringArray([
-		_name.text, _status.text, _hp.text, _block.text, "  ".join(stats), _weapon.text,
+		_name.text, _status.text, _hp.text,
+		_block_badge.get_text() if _block_badge.visible else "", "  ".join(stats), _weapon.text,
 		_gear.text, _stance.text, _ban.text if _ban_row.visible else "",
 	])
 
 
-# One cell per base stat, made once.
+# One cell per effective value, made once.
 func _build_cells() -> void:
 	if stat_cell_scene == null:
 		return
-	for _row: Array in HudViewModel.STAT_ROWS:
+	for _stat: String in HudViewModel.EFFECTIVE_NAMES:
 		var cell: UnitStatCell = stat_cell_scene.instantiate() as UnitStatCell
 		if cell == null:
 			push_error("UnitPanel: stat_cell_scene is not a UnitStatCell - %s" % [stat_cell_scene])
@@ -275,12 +296,32 @@ func _build_cells() -> void:
 		_cells.append(cell)
 
 
+# The effective grid; DMG, HIT and CRIT dash for a unit that can't strike.
 func _show_stats(view: HudViewModel.UnitView) -> void:
 	for i: int in _cells.size():
-		var has_stat: bool = i < view.stat_names.size()
+		var has_stat: bool = i < view.effective_values.size()
 		_cells[i].visible = has_stat
-		if has_stat:
-			_cells[i].show_stat(view.stat_names[i], view.stat_values[i])
+		if not has_stat:
+			continue
+		var stat_name: String = HudViewModel.EFFECTIVE_NAMES[i]
+		if i < HudViewModel.STRIKE_VALUES and not view.can_strike:
+			_cells[i].show_text(stat_name, no_strike_text)
+		else:
+			_cells[i].show_stat(stat_name, view.effective_values[i])
+
+
+# The HP fill by side, as the token's bar draws it: a seat's colour, the enemy's red, else muted.
+func _fill_of(view: HudViewModel.UnitView) -> Color:
+	match view.side:
+		CombatFact.CombatSide.PLAYER:
+			return (
+					UiTokens.combat_seat_color(view.seat) if view.seat >= 0
+					else UiTokens.combat_color(UiTokens.COMBAT_ALLY)
+			)
+		CombatFact.CombatSide.ENEMY:
+			return UiTokens.combat_color(UiTokens.COMBAT_ENEMY)
+	# ASSUMPTION: a breakable on neither side fills in muted grey; no board draws one (P24 225).
+	return UiTokens.combat_color(UiTokens.COMBAT_TEXT_MUTED)
 
 
 # The frame by side: a player unit's seat colour, the enemy's red, else the neutral border.

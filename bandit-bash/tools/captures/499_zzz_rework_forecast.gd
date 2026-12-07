@@ -6,7 +6,7 @@
 # File:     499_zzz_rework_forecast.gd
 # Author:
 # Created:  December 1, 2026
-# Modified: December 1, 2026
+# Modified: December 7, 2026
 # ==============================================================================
 
 extends "res://tools/captures/capture_group.gd"
@@ -165,8 +165,8 @@ func _terrain_shot(hud: BattleHud) -> void:
 	tile.avoid = camp.bonus.avoid
 	tile.defense = camp.bonus.defense
 	tile.resistance = camp.bonus.resistance
-	hud.get_tile_info().show_tile(tile)
-	note("rework: the tile info drawn as a Camp's")
+	hud.get_terrain_card().show_tile(tile)
+	note("rework: the terrain card drawn as a Camp's")
 	await frames(2)
 	await capture("rework_terrain_camp")
 

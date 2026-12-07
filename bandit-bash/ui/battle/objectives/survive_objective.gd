@@ -6,7 +6,7 @@
 # File:     survive_objective.gd
 # Author:
 # Created:  November 7, 2026
-# Modified: November 7, 2026
+# Modified: December 7, 2026
 # ==============================================================================
 
 class_name SurviveObjective
@@ -20,6 +20,7 @@ extends ObjectiveDetail
 @export var turns_format: String = "Turns left: %d of %d"
 
 @onready var _turns: Label = %Turns
+@onready var _progress: ObjectiveProgress = %Progress
 
 
 func is_shown_for(view: HudViewModel.ObjectiveView) -> bool:
@@ -28,3 +29,4 @@ func is_shown_for(view: HudViewModel.ObjectiveView) -> bool:
 
 func show_objective(view: HudViewModel.ObjectiveView) -> void:
 	_turns.text = turns_format % [view.turns_left, view.survive_turns]
+	_progress.show_progress(view.survive_turns - view.turns_left, view.survive_turns)

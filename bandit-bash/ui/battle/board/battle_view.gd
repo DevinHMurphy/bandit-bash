@@ -6,7 +6,7 @@
 # File:     battle_view.gd
 # Author:
 # Created:  November 4, 2026
-# Modified: December 5, 2026
+# Modified: December 7, 2026
 # ==============================================================================
 
 class_name BattleView
@@ -627,8 +627,8 @@ func show_objective(view: HudViewModel.ObjectiveView) -> void:
 		_leader_marks[unit_id] = mark
 
 
-## Stripes, on each unit the darkness hurts next, the HP it takes ([method Darkness.damage_at]):
-## the units on flooded tiles, as the darkness hurts before it spreads. Block is never striped.
+## Pulses, on each unit the darkness hurts next, the HP it takes ([method Darkness.damage_at]):
+## the units on flooded tiles, as the darkness hurts before it spreads. Block is never taken.
 ## Called as the board is bound and each time it settles; tests call it directly.
 func show_darkness_damage() -> void:
 	if _session == null:
@@ -1324,9 +1324,9 @@ func _info_mismatches(token: UnitToken) -> PackedStringArray:
 		found.append("%s has no info" % [token.unit_id])
 		return found
 	var bar: HpBar = token.info.get_hp_bar()
-	if roundi(bar.value) != token.hp or bar.get_text() != bar.text_of(token.hp, token.max_hp):
-		found.append("%s's HP bar shows %d (%s), token %d of %d" % [
-			token.unit_id, roundi(bar.value), bar.get_text(), token.hp, token.max_hp,
+	if bar.hp != token.hp or bar.max_hp != maxi(token.max_hp, 1):
+		found.append("%s's HP bar shows %d of %d, token %d of %d" % [
+			token.unit_id, bar.hp, bar.max_hp, token.hp, token.max_hp,
 		])
 	var pips: StancePips = token.info.get_stance_pips()
 	if pips.stance != token.stance or pips.stance_max != token.stance_max:

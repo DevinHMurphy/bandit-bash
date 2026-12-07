@@ -6,7 +6,7 @@
 # File:     seize_objective.gd
 # Author:
 # Created:  November 7, 2026
-# Modified: November 7, 2026
+# Modified: December 7, 2026
 # ==============================================================================
 
 class_name SeizeObjective
@@ -20,8 +20,8 @@ extends ObjectiveDetail
 @export var tiles_format: String = "Seize tiles: %d, marked on the map"
 
 ## How a tile is taken.[br]
-## [b]Empty:[/b] no line.
-@export var rule_text: String = "End a unit's turn on one to win"
+## [b]Empty:[/b] no line: the Terrain card's hint says it (HudScreen2).
+@export var rule_text: String = ""
 
 @onready var _tiles: Label = %Tiles
 @onready var _rule: Label = %Rule

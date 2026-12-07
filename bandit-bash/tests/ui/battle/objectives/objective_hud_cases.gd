@@ -6,7 +6,7 @@
 # File:     objective_hud_cases.gd
 # Author:
 # Created:  November 7, 2026
-# Modified: December 1, 2026
+# Modified: December 7, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -112,7 +112,7 @@ func _test_marked(objective: CombatMapDefinition.Objective, label: String) -> vo
 		label,
 	], (
 			marked == PackedStringArray(["e2"])
-			and first == "LeaderObjective: Marked left: 1 of 1 | %s | Outlined on the map" % [name]
+			and first == "LeaderObjective: Marked left: 1 of 1 | %s" % [name]
 			and other_fell == first
 			and won == "LeaderObjective: Marked left: 0 of 1"
 			and world.session.is_won
@@ -132,9 +132,7 @@ func _test_seize() -> void:
 	var view: HudViewModel.ObjectiveView = hud.get_objective().get_view()
 	var shown: String = _shown(hud)
 	_check.call("objective hud: Seize shows its tiles, marked on the map", (
-			shown == "SeizeObjective: Seize tiles: 1, marked on the map | %s" % [
-				"End a unit's turn on one to win"
-			]
+			shown == "SeizeObjective: Seize tiles: 1, marked on the map"
 			and _is_tiles(view.seize_tiles, [Vector2i(2, 0)])
 	), shown)
 	_free(hud, world)
@@ -186,14 +184,10 @@ func _test_defend() -> void:
 	taken_world.session.open_battle()
 	var taken_hud: BattleHud = _hud(taken_world)
 	var taken: String = _shown(taken_hud)
-	var lines: String = "Defend tiles: 1, marked on the map"
 	_check.call("objective hud: Defend counts its turns down, and warns while its tile is taken", (
-			held == "DefendObjective: Turns left: 2 of 2 | %s" % [lines]
-			and next_turn == "DefendObjective: Turns left: 1 of 2 | %s" % [lines]
-			and taken == (
-					"DefendObjective: Turns left: 2 of 2 | %s | An enemy stands on a defend tile!"
-					% [lines]
-			)
+			held == "DefendObjective: Turns left: 2 of 2"
+			and next_turn == "DefendObjective: Turns left: 1 of 2"
+			and taken == "DefendObjective: Turns left: 2 of 2 | An enemy stands on a defend tile!"
 			and _is_tiles(tiles, [Vector2i(5, 3)])
 	), "%s / %s / %s" % [held, next_turn, taken])
 	_free(taken_hud, taken_world)

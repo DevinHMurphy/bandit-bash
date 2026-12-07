@@ -6,7 +6,7 @@
 # File:     ui_tokens.gd
 # Author:
 # Created:  November 18, 2026
-# Modified: December 3, 2026
+# Modified: December 7, 2026
 # ==============================================================================
 
 class_name UiTokens
@@ -235,6 +235,53 @@ const TILE_LEADER_BADGE: StringName = &"tile_leader_badge"
 ## The fill behind a boss's crown badge.
 const TILE_BOSS_BADGE: StringName = &"tile_boss_badge"
 
+# The December 6 bars, turn panel and Tile panel (tokens.json → combat: chips, phaseChips,
+# turnPanelDarknessArrived, tilePanel).
+
+## The HP a forecast's defeat takes, and the bar's glow then.
+const BAR_DEFEAT: StringName = &"bar_defeat"
+## The Stance bar's glow when a forecast breaks it.
+const BAR_BROKEN_GLOW: StringName = &"bar_broken_glow"
+## The Defeated and Destroyed chips' fill, under [constant CHIP_INK].
+const CHIP_DEFEATED: StringName = &"chip_defeated"
+# ASSUMPTION: the fill is #AD5F1A, the board's #B5651D darkened to pass 4.5:1 (P24 222).
+## The Broken chip's fill, under [constant CHIP_INK].
+const CHIP_BROKEN: StringName = &"chip_broken"
+## The text and icon on the Defeated, Destroyed and Broken chips.
+const CHIP_INK: StringName = &"chip_ink"
+## The turn panel's player phase chip, under [constant COMBAT_ALLY_TEXT].
+const PHASE_PLAYER: StringName = &"phase_player"
+## The enemy phase chip, under [constant COMBAT_ENEMY_TEXT].
+const PHASE_ENEMY: StringName = &"phase_enemy"
+## The darkness phase chip, under [constant COMBAT_DARK_TEXT].
+const PHASE_DARKNESS: StringName = &"phase_darkness"
+## The Preparing chip before turn 1, under [constant COMBAT_TEXT_SOFT].
+const PHASE_PREPARING: StringName = &"phase_preparing"
+## The turn panel's fill once the darkness has arrived.
+const TRACK_DARK: StringName = &"track_dark"
+## The turn panel's border once the darkness has arrived.
+const TRACK_DARK_BORDER: StringName = &"track_dark_border"
+## A usable map object's icon and hint edge on the Tile panel.
+const TILE_USE: StringName = &"tile_use"
+## A usable object's hint fill, under [constant TILE_USE_HINT_TEXT].
+const TILE_USE_HINT: StringName = &"tile_use_hint"
+## A usable object's hint text.
+const TILE_USE_HINT_TEXT: StringName = &"tile_use_hint_text"
+## A Seize tile's hint fill, under [constant COMBAT_GOLD_TEXT].
+const TILE_SEIZE_HINT: StringName = &"tile_seize_hint"
+## A Defend tile's hint fill, under [constant TILE_DEFEND_HINT_TEXT].
+const TILE_DEFEND_HINT: StringName = &"tile_defend_hint"
+## A Defend tile's hint text.
+const TILE_DEFEND_HINT_TEXT: StringName = &"tile_defend_hint_text"
+## A Defend tile with an enemy on it: its hint fill, under [constant TILE_DANGER_HINT_TEXT].
+const TILE_DANGER_HINT: StringName = &"tile_danger_hint"
+## A Defend tile with an enemy on it: its hint text.
+const TILE_DANGER_HINT_TEXT: StringName = &"tile_danger_hint_text"
+## A reinforcement point's hint fill, under [constant TILE_REINFORCE_WAVE_TEXT].
+const TILE_REINFORCE_HINT: StringName = &"tile_reinforce_hint"
+## A closed point's or a used object's hint fill, under [constant COMBAT_TEXT_SOFT].
+const TILE_CLOSED_HINT: StringName = &"tile_closed_hint"
+
 ## Every combat colour token, in the style guide's order.
 const COMBAT_ALL: Array[StringName] = [
 	COMBAT_SCREEN, COMBAT_PANEL, COMBAT_PANEL_BORDER, COMBAT_CHIP, COMBAT_INSET, COMBAT_HINT_BAR,
@@ -250,6 +297,11 @@ const COMBAT_ALL: Array[StringName] = [
 	INTENT_CHIP_CHANGED, TILE_SEIZE, TILE_SEIZE_FILL, TILE_DEFEND, TILE_DEFEND_FILL,
 	TILE_DEFEND_DANGER, TILE_DEFEND_DANGER_FILL, TILE_REINFORCE, TILE_REINFORCE_WAVE_TEXT,
 	TILE_REINFORCE_CLOSED, TILE_REINFORCE_CLOSED_FILL, TILE_LEADER_BADGE, TILE_BOSS_BADGE,
+	BAR_DEFEAT, BAR_BROKEN_GLOW, CHIP_DEFEATED, CHIP_BROKEN, CHIP_INK,
+	PHASE_PLAYER, PHASE_ENEMY, PHASE_DARKNESS, PHASE_PREPARING, TRACK_DARK, TRACK_DARK_BORDER,
+	TILE_USE, TILE_USE_HINT, TILE_USE_HINT_TEXT, TILE_SEIZE_HINT, TILE_DEFEND_HINT,
+	TILE_DEFEND_HINT_TEXT, TILE_DANGER_HINT, TILE_DANGER_HINT_TEXT, TILE_REINFORCE_HINT,
+	TILE_CLOSED_HINT,
 ]
 
 ## Each seat's edge colour in battle, by seat ([method combat_seat_color]).

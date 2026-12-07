@@ -6,13 +6,13 @@
 # File:     objective_tile_mark.gd
 # Author:
 # Created:  December 5, 2026
-# Modified: December 5, 2026
+# Modified: December 7, 2026
 # ==============================================================================
 
 class_name ObjectiveTileMark
 extends RefCounted
 ## One objective tile as the board, a unit's badge column and the Tile panel show it: its
-## [enum Kind], its MDI glyph and colour token, and its title and rule. Built from a
+## [enum Kind], its MDI glyph and colour token, and the [TerrainCard]'s hint. Built from a
 ## [HudViewModel.ObjectiveView] only ([method marks_of]), so the three never disagree; holds no
 ## rule of its own. A point is open while [method HudViewModel.PointView.is_open] holds and closed
 ## otherwise: after its last wave, once the darkness arrives, or when a Rout win cancels its waves,
@@ -65,26 +65,22 @@ const FILL_TOKENS: Dictionary[Kind, StringName] = {
 ## board's 20 to 34% fills, so its hatch reads over it.
 const POINT_FILL_ALPHA: float = 0.2
 
-## Each kind's title on the Tile panel; an open point's takes its next wave's turn.
-const TITLES: Dictionary[Kind, String] = {
-	Kind.SEIZE: "Seize tile",
-	Kind.DEFEND: "Defend tile",
-	Kind.DEFEND_TAKEN: "An enemy stands on a defend tile!",
-	Kind.POINT_OPEN: "Reinforcements: end of turn %d",
-	Kind.POINT_CLOSED: "Closed",
-}
-
-## Each kind's rule on the Tile panel, under its title (CTileOverlays' hover text).
-const RULES: Dictionary[Kind, String] = {
+## Each kind's hint on the [TerrainCard], one line led by the mark's icon (TerrainCards); an
+## open point's takes its next wave's turn.
+const HINTS: Dictionary[Kind, String] = {
 	Kind.SEIZE: "End a unit's turn here to win.",
 	Kind.DEFEND: "If an enemy ends its turn here, the map is lost.",
-	Kind.DEFEND_TAKEN: "Move it off before its turn ends, or the map is lost.",
-	Kind.POINT_OPEN: "End a unit's turn here to close it. Closing gives XP.",
-	Kind.POINT_CLOSED: "No more enemies arrive here.",
+	Kind.DEFEND_TAKEN: "Enemy on it! Move it off before its turn ends, or the map is lost.",
+	Kind.POINT_OPEN: (
+			"Enemies arrive at the end of turn %d. End a unit's turn here to close it for XP."
+	),
+	Kind.POINT_CLOSED: "Closed: no more enemies arrive here.",
 }
 
-## An open point's title before any wave is set to come (none of the maps has one).
-const POINT_TITLE: String = "Reinforcement point"
+# ASSUMPTION: an open point with no wave set (no map has one) drops the card's first sentence
+# (P24 228).
+## An open point's hint before any wave is set to come.
+const POINT_HINT: String = "End a unit's turn here to close it for XP."
 
 ## The text of a closed point's chip on the board.
 const CLOSED_CHIP: String = "Closed"
@@ -125,16 +121,11 @@ func fill() -> Color:
 	return UiTokens.combat_color(FILL_TOKENS[kind])
 
 
-## The Tile panel's title, such as "Seize tile" or "Reinforcements: end of turn 4".
-func title() -> String:
+## The [TerrainCard]'s hint, such as "End a unit's turn here to win.".
+func hint() -> String:
 	if kind != Kind.POINT_OPEN:
-		return TITLES[kind]
-	return TITLES[kind] % [wave_turn] if wave_turn >= 0 else POINT_TITLE
-
-
-## The Tile panel's rule under the title.
-func rule() -> String:
-	return RULES[kind]
+		return HINTS[kind]
+	return HINTS[kind] % [wave_turn] if wave_turn >= 0 else POINT_HINT
 
 
 ## The board's chip under the tile: "Turn N" on an open point with a wave due, "Closed" on a

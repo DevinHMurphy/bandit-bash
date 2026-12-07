@@ -6,17 +6,17 @@
 # File:     block_badge.gd
 # Author:
 # Created:  November 5, 2026
-# Modified: November 6, 2026
+# Modified: December 7, 2026
 # ==============================================================================
 
 class_name BlockBadge
 extends Panel
-## A unit's Block as a small numbered badge beside its bars on its [UnitInfo] (combat UI plan,
-## question 23).
+## A unit's Block as the shield with its count (MapUnits7), above the band on its [UnitInfo] and
+## beside the [HpBar] on the [UnitPanel].
 ##
-## [UnitInfo] says how much ([method show_block]); the badge holds no rules. Its look is the
-## theme's [code]BlockBadge[/code] panel and [code]BlockBadgeLabel[/code] label styles
-## ([code]battle_theme.tres[/code]).
+## Its caller says how much ([method show_block]); the badge holds no rules. The shield is drawn
+## white and tinted [constant UiTokens.COMBAT_BLOCK]; the count is the theme's
+## [code]BlockBadgeLabel[/code] ([code]battle_theme.tres[/code]).
 ##
 ## @tutorial(Combat UI plan): docs/plans/2026-11-04-combat-ui.md
 
@@ -33,9 +33,11 @@ extends Panel
 var amount: int = 0
 
 @onready var _count: Label = %Count
+@onready var _shield: TextureRect = %Shield
 
 
 func _ready() -> void:
+	_shield.self_modulate = UiTokens.combat_color(UiTokens.COMBAT_BLOCK)
 	show_block(amount)
 
 

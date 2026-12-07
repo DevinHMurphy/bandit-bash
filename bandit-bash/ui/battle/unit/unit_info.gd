@@ -6,28 +6,24 @@
 # File:     unit_info.gd
 # Author:
 # Created:  November 6, 2026
-# Modified: December 6, 2026
+# Modified: December 7, 2026
 # ==============================================================================
 
 class_name UnitInfo
 extends Control
 ## One unit's bars, numbers and icons on the screen-space [UnitInfoLayer] (MapUnits7): its
 ## [UnitBand] in its seat's or side's colour with the [ProfileMark] in its tab, the HP number and
-## [HpBar] on the band, its [StancePips] under the bar and its [ModifierRow] below the tile, its
-## [BlockBadge] and [BlockBanMark] above the band, the badge column top right (a marked enemy's
-## crown, an [EliteMark], the objective tile it stands on), the range-tracked icon, a keg's
-## [FuseBadge] and [KegTierMark], and while shown its [ItemSlots] down the left (RF-074).[br]
+## the shared [HpBar] (Block after HP) on the band, its [StancePips] under the bar and its
+## [ModifierRow] below the tile, its [BlockBadge] shield and [BlockBanMark] above the band, the
+## badge column top left (a marked enemy's crown, an [EliteMark], the objective tile it stands
+## on), a forecast defeat's [DefeatMark], the range-tracked icon, a keg's [FuseBadge] and
+## [KegTierMark], and while shown its [ItemSlots] down the left (RF-074).[br]
 ## Its origin is the unit's centre on screen, in screen pixels around a tile about 64 px wide.
 ## [UnitToken] gives it each value as the facts play; this only draws them.[br]
 ## [b]The pips and the modifier row[/b] are children of the HP bar, anchored along its bottom
 ## edge, so both span the bar's width however it is sized or moved.
 ##
 ## @tutorial(UI redesign plan): docs/plans/2026-12-03-ui-redesign.md
-
-## How the HP bar draws Block ([enum HpBar.BlockStyle]): on the badge, or as a segment on the bar
-## too. Applied at ready.
-# ASSUMPTION: the badge style ships; the segment style keeps the badge for the number.
-@export var block_style: HpBar.BlockStyle = HpBar.BlockStyle.BADGE
 
 # ASSUMPTION: the band shows the current HP alone, before the bar (MapUnits7), not "14/22".
 @onready var _hp_bar: HpBar = %HpBar
@@ -40,8 +36,9 @@ extends Control
 @onready var _range_icon: Control = %RangeTrackedIcon
 @onready var _fuse_badge: FuseBadge = %FuseBadge
 # A keg (the fuse's owner) is never prefixed nor marked, so the column shares the fuse's corner.
-# ASSUMPTION: three badges at once (crown, elite, objective) run down onto the Block badge; no map
-# marks an elite leader on an objective tile.
+# ASSUMPTION: three badges at once (crown, elite, objective) run down onto the profile tab; no map
+# marks an elite leader on an objective tile. A keg is never marked, so the column shares the top
+# left with its tier mark (P24 198).
 @onready var _badge_column: VBoxContainer = %BadgeColumn
 @onready var _leader_badge: BadgeGlyph = %LeaderBadge
 @onready var _elite_mark: EliteMark = %EliteMark
@@ -52,10 +49,7 @@ extends Control
 # The slots' size and place have no basis: 12-unit squares 1 apart, x -46 to -34 and
 # y -28 to 10, clear of the band and its tab; the column lies over the left neighbour's tile.
 @onready var _item_slots: ItemSlots = %ItemSlots
-
-
-func _ready() -> void:
-	_hp_bar.block_style = block_style
+@onready var _defeat_mark: DefeatMark = %DefeatMark
 
 
 ## Shows [param current] HP of [param maximum] on the bar and in its number.
@@ -86,15 +80,18 @@ func set_items_shown(is_shown: bool) -> void:
 	_item_slots.visible = is_shown
 
 
-## Flashes the HP bar from the HP shown to [param after] HP, the open forecast's
-## ([method HpBar.show_preview]).
-func show_hp_preview(after: int) -> void:
-	_hp_bar.show_preview(after)
+## Flashes the HP bar from the HP shown to [param after] HP and the Block to [param after_block]
+## (-1: whole), the open forecast's ([method HpBar.show_preview]); a defeat shows the
+## [DefeatMark] too.
+func show_hp_preview(after: int, after_block: int = -1) -> void:
+	_hp_bar.show_preview(after, after_block)
+	_defeat_mark.show_defeat(_hp_bar.is_defeat())
 
 
 ## Flashes no HP.
 func clear_hp_preview() -> void:
 	_hp_bar.clear_preview()
+	_defeat_mark.show_defeat(false)
 
 
 ## Dims and flashes the pips the open forecast would break, down to [param after] Stance.
@@ -107,25 +104,19 @@ func clear_stance_preview() -> void:
 	_stance_pips.clear_preview()
 
 
-## Shows [param amount] Block on the badge, and on the bar in [constant HpBar.SEGMENT] style.
+## Shows [param amount] Block on the bar, after the HP, and its count on the shield badge.
 func show_block(amount: int) -> void:
 	_block_badge.show_block(amount)
 	_hp_bar.show_block(amount)
 
 
-## Draws Block in [param style] ([member block_style]) from now on.
-func set_block_style(style: HpBar.BlockStyle) -> void:
-	block_style = style
-	_hp_bar.block_style = style
-
-
-## Stripes the HP the darkness takes when it next hurts the unit, down to [param after]
+## Pulses in purple the HP the darkness takes when it next hurts the unit, down to [param after]
 ## ([method HpBar.show_darkness]); Block stays whole.
 func show_darkness(after: int) -> void:
 	_hp_bar.show_darkness(after)
 
 
-## Stripes nothing: the darkness won't hurt the unit next.
+## Shows no darkness: it won't hurt the unit next.
 func clear_darkness() -> void:
 	_hp_bar.clear_darkness()
 
@@ -161,11 +152,21 @@ func show_side(side: CombatFact.CombatSide) -> void:
 	show_owner(side, -1)
 
 
-## Shows [param side] and [param seat]: the [ProfileMark]'s style, and the band's edge in the
-## seat's colour, else the side's ([method UnitBand.show_owner]).
+## Shows [param side] and [param seat]: the [ProfileMark]'s style, and the band's edge and the HP
+## fill in the seat's colour, else the side's ([method UnitBand.show_owner]).
 func show_owner(side: CombatFact.CombatSide, seat: int) -> void:
 	_profile_mark.show_side(side)
 	_band.show_owner(side, seat)
+	if side == CombatFact.CombatSide.ENEMY:
+		_hp_bar.show_fill(UiTokens.combat_color(UiTokens.COMBAT_ENEMY))
+	elif side == CombatFact.CombatSide.PLAYER:
+		_hp_bar.show_fill(
+				UiTokens.combat_seat_color(seat) if seat >= 0
+				else UiTokens.combat_color(UiTokens.COMBAT_ALLY)
+		)
+	else:
+		# ASSUMPTION: a breakable on neither side fills in muted grey; no board draws one (P24 225).
+		_hp_bar.show_fill(UiTokens.combat_color(UiTokens.COMBAT_TEXT_MUTED))
 
 
 ## Dims the band's edge while [param is_dimmed]: the unit is spent in its side's phase.
@@ -263,6 +264,11 @@ func get_item_slots() -> ItemSlots:
 ## The Block badge.
 func get_block_badge() -> BlockBadge:
 	return _block_badge
+
+
+## The forecast defeat's mark.
+func get_defeat_mark() -> DefeatMark:
+	return _defeat_mark
 
 
 ## Whether the range-tracked icon shows.

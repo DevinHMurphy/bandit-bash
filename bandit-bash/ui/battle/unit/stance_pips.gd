@@ -6,7 +6,7 @@
 # File:     stance_pips.gd
 # Author:
 # Created:  November 6, 2026
-# Modified: November 18, 2026
+# Modified: December 7, 2026
 # ==============================================================================
 
 class_name StancePips
@@ -16,8 +16,8 @@ extends Control
 ## One segment per point up to the unit's maximum; points above it (Triage) in a second colour;
 ## at 0 every segment takes the Exposed look, since an Exposed unit can be crit and shoved. Past
 ## [member tick_fallback_count] segments it draws one bar with tick marks instead. While a
-## forecast is open, [method show_preview] dims the segments the action would break and pulses
-## them toward [member preview_flash_color] (question 34 (1)).[br]
+## forecast is open, [method show_preview] pulses the segments it takes and, slower and dimmer,
+## those a hit only may take, by the [StanceBar]'s rules; reduced motion holds them still.[br]
 ## [b]Look,[/b] modelled on the godot-segmented-bar addon (question 29 (6); its code isn't used):
 ## [member segment_texture], the theme's [code]separation[/code], a lagging change colour on the
 ## segments a drop took and a short flash; each segment outlined ([member outline_color],
@@ -38,13 +38,15 @@ enum Pip {
 	FILLED = 1,
 	## A point it has above its maximum (Triage): [code]overflow_color[/code].
 	OVERFLOW = 2,
-	## A point the open forecast's action would break: [code]preview_color[/code], pulsing toward
-	## [member preview_flash_color].
+	## A point the open forecast's action would break: [code]fill_color[/code], pulsing.
 	BREAKING = 3,
 	## A point a drop just took, until [member lag_time] passes: [code]change_color[/code].
 	LOST = 4,
 	## A point it doesn't have while its Stance is 0 (Exposed): [code]exposed_color[/code].
 	EXPOSED = 5,
+	## A point the forecast's hit only may break (a crit): [code]fill_color[/code] at
+	## [member maybe_level], pulsing slower.
+	MAYBE = 6,
 }
 
 ## More segments than this draw as one bar with a tick mark between points, so a unit with a lot
@@ -92,15 +94,21 @@ enum Pip {
 
 @export_group("Forecast flash")
 
-## The colour the segments a forecast would break pulse toward, from the dimmed
-## [code]preview_color[/code] (question 34 (1): white, at 0.8 alpha as question 35 (2) sets the
-## HP bar's). Match [member HpBar.preview_flash_color].
-@export var preview_flash_color: Color = Color(1.0, 1.0, 1.0, 0.8)
-
-## How many times a second those segments pulse to [member preview_flash_color] and back. Keep it
-## equal to [member HpBar.preview_flash_rate], so a unit's bars pulse together.[br]
+## How many times a second the segments a forecast breaks pulse to [member preview_low] and
+## back. Keep it at [member HpBar.flash_period]'s rate, so a unit's bars pulse together.[br]
 ## [b]Units:[/b] pulses per second. [b]0.0:[/b] no pulse; they stay lit.
-@export_range(0.0, 8.0, 0.05) var preview_flash_rate: float = 1.5
+@export_range(0.0, 8.0, 0.05) var preview_flash_rate: float = 1.0
+
+## The opacity those segments fade to mid-pulse, as [member HpBar.flash_low].
+@export_range(0.0, 1.0, 0.05) var preview_low: float = 0.25
+
+## How many times a second a segment a hit only may break pulses (BarsReference: once in 1.6 s).
+## [br][b]Units:[/b] pulses per second. [b]0.0:[/b] no pulse.
+@export_range(0.0, 8.0, 0.025) var maybe_rate: float = 0.625
+
+## A may-break segment's opacity at its pulse's peak, and every changing segment's under reduced
+## motion (55%).
+@export_range(0.0, 1.0, 0.05) var maybe_level: float = 0.55
 
 @export_group("")
 
@@ -110,9 +118,13 @@ var stance: int = 0
 ## The Stance maximum shown; segments above it are overflow.
 var stance_max: int = 0
 
-## The Stance the open forecast leaves; segments from it up to [member stance] are dimmed. -1
-## while no forecast dims any.
+## The Stance the open forecast leaves; segments from it up to [member stance] pulse. -1 while
+## no forecast is open.
 var preview_after: int = -1
+
+## The Stance a crit would leave, below [member preview_after]; the segments between pulse dim.
+## -1 while no point only may break.
+var maybe_after: int = -1
 
 # How far up the change colour reaches while a drop's lag lasts; -1 when none does.
 var _lag_from: int = -1
@@ -127,13 +139,19 @@ var _is_shown: bool = false
 
 var _change: Tween = null
 
-# How far the segments a forecast would break are drawn toward preview_flash_color: 1.0 lit.
-var _preview_level: float = 0.0:
+# The breaking segments' opacity, 1.0 to preview_low, and the may-break segments' pulse, 1.0 at
+# its peak.
+var _preview_level: float = 1.0:
 	set(level):
 		_preview_level = level
 		queue_redraw()
+var _maybe_pulse: float = 1.0:
+	set(level):
+		_maybe_pulse = level
+		queue_redraw()
 
 var _preview_tween: Tween = null
+var _maybe_tween: Tween = null
 
 
 func _draw() -> void:
@@ -145,8 +163,7 @@ func _draw() -> void:
 		var rect: Rect2 = segment_rect(i)
 		var pip: Pip = pip_at(i)
 		var color: Color = color_of(pip)
-		if pip == Pip.BREAKING:
-			color = color.lerp(preview_flash_color, _preview_level)
+		color.a *= alpha_of(pip)
 		color = color.lerp(flash_color, _flash)
 		if segment_texture != null:
 			draw_texture_rect(segment_texture, rect, false, color)
@@ -196,29 +213,32 @@ func show_stance(current: int, maximum: int) -> Tween:
 	return tween
 
 
-## Dims the segments from [param after] up to the Stance shown, the forecast's Stance after its
-## action, and pulses them toward [member preview_flash_color], restarting the pulse lit so every
-## bar shown at once pulses together. An [param after] at or above the Stance shown flashes none.
-func show_preview(after: int) -> void:
-	if after >= stance:
+## Pulses the segments from [param after] up to the Stance shown, the forecast's Stance after its
+## action, and dimmer those from [param maybe] (-1: none) up to [param after], which a hit only
+## may take; restarts the pulse at full so every bar shown pulses together. An [param after] at or
+## above the Stance shown, with no [param maybe] below it, flashes none.
+func show_preview(after: int, maybe: int = -1) -> void:
+	var clamped: int = clampi(after, 0, stance)
+	var maybe_clamped: int = -1 if maybe < 0 else clampi(maybe, 0, clamped)
+	if clamped >= stance and (maybe_clamped < 0 or maybe_clamped >= clamped):
 		clear_preview()
 		return
-	preview_after = maxi(after, 0)
+	preview_after = clamped
+	maybe_after = -1 if maybe_clamped == clamped else maybe_clamped
 	_start_preview_flash()
 
 
-## Dims and flashes no segment.
+## Flashes no segment.
 func clear_preview() -> void:
 	preview_after = -1
-	if is_instance_valid(_preview_tween):
-		_preview_tween.kill()
-	_preview_tween = null
-	_preview_level = 0.0
+	maybe_after = -1
+	_stop_preview_flash()
 
 
-## How lit the segments a forecast would break are now, from 0.0 to 1.0; for tests.
+## How opaque the segments a forecast breaks are now: 1.0 full, [member preview_low] mid-pulse,
+## [member maybe_level] under reduced motion; for tests.
 func get_preview_level() -> float:
-	return _preview_level
+	return alpha_of(Pip.BREAKING)
 
 
 ## The forecast pulse's tween while one loops; null otherwise. For tests that step it.
@@ -273,6 +293,8 @@ func pip_at(index: int) -> Pip:
 	if index < stance:
 		if preview_after >= 0 and index >= preview_after:
 			return Pip.BREAKING
+		if maybe_after >= 0 and index >= maybe_after:
+			return Pip.MAYBE
 		return Pip.OVERFLOW if index >= stance_max else Pip.FILLED
 	if index < _lag_from:
 		return Pip.LOST
@@ -286,8 +308,8 @@ func color_of(pip: Pip) -> Color:
 			return get_theme_color(&"fill_color")
 		Pip.OVERFLOW:
 			return get_theme_color(&"overflow_color")
-		Pip.BREAKING:
-			return get_theme_color(&"preview_color")
+		Pip.BREAKING, Pip.MAYBE:
+			return get_theme_color(&"fill_color")
 		Pip.LOST:
 			return get_theme_color(&"change_color")
 		Pip.EXPOSED:
@@ -295,24 +317,65 @@ func color_of(pip: Pip) -> Color:
 	return get_theme_color(&"empty_color")
 
 
+## How opaque [param pip] is drawn now: the pulses' level for the forecast's segments, held at
+## [member maybe_level] under reduced motion; 1.0 for the rest.
+func alpha_of(pip: Pip) -> float:
+	match pip:
+		Pip.BREAKING:
+			return maybe_level if _is_reduced() else _preview_level
+		Pip.MAYBE:
+			return maybe_level * (1.0 if _is_reduced() else _maybe_pulse)
+	return 1.0
+
+
 func _end_lag() -> void:
 	_lag_from = -1
 	queue_redraw()
 
 
-# Lit at once, then down and up again, preview_flash_rate times a second (HpBar's pulse).
+# Full at once, then down to preview_low and up again, preview_flash_rate times a second (the
+# HpBar's pulse); the may-break segments likewise at maybe_rate. Still under reduced motion.
 func _start_preview_flash() -> void:
-	if is_instance_valid(_preview_tween):
-		_preview_tween.kill()
-	_preview_tween = null
-	_preview_level = 1.0
-	if preview_flash_rate <= 0.0:
+	_stop_preview_flash()
+	if _is_reduced():
 		return
-	var half: float = 0.5 / preview_flash_rate
-	_preview_tween = create_tween().set_loops()
-	_preview_tween.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	_preview_tween.tween_property(self, ^"_preview_level", 0.0, half)
-	_preview_tween.tween_property(self, ^"_preview_level", 1.0, half)
+	if preview_flash_rate > 0.0:
+		_preview_tween = _pulse(^"_preview_level", 0.5 / preview_flash_rate)
+	if maybe_after >= 0 and maybe_rate > 0.0:
+		_maybe_tween = _pulse(^"_maybe_pulse", 0.5 / maybe_rate)
+
+
+func _pulse(property: NodePath, half: float) -> Tween:
+	var tween: Tween = create_tween().set_loops()
+	tween.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tween.tween_property(self, property, preview_low, half)
+	tween.tween_property(self, property, 1.0, half)
+	return tween
+
+
+func _stop_preview_flash() -> void:
+	for tween: Tween in [_preview_tween, _maybe_tween]:
+		if is_instance_valid(tween):
+			tween.kill()
+	_preview_tween = null
+	_maybe_tween = null
+	_preview_level = 1.0
+	_maybe_pulse = 1.0
+
+
+# Whether reduced motion is on: off with no Motion autoload, as in a suite run before autoloads.
+func _is_reduced() -> bool:
+	var motion: Node = _motion()
+	if motion == null:
+		return false
+	var is_on: bool = motion.get(&"reduced")
+	return is_on
+
+
+# The Motion autoload, reached as a node, as BattleController does: a script naming it can't
+# compile in a suite run before autoloads (tests/case_files.gd). Null outside the tree.
+func _motion() -> Node:
+	return get_node_or_null(^"/root/Motion") if is_inside_tree() else null
 
 
 # The outline inside rect's edge, outline_width wide; nothing when outline_count() is 0.

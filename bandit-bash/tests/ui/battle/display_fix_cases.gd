@@ -6,7 +6,7 @@
 # File:     display_fix_cases.gd
 # Author:
 # Created:  November 7, 2026
-# Modified: December 1, 2026
+# Modified: December 7, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -28,7 +28,7 @@ const BattleViewCases = preload("res://tests/ui/battle/board/battle_view_cases.g
 
 const M1_DEFINITION: String = "res://maps/standard/m1_greybox.tres"
 const VIEW_SCENE: PackedScene = preload("res://ui/battle/board/battle_view.tscn")
-const HP_BAR_SCENE: PackedScene = preload("res://ui/battle/unit/hp_bar.tscn")
+const HP_BAR_SCENE: PackedScene = preload("res://ui/common/bars/hp_bar.tscn")
 const TOKEN_SCENE: PackedScene = preload("res://ui/battle/unit/unit_token.tscn")
 
 # Any fixed seed; the other UI cases use the same one.

@@ -6,7 +6,7 @@
 # File:     theme_cases.gd
 # Author:
 # Created:  November 18, 2026
-# Modified: December 4, 2026
+# Modified: December 7, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -85,10 +85,9 @@ const ICON_GAP: int = 4
 # Colours in the themes that are no token, each with why (rebalance-and-features.md RF-008 lists
 # the placeholders): "<theme file>:<type>/<item>".
 const NOT_TOKENS: PackedStringArray = [
-	"battle_theme.tres:HpBar/fill", # Godot_FE's HP bar fill; no token has its role
+	"battle_theme.tres:StanceBar/overflow_color", # Stance above its maximum, StancePips' own
 	"battle_theme.tres:StancePips/change_color", # forecast flash tint, placeholder
 	"battle_theme.tres:StancePips/overflow_color", # Stance above its maximum, placeholder
-	"battle_theme.tres:StancePips/preview_color", # Stance lost in the forecast, placeholder
 	"battle_theme.tres:PreviewDamageLabel/font_color", # darkness damage preview, placeholder
 	"battle_theme.tres:IntentSignatureGlyph/font_color", # intent glyph, placeholder
 	"battle_theme.tres:IntentUseObjectGlyph/font_color", # intent glyph, placeholder

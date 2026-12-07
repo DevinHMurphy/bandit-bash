@@ -6,14 +6,17 @@
 # File:     rune_slot_button.gd
 # Author:
 # Created:  November 18, 2026
-# Modified: November 19, 2026
+# Modified: December 7, 2026
 # ==============================================================================
 
+# ASSUMPTION: the ✕ chip is 16 units, under the style guide's 32-unit click floor, as the board
+# draws it; keys and pads reach it as before (P24 230).
 class_name RuneSlotButton
 extends Control
-## One slot of the [RuneBar]: a circle, empty or showing a held rune's icon (its name where it has
-## no icon), dimmed while the rune can't be cast, with its Discard button under it, as wide as the
-## circle and 32 units tall (the style guide's click floor).
+## One slot of the [RuneBar]'s thin row (HudScreen2Runes): a 28-unit square, empty or showing a
+## held rune's icon (its name where it has no icon), dimmed while the rune can't be cast, with its
+## Discard as a 16-unit ✕ chip on its top-right corner. The rune's name and text show under the
+## row while it is pointed at.
 ##
 ## It only reports: a press on the rune ([signal pressed]) or on Discard
 ## ([signal discard_pressed]), and being pointed at by the mouse or focus ([signal pointed],

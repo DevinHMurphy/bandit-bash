@@ -6,7 +6,7 @@
 # File:     combat_theme_cases.gd
 # Author:
 # Created:  December 3, 2026
-# Modified: December 4, 2026
+# Modified: December 7, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -61,7 +61,32 @@ const GUIDE: Dictionary[StringName, String] = {
 	&"tile_reinforce_wave_text": "ffb27a", &"tile_reinforce_closed": "8a939e",
 	&"tile_reinforce_closed_fill": "14171c@0.16", &"tile_leader_badge": "101318@0.70",
 	&"tile_boss_badge": "5a1e1e",
+	&"bar_defeat": "ff5a5a", &"bar_broken_glow": "f0963c", &"chip_defeated": "b8323a",
+	&"chip_broken": "ad5f1a", &"chip_ink": "ffffff", &"phase_player": "1f2a37",
+	&"phase_enemy": "2d2622", &"phase_darkness": "3a2f55", &"phase_preparing": "1c2026",
+	&"track_dark": "28243a", &"track_dark_border": "7a5fbf", &"tile_use": "8fb8ff",
+	&"tile_use_hint": "1e2838", &"tile_use_hint_text": "c7daff", &"tile_seize_hint": "2d2a1e",
+	&"tile_defend_hint": "1b2e2c", &"tile_defend_hint_text": "8febdd",
+	&"tile_danger_hint": "3a1e22", &"tile_danger_hint_text": "ffb3b3",
+	&"tile_reinforce_hint": "33251a", &"tile_closed_hint": "22262c",
 }
+
+## The December 6 text-on-fill pairs (the bars' chips, the phase chips, the darkened turn panel,
+## the Tile panel's hints and capsules), each at 4.5:1 or more: text, then fill.
+const DECEMBER_6_PAIRS: Array[Array] = [
+	[&"chip_ink", &"chip_defeated"], [&"chip_ink", &"chip_broken"],
+	[&"combat_screen", &"combat_block"],
+	[&"combat_ally_text", &"phase_player"], [&"combat_enemy_text", &"phase_enemy"],
+	[&"combat_dark_text", &"phase_darkness"], [&"combat_text_soft", &"phase_preparing"],
+	[&"combat_gold", &"track_dark"], [&"combat_text_soft", &"track_dark"],
+	[&"combat_text_muted", &"track_dark"], [&"combat_dark_text", &"track_dark"],
+	[&"combat_ally_text", &"track_dark"], [&"combat_label", &"track_dark"],
+	[&"combat_gold_text", &"tile_seize_hint"], [&"tile_defend_hint_text", &"tile_defend_hint"],
+	[&"tile_danger_hint_text", &"tile_danger_hint"],
+	[&"tile_reinforce_wave_text", &"tile_reinforce_hint"],
+	[&"combat_text_soft", &"tile_closed_hint"], [&"tile_use_hint_text", &"tile_use_hint"],
+	[&"tile_use", &"combat_panel"], [&"combat_text_muted", &"combat_inset"],
+]
 
 ## The guide's combat sizes, in base units.
 const SIZES: Dictionary[StringName, int] = {
@@ -435,6 +460,18 @@ func _test_contrast() -> void:
 	_check.call("contrast: %d combat text-on-fill pairs at %.1f:1 or more" % [
 		count, MIN_CONTRAST,
 	], low.is_empty(), "; ".join(low))
+	var new_low: PackedStringArray = []
+	for pair: Array in DECEMBER_6_PAIRS:
+		var text_token: StringName = pair[0]
+		var fill_token: StringName = pair[1]
+		var ratio: float = ThemeCases.contrast(
+				UiTokens.combat_color(text_token), UiTokens.combat_color(fill_token)
+		)
+		if ratio < MIN_CONTRAST:
+			new_low.append("%s on %s %.2f" % [pair[0], pair[1], ratio])
+	_check.call("contrast: the %d December 6 pairs (chips, phase chips, Tile hints) at 4.5:1" % [
+		DECEMBER_6_PAIRS.size(),
+	], new_low.is_empty(), "; ".join(new_low))
 	var chips: PackedStringArray = []
 	var chip_count: int = 0
 	for type: StringName in _battle.get_type_list():

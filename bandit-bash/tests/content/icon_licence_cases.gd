@@ -6,14 +6,15 @@
 # File:     icon_licence_cases.gd
 # Author:
 # Created:  December 3, 2026
-# Modified: December 4, 2026
+# Modified: December 7, 2026
 # ==============================================================================
 
 extends RefCounted
 ## The redesign's icons and the shipped licences, for the content suite: every SVG under
 ## [code]assets/icons/[/code] is imported with the one shared setting (scale 2, mipmaps) and loads
-## as a 48-pixel texture, folder by folder as the hand-off laid them out; every font folder and the
-## icon folder has a licence file beside it, the icon font its Apache 2.0 text too;
+## as a 48-pixel texture (the Block shield 48 by 54), folder by folder as the hand-off laid them
+## out; every font folder and the icon folder has a licence file beside it, the icon font its
+## Apache 2.0 text too;
 ## [code]CREDITS.md[/code] names each of them and its licence file; the game's own
 ## [code]LICENSE[/code] is the MIT text naming Derc Development, credited as the game's; and every
 ## export preset's include filter ships each licence and [code]CREDITS.md[/code].
@@ -38,8 +39,10 @@ const MIT_LINES: PackedStringArray = [
 	"THE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR",
 ]
 
-# How many SVGs each icons folder holds, as in docs/design/ui-redesign/icons/.
+# How many SVGs each icons folder holds, as in docs/design/ui-redesign/icons/; battle/ adds the
+# Block shield drawn from the MapUnits7 board to the hand-off's five.
 const ICON_COUNTS: Dictionary[String, int] = {
+	"battle": 6,
 	"intents/intent": 6,
 	"intents/object": 11,
 	"intents/rule": 12,
@@ -53,6 +56,11 @@ const IMPORT_LINES: PackedStringArray = ["svg/scale=2.0", "mipmaps/generate=true
 
 # The size every icon imports at: the 24-unit art at scale 2.
 const ICON_PIXELS: int = 48
+
+# Icons whose art isn't square, with the size each imports at: the shield is 24 by 27 units.
+const ICON_SIZES: Dictionary[String, Vector2i] = {
+	"res://assets/icons/battle/block_shield.svg": Vector2i(48, 54),
+}
 
 # The licence files a font folder may carry, in the order they are looked for.
 const FONT_LICENCES: PackedStringArray = ["OFL.txt", "LICENSE"]
@@ -122,9 +130,10 @@ func _test_icons_load() -> void:
 				if not import_text.contains(line):
 					bad.append("%s: no %s" % [path, line])
 			var texture: Texture2D = load(path) as Texture2D
+			var pixels: Vector2i = ICON_SIZES.get(path, Vector2i.ONE * ICON_PIXELS)
 			if texture == null:
 				bad.append("%s: doesn't load" % [path])
-			elif texture.get_width() != ICON_PIXELS or texture.get_height() != ICON_PIXELS:
+			elif Vector2i(texture.get_size()) != pixels:
 				bad.append("%s: %dx%d" % [path, texture.get_width(), texture.get_height()])
 	_check.call("icons: every icon is imported alike and loads at 48 pixels", (
 			total == expected and bad.is_empty()

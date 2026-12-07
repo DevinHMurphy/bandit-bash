@@ -6,7 +6,7 @@
 # File:     unit_token.gd
 # Author:
 # Created:  November 4, 2026
-# Modified: December 5, 2026
+# Modified: December 7, 2026
 # ==============================================================================
 
 class_name UnitToken
@@ -176,7 +176,7 @@ var is_leader_marked: bool = false
 ## The objective tile the unit stands on, as its badge column shows it; null for none.
 var objective_mark: ObjectiveTileMark = null
 
-## The HP the darkness takes when it next hurts the unit, striped on its bar; 0 for none.
+## The HP the darkness takes when it next hurts the unit, pulsing on its bar; 0 for none.
 var darkness_damage: int = 0
 
 ## Its bars, numbers and icons on the [UnitInfoLayer], which sets this; null draws none of them.
@@ -379,8 +379,8 @@ func show_objective_mark(mark: ObjectiveTileMark) -> void:
 		info.show_objective_mark(mark)
 
 
-## Stripes the [param amount] HP the darkness takes when it next hurts the unit; 0 stripes
-## nothing.
+## Pulses in purple the [param amount] HP the darkness takes when it next hurts the unit; 0
+## shows nothing.
 func show_darkness_damage(amount: int) -> void:
 	darkness_damage = maxi(amount, 0)
 	if not is_instance_valid(info):

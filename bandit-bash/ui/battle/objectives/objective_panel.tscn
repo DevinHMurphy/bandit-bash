@@ -55,3 +55,35 @@ layout_mode = 2
 
 [node name="ReinforcementStatus" parent="Column/Details" instance=ExtResource("8_points")]
 layout_mode = 2
+
+[node name="FindRow" type="HBoxContainer" parent="Column"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"HudRow"
+
+[node name="FindKeyChip" type="PanelContainer" parent="Column/FindRow"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+theme_type_variation = &"KeyChip"
+
+[node name="FindKey" type="RichTextLabel" parent="Column/FindRow/FindKeyChip"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"KeyChipText"
+bbcode_enabled = true
+fit_content = true
+scroll_active = false
+autowrap_mode = 0
+
+[node name="FindText" type="Label" parent="Column/FindRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+theme_type_variation = &"HudText"
+text = "Find"

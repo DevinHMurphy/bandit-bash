@@ -6,7 +6,7 @@
 # File:     map_token_cases.gd
 # Author:
 # Created:  December 5, 2026
-# Modified: December 6, 2026
+# Modified: December 7, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -14,9 +14,9 @@ extends RefCounted
 ## MapUnits7Stripes): each unit's band in its seat's or side's colour, dimmed with its token only
 ## when spent in its own side's phase (an enemy never in the player's phase, a unit with a move
 ## left never); every mark on the info shown and hidden in turn; the leader's, the boss's and the
-## elite's marks told apart; and the darkness's next hurt striped on the HP only, Block whole, in
-## both Block styles, on the bar alone and through the board on a flooded tile. Boards are the
-## M1 battle's ([BattleViewCases]); no autoload is named or needed.
+## elite's marks told apart; and the darkness's next hurt pulsing purple on the HP only, Block
+## whole after it, on the bar alone and through the board on a flooded tile. Boards are the M1
+## battle's ([BattleViewCases]).
 
 # The suite that runs this file; tests/case_files.gd finds it by this line.
 const SUITE: String = "ui/board"
@@ -25,7 +25,7 @@ const BattleViewCases = preload("res://tests/ui/battle/board/battle_view_cases.g
 
 const M1_DEFINITION: String = "res://maps/standard/m1_greybox.tres"
 const VIEW_SCENE: PackedScene = preload("res://ui/battle/board/battle_view.tscn")
-const BAR_SCENE: PackedScene = preload("res://ui/battle/unit/hp_bar.tscn")
+const BAR_SCENE: PackedScene = preload("res://ui/common/bars/hp_bar.tscn")
 
 # Any fixed seed: no case compares golden numbers.
 const SEED: int = 0x07E4E5
@@ -217,9 +217,8 @@ func _test_leader_boss_elite() -> void:
 	board.close()
 
 
-# On a bar of 20 HP with 4 Block, 5 to the darkness: the stripes cover HP 15 to 20 only; in the
-# badge style the bar draws no Block, in the segment style Block's segment starts where the
-# stripes end, so Block is never striped; a clear removes the stripes.
+# On a bar of 20 HP with 4 Block, 5 to the darkness: the purple pulse covers HP 15 to 20 only and
+# Block sits whole right after the HP, never under it (P24 197); a clear removes the pulse.
 func _test_darkness_bar() -> void:
 	var holder: Control = Control.new()
 	_root.add_child(holder)
@@ -229,28 +228,25 @@ func _test_darkness_bar() -> void:
 	bar.show_hp(20, 30)
 	bar.show_block(4)
 	bar.show_darkness(15)
-	var stripes: Rect2 = bar.darkness_rect()
-	var badge_block: Rect2 = bar.block_rect()
-	bar.block_style = HpBar.BlockStyle.SEGMENT
-	var segment: Rect2 = bar.block_rect()
-	var stripes_end: float = stripes.end.x
-	var hp_end: float = bar.darkness_rect().end.x
+	var span: Rect2 = bar.change_rect()
+	var block: Rect2 = bar.block_rect()
+	var expected: Rect2 = bar.span_rect(15, 20)
+	var colour: Color = bar.change_color()
 	bar.clear_darkness()
-	var cleared: bool = not bar.is_darkness_shown() and not bar.darkness_rect().has_area()
-	_check.call("darkness preview: stripes cover only the HP lost, Block whole in both styles", (
-			stripes.has_area()
-			and not badge_block.has_area()
-			and segment.has_area()
-			and is_equal_approx(segment.position.x, stripes_end)
-			and is_equal_approx(stripes_end, hp_end)
-			and not segment.intersects(stripes)
+	var cleared: bool = not bar.is_darkness_shown() and not bar.change_rect().has_area()
+	_check.call("darkness preview: the purple pulse covers only the HP lost, Block whole after HP", (
+			span.is_equal_approx(expected)
+			and block.has_area()
+			and is_equal_approx(block.position.x, span.end.x)
+			and not block.intersects(span)
+			and colour == UiTokens.combat_color(UiTokens.COMBAT_DARK)
 			and cleared
-	), "stripes %s, badge block %s, segment %s" % [stripes, badge_block, segment])
+	), "pulse %s, block %s" % [span, block])
 	holder.free()
 
 
 # On the M1 board, a unit on a flooded tile shows the HP the darkness takes next, and only that
-# unit; Block stays on the badge, and on the bar's segment past the stripes in the segment style.
+# unit; Block stays on the shield and whole on the bar, past the darkness's pulse.
 func _test_darkness_board() -> void:
 	var board: BattleViewCases.Board = _board("darkness board: the M1 battle begins")
 	if board == null:
@@ -267,9 +263,8 @@ func _test_darkness_board() -> void:
 			others.append(other_id)
 	var bar: HpBar = token.info.get_hp_bar()
 	token.show_block(3)
-	token.info.set_block_style(HpBar.BlockStyle.SEGMENT)
 	var segment: Rect2 = bar.block_rect()
-	var stripes: Rect2 = bar.darkness_rect()
+	var stripes: Rect2 = bar.change_rect()
 	var badge: BlockBadge = token.get_block_badge()
 	_check.call("darkness preview: only a unit on a flooded tile shows its next hurt", (
 			expected > 0
@@ -281,7 +276,7 @@ func _test_darkness_board() -> void:
 	), "%d expected, %d shown, others %s" % [expected, token.darkness_damage, others])
 	state.map.darkness.layers.erase(token.tile)
 	board.view.show_darkness_damage()
-	_check.call("darkness preview: a dry tile clears the stripes", (
+	_check.call("darkness preview: a dry tile clears the pulse", (
 			token.darkness_damage == 0 and not bar.is_darkness_shown()
 	), str(token.darkness_damage))
 	board.close()

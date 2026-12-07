@@ -6,7 +6,7 @@
 # File:     run_all.gd
 # Author:
 # Created:  November 7, 2026
-# Modified: December 4, 2026
+# Modified: December 7, 2026
 # ==============================================================================
 
 extends "res://tests/ui/ui_suite.gd"
@@ -141,6 +141,16 @@ func _finish_panel_case() -> void:
 	_check("hud: at 1280×720 no HUD widget or bar covers the M1 map", (
 			covering.size() == 1 and covering[0].begins_with("map ")
 	), "; ".join(covering))
+	# The screen wires the controller to the HUD's widgets by path; a moved widget breaks it.
+	var hud: BattleHud = _panel_screen.call(&"get_hud")
+	var controller: BattleController = _panel_screen.call(&"get_controller")
+	_check("hud: the controller drives the HUD's own Log, Runes and End Turn", (
+			controller.event_log == hud.get_event_log()
+			and controller.rune_bar == hud.get_rune_bar()
+			and controller.turn_bar == hud.get_turn_bar()
+	), "log %s, runes %s, turn bar %s" % [
+		controller.event_log, controller.rune_bar, controller.turn_bar,
+	])
 	var pause: Node = _panel_screen.get_node(^"PauseMenu")
 	pause.call(&"open")
 	var seed_text: String = pause.call(&"get_seed_text")
@@ -301,7 +311,7 @@ func _hud_over_map() -> PackedStringArray:
 	# top strip, the swap window and the message. The panel area, empty here, lays over the map's
 	# right edge while a panel is open (panel_host.gd); hud_cases.gd checks its place.
 	var widgets: Array[Control] = [
-		hud.get_turn_track(), hud.get_objective(), hud.get_tile_info(), hud.get_unit_panel(),
+		hud.get_turn_track(), hud.get_objective(), hud.get_terrain_card(), hud.get_unit_panel(),
 		hud.get_fact_log(), hud.get_event_log(), hud.get_rune_bar(), hud.get_turn_bar(),
 		_panel_screen.get_node(^"%ControlHintBar") as Control,
 		_panel_screen.get_node(^"%SaveDebugPanel") as Control,

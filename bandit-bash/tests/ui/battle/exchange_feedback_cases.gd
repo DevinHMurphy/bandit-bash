@@ -6,7 +6,7 @@
 # File:     exchange_feedback_cases.gd
 # Author:
 # Created:  November 7, 2026
-# Modified: December 1, 2026
+# Modified: December 7, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -33,10 +33,6 @@ const TurnInputCases = preload("res://tests/ui/battle/input/turn_input_cases.gd"
 
 const M1_DEFINITION: String = "res://maps/standard/m1_greybox.tres"
 
-# The bars' default flash: white at 0.8 alpha, so the white HP number reads at the peak
-# (question 35 (2)).
-const FLASH_COLOR: Color = Color(1.0, 1.0, 1.0, 0.8)
-
 const VIEW_SCENE: PackedScene = preload("res://ui/battle/board/battle_view.tscn")
 const PANEL_HOST_SCENE: PackedScene = preload("res://ui/battle/menus/panel_host.tscn")
 const TURN_BAR_SCENE: PackedScene = preload("res://ui/battle/hud/turn_bar.tscn")
@@ -47,7 +43,7 @@ const TARGET_PICKER_SCENE: PackedScene = preload("res://ui/battle/input/target_p
 const CONFIRM_SCENE: PackedScene = preload("res://ui/battle/menus/confirm_dialog.tscn")
 const FORECAST_SCENE: PackedScene = preload("res://ui/battle/forecast/forecast_panel.tscn")
 const PIPS_SCENE: PackedScene = preload("res://ui/battle/unit/stance_pips.tscn")
-const HP_BAR_SCENE: PackedScene = preload("res://ui/battle/unit/hp_bar.tscn")
+const HP_BAR_SCENE: PackedScene = preload("res://ui/common/bars/hp_bar.tscn")
 
 # The other UI cases' seed: no case compares golden numbers.
 const SEED: int = 0x0C0FFEE
@@ -148,9 +144,9 @@ func _test_pip_outlines() -> void:
 	pips.free()
 
 
-# The HP bar's and the pips' flash: FLASH_COLOR by default; lit at once; one pulse each
-# 1 / rate s; the HP flash spans the fill between the HP and its after, both ways; cleared,
-# nothing is lit.
+# The HP bar's and the pips' pulse: lit at once, down to 0.25 and back each period, together; the
+# HP change spans the fill from the HP to its after, both ways, a loss in the fill's colour and a
+# heal green; cleared, nothing pulses.
 func _test_flash_widgets() -> void:
 	var bar: HpBar = HP_BAR_SCENE.instantiate()
 	_root.add_child(bar)
@@ -158,9 +154,12 @@ func _test_flash_widgets() -> void:
 	bar.show_hp(10, 20)
 	bar.show_preview(4)
 	var lit: bool = bar.is_previewing() and is_equal_approx(bar.get_flash_level(), 1.0)
-	var damage_rect: Rect2 = bar.preview_rect()
+	var damage_rect: Rect2 = bar.change_rect()
+	var loss_colour: bool = bar.change_color().is_equal_approx(
+			UiTokens.combat_color(bar.fill_token)
+	)
 	var tween: Tween = bar.get_flash_tween()
-	var half: float = 0.5 / bar.preview_flash_rate
+	var half: float = bar.flash_period * 0.5
 	if tween != null:
 		tween.custom_step(half)
 	var dimmed: float = bar.get_flash_level()
@@ -168,35 +167,39 @@ func _test_flash_widgets() -> void:
 		tween.custom_step(half)
 	var relit: float = bar.get_flash_level()
 	bar.show_preview(16)
-	var heal_rect: Rect2 = bar.preview_rect()
-	var full_end: float = bar.preview_rect().end.x
+	var heal_rect: Rect2 = bar.change_rect()
+	var heal_colour: bool = bar.change_color().is_equal_approx(
+			UiTokens.combat_color(UiTokens.COMBAT_HEAL)
+	)
+	var full_end: float = bar.change_rect().end.x
 	bar.show_preview(10)
 	var same_clears: bool = not bar.is_previewing()
 	bar.show_preview(-5)
 	var clipped: bool = (
-			bar.preview_after == 0 and is_equal_approx(bar.preview_rect().position.x, 0.0)
+			bar.preview_after == 0 and is_equal_approx(bar.change_rect().position.x, 0.0)
 	)
 	bar.clear_preview()
-	var cleared: bool = not bar.is_previewing() and bar.get_flash_level() == 0.0
-	_check.call("hp bar: the flash is white, lit at once, and pulses at its rate", (
-			bar.preview_flash_color == FLASH_COLOR
-			and lit
+	var cleared: bool = not bar.is_previewing() and bar.get_flash_tween() == null
+	_check.call("hp bar: the change is lit at once and pulses to 0.25 and back each period", (
+			lit
 			and tween != null
-			and dimmed < 0.05
+			and absf(dimmed - bar.flash_low) < 0.05
 			and relit > 0.95
 	), "lit %s, after half %f, after full %f" % [lit, dimmed, relit])
 	_check.call("hp bar: it spans the fill from the HP to its after, down or up, clipped at 0", (
 			damage_rect.has_area()
 			and damage_rect.end.x <= bar.size.x / 2.0 + 1.0
 			and damage_rect.position.x > 0.0
+			and loss_colour
 			and heal_rect.has_area()
 			and heal_rect.position.x >= damage_rect.end.x - 1.0
+			and heal_colour
 			and full_end <= bar.size.x
 			and same_clears
 			and clipped
 			and cleared
 	), "damage %s, heal %s, clipped %s, cleared %s" % [damage_rect, heal_rect, clipped, cleared])
-	var bar_rate: float = bar.preview_flash_rate
+	var bar_rate: float = 1.0 / bar.flash_period
 	bar.free()
 
 	var pips: StancePips = PIPS_SCENE.instantiate()
@@ -215,13 +218,12 @@ func _test_flash_widgets() -> void:
 		pip_tween.custom_step(0.5 / pips.preview_flash_rate)
 	var pip_dimmed: float = pips.get_preview_level()
 	pips.clear_preview()
-	_check.call("pips: the Stance a forecast breaks flashes white at the HP bar's rate", (
+	_check.call("pips: the Stance a forecast breaks pulses to 0.25 at the HP bar's rate", (
 			breaking
 			and pip_lit
-			and pip_dimmed < 0.05
-			and pips.preview_flash_color == FLASH_COLOR
+			and absf(pip_dimmed - pips.preview_low) < 0.05
 			and is_equal_approx(pips.preview_flash_rate, bar_rate)
-			and pips.get_preview_level() == 0.0
+			and pips.get_preview_tween() == null
 			and pips.preview_after == -1
 	), "breaking %s, lit %s, dimmed %f" % [breaking, pip_lit, pip_dimmed])
 	pips.free()
@@ -382,7 +384,7 @@ func _test_kill_flash() -> void:
 			and flash.hp_after == 0
 			and past_block > 1
 			and bar.preview_after == 0
-			and is_equal_approx(bar.preview_rect().position.x, 0.0)
+			and is_equal_approx(bar.change_rect().position.x, 0.0)
 			and problems.is_empty()
 	), "defeated %s, past Block %d, bar after %d; %s" % [
 		found.defender.outcome.is_defeated, past_block, bar.preview_after, "; ".join(problems),
@@ -403,7 +405,7 @@ func _test_kill_flash() -> void:
 
 
 # The Battle Medic holding its Minor Heal, the Hakkapel wounded: the heal's target flashes from its
-# HP up to its HP after, white as damage is, and the medic flashes nothing.
+# HP up to its HP after, in the heal's green, and the medic flashes nothing.
 func _test_heal_flash() -> void:
 	var h: TurnInputCases.Harness = _harness()
 	if h == null:
@@ -440,16 +442,16 @@ func _test_heal_flash() -> void:
 		if recipient.unit_id == hakkapel:
 			restored = recipient.restored
 	var bar: HpBar = h.view.token_of(hakkapel).info.get_hp_bar()
-	var rect: Rect2 = bar.preview_rect()
+	var rect: Rect2 = bar.change_rect()
 	var problems: PackedStringArray = _board_problems(h, model)
-	_check.call("heal flash: the target flashes up by what it restores, white; the medic not", (
+	_check.call("heal flash: the target pulses up by what it restores, green; the medic not", (
 			found.kind == CombatState.WeaponStats.Staff.HEAL
 			and flash != null
 			and restored > 0
 			and flash.hp_after == flash.hp_before + restored
 			and bar.preview_after == flash.hp_after
 			and rect.has_area()
-			and bar.preview_flash_color == FLASH_COLOR
+			and bar.change_color().is_equal_approx(UiTokens.combat_color(UiTokens.COMBAT_HEAL))
 			and model.flash_of(medic) == null
 			and not _is_flashing(h.view.token_of(medic))
 			and problems.is_empty()
@@ -643,7 +645,7 @@ static func _forecast_problems(model: ForecastViewModel) -> PackedStringArray:
 
 
 # Why the board's bars don't flash the model's flashes: each token's HP bar and pips previewing
-# exactly its flash's after (or nothing), lit, white.
+# exactly its flash's after (or nothing), lit.
 static func _board_problems(
 		h: TurnInputCases.Harness, model: ForecastViewModel
 ) -> PackedStringArray:

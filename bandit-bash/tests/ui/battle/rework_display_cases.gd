@@ -6,7 +6,7 @@
 # File:     rework_display_cases.gd
 # Author:
 # Created:  December 1, 2026
-# Modified: December 1, 2026
+# Modified: December 7, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -29,7 +29,7 @@ const VIEW_SCENE: PackedScene = preload("res://ui/battle/board/battle_view.tscn"
 const DETAIL_SCENE: PackedScene = preload("res://ui/battle/unit/unit_detail_panel.tscn")
 const LAYER_SCENE: PackedScene = preload("res://ui/battle/unit/unit_info_layer.tscn")
 const MARK_SCENE: PackedScene = preload("res://ui/battle/unit/profile_mark.tscn")
-const TILE_INFO_SCENE: PackedScene = preload("res://ui/battle/board/tile_info.tscn")
+const TERRAIN_CARD_SCENE: PackedScene = preload("res://ui/battle/board/terrain_card.tscn")
 
 # The other UI cases' seed: no case compares golden numbers.
 const SEED: int = 0x0C0FFEE
@@ -235,17 +235,17 @@ func _test_mark_tooltip() -> void:
 	layer.free()
 
 
-# The terrain info reads the tile's DEF and RES bonus as armor, one figure when they match (a
-# Camp's), else one per damage type; never a heal line.
+# The terrain card reads the tile's DEF and RES bonus as armor, a capsule for each against
+# Physical and Magic (a Camp's), a zero hidden; never a heal line.
 func _test_terrain_info() -> void:
-	var info: TileInfo = TILE_INFO_SCENE.instantiate()
-	_root.add_child(info)
+	var card: TerrainCard = TERRAIN_CARD_SCENE.instantiate()
+	_root.add_child(card)
 	var camp: MapLayout.Terrain = MapLayout.Terrain.from_definition(
 			MapLoader.load_terrain("camp")
 	)
 	var lines: PackedStringArray = []
 	for bonus: Array in [
-		[camp.bonus.avoid, camp.bonus.defense, camp.bonus.resistance], [10, 2, 1], [0, 0, 0],
+		[camp.bonus.avoid, camp.bonus.defense, camp.bonus.resistance], [10, 2, 0], [0, 0, 0],
 	]:
 		var view: HudViewModel.TileView = HudViewModel.TileView.new()
 		view.is_on_map = true
@@ -253,17 +253,19 @@ func _test_terrain_info() -> void:
 		view.avoid = bonus[0]
 		view.defense = bonus[1]
 		view.resistance = bonus[2]
-		info.show_tile(view)
-		lines.append(info.get_texts()[1])
+		card.show_tile(view)
+		lines.append(" | ".join(card.get_capsule_texts()))
 	var expected: PackedStringArray = [
-		"Avoid %d · %+d armor" % [camp.bonus.avoid, camp.bonus.defense],
-		"Avoid 10 · +2 armor, +1 vs Magic",
-		"Avoid 0 · +0 armor",
+		"Avoid %+d | Armor %+d | vs Magic %+d" % [
+			camp.bonus.avoid, camp.bonus.defense, camp.bonus.resistance,
+		],
+		"Avoid +10 | Armor +2",
+		"",
 	]
-	_check.call("terrain info: the bonus as armor, a Camp's included, no heal", (
-			camp.bonus.defense == camp.bonus.resistance and lines == expected
+	_check.call("terrain card: the bonus as armor capsules, a Camp's included, zeros hidden", (
+			lines == expected
 	), " / ".join(lines))
-	info.free()
+	card.free()
 
 
 # The Armory compares a dagger with a sword: the type's multiplier (×3 against ×2) and each

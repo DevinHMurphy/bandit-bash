@@ -6,7 +6,7 @@
 # File:     left_column_fit_cases.gd
 # Author:
 # Created:  December 1, 2026
-# Modified: December 4, 2026
+# Modified: December 7, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -15,13 +15,13 @@ extends RefCounted
 ## its key pack, at 1280×720, 1920×1080 and 1280×800. Every player unit gets Haunted's Block ban
 ## and every unit panel row (acted, a stowed weapon, a pouch item: the army's longest weapon name
 ## for both), and every unit is shown under the cursor; then each player unit, not acted, is
-## selected with the cursor on an empty tile, which shows the tile info as well. Each time the left
-## column's top is at or below the window's, its bottom inside it and within its room (clear of
-## the hint bar), it stays left of the map area, the turn track and objective show, and the tile
-## info hides only where the column can't hold it; the right column likewise stays in its room,
-## right of the map area, with the unit panel and End Turn whole inside it. Just bound, the left
-## column's first sort keeps the tile info where the column holds it. The check is checked at
-## 1280×720: with the column's room cut below its full height, the tile info gives way.
+## selected with the cursor on an empty tile, which shows the terrain card as well. Each time the
+## right column's top is at or below the window's, its bottom inside it and within its room (clear
+## of the hint bar), it stays right of the map area, the turn track and objective show, and the
+## terrain card hides only where the column can't hold it; the unit panel and End Turn stay whole
+## inside it. Just bound, the right column's first sort keeps the card where the column holds it.
+## The check is checked at 1280×720: with the column's room cut below its full height, the card
+## gives way.
 
 # The suite that runs this file; tests/case_files.gd finds it by this line.
 const SUITE: String = "ui/display"
@@ -121,16 +121,16 @@ func _test_map(map: CombatMapDefinition) -> void:
 
 
 # Just bound, a bare unit under the cursor: the column's first sort, which comes before its
-# panels have laid their lines out at their widths, keeps the tile info where the column holds it,
+# panels have laid their lines out at their widths, keeps the terrain card where the column holds it,
 # and the sort after lays the column out with it.
 func _test_first_sort(h: TurnInputCases.Harness, hud: BattleHud, map: CombatMapDefinition) -> void:
 	var state: CombatState = h.session.state
 	h.controller.move_cursor(state.tile_of(state.units_of(PLAYER)[0]))
 	hud.refresh()
 	_sort_column(hud)
-	var shown: bool = hud.get_tile_info().visible
+	var shown: bool = hud.get_terrain_card().visible
 	var fit: Fit = Fit.read(hud)
-	_check.call("left column fit (%s): the first sort keeps the tile info the column holds" % [
+	_check.call("left column fit (%s): the first sort keeps the terrain card the column holds" % [
 		map.id,
 	], shown and fit.full_height <= fit.room, "shown %s, %d needed in %d" % [
 		shown, roundi(fit.full_height), roundi(fit.room),
@@ -186,7 +186,7 @@ func _right_problem(hud: BattleHud) -> String:
 
 
 # Each player unit, not acted, with its stowed weapon and pouch item, selected with the cursor on
-# an empty tile it can move to: the unit panel shows it and the tile info the empty tile.
+# an empty tile it can move to: the unit panel shows it and the terrain card the empty tile.
 func _test_selected(h: TurnInputCases.Harness, hud: BattleHud, tag: String) -> void:
 	var state: CombatState = h.session.state
 	var gear: String = _longest_weapon(h.session)
@@ -214,7 +214,7 @@ func _test_selected(h: TurnInputCases.Harness, hud: BattleHud, tag: String) -> v
 	), "%d shown; %s" % [shown, "; ".join(problems)])
 
 
-# The tallest column with its room cut below its full height: the tile info gives way, and forced
+# The tallest column with its room cut below its full height: the terrain card gives way, and forced
 # back on, the column overflows the cut room, so the fit cases can see the bug of a column grown
 # down past the hint bar. The room is given back after.
 func _test_check_fails(
@@ -224,19 +224,19 @@ func _test_check_fails(
 	_give_rows(state.unit(tallest.unit_id), _longest_weapon(h.session), true)
 	h.controller.move_cursor(state.tile_of(tallest.unit_id))
 	var full: Fit = _measure(hud)
-	var left: Control = hud.get_node(^"LeftColumn") as Control
+	var left: Control = hud.get_node(^"RightColumn") as Control
 	var kept_bottom: float = left.offset_bottom
-	# Cut the room to just under the column's full height, so the tile info can't fit.
+	# Cut the room to just under the column's full height, so the terrain card can't fit.
 	left.offset_bottom -= full.room - full.full_height + 1.0
 	var cut: Fit = _measure(hud)
-	var info: TileInfo = hud.get_tile_info()
+	var info: TerrainCard = hud.get_terrain_card()
 	var gave_way: bool = not info.visible
 	info.visible = true
 	_lay_out(hud)
 	var forced: Fit = Fit.read(hud)
 	left.offset_bottom = kept_bottom
 	_measure(hud)
-	_check.call(tag + ": with the room cut, the tile info gives way; forced back, it overflows", (
+	_check.call(tag + ": with the room cut, the terrain card gives way; forced back, it overflows", (
 			gave_way and cut.problem().is_empty() and forced.problem().contains("room")
 	), "gave way %s; cut %s; forced %s" % [gave_way, cut.describe(), forced.describe()])
 
@@ -304,9 +304,9 @@ func _measure(hud: BattleHud) -> Fit:
 	return Fit.read(hud)
 
 
-# The left column's sort as a frame runs it: its children placed, then its sort signal.
+# The right column's sort as a frame runs it: its children placed, then its sort signal.
 func _sort_column(hud: BattleHud) -> void:
-	var left: Container = hud.get_node(^"LeftColumn") as Container
+	var left: Container = hud.get_node(^"RightColumn") as Container
 	left.notification(Container.NOTIFICATION_SORT_CHILDREN)
 	left.sort_children.emit()
 
@@ -390,7 +390,7 @@ static func _empty_move_tile(session: CombatSession, unit_id: String) -> Vector2
 	return CombatFact.NO_TILE
 
 
-## The left column as laid out: its rect against the window's, its room, and what shows.
+## The right column as laid out: its rect against the window's, its room, and what shows.
 class Fit:
 	extends RefCounted
 
@@ -402,26 +402,26 @@ class Fit:
 	var column: Rect2 = Rect2()
 	## The HUD's rect: the window, in base units.
 	var window: Rect2 = Rect2()
-	## The map area's rect, which the column must stay left of.
+	## The map area's rect, which the column must stay right of.
 	var map_area: Rect2 = Rect2()
 	## The column's height as its anchors place it, which it must not grow past.
 	var room: float = 0.0
-	## Its height with the tile info shown, whether or not it is.
+	## Its height with the terrain card shown, whether or not it is.
 	var full_height: float = 0.0
-	## Whether the tile info shows.
+	## Whether the terrain card shows.
 	var is_tile_shown: bool = false
-	## Whether the tile info has a tile on the map to show.
+	## Whether the terrain card has a tile on the map to show.
 	var has_tile: bool = false
 	## Whether the turn track and objective show inside the window.
 	var is_top_shown: bool = false
 	## Each shown panel's height, for the detail text.
 	var heights: PackedStringArray = []
 
-	## Reads [param hud]'s left column as it stands.
+	## Reads [param hud]'s right column as it stands.
 	static func read(hud: BattleHud) -> Fit:
 		var fit: Fit = Fit.new()
-		var left: VBoxContainer = hud.get_node(^"LeftColumn") as VBoxContainer
-		var info: TileInfo = hud.get_tile_info()
+		var left: VBoxContainer = hud.get_node(^"RightColumn") as VBoxContainer
+		var info: TerrainCard = hud.get_terrain_card()
 		fit.column = left.get_global_rect()
 		fit.window = hud.get_global_rect()
 		fit.map_area = hud.get_map_area().get_global_rect()
@@ -446,25 +446,25 @@ class Fit:
 		return fit
 
 	## What's wrong: the column out of the window, past its room or over the map area, the turn
-	## track or objective not shown, or the tile info hidden though the column holds it; empty
+	## track or objective not shown, or the terrain card hidden though the column holds it; empty
 	## when nothing is.
 	func problem() -> String:
 		var problems: PackedStringArray = []
 		if column.position.y < window.position.y or column.end.y > window.end.y:
 			problems.append("outside the window")
-		if column.end.x > map_area.position.x:
-			problems.append("over the map area (right edge %d)" % [roundi(column.end.x)])
+		if column.position.x < map_area.end.x:
+			problems.append("over the map area (left edge %d)" % [roundi(column.position.x)])
 		if column.size.y > room + 0.5:
 			problems.append("%d tall in a %d room" % [roundi(column.size.y), roundi(room)])
 		if not is_top_shown:
 			problems.append("turn track or objective not shown")
 		if has_tile and not is_tile_shown and full_height <= room:
-			problems.append("tile info hidden though the column holds it")
+			problems.append("terrain card hidden though the column holds it")
 		return ", ".join(problems)
 
 	## The rects, room and panel heights, for the detail text.
 	func describe() -> String:
-		return "%s: top %.1f, bottom %.1f of %d, %d tall (%d with the tile info) in %d; %s" % [
+		return "%s: top %.1f, bottom %.1f of %d, %d tall (%d with the terrain card) in %d; %s" % [
 			label, column.position.y, column.end.y, roundi(window.end.y), roundi(column.size.y),
 			roundi(full_height), roundi(room), ", ".join(heights),
 		]
