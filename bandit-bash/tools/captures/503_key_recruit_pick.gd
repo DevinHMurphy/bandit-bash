@@ -6,7 +6,7 @@
 # File:     503_key_recruit_pick.gd
 # Author:
 # Created:  December 2, 2026
-# Modified: December 5, 2026
+# Modified: December 7, 2026
 # ==============================================================================
 
 extends "res://tools/captures/capture_group.gd"
@@ -91,7 +91,7 @@ func _pick_shots() -> void:
 	await capture("key_recruit_replace")
 	var chopper: Button = null
 	for button: Button in picker.get_chooser().get_choice_buttons():
-		if button.text.begins_with("Chopper"):
+		if EventChooser.text_of(button).begins_with("Chopper"):
 			chopper = button
 	if chopper == null:
 		fail("the unit column lists no Chopper")

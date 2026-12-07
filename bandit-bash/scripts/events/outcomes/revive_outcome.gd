@@ -6,7 +6,7 @@
 # File:     revive_outcome.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: November 22, 2026
+# Modified: December 7, 2026
 # ==============================================================================
 
 class_name ReviveOutcome
@@ -55,10 +55,16 @@ func apply(ctx: EventContext, _index: int) -> void:
 	seat_run.fallen.erase(unit)
 	seat_run.army.append(unit)
 	var unit_max: int = EventOutcome.max_hp(unit, ctx.catalog)
-	var hp: int = maxi(EventOutcome.percent_of(unit_max, hp_percent), MIN_HP)
+	var hp: int = returning_hp(unit_max)
 	unit.hp = UnitInstance.FULL_HP if hp >= unit_max else hp
 	EventOutcome.record(ctx, CampaignFact.Kind.UNIT_REVIVED, unit.instance_id, hp)
 	EventHandOver.hand_to(ctx.run, ctx.seat, unit, taken, ctx.catalog)
+
+
+## The HP a unit of max HP [param unit_max] returns with: [member hp_percent] of it, halves up,
+## at least [constant MIN_HP]. The event screen shows the same number before the prayer.
+func returning_hp(unit_max: int) -> int:
+	return maxi(EventOutcome.percent_of(unit_max, hp_percent), MIN_HP)
 
 
 ## The chosen fallen unit with the items it still holds, as it would return; null with none chosen.

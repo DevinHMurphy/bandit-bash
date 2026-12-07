@@ -6,13 +6,13 @@
 # File:     455_event_replace.gd
 # Author:
 # Created:  November 20, 2026
-# Modified: November 23, 2026
+# Modified: December 7, 2026
 # ==============================================================================
 
 extends "res://tools/captures/capture_group.gd"
 ## The event screen's "which unit leaves?" step, over the game's events (data/events/). The Mirror
 ## of Doubt opens at the run's next node made an Unknown one, as 450_event_screen opens its
-## events; the shots are runs built in memory, shown on the same screen (its header stays the
+## events; the shots are runs built in memory, shown on the same screen (the run bar stays the
 ## solo run's), so the throwaway run's roster is untouched: the Mercenary Camp's free volunteer
 ## into a full army, the commander greyed and a unit whose items overflow the convoy open (its
 ## hand-over can scrap); the Broken Shrine of Valor's fallen chooser in a full army, ungreyed; then

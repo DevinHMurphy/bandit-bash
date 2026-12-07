@@ -6,7 +6,7 @@
 # File:     event_option.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: November 19, 2026
+# Modified: December 7, 2026
 # ==============================================================================
 
 @tool
@@ -27,6 +27,11 @@ extends Resource
 
 ## What it does, as the event screen shows it.
 @export_multiline var text: String = ""
+
+## What happened, in the event's voice, shown on the outcome above [member text] once the option
+## is taken. Presentation only: the rules never read it. [b]Empty:[/b] the outcome shows
+## [member text] alone.
+@export_multiline var outcome_text: String = ""
 
 ## What the seat must meet to choose it. [b]Null:[/b] nothing.
 @export var requirements: EventRequirements = null

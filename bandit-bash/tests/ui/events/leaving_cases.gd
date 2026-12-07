@@ -6,7 +6,7 @@
 # File:     leaving_cases.gd
 # Author:
 # Created:  November 20, 2026
-# Modified: December 2, 2026
+# Modified: December 7, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -27,7 +27,7 @@ const Fixture = preload("res://tests/ui/events/event_screen_fixture.gd")
 
 const SCREEN_SCRIPT: String = "res://ui/campaign/events/event_screen.gd"
 const DEVICES: PackedStringArray = ["key", "mouse", "pad"]
-const COMMANDER_REASON: String = "(the commander never leaves the army)"
+const COMMANDER_REASON: String = "the commander never leaves the army"
 const CONVOY_REASON: String = "the convoy can't take its "
 
 var _check: Callable
@@ -95,8 +95,12 @@ func _test_recruit(device: String) -> void:
 	for index: int in mini(size, buttons.size()):
 		var unit: UnitInstance = seat_run.army[index]
 		var title: String = EventScreenModel.title_of(unit, _fx.base.catalog)
-		rows_ok = rows_ok and buttons[index].text.begins_with(
-				"%s, level %d, HP " % [title, unit.level]
+		var detail: String = (
+				"Commander · HP " if unit.instance_id == seat_run.commander_id
+				else "Lv %d · HP " % [unit.level]
+		)
+		rows_ok = rows_ok and EventChooser.text_of(buttons[index]).begins_with(
+				"%s\n%s" % [title, detail]
 		)
 	var asked: bool = (
 			pressed and panel.get_step() == EventPanel.Step.LEAVING and rows_ok
@@ -144,10 +148,11 @@ func _test_revive(device: String) -> void:
 	var listed: bool = (
 			pressed and panel.get_step() == EventPanel.Step.CHOOSER
 			and made.run.events.seat_event(0).choosing == Fixture.PRAYER
-			and fallen_button.text.contains("fallen") and not fallen_button.disabled
+			and EventChooser.text_of(fallen_button).contains("returns at HP ")
+			and not fallen_button.disabled
 	)
 	_ok("%s: in a full army the fallen chooser greys no fallen unit" % [device], listed,
-			fallen_button.text)
+			EventChooser.text_of(fallen_button))
 	var picked: bool = listed and _fx.press(device, fallen_button, "down")
 	var asked: bool = picked and panel.get_step() == EventPanel.Step.LEAVING
 	var buttons: Array[Button] = panel.get_chooser().get_choice_buttons()
@@ -249,9 +254,9 @@ func _test_greyed() -> void:
 			others_open = others_open and not buttons[index].disabled
 	_ok("greyed: the commander says why; a unit whose items the convoy can't take stays open", (
 			commander.disabled and commander.focus_mode == Control.FOCUS_NONE
-			and commander.text.ends_with(COMMANDER_REASON)
+			and EventChooser.text_of(commander).contains(COMMANDER_REASON)
 			and not heavy.disabled and heavy.focus_mode == Control.FOCUS_ALL
-			and not heavy.text.contains(CONVOY_REASON)
+			and not EventChooser.text_of(heavy).contains(CONVOY_REASON)
 			and others_open
 	), " | ".join(_texts(buttons)))
 	_fx.close_panel(panel)
@@ -363,7 +368,7 @@ func _press_card(panel: EventPanel, device: String, index: int) -> bool:
 	if index >= cards.size() or cards[index].disabled:
 		return false
 	panel.focus_first()
-	return _fx.press(device, cards[index], "right")
+	return _fx.press(device, cards[index], "down")
 
 
 # Whether panel shows the outcome of option index, chosen and saved.
@@ -415,7 +420,7 @@ func _state(panel: EventPanel) -> String:
 func _texts(buttons: Array[Button]) -> PackedStringArray:
 	var texts: PackedStringArray = []
 	for button: Button in buttons:
-		texts.append(button.text)
+		texts.append(EventChooser.text_of(button))
 	return texts
 
 

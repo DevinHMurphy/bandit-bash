@@ -6,7 +6,7 @@
 # File:     coop_screen_cases.gd
 # Author:
 # Created:  November 22, 2026
-# Modified: November 24, 2026
+# Modified: December 7, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -109,20 +109,22 @@ func _test_alone(local: int) -> void:
 	var screen: Control = _open_screen(pool)
 	var panel: EventPanel = screen.call(&"get_panel")
 	var team: EventTeamStatus = panel.get_team_status()
-	var header: RunHeader = screen.call(&"get_header")
+	var bar: RunBar = HostedScreen.run_bar_of(screen)
+	var bar_texts: PackedStringArray = bar.get_texts() if bar != null else PackedStringArray()
 	var own: SeatRun = _session().run.seat_run(local)
 	var tag: String = "alone, seat %d" % [local]
-	_ok("%s: the screen shows its own part and gold; the teammate still choosing; Team" % [tag], (
+	_ok("%s: the run bar shows Event and its gold; the teammate still choosing; Team" % [tag], (
 			panel.get_view().seat == local and panel.get_step() == EventPanel.Step.OPTIONS
-			and header.get_gold_text() == "Gold %d" % [own.gold]
+			and bar != null and bar.visible and bar_texts[0] == "Event"
+			and bar_texts.has("Gold %d" % [own.gold])
 			and team.visible and team.get_lines() == PackedStringArray([
 				"%s is still choosing." % [_name(other)],
 			])
 			and panel.get_team_button().visible and not panel.get_vote_status().visible
-	), "%s; %s" % [team.get_lines(), header.get_gold_text()])
+	), "%s; %s" % [team.get_lines(), bar_texts])
 
 	panel.focus_first()
-	_fx.press_key(KEY_RIGHT)
+	_fx.press_key(KEY_DOWN)
 	var scorn: EventOptionCard = panel.get_cards()[SCORN]
 	var effect: EffectText = scorn.get_effect_text()
 	var tips: int = effect.get_shown_tooltips().size()
@@ -144,7 +146,7 @@ func _test_alone(local: int) -> void:
 	var gold: PackedInt32Array = [own.gold, _session().run.seat_run(other).gold]
 	_batches.clear()
 	panel.focus_first()
-	var pressed: bool = _fx.press("key", panel.get_cards()[SCORN], "right")
+	var pressed: bool = _fx.press("key", panel.get_cards()[SCORN], "down")
 	var summary: EventOutcomeSummary = panel.get_summary()
 	var leave: Button = panel.get_leave_button()
 	var applied: bool = (
@@ -208,8 +210,11 @@ func _test_team(local: int) -> void:
 	_ok("%s: the vote names the teammate yet to vote; Pay greyed for their gold, by name" % [
 		tag,
 	], (
-			panel.get_step() == EventPanel.Step.VOTE and votes.visible and not team.visible
+			panel.get_step() == EventPanel.Step.VOTE and votes.visible and team.visible
 			and votes.get_seat_lines() == PackedStringArray(["%s hasn't voted." % [mate]])
+			and team.get_lines() == PackedStringArray(["%s hasn't voted." % [mate]])
+			and panel.get_story().is_team_note_shown()
+			and panel.get_cards()[Fixture.FIGHT].get_share_text() == "0 of 2 · 0%"
 			and pay.disabled and pay.get_card_text().contains(
 					"Can't choose: %s needs %d gold." % [mate, Fixture.TOLL_GOLD]
 			)
@@ -239,7 +244,8 @@ func _test_team(local: int) -> void:
 	], (
 			panel.get_step() == EventPanel.Step.DRAWN
 			and votes.get_heading() == "The team drew Fight"
-			and votes.get_seat_lines() == PackedStringArray(["%s voted for Fight." % [mate]])
+			and votes.get_seat_lines().is_empty()
+			and not panel.get_story().is_team_note_shown()
 			and team.visible
 			and team.get_lines() == PackedStringArray(["%s hasn't taken Fight yet." % [mate]])
 	), "%s; %s" % [votes.get_heading(), team.get_lines()])
@@ -263,7 +269,7 @@ func _test_team(local: int) -> void:
 	var on_team: StringName = hints.context
 	_fx.press_key(KEY_UP)
 	_ok("%s (keys): Esc closes Team, giving back focus and Team's hints; up, the step's" % [tag], (
-			not team_panel.visible and on_team == TEAM_HINTS and hints.context == &"OPTIONS"
+			not team_panel.visible and on_team == TEAM_HINTS and hints.context == &"OPTIONS_COOP"
 			and not team_button.has_focus() and not _root.get_tree().paused
 	), "%s, then %s" % [on_team, hints.context])
 
@@ -300,8 +306,10 @@ func _test_team(local: int) -> void:
 	), "%s; %s; %s" % [note, hints.context, leave.text])
 	_fx.press_pad(JOY_BUTTON_B)
 	var closed_on: StringName = hints.context
-	_fx.press_pad(JOY_BUTTON_DPAD_UP)
-	_ok("%s (pad): B closes Team onto Team's hints, no pause menu; up to Fight, its hints" % [tag], (
+	_fx.press_pad(JOY_BUTTON_DPAD_LEFT)
+	_ok("%s (pad): B closes Team onto Team's hints, no pause menu; left to Fight, its hints" % [
+		tag,
+	], (
 			not team_panel.visible and closed_on == TEAM_HINTS and leave.has_focus()
 			and hints.context == &"FIGHT" and not _root.get_tree().paused
 	), "%s, then %s" % [closed_on, hints.context])
@@ -326,7 +334,8 @@ func _test_focus_out_of_tree() -> void:
 	var panel: EventPanel = screen.call(&"get_panel")
 	panel.get_cards()[HEED].pressed.emit()
 	var at_outcome: bool = panel.get_step() == EventPanel.Step.OUTCOME
-	_root.remove_child(screen)
+	var host: ScreenHost = HostedScreen.host_of(screen)
+	_root.remove_child(host)
 	var catcher: FocusErrorCatcher = FocusErrorCatcher.new()
 	OS.add_logger(catcher)
 	var took: bool = panel.focus_first()
@@ -334,7 +343,7 @@ func _test_focus_out_of_tree() -> void:
 	_ok("BUG-026: out of the tree, the outcome's focus takes nothing and logs no error", (
 			at_outcome and not took and catcher.get_errors().is_empty()
 	), "; ".join(catcher.get_errors()))
-	screen.free()
+	host.free()
 
 
 # --- Helpers -----------------------------------------------------------------------------------
@@ -382,29 +391,23 @@ func _stage(event: EventDefinition) -> EventPool:
 	return pool if is_open else null
 
 
-# The event screen as the router opens it, laid out at the base viewport, then shown on pool's
-# event (the game's pool lacks it).
+# The event screen as the router opens it, in its own ScreenHost at the base viewport, then shown
+# on pool's event (the game's pool lacks it).
 func _open_screen(pool: EventPool) -> Control:
-	var screen: Control = (load(SCREEN_PATH) as PackedScene).instantiate()
-	_root.add_child(screen)
-	screen.set_anchors_preset(Control.PRESET_TOP_LEFT)
-	screen.size = Fixture.SCREEN_SIZE
+	var screen: Control = HostedScreen.add(_root, SCREEN_PATH, Fixture.SCREEN_SIZE)
 	screen.call(&"reopen", pool, _catalog)
 	_lay_out(screen)
 	return screen
 
 
 func _remove(screen: Control) -> void:
-	if screen.is_inside_tree():
-		_root.remove_child(screen)
-	screen.free()
+	HostedScreen.remove(screen)
 
 
-# Sorts the screen's containers twice, parents first, as a frame's deferred sort would.
+# Lays out the host as a frame would (Fixture.lay_out).
 func _lay_out(screen: Control) -> void:
-	for _pass: int in 2:
-		for node: Node in screen.find_children("*", "Container", true, false):
-			node.notification(Container.NOTIFICATION_SORT_CHILDREN)
+	var host: Control = HostedScreen.host_of(screen)
+	_fx.lay_out(host if host != null else screen)
 
 
 # Sends command as the teammate or the host would, outside any screen.

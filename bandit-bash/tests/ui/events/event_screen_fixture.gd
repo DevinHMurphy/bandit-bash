@@ -6,7 +6,7 @@
 # File:     event_screen_fixture.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: December 2, 2026
+# Modified: December 7, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -81,6 +81,15 @@ const RARE: String = "rare"
 
 # Presses a direction may take to walk focus to a control before it counts as unreachable.
 const MAX_STEPS: int = 12
+
+# The arrow key and d-pad button of each way press() steps.
+const KEYS: Dictionary[String, Key] = {
+	"up": KEY_UP, "down": KEY_DOWN, "left": KEY_LEFT, "right": KEY_RIGHT,
+}
+const PADS: Dictionary[String, JoyButton] = {
+	"up": JOY_BUTTON_DPAD_UP, "down": JOY_BUTTON_DPAD_DOWN,
+	"left": JOY_BUTTON_DPAD_LEFT, "right": JOY_BUTTON_DPAD_RIGHT,
+}
 
 ## The base event fixture: its test catalog, sessions and commands.
 var base: EventFixture = EventFixture.new()
@@ -175,27 +184,49 @@ func close_panel(panel: EventPanel) -> void:
 	panel.free()
 
 
-## Sorts [param control]'s containers twice, parents first, as a frame's deferred sort would.
+## Sorts [param control]'s containers three times, parents first, as a frame's deferred sort
+## would. Before each pass every wrapping label is shaped again at its width, as drawing it
+## would (one laid out narrow keeps that wrap until drawn, which tests never do), and each option
+## card and picker row fits its content ([method EventOptionCard.fit_content]), as the frame's
+## end would.
 func lay_out(control: Control) -> void:
-	for _pass: int in 2:
+	for _pass: int in 3:
+		for node: Node in control.find_children("*", "Label", true, false):
+			var label: Label = node as Label
+			if label.autowrap_mode == TextServer.AUTOWRAP_OFF or label.text.is_empty():
+				continue
+			var text: String = label.text
+			label.text = ""
+			label.text = text
+		for node: Node in control.find_children("*", "Button", true, false):
+			if node is EventOptionCard:
+				(node as EventOptionCard).fit_content()
+			elif node is UnitPickRow:
+				(node as UnitPickRow).fit_content()
+			elif node is WeaponPickRow:
+				(node as WeaponPickRow).fit_content()
 		for node: Node in control.find_children("*", "Container", true, false):
 			node.notification(Container.NOTIFICATION_SORT_CHILDREN)
 
 
 ## Presses [param target] with [param device] ("key", "mouse" or "pad"): a click on it, or focus
-## walked to it from the focused control along [param direction] ("right" or "down") by arrow
-## key or d-pad, then Enter or A. Returns false, pressing nothing, when focus can't reach it.
-func press(device: String, target: Control, direction: String = "right") -> bool:
+## walked to it from the focused control by arrow key or d-pad, each step toward it by where it
+## is ([param _direction], "down" or "right", names the way callers expect it to go), then Enter
+## or A. Returns false, pressing nothing, when focus can't reach it.
+func press(device: String, target: Control, _direction: String = "down") -> bool:
 	if device == "mouse":
 		click(target)
 		return true
+	_lay_out_panel_of(target)
 	for _step: int in MAX_STEPS:
-		if _root.gui_get_focus_owner() == target:
+		var focused: Control = _root.gui_get_focus_owner()
+		if focused == target or focused == null:
 			break
-		if device == "key":
-			press_key(KEY_RIGHT if direction == "right" else KEY_DOWN)
-		else:
-			press_pad(JOY_BUTTON_DPAD_RIGHT if direction == "right" else JOY_BUTTON_DPAD_DOWN)
+		var way: String = _way_to(focused, target, false)
+		_press_way(device, way)
+		if _root.gui_get_focus_owner() == focused:
+			# Stuck at a line's end: step across toward the target instead.
+			_press_way(device, _way_to(focused, target, true))
 	if _root.gui_get_focus_owner() != target:
 		return false
 	if device == "key":
@@ -218,11 +249,7 @@ func back(device: String, back_button: Control) -> void:
 
 ## A left click at the middle of [param control], its panel laid out first.
 func click(control: Control) -> void:
-	var panel: Control = control
-	while panel != null and not panel is EventPanel:
-		panel = panel.get_parent_control()
-	if panel != null:
-		lay_out(panel)
+	_lay_out_panel_of(control)
 	var point: Vector2 = control.get_global_rect().get_center()
 	for is_down: bool in [true, false]:
 		var event: InputEventMouseButton = InputEventMouseButton.new()
@@ -253,10 +280,11 @@ func press_pad(button: JoyButton) -> void:
 		_root.push_input(event, true)
 
 
-## The first of [param buttons] whose text starts with [param prefix]; null for none.
+## The first of [param buttons] whose words ([method EventChooser.text_of]: a picker row's
+## lines, else its text) start with [param prefix]; null for none.
 static func button_starting(buttons: Array[Button], prefix: String) -> Button:
 	for button: Button in buttons:
-		if button.text.begins_with(prefix):
+		if EventChooser.text_of(button).begins_with(prefix):
 			return button
 	return null
 
@@ -355,6 +383,33 @@ static func camp() -> EventDefinition:
 		]),
 		_option("Walk Away", "Nothing happens.", []),
 	])
+
+
+# Lays out the EventPanel control sits in, if any, so its place on screen is current.
+func _lay_out_panel_of(control: Control) -> void:
+	var panel: Control = control
+	while panel != null and not panel is EventPanel:
+		panel = panel.get_parent_control()
+	if panel != null:
+		lay_out(panel)
+
+
+# The way press() steps from focused toward target: up or down while target is in another row,
+# else left or right; with is_across, the other axis (left or right first).
+static func _way_to(focused: Control, target: Control, is_across: bool) -> String:
+	var from: Rect2 = focused.get_global_rect()
+	var gap: Vector2 = target.get_global_rect().get_center() - from.get_center()
+	var is_vertical: bool = absf(gap.y) >= from.size.y * 0.5
+	if is_vertical != is_across:
+		return "down" if gap.y > 0.0 else "up"
+	return "right" if gap.x > 0.0 else "left"
+
+
+func _press_way(device: String, way: String) -> void:
+	if device == "key":
+		press_key(KEYS[way])
+	else:
+		press_pad(PADS[way])
 
 
 func _on_panel_command_ready(

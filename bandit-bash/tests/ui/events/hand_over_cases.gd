@@ -6,7 +6,7 @@
 # File:     hand_over_cases.gd
 # Author:
 # Created:  November 22, 2026
-# Modified: December 2, 2026
+# Modified: December 7, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -14,10 +14,11 @@ extends RefCounted
 ## unit that leaves, one row per item opening at the convoy; a lance the archer can't use greyed
 ## on Recruit with its reason and out of the focus order; Scrap and Recruit chosen and sent with
 ## the option, the run settled as chosen. A nearly full convoy greys Convoy and holds Confirm with
-## its reason until an item is scrapped; Best fit; a revive's Revived place and the note of the
-## revived unit's own item sent to the convoy; a quit mid-step resumes at the cards, nothing
-## sent; in co-op seat 1 hands over its own unit only. The outcome summary's keywords show as one
-## column beside it while Leave or Team holds pad or key focus, never for a click; the hints.
+## its reason until an item is scrapped; Best fit, with no key; a revive's Revived place and the
+## note of the revived unit's own item sent to the convoy; a quit mid-step resumes at the cards,
+## nothing sent; in co-op seat 1 hands over its own unit only. The outcome summary's keywords
+## show as one column beside it while Leave or Team holds pad or key focus, never for a click;
+## the hints.
 
 # The suite that runs this file; tests/case_files.gd finds it by this line.
 const SUITE: String = "ui/events"
@@ -291,14 +292,12 @@ func _test_hints() -> void:
 	var scene: PackedScene = load(SCREEN_SCENE) as PackedScene
 	var made: Node = null if scene == null else scene.instantiate()
 	var hints: ScreenHints = null if made == null else made.get_node("ScreenHints") as ScreenHints
-	var bar: ControlHintBar = (
-			null if made == null else made.get_node("ControlHintBar") as ControlHintBar
-	)
 	var team: StringName = constants.get("TEAM_FOCUS_CONTEXT", &"")
 	var step_context: StringName = contexts.get(EventPanel.Step.HAND_OVER, &"")
+	# The labels the host's hint bar reads from the screen (get_hint_labels).
 	var labels: Dictionary[String, String] = {}
-	if bar != null:
-		labels = bar.labels
+	if made != null:
+		labels = made.get(&"hint_labels")
 	var back_label: String = labels.get("HAND_OVER/ui_cancel", "")
 	var team_label: String = labels.get("ON_TEAM/ui_accept", "")
 	var steps_rows: bool = (
@@ -312,6 +311,13 @@ func _test_hints() -> void:
 			team == &"ON_TEAM" and hints != null and hints.actions.has(team)
 			and team_label == "Team"
 	), str(team))
+	var keyed: PackedStringArray = []
+	for key: String in labels:
+		if labels[key].contains("Best fit"):
+			keyed.append(key)
+	_ok("hints: Best fit is a button on the hand-over, with no key or pad button of its own", (
+			made != null and keyed.is_empty()
+	), ", ".join(keyed))
 	if made != null:
 		made.free()
 

@@ -1,13 +1,9 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://ui/campaign/events/event_screen.gd" id="1_screen"]
-[ext_resource type="PackedScene" path="res://ui/campaign/run_header.tscn" id="2_header"]
-[ext_resource type="PackedScene" path="res://ui/battle/input/input_device_adapter.tscn" id="3_device"]
 [ext_resource type="Script" path="res://ui/common/screen_hints.gd" id="4_hints"]
-[ext_resource type="PackedScene" path="res://ui/battle/hud/control_hint_bar.tscn" id="5_bar"]
 [ext_resource type="PackedScene" path="res://ui/common/pause_menu.tscn" id="6_pause"]
 [ext_resource type="PackedScene" path="res://ui/campaign/events/event_panel.tscn" id="7_panel"]
-[ext_resource type="PackedScene" path="res://ui/common/heirlooms/heirloom_bar.tscn" id="8_heirlooms"]
 [ext_resource type="PackedScene" path="res://ui/campaign/team_panel.tscn" id="9_team"]
 
 [node name="EventScreen" type="Control"]
@@ -18,104 +14,44 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_screen")
-
-[node name="Layout" type="MarginContainer" parent="."]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 2
-theme_override_constants/margin_left = 8
-theme_override_constants/margin_top = 8
-theme_override_constants/margin_right = 8
-theme_override_constants/margin_bottom = 56
-
-[node name="Column" type="VBoxContainer" parent="Layout"]
-layout_mode = 2
-mouse_filter = 2
-
-[node name="RunHeader" parent="Layout/Column" instance=ExtResource("2_header")]
-unique_name_in_owner = true
-layout_mode = 2
-
-[node name="HeirloomBar" parent="Layout/Column" instance=ExtResource("8_heirlooms")]
-unique_name_in_owner = true
-visible = false
-layout_mode = 2
-handles_focus_input = true
-
-[node name="EventPanel" parent="Layout/Column" instance=ExtResource("7_panel")]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_vertical = 3
-
-[node name="TeamPanel" parent="." node_paths=PackedStringArray("hints") instance=ExtResource("9_team")]
-unique_name_in_owner = true
-layout_mode = 1
-hints = NodePath("../ScreenHints")
-
-[node name="InputDeviceAdapter" parent="." instance=ExtResource("3_device")]
-
-[node name="ScreenHints" type="Node" parent="."]
-unique_name_in_owner = true
-script = ExtResource("4_hints")
-actions = Dictionary[StringName, PackedStringArray]({
-&"OPTIONS": PackedStringArray("ui_left", "ui_right", "ui_accept", "heirloom_bar_focus", "ui_cancel"),
-&"VOTE": PackedStringArray("ui_left", "ui_right", "ui_accept", "heirloom_bar_focus", "ui_cancel"),
-&"CHOOSE": PackedStringArray("ui_up", "ui_down", "ui_accept", "ui_cancel"),
-&"HAND_OVER": PackedStringArray("ui_left", "ui_right", "ui_up", "ui_down", "ui_accept", "ui_cancel"),
-&"ON_TEAM": PackedStringArray("ui_up", "ui_accept", "heirloom_bar_focus", "ui_cancel"),
-&"DONE": PackedStringArray("ui_accept", "heirloom_bar_focus", "ui_cancel"),
-&"FIGHT": PackedStringArray("ui_accept", "heirloom_bar_focus", "ui_cancel"),
-&"DONE_COOP": PackedStringArray("ui_accept", "heirloom_bar_focus", "ui_cancel"),
-&"FIGHT_COOP": PackedStringArray("ui_accept", "heirloom_bar_focus", "ui_cancel"),
-&"WAITING": PackedStringArray("ui_accept", "heirloom_bar_focus", "ui_cancel"),
-&"HEIRLOOMS": PackedStringArray("ui_left", "ui_right", "ui_cancel", "heirloom_bar_focus"),
-&"TEAM": PackedStringArray("ui_up", "ui_down", "ui_accept", "ui_cancel"),
-&"TEAM_HEIRLOOMS": PackedStringArray("ui_left", "ui_right", "ui_cancel")
-})
-
-[node name="ControlHintBar" parent="." node_paths=PackedStringArray("controller", "device") instance=ExtResource("5_bar")]
-unique_name_in_owner = true
-layout_mode = 1
-controller = NodePath("../ScreenHints")
-device = NodePath("../InputDeviceAdapter")
-right_margin = 8.0
-labels = Dictionary[String, String]({
-"OPTIONS/ui_accept": "Choose",
-"OPTIONS/ui_cancel": "Pause",
-"VOTE/ui_accept": "Vote",
-"VOTE/ui_cancel": "Pause",
+hint_labels = Dictionary[String, String]({
 "CHOOSE/ui_accept": "Choose",
 "CHOOSE/ui_cancel": "Back",
-"HAND_OVER/ui_accept": "Choose",
-"HAND_OVER/ui_cancel": "Back",
-"ON_TEAM/ui_accept": "Team",
-"ON_TEAM/ui_cancel": "Pause",
 "DONE/ui_accept": "Leave",
 "DONE/ui_cancel": "Pause",
+"DONE_COOP/ui_cancel": "Pause",
 "FIGHT/ui_accept": "Fight",
 "FIGHT/ui_cancel": "Pause",
-"DONE_COOP/ui_accept": "Ready",
-"DONE_COOP/ui_cancel": "Pause",
-"FIGHT_COOP/ui_accept": "Ready",
 "FIGHT_COOP/ui_cancel": "Pause",
-"WAITING/ui_cancel": "Pause",
-"HEIRLOOMS/heirloom_bar_focus": "Close",
+"HAND_OVER/ui_accept": "Choose",
+"HAND_OVER/ui_cancel": "Back",
+"HEIRLOOMS/open_heirlooms": "Close",
 "HEIRLOOMS/ui_cancel": "Close",
 "HEIRLOOMS/ui_left": "Choose",
 "HEIRLOOMS/ui_right": "Choose",
+"ON_TEAM/ui_accept": "Team",
+"ON_TEAM/ui_cancel": "Pause",
+"OPTIONS/ui_accept": "Choose",
+"OPTIONS/ui_cancel": "Pause",
+"OPTIONS_COOP/ui_accept": "Choose",
+"OPTIONS_COOP/ui_cancel": "Pause",
+"PAUSED/open_menu": "Resume",
+"PAUSED/ui_cancel": "Resume",
+"PAUSED/ui_down": "Choose",
+"PAUSED/ui_up": "Choose",
+"TEAM/team_panel": "Close",
 "TEAM/ui_accept": "Heirlooms",
 "TEAM/ui_cancel": "Close",
 "TEAM_HEIRLOOMS/ui_left": "Choose",
 "TEAM_HEIRLOOMS/ui_right": "Choose",
-"PAUSED/ui_cancel": "Resume",
-"PAUSED/ui_down": "Choose",
-"PAUSED/ui_up": "Choose",
+"VOTE/ui_accept": "Vote",
+"VOTE/ui_cancel": "Pause",
+"WAITING/ui_cancel": "Pause",
+"open_heirlooms": "Heirlooms",
+"open_menu": "Pause",
+"ready_toggle": "Ready",
+"team_panel": "Team",
 "ui_accept": "Select",
-"heirloom_bar_focus": "Heirlooms",
 "ui_cancel": "Back",
 "ui_down": "Move",
 "ui_left": "Move",
@@ -123,4 +59,36 @@ labels = Dictionary[String, String]({
 "ui_up": "Move"
 })
 
+[node name="EventPanel" parent="." instance=ExtResource("7_panel")]
+unique_name_in_owner = true
+layout_mode = 1
+offset_top = 48.0
+offset_bottom = -56.0
+
+[node name="TeamPanel" parent="." node_paths=PackedStringArray("hints") instance=ExtResource("9_team")]
+unique_name_in_owner = true
+layout_mode = 1
+hints = NodePath("../ScreenHints")
+
+[node name="ScreenHints" type="Node" parent="."]
+unique_name_in_owner = true
+script = ExtResource("4_hints")
+actions = Dictionary[StringName, PackedStringArray]({
+&"CHOOSE": PackedStringArray("ui_up", "ui_down", "ui_accept", "ui_cancel"),
+&"DONE": PackedStringArray("ui_accept", "open_heirlooms", "ui_cancel", "open_menu"),
+&"DONE_COOP": PackedStringArray("ready_toggle", "team_panel", "open_heirlooms", "ui_cancel", "open_menu"),
+&"FIGHT": PackedStringArray("ui_accept", "open_heirlooms", "ui_cancel", "open_menu"),
+&"FIGHT_COOP": PackedStringArray("ready_toggle", "team_panel", "open_heirlooms", "ui_cancel", "open_menu"),
+&"HAND_OVER": PackedStringArray("ui_left", "ui_right", "ui_up", "ui_down", "ui_accept", "ui_cancel"),
+&"HEIRLOOMS": PackedStringArray("ui_left", "ui_right", "ui_cancel", "open_heirlooms"),
+&"ON_TEAM": PackedStringArray("ui_left", "ui_up", "ui_accept", "open_heirlooms", "ui_cancel", "open_menu"),
+&"OPTIONS": PackedStringArray("ui_up", "ui_down", "ui_accept", "open_heirlooms", "ui_cancel", "open_menu"),
+&"OPTIONS_COOP": PackedStringArray("ui_up", "ui_down", "ui_accept", "team_panel", "open_heirlooms", "ui_cancel", "open_menu"),
+&"TEAM": PackedStringArray("ui_up", "ui_down", "ui_accept", "ui_cancel", "team_panel"),
+&"TEAM_HEIRLOOMS": PackedStringArray("ui_left", "ui_right", "ui_cancel"),
+&"VOTE": PackedStringArray("ui_up", "ui_down", "ui_accept", "team_panel", "open_heirlooms", "ui_cancel", "open_menu"),
+&"WAITING": PackedStringArray("ui_accept", "team_panel", "open_heirlooms", "ui_cancel", "open_menu")
+})
+
 [node name="PauseMenu" parent="." instance=ExtResource("6_pause")]
+unique_name_in_owner = true

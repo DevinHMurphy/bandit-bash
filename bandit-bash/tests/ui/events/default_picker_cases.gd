@@ -6,16 +6,15 @@
 # File:     default_picker_cases.gd
 # Author:
 # Created:  December 2, 2026
-# Modified: December 2, 2026
+# Modified: December 7, 2026
 # ==============================================================================
 
 extends RefCounted
 ## The event weapon picker's showing defaults for tests/ui/events/run_all.gd, on runs built in
 ## memory (tests/ui/events/event_screen_fixture.gd) at 1280×720, by keys, mouse and pad: each
-## default drawn greyed with its tag and ", on <unit>" (the words "Simple Sword (default), on
-## Sellsword" kept on its entry), its tooltip on focus with no price or scrap line, and picking it
-## modifying a real item minted into the unit's slot. A real weapon in the convoy keeps its plain
-## line.
+## default a [WeaponPickRow] named greyed with its tag and its holder, still pickable, its
+## tooltip on focus with no price or scrap line, and picking it modifying a real item minted into
+## the unit's slot. A real weapon in the convoy keeps its plain row, held by "Convoy".
 
 # The suite that runs this file; tests/case_files.gd finds it by this line.
 const SUITE: String = "ui/events"
@@ -57,34 +56,35 @@ func _test_look() -> void:
 	var detail: PackedStringArray = []
 	for index: int in mini(entries.size(), buttons.size()):
 		var entry: EventScreenModel.Entry = entries[index]
-		var shown: DefaultWeaponEntry = EventChooser.default_entry_of(buttons[index])
+		var row: WeaponPickRow = buttons[index] as WeaponPickRow
+		var words: String = "" if row == null else row.get_row_text()
+		detail.append(words.replace("\n", " / "))
 		var holder: UnitInstance = ItemPlacement.showing_default_of(seat_run, entry.id)
 		if holder == null:
-			all_right = all_right and shown == null and buttons[index].text == entry.text
+			all_right = (
+					all_right and row != null and not row.is_tagged()
+					and not EventChooser.is_default_choice(row) and words.begins_with(entry.title)
+			)
 			continue
 		drawn += 1
-		var words: String = "%s, on %s" % [
-			DefaultWeaponEntry.named(holder.default_weapon(_fx.base.catalog)),
-			RecruitOfferCard.title_of(holder, _fx.base.catalog),
-		]
-		detail.append(shown.get_text() if shown != null else entry.text)
+		var weapon: WeaponDefinition = holder.default_weapon(_fx.base.catalog)
 		all_right = (
-				all_right and shown != null and entry.text == words
-				and buttons[index].text.is_empty() and shown.is_greyed() and shown.is_tag_shown()
-				and shown.get_weapon_name() == holder.default_weapon(_fx.base.catalog).display_name
-				and shown.get_trail_text() == ", on %s" % [
-					RecruitOfferCard.title_of(holder, _fx.base.catalog),
-				]
+				all_right and row != null and row.is_tagged() and not row.disabled
+				and EventChooser.is_default_choice(row)
+				and words.begins_with(weapon.display_name)
+				and words.ends_with(RecruitOfferCard.title_of(holder, _fx.base.catalog))
 		)
-	_check.call("picker: each showing default is greyed with its tag, \", on <unit>\" after it", (
+	var last: WeaponPickRow = buttons[entries.size() - 1] as WeaponPickRow
+	_check.call("picker: each showing default is tagged with its holder; the convoy's says Convoy", (
 			drawn == seat_run.army.size() and all_right
 			and entries[entries.size() - 1].id == convoy_weapon
+			and last != null and last.get_row_text().ends_with(EventScreenModel.CONVOY_HOLDER)
 	), str(detail))
-	var first: Button = buttons[0]
-	var tip: GameTooltip = EventChooser.default_entry_of(first).get_tip()
-	var texts: String = "\n".join(tip.get_texts())
+	var first: WeaponPickRow = buttons[0] as WeaponPickRow
+	var tip: GameTooltip = first.get_tip() if first != null else null
+	var texts: String = "" if tip == null else "\n".join(tip.get_texts())
 	_check.call("picker: focus on a default shows its tooltip, tagged; no price or scrap line", (
-			first.has_focus() and tip.visible and tip.is_default_tag_shown()
+			first != null and first.has_focus() and tip.visible and tip.is_default_tag_shown()
 			and texts.contains(DefaultWeaponEntry.TIP_TEXT)
 			and _has_no_price(texts)
 	), texts)
@@ -98,9 +98,7 @@ func _test_pick(device: String) -> void:
 	_fx.press(device, panel.get_cards()[Fixture.TEMPER])
 	var first: Button = panel.get_chooser().get_choice_buttons()[0]
 	var unit: UnitInstance = seat_run.army[0]
-	var was_default: bool = (
-			unit.weapon_id.is_empty() and EventChooser.default_entry_of(first) != null
-	)
+	var was_default: bool = unit.weapon_id.is_empty() and EventChooser.is_default_choice(first)
 	var pressed: bool = _fx.press(device, first, "down")
 	var item: ItemInstance = seat_run.items.get(unit.weapon_id, null)
 	_check.call("picker (%s): pressing a default modifies a real item minted into its slot" % [

@@ -661,6 +661,16 @@ nothing.
   - EventOutcomeSolo: the keyword key is P24 213; the game shows keywords by focus and hover.
   - EventOutcomeLines: the sample line stays a placeholder until TX2 (feature 8).
   - CoopEvent: each seat places its own copy of a granted item (`decisions.md`, 65).
+- Built. The event screen sits in the screen host (its run bar, hint bar and heirlooms); Pick a
+  unit and Pick a weapon are `ui/campaign/pickers/` (`UnitPicker`, `WeaponPicker`, their rows and
+  entries, `PickerFocus`), which `EventChooser` hosts and UR10 reuses. Feature 8 is
+  `EventOption.outcome_text`; feature 6 is each vote card's share. Every point above is built as
+  stated: a full Pouch reads "replacing" and leads to the replace step; the rune discard's way out
+  is Back; Best fit has no key; a revived unit returns at 10% of its max HP, at least 1. A
+  teammate's showing default is refused naming its seat. Design calls are P24 240 to 251, built
+  as recommended. The state boards not in the captures above are `499_zzzzzzz_event_states`.
+  Follow-ups: the outcome's sprite rows (244), the `HandOverRow` restyle with the Guildhall (250),
+  and the shared `HpBar` in the picker rows once UR14b lands.
 
 **UR10: Treasure, Camp and the starting heirloom.** high · 🟡 · depends on: UR9 (the pickers).
 - Screens: `treasure_screen.tscn`, `chest_view.tscn`, `camp_screen.tscn`, `camp_choice_card.tscn`,
@@ -972,7 +982,8 @@ Proposed; each lands in its step.
 | The Start screen | Scene flow | boot → Start → Save Select → Main | boot → Main, with the last chosen save file open; Save Select only when none can be opened, or from Main's Change save | Done (UR6) | router flow notes, `save-system.md` Layout, capture 100 | 🟡 |
 | `action_menu.tscn` | Scene | a list | a radial menu | Proposed (UR17) | battle controller, captures | 🟡 |
 | `intent_icon.tscn` | Scene | pixel art | SVG icons | Proposed (UR16) | intent display | 🟢 |
-| The event option definition | Data | — | an optional outcome text `@export` | Proposed (UR9) | events data, content tests | 🟢 |
+| The event option definition | Data | — | an optional outcome text `@export` | Done (UR9) | events data, content tests | 🟢 |
+| `EventChooser`, `EventOptionCard`, `EventOutcomeSummary`, `EventStory` | Class, scenes | their own buttons, an HBox story | the shared pickers inside the chooser, re-signatured `show_entries`, `show_option`, `show_outcome` | Done (UR9) | event cases, `KeyRecruitPicker`, captures 450 to 503 | 🟡 |
 | `HpBar` (`ui/battle/unit/hp_bar.gd`) | Class, exports | the token's bar, `block_style` (badge or segment), darkness stripes | the shared bar for every screen, Block after HP, no `block_style` (P24 197) | Proposed (UR14b) | `unit_info`, forecasts, Camp, Victory, unit detail | 🟡 |
 | `StancePips` | Class | the token's Stance | replaced or reshaped by `StanceBar` | Proposed (UR14b) | `unit_info`, unit panel, unit detail | 🟡 |
 | `TurnTrackCell`, `TurnTrack`'s cell and par exports | Class, scene, exports | the cell track | removed; the panel is text (P24 190) | Proposed (UR14b) | `battle_hud.tscn`, `hud_view_model.gd`, theme `TrackCell*` | 🟡 |
