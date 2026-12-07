@@ -170,6 +170,7 @@ func _draw() -> void:
 	var bar: Rect2 = bar_rect()
 	if not bar.has_area():
 		return
+	# ASSUMPTION: the empty track is combat_chip, nearest to the board's #2A3038 (P24 221).
 	draw_rect(bar, UiTokens.combat_color(UiTokens.COMBAT_CHIP))
 	var hp_end: int = maxi(hp, _hp_after())
 	_draw_span(bar, 0, mini(hp, _hp_after()), _fill(), 1.0)
@@ -239,6 +240,7 @@ func is_previewing() -> bool:
 ## Pulses in the darkness's colour the HP from now down to [param after] (clamped to 0 and the HP
 ## now), what it takes when it next hurts the unit. Block stays whole: the darkness never takes it.
 func show_darkness(after: int) -> void:
+	# ASSUMPTION: Block stays whole, as the game rules, not taken as MapUnits7 draws (P24 223).
 	var clamped: int = clampi(after, 0, hp)
 	darkness_after = -1 if clamped == hp else clamped
 	_refresh()

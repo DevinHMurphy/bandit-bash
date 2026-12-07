@@ -244,6 +244,7 @@ const BAR_DEFEAT: StringName = &"bar_defeat"
 const BAR_BROKEN_GLOW: StringName = &"bar_broken_glow"
 ## The Defeated and Destroyed chips' fill, under [constant CHIP_INK].
 const CHIP_DEFEATED: StringName = &"chip_defeated"
+# ASSUMPTION: the fill is #AD5F1A, the board's #B5651D darkened to pass 4.5:1 (P24 222).
 ## The Broken chip's fill, under [constant CHIP_INK].
 const CHIP_BROKEN: StringName = &"chip_broken"
 ## The text and icon on the Defeated, Destroyed and Broken chips.

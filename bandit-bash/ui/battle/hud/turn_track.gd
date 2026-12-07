@@ -204,6 +204,8 @@ func get_heading_label() -> Label:
 # One row per seat sending, each its swatch in the seat's colour and its line; the scene holds
 # one row per teammate a four-seat run can have, and the rest hide.
 func _show_support(view: HudViewModel.TrackView) -> void:
+	# ASSUMPTION: the lines (TrackSupportLine) are combat_text_soft, not the board's #D4F5DE, which
+	# no token holds; the swatch carries the seat's colour (P24 224).
 	var rows: Array[Node] = _support_rows.get_children()
 	for i: int in rows.size():
 		var row: Control = rows[i] as Control

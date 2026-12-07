@@ -195,6 +195,7 @@ func segment_color(index: int) -> Color:
 		return UiTokens.combat_color(UiTokens.COMBAT_GOLD)
 	if stance == 0:
 		return UiTokens.combat_color(UiTokens.COMBAT_LOSS)
+	# ASSUMPTION: the empty track is combat_chip, nearest to the board's #2A3038 (P24 221).
 	return UiTokens.combat_color(UiTokens.COMBAT_CHIP)
 
 
