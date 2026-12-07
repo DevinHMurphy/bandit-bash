@@ -5,13 +5,13 @@
 
 [node name="HostedCampaignCard" type="PanelContainer"]
 custom_minimum_size = Vector2(440, 0)
-theme_type_variation = &"FloatingPanel"
+theme_type_variation = &"MenuCardPanel"
 script = ExtResource("1_card")
 sprites = ExtResource("2_sprites")
 
 [node name="Column" type="VBoxContainer" parent="."]
 layout_mode = 2
-theme_override_constants/separation = 8
+theme_override_constants/separation = 12
 
 [node name="Heading" type="HBoxContainer" parent="Column"]
 layout_mode = 2
@@ -19,7 +19,7 @@ layout_mode = 2
 [node name="Title" type="Label" parent="Column/Heading"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_type_variation = &"HeaderLabel"
+theme_type_variation = &"TitleLabel"
 text = "Hosted campaign"
 
 [node name="Floor" type="Label" parent="Column/Heading"]
@@ -30,9 +30,9 @@ theme_type_variation = &"MutedLabel"
 [node name="Players" type="Label" parent="Column"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_type_variation = &"MutedLabel"
+theme_type_variation = &"BodyLabel"
 
 [node name="Rows" type="VBoxContainer" parent="Column"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_constants/separation = 4
+theme_override_constants/separation = 0

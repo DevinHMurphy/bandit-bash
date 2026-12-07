@@ -11,17 +11,22 @@
 
 class_name RunCard
 extends PanelContainer
-## The solo run on the Main Menu, as of its last save: where it was saved, the commander's sprite,
-## name and level, the floor, gold and army size in [StatTile]s, and the army's sprites. No
-## heirlooms: the run header's heirloom bar shows them once the run opens. A run saved before the
-## summary existed ([method CampaignData.RunSummary.is_empty]) shows the floor alone until its
-## next save. Shows what it is given ([method show_run]); takes no input or focus.
+## The solo run on the Main Menu, as of its last save: where it was saved, the commander's sprite
+## in its well, name and level, the floor, gold and army size in [StatTile]s set as wells, and
+## each army sprite in a well of its own. No heirlooms: the run header's heirloom bar shows them
+## once the run opens. A run saved before the summary existed
+## ([method CampaignData.RunSummary.is_empty]) shows the floor alone until its next save. Shows
+## what it is given ([method show_run]); takes no input or focus.
+
+# The theme type of each army sprite's well; its margins make a 40-unit sprite a 44-unit well.
+const _ARMY_WELL_TYPE: StringName = &"SpriteWellPanel"
 
 ## Each unit type's map sprite, for the commander and the army.[br]
 ## [b]Unset:[/b] no sprites show.
 @export var sprites: UnitSpriteTable = null
 
-## The side of each army sprite, in base units; the commander's is twice it.
+## The side of each army sprite, in base units; its well adds the [code]SpriteWellPanel[/code]
+## margins (44 for 40). The commander's sprite is sized in the scene.
 @export_range(16, 96, 4) var sprite_size: int = 40
 
 @onready var _stop_label: Label = %Stop
@@ -49,7 +54,6 @@ func show_run(summary: CampaignData.RunSummary, floor_number: int, floor_count: 
 		return
 	_stop_label.text = RunSummaryText.saved_at(summary.stop)
 	_commander_sprite.texture = _sprite_of(summary.commander_type_id)
-	_commander_sprite.custom_minimum_size = Vector2(sprite_size * 2, sprite_size * 2)
 	_commander_name.text = RunSummaryText.unit_name(summary.commander_type_id)
 	_commander_line.text = RunSummaryText.commander_line(summary.commander_type_id, summary.level)
 	_gold_tile.show_stat("Gold", str(summary.gold))
@@ -58,6 +62,9 @@ func show_run(summary: CampaignData.RunSummary, floor_number: int, floor_count: 
 		_army_sprites.remove_child(child)
 		child.queue_free()
 	for type_id: String in summary.army_type_ids:
+		var well: PanelContainer = PanelContainer.new()
+		well.theme_type_variation = _ARMY_WELL_TYPE
+		well.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var sprite: TextureRect = TextureRect.new()
 		sprite.texture = _sprite_of(type_id)
 		sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -66,7 +73,8 @@ func show_run(summary: CampaignData.RunSummary, floor_number: int, floor_count: 
 		sprite.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		sprite.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		sprite.tooltip_text = RunSummaryText.unit_name(type_id)
-		_army_sprites.add_child(sprite)
+		well.add_child(sprite)
+		_army_sprites.add_child(well)
 
 
 ## The commander's name shown; empty before [method show_run] or for a run with no summary.
@@ -91,7 +99,7 @@ func get_stop_text() -> String:
 	return _stop_label.text if _stop_label.visible else ""
 
 
-## How many army sprites show.
+## How many army sprites show, one per well.
 func get_army_sprite_count() -> int:
 	return _army_sprites.get_child_count() if _army_sprites.visible else 0
 

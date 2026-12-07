@@ -6,16 +6,18 @@
 # File:     menu_dialog.gd
 # Author:
 # Created:  December 4, 2026
-# Modified: December 4, 2026
+# Modified: December 7, 2026
 # ==============================================================================
 
 class_name MenuDialog
 extends Control
 ## A modal question over a menu screen: the screen dimmed beneath, a titled panel holding a
-## [MenuConfirm]. [method ask] opens it with focus on cancel, so a stray accept changes nothing;
-## confirm emits [signal confirmed], cancel or ui_cancel [signal cancelled], and either closes it.
-## While open, the dim takes every click and ui_cancel stops here, so the screen beneath acts on
-## neither. The screen gives focus back after it closes. Shows at once, with no motion.
+## [MenuConfirm], at the width the asking screen picks ([constant WIDTH] unless a board draws it
+## [constant NARROW_WIDTH] or [constant WIDE_WIDTH]). [method ask] opens it with focus on cancel,
+## so a stray accept changes nothing; confirm emits [signal confirmed], cancel or ui_cancel
+## [signal cancelled], and either closes it. While open, the dim takes every click and ui_cancel
+## stops here, so the screen beneath acts on neither. The screen gives focus back after it closes.
+## Shows at once, with no motion.
 
 # ============================================================
 # INPUT MAP SETUP:
@@ -31,6 +33,15 @@ signal confirmed()
 ## The player cancelled, by button or ui_cancel; the dialog has closed.
 signal cancelled()
 
+## The panel's width for most questions (Abandon Run, Delete Save), in base units.
+const WIDTH: int = 480
+
+## The panel's width for a title with no question under it (Quit the game?), in base units.
+const NARROW_WIDTH: int = 400
+
+## The panel's width for the longest question (the hosted campaign's abandon), in base units.
+const WIDE_WIDTH: int = 520
+
 ## The panel's heading, naming the step ("Delete Save").
 @export var title_text: String = "":
 	set(value):
@@ -41,6 +52,7 @@ signal cancelled()
 		_title_label.visible = not title_text.is_empty()
 
 @onready var _dim: ColorRect = %Dim
+@onready var _panel: PanelContainer = %Panel
 @onready var _title_label: Label = %Title
 @onready var _confirm: MenuConfirm = %Confirm
 
@@ -61,13 +73,21 @@ func _input(event: InputEvent) -> void:
 	_confirm.cancel()
 
 
-## Opens the dialog over the screen, focus on cancel: [param heading] over [param question], the
-## buttons reading [param cancel_label] and [param confirm_label].
-func ask(heading: String, question: String, cancel_label: String, confirm_label: String) -> void:
+## Opens the dialog over the screen, focus on cancel: [param heading] over [param question] (either
+## may be empty), the buttons reading [param cancel_label] and [param confirm_label], the panel
+## [param width] base units wide.
+func ask(
+		heading: String,
+		question: String,
+		cancel_label: String,
+		confirm_label: String,
+		width: int = WIDTH
+) -> void:
 	title_text = heading
 	_confirm.question_text = question
 	_confirm.cancel_text = cancel_label
 	_confirm.confirm_text = confirm_label
+	_panel.custom_minimum_size = Vector2(float(width), 0.0)
 	show()
 	_confirm.focus_first()
 
