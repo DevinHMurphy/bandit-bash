@@ -6,7 +6,7 @@
 # File:     campaign_data.gd
 # Author:
 # Created:  October 14, 2026
-# Modified: December 4, 2026
+# Modified: December 5, 2026
 # ==============================================================================
 
 class_name CampaignData
@@ -476,8 +476,6 @@ class RunSummary:
 	var level: int = 0
 	## The seat's gold.
 	var gold: int = 0
-	# ASSUMPTION: the army is saved as its unit type ids, commander first, so the cards draw its
-	# sprites; its count is their number. The plan names only a count.
 	## The living army's unit type ids in roster order, the commander first; the count is its size.
 	var army_type_ids: PackedStringArray = []
 	## The seat's max army size as of the save.

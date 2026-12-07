@@ -44,26 +44,9 @@ layout_mode = 2
 theme_override_constants/separation = 24
 alignment = 1
 
-[node name="Notice" type="Label" parent="Margin/Column"]
-unique_name_in_owner = true
-visible = false
-layout_mode = 2
-theme_type_variation = &"MutedLabel"
-horizontal_alignment = 1
-autowrap_mode = 3
-
-[node name="Error" type="Label" parent="Margin/Column"]
-unique_name_in_owner = true
-visible = false
-layout_mode = 2
-size_flags_horizontal = 4
-theme_type_variation = &"HudWarning"
-horizontal_alignment = 1
-autowrap_mode = 3
-
 [node name="QuitButton" type="Button" parent="Margin/Column"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(160, 40)
+custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
 size_flags_horizontal = 4
 text = "Quit"

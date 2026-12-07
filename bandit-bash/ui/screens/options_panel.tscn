@@ -24,52 +24,72 @@ unique_name_in_owner = true
 layout_mode = 2
 horizontal_alignment = 1
 
-[node name="SoundHeading" type="Label" parent="."]
+[node name="Scroll" type="ScrollContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+follow_focus = true
+horizontal_scroll_mode = 0
+vertical_scroll_mode = 0
+
+[node name="Settings" type="VBoxContainer" parent="Scroll"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="SoundHeading" type="Label" parent="Scroll/Settings"]
 layout_mode = 2
 theme_type_variation = &"HeaderLabel"
 text = "Sound"
 
-[node name="Rows" type="VBoxContainer" parent="."]
+[node name="Rows" type="VBoxContainer" parent="Scroll/Settings"]
 unique_name_in_owner = true
 layout_mode = 2
 
-[node name="BattleHeading" type="Label" parent="."]
+[node name="BattleHeading" type="Label" parent="Scroll/Settings"]
 layout_mode = 2
 theme_type_variation = &"HeaderLabel"
 text = "Battle"
 
-[node name="OpeningSwapToggle" parent="." instance=ExtResource("2_toggle")]
+[node name="OpeningSwapToggle" parent="Scroll/Settings" instance=ExtResource("2_toggle")]
 unique_name_in_owner = true
 layout_mode = 2
 label_text = "Opening swap"
 hint_text = "On: each battle opens with a window to trade your units' tiles before turn 1, closed by Start. Off: turn 1 starts at once."
 
-[node name="UnitInventoryToggle" parent="." instance=ExtResource("2_toggle")]
+[node name="UnitInventoryToggle" parent="Scroll/Settings" instance=ExtResource("2_toggle")]
 unique_name_in_owner = true
 layout_mode = 2
 label_text = "Show inventory on units"
 hint_text = "On: each unit's Weapon, Equipment and Pouch show as small icons down its token's left edge; point at one for its details. Off: the unit detail lists them."
 
-[node name="DisplayHeading" type="Label" parent="."]
+[node name="DisplayHeading" type="Label" parent="Scroll/Settings"]
 layout_mode = 2
 theme_type_variation = &"HeaderLabel"
 text = "Display"
 
-[node name="ReducedMotionToggle" parent="." instance=ExtResource("2_toggle")]
+[node name="ReducedMotionToggle" parent="Scroll/Settings" instance=ExtResource("2_toggle")]
 unique_name_in_owner = true
 layout_mode = 2
 label_text = "Reduced motion"
 hint_text = "On: screens and panels fade in place instead of sliding or growing, and numbers show their final value at once. Off: the full motion."
 
-[node name="ApplyButton" type="Button" parent="."]
+[node name="ApplyRow" type="HBoxContainer" parent="."]
 unique_name_in_owner = true
 layout_mode = 2
-theme_type_variation = &"PrimaryButton"
+theme_override_constants/separation = 12
+
+[node name="ApplyButton" type="Button" parent="ApplyRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+size_flags_horizontal = 3
 text = "Apply"
 
-[node name="BackButton" type="Button" parent="."]
+[node name="BackButton" type="Button" parent="ApplyRow"]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
+size_flags_horizontal = 3
 shortcut = SubResource("Shortcut_back")
 shortcut_in_tooltip = false
 text = "Back"

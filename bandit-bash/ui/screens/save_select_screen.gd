@@ -6,7 +6,7 @@
 # File:     save_select_screen.gd
 # Author:
 # Created:  October 14, 2026
-# Modified: December 4, 2026
+# Modified: December 5, 2026
 # ==============================================================================
 
 extends Control
@@ -17,8 +17,9 @@ extends Control
 ## asks "Quit the game?". Quit closes the game at once.[br]
 ## One [SaveCard] per save file is added from [code]SaveService.SAVE_FILE_COUNT[/code], in a row.
 ## Choosing a card opens that file (an empty one is made); delete asks first ([MenuDialog]). An
-## open or delete that fails shows on the error line; a file restored from its backup shows on
-## the notice line. Focus starts on the open save, else the last selected. Hints show in the
+## open or delete that fails shows on that card's error line, one card's at a time; a file
+## restored from its backup says so under its Delete. The row's cards share the tallest one's
+## height. Focus starts on the open save, else the last selected. Hints show in the
 ## [ScreenHost]'s bar; no run bar.
 
 # ============================================================
@@ -59,8 +60,6 @@ var quit_handler: Callable = Callable()
 # Save number waiting on the delete question; NO_SAVE_FILE while the quit question is open.
 var _pending_delete: int = SaveService.NO_SAVE_FILE
 
-@onready var _notice_label: Label = %Notice
-@onready var _error_label: Label = %Error
 @onready var _cards: HBoxContainer = %Cards
 @onready var _quit_button: Button = %QuitButton
 @onready var _dialog: MenuDialog = %Dialog
@@ -71,7 +70,6 @@ func _ready() -> void:
 	_quit_button.pressed.connect(_quit)
 	_dialog.confirmed.connect(_on_dialog_confirmed)
 	_dialog.cancelled.connect(_on_dialog_cancelled)
-	_show_line(_error_label, "")
 	_rebuild_cards()
 	var first: int = SaveService.current_save_number
 	if first == SaveService.NO_SAVE_FILE:
@@ -115,14 +113,22 @@ func get_dialog() -> MenuDialog:
 	return _dialog
 
 
-## The error line's text; empty while hidden.
+## The error lines shown under the cards, joined by new lines; empty while none shows.
 func get_error_text() -> String:
-	return _error_label.text if _error_label.visible else ""
+	var lines: PackedStringArray = []
+	for card: SaveCard in get_cards():
+		if not card.get_error_text().is_empty():
+			lines.append(card.get_error_text())
+	return "\n".join(lines)
 
 
-## The notice line's text; empty while hidden.
+## The notices shown under the cards' Deletes, joined by new lines; empty while none shows.
 func get_notice_text() -> String:
-	return _notice_label.text if _notice_label.visible else ""
+	var lines: PackedStringArray = []
+	for card: SaveCard in get_cards():
+		if not card.get_notice_text().is_empty():
+			lines.append(card.get_notice_text())
+	return "\n".join(lines)
 
 
 func _rebuild_cards() -> void:
@@ -130,7 +136,6 @@ func _rebuild_cards() -> void:
 		_cards.remove_child(child)
 		child.queue_free()
 	var floor_count: int = RunSummaryText.floor_count()
-	var notices: PackedStringArray = []
 	for save_number: int in range(1, SaveService.SAVE_FILE_COUNT + 1):
 		var summary: SaveFileSummary = SaveService.get_summary(save_number)
 		var card: SaveCard = CARD_SCENE.instantiate()
@@ -138,10 +143,25 @@ func _rebuild_cards() -> void:
 		card.show_summary(summary, floor_count)
 		card.open_requested.connect(_on_card_open_requested)
 		card.delete_requested.connect(_on_card_delete_requested)
-		if summary.was_recovered:
-			notices.append("Save %d was restored from its backup copy." % [save_number])
-	_show_line(_notice_label, "\n".join(notices))
+	_match_card_heights.call_deferred()
 	_update_context()
+
+
+# Raises every card to the tallest one's contents, so the Deletes line up; deferred from a
+# rebuild, once the cards' text has its width.
+func _match_card_heights() -> void:
+	var cards: Array[SaveCard] = get_cards()
+	var tallest: int = 0
+	for card: SaveCard in cards:
+		tallest = maxi(tallest, card.get_needed_height())
+	for card: SaveCard in cards:
+		card.match_height(tallest)
+
+
+# Shows text on save_number's error line and clears every other card's.
+func _show_error(save_number: int, text: String) -> void:
+	for card: SaveCard in get_cards():
+		card.show_error(text if card.get_index() == save_number - 1 else "")
 
 
 func _update_context() -> void:
@@ -151,11 +171,6 @@ func _update_context() -> void:
 		_hints.context = &"MENU"
 	else:
 		_hints.context = &"NO_SAVE"
-
-
-func _show_line(label: Label, text: String) -> void:
-	label.text = text
-	label.visible = not text.is_empty()
 
 
 func _ask(heading: String, question: String, confirm_label: String) -> void:
@@ -195,9 +210,7 @@ func _on_card_open_requested(save_number: int) -> void:
 		return
 	var err: Error = SaveService.open_save_file(save_number)
 	if err != OK:
-		_show_line(
-				_error_label, "Couldn't open save %d (%s)." % [save_number, error_string(err)]
-		)
+		_show_error(save_number, "Couldn't open save %d (%s)." % [save_number, error_string(err)])
 		_update_context()
 		return
 	SceneRouter.goto_screen(SceneRouter.Screen.MAIN_MENU)
@@ -216,10 +229,9 @@ func _on_dialog_confirmed() -> void:
 	var save_number: int = _pending_delete
 	var err: Error = SaveService.delete_save_file(save_number)
 	_rebuild_cards()
-	_show_line(_error_label, "")
 	if err != OK:
-		_show_line(
-				_error_label, "Couldn't delete save %d (%s)." % [save_number, error_string(err)]
+		_show_error(
+				save_number, "Couldn't delete save %d (%s)." % [save_number, error_string(err)]
 		)
 	_focus_card(save_number)
 

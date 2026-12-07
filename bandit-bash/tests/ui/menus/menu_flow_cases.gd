@@ -6,7 +6,7 @@
 # File:     menu_flow_cases.gd
 # Author:
 # Created:  December 4, 2026
-# Modified: December 4, 2026
+# Modified: December 7, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -15,8 +15,9 @@ extends RefCounted
 ## last selected, Save Select when it fails; B on Save Select asks to quit with no save open and
 ## goes to Main with one, and B on Main goes to Save Select; Quit; Main's buttons and cards for a
 ## solo run, a hosted campaign and both; the abandon questions; a failed Continue; Save Select's
-## open error and delete question; New Run's shoulders and ☰ (a tap only); Options' line, rows and
-## ☰ Apply; every screen's hints in the host's bar and the focus ring the only outline.
+## open error and delete question; New Run's shoulders and ☰ (a tap only); Options' line, rows, ☰
+## Apply and Apply in view at 1280×720; every screen's hints in the host's bar and the focus ring
+## the only outline.
 
 # The suite that runs this file; tests/case_files.gd finds it by this line.
 const SUITE: String = "ui/menus"
@@ -29,6 +30,8 @@ const BOOT_SCRIPT = preload("res://ui/screens/boot.gd")
 
 # The most frames a step may take to land: a scene change at the frame's end.
 const MAX_WAIT_FRAMES: int = 300
+# The base screen, the size Options must fit with its Apply row in view.
+const BASE_SCREEN_SIZE: Vector2i = Vector2i(1280, 720)
 # Frames left after a screen lands for its deferred focus and layout.
 const SETTLE_FRAMES: int = 2
 
@@ -397,6 +400,30 @@ func _test_options() -> void:
 			and panel.get_status_text().begins_with("Applied.")
 			and SaveService.settings.get_volume(SettingsData.Channel.MASTER) == volume
 	), "%s -> %s" % [unapplied, panel.get_status_text()])
+	await _test_apply_in_view(panel)
+
+
+# At 1280×720, the Apply row sits wholly above the host's hint bar; the rows above scroll when
+# they don't fit.
+func _test_apply_in_view(panel: OptionsPanel) -> void:
+	var old_size: Vector2i = _root.size
+	_root.size = BASE_SCREEN_SIZE
+	for _settle: int in SETTLE_FRAMES + 1:
+		await _tree.process_frame
+	var apply: Button = panel.get_node(^"%ApplyButton")
+	var scroll: ScrollContainer = panel.get_node(^"%Scroll")
+	var settings: Control = panel.get_node(^"%Settings")
+	var apply_bottom: float = apply.get_global_rect().end.y
+	var bar_top: float = _hint_bar().get_global_rect().position.y
+	_check.call("options: at 1280×720 Apply stays above the hint bar, the rows scrolling", (
+			apply.is_visible_in_tree()
+			and apply_bottom <= bar_top
+			and scroll.size.y <= settings.get_combined_minimum_size().y
+	), "Apply ends at y %.0f, the bar starts at y %.0f; rows %.0f of %.0f shown" % [
+		apply_bottom, bar_top, scroll.size.y, settings.get_combined_minimum_size().y,
+	])
+	_root.size = old_size
+	await _tree.process_frame
 
 
 # The open save's buttons shown, by short name, in order.

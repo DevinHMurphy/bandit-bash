@@ -6,18 +6,20 @@
 # File:     save_card.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: December 4, 2026
+# Modified: December 7, 2026
 # ==============================================================================
 
 class_name SaveCard
 extends VBoxContainer
-## One save file on Save Select, with Delete under it. A readable file is one focusable card that
-## opens it: the player, play time, the solo run (commander, floor and gold as of its last save,
-## the floor alone before one) and the hosted campaign with a [HostedPlayerRow] per seat. An empty
-## file is a panel reading "Empty" with New; one that can't be read, or that a newer version made,
-## a panel saying so, with only Delete. Each card's part fills the column's height, so the Deletes
-## of a row line up; a restored file is the screen's notice, under them. Holds no save data: the
-## screen fills it ([method show_summary]) and acts on its signals.
+## One save file on Save Select: the card, then its error line, Delete and its notice. A readable
+## file is one focusable card that opens it: the save number and player, the solo run (its
+## [ArmyStrip], "Run in progress", commander, floor and gold, the date; the floor alone before a
+## summary), the hosted campaign (a [HostedPlayerRow] per seat, "Hosted campaign", its line) and
+## the play time. A part the file lacks isn't shown; a file with neither says so. An empty file is
+## a panel reading "Empty" with New; one that can't be read, or that a newer version made, says
+## so, with only Delete. Every card of a row is [member card_height] tall, so their Deletes line up
+## until an error line pushes one down. Holds no save data: the screen fills it ([method
+## show_summary]), shows its errors ([method show_error]) and acts on its signals.
 
 ## The player opened save [param save_number], or made it with New.
 signal open_requested(save_number: int)
@@ -34,15 +36,18 @@ const PLAY_TIME_FORMAT: String = "%s played"
 ## The solo run with a summary: commander, floor, gold.
 const SOLO_FORMAT: String = "%s · %s · %d gold"
 
-## When the solo run was last played.
+## When the solo run was last played; [code]%s[/code] is the short date.
 const LAST_PLAYED_FORMAT: String = "Last played %s"
 
-## The hosted campaign line.
+## The hosted campaign line; the player count, then the short date.
 const HOSTED_FORMAT: String = "Hosted campaign: %d players, last played %s"
+
+## The notice under Delete for a file restored from its backup copy.
+const RESTORED_FORMAT: String = "Save %d was restored from its backup copy."
 
 const _ROW_SCENE: PackedScene = preload("res://ui/screens/hosted_player_row.tscn")
 
-## Each unit type's map sprite, for the solo run's commander and the hosted seats'.[br]
+## Each unit type's map sprite, for the solo run's army and the hosted seats' commanders.[br]
 ## [b]Unset:[/b] no sprite shows.
 @export var sprites: UnitSpriteTable = null
 
@@ -53,32 +58,54 @@ const _ROW_SCENE: PackedScene = preload("res://ui/screens/hosted_player_row.tscn
 ## [b]Units:[/b] base units.
 @export_range(16, 64, 8) var seat_sprite_size: int = 24
 
+## The hosted seats' colour bar, width and height.[br]
+## [b]Units:[/b] base units.
+@export var seat_bar_size: Vector2 = Vector2(4.0, 20.0)
+
+## The card's least height, above its error line and Delete; the screen raises every card of a
+## row to the tallest one's [method get_needed_height].[br]
+## [b]Units:[/b] base units.
+@export_range(120, 720, 2) var card_height: int = 330:
+	set(value):
+		card_height = value
+		if not is_node_ready():
+			return
+		_apply_card_height()
+
 var _save_number: int = 0
 var _state: SaveFileSummary.State = SaveFileSummary.State.EMPTY
 
 @onready var _card_button: Button = %CardButton
+@onready var _margin: MarginContainer = %Margin
 @onready var _title_label: Label = %Title
 @onready var _player_label: Label = %Player
-@onready var _play_time_label: Label = %PlayTime
-@onready var _commander_sprite: TextureRect = %CommanderSprite
+@onready var _army_strip: ArmyStrip = %ArmyStrip
+@onready var _solo_eyebrow: Label = %SoloEyebrow
 @onready var _solo_label: Label = %SoloLine
 @onready var _solo_date_label: Label = %SoloDate
-@onready var _hosted_label: Label = %HostedLine
+@onready var _hosted_panel: PanelContainer = %HostedPanel
 @onready var _hosted_rows: VBoxContainer = %HostedRows
+@onready var _hosted_eyebrow: Label = %HostedEyebrow
+@onready var _hosted_label: Label = %HostedLine
+@onready var _play_time_label: Label = %PlayTime
 @onready var _info_panel: PanelContainer = %InfoPanel
 @onready var _info_title_label: Label = %InfoTitle
 @onready var _info_label: Label = %InfoText
 @onready var _new_button: Button = %NewButton
+@onready var _error_label: Label = %ErrorLine
 @onready var _delete_button: Button = %DeleteButton
+@onready var _notice_label: Label = %NoticeLine
 
 
 func _ready() -> void:
 	_card_button.pressed.connect(_on_open_pressed)
 	_new_button.pressed.connect(_on_open_pressed)
 	_delete_button.pressed.connect(_on_delete_button_pressed)
+	_apply_card_height()
 
 
 ## Shows [param summary]'s save file; [param floor_count] is the run's floor count (0: none).
+## Clears the error line.
 func show_summary(summary: SaveFileSummary, floor_count: int) -> void:
 	_save_number = summary.save_number
 	_state = summary.state
@@ -88,6 +115,8 @@ func show_summary(summary: SaveFileSummary, floor_count: int) -> void:
 	_info_panel.visible = not is_ready
 	_new_button.visible = _state == SaveFileSummary.State.EMPTY
 	_delete_button.visible = _state != SaveFileSummary.State.EMPTY
+	show_error("")
+	_show_line(_notice_label, RESTORED_FORMAT % [_save_number] if summary.was_recovered else "")
 	if not is_ready:
 		_info_title_label.text = title
 		_info_label.text = _describe_unopenable(_state)
@@ -97,9 +126,19 @@ func show_summary(summary: SaveFileSummary, floor_count: int) -> void:
 	if summary.player_name.is_empty():
 		_player_label.text = "Unknown player"
 	_play_time_label.text = PLAY_TIME_FORMAT % [_format_play_time(summary.play_time_seconds)]
-	_show_solo(summary, floor_count)
-	_hosted_label.text = _describe_multi(summary)
-	_show_seats(summary)
+	# A part the file lacks isn't shown, as the boards draw the cards; a file with neither keeps
+	# the game's "No solo run" and "No hosted campaign" lines.
+	var has_neither: bool = (
+			summary.solo_state == SaveFileSummary.State.EMPTY
+			and summary.multi_state == SaveFileSummary.State.EMPTY
+	)
+	_show_solo(summary, floor_count, has_neither)
+	_show_hosted(summary, has_neither)
+
+
+## Shows [param text] on the error line under the card; empty hides it.
+func show_error(text: String) -> void:
+	_show_line(_error_label, text)
 
 
 ## What the player presses to open the file: the card when readable, New when empty; null when
@@ -118,6 +157,11 @@ func get_delete_button() -> Button:
 	return _delete_button
 
 
+## The army strip, for tests; hidden without a solo run's summary.
+func get_army_strip() -> ArmyStrip:
+	return _army_strip
+
+
 ## The hosted campaign's seat rows, host first; empty without one.
 func get_hosted_rows() -> Array[HostedPlayerRow]:
 	var shown: Array[HostedPlayerRow] = []
@@ -133,11 +177,30 @@ func get_state() -> SaveFileSummary.State:
 	return _state
 
 
-## Every line of text the card shows, joined by new lines, for tests.
+## The error line's text; empty while hidden.
+func get_error_text() -> String:
+	return _error_label.text if _error_label.visible else ""
+
+
+## The notice under Delete (a file restored from its backup); empty while hidden.
+func get_notice_text() -> String:
+	return _notice_label.text if _notice_label.visible else ""
+
+
+## The height the readable card's contents need, at least [member card_height]; the screen
+## matches a row's cards to the tallest. In base units.
+func get_needed_height() -> int:
+	if not _card_button.visible:
+		return card_height
+	return maxi(card_height, ceili(_margin.get_combined_minimum_size().y))
+
+
+## Every line of text the card shows, joined by new lines, for tests: the card's own, not the
+## lines under it.
 func get_text() -> String:
 	var labels: Array[Label] = [
-		_title_label, _player_label, _play_time_label, _solo_label,
-		_solo_date_label, _hosted_label, _info_title_label, _info_label,
+		_title_label, _player_label, _solo_eyebrow, _solo_label, _solo_date_label,
+		_hosted_eyebrow, _hosted_label, _play_time_label, _info_title_label, _info_label,
 	]
 	var lines: PackedStringArray = []
 	for label: Label in labels:
@@ -146,18 +209,37 @@ func get_text() -> String:
 	return "\n".join(lines)
 
 
-func _show_solo(summary: SaveFileSummary, floor_count: int) -> void:
+## Raises the card to [param height] base units, never below [member card_height]; the screen
+## calls it to line a row up.
+func match_height(height: int) -> void:
+	var shown: float = float(maxi(height, card_height))
+	_card_button.custom_minimum_size = Vector2(0.0, shown)
+	_info_panel.custom_minimum_size = Vector2(0.0, shown)
+
+
+func _apply_card_height() -> void:
+	match_height(card_height)
+
+
+func _show_line(label: Label, text: String) -> void:
+	label.text = text
+	label.visible = not text.is_empty()
+
+
+func _show_solo(summary: SaveFileSummary, floor_count: int, has_neither: bool) -> void:
 	var run: CampaignData.RunSummary = summary.solo_summary
 	var has_run: bool = summary.solo_state == SaveFileSummary.State.READY
 	var has_detail: bool = has_run and not run.is_empty()
-	_commander_sprite.visible = has_detail and sprites != null
+	_army_strip.visible = has_detail
+	_solo_eyebrow.visible = has_run
 	_solo_date_label.visible = has_run
+	_solo_label.visible = has_run or has_neither or not _is_empty(summary.solo_state)
 	if not has_run:
 		_solo_label.text = _describe_unready_solo(summary.solo_state)
 		return
 	var floor_line: String = RunSummaryText.floor_text(summary.solo_floors_climbed, floor_count)
 	_solo_date_label.text = LAST_PLAYED_FORMAT % [
-		RunSummaryText.local_time(summary.solo_last_opened),
+		RunSummaryText.short_date(summary.solo_last_opened),
 	]
 	if not has_detail:
 		_solo_label.text = floor_line
@@ -165,17 +247,20 @@ func _show_solo(summary: SaveFileSummary, floor_count: int) -> void:
 	_solo_label.text = SOLO_FORMAT % [
 		RunSummaryText.unit_name(run.commander_type_id), floor_line, run.gold,
 	]
-	if sprites != null:
-		_commander_sprite.texture = sprites.sprite_for(run.commander_type_id)
+	_army_strip.show_army(run.army_type_ids)
 
 
-# A row per hosted seat: its name and commander, as the Main Menu's hosted card names them.
-func _show_seats(summary: SaveFileSummary) -> void:
+# The hosted part: a row per seat, its name and commander as the Main Menu's hosted card names
+# them, then the eyebrow and the campaign's line.
+func _show_hosted(summary: SaveFileSummary, has_neither: bool) -> void:
 	for child: Node in _hosted_rows.get_children():
 		_hosted_rows.remove_child(child)
 		child.queue_free()
 	var is_hosted: bool = summary.multi_state == SaveFileSummary.State.READY
-	_hosted_rows.visible = is_hosted
+	_hosted_panel.visible = is_hosted
+	_hosted_eyebrow.visible = is_hosted
+	_hosted_label.visible = is_hosted or has_neither or not _is_empty(summary.multi_state)
+	_hosted_label.text = _describe_multi(summary)
 	if not is_hosted:
 		return
 	for seat: int in summary.multi_steam_ids.size():
@@ -184,12 +269,17 @@ func _show_seats(summary: SaveFileSummary) -> void:
 			type_id = summary.multi_commander_type_ids[seat]
 		var row: HostedPlayerRow = _ROW_SCENE.instantiate()
 		row.sprite_size = seat_sprite_size
+		row.bar_size = seat_bar_size
 		_hosted_rows.add_child(row)
 		var sprite: Texture2D = sprites.sprite_for(type_id) if sprites != null else null
 		var name_shown: String = HostedCampaignCard.seat_name(
 				seat, summary.multi_steam_ids[seat], host_name
 		)
 		row.show_player(seat, name_shown, RunSummaryText.unit_name(type_id), sprite)
+
+
+func _is_empty(state: SaveFileSummary.State) -> bool:
+	return state == SaveFileSummary.State.EMPTY
 
 
 func _describe_unopenable(state: SaveFileSummary.State) -> String:
@@ -214,7 +304,7 @@ func _describe_multi(summary: SaveFileSummary) -> String:
 	match summary.multi_state:
 		SaveFileSummary.State.READY:
 			return HOSTED_FORMAT % [
-				summary.multi_player_count, RunSummaryText.local_time(summary.multi_last_opened),
+				summary.multi_player_count, RunSummaryText.short_date(summary.multi_last_opened),
 			]
 		SaveFileSummary.State.UNREADABLE:
 			return "Hosted campaign can't be read."

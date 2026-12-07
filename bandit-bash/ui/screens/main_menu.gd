@@ -6,22 +6,21 @@
 # File:     main_menu.gd
 # Author:
 # Created:  October 14, 2026
-# Modified: December 4, 2026
+# Modified: December 7, 2026
 # ==============================================================================
 
 extends Control
-## Main Menu for the open save file: the solo run and the hosted multiplayer campaign.
-##
-## A save file is always open here (the launch path or Save Select opened it); if one somehow
-## isn't, the screen sends the player to Save Select.[br]
-## [b]Solo:[/b] Continue Run and Abandon Run, with the [RunCard], while the save file has a solo
-## run; New Run while it doesn't.[br]
-## [b]Multiplayer:[/b] Multiplayer opens the lobby. Resume Campaign and Abandon Multiplayer
-## Campaign, with the [HostedCampaignCard], while the save file hosts a campaign; a save may hold
-## both. Both abandons ask first ([MenuDialog]), then archive the run as lost. A failed load shows
-## on the error line and leaves Continue pressable, focus on it, since a retry can work.[br]
-## Change save (and B) opens Save Select; Quit closes the game. Hints show in the [ScreenHost]'s
-## bar; no run bar.
+## Main Menu for the open save file: the solo run and the hosted multiplayer campaign. A save
+## file is always open here; if one somehow isn't, the screen sends the player to Save Select.[br]
+## [b]Solo:[/b] Continue Run, tagged with its floor, and Abandon Run, with the [RunCard], while the
+## save file has a solo run; New Run while it doesn't.[br]
+## [b]Multiplayer:[/b] Multiplayer opens the lobby. Resume Campaign, tagged with its floor, and
+## Abandon Multiplayer Campaign, with the [HostedCampaignCard], while the save file hosts a
+## campaign; a save may hold both. Both abandons read in the danger colour and ask first
+## ([MenuDialog]), then archive the run as lost. A failed load shows on the error line and leaves
+## Continue pressable, focus on it, since a retry can work.[br]
+## The buttons are a menu list, Change save and Quit muted under a divider. Change save (and B)
+## opens Save Select; Quit closes the game. Hints show in the [ScreenHost]'s bar; no run bar.
 
 # ============================================================
 # INPUT MAP SETUP (built-in ui_* actions; read through the GUI, not here):
@@ -64,6 +63,7 @@ var _pending_abandon: CampaignData.Mode = CampaignData.Mode.SOLO
 @onready var _floor_tag: Label = %FloorTag
 @onready var _abandon_button: Button = %AbandonButton
 @onready var _resume_multi_button: Button = %ResumeMultiButton
+@onready var _campaign_floor_tag: Label = %CampaignFloorTag
 @onready var _abandon_multi_button: Button = %AbandonMultiButton
 @onready var _new_run_button: Button = %NewRunButton
 @onready var _multiplayer_button: Button = %MultiplayerButton
@@ -156,7 +156,11 @@ func _refresh() -> void:
 	_resume_multi_button.visible = hosts_campaign
 	_abandon_multi_button.visible = hosts_campaign
 	_hosted_card.visible = hosts_campaign and summary.multi_state == SaveFileSummary.State.READY
+	_campaign_floor_tag.visible = _hosted_card.visible
 	if _hosted_card.visible:
+		_campaign_floor_tag.text = RunSummaryText.floor_text(
+				summary.multi_floors_climbed, floor_count
+		)
 		_hosted_card.show_campaign(
 				summary.multi_steam_ids,
 				summary.multi_commander_type_ids,
@@ -191,7 +195,6 @@ func _ask_abandon(mode: CampaignData.Mode) -> void:
 			"Abandon Run",
 			"Abandon this multiplayer campaign? It counts as a loss for you, and nobody can resume"
 			+ " it. This can't be undone.",
-			# ASSUMPTION: the hosted question's buttons follow the solo pair's form (no board).
 			"Keep campaign",
 			"Abandon campaign"
 	)
@@ -250,8 +253,8 @@ func _on_change_save_button_pressed() -> void:
 	SceneRouter.goto_screen(SceneRouter.Screen.SAVE_SELECT)
 
 
-# ASSUMPTION: Quit closes the game at once, with no question; only B on Save Select with no
-# save open asks "Quit the game?". Nothing is lost: every change is already saved.
+# Quit closes the game at once, with no question; only B on Save Select with no save open asks
+# "Quit the game?". Nothing is lost: every change is already saved.
 func _on_quit_button_pressed() -> void:
 	if quit_handler.is_valid():
 		quit_handler.call()

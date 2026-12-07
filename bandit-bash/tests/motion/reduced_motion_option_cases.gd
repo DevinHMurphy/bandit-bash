@@ -6,7 +6,7 @@
 # File:     reduced_motion_option_cases.gd
 # Author:
 # Created:  December 3, 2026
-# Modified: December 4, 2026
+# Modified: December 7, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -74,7 +74,7 @@ func _test_keys_and_apply() -> void:
 	var above: SettingToggle = panel.get_node(^"%UnitInventoryToggle") as SettingToggle
 	var toggle: SettingToggle = panel.get_node(^"%ReducedMotionToggle") as SettingToggle
 	var shown_off: bool = not toggle.is_on() and toggle.get_button().text == LABEL
-	var heading: Node = panel.get_child(above.get_index() + 1)
+	var heading: Node = above.get_parent().get_child(above.get_index() + 1)
 	var below: bool = (
 			toggle.get_index() == above.get_index() + 2 and heading.name == "DisplayHeading"
 	)
