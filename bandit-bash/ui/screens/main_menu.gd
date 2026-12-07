@@ -10,8 +10,7 @@
 # ==============================================================================
 
 extends Control
-## Main Menu for the open save file: the solo run and the hosted multiplayer campaign. A save
-## file is always open here; if one somehow isn't, the screen sends the player to Save Select.[br]
+## Main Menu for the open save file (none open: it sends the player to Save Select).[br]
 ## [b]Solo:[/b] Continue Run, tagged with its floor, and Abandon Run, with the [RunCard], while the
 ## save file has a solo run; New Run while it doesn't.[br]
 ## [b]Multiplayer:[/b] Multiplayer opens the lobby. Resume Campaign, tagged with its floor, and
@@ -19,8 +18,10 @@ extends Control
 ## campaign; a save may hold both. Both abandons read in the danger colour and ask first
 ## ([MenuDialog]), then archive the run as lost. A failed load shows on the error line and leaves
 ## Continue pressable, focus on it, since a retry can work.[br]
-## The buttons are a menu list, Change save and Quit muted under a divider. Change save (and B)
-## opens Save Select; Quit closes the game. Hints show in the [ScreenHost]'s bar; no run bar.
+## A menu list, Change save (and B: Save Select) and Quit muted under a divider; hints in the
+## [ScreenHost]'s bar, no run bar. On a 720-unit frame, centred on taller screens: the cards sit a
+## step below the column's top, rising when a run and a campaign need it; the version line hides
+## while they cover it.
 
 # ============================================================
 # INPUT MAP SETUP (built-in ui_* actions; read through the GUI, not here):
@@ -58,6 +59,13 @@ var quit_handler: Callable = Callable()
 # Which slot the open abandon question is for.
 var _pending_abandon: CampaignData.Mode = CampaignData.Mode.SOLO
 
+# The cards' drop below the column's top, as the scene sets it; the most the gap opens to.
+var _card_drop: float = 0.0
+
+@onready var _margin: MarginContainer = %Margin
+@onready var _right: VBoxContainer = %Right
+@onready var _top_gap: Control = %TopGap
+@onready var _version_label: VersionLabel = %VersionLabel
 @onready var _eyebrow_label: Label = %Eyebrow
 @onready var _continue_button: Button = %ContinueButton
 @onready var _floor_tag: Label = %FloorTag
@@ -92,6 +100,7 @@ func _ready() -> void:
 	_quit_button.pressed.connect(_on_quit_button_pressed)
 	_dialog.confirmed.connect(_on_abandon_dialog_confirmed)
 	_dialog.cancelled.connect(_on_abandon_dialog_cancelled)
+	_card_drop = _top_gap.custom_minimum_size.y
 	_show_line(_notice_label, "")
 	_show_line(_error_label, "")
 	_refresh()
@@ -168,6 +177,28 @@ func _refresh() -> void:
 				floor_count,
 				summary.multi_last_opened
 		)
+	_fit_cards.call_deferred()
+
+
+# Opens the cards' drop as far as the frame allows: the boards' full drop while the cards fit,
+# less as a run and a hosted campaign together near the frame's foot. Deferred from a refresh,
+# once the hosted rows are in.
+# The version line hides while the cards reach down to it.
+# ASSUMPTION: with both cards shown they may rise above the boards' 128 as far as the frame's top
+# margin, every size kept as drawn, and cover the version line's place; no board draws a run and
+# a hosted campaign together.
+func _fit_cards() -> void:
+	var top: float = _margin.get_theme_constant(&"margin_top")
+	var frame: float = (
+			_margin.offset_bottom - _margin.offset_top
+			- top
+			- _margin.get_theme_constant(&"margin_bottom")
+	)
+	var cards: float = _right.get_combined_minimum_size().y - _top_gap.custom_minimum_size.y
+	var gap: float = clampf(frame - cards, 0.0, _card_drop)
+	_top_gap.custom_minimum_size.y = gap
+	var version_top: float = _version_label.offset_top - _margin.offset_top
+	_version_label.visible = top + gap + cards <= version_top
 
 
 # Continue Run with a run, else New Run.
@@ -196,7 +227,8 @@ func _ask_abandon(mode: CampaignData.Mode) -> void:
 			"Abandon this multiplayer campaign? It counts as a loss for you, and nobody can resume"
 			+ " it. This can't be undone.",
 			"Keep campaign",
-			"Abandon campaign"
+			"Abandon campaign",
+			MenuDialog.WIDE_WIDTH
 	)
 
 

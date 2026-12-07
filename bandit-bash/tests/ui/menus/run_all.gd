@@ -55,6 +55,12 @@ const HELPER_PATH: NodePath = ^"/root/InputHelper"
 const TITLE_TYPE: StringName = &"TitleLabel"
 const PRIMARY_TYPE: StringName = &"PrimaryButton"
 
+# The screens whose title the boards draw larger, by the walk's name for them: Main's 64-unit
+# title and Save Select's 40.
+const TITLE_TYPES: Dictionary[String, StringName] = {
+	"main menu": &"DisplayTitleLabel", "save select": &"ScreenTitleLabel",
+}
+
 # The screens whose main action the boards draw in another style, by the walk's name for them:
 # Main's list as menu items, Save Select's New and Options' Apply as plain buttons.
 const MAIN_TYPES: Dictionary[String, StringName] = {
@@ -318,13 +324,13 @@ func _check_screen(
 	_check("%s (%s): title styled, main action in its style and focused, %s hints" % [
 		where, device, context,
 	], (
-			_is_title(scene)
+			_is_title(scene, where)
 			and main.theme_type_variation == main_type
 			and main.has_focus()
 			and _hint_context(scene) == context
 			and (device != "pad" or _has_glyphs(scene))
 	), "title %s; %s %s focus %s; hints %s" % [
-		_is_title(scene), main.text, main.theme_type_variation, main.has_focus(),
+		_is_title(scene, where), main.text, main.theme_type_variation, main.has_focus(),
 		_hint_context(scene),
 	])
 
@@ -398,9 +404,10 @@ func _settle() -> void:
 		await process_frame
 
 
-func _is_title(scene: Node) -> bool:
+# Whether scene's title is in its screen's title type: TITLE_TYPES' for where, else TITLE_TYPE.
+func _is_title(scene: Node, where: String = "") -> bool:
 	var title: Label = scene.get_node_or_null(^"%Title") as Label
-	return title != null and title.theme_type_variation == TITLE_TYPE
+	return title != null and title.theme_type_variation == TITLE_TYPES.get(where, TITLE_TYPE)
 
 
 func _hint_context(scene: Node) -> StringName:
