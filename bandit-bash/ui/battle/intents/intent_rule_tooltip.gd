@@ -77,6 +77,8 @@ var enemy_id: String = ""
 # (a pan, a zoom on a resize) or the map area resizing places it again.
 var _placed_for: Transform2D = Transform2D()
 var _placed_in: Rect2 = Rect2()
+# Whether the panel's refit to its rows is queued for the end of the frame.
+var _is_refit_queued: bool = false
 
 @onready var _tip: PanelContainer = %Tip
 @onready var _name_label: Label = %NameLabel
@@ -95,6 +97,7 @@ var _placed_in: Rect2 = Rect2()
 
 func _ready() -> void:
 	_tip.resized.connect(_on_tip_resized)
+	_tip.minimum_size_changed.connect(_on_tip_minimum_size_changed)
 	hide_rule()
 
 
@@ -235,6 +238,20 @@ func _bounds() -> Rect2:
 	return IntentDisplay.map_bounds(self)
 
 
+func _refit_tip() -> void:
+	_is_refit_queued = false
+	_tip.reset_size()
+
+
 # A wrapped row refits a frame later; the tip is placed again for its new size.
 func _on_tip_resized() -> void:
 	_place_tip()
+
+
+# A panel never shrinks by itself: rows wrapped while hidden measure one glyph wide and stretch it
+# tall, so each change of the rows' height resets it to them, once a frame.
+func _on_tip_minimum_size_changed() -> void:
+	if _is_refit_queued:
+		return
+	_is_refit_queued = true
+	_refit_tip.call_deferred()
