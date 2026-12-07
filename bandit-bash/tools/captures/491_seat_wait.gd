@@ -6,12 +6,14 @@
 # File:     491_seat_wait.gd
 # Author:
 # Created:  November 23, 2026
-# Modified: November 23, 2026
+# Modified: December 5, 2026
 # ==============================================================================
 
 extends "res://tools/captures/capture_group.gd"
 ## The wait overlay over the map: the host waiting for two dropped seats, then for one past the
-## wait, with Remove, then a client that lost the host, reconnecting. The NetRelay autoload is told
+## wait, with Remove on its row, then a failed removal's line, then the battle's style (the
+## router's screen set to the battle meanwhile, said in a NOTE, so it draws over the map), then a
+## client that lost the host, reconnecting. The NetRelay autoload is told
 ## the seats dropped as the host's word would tell it (its seat change, called here), and, for the
 ## last shot, that its host is gone, with a stand-in seat directory; all are undone afterwards, so
 ## 500 starts on the map with no wait.[br]
@@ -30,6 +32,9 @@ const THIRD_SEAT_WAIT: float = 7.0
 # Seconds the second seat has waited in the Remove shot: just past the wait, so Remove shows.
 const REMOVABLE_WAIT: float = NetRelayScript.REMOVE_WAIT + 5.0
 
+# The game's line for a refused removal, as the overlay writes it with the run's reason.
+const REMOVE_FAILED_LINE: String = "Couldn't remove Player 2 (no run)."
+
 # Any Steam id for the stand-in host seat; Steam is off, so its name is "Player 1".
 const STAND_IN_STEAM_ID: int = 76561198000000901
 
@@ -46,6 +51,22 @@ func run() -> bool:
 	_change_seats(relay, DROPPED, REMOVABLE_WAIT)
 	await frames(SETTLE_FRAMES)
 	await capture("seat_wait_remove")
+	var overlay: Node = _overlay_of(relay)
+	if overlay == null:
+		fail("the relay holds no wait overlay")
+	else:
+		overlay.call(&"_show_status", REMOVE_FAILED_LINE)
+		await frames(SETTLE_FRAMES)
+		await capture("seat_wait_error")
+		overlay.call(&"_show_status", "")
+		var router: Node = node(^"SceneRouter")
+		var kept_screen: int = router.get(&"current_screen")
+		note("seat_wait_battle: the router's screen set to the battle, drawn over the map")
+		router.set(&"current_screen", SCREEN_GAMEPLAY)
+		await frames(SETTLE_FRAMES)
+		await capture("seat_wait_battle")
+		router.set(&"current_screen", kept_screen)
+		await frames(SETTLE_FRAMES)
 	_change_seats(relay, CONNECTED, REMOVABLE_WAIT)
 	var stand_in: SeatDirectory = SeatDirectory.new()
 	stand_in.add_seat(0, STAND_IN_STEAM_ID, 1)
@@ -72,3 +93,10 @@ func _change_seats(relay: Node, state: int, second_wait: float) -> void:
 	relay.call(&"_seat_changed", 2, state, THIRD_SEAT_WAIT)
 	if kept == null:
 		api.multiplayer_peer = null
+
+
+func _overlay_of(relay: Node) -> Node:
+	for child: Node in relay.get_children():
+		if child is SeatWaitOverlay:
+			return child
+	return null

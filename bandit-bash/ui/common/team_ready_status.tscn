@@ -5,5 +5,5 @@
 [node name="TeamReadyStatus" type="VBoxContainer"]
 visible = false
 mouse_filter = 2
-theme_override_constants/separation = 4
+theme_override_constants/separation = 8
 script = ExtResource("1_status")

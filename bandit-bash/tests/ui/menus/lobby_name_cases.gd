@@ -6,7 +6,7 @@
 # File:     lobby_name_cases.gd
 # Author:
 # Created:  December 1, 2026
-# Modified: December 1, 2026
+# Modified: December 5, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -80,7 +80,7 @@ func run() -> void:
 	_announce()
 	var blank: PackedStringArray = _rows(screen)
 	var waiting: PackedStringArray = [
-		"Player 1 (host)  ·  Not ready  ·", "Player 2  ·  Not ready  ·",
+		"Player 1 · Host · You · Not ready", "Player 2 · Not ready",
 	]
 	_check.call("lobby names: the dev transport and a name Steam lacks show Player N", (
 			dev == waiting and unknown == waiting and blank == waiting
@@ -92,7 +92,7 @@ func run() -> void:
 	_announce()
 	var late: PackedStringArray = _rows(screen)
 	_check.call("lobby names: a late name redraws its row and the title, Ready and chips kept", (
-			late == PackedStringArray(["Sam (host)  ·  Ready  ·", "Wren  ·  Not ready  ·"])
+			late == PackedStringArray(["Sam · Host · You · Ready", "Wren · Not ready"])
 			and _title(screen) == "Sam's Lobby"
 			and _chip_count(screen) == 2
 	), "%s; %s" % [late, _title(screen)])
@@ -150,29 +150,35 @@ func _end(screen: Control, kept: SteamNetworkScript._DevLink, followers: int) ->
 	])
 
 
-# Each member row's label, in list order; the rows being rebuilt are left out.
+# Each member row, in list order, as "<name> · <line under it> · <state>"; open seats are left out.
 static func _rows(screen: Control) -> PackedStringArray:
 	var found: PackedStringArray = []
-	for row: Node in screen.get_node(^"%MembersList").get_children():
-		if row.is_queued_for_deletion() or row.get_child_count() == 0:
+	for row: LobbySeatRow in _seat_rows(screen):
+		if row.is_open():
 			continue
-		var label: Label = row.get_child(0) as Label
-		if label != null:
-			found.append(label.text)
+		var parts: PackedStringArray = [row.get_name_text()]
+		if not row.get_sub_text().is_empty():
+			parts.append(row.get_sub_text())
+		parts.append(row.get_state_text())
+		found.append(" · ".join(parts))
 	return found
+
+
+static func _seat_rows(screen: Control) -> Array[LobbySeatRow]:
+	var rows: Array[LobbySeatRow] = []
+	var got: Array = screen.call(&"get_rows")
+	rows.assign(got)
+	return rows
 
 
 static func _title(screen: Control) -> String:
 	return (screen.get_node(^"%Title") as Label).text
 
 
-# The commander chips in the member list; the rows being rebuilt are left out.
+# The commander chips shown in member rows.
 static func _chip_count(screen: Control) -> int:
 	var count: int = 0
-	for row: Node in screen.get_node(^"%MembersList").get_children():
-		if row.is_queued_for_deletion():
-			continue
-		for child: Node in row.get_children():
-			if child is LobbyCommanderChip:
-				count += 1
+	for row: LobbySeatRow in _seat_rows(screen):
+		if not row.is_open() and not row.get_chip().get_type_id().is_empty():
+			count += 1
 	return count

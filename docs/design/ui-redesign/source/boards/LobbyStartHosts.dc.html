@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Lobby: the save already hosts a campaign</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Alegreya:wght@500;700;800&family=Source+Sans+3:wght@400;600;700&family=Fira+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+button{font:inherit}
+</style>
+</helmet>
+<div style="width:1280px;height:768px;position:relative;background:#0e1013;font-family:'Source Sans 3',sans-serif;color:#e8e2d4">
+<div style="position:absolute;left:0;top:0;width:1280px;height:720px;overflow:hidden;background:#14171c">
+<div style="position:absolute;left:0;top:0px;width:1280px;height:720px">
+  <div style="position:absolute;left:64px;top:48px;display:flex;align-items:baseline;gap:16px"><h1 style="margin:0;font-family:Alegreya,serif;font-weight:800;font-size:32px">Lobby</h1><span style="font-size:16px;color:#a6afb9">Host a lobby, or join one with a lobby code or from a friend's game.</span></div>
+  <section style="position:absolute;left:64px;top:120px;width:340px;display:flex;flex-direction:column;gap:12px">
+    <button disabled style="height:44px;padding:0 20px;border-radius:4px;font-size:16px;color:#e8e2d4;background:#2a3038;border:1px solid #4a5560;opacity:0.45;cursor:not-allowed;width:280px;">Host Lobby</button><div style="font-size:14px;color:#a6afb9;line-height:1.4">This save file already hosts a campaign. Resume or abandon it from the Main Menu.</div>
+    <div style="height:1px;background:#2a3038;margin:8px 0"></div>
+    <div style="display:flex;gap:8px"><span aria-label="Lobby code" style="flex:1;height:44px;display:flex;align-items:center;padding:0 12px;background:#14171c;border:1px solid #4a5560;border-radius:4px;font-size:16px;letter-spacing:0;color:#6f7a86;">Lobby code</span><button style="height:44px;padding:0 20px;border-radius:4px;font-size:16px;color:#e8e2d4;background:#2a3038;border:1px solid #4a5560;cursor:pointer;">Join</button></div>
+    
+  </section>
+  <section aria-label="Friends' games" style="position:absolute;left:436px;top:120px;width:780px;height:420px;background:#2a3038;border:1px solid #4a5560;border-radius:6px;padding:20px;box-sizing:border-box;display:flex;flex-direction:column;gap:12px">
+    <div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0;font-family:Alegreya,serif;font-size:22px">Friends' games</h2><button style="height:44px;padding:0 20px;border-radius:4px;font-size:16px;color:#e8e2d4;background:#2a3038;border:1px solid #4a5560;cursor:pointer;">Refresh</button></div>
+    <div style="flex:1;display:flex;align-items:center;justify-content:center;font-size:16px;color:#a6afb9">No friends are in a lobby right now.</div>
+  </section>
+  <div style="position:absolute;left:64px;top:560px"><button style="height:44px;padding:0 20px;border-radius:4px;font-size:16px;color:#e8e2d4;background:#2a3038;border:1px solid #4a5560;cursor:pointer;">Back</button></div>
+</div>
+  <footer style="position:absolute;left:0;right:0;bottom:0;height:40px;z-index:6;background:#1c2026;border-top:1px solid #2a3038;display:flex;align-items:center;gap:24px;padding:0 24px;font-size:14px;color:#a6afb9"><span style="display:flex;align-items:center;gap:8px;white-space:nowrap"><span style="min-width:24px;height:24px;padding:0 7px;box-sizing:border-box;border-radius:12px;background:#3a434d;color:#e8e2d4;display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;white-space:nowrap">✥</span>Move</span><span style="display:flex;align-items:center;gap:8px;white-space:nowrap"><span style="min-width:24px;height:24px;border-radius:12px;background:#3a434d;color:#e8e2d4;display:inline-flex;align-items:center;justify-content:center;font-weight:700">A</span>Select</span><span style="display:flex;align-items:center;gap:8px;white-space:nowrap"><span style="min-width:24px;height:24px;border-radius:12px;background:#3a434d;color:#e8e2d4;display:inline-flex;align-items:center;justify-content:center;font-weight:700">B</span>Back</span></footer>
+</div>
+<div aria-label="Keyboard hint bar" style="position:absolute;left:0;top:728px;width:1280px;height:40px;background:#1c2026;border-top:1px solid #2a3038;display:flex;align-items:center;gap:24px;padding:0 24px;box-sizing:border-box;font-size:14px;color:#a6afb9"><span style="font-size:12px;font-weight:700;letter-spacing:0.14em;text-transform:uppercase;color:#6f7a86;margin-right:-8px">Keyboard</span><span style="display:flex;align-items:center;gap:8px;white-space:nowrap"><span style="min-width:24px;height:24px;padding:0 7px;box-sizing:border-box;border-radius:4px;background:#2a3038;border:1px solid #4a5560;border-bottom-width:2px;color:#e8e2d4;display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;white-space:nowrap">Arrows</span>Move</span><span style="display:flex;align-items:center;gap:8px;white-space:nowrap"><span style="min-width:24px;height:24px;padding:0 7px;box-sizing:border-box;border-radius:4px;background:#2a3038;border:1px solid #4a5560;border-bottom-width:2px;color:#e8e2d4;display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;white-space:nowrap">Enter</span>Select</span><span style="display:flex;align-items:center;gap:8px;white-space:nowrap"><span style="min-width:24px;height:24px;padding:0 7px;box-sizing:border-box;border-radius:4px;background:#2a3038;border:1px solid #4a5560;border-bottom-width:2px;color:#e8e2d4;display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;white-space:nowrap">Esc</span>Back</span></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":768}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

@@ -10,6 +10,8 @@
 <helmet>
 <link href="https://fonts.googleapis.com/css2?family=Alegreya:wght@700;800&amp;family=Fira+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
 <style>
+@keyframes hpflash { 0%, 100% { opacity: 1 } 50% { opacity: 0.25 } }
+@media (prefers-reduced-motion: reduce) { [data-flash] { animation: none !important; opacity: 0.55 } }
 body{margin:0}
 .bd-scroll{scrollbar-width:thin;scrollbar-color:#5A636F transparent}
 </style>
@@ -22,7 +24,7 @@ body{margin:0}
   </div>
 
   <div style="display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; align-items: center; gap: 6px">
-    <button type="button" onClick="{{prev}}" aria-label="Previous strike" style="min-height: 44px; border-radius: 6px; background: #2F3640; border: 1px solid #454E5A; color: #EDEBE6; font-family: inherit; font-size: 12px; font-weight: 700; cursor: pointer">{{g.prev}}</button>
+    <button type="button" onClick="{{prev}}" aria-label="Previous turn" style="min-height: 44px; border-radius: 6px; background: #2F3640; border: 1px solid #454E5A; color: #EDEBE6; font-family: inherit; font-size: 12px; font-weight: 700; cursor: pointer">{{g.prev}}</button>
     <div style="display: flex; flex-direction: column; align-items: center; gap: 3px">
       <span style="font-size: 14px; font-weight: 700"><span style="color: {{s.color}}">{{s.who}}</span></span>
       <span style="font-size: 11px; color: #B4BCC6">{{s.title}} · {{s.hit}} hit</span>
@@ -32,7 +34,7 @@ body{margin:0}
         </sc-for>
       </div>
     </div>
-    <button type="button" onClick="{{next}}" aria-label="Next strike" style="min-height: 44px; border-radius: 6px; background: #2F3640; border: 1px solid #454E5A; color: #EDEBE6; font-family: inherit; font-size: 12px; font-weight: 700; cursor: pointer">{{g.next}}</button>
+    <button type="button" onClick="{{next}}" aria-label="Next turn" style="min-height: 44px; border-radius: 6px; background: #2F3640; border: 1px solid #454E5A; color: #EDEBE6; font-family: inherit; font-size: 12px; font-weight: 700; cursor: pointer">{{g.next}}</button>
   </div>
 
   <div style="font-size: 12px; color: #B4BCC6; background: #1E232A; border-radius: 6px; padding: 6px 10px">{{s.cond}}</div>
@@ -55,9 +57,13 @@ body{margin:0}
 
   <div style="display: flex; flex-direction: column; gap: 5px; border-top: 1px solid #3A424D; padding-top: 8px">
     <div style="display: flex; justify-content: space-between; align-items: baseline; font-size: 13px"><span style="color: #B4BCC6">Damage {{s.dmg}} · absorbed {{s.absorbed}}</span><span style="font-weight: 700">HP <span style="font-size: 18px; color: {{s.hpColor}}">{{s.hp}}</span></span></div>
-    <div style="height: 8px; border-radius: 4px; background: #3A414B; display: flex; overflow: hidden">
-      <div title="Absorbed by armor and Block" style="width: {{s.armorPct}}; background: #CFE3F7"></div>
-      <div style="width: {{s.hpPct}}; background: #F08A4B"></div>
+    <!-- The target's HP bar: 10-HP segments, Block at the end of the HP, losses striped -->
+    <div title="{{s.hpLine}}" style="position: relative; height: 8px; border-radius: 2px; background: #2A3038; display: flex; overflow: hidden">
+      <div style="width: {{s.keepW}}; background: {{s.bar}}"></div>
+      <div data-flash title="HP lost" style="width: {{s.loseW}}; background: {{s.loseBg}}; animation: hpflash 1s ease-in-out infinite"></div>
+      <div title="Block kept" style="width: {{s.bKeepW}}; background: #CFE3F7"></div>
+      <div data-flash title="Block lost" style="width: {{s.bLoseW}}; background: #CFE3F7; animation: hpflash 1s ease-in-out infinite"></div>
+      <div aria-hidden="true" style="position: absolute; inset: 0; background: {{s.ticks}}"></div>
     </div>
     <span style="font-size: 12px; color: #B4BCC6">{{s.hpLine}}</span>
   </div>
@@ -90,49 +96,49 @@ class Component extends DCLogic {
     const fangs = { label: 'Attack', note: '', total: '5', sources: [ { name: 'Fangs', val: '0' }, { name: 'Pack', val: '+0' }, { name: 'Might', val: '+5.0' } ] };
     const scenarios = {
       A: { title: 'Attack Brute', steps: [
-        { title: 'Strike 1', who: 'Fighter → Brute', cond: 'Smash: armor and Block count half.', color: '#8FC0FF', hit: '75%',
+        { title: 'Turn 1', who: 'Fighter → Brute', cond: 'Smash: armor and Block count half.', color: '#8FC0FF', hit: '75%',
           stages: [ { label: 'Attack', note: '', total: '8', sources: [ { name: 'Iron Axe base', val: '6' }, { name: 'Might', val: '+2' } ] } ].concat(plain, [ { label: 'Absorption', note: '', total: '−2', sources: [ { name: 'Armor (DEF 3)', val: '1, spends 2' }, { name: 'Block', val: '1, loses 2' } ] } ]),
-          dmg: 8, absorbed: 2, hp: '−6', hpLine: 'Brute HP 28 → 22', hpColor: '#FF6B6B' },
+          dmg: 8, absorbed: 2, hp: '−6', hpLine: 'Brute HP 28 → 22', hpColor: '#FF6B6B', blockFrom: 2, blockTo: 0 },
         { title: 'Counter', who: 'Brute → Fighter', cond: 'Counter: Brute keeps stance, so it strikes back.', color: '#F6A979', hit: '68%',
           stages: [ { label: 'Attack', note: '', total: '9', sources: [ { name: 'Iron Club base', val: '7' }, { name: 'Might', val: '+2' } ] } ].concat(plain, [ { label: 'Absorption', note: '', total: '−4', sources: [ { name: 'DEF', val: '4' } ] } ]),
           dmg: 9, absorbed: 4, hp: '−5', hpLine: 'Fighter HP 25 → 20', hpColor: '#FF6B6B' }
       ] },
       B: { title: 'Attack Bandit', steps: [
-        { title: 'Strike 1', who: 'Thief → Bandit', cond: 'On hit: Bandit stance 1 → 0, so no counter.', color: '#8FC0FF', hit: '80%',
+        { title: 'Turn 1', who: 'Thief → Bandit', cond: 'On hit: Bandit stance 1 → 0, so no counter.', color: '#8FC0FF', hit: '80%',
           stages: [ { label: 'Attack', note: '', total: '6', sources: [ { name: 'Iron Dagger base', val: '4' }, { name: 'Might', val: '+2' } ] } ].concat(plain, [ { label: 'Absorption', note: '', total: '−2', sources: [ { name: 'DEF', val: '2' } ] } ]),
           dmg: 6, absorbed: 2, hp: '−4', hpLine: 'Bandit HP 20 → 16', hpColor: '#FF6B6B' },
         { title: 'Bonus turn', who: 'Thief → Bandit', cond: 'Bandit is Exposed: can crit, armor already spent.', color: '#8FC0FF', hit: '80%',
           stages: [
             { label: 'Attack', note: '', total: '6', sources: [ { name: 'Iron Dagger base', val: '4' }, { name: 'Might', val: '+2' } ] },
             { label: 'Critical', note: '', total: '25%', labelColor: '#FFD45C', sources: [ { name: 'Exposed', val: '25%' }, { name: 'On crit: 6 × 3 − 0', val: '18' } ] },
-            { label: 'Absorption', note: '', total: '0', keep: true, sources: [ { name: 'Armor spent by strike 1', val: '0' } ] }
+            { label: 'Absorption', note: '', total: '0', keep: true, sources: [ { name: 'Armor spent by turn 1', val: '0' } ] }
           ],
           dmg: 6, absorbed: 0, hp: '−6', hpLine: 'Bandit HP 16 → 10', hpColor: '#FF6B6B' },
-        { title: 'Counter', who: 'Bandit → Thief', cond: 'Counter: only if strike 1 misses.', color: '#F6A979', hit: '70%',
+        { title: 'Counter', who: 'Bandit → Thief', cond: 'Counter: only if turn 1 misses.', color: '#F6A979', hit: '70%',
           stages: [ { label: 'Attack', note: '', total: '8', sources: [ { name: 'Iron Sword base', val: '6' }, { name: 'Might', val: '+2' } ] } ].concat(plain, [ { label: 'Absorption', note: '', total: '−3', sources: [ { name: 'DEF', val: '3' } ] } ]),
           dmg: 8, absorbed: 3, hp: '−5', hpLine: 'Thief HP 18 → 13', hpColor: '#FF6B6B' }
       ] },
       C: { title: 'Attack Bandit', steps: [
-        { title: 'Strike 1', who: 'Hakkapel → Bandit', cond: 'First of 2 strikes needed (64%).', color: '#8FC0FF', hit: '80%',
+        { title: 'Turn 1', who: 'Hakkapel → Bandit', cond: 'First of 2 turns needed (64%).', color: '#8FC0FF', hit: '80%',
           stages: [ { label: 'Attack', note: '', total: '8', sources: [ { name: 'Iron Lance base', val: '6' }, { name: 'Might', val: '+2' } ] } ].concat(plain, [ { label: 'Absorption', note: '', total: '−2', sources: [ { name: 'DEF', val: '2' } ] } ]),
           dmg: 8, absorbed: 2, hp: '−6', hpLine: 'Bandit HP 12 → 6', hpColor: '#FF6B6B' },
         { title: 'Counter', who: 'Bandit → Hakkapel', cond: 'Counter: Bandit still has stance.', color: '#F6A979', hit: '65%',
           stages: [ { label: 'Attack', note: '', total: '9', sources: [ { name: 'Iron Sword base', val: '6' }, { name: 'Might', val: '+3' } ] } ].concat(plain, [ { label: 'Absorption', note: '', total: '−4', sources: [ { name: 'DEF', val: '4' } ] } ]),
           dmg: 9, absorbed: 4, hp: '−5', hpLine: 'Hakkapel HP 22 → 17', hpColor: '#FF6B6B' },
         { title: 'Bonus turn', who: 'Hakkapel → Bandit', cond: 'Bonus turn from Attack Speed.', color: '#8FC0FF', hit: '80%',
-          stages: [ { label: 'Attack', note: '', total: '8', sources: [ { name: 'Iron Lance base', val: '6' }, { name: 'Might', val: '+2' } ] }, { label: 'Absorption', note: '', total: '0', keep: true, sources: [ { name: 'Armor spent by strike 1', val: '0' } ] } ],
+          stages: [ { label: 'Attack', note: '', total: '8', sources: [ { name: 'Iron Lance base', val: '6' }, { name: 'Might', val: '+2' } ] }, { label: 'Absorption', note: '', total: '0', keep: true, sources: [ { name: 'Armor spent by turn 1', val: '0' } ] } ],
           dmg: 8, absorbed: 0, hp: '−6', hpLine: 'Bandit HP 6 → 0 · defeated (2 overkill)', hpColor: '#FF6B6B' }
       ] },
       D: { title: 'Demolish Powder Keg', steps: [
-        { title: 'Strike 1', who: 'Fighter → Powder Keg', cond: "Object: hit 100, no roll, can't counter.", color: '#8FC0FF', hit: '100%',
+        { title: 'Turn 1', who: 'Fighter → Powder Keg', cond: "Object: hit 100, no roll, can't counter.", color: '#8FC0FF', hit: '100%',
           stages: [ { label: 'Attack', note: '', total: '10', sources: [ { name: 'Iron Axe base', val: '8' }, { name: 'Might', val: '+2' } ] } ].concat(plain, [ { label: 'Absorption', note: '', total: '0', sources: [ { name: 'DEF', val: '0' } ] } ]),
           dmg: 10, absorbed: 0, hp: '−10', hpLine: 'Powder Keg HP 10 → 0 · destroyed', hpColor: '#FF6B6B' }
       ] },
       stonelet: { title: 'Attack Warded Stonelet', steps: [
-        { title: 'Strike 1 · hit 1', who: 'Viper → Stonelet', cond: 'First hit of a 2-hit strike.', color: '#8FC0FF', hit: '95%',
+        { title: 'Turn 1 · strike 1', who: 'Viper → Stonelet', cond: 'First strike of a 2-strike turn.', color: '#8FC0FF', hit: '95%',
           stages: [ { label: 'Attack', note: '', total: '16', sources: [ { name: 'Whisperknife', val: '11' }, { name: 'Might', val: '+5.0' } ] } ].concat(plain, [ { label: 'Absorption', note: '', total: '−5', sources: [ { name: 'DEF', val: '5' } ] } ]),
           dmg: 16, absorbed: 5, hp: '−11', hpLine: 'Stonelet HP 19 → 8', hpColor: '#FF6B6B' },
-        { title: 'Strike 1 · hit 2', who: 'Viper → Stonelet', cond: 'Stonelet is Exposed: can crit, armor ignored.', color: '#8FC0FF', hit: '95%',
+        { title: 'Turn 1 · strike 2', who: 'Viper → Stonelet', cond: 'Stonelet is Exposed: can crit, armor ignored.', color: '#8FC0FF', hit: '95%',
           stages: [
             { label: 'Attack', note: '', total: '16', sources: [ { name: 'Whisperknife', val: '11' }, { name: 'Might', val: '+5.0' } ] },
             { label: 'Mitigation', note: '', total: '0', sources: [ { name: 'Base', val: '0' } ] },
@@ -161,12 +167,12 @@ class Component extends DCLogic {
           stages: [fangs].concat(plain, [ { label: 'Absorption', note: '', total: '−5', sources: [ { name: 'DEF', val: '5' }, { name: '↳ Block from DEF', val: '+1', sub: true } ] } ]),
           dmg: 5, absorbed: 5, hp: '0', hpLine: 'Serjeant HP 40 → 40', hpColor: '#9AA3AE' },
         { who: 'Hound → Serjeant', cond: 'Counter: only if Hound still has stance (you missed).', color: '#F6A979', hit: '85%',
-          stages: [fangs].concat(plain, [ { label: 'Absorption', note: '', total: '−1', sources: [ { name: 'DEF left after strike 2', val: '1' } ] } ]),
+          stages: [fangs].concat(plain, [ { label: 'Absorption', note: '', total: '−1', sources: [ { name: 'DEF left after turn 2', val: '1' } ] } ]),
           dmg: 5, absorbed: 1, hp: '−4', hpLine: 'Serjeant HP 40 → 36', hpColor: '#FF6B6B' }
       ] }
     };
     const sc = scenarios[this.props.scenario ?? 'stonelet'] || scenarios.stonelet;
-    const steps = sc.steps.map((st, k) => Object.assign({}, st, { title: st.title || ('Strike ' + (k + 1) + ' of ' + sc.steps.length) }));
+    const steps = sc.steps.map((st, k) => Object.assign({}, st, { title: st.title || ('Turn ' + (k + 1) + ' of ' + sc.steps.length) }));
     const many = this.props.manySources ?? false;
     const i = Math.min((this.state && this.state.i) || 0, steps.length - 1);
     const base = steps[i];
@@ -177,8 +183,16 @@ class Component extends DCLogic {
     const padded = active.map((st) => Object.assign({}, st, { labelColor: st.labelColor || '#EDEBE6', sources: st.sources.map((src) => Object.assign({}, src, { pad: src.sub ? '26px' : '12px' })) }));
     const s = Object.assign({}, base, {
       stages: padded,
-      armorPct: (base.absorbed / base.dmg * 100) + '%',
-      hpPct: ((base.dmg - base.absorbed) / base.dmg * 100) + '%'
+      ...(() => {
+        // Target HP from the step's line ("Brute HP 28 → 22"); Block from the step when it has any. No wrap: the bar grows to HP + Block.
+        const m = /(\d+)\s*→\s*(\d+)/.exec(base.hpLine) || [0, 0, 0];
+        const from = +m[1], to = +m[2], mx = base.max || from, b0 = base.blockFrom || 0, b1 = base.blockTo ?? b0;
+        const S = Math.max(mx, from + b0) || 1, pc = (v) => (v / S * 100).toFixed(2) + '%', p = 1000 / S;
+        const bar = base.color === '#8FC0FF' ? '#F08A4B' : '#6AA9FF';
+        return { keepW: pc(to), loseW: pc(from - to), bKeepW: pc(b1), bLoseW: pc(b0 - b1), bar,
+          loseBg: bar,
+          ticks: 'repeating-linear-gradient(90deg, transparent 0 calc(' + p + '% - 2px), #14171C calc(' + p + '% - 2px) ' + p + '%)' };
+      })()
     });
     return {
       accent: this.props.accent ?? '#E3B341',

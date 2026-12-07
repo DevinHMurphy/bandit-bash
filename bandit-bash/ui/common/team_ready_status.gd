@@ -6,14 +6,15 @@
 # File:     team_ready_status.gd
 # Author:
 # Created:  November 24, 2026
-# Modified: December 2, 2026
+# Modified: December 4, 2026
 # ==============================================================================
 
 class_name TeamReadyStatus
 extends VBoxContainer
 ## Who a co-op hand-off waits for: a [TeamReadyRow] per seat still in the run, in seat order, with
 ## the seat's colour, the player's name and Ready, Choosing, Loading or Done; on the loading screen
-## each machine's load as a bar too ([member shows_bars]).
+## each machine's load as a bar too ([member shows_bars]), and each seat's commander
+## ([member shows_commanders]) from the run on this machine, a client's mirror included.
 ##
 ## [method set_state] takes the ready gate's state as the host announces it, so a screen feeds it
 ## unchanged. The names given are the seats shown: a seat left out (forfeited, removed) loses its
@@ -72,6 +73,15 @@ const ROW_SCENE_PATH: String = "res://ui/common/team_ready_row.tscn"
 ## The name this machine's seat shows by, in place of its player's ("Player 1").
 ## [b]Empty:[/b] every seat by its player's name ([method CampaignLink.seat_name]).
 @export var local_name: String = "You"
+
+## Whether each row names its seat's commander under the player and shows its sprite, read from
+## the run in progress ([code]CampaignService.session[/code]). [b]Off:[/b] the player alone. A seat
+## the run doesn't hold yet (a client before its mirror's first capture) shows none.
+@export var shows_commanders: bool = false
+
+## The unit sprites by unit type, for the commanders' sprites.[br]
+## [b]Unset:[/b] commanders are named without a sprite.
+@export var sprites: UnitSpriteTable = null
 
 # The row of each seat shown, by seat.
 var _rows: Dictionary[int, TeamReadyRow] = {}
@@ -132,7 +142,7 @@ func set_state(
 			continue
 		move_child(row, i)
 		row.shows_bar = shows_bars
-		row.show_seat(_name_of(seat, own_seat), state, shown, seat)
+		_show_row(row, seat, own_seat)
 	visible = seats.size() >= min_seats
 
 
@@ -244,13 +254,62 @@ func _name_of(seat: int, own_seat: int) -> String:
 	return local_name if seat == own_seat else CampaignLink.seat_name(seat)
 
 
-# Steam reported a name late: every row's name again, its state and load as last set.
-func _on_steam_network_member_name_changed(_steam_id: int) -> void:
+## Redraws every row's names and commanders, its state and load as last set: a screen calls it
+## once the run it reads commanders from arrives.
+func refresh_names() -> void:
 	var own_seat: int = _own_seat()
 	for seat: int in _states:
 		var row: TeamReadyRow = get_row(seat)
 		if row != null:
-			row.show_seat(_name_of(seat, own_seat), _states[seat], _progress[seat], seat)
+			_show_row(row, seat, own_seat)
+
+
+# seat's row, as last set: its name, state and load, and its commander when shown.
+func _show_row(row: TeamReadyRow, seat: int, own_seat: int) -> void:
+	var commander_name: String = ""
+	var sprite: Texture2D = null
+	if shows_commanders:
+		var type_id: String = commander_type_of(_run(), seat)
+		var definition: UnitTypeDefinition = (
+				EffectCatalog.index().unit_type(type_id) if not type_id.is_empty() else null
+		)
+		if definition != null:
+			commander_name = definition.display_name
+			sprite = sprites.sprite_for(type_id) if sprites != null else null
+	row.show_seat(
+			_name_of(seat, own_seat), _states[seat], _progress[seat], seat, commander_name, sprite
+	)
+
+
+# The run on this machine (a client's mirror included); null outside one or out of the tree.
+# The service is reached as a node, as local_seat() reaches it.
+func _run() -> CampaignRunState:
+	if not is_inside_tree():
+		return null
+	var service: Node = get_tree().root.get_node_or_null(^"CampaignService")
+	if service == null:
+		return null
+	var session: CampaignSession = service.get(&"session") as CampaignSession
+	return session.run if session != null else null
+
+
+# Steam reported a name late: every row's name again, its state and load as last set.
+func _on_steam_network_member_name_changed(_steam_id: int) -> void:
+	refresh_names()
+
+
+## The unit type of [param seat]'s commander in [param run], fallen or not; empty when the run or
+## the seat has none.
+static func commander_type_of(run: CampaignRunState, seat: int) -> String:
+	if run == null or not run.seats.has(seat):
+		return ""
+	var seat_run: SeatRun = run.seats[seat]
+	if seat_run.commander_id.is_empty():
+		return ""
+	for unit: UnitInstance in seat_run.army + seat_run.fallen:
+		if unit.instance_id == seat_run.commander_id:
+			return unit.unit_type_id
+	return ""
 
 
 ## What [param seat] shows given the gate's [param ready_seats] and [param loaded_seats]: Ready

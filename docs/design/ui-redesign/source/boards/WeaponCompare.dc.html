@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Weapon compare (component)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Fira+Sans:wght@400;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<!-- The weapon compare table: the Armory's and the Pouch swap's. Stat names as text; the change after the new value,
+     green when it helps, red when it hurts; Profile values with their profile icon. size: regular (Armory) or compact (side panels). -->
+<div style="width: 100%; font-family: 'Fira Sans', system-ui, sans-serif; color: #e8e2d4; font-variant-numeric: tabular-nums">
+  <table style="border-collapse: collapse; font-size: {{fs}}; width: 100%">
+    <thead>
+      <tr style="font-size: {{fsHead}}; color: #a6afb9; text-align: left"><th style="font-weight: 400; padding: 4px 0"></th><th style="font-weight: 600; padding: 4px 0">{{aName}}</th><th style="font-weight: 600; padding: 4px 0; color: {{accent}}">{{bName}}</th></tr>
+    </thead>
+    <tbody>
+      <sc-for list="{{rows}}" as="r" hint-placeholder-count="7">
+        <tr style="border-top: 1px solid #2a3038">
+          <td style="padding: {{pad}} 0; font-size: {{fsHead}}; color: #a6afb9; width: {{labelW}}">{{r.k}}</td>
+          <td style="padding: {{pad}} 0"><span style="display: inline-flex; align-items: center; gap: 6px"><sc-if value="{{r.hasPa}}" hint-placeholder-val="{{false}}"><svg width="{{icon}}" height="{{icon}}" viewBox="0 0 24 24" fill="none" stroke="{{accent}}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{r.pa}}"/></svg></sc-if>{{r.a}}</span></td>
+          <td style="padding: {{pad}} 0"><span style="display: inline-flex; align-items: center; gap: 6px"><sc-if value="{{r.hasPb}}" hint-placeholder-val="{{false}}"><svg width="{{icon}}" height="{{icon}}" viewBox="0 0 24 24" fill="none" stroke="{{accent}}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{r.pb}}"/></svg></sc-if>{{r.b}}</span> <b style="font-size: {{fsHead}}; color: {{r.dc}}">{{r.d}}</b></td>
+        </tr>
+      </sc-for>
+    </tbody>
+  </table>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":384,"height":280},"aName":{"editor":"string","default":"Throwing Hatchet"},"bName":{"editor":"string","default":"Halberd"},"size":{"editor":"enum","options":["regular","compact"],"default":"regular"},"accent":{"editor":"color","default":"#d9b45a"},"rows":{"editor":null}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const PI = { balance: 'M2 11h20M12 11l-4.5 8h9z', power: 'M12.5 2.5 2.5 12.5 7.5 17.5 17.5 7.5zM12.5 12.5 21 21', nimble: 'M21 3C12 3 5 9 5 19M5 19l-2 3M8 13h8' };
+    // Each row: k (stat name), a (current), b (new), d (change), good (true green, false red, absent grey), pa / pb (profile key).
+    const sample = [
+      { k: 'Damage', a: '6', b: '12', d: '+6', good: true },
+      { k: 'Hit', a: '75', b: '70', d: '−5', good: false },
+      { k: 'Crit', a: '0 · ×2', b: '0 · ×2', d: '' },
+      { k: 'Attacks', a: '1', b: '1', d: '' },
+      { k: 'Range', a: '2', b: '1', d: '−1', good: false },
+      { k: 'Weight', a: '10', b: '20', d: '+10', good: false },
+      { k: 'Profile', a: 'Power: Smash', b: 'Balance: Steadfast', d: '', pa: 'power', pb: 'balance' }
+    ];
+    const compact = (this.props.size ?? 'regular') === 'compact';
+    const rows = (Array.isArray(this.props.rows) ? this.props.rows : sample).map((r) => ({
+      k: r.k, a: r.a, b: r.b, d: r.d || '', dc: r.good === true ? '#7fbe89' : (r.good === false ? '#f4978e' : '#a6afb9'),
+      pa: PI[r.pa] || '', pb: PI[r.pb] || '', hasPa: !!PI[r.pa], hasPb: !!PI[r.pb]
+    }));
+    return {
+      rows: rows, aName: this.props.aName ?? 'Throwing Hatchet', bName: this.props.bName ?? 'Halberd', accent: this.props.accent ?? '#d9b45a',
+      fs: compact ? '14px' : '16px', fsHead: compact ? '12px' : '14px', pad: compact ? '4px' : '5px', labelW: compact ? '64px' : '84px', icon: compact ? '14' : '16'
+    };
+  }
+}
+</script>
+</body>
+</html>

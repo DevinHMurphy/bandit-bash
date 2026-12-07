@@ -56,7 +56,7 @@ body{margin:0}
       <div style="position: absolute; left: 0; right: 0; bottom: 0; height: 13px; box-sizing: border-box; padding: 0 3px; display: flex; align-items: center; gap: 2px; opacity: {{u.uiOpacity}}">
         <span style="flex: none; width: 11px; font-size: 7.5px; font-weight: 700; line-height: 1">{{u.hp}}</span>
         <div style="flex: 1 1 auto; display: flex; flex-direction: column; gap: 1px">
-          <div style="height: 2.5px; border-radius: 1px; background: #2A3038; outline: 0.75px solid {{u.hpRing}}; outline-offset: -0.75px; display: flex; overflow: hidden"><div style="width: {{u.keep}}; background: {{u.bar}}"></div></div>
+          <div style="position: relative; height: 2.5px; border-radius: 1px; background: #2A3038; outline: 0.75px solid {{u.hpRing}}; outline-offset: -0.75px; display: flex; overflow: hidden"><div style="width: {{u.keep}}; background: {{u.bar}}"></div><div title="Block" style="width: {{u.blockW}}; background: #CFE3F7"></div><div aria-hidden="true" style="position: absolute; inset: 0; background: {{u.hpTicks}}"></div></div>
           <div style="display: flex; gap: 1px; height: 1.5px"><sc-for list="{{u.pips}}" as="p" hint-placeholder-count="3"><span style="flex: 1 1 0; height: 1.5px; border-radius: 0.5px; background: {{p}}"></span></sc-for></div>
         </div>
       </div>
@@ -134,14 +134,14 @@ class Component extends DCLogic {
       edge: u.acted ? '#6B7480' : u.side.team, bar: u.side.team, teamText: u.side.text,
       squareFill: u.acted ? '#3A414B' : u.side.tint,
       footerPath: u.prof ? TAB : BAND, profVis: u.prof ? 'visible' : 'hidden', iconPath: u.prof ? ICON[u.prof] : '',
-      hp: String(u.hp), keep: Math.round(u.hp / u.max * 100) + '%',
+      hp: String(u.hp), keep: (u.hp / Math.max(u.max, u.hp + (u.block || 0)) * 100).toFixed(2) + '%', blockW: ((u.block || 0) / Math.max(u.max, u.hp + (u.block || 0)) * 100).toFixed(2) + '%', hpTicks: ((m) => { const p = 1000 / m; return 'repeating-linear-gradient(90deg, transparent 0 calc(' + p + '% - 1px), #14171C calc(' + p + '% - 1px) ' + p + '%)'; })(Math.max(u.max, u.hp + (u.block || 0))),
       pips: Array.from({ length: u.st[0] }, (_, k) => k < u.st[1] ? '#E3B341' : (u.exposed ? '#FF6B6B' : '#3A414B')),
       badges: u.badges, leader: !!u.leader,
       markPath: boss ? TI.boss : TI.leader, markTitle: boss ? 'Boss: defeat it to win' : 'Leader: defeat it to win', markBg: boss ? '#5A1E1E' : 'rgba(16,19,24,0.7)',
       ring: boss ? '2px solid #E3B341' : '1.5px solid #E3B341', ring2: boss ? '1px solid #E3B341' : '0 solid transparent',
       hasTile: !!tileBadge(u), tileTitle: (tileBadge(u) || {}).title || '', tilePath: (tileBadge(u) || {}).path || '', tileColor: (tileBadge(u) || {}).color || '', tileBg: (tileBadge(u) || {}).bg || '',
       hasIntent: !!u.intent && !u.acted, intent: String(u.intent || ''),
-      hasBlock: !!u.block, hpRing: u.block ? '#CFE3F7' : 'transparent', block: u.block || 0, blockFont: (u.block || 0) > 9 ? '5px' : '6px'
+      hasBlock: !!u.block, hpRing: 'transparent', block: u.block || 0, blockFont: (u.block || 0) > 9 ? '5px' : '6px'
     }));
     return { units: units, tiles: tiles };
   }

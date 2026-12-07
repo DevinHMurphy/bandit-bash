@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Heirloom bar (component)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Fira+Sans:wght@400;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<!-- One heirloom and curse bar for the whole game: the battle HUD (over the map) and every out-of-battle run header use this. -->
+<div role="list" aria-label="Heirlooms and curses" style="display: inline-flex; align-items: center; gap: 6px; height: 40px; box-sizing: border-box; padding: 0 8px 0 6px; border-radius: 999px; background: {{bg}}; font-family: 'Fira Sans', system-ui, sans-serif; color: #EDEBE6">
+  <span style="display: inline-flex; align-items: center; justify-content: center; height: 20px; padding: 0 5px; border-radius: 4px; background: #3A414B; color: #EDEBE6; font-size: 12px; font-weight: 700; white-space: nowrap">{{glyph}}</span>
+  <sc-for list="{{heirlooms}}" as="h" hint-placeholder-count="4">
+    <span role="listitem" title="{{h.name}}" style="position: relative; width: 30px; height: 30px; border-radius: 15px; background: #262B33; border: 1px solid #4A525E; box-sizing: border-box; display: flex; align-items: center; justify-content: center">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="{{accent}}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="{{h.icon}}"/></svg>
+      <sc-if value="{{h.hasCount}}" hint-placeholder-val="{{ false }}"><span style="position: absolute; right: -7px; bottom: -6px; min-width: 18px; height: 16px; padding: 0 4px; box-sizing: border-box; border-radius: 999px; background: #14171C; border: 1px solid #4A525E; color: #EDEBE6; font-size: 12px; line-height: 14px; font-weight: 700; text-align: center">{{h.count}}</span></sc-if>
+    </span>
+  </sc-for>
+  <sc-if value="{{hasCurses}}" hint-placeholder-val="{{ true }}">
+    <span aria-hidden="true" style="width: 1px; height: 22px; margin: 0 2px; background: #5A636F"></span>
+    <sc-for list="{{curses}}" as="h" hint-placeholder-count="2">
+      <span role="listitem" title="{{h.name}}" style="width: 30px; height: 30px; border-radius: 6px; background: #2A2436; border: 1px solid #6B4F99; box-sizing: border-box; display: flex; align-items: center; justify-content: center">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#C9A8FF" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="{{h.icon}}"/></svg>
+      </span>
+    </sc-for>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":260,"height":40},"accent":{"editor":"color","default":"#E3B341"},"glyph":{"editor":"string","default":"RS ←"},"curseSet":{"editor":"enum","options":["two","heavyPack","none"],"default":"two"},"bg":{"editor":"color","default":"rgba(20,23,28,0.78)"}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const H = {
+      crown: 'M3 18h18l-2-11-4.5 4.5L12 5l-2.5 6.5L5 7z', flag: 'M6 21V4M6 4h12l-3 4 3 4H6', book: 'M6 4h12v16H6zM9 8h6M9 12h6M9 16h4',
+      star: 'M12 2l2.9 6.3 6.9.7-5.2 4.6 1.5 6.8L12 17l-6.1 3.4 1.5-6.8L2.2 9l6.9-.7z',
+      eye: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z',
+      chain: 'M9 12a3 3 0 0 1 0-4.2l2-2a3 3 0 0 1 4.2 4.2l-1 1M15 12a3 3 0 0 1 0 4.2l-2 2a3 3 0 0 1-4.2-4.2l1-1',
+      pack: 'M6 8h12v12H6zM9 8V5h6v3M6 13h12'
+    };
+    // Sample run: the same four heirlooms everywhere. Counters sit as a badge on the icon.
+    const heirlooms = [
+      { name: 'Parade-Ground Lungs', icon: H.crown, hasCount: false, count: '' },
+      { name: 'Veteran Company', icon: H.flag, hasCount: false, count: '' },
+      { name: 'War Ledger · 7 of 10 attacks', icon: H.book, hasCount: true, count: '7' },
+      { name: 'Horsebane Charm', icon: H.star, hasCount: false, count: '' }
+    ];
+    const set = this.props.curseSet ?? 'two';
+    const curses = set === 'heavyPack' ? [{ name: 'Heavy Pack (curse)', icon: H.pack }]
+      : set === 'none' ? [] : [{ name: 'Curse (name from the game)', icon: H.eye }, { name: 'Curse (name from the game)', icon: H.chain }];
+    return {
+      accent: this.props.accent ?? '#E3B341', glyph: this.props.glyph ?? 'RS ←', bg: this.props.bg ?? 'rgba(20,23,28,0.78)',
+      heirlooms, curses, hasCurses: curses.length > 0
+    };
+  }
+}
+</script>
+</body>
+</html>

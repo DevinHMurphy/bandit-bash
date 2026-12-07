@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Terrain card (component)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Alegreya:wght@700;800&amp;family=Fira+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<!-- The tile under the cursor: terrain name (Plain, Fort, Castle…) with the objective or Use icon beside it, who stands on it,
+     the terrain bonus, and, when Tile hints is on in Combat options, the rule as a hint.
+     Pulled out of the HUD (HudScreen2) so it can be reworked on its own; the HUD imports it. -->
+<div style="width: 100%; font-family: 'Fira Sans', system-ui, sans-serif; color: #EDEBE6">
+<section aria-label="Tile" style="padding: 8px 10px; border-radius: 8px; background: #262B33; border: 1px solid #3A424D; display: flex; flex-direction: column; gap: 8px">
+      <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px">
+        <span style="display: flex; align-items: center; gap: 6px; min-width: 0">
+          <span style="font-family: Alegreya, Georgia, serif; font-weight: 800; font-size: 15px; color: #EDEBE6">{{tile.name}}</span>
+          <sc-if value="{{tile.hasMark}}" hint-placeholder-val="{{ false }}">
+            <svg width="16" height="16" viewBox="0 0 24 24" role="img" aria-label="{{tile.markTitle}}" style="flex: none"><path d="{{tile.markIcon}}" fill="{{tile.markColor}}" fill-rule="evenodd"/><path d="{{tile.markSlash}}" stroke="#262B33" stroke-width="5" stroke-linecap="round"/><path d="{{tile.markSlash}}" stroke="{{tile.markColor}}" stroke-width="2.4" stroke-linecap="round"/></svg>
+          </sc-if>
+        </span>
+        <span style="font-size: 12px; color: #9AA3AE; white-space: nowrap">{{tile.who}}</span>
+      </div>
+      <sc-if value="{{tile.showHint}}" hint-placeholder-val="{{ false }}">
+        <div style="display: flex; gap: 8px; align-items: flex-start; padding: 6px 8px; border-radius: 6px; background: {{tile.markBg}}; border-left: 3px solid {{tile.markColor}}">
+          <svg width="16" height="16" viewBox="0 0 24 24" role="img" aria-label="{{tile.markTitle}}" style="flex: none; margin-top: 1px"><path d="{{tile.markIcon}}" fill="{{tile.markColor}}" fill-rule="evenodd"/><path d="{{tile.markSlash}}" stroke="{{tile.markBg}}" stroke-width="5" stroke-linecap="round"/><path d="{{tile.markSlash}}" stroke="{{tile.markColor}}" stroke-width="2.4" stroke-linecap="round"/></svg>
+          <span style="font-size: 12px; color: {{tile.markText}}; line-height: 1.35; min-width: 0">{{tile.markLine}}</span>
+        </div>
+      </sc-if>
+      <sc-if value="{{tile.hasBonus}}" hint-placeholder-val="{{ true }}"><div style="display: flex; flex-wrap: wrap; gap: 4px"><sc-for list="{{tile.chips}}" as="c" hint-placeholder-count="2"><span style="display: inline-flex; align-items: baseline; gap: 4px; padding: 2px 6px; border-radius: 6px; background: #1F242B"><span style="font-size: 12px; color: #B4BCC6">{{c.k}}</span><b style="font-size: 14px; color: #EDEBE6">{{c.v}}</b></span></sc-for></div></sc-if>
+</section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":220,"height":130},"mark":{"editor":"enum","options":["none","seize","defend","danger","reinforce","closed","lever","chest","used"],"default":"none"},"name":{"editor":"string","default":""},"who":{"editor":"string","default":""},"hints":{"editor":"boolean","default":true}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const TI = {"seize": "M5 22V3h2.2v1.2H19l-3.6 4.6L19 13.4H7.2V22z", "defend": "M12 2l8.5 3.2v6.3c0 5.3-3.6 8.9-8.5 10.5-4.9-1.6-8.5-5.2-8.5-10.5V5.2zM12 6.6l1.5 3.1 3.4.5-2.5 2.4.6 3.4L12 14.4 9 16l.6-3.4-2.5-2.4 3.4-.5z", "reinforce": "M2 9.5h2.2l9.8-5.6c1.6-.9 3.3-1.4 5-1.4H21v17.3h-2c-1.7 0-3.4-.5-5-1.4l-5-2.9V19a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-4.3H2z", "danger": "M12 2.5L23 21.5H1zM10.8 8.5h2.4l-.4 7h-1.6zM10.8 17h2.4v2.4h-2.4z"};
+    // Terrain bonuses [Avoid, DEF, RES] (placeholders); a +0 part is left out, and with all at 0 the line is hidden.
+    const T = { Plain: [0, 0, 0], Fort: [20, 2, 0], Castle: [15, 1, 1], Ruins: [10, 0, 0] };
+    // Capsules styled like the unit display's stat rows: grey label, bold value.
+    const bonusOf = (t) => { const v = T[t] || [0, 0, 0]; return ['Avoid', 'DEF', 'RES'].map((k, i) => ({ k, v: '+' + v[i], n: v[i] })).filter((c) => c.n); };
+    const BONUS = Object.fromEntries(Object.keys(T).map((k) => [k, bonusOf(k)]));
+    const tileBase = { name: 'Plain', who: 'Empty', chips: BONUS.Plain, hasMark: false, showHint: false, markIcon: '', markSlash: '', markColor: '', markBg: '', markText: '', markTitle: '', markLine: '' };
+    // The terrain name is the heading, with the mark's icon beside it; the rule shows under it only when Tile hints is on.
+    // Terrain bonuses are placeholders until the terrain table is settled.
+    const M = {
+      seize: ['Castle', 'Empty', TI.seize, '#FFCC33', '#2D2A1E', '#FFE08A', 'Seize tile', 'End a unit’s turn here to win.'],
+      defend: ['Fort', 'Serjeant', TI.defend, '#33D9BF', '#1B2E2C', '#8FEBDD', 'Defend tile', 'If an enemy ends its turn here, the map is lost.'],
+      danger: ['Fort', 'Stonelet', TI.danger, '#FF6B6B', '#3A1E22', '#FFB3B3', 'An enemy stands on a defend tile!', 'Enemy on it! Move it off before its turn ends, or the map is lost.'],
+      reinforce: ['Plain', 'Empty', TI.reinforce, '#FF801A', '#33251A', '#FFB27A', 'Reinforcement point', 'Enemies arrive at the end of turn 4. End a unit’s turn here to close it for XP.'],
+      closed: ['Plain', 'Empty', TI.reinforce, '#8A939E', '#22262C', '#D4D9E0', 'Closed reinforcement point', 'Closed: no more enemies arrive here.'],
+      // Use objects: things a unit can Use from a neighbouring tile (levers, chests…). Soft blue, apart from the objective colours.
+      lever: ['Castle', 'Empty', 'M5 19h14v3H5zM10.2 19l3.6-11.5 1.9.6L12.2 19zM14.8 2.5a2.6 2.6 0 1 1 0 5.2 2.6 2.6 0 0 1 0-5.2z', '#8FB8FF', '#1E2838', '#C7DAFF', 'Lever', 'Use from next to it: opens the east gate.'],
+      chest: ['Ruins', 'Empty', 'M3 10V7a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v3zM3 11.5h18V20H3zM10.5 13h3v3.5h-3z', '#8FB8FF', '#1E2838', '#C7DAFF', 'Chest', 'Use from next to it: take the Iron Shield. Once only.'],
+      used: ['Ruins', 'Empty', 'M3 10V7a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v3zM3 11.5h18V20H3zM10.5 13h3v3.5h-3z', '#8A939E', '#22262C', '#D4D9E0', 'Opened chest', 'Opened: already used.']
+    }[this.props.mark ?? 'none'];
+    const tile = M ? Object.assign(tileBase, { name: M[0], who: M[1], chips: BONUS[M[0]] ?? BONUS.Plain, hasMark: true, markIcon: M[2], markColor: M[3], markBg: M[4], markText: M[5], markTitle: M[6], markLine: M[7], markSlash: (this.props.mark === 'closed') ? 'M3.5 20.5L20.5 3.5' : '' }) : tileBase;
+    const hints = !(this.props.hints === false || this.props.hints === 'false');
+    tile.showHint = tile.hasMark && hints;
+    if (this.props.name) tile.name = this.props.name;
+    if (this.props.who) tile.who = this.props.who;
+    tile.hasBonus = tile.chips.length > 0;
+    return { tile };
+  }
+}
+</script>
+</body>
+</html>

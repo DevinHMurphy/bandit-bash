@@ -10,6 +10,9 @@
 <helmet>
 <link href="https://fonts.googleapis.com/css2?family=Alegreya:wght@700;800&amp;family=Fira+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
 <style>
+@keyframes hpflash { 0%, 100% { opacity: 1 } 50% { opacity: 0.25 } }
+@media (prefers-reduced-motion: reduce) { [data-flash] { animation: none !important; opacity: 0.55 } }
+@media (prefers-reduced-motion: reduce) { [data-flashnum] { animation: none !important; opacity: 1 } }
 body{margin:0}
 </style>
 </helmet>
@@ -20,19 +23,24 @@ body{margin:0}
   <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
     <sc-for list="{{fighters}}" as="f" hint-placeholder-count="2">
       <div style="display: flex; flex-direction: column; gap: 4px; min-width: 0">
-        <div style="font-size: 15px; font-weight: 700; color: {{f.color}}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{f.name}}</div>
+        <div style="height: 20px; font-size: 15px; line-height: 20px; font-weight: 700; color: {{f.color}}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{f.name}}</div>
         <div style="display: flex; align-items: center; gap: 6px; height: 20px; font-size: 12px; color: #D4D9E0">
           <sc-if value="{{f.hasProfile}}" hint-placeholder-val="{{ true }}"><span role="img" aria-label="{{f.profileName}}" title="{{f.profileName}}" style="flex: none; display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; border-radius: 3px; background: {{f.tint}}"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="{{f.color}}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{f.iconPath}}"/></svg></span></sc-if>
           <span style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{f.weapon}}</span>
         </div>
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 2px"><span style="display: inline-flex; align-items: center; gap: 6px; font-size: 11px; color: #9AA3AE">HP<sc-if value="{{f.hasBlock}}" hint-placeholder-val="{{ false }}"><span title="Block {{f.blockText}}" style="display: inline-flex; align-items: center; gap: 3px; font-size: 12px; font-weight: 700; color: #CFE3F7"><span style="position: relative; display: inline-block; width: 13px; height: 15px"><svg width="13" height="15" viewBox="0 0 24 27" aria-hidden="true" style="position: absolute; inset: 0"><path d="M12 1l11 4v8c0 7-5 11.5-11 13.5C6 24.5 1 20 1 13V5z" fill="#CFE3F7"/></svg><span style="position: absolute; left: 0; right: 0; top: 2.5px; text-align: center; font-size: 9px; font-weight: 700; line-height: 1; color: #14171C">{{f.block}}</span></span><sc-if value="{{f.blockChanges}}" hint-placeholder-val="{{ false }}"><span>→ {{f.blockTo}}</span></sc-if></span></sc-if></span><span style="font-size: 15px; font-weight: 700">{{f.hpFrom}}<sc-if value="{{f.changes}}" hint-placeholder-val="{{ true }}"> → <span style="color: #FF6B6B">{{f.hpTo}}</span></sc-if></span></div>
-        <div style="position: relative; height: 6px; border-radius: 2px; background: #2A3038; display: flex; overflow: hidden"><div style="width: {{f.keep}}; background: {{f.bar}}"></div><div style="width: {{f.lose}}; background: {{f.stripe}}"></div>
-          <div title="Block" style="position: absolute; top: 0; bottom: 0; left: {{f.bsLeft}}; width: {{f.bsWidth}}; background: {{f.bsBg}}"></div>
-          <div title="Block past max HP" style="position: absolute; top: 0; bottom: 0; left: 0; width: {{f.bsWrap}}; background: {{f.bsSolidBg}}"></div>
-          <div title="Block over itself" style="position: absolute; top: 0; bottom: 0; left: {{f.bsLeft}}; width: {{f.bsSolid}}; background: {{f.bsSolidBg}}"></div>
+        <div title="Your crit chance and multiplier" style="height: 14px; margin-top: -2px; font-size: 11px; line-height: 14px; color: #9AA3AE; visibility: {{f.critVis}}">Crit {{f.critText}}</div>
+        <div style="display: flex; justify-content: space-between; align-items: center; height: 18px; margin-top: 2px"><span style="display: inline-flex; align-items: center; gap: 6px; font-size: 11px; color: #9AA3AE">{{f.hpLabel}}<sc-if value="{{f.hasBlock}}" hint-placeholder-val="{{ false }}"><span title="Block {{f.blockText}}" style="display: inline-flex; align-items: center; gap: 3px; font-size: 12px; font-weight: 700; color: #CFE3F7"><span style="position: relative; display: inline-block; width: 13px; height: 15px"><svg width="13" height="15" viewBox="0 0 24 27" aria-hidden="true" style="position: absolute; inset: 0"><path d="M12 1l11 4v8c0 7-5 11.5-11 13.5C6 24.5 1 20 1 13V5z" fill="#CFE3F7"/></svg><span style="position: absolute; left: 0; right: 0; top: 2.5px; text-align: center; font-size: 9px; font-weight: 700; line-height: 1; color: #14171C">{{f.block}}</span></span><sc-if value="{{f.blockChanges}}" hint-placeholder-val="{{ false }}"><span>→ {{f.blockTo}}</span></sc-if></span></sc-if></span><span title="HP and Block together" style="font-size: 15px; font-weight: 700">{{f.totFrom}}<sc-if value="{{f.changes}}" hint-placeholder-val="{{ true }}"> → <span style="color: #FF6B6B">{{f.totTo}}</span></sc-if></span></div>
+        <div style="height: 16px; display: flex; align-items: center"><div style="position: relative; width: 100%"><sc-if value="{{f.hasDefeat}}" hint-placeholder-val="{{ false }}"><div data-flash aria-hidden="true" style="position: absolute; inset: -2px; border-radius: 3px; box-shadow: 0 0 0 1px #FF5A5A, 0 0 8px 1px rgba(255, 90, 90, 0.75); animation: hpflash 1s ease-in-out infinite"></div></sc-if>
+        <div style="position: relative; height: 6px; border-radius: 2px; background: #2A3038; display: flex; overflow: hidden"><div style="width: {{f.keep}}; background: {{f.bar}}"></div><div data-flash title="HP lost" style="width: {{f.lose}}; background: {{f.loseBg}}; animation: hpflash 1s ease-in-out infinite"></div>
+          <div title="Block kept" style="position: absolute; top: 0; bottom: 0; left: {{f.bsLeft}}; width: {{f.bsWidth}}; background: #CFE3F7"></div>
+          <div data-flash title="Block lost" style="position: absolute; top: 0; bottom: 0; left: {{f.blLeft}}; width: {{f.blWidth}}; background: #CFE3F7; animation: hpflash 1s ease-in-out infinite"></div>
+          <div aria-hidden="true" title="One segment per 10 HP" style="position: absolute; inset: 0; background: {{f.ticks}}"></div>
         </div>
-        <sc-if value="{{f.hasStance}}" hint-placeholder-val="{{ true }}"><div style="display: flex; align-items: center; gap: 5px; height: 14px; font-size: 11px; color: #9AA3AE"><span style="margin-right: 1px">Stance</span><div style="display: flex; gap: 2px; flex: 1 1 auto; min-width: 0; max-width: {{f.barsW}}"><sc-for list="{{f.pips}}" as="p" hint-placeholder-count="3"><span style="flex: 1 1 0; min-width: 4px; height: 4px; border-radius: 1px; background: {{p.bg}}"></span></sc-for></div><sc-if value="{{f.hasStanceText}}" hint-placeholder-val="{{ false }}"><span style="flex: none; font-weight: 600; color: {{f.stanceColor}}">{{f.stanceText}}</span></sc-if></div></sc-if>
-        <sc-if value="{{f.hasDefeat}}" hint-placeholder-val="{{ false }}"><span style="align-self: flex-start; font-size: 11px; font-weight: 700; padding: 1px 6px; border-radius: 999px; background: #4A2328; color: #FFB3B3">{{f.defeat}}</span></sc-if>
+        <sc-if value="{{f.blocked}}" hint-placeholder-val="{{ false }}"><span role="status" title="Blocked: no HP lost" style="position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: inline-flex; align-items: center; gap: 4px; height: 15px; padding: 0 6px; border-radius: 3px; background: #CFE3F7; color: #14171C; font-size: 10px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap; box-shadow: 0 0 0 1px #14171C"><svg width="9" height="10" viewBox="0 0 24 27" aria-hidden="true"><path d="M12 1l11 4v8c0 7-5 11.5-11 13.5C6 24.5 1 20 1 13V5z" fill="#14171C"/></svg>Blocked</span></sc-if><sc-if value="{{f.hasDefeat}}" hint-placeholder-val="{{ false }}"><span role="status" title="{{f.defeat}}" style="position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: inline-flex; align-items: center; gap: 4px; height: 15px; padding: 0 6px; border-radius: 3px; background: #B8323A; color: #FFFFFF; font-size: 10px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap; box-shadow: 0 0 0 1px #14171C, 0 0 8px rgba(255, 90, 90, 0.5)"><svg width="11" height="11" viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="{{f.defeatIcon}}" fill="#FFFFFF"/></svg>{{f.defeatHead}}<sc-if value="{{f.hasOdds}}" hint-placeholder-val="{{ true }}"><span style="font-weight: 700; letter-spacing: 0; opacity: 0.9">· {{f.defeatOdds}}</span></sc-if></span></sc-if></div></div>
+        <sc-if value="{{f.hasStance}}" hint-placeholder-val="{{ true }}"><div style="display: flex; flex-direction: column; gap: 4px">
+          <div style="display: flex; justify-content: space-between; align-items: center; height: 18px"><span style="font-size: 11px; color: #9AA3AE">Stance</span><span style="font-size: 13px; font-weight: 700; color: {{f.stanceValColor}}">{{f.stanceVal}}</span></div>
+          <div style="height: 16px; display: flex; align-items: center"><div style="position: relative; width: 100%"><sc-if value="{{f.broken}}" hint-placeholder-val="{{ false }}"><div data-flash aria-hidden="true" style="position: absolute; inset: -2px; border-radius: 3px; box-shadow: 0 0 0 1px #F0963C, 0 0 8px 1px rgba(240, 150, 60, 0.7); animation: hpflash 1s ease-in-out infinite"></div></sc-if><div style="position: relative; display: flex; gap: 2px; height: 6px; border-radius: 2px; background: #2A3038; overflow: hidden"><sc-for list="{{f.pips}}" as="p" hint-placeholder-count="3"><span style="flex: 1 1 0; height: 6px; background: {{p.bg}}; animation: {{p.anim}}"></span></sc-for></div><sc-if value="{{f.broken}}" hint-placeholder-val="{{ false }}"><span role="status" style="position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: inline-flex; align-items: center; gap: 4px; height: 15px; padding: 0 6px; border-radius: 3px; background: #B5651D; color: #FFFFFF; font-size: 10px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap; box-shadow: 0 0 0 1px #14171C, 0 0 8px rgba(240, 150, 60, 0.5)"><svg width="10" height="10" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 2.5 4 5.5V11c0 4.6 3 8.3 7 10.3l-1-4.5 2-2.8-2.4-3.2 2.2-3.2zM13 2.5l7 3V11c0 4.6-3 8.3-7 10.3l-1.4-4.5 2-2.8-2.4-3.2 2.2-3.2z" fill="#FFFFFF"/></svg>Broken<sc-if value="{{f.hasExposedOdds}}" hint-placeholder-val="{{ true }}"><span style="font-weight: 700; letter-spacing: 0; opacity: 0.9">· {{f.exposedOdds}}</span></sc-if></span></sc-if></div></div>
+        </div></sc-if>
       </div>
     </sc-for>
   </div>
@@ -41,37 +49,25 @@ body{margin:0}
     <div style="font-size: 11px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: #9AA3AE">Exchange</div>
 
     <sc-for list="{{x.attacks}}" as="r" hint-placeholder-count="1">
-      <div style="display: grid; grid-template-columns: 46px minmax(0, 1fr) 40px; align-items: center; gap: 8px; background: #1F2A37; border: 1px solid #34506E; border-radius: 6px; padding: 7px 8px">
-        <span style="font-size: 18px; font-weight: 700; color: #8FC0FF">{{r.hit}}</span>
-        <div style="display: flex; flex-direction: column; gap: 1px; min-width: 0">
-          <span style="display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600"><span>{{r.who}}</span><sc-if value="{{r.hasCrit}}" hint-placeholder-val="{{ false }}"><span style="font-size: 11px; font-weight: 700; padding: 1px 6px; border-radius: 999px; background: #3D3418; color: #FFD45C">{{r.crit}}</span></sc-if></span>
-          <span style="font-size: 12px; color: #B4BCC6">{{r.detail}}<sc-if value="{{r.hasTag}}" hint-placeholder-val="{{ true }}"> · <span style="color: #FFC6A3">{{r.tag}}</span></sc-if></span>
-        </div>
-        <span style="font-size: 18px; font-weight: 700; color: #FF6B6B; text-align: right">{{r.delta}}</span>
-      </div>
+      <dc-import name="ExchangeRow" lead="{{r.hit}}" step="{{r.step}}" tag="{{r.effect}}" tag-tone="{{r.effectTone}}" value="{{r.out}}" hint-size="100%,44px"></dc-import>
     </sc-for>
 
-    <div style="display: flex; flex-direction: column; gap: 1px; padding: 2px 2px 0">
-      <div style="display: flex; justify-content: space-between; align-items: baseline; font-size: 12px; font-weight: 600"><span>{{x.counterHead}}</span><span style="font-weight: 400; color: #B4BCC6">{{x.counterResult}}</span></div>
-    </div>
+    <sc-if value="{{hasCounterHead}}" hint-placeholder-val="{{ true }}"><div role="separator" aria-label="{{x.counterHead}}" style="height: 1px; margin: 4px 0; background: #3A424D"></div></sc-if>
 
     <sc-for list="{{x.counters}}" as="c" hint-placeholder-count="1">
-      <div style="display: grid; grid-template-columns: 46px minmax(0, 1fr) 40px; align-items: center; gap: 8px; background: #2D2622; border: 1px {{x.counterBorder}} #5A4030; border-radius: 6px; padding: 7px 8px">
-        <span style="font-size: 18px; font-weight: 700; color: #F6A979">{{c.hit}}</span>
-        <div style="display: flex; flex-direction: column; gap: 1px; min-width: 0">
-          <span style="font-size: 13px; font-weight: 600">{{c.who}}</span>
-          <span style="font-size: 12px; color: #B4BCC6">{{c.detail}}</span>
-        </div>
-        <span style="font-size: 18px; font-weight: 700; color: {{c.deltaColor}}; text-align: right">{{c.delta}}</span>
-      </div>
+      <dc-import name="ExchangeRow" side="enemy" dir="left" maybe="{{x.maybe}}" lead="{{c.hit}}" step="{{c.step}}" tag="{{c.effect}}" value="{{c.out}}" hint-size="100%,44px"></dc-import>
     </sc-for>
+
+    <sc-if value="{{hasNoCounter}}" hint-placeholder-val="{{ false }}">
+      <dc-import name="ExchangeRow" kind="none" who="{{x.noCounter.who}}" detail="{{x.noCounter.detail}}" hint-size="100%,48px"></dc-import>
+    </sc-if>
 
     <sc-if value="{{hasBlast}}" hint-placeholder-val="{{ false }}">
       <div style="display: flex; justify-content: space-between; align-items: baseline; padding: 4px 2px 0; font-size: 12px; font-weight: 600"><span>Keg explodes</span><span style="font-weight: 400; color: #B4BCC6">{{blastCount}}</span></div>
       <sc-for list="{{blast}}" as="b" hint-placeholder-count="2">
         <div style="display: grid; grid-template-columns: minmax(0, 1fr) 56px 64px 40px; align-items: center; gap: 8px; padding: 7px 8px; border-radius: 6px; background: #1F242B; border: 1px solid #343B45">
           <span style="font-size: 13px; font-weight: 700; color: {{b.color}}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{b.name}}</span>
-          <div style="height: 6px; border-radius: 2px; background: #2A3038; display: flex; overflow: hidden"><div style="width: {{b.keep}}; background: {{b.bar}}"></div><div style="width: {{b.lose}}; background: {{b.loseBg}}"></div></div>
+          <div style="position: relative; height: 6px; border-radius: 2px; background: #2A3038; display: flex; overflow: hidden"><div style="width: {{b.keep}}; background: {{b.bar}}"></div><div data-flash style="width: {{b.lose}}; background: {{b.loseBg}}; animation: hpflash 1s ease-in-out infinite"></div><div aria-hidden="true" title="One segment per 10 HP" style="position: absolute; inset: 0; background: {{b.ticks}}"></div></div>
           <span style="font-size: 13px; font-weight: 600; text-align: right">{{b.from}} → <span style="color: #FF6B6B">{{b.to}}</span></span>
           <span style="font-size: 16px; font-weight: 700; text-align: right; color: #FF6B6B">{{b.delta}}</span>
         </div>
@@ -79,9 +75,6 @@ body{margin:0}
     </sc-if>
   </div>
 
-  <div style="display: grid; grid-template-columns: 52px minmax(0, 1fr) minmax(0, 1fr); row-gap: 3px; column-gap: 8px; font-size: 12px; align-items: baseline">
-    <span style="color: #9AA3AE">Armor</span><span>{{x.a.armor}} <span style="color: #9AA3AE">{{x.a.armorSrc}}</span></span><span>{{x.d.armor}} <span style="color: #9AA3AE">{{x.d.armorSrc}}</span></span>
-  </div>
 
   <div style="margin-top: auto; display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(0, 1.4fr); gap: 6px">
     <a href="PanelBreakdown11.dc.html" style="display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 10px; border-radius: 6px; background: #2F3640; border: 1px solid #454E5A; color: #EDEBE6; font-size: 13px; font-weight: 600; text-decoration: none"><span style="display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 22px; padding: 0 5px; box-sizing: border-box; border-radius: 999px; background: #EDEBE6; color: #1C2027; font-size: 11px; font-weight: 700">{{g.info}}</span>Details</a>
@@ -134,10 +127,19 @@ class Component extends DCLogic {
         title: 'Demolish Powder Keg',
         a: { name: 'Fighter', weapon: 'Iron Axe', type: 'power', hpFrom: 25, hpTo: 25, armor: '4', armorSrc: 'DEF', stance: '2' },
         d: { name: 'Powder Keg', weapon: '—', type: null, hpFrom: 10, hpTo: 0, defeat: 'Destroyed', object: true, armor: '0', armorSrc: 'DEF', stance: '—', stanceTag: '' },
-        attacks: [ { hit: '100%', who: 'Fighter → Powder Keg', detail: '10 dmg, no roll', tag: 'Destroys', delta: '−10' } ],
-        counterHead: "Powder Keg can't counter", counterResult: '', counterBorder: 'solid',
+        attacks: [ { hit: '100%', who: 'Fighter → Powder Keg', detail: '10 dmg', tag: '', delta: '−10' } ],
+        counterHead: '', counterResult: '', counterBorder: 'solid',
         counters: [],
         blast: [ { name: 'Bandit', enemy: true, from: 15, to: 5 }, { name: 'Brute', enemy: true, from: 22, to: 12 } ]
+      },
+      healer: {
+        title: 'Attack Hedge Healer',
+        a: { name: 'Fighter', weapon: 'Iron Axe', type: 'power', hpFrom: 25, hpTo: 25, armor: '4', armorSrc: 'DEF', stance: '2' },
+        d: { name: 'Hedge Healer', weapon: 'Minor Heal (staff)', type: null, hpFrom: 16, hpTo: 9, armor: '1', armorSrc: 'DEF', stance: '1', stanceTag: '' },
+        attacks: [ { hit: '75%', who: 'Fighter → Hedge Healer', detail: '8 dmg, armor −1', tag: '', delta: '−7' } ],
+        counterHead: '', counterResult: '', counterBorder: 'solid',
+        noCounter: { who: "Hedge Healer can't counter", detail: 'A staff has no attack' },
+        counters: []
       },
       stonelet: {
         title: 'Attack Warded Stonelet',
@@ -176,7 +178,7 @@ class Component extends DCLogic {
       }
     };
     const x = data[this.props.scenario ?? 'stonelet'] || data.stonelet;
-    const STANCE = { A: { a: [2, 1], d: [2, 1] }, B: { a: [2, 2, 1], d: [1, 0] }, C: { a: [2, 1], d: null }, D: { a: [2, 2], d: null }, stonelet: { a: [2, 2, 1], d: null }, raider: { a: [3, 2], d: [2, 1] }, hound: { a: [3, 3, 1], d: [1, 0] } };
+    const STANCE = { A: { a: [2, 1], d: [2, 1] }, B: { a: [2, 2, 1], d: [1, 0] }, C: { a: [2, 1], d: null }, D: { a: [2, 2], d: null }, stonelet: { a: [2, 2, 1], d: null }, healer: { a: [2, 2], d: [1, 1] }, raider: { a: [3, 2], d: [2, 1] }, hound: { a: [3, 3, 1], d: [1, 0] } };
     const key = data[this.props.scenario ?? 'stonelet'] ? (this.props.scenario ?? 'stonelet') : 'stonelet';
     const ICON = { balance: 'M2 11h20M12 11l-4.5 8h9z', power: 'M12.5 2.5 2.5 12.5 7.5 17.5 17.5 7.5zM12.5 12.5 21 21', nimble: 'M21 3C12 3 5 9 5 19M5 19l-2 3M8 13h8' };
     const NAMES = { balance: 'Balance', power: 'Power', nimble: 'Nimble' };
@@ -187,38 +189,47 @@ class Component extends DCLogic {
       const lose = 'repeating-linear-gradient(135deg, ' + bar + ' 0 2px, transparent 2px 4px)';
       const risk = 'repeating-linear-gradient(135deg, ' + stripe + ' 0 1px, transparent 1px 4px)';
       const GOLD = '#E3B341';
-      const pips = st ? Array.from({ length: st[0] }, (_, k) => k < maybe ? { bg: GOLD } : (k < st[1] ? { bg: 'repeating-linear-gradient(135deg, rgba(227,179,65,0.55) 0 1px, transparent 1px 3px)' } : { bg: 'repeating-linear-gradient(135deg, ' + GOLD + ' 0 1.5px, transparent 1.5px 3px)' })) : [];
-      const base = !st ? '—' : (st[1] === 0 ? (st[0] + ' → 0 Exposed') : (st[0] === st[1] ? String(st[0]) : (st[0] + ' → ' + st[1])));
+      const pips = st ? Array.from({ length: st[0] }, (_, k) => k < maybe ? { bg: GOLD, anim: 'none' } : (k < st[1] ? { bg: 'rgba(227,179,65,0.55)', anim: 'hpflash 1.6s ease-in-out infinite' } : { bg: GOLD, anim: 'hpflash 1s ease-in-out infinite' })) : [];
+      const base = !st ? '—' : (st[1] === 0 ? (st[0] + ' → 0') : (st[0] === st[1] ? String(st[0]) : (st[0] + ' → ' + st[1])));
       const stanceText = !st ? '—' : (st[1] === 0 ? 'Exposed' : '');
-      const changes = f.hpTo !== f.hpFrom && !f.worstOnly;
-      const keepPct = Math.round(f.hpTo / f.hpFrom * 100);
+      const blkTo = f.blockTo ?? blk;
+      const changes = (f.hpTo !== f.hpFrom || blkTo !== blk) && !f.worstOnly;
+      // One scale, no wrap: the bar is max HP long, or HP + Block when Block runs past max HP (it grows, the segments shrink).
+      const S = Math.max(mx, f.hpFrom + blk);
+      const pS = (v) => (v / S * 100).toFixed(2) + '%';
       return {
         name: f.name, weapon: f.weapon, color: color, bar: bar,
-        hasStance: !f.object, pips: pips, hasStanceText: !!stanceText, barsW: (st ? st[0] * 16 - 2 : 0) + 'px', stanceText: stanceText, stanceColor: st && st[1] === 0 ? '#FFC6A3' : '#B4BCC6',
-        hasBlock: (f.block || 0) > 0, block: f.block || 0, blockTo: f.blockTo ?? (f.block || 0), blockChanges: (f.blockTo ?? f.block) !== f.block, blockText: (f.block || 0) + ((f.blockTo ?? f.block) !== f.block ? ' → ' + f.blockTo : ''),
-        bsLeft: Math.round(Math.min(f.hpFrom, mx) / mx * 100) + '%', bsWidth: Math.round(Math.min(blk, mx - f.hpFrom) / mx * 100) + '%', bsWrap: Math.round(Math.min(Math.max(0, f.hpFrom + blk - mx), mx) / mx * 100) + '%', bsSolid: Math.round(Math.min(Math.max(0, blk - mx), mx - f.hpFrom) / mx * 100) + '%',
-        bsBg: blk > 0 ? '#CFE3F7' : 'transparent', bsSolidBg: blk > 0 ? '#CFE3F7' : 'transparent',
+        hasStance: !f.object, critVis: f.showCrit ? 'visible' : 'hidden', critText: f.critText || '', broken: !!st && st[0] > 0 && st[1] === 0, exposedOdds: f.exposedOdds || '', hasExposedOdds: !!f.exposedOdds, pips: pips, hasStanceText: !!stanceText, stanceVal: base, stanceValColor: st && st[1] === 0 ? '#FFC6A3' : '#EDEBE6', barsW: (st ? st[0] * 16 - 2 : 0) + 'px', stanceText: stanceText, stanceColor: st && st[1] === 0 ? '#FFC6A3' : '#B4BCC6',
+        hasBlock: (f.block || 0) > 0, block: f.block || 0, blockTo: f.blockTo ?? (f.block || 0), blockChanges: false, blockText: (f.block || 0) + ((f.blockTo ?? f.block) !== f.block ? ' → ' + f.blockTo : ''),
+        bsLeft: pS(f.hpFrom), bsWidth: pS(blkTo), blLeft: pS(f.hpFrom + blkTo), blWidth: pS(blk - blkTo),
+        hpLabel: 'HP', totFrom: f.hpFrom + blk, totTo: f.hpTo + blkTo,
         hasProfile: !!f.type, profileName: NAMES[f.type] || '', iconPath: ICON[f.type] || '', tint: tint,
         isBalance: f.type === 'balance', isPower: f.type === 'power', isNimble: f.type === 'nimble',
-        hpFrom: f.hpFrom, hpTo: f.hpTo, changes: changes, hasDefeat: !!f.defeat, defeat: f.defeat || '',
-        keep: keepPct + '%', lose: (100 - keepPct) + '%',
-        stripe: 'repeating-linear-gradient(135deg, ' + bar + ' 0 1.5px, transparent 1.5px 3px)'
+        hpFrom: f.hpFrom, hpTo: f.hpTo, changes: changes, hasDefeat: !!f.defeat, blocked: !!f.blocked || (!f.worstOnly && f.hpTo === f.hpFrom && blkTo < blk), defeat: f.defeat || '', defeatHead: (f.defeat || '').split(' ')[0], defeatIcon: /^Destroy/.test(f.defeat || '') ? 'M17.0 2.8L18.0 6.6L21.2 5.9L19.4 8.0L23.2 9.0L19.4 10.0L20.1 13.2L18.0 11.4L17.0 15.2L16.0 11.4L12.8 12.1L14.6 10.0L10.8 9.0L14.6 8.0L13.9 4.8L16.0 6.6ZM2 18h9v4H2zM12 18h10v4H12zM2 13.5h4V17H2zM7 13.5h6l-1.6 3.5H7zM2 9h6.5l-1 1.7 1 1.8H2zM10.6 6.2l1.9.5-.5 1.9-1.9-.5zM13.6 14.6l1.6.3-.3 1.6-1.6-.3zM20.5 15.2h1.5v1.5h-1.5zM8.8 3.2l1.3.4-.4 1.3-1.3-.4z' : 'M12 2C7.3 2 3.5 5.6 3.5 10.2c0 2.6 1.2 4.7 3 6V19c0 .6.4 1 1 1h1.7v-2.2h1.6V20h2.4v-2.2h1.6V20h1.7c.6 0 1-.4 1-1v-2.8c1.8-1.3 3-3.4 3-6C20.5 5.6 16.7 2 12 2zM8.6 9a2.1 2.1 0 1 1 0 4.2 2.1 2.1 0 0 1 0-4.2zm6.8 0a2.1 2.1 0 1 1 0 4.2 2.1 2.1 0 0 1 0-4.2zM12 13.6l1.2 2.2h-2.4z', defeatOdds: ((f.defeat || '').split('·')[1] || '').trim(), hasOdds: (f.defeat || '').indexOf('·') >= 0,
+        keep: pS(f.hpTo), lose: pS(f.hpFrom - f.hpTo), ticks: ((m) => { const p = 1000 / m; return 'repeating-linear-gradient(90deg, transparent 0 calc(' + p + '% - 2px), #14171C calc(' + p + '% - 2px) ' + p + '%)'; })(S),
+        stripe: bar, loseBg: (f.defeat && f.hpTo === 0) ? '#FF5A5A' : bar
       };
     };
     const blast = (x.blast || []).map((b) => {
       const bar = b.enemy ? '#F08A4B' : '#6AA9FF';
       const keep = Math.round(b.to / b.from * 100);
       return { name: b.name, color: b.enemy ? '#F6A979' : '#8FC0FF', bar: bar, from: b.from, to: b.to, delta: '−' + (b.from - b.to),
-        keep: keep + '%', lose: (100 - keep) + '%', loseBg: 'repeating-linear-gradient(135deg, ' + bar + ' 0 1.5px, transparent 1.5px 3px)' };
+        keep: keep + '%', lose: (100 - keep) + '%', ticks: ((m) => { const p = 1000 / m; return 'repeating-linear-gradient(90deg, transparent 0 calc(' + p + '% - 2px), #14171C calc(' + p + '% - 2px) ' + p + '%)'; })(b.max || b.from), loseBg: bar };
     });
-    return { panelH: this.props.panelH ?? '540px',
+    const outgoing = (d) => { const m = /^(\d+) dmg(?:, )?(.*)$/.exec(d); return m ? { out: m[1], detail: m[2] } : { out: '', detail: d }; };
+    // The heading is just "Counter": a dashed row already says it only happens if you miss.
+    if (/^Counter/.test(x.counterHead || '')) x.counterHead = 'Counter';
+    const hasCounterHead = !!x.counterHead;
+    return { hasCounterHead, panelH: this.props.panelH ?? '540px',
       hasBlast: blast.length > 0, blast: blast, blastCount: blast.length + (blast.length === 1 ? ' unit hit' : ' units hit'),
       accent: this.props.accent ?? '#E3B341',
       g: sets[this.props.glyphs ?? 'xbox'] || sets.xbox,
-      x: Object.assign({}, x, { attacks: x.attacks.map((r) => Object.assign({}, r, { hasCrit: !!r.crit, hasTag: !!r.tag })), counters: x.counters.map((c) => Object.assign({}, c, { deltaColor: c.delta === '0' ? '#9AA3AE' : '#FF6B6B' })) }),
+      // Rows show outgoing damage (the number before armor and Block); the effective HP loss is on the breakdown.
+      x: Object.assign({}, x, { // Rows carry no unit names; text only for a hit effect (Smash, Lifesteal, Darkness). Stance, Exposed and defeat live on the bars; crit under your Stance bar.
+      attacks: x.attacks.map((r) => Object.assign({ crit: '', tag: '', step: /^↳\s*Hit\b/.test(r.who) ? '' : (/^↳/.test(r.who) ? r.who.replace(/^↳\s*/, '') : ''), effect: /^(Stance|Defeat|Destroy|Exposed)/.test(r.tag || '') ? '' : (r.tag || ''), effectTone: ({ Smash: 'power', Steadfast: 'balance' })[r.tag] || '' }, r, outgoing(r.detail), { hasCrit: !!r.crit, hasTag: !!r.tag, hasDetail: !!(outgoing(r.detail).detail || r.tag) })), counters: x.counters.map((c) => Object.assign({ tag: '', step: '', effect: '' }, c, outgoing(c.detail))), maybe: x.counterBorder === 'dashed' ? 'true' : 'false', noCounter: x.noCounter || { who: '', detail: '' } }), hasNoCounter: !!x.noCounter,
       fighters: [
-        fighter(x.a, '#8FC0FF', '#6AA9FF', 'rgba(106,169,255,0.7)', (this.props.stanceDemo ?? false) ? [10, 9, 8] : STANCE[key].a, '#24344A'),
-        fighter(x.d, '#F6A979', '#F08A4B', 'rgba(240,138,75,0.7)', STANCE[key].d, '#4A2E22')
+        fighter(Object.assign({ showCrit: true, critText: ((m) => m ? m[1] + ' · ' + m[2] + ' dmg' : '0%')(/^(\d+%) crit · (\d+)/.exec((x.attacks.find((r) => r.crit) || {}).crit || '')) }, x.a), '#8FC0FF', '#6AA9FF', 'rgba(106,169,255,0.7)', (this.props.stanceDemo ?? false) ? [10, 9, 8] : STANCE[key].a, '#24344A'),
+        fighter(Object.assign({ exposedOdds: ((x.attacks.find((r) => /→ 0$/.test(r.tag || '')) || {}).hit) || '' }, x.d), '#F6A979', '#F08A4B', 'rgba(240,138,75,0.7)', STANCE[key].d, '#4A2E22')
       ]
     };
   }

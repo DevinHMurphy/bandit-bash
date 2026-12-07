@@ -6,7 +6,7 @@
 # File:     hint_bar_cases.gd
 # Author:
 # Created:  November 6, 2026
-# Modified: December 4, 2026
+# Modified: December 5, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -36,7 +36,8 @@ extends RefCounted
 ## whose binding a listed action shares: X, LT, by stage); every listed action acts:
 ## the ones that can be undone (arrows, Q / E, the toggles, fast-forward, weapon cycling) are
 ## pressed and undone there, and the rest (accept, cancel, End Turn, the skip) are the presses
-## that move the walk on. At the end every listed action of every context reached must have acted.
+## that move the walk on. At the end every listed action of every context reached must have acted,
+## but Find, which a Rout map never lets act.
 ## So the table is checked against what the controller and the screen's panels do, not against a
 ## second list kept here. [b]Candidates[/b] are project.godot's own actions and the ui_* actions
 ## the controller's input block names; Godot's other ui_* (Tab's focus moves, text editing) are
@@ -141,6 +142,10 @@ const KEYBOARD_ONLY: Array[StringName] = [
 # Actions with no key: the bar leaves them out on keyboard and mouse. The key walk still sends
 # them as actions, so they act there too.
 const PAD_ONLY: Array[StringName] = [&"open_menu"]
+
+# Listed actions M1 never lets act: a Rout map marks nothing to find, so Find's hint hides and its
+# press is inert, both checked by the walk. find_cases.gd walks it on the maps that mark something.
+const NOT_ON_M1: Array[StringName] = [&"find_objective"]
 
 # The contexts besides the stages' names (BattleController's state block).
 const EXTRA_CONTEXTS: Array[StringName] = [&"FORECAST", &"PLAYBACK", &"PAUSED", &"BOARD_KEY"]
@@ -732,7 +737,7 @@ func _test_coverage() -> void:
 		for action: StringName in BattleController.LIVE_ACTIONS.get(context, []):
 			if action == &"toggle_save_debug" and not OS.is_debug_build():
 				continue
-			if _pad and KEYBOARD_ONLY.has(action):
+			if (_pad and KEYBOARD_ONLY.has(action)) or NOT_ON_M1.has(action):
 				continue
 			if not _acted.has("%s/%s" % [context, action]):
 				missing.append("%s/%s" % [context, action])

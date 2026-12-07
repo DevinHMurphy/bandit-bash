@@ -17,124 +17,24 @@ body{margin:0}
 <div style="width: 1280px; height: {{totalH}}; background: #0E1013; font-family: 'Fira Sans', system-ui, sans-serif; color: #EDEBE6; font-variant-numeric: tabular-nums">
 <div style="width: 1280px; height: {{screenH}}; box-sizing: border-box; padding: 8px; background: #14171C; display: grid; grid-template-columns: {{cols}}; grid-template-rows: minmax(0, 1fr) 30px; gap: 8px">
 
-  <!-- LEFT: turn track, objective, tile -->
+  <!-- LEFT: turn track, objective, log -->
   <div style="display: flex; flex-direction: column; gap: 8px; min-height: 0">
-    <dc-import name="TurnTrack" accent="{{accent}}" turn="{{turn}}" par="{{par}}" dark-turns="{{darkTurns}}" wave="{{wave}}" hold="{{holdFlag}}" hold-turns="{{holdN}}" hint-size="220px,112px"></dc-import>
+    <sc-if value="{{separatePanels}}" hint-placeholder-val="{{ true }}">
+    <dc-import name="TurnTrack" accent="{{accent}}" turn="{{turn}}" par="{{par}}" dark-turns="{{darkTurns}}" wave="{{wave}}" hold="{{holdFlag}}" hold-turns="{{holdN}}" support="{{support}}" support-from="Player 2" hint-size="220px,112px"></dc-import>
 
     <dc-import name="Objective" kind="{{objective}}" reinforcements="{{reinforcements}}" alert="{{defendAlert}}" find-key="{{g.find}}" hint-size="220px,170px"></dc-import>
-
-    <section aria-label="Tile" style="padding: 8px 10px; border-radius: 8px; background: #262B33; border: 1px solid #3A424D; display: flex; flex-direction: column; gap: 8px">
-      <div style="display: flex; align-items: baseline; justify-content: space-between">
-        <span style="font-family: Alegreya, Georgia, serif; font-weight: 800; font-size: 15px; color: #EDEBE6">{{tile.name}}</span>
-        <span style="font-size: 12px; color: #9AA3AE">{{tile.who}}</span>
-      </div>
-      <sc-if value="{{tile.hasMark}}" hint-placeholder-val="{{ false }}">
-        <div style="display: flex; gap: 8px; align-items: flex-start; padding: 6px 8px; border-radius: 6px; background: {{tile.markBg}}; border-left: 3px solid {{tile.markColor}}">
-          <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" style="flex: none; margin-top: 1px"><path d="{{tile.markIcon}}" fill="{{tile.markColor}}" fill-rule="evenodd"/><path d="{{tile.markSlash}}" stroke="{{tile.markBg}}" stroke-width="5" stroke-linecap="round"/><path d="{{tile.markSlash}}" stroke="{{tile.markColor}}" stroke-width="2.4" stroke-linecap="round"/></svg>
-          <span style="display: flex; flex-direction: column; gap: 2px; min-width: 0"><b style="font-size: 13px; color: {{tile.markText}}">{{tile.markTitle}}</b><span style="font-size: 12px; color: #B4BCC6; line-height: 1.3">{{tile.markLine}}</span></span>
-        </div>
-      </sc-if>
-      <div style="display: flex; gap: 6px; flex-wrap: wrap">
-        <sc-for list="{{tile.stats}}" as="s" hint-placeholder-count="2">
-          <span style="display: inline-flex; align-items: baseline; gap: 5px; padding: 3px 8px; border-radius: 6px; background: #1F242B; font-size: 12px; color: #B4BCC6">{{s.k}} <span style="font-size: 14px; font-weight: 700; color: {{s.color}}">{{s.v}}</span></span>
-        </sc-for>
-      </div>
-    </section>
-  </div>
-
-  <!-- CENTER: map, with the heirloom bar and the Saved indicator on top -->
-  <div style="position: relative; border-radius: 8px; background: #4F8E39; overflow: hidden; display: flex; align-items: center; justify-content: center">
-    <div style="position: absolute; inset: 0; background-image: linear-gradient(#457E31 1px, transparent 1px), linear-gradient(90deg, #457E31 1px, transparent 1px); background-size: 64px 64px"></div>
-    <span style="position: relative; font-size: 12px; font-weight: 600; padding: 6px 12px; border-radius: 6px; background: #1C2128; color: #9AA3AE">Map · {{mapSize}}</span>
-
-    <div role="list" aria-label="Heirlooms and curses" style="position: absolute; left: 10px; top: 10px; display: flex; align-items: center; gap: 6px; padding: 4px 8px 4px 5px; border-radius: 999px; background: rgba(20,23,28,0.78)">
-      <span style="display: inline-flex; align-items: center; justify-content: center; height: 20px; padding: 0 5px; border-radius: 4px; background: #3A414B; color: #EDEBE6; font-size: 12px; font-weight: 700">{{g.bar}}</span>
-      <sc-for list="{{heirlooms}}" as="h" hint-placeholder-count="4">
-        <span role="listitem" title="{{h.name}}" style="position: relative; width: 30px; height: 30px; border-radius: 15px; background: #262B33; border: 1px solid {{h.ring}}; box-sizing: border-box; display: flex; align-items: center; justify-content: center">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="{{h.ink}}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="{{h.icon}}"/></svg>
-          <sc-if value="{{h.hasCount}}" hint-placeholder-val="{{ false }}"><span style="position: absolute; right: -7px; bottom: -6px; min-width: 18px; height: 16px; padding: 0 4px; box-sizing: border-box; border-radius: 999px; background: #14171C; border: 1px solid {{h.ring}}; color: #EDEBE6; font-size: 12px; line-height: 14px; font-weight: 700; text-align: center">{{h.count}}</span></sc-if>
-        </span>
-      </sc-for>
-      <span aria-hidden="true" style="width: 1px; height: 22px; margin: 0 2px; background: #5A636F"></span>
-      <sc-for list="{{curses}}" as="h" hint-placeholder-count="2">
-        <span role="listitem" title="{{h.name}}" style="width: 30px; height: 30px; border-radius: 6px; background: #2A2436; border: 1px solid #6B4F99; box-sizing: border-box; display: flex; align-items: center; justify-content: center">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#C9A8FF" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="{{h.icon}}"/></svg>
-        </span>
-      </sc-for>
-    </div>
-
-    <sc-if value="{{saved}}" hint-placeholder-val="{{ true }}">
-      <div role="status" style="position: absolute; right: 10px; top: 10px; display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px 0 8px; border-radius: 999px; background: rgba(20,23,28,0.78); font-size: 12px; font-weight: 600; color: #B4BCC6">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#7FD08C" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h11l3 3v15H5zM8 3v5h7V3M8 21v-6h8v6"/></svg>Saved
-      </div>
     </sc-if>
-  </div>
-
-  <!-- RIGHT: unit panel, runes, log, end turn (or the forecast) -->
-  <div style="display: flex; flex-direction: column; gap: 8px; min-height: 0">
-    <sc-if value="{{isTurn}}" hint-placeholder-val="{{ true }}">
-
-    <sc-if value="{{hasUnit}}" hint-placeholder-val="{{ false }}">
-    <section aria-label="{{u.aria}}" style="padding: 8px 10px; border-radius: 8px; background: #262B33; border: 1px solid #3A424D; border-left: 3px solid {{u.side}}; display: flex; flex-direction: column; gap: 7px">
-      <div style="display: flex; align-items: center; gap: 8px">
-        <span style="width: 40px; height: 40px; flex: none; border-radius: 6px; background: #1F242B; display: flex; align-items: flex-end; justify-content: center; overflow: hidden"><img src="{{u.sprite}}" alt="" style="height: 38px; image-rendering: pixelated"></span>
-        <span style="display: flex; flex-direction: column; gap: 1px; min-width: 0; flex: 1"><span style="font-family: Alegreya, Georgia, serif; font-weight: 800; font-size: 16px; line-height: 1.1">{{u.name}}</span><span style="font-size: 12px; color: {{u.subColor}}">{{u.sub}}</span></span>
-        <span style="font-size: 12px; font-weight: 600; color: #9AA3AE">{{u.state}}</span>
-      </div>
-      <div style="display: flex; align-items: center; gap: 6px; font-size: 12px">
-        <span style="color: #B4BCC6; width: 20px">HP</span>
-        <span style="flex: 1; height: 8px; border-radius: 4px; background: #1F242B; overflow: hidden"><span style="display: block; height: 8px; width: {{u.hpPct}}; background: #6AA9FF"></span></span>
-        <span style="font-size: 13px; font-weight: 700">{{u.hp}}</span>
-      </div>
-      <div style="display: flex; align-items: center; gap: 6px; font-size: 12px; color: #B4BCC6">
-        <span style="display: inline-flex; align-items: center; gap: 4px; padding: 2px 7px; border-radius: 6px; background: #1F242B; border: 1px solid #3A424D">Block <b style="font-size: 13px; color: {{u.blockColor}}">{{u.block}}</b></span>
-        <span style="display: inline-flex; align-items: center; gap: 5px; margin-left: auto">Stance
-          <sc-for list="{{u.stance}}" as="p" hint-placeholder-count="3"><span style="width: 9px; height: 9px; transform: rotate(45deg); background: {{p.bg}}; border: 1px solid #E3B341; box-sizing: border-box"></span></sc-for>
-        </span>
-      </div>
-      <div role="list" aria-label="Stats" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px">
-        <sc-for list="{{u.stats}}" as="s" hint-placeholder-count="6">
-          <span role="listitem" style="display: flex; align-items: baseline; justify-content: space-between; padding: 3px 6px; border-radius: 5px; background: #1F242B; font-size: 12px; color: #B4BCC6">{{s.k}} <b style="font-size: 13px; color: #EDEBE6">{{s.v}}</b></span>
-        </sc-for>
-      </div>
-      <div style="display: flex; align-items: center; gap: 8px; padding: 5px 6px; border-radius: 6px; background: #1F242B">
-        <span style="width: 32px; height: 32px; flex: none; border-radius: 4px; border: 1px solid #3A424D; display: flex; align-items: center; justify-content: center; font-size: 12px; color: #6B7480; opacity: {{u.wOp}}">32²</span>
-        <span style="display: flex; flex-direction: column; min-width: 0; flex: 1; opacity: {{u.wOp}}"><span style="font-size: 13px; font-weight: 600">{{u.weapon}}</span><span style="font-size: 12px; color: #9AA3AE">{{u.wStats}}</span></span>
-        <sc-if value="{{u.isDefault}}" hint-placeholder-val="{{ true }}"><span style="font-size: 12px; font-weight: 600; padding: 2px 6px; border-radius: 4px; background: #2A3038; color: #9AA3AE">Default</span></sc-if>
-      </div>
-      <sc-if value="{{u.haunted}}" hint-placeholder-val="{{ false }}">
-        <div style="display: flex; align-items: center; gap: 6px; padding: 4px 6px; border-radius: 6px; background: #2A2436; border-left: 3px solid #B48CFF; font-size: 12px; color: #D9C7FF">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#C9A8FF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 20V10a6 6 0 0 1 12 0v10l-2-1.5-2 1.5-2-1.5-2 1.5-2-1.5zM10 11h.01M14 11h.01"/></svg>
-          <span><b>Haunted</b> · Can't gain Block</span>
-        </div>
-      </sc-if>
-      <button type="button" style="display: flex; align-items: center; justify-content: center; gap: 8px; height: 32px; border-radius: 6px; background: #2E343D; border: {{u.detailsBorder}}; color: #EDEBE6; font-family: inherit; font-size: 13px; font-weight: 600; cursor: pointer; box-sizing: border-box">
-        <span style="display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 20px; padding: 0 5px; box-sizing: border-box; border-radius: 4px; background: #3A414B; font-size: 12px; font-weight: 700">{{g.detail}}</span>Details
-      </button>
-    </section>
+    <sc-if value="{{combinedPanel}}" hint-placeholder-val="{{ false }}">
+    <dc-import name="TurnObjective" turn="{{turn}}" par="{{par}}" dark-turns="{{darkTurns}}" wave="{{wave}}" hold="{{holdFlag}}" hold-turns="{{holdN}}" support="{{support}}" support-from="Player 2" kind="{{objective}}" reinforcements="{{reinforcements}}" alert="{{defendAlert}}" find-key="{{g.find}}" hint-size="220px,240px"></dc-import>
     </sc-if>
 
-    <section aria-label="Runes" style="padding: 8px 10px; border-radius: 8px; background: #262B33; border: 1px solid #3A424D; display: flex; flex-direction: column; gap: 8px">
-      <div style="display: flex; align-items: center; justify-content: space-between">
-        <span style="font-family: Alegreya, Georgia, serif; font-weight: 800; font-size: 15px; color: {{accent}}">Runes</span>
-        <span style="display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 20px; padding: 0 5px; box-sizing: border-box; border-radius: 999px; background: #3A414B; color: #EDEBE6; font-size: 12px; font-weight: 700">{{g.runes}}</span>
-      </div>
-      <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
-        <sc-for list="{{runes}}" as="r" hint-placeholder-count="3">
-          <div title="{{r.name}}" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; height: {{runeH}}; border-radius: 6px; background: {{r.bg}}; border: 1px {{r.borderStyle}} {{r.border}}">
-            <sc-if value="{{r.filled}}" hint-placeholder-val="{{ false }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="{{accent}}" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M12 2 20 7v10l-8 5-8-5V7zM12 7v10M8 10l4-3 4 3"/></svg></sc-if>
-            <span style="font-size: 12px; font-weight: 600; color: {{r.textColor}}; text-align: center; padding: 0 4px">{{r.name}}</span>
-          </div>
-        </sc-for>
-      </div>
-    </section>
-
+    <sc-if value="{{logOpen}}" hint-placeholder-val="{{ false }}">
     <section aria-label="Event log" style="flex: 1 1 0; min-height: 0; padding: 8px 10px; border-radius: 8px; background: #262B33; border: 1px solid #3A424D; display: flex; flex-direction: column; gap: 6px">
       <div style="display: flex; align-items: center; justify-content: space-between">
-        <span style="font-family: Alegreya, Georgia, serif; font-weight: 800; font-size: 15px; color: #EDEBE6">Log</span>
+        <span style="display: inline-flex; align-items: center; gap: 8px"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#B4BCC6" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span style="font-family: Alegreya, Georgia, serif; font-weight: 800; font-size: 15px; color: #EDEBE6">Log</span></span>
         <span style="display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 20px; padding: 0 5px; box-sizing: border-box; border-radius: 4px; background: #3A414B; color: #EDEBE6; font-size: 12px; font-weight: 700">{{g.log}}</span>
       </div>
-      <div style="display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 12px; color: #9AA3AE"><span>Showing <span style="font-weight: 700; color: #EDEBE6">{{tabName}}</span></span><span>Change in Combat options</span></div>
+      <div style="display: flex; align-items: baseline; gap: 4px; font-size: 12px; color: #9AA3AE; white-space: nowrap"><span>Showing <span style="font-weight: 700; color: #EDEBE6">{{tabName}}</span></span><span>· Combat options</span></div>
       <div class="log-scroll" tabindex="0" aria-label="Log entries" style="flex: 1 1 0; min-height: 0; overflow: hidden; display: flex; flex-direction: column; gap: 6px; padding-right: 4px">
         <sc-for list="{{log}}" as="e" hint-placeholder-count="4">
           <div style="display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 6px; align-items: start; font-size: 12px; line-height: 1.35">
@@ -144,9 +44,107 @@ body{margin:0}
         </sc-for>
       </div>
     </section>
+    </sc-if>
+    <sc-if value="{{logClosed}}" hint-placeholder-val="{{ true }}">
+    <div style="flex: 1 1 auto"></div>
+    <button type="button" aria-expanded="false" aria-label="Log, collapsed. Latest: {{logLatest}}" style="display: flex; align-items: center; gap: 8px; height: 38px; padding: 0 10px; border-radius: 8px; background: #262B33; border: 1px solid #3A424D; color: #EDEBE6; font-family: inherit; cursor: pointer; box-sizing: border-box; min-width: 0">
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#B4BCC6" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M9 6l6 6-6 6"/></svg>
+      <span style="font-family: Alegreya, Georgia, serif; font-weight: 800; font-size: 15px; flex: none">Log</span>
+      <span style="flex: 1 1 auto; min-width: 0; font-size: 12px; color: #9AA3AE; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: left">{{logLatest}}</span>
+      <span style="display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 20px; padding: 0 5px; box-sizing: border-box; border-radius: 4px; background: #3A414B; color: #EDEBE6; font-size: 12px; font-weight: 700; flex: none">{{g.log}}</span>
+    </button>
+    </sc-if>
+
+
+  </div>
+
+  <!-- CENTER: map, with the heirloom bar and the Saved indicator on top -->
+  <div style="position: relative; border-radius: 8px; background: #4F8E39; overflow: hidden; display: flex; align-items: center; justify-content: center">
+    <div style="position: absolute; inset: 0; background-image: linear-gradient(#457E31 1px, transparent 1px), linear-gradient(90deg, #457E31 1px, transparent 1px); background-size: 64px 64px"></div>
+    <span style="position: relative; font-size: 12px; font-weight: 600; padding: 6px 12px; border-radius: 6px; background: #1C2128; color: #9AA3AE">Map · {{mapSize}}</span>
+
+    <div style="position: absolute; left: 10px; top: 10px"><dc-import name="HeirloomBar" glyph="{{g.bar}}" accent="{{accent}}" hint-size="260px,40px"></dc-import></div>
+
+    <sc-if value="{{saveFailed}}" hint-placeholder-val="{{ false }}">
+      <div role="alert" style="position: absolute; right: 10px; top: 10px; max-width: 300px; min-height: 40px; box-sizing: border-box; display: flex; align-items: flex-start; gap: 8px; padding: 10px 14px 10px 12px; border-radius: 20px; background: #3A1E22; border: 1px solid #FF8A8A; font-size: 13px; font-weight: 600; line-height: 1.35; color: #FFB3B3">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FF8A8A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: 1px"><path d="M12 3L22 20H2zM12 10v4M12 17h.01"/></svg><span>{{saveError}}</span>
+      </div>
+    </sc-if>
+    <sc-if value="{{saved}}" hint-placeholder-val="{{ true }}">
+      <div role="status" style="position: absolute; right: 10px; top: 10px; display: inline-flex; align-items: center; gap: 8px; height: 40px; box-sizing: border-box; padding: 0 14px 0 12px; border-radius: 999px; background: #14171C; border: 1px solid #3A424D; font-size: 13px; font-weight: 600; color: #B4BCC6">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#7FD08C" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h11l3 3v15H5zM8 3v5h7V3M8 21v-6h8v6"/></svg>Saved
+      </div>
+    </sc-if>
+  </div>
+
+  <!-- RIGHT: runes, unit panel, tile, end turn (or the forecast) -->
+  <div style="display: flex; flex-direction: column; gap: 8px; min-height: 0">
+    <sc-if value="{{isTurn}}" hint-placeholder-val="{{ true }}">
+
+    <section aria-label="Runes" style="padding: 6px 8px; border-radius: 8px; background: #262B33; border: 1px solid #3A424D; display: flex; align-items: center; gap: 6px">
+      <span style="font-size: 12px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: {{accent}}">Runes</span>
+      <!-- Icons only, one square per slot: up to 6 slots fit; past 4 the squares shrink (28 to 20). -->
+      <div role="list" style="flex: 1 1 auto; min-width: 0; display: flex; gap: 4px">
+        <sc-for list="{{runes}}" as="r" hint-placeholder-count="3">
+          <div role="listitem" title="{{r.name}}" aria-label="{{r.name}}" style="flex: 0 1 28px; min-width: 20px; height: 28px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; border-radius: 5px; background: {{r.bg}}; border: 1px {{r.borderStyle}} {{r.border}}; outline: {{r.outline}}; outline-offset: 1px">
+            <sc-if value="{{r.filled}}" hint-placeholder-val="{{ false }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="{{accent}}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="{{r.icon}}"/></svg></sc-if>
+          </div>
+        </sc-for>
+      </div>
+      <span style="display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 20px; padding: 0 5px; box-sizing: border-box; border-radius: 999px; background: #3A414B; color: #EDEBE6; font-size: 12px; font-weight: 700">{{g.runes}}</span>
+    </section>
+
+    <sc-if value="{{hasUnit}}" hint-placeholder-val="{{ false }}">
+    <section aria-label="{{u.aria}}" style="padding: 8px 10px; border-radius: 8px; background: #262B33; border: 1px solid #3A424D; border-left: 3px solid {{u.side}}; display: flex; flex-direction: column; gap: 7px">
+      <div style="display: flex; align-items: center; gap: 8px">
+        <span style="width: 40px; height: 40px; flex: none; border-radius: 6px; background: #1F242B; display: flex; align-items: flex-end; justify-content: center; overflow: hidden"><img src="{{u.sprite}}" alt="" style="height: 38px; image-rendering: pixelated"></span>
+        <span style="display: flex; flex-direction: column; gap: 1px; min-width: 0; flex: 1">
+          <span style="display: flex; align-items: baseline; justify-content: space-between; gap: 6px"><span style="font-family: Alegreya, Georgia, serif; font-weight: 800; font-size: 16px; line-height: 1.1">{{u.name}}</span><span style="font-size: 12px; font-weight: 600; color: #9AA3AE">{{u.state}}</span></span>
+          <sc-if value="{{u.hasChip}}" hint-placeholder-val="{{ false }}"><span style="align-self: flex-start; font-size: 12px; font-weight: 600; padding: 1px 6px; border-radius: 4px; background: {{u.chipBg}}; color: {{u.chipInk}}">{{u.chip}}</span></sc-if>
+        </span>
+      </div>
+      <div style="display: flex; align-items: center; gap: 6px; font-size: 12px">
+        <span style="color: #B4BCC6; width: 20px">HP</span>
+        <span style="flex: 1; min-width: 0"><dc-import name="HpBar" hp="{{u.hpNow}}" max="{{u.hpMax}}" block="{{u.block}}" hint-size="140px,8px"></dc-import></span>
+        <sc-if value="{{u.hasBlock}}" hint-placeholder-val="{{ true }}"><span title="Block {{u.block}}" style="position: relative; flex: none; display: inline-block; width: 13px; height: 15px"><svg width="13" height="15" viewBox="0 0 24 27" aria-hidden="true" style="position: absolute; inset: 0"><path d="M12 1l11 4v8c0 7-5 11.5-11 13.5C6 24.5 1 20 1 13V5z" fill="#CFE3F7"/></svg><span style="position: absolute; left: 0; right: 0; top: 2.5px; text-align: center; font-size: 9px; font-weight: 700; line-height: 1; color: #14171C">{{u.block}}</span></span></sc-if>
+        <span style="font-size: 13px; font-weight: 700">{{u.hp}}</span>
+      </div>
+      <div style="display: flex; align-items: center; gap: 6px; font-size: 12px">
+        <span style="color: #9AA3AE; width: 20px">St.</span>
+        <span style="flex: 1; min-width: 0"><dc-import name="StanceBar" max="{{u.stMax}}" now="{{u.stNow}}" hint-size="140px,8px"></dc-import></span>
+        <span style="font-size: 13px; color: #B4BCC6">{{u.stanceText}}</span>
+      </div>
+      <div role="list" aria-label="Combat stats, with weapon and bonuses" style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px">
+        <sc-for list="{{u.stats}}" as="s" hint-placeholder-count="6">
+          <span role="listitem" title="{{s.full}}" style="display: flex; align-items: baseline; justify-content: space-between; gap: 2px; padding: 3px 5px; border-radius: 5px; background: #1F242B; font-size: 12px; color: #B4BCC6">{{s.k}} <b style="font-size: 13px; color: #EDEBE6">{{s.v}}</b></span>
+        </sc-for>
+      </div>
+      <div style="display: flex; align-items: flex-start; gap: 6px; padding: 5px 6px; border-radius: 6px; background: #1F242B">
+        <span style="min-width: 0; flex: 1; font-size: 12px; line-height: 1.35; color: #9AA3AE"><b style="font-size: 13px; color: #EDEBE6">{{u.weapon}}</b> · <span style="white-space: nowrap">{{u.wStats}}</span></span>
+        <sc-if value="{{u.isDefault}}" hint-placeholder-val="{{ true }}"><span style="flex: none; font-size: 12px; font-weight: 600; padding: 1px 6px; border-radius: 4px; background: #2A3038; color: #9AA3AE">Default</span></sc-if>
+      </div>
+      <sc-if value="{{u.hasCarry}}" hint-placeholder-val="{{ false }}"><div style="font-size: 12px; color: #B4BCC6; line-height: 1.35">{{u.carry}}</div></sc-if>
+      <sc-if value="{{u.haunted}}" hint-placeholder-val="{{ false }}">
+        <div style="display: flex; align-items: center; gap: 6px; padding: 4px 6px; border-radius: 6px; background: #2A2436; border-left: 3px solid #B48CFF; font-size: 12px; color: #D9C7FF">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#C9A8FF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 20V10a6 6 0 0 1 12 0v10l-2-1.5-2 1.5-2-1.5-2 1.5-2-1.5zM10 11h.01M14 11h.01"/></svg>
+          <span><b>Haunted</b> · Can't gain Block</span>
+        </div>
+      </sc-if>
+      <button type="button" style="display: flex; align-items: center; justify-content: center; gap: 8px; height: 32px; border-radius: 6px; background: #2E343D; border: 1px solid #3A424D; color: #EDEBE6; font-family: inherit; font-size: 13px; font-weight: 600; cursor: pointer; box-sizing: border-box">
+        <span style="display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 20px; padding: 0 5px; box-sizing: border-box; border-radius: 4px; background: #3A414B; font-size: 12px; font-weight: 700">{{g.detail}}</span>Details
+      </button>
+    </section>
+    </sc-if>
+
+    <dc-import name="TerrainCard" mark="{{tileMark}}" hint-size="100%,60px"></dc-import>
+
+    <div style="flex: 1 1 auto"></div>
+
+
+
 
     <button type="button" style="display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: 0 10px; border-radius: 8px; background: {{endBg}}; border: none; color: #1A1510; font-family: inherit; cursor: pointer">
-      <span style="display: flex; flex-direction: column; align-items: flex-start; gap: 1px"><span style="font-size: 14px; font-weight: 800">End turn</span><span style="font-size: 12px; font-weight: 600; opacity: 0.8">{{readyText}}</span></span>
+      <span style="display: flex; flex-direction: column; align-items: flex-start; gap: 1px"><span style="font-size: 14px; font-weight: 800">End Turn</span><span style="font-size: 12px; font-weight: 600; opacity: 0.8">{{readyText}}</span></span>
       <span style="display: inline-flex; align-items: center; justify-content: center; height: 24px; padding: 0 8px; box-sizing: border-box; border-radius: 999px; background: #1A1510; color: #EDEBE6; font-size: 12px; font-weight: 700">{{g.endHold}}</span>
     </button>
     </sc-if>
@@ -166,13 +164,13 @@ body{margin:0}
   <div style="grid-column: 1 / -1; display: flex; gap: 8px; min-width: 0">
     <dc-import name="HudHints" stage="{{stage}}" device="pad" coop="{{coopFlag}}" holding="{{holding}}" width="{{hintW}}" hint-size="{{hintSize}}"></dc-import>
     <sc-if value="{{coop}}" hint-placeholder-val="{{ false }}">
-      <div role="list" aria-label="Co-op" style="width: {{coopW}}; flex: none; height: 30px; box-sizing: border-box; display: flex; align-items: center; gap: 6px; padding: 0 6px; border-radius: 6px; background: #1C2128">
-        <sc-for list="{{seats}}" as="s" hint-placeholder-count="3">
-          <span role="listitem" style="flex: 1 1 0; min-width: 0; height: 22px; display: inline-flex; align-items: center; gap: 6px; padding: 0 8px 0 0; border-radius: 4px; background: #262B33; border-left: 3px solid {{s.c}}; font-size: 12px; white-space: nowrap; overflow: hidden">
-            <span style="width: 16px; height: 16px; margin-left: 5px; border-radius: 8px; background: {{s.c}}; color: #14171C; font-size: 12px; line-height: 16px; font-weight: 700; text-align: center; flex: none">{{s.n}}</span>
-            <b style="color: {{s.t}}">{{s.name}}</b><span style="color: #B4BCC6">{{s.state}}</span>
-          </span>
-        </sc-for>
+      <div role="group" aria-label="Co-op" style="width: {{coopW}}; flex: none; height: 30px; box-sizing: border-box; display: flex; align-items: center; gap: 6px; padding: 0 4px; border-radius: 6px; background: #1C2128">
+        <button type="button" style="flex: 1 1 0; min-width: 0; height: 24px; display: inline-flex; align-items: center; gap: 6px; padding: 0 8px 0 4px; border-radius: 4px; background: #262B33; border: 1px solid #3A424D; color: #EDEBE6; font-family: inherit; font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; box-sizing: border-box">
+          <span style="display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 18px; padding: 0 4px; box-sizing: border-box; border-radius: 4px; background: #3A414B; font-size: 12px; font-weight: 700">{{g.maps}}</span>{{mapsLabel}}<sc-if value="{{aidCalled}}" hint-placeholder-val="{{ false }}"><span style="color: #FFB27A">· Aid called</span></sc-if>
+        </button>
+        <sc-if value="{{ownMap}}" hint-placeholder-val="{{ true }}">
+        <button type="button" aria-pressed="{{aidRaisedAttr}}" style="flex: none; height: 24px; display: inline-flex; align-items: center; gap: 6px; padding: 0 10px; border-radius: 4px; background: {{aidBg}}; border: 1px solid {{aidBorder}}; color: {{aidInk}}; font-family: inherit; font-size: 12px; font-weight: 600; white-space: nowrap; box-sizing: border-box">{{aidLabel}}</button>
+        </sc-if>
       </div>
     </sc-if>
   </div>
@@ -184,14 +182,14 @@ body{margin:0}
 </sc-if>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#E3B341"},"glyphs":{"editor":"enum","options":["xbox","playstation","switch","keyboard"],"default":"xbox"},"screen":{"editor":"enum","options":["1280x720","1280x800"],"default":"1280x720"},"kb":{"editor":"boolean","default":true},"stage":{"editor":"enum","options":["","idle","selected","forecast","playback","swap"],"default":""},"unit":{"editor":"enum","options":["none","selected","hover"],"default":"none"},"focus":{"editor":"enum","options":["none","details"],"default":"none"},"holding":{"editor":"int","default":0},"saved":{"editor":"boolean","default":true},"turn":{"editor":"number","default":2},"par":{"editor":"number","default":4},"darkTurns":{"editor":"number","default":2},"wave":{"editor":"number","default":2},"logTab":{"editor":"enum","options":["All","Combat","Movement","Events","Effects"],"default":"All"},"unitsLeft":{"editor":"number","default":2},"rightMode":{"editor":"enum","options":["turn","forecast"],"default":"turn"},"objective":{"editor":"enum","options":["rout","leader","boss","seize","survive","defend"],"default":"leader"},"holdTurns":{"editor":"int","default":6},"reinforcements":{"editor":"enum","options":["none","wave","open","closed"],"default":"none"},"defendAlert":{"editor":"boolean","default":false},"tileMark":{"editor":"enum","options":["none","seize","defend","danger","reinforce","closed"],"default":"none"},"coop":{"editor":"boolean","default":false},"targetCount":{"editor":"int","default":1},"targetIndex":{"editor":"int","default":1},"$preview":{"width":1280,"height":768}}'>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#E3B341"},"turnPanel":{"editor":"enum","options":["separate","combined"],"default":"separate"},"glyphs":{"editor":"enum","options":["xbox","playstation","switch","keyboard"],"default":"xbox"},"screen":{"editor":"enum","options":["1280x720","1280x800"],"default":"1280x720"},"kb":{"editor":"boolean","default":true},"stage":{"editor":"enum","options":["","idle","selected","forecast","playback","swap"],"default":""},"unit":{"editor":"enum","options":["none","selected","hover"],"default":"none"},"focus":{"editor":"enum","options":["none","rune"],"default":"none"},"runeSet":{"editor":"enum","options":["base","expanded"],"default":"base"},"holding":{"editor":"int","default":0},"saved":{"editor":"boolean","default":true},"saveFailed":{"editor":"boolean","default":false},"support":{"editor":"int","default":0},"maps":{"editor":"enum","options":["yours","Player 2"],"default":"yours"},"aidCalled":{"editor":"boolean","default":false},"aidRaised":{"editor":"boolean","default":false},"turn":{"editor":"number","default":2},"par":{"editor":"number","default":4},"darkTurns":{"editor":"number","default":2},"wave":{"editor":"number","default":2},"logOpen":{"editor":"boolean","default":false},"logTab":{"editor":"enum","options":["All","Combat","Movement","Events","Effects"],"default":"All"},"unitsLeft":{"editor":"number","default":2},"rightMode":{"editor":"enum","options":["turn","forecast"],"default":"turn"},"objective":{"editor":"enum","options":["rout","leader","boss","seize","survive","defend"],"default":"leader"},"holdTurns":{"editor":"int","default":6},"reinforcements":{"editor":"enum","options":["none","wave","open","closed"],"default":"none"},"defendAlert":{"editor":"boolean","default":false},"tileMark":{"editor":"enum","options":["none","seize","defend","danger","reinforce","closed"],"default":"none"},"coop":{"editor":"boolean","default":false},"targetCount":{"editor":"int","default":1},"targetIndex":{"editor":"int","default":1},"$preview":{"width":1280,"height":768}}'>
 class Component extends DCLogic {
   renderVals() {
     const G = {
-      xbox: { find: 'Y', runes: 'X', log: 'View', tabPrev: 'LB', tabNext: 'RB', endHold: 'Hold ☰', detail: 'L3', bar: 'RS ←' },
-      playstation: { find: '△', runes: '□', log: 'Pad', tabPrev: 'L1', tabNext: 'R1', endHold: 'Hold Opt', detail: 'L3', bar: 'R ←' },
-      switch: { find: 'X', runes: 'Y', log: '−', tabPrev: 'L', tabNext: 'R', endHold: 'Hold +', detail: 'LS', bar: 'RS ←' },
-      keyboard: { find: 'G', runes: 'V', log: 'L', tabPrev: 'Q', tabNext: 'E', endHold: 'T', detail: 'Ctrl', bar: 'H' }
+      xbox: { find: 'Y', runes: 'X', log: 'View', tabPrev: 'LB', tabNext: 'RB', endHold: 'Hold ☰', detail: 'L3', bar: 'RS ←', maps: 'LT' },
+      playstation: { find: '△', runes: '□', log: 'Pad', tabPrev: 'L1', tabNext: 'R1', endHold: 'Hold Opt', detail: 'L3', bar: 'R ←', maps: 'L2' },
+      switch: { find: 'X', runes: 'Y', log: '−', tabPrev: 'L', tabNext: 'R', endHold: 'Hold +', detail: 'LS', bar: 'RS ←', maps: 'ZL' },
+      keyboard: { find: 'G', runes: 'V', log: 'L', tabPrev: 'Q', tabNext: 'E', endHold: 'T', detail: 'Ctrl', bar: 'H', maps: 'M' }
     };
     const truthy = (v) => v === true || v === 'true';
     const deck = (this.props.screen ?? '1280x720') === '1280x800';
@@ -225,26 +223,34 @@ class Component extends DCLogic {
     const unitsLeft = Number(this.props.unitsLeft ?? 2);
     const SPR = { serjeant: '../assets/d756b0ea6f3bdcae538271fd2e9f0f3d.png', militia: '../assets/61d9e51f8f1b9a486235895663b7732b.png' };
     const units = {
-      selected: { aria: 'Selected unit', name: 'Serjeant', sub: 'Mercenary · Lance', subColor: ALLY, state: 'Selected', sprite: SPR.serjeant, hp: '32 / 40', hpPct: '80%', block: '3', blockColor: '#CFE3F7', stance: [1, 1, 0], stats: [['MGT', 5], ['SPD', 6], ['DEF', 5], ['RES', 4], ['MOV', 3], ['CON', 13]], weapon: 'Simple Lance', wStats: 'Dmg 7 · Hit 80', isDefault: true, haunted: false },
-      hover: { aria: 'Unit under the cursor', name: 'Militia', sub: 'Ally', subColor: ALLY, state: 'Moved', sprite: SPR.militia, hp: '14 / 22', hpPct: '64%', block: '0', blockColor: '#9AA3AE', stance: [1, 0, 0], stats: [['MGT', 4], ['SPD', 5], ['DEF', 3], ['RES', 2], ['MOV', 4], ['CON', 8]], weapon: 'Iron Sword', wStats: 'Dmg 5 · Hit 85', isDefault: false, haunted: true }
+      // The game's panel: no class line; "Has acted" is the only state word; stats run MGT, SPD, DEF, RES, CON, MOV.
+      // The effective grid above them is the redesign's (comment, December 4). Militia: data/units/militia.tres.
+      selected: { aria: 'Selected unit', name: 'Serjeant', state: '', chip: '', sprite: SPR.serjeant, hp: '32 / 40', hpPct: '80%', block: '3', blockColor: '#CFE3F7', stance: [1, 1, 0], stats: [['DMG', 12], ['HIT', 92], ['CRIT', 3], ['AS', 6], ['DEF', 5], ['RES', 4], ['MOV', 3]], base: 'MGT 5 · SPD 6 · DEF 5 · RES 4 · CON 11 · MOV 3', weapon: 'Simple Lance', wStats: 'Dmg 7 · Hit 80 · Rng 1', isDefault: true, carry: 'Pouch: Heartbeet', haunted: false },
+      hover: { aria: 'Unit under the cursor', name: 'Militia', state: 'Has acted', chip: '', sprite: SPR.militia, hp: '14 / 23', hpPct: '61%', block: '0', blockColor: '#9AA3AE', stance: [1, 0], stats: [['DMG', 10], ['HIT', 90], ['CRIT', 0], ['AS', 5], ['DEF', 4], ['RES', 0], ['MOV', 3]], base: 'MGT 5 · SPD 5 · DEF 4 · RES 0 · CON 10 · MOV 3', weapon: 'Simple Sword', wStats: 'Dmg 5 · Hit 80 · Rng 1', isDefault: true, carry: '', haunted: true }
     };
     const U = units[unitKind];
     const u = U ? Object.assign({}, U, {
       side: '#6AA9FF',
-      stance: U.stance.map((on) => ({ bg: on ? '#E3B341' : 'transparent' })),
-      stats: U.stats.map(([k, v]) => ({ k, v: String(v) })),
-      wOp: U.isDefault ? '0.6' : '1',
-      detailsBorder: (this.props.focus ?? 'none') === 'details' ? '2px solid ' + accent : '1px solid #3A424D'
-    }) : { aria: '', name: '', sub: '', subColor: '', state: '', sprite: '', hp: '', hpPct: '0%', block: '', blockColor: '', stance: [], stats: [], weapon: '', wStats: '', isDefault: false, haunted: false, side: '', wOp: '1', detailsBorder: '' };
+      // Stance: the same bars as Unit detail and the forecast. Gold left, grey spent, red once Exposed.
+      stance: U.stance.map((on) => ({ bg: U.stance.some(Boolean) ? (on ? '#E3B341' : '#3A414B') : '#FF6B6B' })),
+      stanceText: U.stance.some(Boolean) ? 'Stance ' + U.stance.filter(Boolean).length + ' / ' + U.stance.length : 'Exposed',
+      hasBlock: Number(U.block) > 0,
+      stats: U.stats.map(([k, v]) => ({ k, v: String(v), full: { DMG: 'Damage', HIT: 'Hit', CRIT: 'Crit', AS: 'Attack speed', DEF: 'Defense', RES: 'Resistance', MOV: 'Move' }[k] || k })),
+      // HP in 10-HP segments: a 1 px divider every 10 HP of max HP.
+      hpTicks: (() => { const mx = Number(String(U.hp).split('/')[1]) || 10; const p = 1000 / mx; return 'repeating-linear-gradient(90deg, transparent 0 calc(' + p + '% - 2px), #14171C calc(' + p + '% - 2px) ' + p + '%)'; })(),
+      chip: coop && unitKind === 'hover' ? "Player 2's unit" : U.chip, hasChip: !!(coop && unitKind === 'hover') || !!U.chip, chipBg: '#1F2E3D', chipInk: '#8FC0FF',
+      hasCarry: !!U.carry,
+      hpNow: Number(String(U.hp).split('/')[0]), hpMax: Number(String(U.hp).split('/')[1]), stMax: U.stance.length, stNow: U.stance.filter(Boolean).length
+    }) : { aria: '', name: '', state: '', chip: '', hasChip: false, chipBg: '', chipInk: '', sprite: '', hp: '', hpPct: '0%', hpTicks: 'none', hpNow: 0, hpMax: 1, stMax: 0, stNow: 0, block: '', blockColor: '', stance: [], stats: [], base: '', weapon: '', wStats: '', isDefault: false, carry: '', hasCarry: false, haunted: false, side: '', stanceText: '', hasBlock: false };
     const coopW = 372;
     const TI = {"seize": "M5 22V3h2.2v1.2H19l-3.6 4.6L19 13.4H7.2V22z", "defend": "M12 2l8.5 3.2v6.3c0 5.3-3.6 8.9-8.5 10.5-4.9-1.6-8.5-5.2-8.5-10.5V5.2zM12 6.6l1.5 3.1 3.4.5-2.5 2.4.6 3.4L12 14.4 9 16l.6-3.4-2.5-2.4 3.4-.5z", "reinforce": "M2 9.5h2.2l9.8-5.6c1.6-.9 3.3-1.4 5-1.4H21v17.3h-2c-1.7 0-3.4-.5-5-1.4l-5-2.9V19a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-4.3H2z", "danger": "M12 2.5L23 21.5H1zM10.8 8.5h2.4l-.4 7h-1.6zM10.8 17h2.4v2.4h-2.4z"};
     const holdLeft = Math.max(holdN - turn + 1, 0);
-    const tileBase = { name: 'Plain', who: 'Empty', stats: [{ k: 'Avoid', v: '5', color: '#EDEBE6' }, { k: 'Armor', v: '+0', color: '#9AA3AE' }], hasMark: false, markIcon: '', markSlash: '', markColor: '', markBg: '', markText: '', markTitle: '', markLine: '' };
+    const tileBase = { name: 'Plain', who: 'Empty', bonus: '', hasMark: false, markIcon: '', markSlash: '', markColor: '', markBg: '', markText: '', markTitle: '', markLine: '' };
     // As decided: the terrain name stays the heading; the objective mark sits under it with its rule.
     const M = {
-      seize: ['Gatehouse floor', 'Empty', TI.seize, '#FFCC33', '#2D2A1E', '#FFE08A', 'Seize tile', 'End a unit’s turn here to win.'],
-      defend: ['Village square', 'Serjeant', TI.defend, '#33D9BF', '#1B2E2C', '#8FEBDD', 'Defend tile', 'If an enemy ends its turn here, the map is lost.'],
-      danger: ['Village square', 'Stonelet', TI.danger, '#FF6B6B', '#3A1E22', '#FFB3B3', 'An enemy stands on a defend tile!', 'Move it off before its turn ends, or the map is lost.'],
+      seize: ['Floor', 'Empty', TI.seize, '#FFCC33', '#2D2A1E', '#FFE08A', 'Seize tile', 'End a unit’s turn on one to win'],
+      defend: ['Floor', 'Serjeant', TI.defend, '#33D9BF', '#1B2E2C', '#8FEBDD', 'Defend tile', 'If an enemy ends its turn here, the map is lost.'],
+      danger: ['Floor', 'Stonelet', TI.danger, '#FF6B6B', '#3A1E22', '#FFB3B3', 'An enemy stands on a defend tile!', 'Move it off before its turn ends, or the map is lost.'],
       reinforce: ['Road', 'Empty', TI.reinforce, '#FF801A', '#33251A', '#FFB27A', 'Reinforcements: end of turn 4', 'End a unit’s turn here to close it. Closing gives XP.'],
       closed: ['Road', 'Empty', TI.reinforce, '#8A939E', '#22262C', '#D4D9E0', 'Closed', 'No more enemies arrive here.']
     }[this.props.tileMark ?? 'none'];
@@ -257,30 +263,37 @@ class Component extends DCLogic {
       { name: 'Horsebane Charm', icon: H.star, hasCount: false, count: '' }
     ].map((h) => Object.assign({ ring: '#4A525E', ink: accent }, h));
     const curses = [{ name: 'Curse (name from the game)', icon: H.eye }, { name: 'Curse (name from the game)', icon: H.chain }];
-    const seats = [
-      { n: '1', name: 'You', state: 'Turn 2', c: '#6AA9FF', t: '#8FC0FF' },
-      { n: '2', name: 'Player 2', state: 'Frozen', c: '#5BD98A', t: '#8EE6AE' },
-      { n: '3', name: 'Player 3', state: 'Won', c: '#E486F5', t: '#EFA9FA' }
-    ];
+    // The co-op bar as built: Maps (the map viewed) and Call for aid (own map only). Seat states are on the Maps panel.
+    const mapsOf = this.props.maps ?? 'yours';
+    const ownMap = mapsOf === 'yours';
+    const aidRaised = truthy(this.props.aidRaised);
     const screenPx = deck ? 800 : 720;
     const hintW = coop ? (1264 - 8 - coopW) : 1264;
     return {
       accent, g, turn, par, darkTurns, wave, holdFlag: hold ? 'true' : '', holdN,
+      combinedPanel: this.props.turnPanel === 'combined', separatePanels: this.props.turnPanel !== 'combined',
       objective: obj, reinforcements: this.props.reinforcements ?? 'none', defendAlert: truthy(this.props.defendAlert) ? 'true' : '',
       targetCount: Number(this.props.targetCount ?? 1), targetIndex: Number(this.props.targetIndex ?? 1), hasCycle: forecastMode && Number(this.props.targetCount ?? 1) > 1,
       panelH: ((deck ? 746 : 666) - (forecastMode && Number(this.props.targetCount ?? 1) > 1 ? 44 : 0)) + 'px',
-      tile, heirlooms, curses, saved: this.props.saved === undefined || this.props.saved === null || this.props.saved === '' ? true : truthy(this.props.saved),
-      runes: [
-        { name: 'Spark', filled: true, bg: '#2D2A1E', border: '#6B5A2A', borderStyle: 'solid', textColor: '#EDEBE6' },
-        { name: 'Empty', filled: false, bg: 'transparent', border: '#4A525E', borderStyle: 'dashed', textColor: '#8A939E' },
-        { name: 'Empty', filled: false, bg: 'transparent', border: '#4A525E', borderStyle: 'dashed', textColor: '#8A939E' }
-      ],
-      runeH: U ? '40px' : '46px',
+      support: Number(this.props.support ?? 0) || 0, tile, tileMark: this.props.tileMark ?? 'none', heirlooms, curses, saveFailed: truthy(this.props.saveFailed), saveError: 'Save failed (File: Permission denied). Your last save is kept.',
+      saved: !truthy(this.props.saveFailed) && (this.props.saved === undefined || this.props.saved === null || this.props.saved === '' ? true : truthy(this.props.saved)),
+      // Runes: icons only, so expanded slots fit. Spark and Ward are line icons until rune art exists.
+      runes: (() => {
+        const ICON = { Spark: 'M13 2 5 14h6l-1 8 8-12h-6z', Ward: 'M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z' };
+        const set = (this.props.runeSet ?? 'base') === 'expanded' ? ['Spark', 'Ward', 'Spark', 'Ward', '', ''] : ['Spark', '', ''];
+        return set.map((n, i) => n
+          ? { name: n, icon: ICON[n], filled: true, bg: '#2D2A1E', border: '#6B5A2A', borderStyle: 'solid', outline: i === 0 && (this.props.focus ?? 'none') === 'rune' ? '2px solid ' + accent : 'none' }
+          : { name: 'Empty slot', icon: '', filled: false, bg: 'transparent', border: '#4A525E', borderStyle: 'dashed', outline: 'none' });
+      })(),
+      runeH: '46px',
       hasUnit: !!U, u,
-      tabName: tab, log,
+      tabName: tab, log, logOpen: truthy(this.props.logOpen), logClosed: !truthy(this.props.logOpen),
+      logLatest: log.length ? ('T' + log[0].turn + ' · ' + log[0].who + ' ' + log[0].text + (log[0].val ? ' ' + log[0].val : '')) : 'No entries yet',
       readyText: unitsLeft > 0 ? unitsLeft + ' units can still act' : 'All units have acted',
       endBg: holding > 0 ? 'linear-gradient(90deg, #FFD36B ' + holding + '%, ' + accent + ' ' + holding + '%)' : accent,
-      stage, coop, coopFlag: coop ? 'true' : '', coopW: coopW + 'px', seats, holding,
+      stage, coop, coopFlag: coop ? 'true' : '', coopW: coopW + 'px', holding,
+      mapsLabel: 'Maps · ' + (ownMap ? 'Yours' : mapsOf), aidCalled: truthy(this.props.aidCalled), ownMap, aidRaisedAttr: aidRaised ? 'true' : 'false',
+      aidLabel: aidRaised ? 'Lower the call' : 'Call for aid', aidBg: aidRaised ? '#33251A' : '#262B33', aidBorder: aidRaised ? '#FF801A' : '#3A424D', aidInk: aidRaised ? '#FFB27A' : '#EDEBE6',
       hintW: hintW + 'px', hintSize: hintW + 'px,30px',
       cols: forecastMode ? '220px minmax(0, 1fr) 330px' : '220px minmax(0, 1fr) 250px', isTurn: !forecastMode, isForecast: forecastMode,
       kb, screenH: screenPx + 'px', totalH: (screenPx + (kb ? 48 : 0)) + 'px',

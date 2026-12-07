@@ -6,12 +6,14 @@
 # File:     commander_card.gd
 # Author:
 # Created:  November 30, 2026
-# Modified: December 4, 2026
+# Modified: December 5, 2026
 # ==============================================================================
 
 class_name CommanderCard
 extends Button
-## One commander on the [CommanderCarousel]'s row: its map sprite beside its name.
+## One commander on the [CommanderCarousel]'s row: its map sprite beside its name. In a lobby
+## ([method show_choosers]) a mark under the name says who chose it ("You", the chooser's name in
+## their seat colour, or "N players"), with their [SeatPips] over its top-right corner.
 ##
 ## [b]States:[/b] at rest the theme's Button look; [b]selected[/b] the pressed look (its sprite
 ## larger only if [member selected_sprite_scale] is); [b]focused[/b] (selected while the carousel
@@ -51,12 +53,15 @@ const _SPRITE_SIDE: float = 32.0
 			_apply_look()
 
 var _type_id: String = ""
+var _choosers: CommanderChoosers = null
 var _is_selected: bool = false
 var _has_focus_look: bool = false
 
 @onready var _row: HBoxContainer = %Row
 @onready var _sprite: TextureRect = %Sprite
 @onready var _name: Label = %NameLabel
+@onready var _mark: Label = %MarkLabel
+@onready var _pips: SeatPips = %SeatPips
 
 
 func _ready() -> void:
@@ -73,6 +78,14 @@ func show_commander(type_id: String, display_name: String) -> void:
 	_type_id = type_id
 	_name.text = display_name
 	_sprite.texture = sprites.sprite_for(type_id) if sprites != null else null
+	_show_mark()
+	_apply_look()
+
+
+## Marks who of [param choosers] chose this card's commander; null clears the mark.
+func show_choosers(choosers: CommanderChoosers) -> void:
+	_choosers = choosers
+	_show_mark()
 	_apply_look()
 
 
@@ -101,6 +114,16 @@ func has_focus_look() -> bool:
 	return _has_focus_look
 
 
+## The chooser mark under the name; "" with none.
+func get_mark_text() -> String:
+	return _mark.text if _mark.visible else ""
+
+
+## The seats of the pips over the corner, in order.
+func get_pip_seats() -> PackedInt32Array:
+	return _pips.get_seats() if _pips.visible else PackedInt32Array()
+
+
 ## The sprite drawn on it; null when the table has none for it.
 func get_sprite() -> Texture2D:
 	return _sprite.texture
@@ -109,6 +132,23 @@ func get_sprite() -> Texture2D:
 ## The edge its sprite is drawn at now. [b]Units:[/b] base units.
 func get_sprite_side() -> float:
 	return _sprite.custom_minimum_size.x
+
+
+# The mark and pips for the commander shown: a sole chooser's in their seat's text colour, two or
+# more in the plain text colour.
+func _show_mark() -> void:
+	var choosers: PackedInt32Array = PackedInt32Array()
+	var text: String = ""
+	if _choosers != null:
+		choosers = _choosers.seats_for(_type_id)
+		text = _choosers.mark_for(_type_id)
+	_mark.text = text
+	_mark.visible = not text.is_empty()
+	var colour: Color = UiTokens.color(UiTokens.TEXT)
+	if choosers.size() == 1:
+		colour = UiTokens.seat_text_color(choosers[0])
+	_mark.add_theme_color_override(&"font_color", colour)
+	_pips.show_seats(choosers)
 
 
 # Sizes the sprite for the state and the card around its sprite and name, which a Button doesn't

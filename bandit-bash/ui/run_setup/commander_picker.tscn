@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://ui/run_setup/commander_picker.gd" id="1_picker"]
 [ext_resource type="PackedScene" path="res://ui/run_setup/commander_detail.tscn" id="2_detail"]
 [ext_resource type="PackedScene" path="res://ui/run_setup/commander_carousel.tscn" id="3_carousel"]
+[ext_resource type="PackedScene" path="res://ui/run_setup/chosen_by_chip.tscn" id="4_chip"]
 
 [sub_resource type="InputEventAction" id="InputEventAction_back"]
 action = &"ui_cancel"
@@ -66,3 +67,8 @@ size_flags_vertical = 4
 focus_mode = 0
 theme_type_variation = &"PrimaryButton"
 text = "Start run"
+
+[node name="ChosenByChip" parent="." instance=ExtResource("4_chip")]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2

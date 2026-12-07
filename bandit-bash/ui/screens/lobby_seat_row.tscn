@@ -1,0 +1,55 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/screens/lobby_seat_row.gd" id="1_row"]
+[ext_resource type="PackedScene" path="res://ui/screens/lobby_commander_chip.tscn" id="2_chip"]
+
+[node name="LobbySeatRow" type="PanelContainer"]
+custom_minimum_size = Vector2(0, 80)
+mouse_filter = 2
+script = ExtResource("1_row")
+
+[node name="Row" type="HBoxContainer" parent="."]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 16
+
+[node name="Names" type="VBoxContainer" parent="Row"]
+custom_minimum_size = Vector2(200, 0)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+theme_override_constants/separation = 0
+
+[node name="Name" type="Label" parent="Row/Names"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"HeaderLabel"
+text = "Player 1"
+text_overrun_behavior = 3
+
+[node name="Sub" type="Label" parent="Row/Names"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+text = "Host · You"
+
+[node name="LobbyCommanderChip" parent="Row" instance=ExtResource("2_chip")]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="OpenLine" type="Label" parent="Row"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"MutedLabel"
+text = "Open · share the code or invite a friend"
+vertical_alignment = 1
+
+[node name="State" type="Label" parent="Row"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+theme_type_variation = &"SmallLabel"
+text = "Not ready"

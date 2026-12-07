@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>HUD v2 · turn track, text only (prototype)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Alegreya:wght@700;800&amp;family=Fira+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 1280px; height: 860px; background: #0E1013; position: relative; font-family: 'Fira Sans', system-ui, sans-serif; color: #EDEBE6">
+  <div style="position: absolute; left: 32px; top: 24px; font-family: Alegreya, Georgia, serif; font-weight: 800; font-size: 22px">Turn track · every state, text only (in use)</div>
+  <div style="position: absolute; left: 32px; top: 58px; font-size: 13px; color: #B4BCC6">The left column's first panel, now the TurnTrack default in every screen. Lines that have no game string yet are listed in open-questions.md.</div>
+  <div style="position: absolute; left: 32px; top: 100px; display: grid; grid-template-columns: repeat(5, 220px); gap: 28px 24px">
+  <div style="display: flex; flex-direction: column; gap: 8px; width: 220px">
+    <div style="font-size: 12px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: #B4BCC6">Before turn 1</div>
+    <dc-import name="TurnTrack" cell-style="text" turn="0" par="4" dark-turns="6" hint-size="220px,112px"></dc-import><div style="font-size: 12px; color: #9AA3AE; line-height: 1.35">The swap window and deployment: a dark "Preparing" phase chip.</div>
+  </div>
+  <div style="display: flex; flex-direction: column; gap: 8px; width: 220px">
+    <div style="font-size: 12px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: #B4BCC6">Normal</div>
+    <dc-import name="TurnTrack" cell-style="text" turn="2" par="4" dark-turns="2" hint-size="220px,112px"></dc-import>
+  </div>
+  <div style="display: flex; flex-direction: column; gap: 8px; width: 220px">
+    <div style="font-size: 12px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: #B4BCC6">Par turn</div>
+    <dc-import name="TurnTrack" cell-style="text" turn="4" par="4" dark-turns="2" hint-size="220px,112px"></dc-import>
+  </div>
+  <div style="display: flex; flex-direction: column; gap: 8px; width: 220px">
+    <div style="font-size: 12px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: #B4BCC6">Past par</div>
+    <dc-import name="TurnTrack" cell-style="text" turn="6" par="4" dark-turns="1" hint-size="220px,112px"></dc-import><div style="font-size: 12px; color: #9AA3AE; line-height: 1.35">Over par: still just "Par 4", no red. The heading’s turn number already shows you’re past it.</div>
+  </div>
+  <div style="display: flex; flex-direction: column; gap: 8px; width: 220px">
+    <div style="font-size: 12px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: #B4BCC6">No par</div>
+    <dc-import name="TurnTrack" cell-style="text" turn="3" par="0" dark-turns="3" hint-size="220px,112px"></dc-import>
+  </div>
+  <div style="display: flex; flex-direction: column; gap: 8px; width: 220px">
+    <div style="font-size: 12px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: #B4BCC6">Darkness here</div>
+    <dc-import name="TurnTrack" cell-style="text" turn="6" par="4" dark-turns="-1" wave="2" hint-size="220px,112px"></dc-import>
+  </div>
+  <div style="display: flex; flex-direction: column; gap: 8px; width: 220px">
+    <div style="font-size: 12px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: #B4BCC6">Wave this turn</div>
+    <dc-import name="TurnTrack" cell-style="text" turn="7" par="4" dark-turns="-2" wave="0" hint-size="220px,112px"></dc-import>
+  </div>
+  <div style="display: flex; flex-direction: column; gap: 8px; width: 220px">
+    <div style="font-size: 12px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: #B4BCC6">Hold map (Survive, Defend)</div>
+    <dc-import name="TurnTrack" cell-style="text" turn="3" hold="true" hold-turns="6" hint-size="220px,112px"></dc-import>
+  </div>
+  <div style="display: flex; flex-direction: column; gap: 8px; width: 220px">
+    <div style="font-size: 12px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: #B4BCC6">Par 14 (longest)</div>
+    <dc-import name="TurnTrack" cell-style="text" turn="2" par="14" dark-turns="13" hint-size="220px,112px"></dc-import><div style="font-size: 12px; color: #9AA3AE; line-height: 1.35">No track, so a long map takes no extra room.</div>
+  </div>
+  <div style="display: flex; flex-direction: column; gap: 8px; width: 220px">
+    <div style="font-size: 12px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: #B4BCC6">Par 14, late</div>
+    <dc-import name="TurnTrack" cell-style="text" turn="12" par="14" dark-turns="3" hint-size="220px,112px"></dc-import>
+  </div>
+  <div style="display: flex; flex-direction: column; gap: 8px; width: 220px">
+    <div style="font-size: 12px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: #B4BCC6">Co-op · support coming</div>
+    <dc-import name="TurnTrack" cell-style="text" turn="2" par="4" dark-turns="2" support="4" support-from="Player 2" support-units="2" hint-size="220px,140px"></dc-import><div style="font-size: 12px; color: #9AA3AE; line-height: 1.35">A teammate sent units: only the line under the heading says when they arrive.</div>
+  </div>
+  <div style="display: flex; flex-direction: column; gap: 8px; width: 220px">
+    <div style="font-size: 12px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: #B4BCC6">Co-op · support next turn</div>
+    <dc-import name="TurnTrack" cell-style="text" turn="3" par="4" dark-turns="1" support="4" support-from="Player 3" support-units="1" support-color="#E486F5" hint-size="220px,140px"></dc-import><div style="font-size: 12px; color: #9AA3AE; line-height: 1.35">Player 3's seat colour. The line counts down: next turn, then this turn.</div>
+  </div>
+  <div style="display: flex; flex-direction: column; gap: 8px; width: 220px">
+    <div style="font-size: 12px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: #B4BCC6">Enemy phase</div>
+    <dc-import name="TurnTrack" cell-style="text" phase="enemy" turn="4" par="4" dark-turns="2" hint-size="220px,112px"></dc-import><div style="font-size: 12px; color: #9AA3AE; line-height: 1.35">The chip turns orange while the enemy acts, matching the Enemy phase banner.</div>
+  </div>
+  <div style="display: flex; flex-direction: column; gap: 8px; width: 220px">
+    <div style="font-size: 12px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: #B4BCC6">Darkness phase</div>
+    <dc-import name="TurnTrack" cell-style="text" phase="darkness" turn="6" par="4" dark-turns="-1" wave="2" hint-size="220px,112px"></dc-import><div style="font-size: 12px; color: #9AA3AE; line-height: 1.35">Purple while the Darkness acts, matching the Darkness phase banner.</div>
+  </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":860}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

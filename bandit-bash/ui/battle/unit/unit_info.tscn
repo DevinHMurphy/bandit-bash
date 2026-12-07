@@ -1,4 +1,4 @@
-[gd_scene load_steps=13 format=3]
+[gd_scene load_steps=15 format=3]
 
 [ext_resource type="Script" path="res://ui/battle/unit/unit_info.gd" id="1_info"]
 [ext_resource type="Theme" uid="uid://bi25fbqd4wl3o" path="res://ui/theme/battle_theme.tres" id="2_theme"]
@@ -12,6 +12,8 @@
 [ext_resource type="PackedScene" path="res://ui/battle/unit/keg_tier_mark.tscn" id="10_tier"]
 [ext_resource type="PackedScene" path="res://ui/battle/unit/modifier_row.tscn" id="11_modifiers"]
 [ext_resource type="PackedScene" path="res://ui/battle/unit/item_slots.tscn" id="12_slots"]
+[ext_resource type="PackedScene" path="res://ui/battle/unit/unit_band.tscn" id="13_band"]
+[ext_resource type="PackedScene" path="res://ui/battle/unit/badge_glyph.tscn" id="14_badge_glyph"]
 
 [node name="UnitInfo" type="Control"]
 layout_mode = 3
@@ -19,6 +21,14 @@ anchors_preset = 0
 mouse_filter = 2
 theme = ExtResource("2_theme")
 script = ExtResource("1_info")
+
+[node name="UnitBand" parent="." instance=ExtResource("13_band")]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = -32.0
+offset_top = 1.0
+offset_right = 32.0
+offset_bottom = 32.0
 
 [node name="RangeTrackedIcon" type="Panel" parent="."]
 unique_name_in_owner = true
@@ -34,10 +44,12 @@ theme_type_variation = &"RangeTrackedIcon"
 [node name="HpBar" parent="." instance=ExtResource("3_hp_bar")]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = -22.0
-offset_top = 13.0
-offset_right = 22.0
-offset_bottom = 24.0
+offset_left = -14.0
+offset_top = 19.0
+offset_right = 30.0
+offset_bottom = 26.0
+is_maximum_shown = false
+is_number_before = true
 
 [node name="StancePips" parent="HpBar" instance=ExtResource("4_pips")]
 unique_name_in_owner = true
@@ -65,18 +77,18 @@ grow_vertical = 0
 [node name="BlockBadge" parent="." instance=ExtResource("5_badge")]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = -26.0
-offset_top = -3.0
-offset_right = -11.0
-offset_bottom = 12.0
+offset_left = 17.0
+offset_top = 1.0
+offset_right = 32.0
+offset_bottom = 16.0
 
 [node name="BlockBanMark" parent="." instance=ExtResource("6_ban")]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = -26.0
-offset_top = -16.0
-offset_right = -11.0
-offset_bottom = -2.0
+offset_left = 2.0
+offset_top = 2.0
+offset_right = 17.0
+offset_bottom = 16.0
 
 [node name="FuseBadge" parent="." instance=ExtResource("7_fuse")]
 unique_name_in_owner = true
@@ -86,21 +98,40 @@ offset_top = -28.0
 offset_right = 26.0
 offset_bottom = -10.0
 
-[node name="EliteMark" parent="." instance=ExtResource("8_elite")]
+[node name="BadgeColumn" type="VBoxContainer" parent="."]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 12.0
-offset_top = -28.0
-offset_right = 28.0
-offset_bottom = -12.0
+offset_left = 18.0
+offset_top = -34.0
+offset_right = 32.0
+offset_bottom = -34.0
+mouse_filter = 2
+theme_override_constants/separation = 1
+
+[node name="LeaderBadge" parent="BadgeColumn" instance=ExtResource("14_badge_glyph")]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+glyph = "F01A5"
+glyph_token = &"combat_gold"
+fill_token = &"tile_leader_badge"
+
+[node name="EliteMark" parent="BadgeColumn" instance=ExtResource("8_elite")]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="ObjectiveBadge" parent="BadgeColumn" instance=ExtResource("14_badge_glyph")]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
 
 [node name="ProfileMark" parent="." instance=ExtResource("9_mark")]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = -38.0
-offset_top = 11.5
-offset_right = -24.0
-offset_bottom = 25.5
+offset_left = -31.0
+offset_top = 1.0
+offset_right = -17.0
+offset_bottom = 15.0
 
 [node name="KegTierMark" parent="." instance=ExtResource("10_tier")]
 unique_name_in_owner = true
@@ -113,7 +144,7 @@ offset_bottom = -12.0
 [node name="ItemSlots" parent="." instance=ExtResource("12_slots")]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = -40.0
+offset_left = -46.0
 offset_top = -28.0
-offset_right = -28.0
+offset_right = -34.0
 offset_bottom = 10.0

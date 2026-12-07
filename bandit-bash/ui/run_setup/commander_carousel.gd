@@ -19,7 +19,7 @@ extends HBoxContainer
 ## do, and up, down and Tab are held so focus can't leave it. Enter / A and Esc / B are reported
 ## ([signal accepted], [signal cancelled]) for the [CommanderPicker] to act on. A click on an
 ## arrow or a side card steps the selection. It reports each change ([signal selection_changed])
-## and holds no rules.
+## and holds no rules. In a lobby its cards carry who chose each commander ([method show_choosers]).
 ##
 ## @tutorial(Commanders plan): docs/plans/2026-11-30-commanders.md
 
@@ -63,6 +63,7 @@ const _HELD_ACTIONS: Array[StringName] = [
 var _type_ids: PackedStringArray = []
 var _names: PackedStringArray = []
 var _selected: int = -1
+var _choosers: CommanderChoosers = null
 # The cards in the row, left to right, and each one's offset from the selected commander.
 var _cards: Array[CommanderCard] = []
 var _offsets: PackedInt32Array = []
@@ -100,6 +101,12 @@ func show_commanders(type_ids: PackedStringArray, names: PackedStringArray, sele
 	_names = names.duplicate()
 	_build_cards()
 	_selected = posmod(selected, _type_ids.size()) if not _type_ids.is_empty() else -1
+	_update_cards()
+
+
+## Marks every card with who of [param choosers] chose its commander; null clears the marks.
+func show_choosers(choosers: CommanderChoosers) -> void:
+	_choosers = choosers
 	_update_cards()
 
 
@@ -165,6 +172,7 @@ func _build_cards() -> void:
 func _update_cards() -> void:
 	for i: int in _cards.size():
 		var index: int = posmod(_selected + _offsets[i], _type_ids.size())
+		_cards[i].show_choosers(_choosers)
 		_cards[i].show_commander(_type_ids[index], _names[index])
 		_cards[i].set_selected(_offsets[i] == 0)
 	_previous_button.disabled = _type_ids.size() < 2

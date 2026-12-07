@@ -6,7 +6,7 @@
 # File:     run_all.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: December 4, 2026
+# Modified: December 5, 2026
 # ==============================================================================
 
 extends "res://tests/ui/ui_suite.gd"
@@ -221,7 +221,7 @@ func _walk_lobby(device: String) -> bool:
 			and host.disabled
 			and not status.text.is_empty()
 			and back.has_focus()
-			and _hint_context(scene) == &"MENU"
+			and _hint_context(scene) == &"START"
 			and (device != "pad" or _has_glyphs(scene))
 	), "status '%s'; focus %s" % [status.text, scene.get_viewport().gui_get_focus_owner()])
 	return await _back(device, scene, SCREEN_MAIN_MENU)
@@ -412,7 +412,7 @@ func _has_glyphs(scene: Node) -> bool:
 	return bar.get_markup().contains("[img")
 
 
-# The screen's own hint bar (the lobby keeps one), else the host's.
+# The screen's own hint bar, if it keeps one, else the host's.
 func _hint_bar(scene: Node) -> ControlHintBar:
 	var own: ControlHintBar = scene.get_node_or_null(^"%ControlHintBar") as ControlHintBar
 	if own != null:

@@ -6,16 +6,16 @@
 # File:     lobby_missing_cases.gd
 # Author:
 # Created:  December 2, 2026
-# Modified: December 2, 2026
+# Modified: December 5, 2026
 # ==============================================================================
 
 extends RefCounted
 ## The resume lobby's missing players for tests/ui/menus/run_all.gd, on the real SteamNetwork
 ## hosting on the ENet dev transport in this process, a 3-seat multiplayer campaign loaded as the
-## Main Menu loads it: a "<name>  ·  missing" line per campaign player not yet admitted, named by
-## its seat ("Player N", never Steam's "[unknown]" or a raw id), redrawn with a late name; a
-## joiner's member row replaces its missing line; the status and Resume's disabled state are as
-## before, and no missing line takes focus. A staged name ([member CampaignLink.staged_names]) and the
+## Main Menu loads it: a [LobbySeatRow] reading Missing per campaign player not yet admitted,
+## named by its seat ("Player N", never Steam's "[unknown]" or a raw id), redrawn with a late name;
+## a joiner's member row replaces its missing row; the status and Resume's disabled state are as
+## before, and no row takes focus. A staged name ([member CampaignLink.staged_names]) and the
 ## autoload's signal, emitted here, stand in for Steam's. Everything is undone: the lobby left, the
 ## dev link restored, the campaign unloaded. Saves nothing.
 
@@ -79,7 +79,7 @@ func run() -> void:
 	var start: Button = screen.get_node(^"%StartButton")
 	var status: String = (screen.get_node(^"%Status") as Label).text
 	_check.call("lobby missing: a line per player not joined, Player N by seat", (
-			first == PackedStringArray(["Player 2  ·  missing", "Player 3  ·  missing"])
+			first == PackedStringArray(["Player 2 · Missing", "Player 3 · Missing"])
 	), str(first))
 	_check.call("lobby missing: the status still waits and Resume stays disabled", (
 			status.ends_with(WAITING_TEXT) and start.disabled
@@ -91,16 +91,16 @@ func run() -> void:
 	_announce()
 	var late: PackedStringArray = _missing(screen)
 	_check.call("lobby missing: a late name redraws its line", (
-			late == PackedStringArray(["Player 2  ·  missing", "Kestrel  ·  missing"])
+			late == PackedStringArray(["Player 2 · Missing", "Kestrel · Missing"])
 	), str(late))
 
 	_add_second_member()
 	var joined: PackedStringArray = _missing(screen)
 	var rows: PackedStringArray = _member_rows(screen)
 	_check.call("lobby missing: a joiner's row replaces its missing line", (
-			joined == PackedStringArray(["Kestrel  ·  missing"])
+			joined == PackedStringArray(["Kestrel · Missing"])
 			and rows == PackedStringArray([
-				"Player 1 (host)  ·  Not ready  ·", "Player 2  ·  Not ready  ·",
+				"Player 1 · Host · You · Not ready", "Player 2 · Not ready",
 			])
 			and start.disabled
 	), "%s; %s" % [joined, rows])
@@ -159,31 +159,45 @@ func _end(screen: Control, kept: SteamNetworkScript._DevLink) -> void:
 	CampaignLink.staged_names.clear()
 
 
-# The missing lines, in list order: the member list's own labels; the rows being rebuilt are left
-# out.
+# The missing rows, in list order, as "<name> · Missing"; the rows being rebuilt are left out.
 static func _missing(screen: Control) -> PackedStringArray:
 	var found: PackedStringArray = []
-	for child: Node in screen.get_node(^"%MembersList").get_children():
-		if child is Label and not child.is_queued_for_deletion():
-			found.append((child as Label).text)
+	for row: LobbySeatRow in _rows(screen):
+		if row.get_state_text() == LobbySeatRow.MISSING_TEXT:
+			found.append(_row_text(row))
 	return found
 
 
-# Each member row's label, in list order; the rows being rebuilt are left out.
+# Each member row, in list order, as "<name> · <line under it> · <state>".
 static func _member_rows(screen: Control) -> PackedStringArray:
 	var found: PackedStringArray = []
-	for row: Node in screen.get_node(^"%MembersList").get_children():
-		if row is Label or row.is_queued_for_deletion() or row.get_child_count() == 0:
-			continue
-		var label: Label = row.get_child(0) as Label
-		if label != null:
-			found.append(label.text)
+	for row: LobbySeatRow in _rows(screen):
+		if not row.is_open() and row.get_state_text() != LobbySeatRow.MISSING_TEXT:
+			found.append(_row_text(row))
 	return found
 
 
-# Whether every missing line is out of the focus order.
+static func _row_text(row: LobbySeatRow) -> String:
+	var parts: PackedStringArray = [row.get_name_text()]
+	if not row.get_sub_text().is_empty():
+		parts.append(row.get_sub_text())
+	parts.append(row.get_state_text())
+	return " · ".join(parts)
+
+
+static func _rows(screen: Control) -> Array[LobbySeatRow]:
+	var rows: Array[LobbySeatRow] = []
+	var got: Array = screen.call(&"get_rows")
+	rows.assign(got)
+	return rows
+
+
+# Whether every row, and everything in it, is out of the focus order.
 static func _are_unfocusable(screen: Control) -> bool:
-	for child: Node in screen.get_node(^"%MembersList").get_children():
-		if child is Label and (child as Label).focus_mode != Control.FOCUS_NONE:
+	for row: LobbySeatRow in _rows(screen):
+		if row.focus_mode != Control.FOCUS_NONE:
 			return false
+		for node: Node in row.find_children("*", "Control", true, false):
+			if (node as Control).focus_mode != Control.FOCUS_NONE:
+				return false
 	return true

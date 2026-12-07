@@ -2,88 +2,56 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Co-op event: team vote</title>
+<title>Event (co-op vote)</title>
 <script src="./support.js"></script>
 </head>
 <body>
 <x-dc>
 <helmet>
-<link href="https://fonts.googleapis.com/css2?family=Alegreya:wght@500;700;800&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Alegreya:wght@500;700;800&family=Source+Sans+3:wght@400;600;700&family=Fira+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 body{margin:0}
-a{color:#d9b45a}a:hover{color:#e8e2d4}
 button{font:inherit}
 </style>
 </helmet>
-<div style="width:1280px;height:720px;position:relative;overflow:hidden;background:#14171c;font-family:'Source Sans 3',sans-serif;color:#e8e2d4">
-  <header style="position:absolute;left:0;right:0;top:0;height:48px;background:#1c2026;border-bottom:1px solid #2a3038;display:flex;align-items:center;gap:16px;padding:0 24px;box-sizing:border-box">
-    <h1 style="margin:0;font-family:Alegreya,serif;font-size:20px;color:#d9b45a">Event</h1>
-    <div style="flex:1"></div>
-    <span style="font-size:16px;color:#a6afb9">Floor <b style="color:#e8e2d4">2</b> / 18</span><span style="padding:2px 8px;border-radius:4px;background:#2a3038;border:1px solid #4a5560;font-size:14px;color:#a6afb9">Co-op · 2 players</span><span style="font-size:16px;color:#a6afb9">Gold <b style="color:#d9b45a">100</b></span>
+<div style="width:1280px;height:768px;position:relative;background:#0e1013;font-family:'Source Sans 3',sans-serif;color:#e8e2d4">
+<div style="position:absolute;left:0;top:0;width:1280px;height:720px;overflow:hidden;background:#14171c">
+<div style="position:absolute;left:0;top:0px;width:1280px;height:720px">
+  <div aria-hidden="true" style="position:absolute;left:0;top:40px;width:700px;height:640px;background:radial-gradient(closest-side,rgba(217,180,90,0.07),rgba(217,180,90,0))"></div>
+  <section style="position:absolute;left:96px;top:84px;width:424px;display:flex;flex-direction:column;gap:12px">
+    <div style="width:424px;height:200px;border-radius:6px;border:1px solid #4a5560;background:#1c2026;display:flex;align-items:center;justify-content:center;font-size:14px;color:#6f7a86">Event art</div>
+    <h2 style="margin:6px 0 0;font-family:Alegreya,serif;font-weight:800;font-size:34px;line-height:1.1">Bandit Toll</h2>
+    <p style="margin:0;font-size:16px;line-height:1.5;color:#c9c3b6">Brigands block the road.</p>    <div style="padding:12px 14px;border-radius:6px;background:#2a3038;border:1px solid #4a5560;font-size:14px;line-height:1.45;color:#c9c3b6"><b style="font-family:Alegreya,serif;font-size:16px;color:#d9b45a">Team choice</b><br>Everyone votes. When everyone is Ready, one option is drawn: more votes make it more likely. Its result applies to the whole team.</div>
+  </section>
+  <section style="position:absolute;left:560px;top:84px;width:640px;display:flex;flex-direction:column;gap:10px">
+    
+    <div style="display:flex;justify-content:space-between;align-items:baseline"><h2 style="margin:0;font-family:Alegreya,serif;font-weight:800;font-size:26px">Cast your vote</h2><span style="font-size:14px;color:#a6afb9">1 of 2 voted · 1 Ready · weighted draw</span></div>
+    <div role="list" style="display:flex;flex-direction:column;gap:8px">
+      <button style="display:flex;align-items:center;gap:16px;padding:14px 18px;text-align:left;border-radius:6px;color:#e8e2d4;background:#2a3038;border:1px solid #4a5560;cursor:pointer;width:100%;box-sizing:border-box">
+        <span style="flex:1;display:flex;flex-direction:column;gap:4px;min-width:0"><span style="font-family:Alegreya,serif;font-weight:700;font-size:20px">Pay the Toll</span><span style="font-size:16px;line-height:1.45">Each player loses <b style="color:#d9b45a">30 gold</b>.</span></span><span style="flex:none;width:150px;display:flex;flex-direction:column;align-items:flex-end;gap:6px"><span style="width:150px;height:8px;border-radius:4px;background:#14171c;overflow:hidden"><span style="display:block;height:8px;width:0%;background:#d9b45a"></span></span><span style="font-size:14px;color:#a6afb9">0 of 2 · 0%</span></span>
+      </button>
+      <button style="display:flex;align-items:center;gap:16px;padding:14px 18px;text-align:left;border-radius:6px;color:#e8e2d4;background:#3a434d;border:none;outline:2px solid #d9b45a;cursor:pointer;width:100%;box-sizing:border-box">
+        <span style="flex:1;display:flex;flex-direction:column;gap:4px;min-width:0"><span style="font-family:Alegreya,serif;font-weight:700;font-size:20px">Fight</span><span style="font-size:16px;line-height:1.45">A surprise Standard combat for the whole team, each on their own map, with normal rewards.</span></span><span style="flex:none;width:150px;display:flex;flex-direction:column;align-items:flex-end;gap:6px"><span style="width:150px;height:8px;border-radius:4px;background:#14171c;overflow:hidden"><span style="display:block;height:8px;width:50%;background:#d9b45a"></span></span><span style="font-size:14px;color:#a6afb9">1 of 2 · 50%</span></span>
+      </button>
+      <button style="display:flex;align-items:center;gap:16px;padding:14px 18px;text-align:left;border-radius:6px;color:#e8e2d4;background:#2a3038;border:1px solid #4a5560;cursor:pointer;width:100%;box-sizing:border-box">
+        <span style="flex:1;display:flex;flex-direction:column;gap:4px;min-width:0"><span style="font-family:Alegreya,serif;font-weight:700;font-size:20px">Intimidate</span><span style="font-size:16px;line-height:1.45">The bandits flee and leave their loot: each player gains <b style="color:#d9b45a">40 gold</b> and a minor curse, <b style="color:#c9a8ff">Heavy Pack</b> (+2 weight per Pouch item).</span></span><span style="flex:none;width:150px;display:flex;flex-direction:column;align-items:flex-end;gap:6px"><span style="width:150px;height:8px;border-radius:4px;background:#14171c;overflow:hidden"><span style="display:block;height:8px;width:0%;background:#d9b45a"></span></span><span style="font-size:14px;color:#a6afb9">0 of 2 · 0%</span></span>
+      </button>
+    </div>
+    <div role="list" aria-label="Players" style="display:grid;grid-template-columns:repeat(1,minmax(0,1fr));gap:6px"><div role="listitem" style="display:flex;align-items:center;gap:12px;height:44px;padding:0 14px;border-radius:4px;background:#1c2026;border-left:4px solid #1f5ae0"><b style="width:80px;font-size:16px;color:#e8e2d4">You</b><span style="flex:1;font-size:14px;color:#a6afb9">hasn't voted</span></div><div role="listitem" style="display:flex;align-items:center;gap:12px;height:44px;padding:0 14px;border-radius:4px;background:#1c2026;border-left:4px solid #4be37a"><b style="width:80px;font-size:16px;color:#e8e2d4">Player 2</b><span style="flex:1;font-size:14px;color:#a6afb9">Fight · Ready, locked</span></div></div>
+    <div style="display:flex;align-items:center;gap:14px"><button disabled style="height:44px;padding:0 20px;border-radius:4px;font-size:16px;color:#e8e2d4;background:#2a3038;border:1px solid #4a5560;opacity:0.45;cursor:not-allowed;width:220px;">Ready (vote first)</button></div>
+  </section>
+</div>
+  <header style="position:absolute;left:0;right:0;top:0;height:48px;background:#1c2026;border-bottom:1px solid #2a3038;display:flex;align-items:center;gap:16px;padding:0 24px;box-sizing:border-box;z-index:2">
+    <h1 style="margin:0;font-family:Alegreya,serif;font-size:20px;color:#d9b45a">Event</h1><span style="padding:2px 8px;border-radius:4px;background:#2a3038;border:1px solid #4a5560;font-size:14px;color:#a6afb9">Co-op · 2 players</span>
+    <div style="display:flex;margin-left:12px"><dc-import name="HeirloomBar" glyph="R3" curse-set="heavyPack" bg="#14171c" hint-size="220px,40px"></dc-import></div>
+    <div style="flex:1"></div><span style="font-size:16px;color:#a6afb9">Floor <b style="color:#e8e2d4">2</b> / 18</span><span style="font-size:16px;color:#a6afb9">Army <b style="color:#e8e2d4">4</b> / 4</span><span style="font-size:16px;color:#a6afb9">Convoy <b style="color:#e8e2d4">3</b> / 4</span><span style="font-size:16px;color:#a6afb9">Gold <b style="color:#d9b45a">100</b></span>
   </header>
-  <main style="position:absolute;left:96px;top:80px;width:1088px;display:flex;gap:32px">
-    <div style="flex:none;width:300px;display:flex;flex-direction:column;gap:12px">
-      <div style="width:300px;height:200px;border-radius:6px;background:#1c2026;border:1px solid #4a5560;display:flex;align-items:center;justify-content:center;font-size:14px;color:#a6afb9">Event art</div>
-      <h2 style="margin:0;font-family:Alegreya,serif;font-weight:800;font-size:36px;line-height:1">Bandit Toll</h2>
-      <p style="margin:0;font-size:18px;color:#d6d0c2">Brigands block the road.</p>
-      <div style="margin-top:8px;padding:12px;background:#2a3038;border:1px solid #4a5560;border-radius:6px;display:flex;flex-direction:column;gap:6px">
-        <b style="font-family:Alegreya,serif;font-size:16px;color:#d9b45a">Team choice</b>
-        <span style="font-size:14px;color:#c9c3b6;line-height:1.45">Everyone votes. When all have voted, one option is drawn: more votes make it more likely. Its result applies to the whole team.</span>
-      </div>
-    </div>
-    <div style="flex:1;display:flex;flex-direction:column;gap:12px;min-width:0">
-      <div style="display:flex;justify-content:space-between;align-items:baseline">
-        <h3 style="margin:0;font-family:Alegreya,serif;font-size:22px">Cast your vote</h3>
-        <span style="font-size:14px;color:#a6afb9">1 of 2 votes cast</span>
-      </div>
-      <div role="list" style="display:flex;flex-direction:column;gap:6px">
-      <button role="listitem" style="background:#3a434d;border:none;outline:2px solid #d9b45a;border-radius:4px;display:flex;align-items:center;gap:14px;text-align:left;padding:12px 16px;color:#e8e2d4;cursor:pointer">
-        <span style="flex:none;width:28px;height:28px;border-radius:14px;background:#14171c;color:#d9b45a;font-weight:700;display:flex;align-items:center;justify-content:center;font-size:14px">1</span>
-        <span style="flex:1;display:flex;flex-direction:column;gap:2px">
-          <span style="font-family:Alegreya,serif;font-weight:700;font-size:18px">Pay the toll</span>
-          <span style="font-size:16px">Each player loses <b style="color:#d9b45a">30 gold</b>.</span>
-        </span>
-        <span style="flex:none;width:150px;display:flex;flex-direction:column;align-items:flex-end;gap:6px">
-          <span style="display:flex;gap:4px;min-height:24px"></span>
-          <span style="width:100%;height:6px;border-radius:3px;background:#14171c;position:relative"><span style="position:absolute;left:0;top:0;bottom:0;width:0%;border-radius:3px;background:#d9b45a"></span></span>
-          <span style="font-size:14px;color:#a6afb9">No votes</span>
-        </span>
-      </button>
-      <button role="listitem" style="background:#2a3038;border:1px solid #4a5560;border-radius:4px;display:flex;align-items:center;gap:14px;text-align:left;padding:12px 16px;color:#e8e2d4;cursor:pointer">
-        <span style="flex:none;width:28px;height:28px;border-radius:14px;background:#14171c;color:#d9b45a;font-weight:700;display:flex;align-items:center;justify-content:center;font-size:14px">2</span>
-        <span style="flex:1;display:flex;flex-direction:column;gap:2px">
-          <span style="font-family:Alegreya,serif;font-weight:700;font-size:18px">Fight</span>
-          <span style="font-size:16px">A surprise Standard combat for the whole team, each on their own map, with normal rewards.</span>
-        </span>
-        <span style="flex:none;width:150px;display:flex;flex-direction:column;align-items:flex-end;gap:6px">
-          <span style="display:flex;gap:4px;min-height:24px"><span title="Player 2" style="width:24px;height:24px;border-radius:12px;background:#4be37a;border:2px solid #14171c;color:#14171c;font-size:14px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box">2</span></span>
-          <span style="width:100%;height:6px;border-radius:3px;background:#14171c;position:relative"><span style="position:absolute;left:0;top:0;bottom:0;width:100%;border-radius:3px;background:#d9b45a"></span></span>
-          <span style="font-size:14px;color:#a6afb9">1 vote · 100%</span>
-        </span>
-      </button>
-      <button role="listitem" style="background:#2a3038;border:1px solid #4a5560;border-radius:4px;display:flex;align-items:center;gap:14px;text-align:left;padding:12px 16px;color:#e8e2d4;cursor:pointer">
-        <span style="flex:none;width:28px;height:28px;border-radius:14px;background:#14171c;color:#d9b45a;font-weight:700;display:flex;align-items:center;justify-content:center;font-size:14px">3</span>
-        <span style="flex:1;display:flex;flex-direction:column;gap:2px">
-          <span style="font-family:Alegreya,serif;font-weight:700;font-size:18px">Intimidate</span>
-          <span style="font-size:16px">The bandits flee and leave their loot: each player gains <b style="color:#d9b45a">40 gold</b> and a minor curse, <b style="color:#bba5ea">Heavy Pack</b> (+2 weight per Pouch item).</span>
-        </span>
-        <span style="flex:none;width:150px;display:flex;flex-direction:column;align-items:flex-end;gap:6px">
-          <span style="display:flex;gap:4px;min-height:24px"></span>
-          <span style="width:100%;height:6px;border-radius:3px;background:#14171c;position:relative"><span style="position:absolute;left:0;top:0;bottom:0;width:0%;border-radius:3px;background:#d9b45a"></span></span>
-          <span style="font-size:14px;color:#a6afb9">No votes</span>
-        </span>
-      </button>
-      </div>
-      <div role="list" aria-label="Team" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:4px">
-        <div role="listitem" style="display:flex;align-items:center;gap:10px;height:44px;padding:0 12px;background:#1c2026;border-radius:4px;border-left:4px solid #1f5ae0"><b style="flex:1;color:#8fb0ff">You</b><span style="font-size:14px;color:#a6afb9">Choosing…</span></div>
-        <div role="listitem" style="display:flex;align-items:center;gap:10px;height:44px;padding:0 12px;background:#1c2026;border-radius:4px;border-left:4px solid #4be37a"><b style="flex:1;color:#4be37a">Player 2</b><span style="font-size:14px;font-weight:700;padding:2px 8px;border-radius:4px;background:#3a434d">Voted Fight</span></div>
-      </div>
-    </div>
-  </main>
-  <footer style="position:absolute;left:0;right:0;bottom:0;height:40px;background:#1c2026;border-top:1px solid #2a3038;display:flex;align-items:center;gap:24px;padding:0 24px;font-size:14px;color:#a6afb9"><span style="display:flex;align-items:center;gap:8px"><span style="min-width:24px;height:24px;padding:0 6px;box-sizing:border-box;border-radius:12px;background:#3a434d;color:#e8e2d4;display:inline-flex;align-items:center;justify-content:center;font-weight:700">✥</span>Move</span><span style="display:flex;align-items:center;gap:8px"><span style="min-width:24px;height:24px;padding:0 6px;box-sizing:border-box;border-radius:12px;background:#3a434d;color:#e8e2d4;display:inline-flex;align-items:center;justify-content:center;font-weight:700">A</span>Vote</span><span style="display:flex;align-items:center;gap:8px"><span style="min-width:24px;height:24px;padding:0 6px;box-sizing:border-box;border-radius:12px;background:#3a434d;color:#e8e2d4;display:inline-flex;align-items:center;justify-content:center;font-weight:700">X</span>Team</span><span style="display:flex;align-items:center;gap:8px"><span style="min-width:24px;height:24px;padding:0 6px;box-sizing:border-box;border-radius:12px;background:#3a434d;color:#e8e2d4;display:inline-flex;align-items:center;justify-content:center;font-weight:700">RS</span>Heirlooms</span><span style="display:flex;align-items:center;gap:8px"><span style="min-width:24px;height:24px;padding:0 6px;box-sizing:border-box;border-radius:12px;background:#3a434d;color:#e8e2d4;display:inline-flex;align-items:center;justify-content:center;font-weight:700">☰</span>Pause</span></footer>
+  <footer style="position:absolute;left:0;right:0;bottom:0;height:40px;z-index:6;background:#1c2026;border-top:1px solid #2a3038;display:flex;align-items:center;gap:24px;padding:0 24px;font-size:14px;color:#a6afb9"><span style="display:flex;align-items:center;gap:8px;white-space:nowrap"><span style="min-width:24px;height:24px;padding:0 7px;box-sizing:border-box;border-radius:12px;background:#3a434d;color:#e8e2d4;display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;white-space:nowrap">✥</span>Move</span><span style="display:flex;align-items:center;gap:8px;white-space:nowrap"><span style="min-width:24px;height:24px;border-radius:12px;background:#3a434d;color:#e8e2d4;display:inline-flex;align-items:center;justify-content:center;font-weight:700">A</span>Vote</span><span style="display:flex;align-items:center;gap:8px;white-space:nowrap"><span style="min-width:24px;height:24px;border-radius:12px;background:#3a434d;color:#e8e2d4;display:inline-flex;align-items:center;justify-content:center;font-weight:700">X</span>Team</span><span style="display:flex;align-items:center;gap:8px;white-space:nowrap"><span style="min-width:24px;height:24px;padding:0 7px;box-sizing:border-box;border-radius:12px;background:#3a434d;color:#e8e2d4;display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;white-space:nowrap">R3</span>Heirlooms</span><span style="display:flex;align-items:center;gap:8px;white-space:nowrap"><span aria-label="Menu" style="min-width:24px;height:24px;border-radius:12px;background:#3a434d;color:#e8e2d4;display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:13px">☰</span>Pause</span></footer>
+</div>
+<div aria-label="Keyboard hint bar" style="position:absolute;left:0;top:728px;width:1280px;height:40px;background:#1c2026;border-top:1px solid #2a3038;display:flex;align-items:center;gap:24px;padding:0 24px;box-sizing:border-box;font-size:14px;color:#a6afb9"><span style="font-size:12px;font-weight:700;letter-spacing:0.14em;text-transform:uppercase;color:#6f7a86;margin-right:-8px">Keyboard</span><span style="display:flex;align-items:center;gap:8px;white-space:nowrap"><span style="min-width:24px;height:24px;padding:0 7px;box-sizing:border-box;border-radius:4px;background:#2a3038;border:1px solid #4a5560;border-bottom-width:2px;color:#e8e2d4;display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;white-space:nowrap">Arrows</span>Move</span><span style="display:flex;align-items:center;gap:8px;white-space:nowrap"><span style="min-width:24px;height:24px;padding:0 7px;box-sizing:border-box;border-radius:4px;background:#2a3038;border:1px solid #4a5560;border-bottom-width:2px;color:#e8e2d4;display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;white-space:nowrap">Enter</span>Vote</span><span style="display:flex;align-items:center;gap:8px;white-space:nowrap"><span style="min-width:24px;height:24px;padding:0 7px;box-sizing:border-box;border-radius:4px;background:#2a3038;border:1px solid #4a5560;border-bottom-width:2px;color:#e8e2d4;display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;white-space:nowrap">Tab</span>Team</span><span style="display:flex;align-items:center;gap:8px;white-space:nowrap"><span style="min-width:24px;height:24px;padding:0 7px;box-sizing:border-box;border-radius:4px;background:#2a3038;border:1px solid #4a5560;border-bottom-width:2px;color:#e8e2d4;display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;white-space:nowrap">H</span>Heirlooms</span><span style="display:flex;align-items:center;gap:8px;white-space:nowrap"><span style="min-width:24px;height:24px;padding:0 7px;box-sizing:border-box;border-radius:4px;background:#2a3038;border:1px solid #4a5560;border-bottom-width:2px;color:#e8e2d4;display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;white-space:nowrap">Esc</span>Pause</span></div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":720}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":768}}'>
 class Component extends DCLogic {
   renderVals() {
     return {};

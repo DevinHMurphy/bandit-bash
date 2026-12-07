@@ -6,7 +6,7 @@
 # File:     hud_view_model.gd
 # Author:
 # Created:  November 5, 2026
-# Modified: December 4, 2026
+# Modified: December 5, 2026
 # ==============================================================================
 
 class_name HudViewModel
@@ -82,6 +82,7 @@ static func tile_view(session: CombatSession, tile: Vector2i) -> TileView:
 	view.occupant_id = session.state.occupant_at(tile)
 	view.occupant_name = BattleText.name_of(session, view.occupant_id)
 	view.occupant_side = session.state.side_of(view.occupant_id)
+	view.objective_mark = ObjectiveTileMark.mark_at(objective_view(session), tile)
 	for placed: MapState.ObjectState in session.state.map.objects_at(tile):
 		# A standing breakable is the occupant already; a broken one is off the map.
 		if placed.is_destroyed or placed.id == view.occupant_id:
@@ -198,6 +199,7 @@ static func objective_view(session: CombatSession) -> ObjectiveView:
 	var definition: CombatMapDefinition = session.setup.map
 	var view: ObjectiveView = ObjectiveView.new()
 	view.objective = definition.objective
+	view.combat_type = definition.combat_type
 	view.text = objective_text(session)
 	view.enemies_left = state.units_of(CombatFact.CombatSide.ENEMY).size()
 	view.marked_ids = Objectives.marked_ids(session)
@@ -210,6 +212,7 @@ static func objective_view(session: CombatSession) -> ObjectiveView:
 	for tile: Vector2i in view.defend_tiles:
 		if state.side_of(state.occupant_at(tile)) == CombatFact.CombatSide.ENEMY:
 			view.is_defend_tile_taken = true
+			view.taken_defend_tiles.append(tile)
 	view.survive_turns = definition.survive_turns
 	# turns_early counts the turns not finished; before turn 1 it would count the window as one.
 	view.turns_left = mini(Objectives.turns_early(session), definition.survive_turns)
@@ -294,6 +297,8 @@ class TileView:
 	## A door a Sapper's lever could move next turn: [constant HudViewModel.DOOR_CLOSE_WARNING]
 	## or [constant HudViewModel.DOOR_OPEN_WARNING]; empty for any other tile.
 	var door_warning: String = ""
+	## The objective's mark on it, as the board draws it ([ObjectiveTileMark]); null for none.
+	var objective_mark: ObjectiveTileMark = null
 
 
 ## One unit's panel.
@@ -510,6 +515,9 @@ class ObjectiveView:
 
 	## The map's objective.
 	var objective: CombatMapDefinition.Objective = CombatMapDefinition.Objective.ROUT
+	## The map's combat type: a boss map draws its marked enemy in the boss style, any other map
+	## (a key map's mini-boss included) in the leader style ([LeaderMark]).
+	var combat_type: CombatMapDefinition.CombatType = CombatMapDefinition.CombatType.STANDARD
 	## Its text ([method HudViewModel.objective_text]).
 	var text: String = ""
 	## Enemies on the map now.
@@ -526,6 +534,8 @@ class ObjectiveView:
 	var defend_tiles: Array[Vector2i] = []
 	## Whether an enemy stands on a defend tile now: ending its turn there loses the map.
 	var is_defend_tile_taken: bool = false
+	## The defend tiles an enemy stands on now, in marker order; drawn red on the board.
+	var taken_defend_tiles: Array[Vector2i] = []
 	## [member CombatMapDefinition.survive_turns]; 0 when unset.
 	var survive_turns: int = 0
 	## Turns left to survive, this one included until its enemy phase ends; 0 for other

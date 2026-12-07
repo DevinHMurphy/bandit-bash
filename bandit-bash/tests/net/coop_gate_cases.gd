@@ -6,7 +6,7 @@
 # File:     coop_gate_cases.gd
 # Author:
 # Created:  November 29, 2026
-# Modified: December 1, 2026
+# Modified: December 4, 2026
 # ==============================================================================
 
 extends "res://tests/net/net_case_base.gd"
@@ -594,7 +594,7 @@ func _test_loading() -> void:
 	_press(screen.call(&"get_continue_button") as Button)
 	_client_ready(rig, true)
 	_check("coop gates loading: each machine's bar from the gate, then both Ready go on", (
-			loading == PackedStringArray(["You · Done", "Player 2 · Loading"])
+			loading == PackedStringArray(["You · Done", "Player 2 · Loading 50%"])
 			and fraction == 0.5
 			and done == PackedStringArray(["You · Done", "Player 2 · Done"])
 			and _take_route() == SceneRouter.Screen.CAMPAIGN_MAP

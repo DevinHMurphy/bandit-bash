@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Event outcome: surprise combat pending (Fight)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Alegreya:wght@500;700;800&family=Source+Sans+3:wght@400;600;700&family=Fira+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+button{font:inherit}
+</style>
+</helmet>
+<div style="width:1280px;height:768px;position:relative;background:#0e1013;font-family:'Source Sans 3',sans-serif;color:#e8e2d4">
+<div style="position:absolute;left:0;top:0;width:1280px;height:720px;overflow:hidden;background:#14171c">
+<div style="position:absolute;left:0;top:0px;width:1280px;height:720px">
+  <div aria-hidden="true" style="position:absolute;left:0;top:40px;width:700px;height:640px;background:radial-gradient(closest-side,rgba(217,180,90,0.07),rgba(217,180,90,0))"></div>
+  <section style="position:absolute;left:96px;top:84px;width:424px;display:flex;flex-direction:column;gap:12px">
+    <div style="width:424px;height:290px;border-radius:6px;border:1px solid #4a5560;background:#1c2026;display:flex;align-items:center;justify-content:center;font-size:14px;color:#6f7a86">Event art</div>
+    <h2 style="margin:6px 0 0;font-family:Alegreya,serif;font-weight:800;font-size:34px;line-height:1.1">Bandit Toll</h2>
+    <p style="margin:0;font-size:16px;line-height:1.5;color:#c9c3b6">Brigands block the road.</p>
+  </section>
+  <section style="position:absolute;left:560px;top:84px;width:640px;display:flex;flex-direction:column;gap:10px">
+    
+    <div style="font-size:14px;color:#a6afb9">You chose</div>
+    <h2 style="margin:0;font-family:Alegreya,serif;font-weight:800;font-size:30px;color:#d9b45a">Fight</h2>
+    <p style="margin:0;font-size:18px;line-height:1.45">A surprise Standard combat. Win it for normal rewards.</p>
+    <div style="display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:6px;background:#2a3038;border:1px solid #c8463c"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#f4978e" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 17.5L3 6V3h3l11.5 11.5M13 19l6-6M16 16l4 4M19 21l2-2M9.5 17.5L21 6V3h-3L6.5 14.5M11 19l-6-6M8 16l-4 4M5 21l-2-2"></path></svg><span style="font-size:16px">A combat starts when you continue.</span></div>
+    <div style="display:flex;gap:10px;margin-top:4px"><button style="height:44px;padding:0 20px;border-radius:4px;font-size:16px;color:#e8e2d4;background:#3a434d;border:none;outline:2px solid #d9b45a;cursor:pointer;width:180px;">Fight</button></div>
+  </section>
+</div>
+  <header style="position:absolute;left:0;right:0;top:0;height:48px;background:#1c2026;border-bottom:1px solid #2a3038;display:flex;align-items:center;gap:16px;padding:0 24px;box-sizing:border-box;z-index:2">
+    <h1 style="margin:0;font-family:Alegreya,serif;font-size:20px;color:#d9b45a">Event</h1>
+    <div style="display:flex;margin-left:12px"><dc-import name="HeirloomBar" glyph="R3" curse-set="heavyPack" bg="#14171c" hint-size="220px,40px"></dc-import></div>
+    <div style="flex:1"></div><span style="font-size:16px;color:#a6afb9">Floor <b style="color:#e8e2d4">2</b> / 18</span><span style="font-size:16px;color:#a6afb9">Army <b style="color:#e8e2d4">4</b> / 4</span><span style="font-size:16px;color:#a6afb9">Convoy <b style="color:#e8e2d4">3</b> / 4</span><span style="font-size:16px;color:#a6afb9">Gold <b style="color:#d9b45a">138</b></span>
+  </header>
+  <footer style="position:absolute;left:0;right:0;bottom:0;height:40px;z-index:6;background:#1c2026;border-top:1px solid #2a3038;display:flex;align-items:center;gap:24px;padding:0 24px;font-size:14px;color:#a6afb9"><span style="display:flex;align-items:center;gap:8px;white-space:nowrap"><span style="min-width:24px;height:24px;border-radius:12px;background:#3a434d;color:#e8e2d4;display:inline-flex;align-items:center;justify-content:center;font-weight:700">A</span>Fight</span><span style="display:flex;align-items:center;gap:8px;white-space:nowrap"><span style="min-width:24px;height:24px;padding:0 7px;box-sizing:border-box;border-radius:12px;background:#3a434d;color:#e8e2d4;display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;white-space:nowrap">R3</span>Heirlooms</span><span style="display:flex;align-items:center;gap:8px;white-space:nowrap"><span aria-label="Menu" style="min-width:24px;height:24px;border-radius:12px;background:#3a434d;color:#e8e2d4;display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:13px">☰</span>Pause</span></footer>
+</div>
+<div aria-label="Keyboard hint bar" style="position:absolute;left:0;top:728px;width:1280px;height:40px;background:#1c2026;border-top:1px solid #2a3038;display:flex;align-items:center;gap:24px;padding:0 24px;box-sizing:border-box;font-size:14px;color:#a6afb9"><span style="font-size:12px;font-weight:700;letter-spacing:0.14em;text-transform:uppercase;color:#6f7a86;margin-right:-8px">Keyboard</span><span style="display:flex;align-items:center;gap:8px;white-space:nowrap"><span style="min-width:24px;height:24px;padding:0 7px;box-sizing:border-box;border-radius:4px;background:#2a3038;border:1px solid #4a5560;border-bottom-width:2px;color:#e8e2d4;display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;white-space:nowrap">Enter</span>Fight</span><span style="display:flex;align-items:center;gap:8px;white-space:nowrap"><span style="min-width:24px;height:24px;padding:0 7px;box-sizing:border-box;border-radius:4px;background:#2a3038;border:1px solid #4a5560;border-bottom-width:2px;color:#e8e2d4;display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;white-space:nowrap">H</span>Heirlooms</span><span style="display:flex;align-items:center;gap:8px;white-space:nowrap"><span style="min-width:24px;height:24px;padding:0 7px;box-sizing:border-box;border-radius:4px;background:#2a3038;border:1px solid #4a5560;border-bottom-width:2px;color:#e8e2d4;display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;white-space:nowrap">Esc</span>Pause</span></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":768}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

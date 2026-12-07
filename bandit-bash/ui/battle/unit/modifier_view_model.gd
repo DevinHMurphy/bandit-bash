@@ -6,7 +6,7 @@
 # File:     modifier_view_model.gd
 # Author:
 # Created:  December 1, 2026
-# Modified: December 1, 2026
+# Modified: December 5, 2026
 # ==============================================================================
 
 class_name ModifierViewModel
@@ -175,7 +175,8 @@ static func carrier_of(definition: EffectDefinition) -> String:
 
 
 # Whether instance is an always-on effect whose modifiers depend on the board: it has conditions,
-# or an amount that reads the board (EffectEngine's conditional index, by its public parts).
+# or an amount that reads the board. A per amount of the owner's own level isn't one: a level
+# holds for the whole battle, so the engine's live check is narrowed here, not reused.
 static func _is_conditional(instance: EffectInstance) -> bool:
 	var definition: EffectDefinition = instance.definition
 	if definition == null or definition.trigger != EffectTerms.Trigger.ALWAYS:
@@ -184,9 +185,15 @@ static func _is_conditional(instance: EffectInstance) -> bool:
 		return true
 	for operation: EffectOperation in definition.operations:
 		var value_op: ModifyValue = operation as ModifyValue
-		if value_op != null and value_op.is_live():
+		if value_op != null and value_op.is_live() and not _reads_own_level(value_op):
 			return true
 	return false
+
+
+# Whether value_op's per amount is the owner's own level, which no move on the board changes.
+static func _reads_own_level(value_op: ModifyValue) -> bool:
+	var level: LevelOf = value_op.per as LevelOf
+	return level != null and level.subject == null
 
 
 # The view for source_id, made and appended to views on first sight; null when the session has no

@@ -1,6 +1,7 @@
 # Bandit Bash UI redesign: hand-off from Claude Design
 
-This folder holds the redesign made in Claude Design on December 3, 2026. It is meant to sit at
+This folder holds the redesign made in Claude Design on December 3, 2026, last updated December 6
+(see "The December 6 update" below). It is meant to sit at
 `docs/design/ui-redesign/` in the repo.
 
 **Revisions:** the boards are being revised against the developer's review, group by group. Each
@@ -18,9 +19,9 @@ note disagree, the picture wins, then `decisions.md`.
 | `png/combat/` | Battle HUD, map units, forecasts, menus, intents, objectives, pouch |
 | `png/deck-1280x800/` | Revised boards at 1280×800 (Steam Deck) |
 | `revision-<n>.md` | What each revision group changed, what it didn't, and the questions it raised |
-| `source/boards/` | Each board's HTML. Open it for exact sizes, colours, spacing and strings. `HudScreen2`, `TurnTrack`, `HudHints`, `MapScene7`, `MapUnits7`, `Panel11` and `Objective` are shared components the screens import. Battle boards that haven't been revised yet import `HudScreen2` with `kb="false"` (no keyboard bar). |
+| `source/boards/` | Each board's HTML. Open it for exact sizes, colours, spacing and strings. `HudScreen2`, `TurnTrack`, `HudHints`, `Objective`, `TerrainCard`, `HeirloomBar`, `HpBar`, `StanceBar`, `ExchangeRow`, `WeaponCompare`, `MapScene7`, `MapUnits7` and `Panel11` are shared components the screens import. Battle boards that haven't been revised yet import `HudScreen2` with `kb="false"` (no keyboard bar). |
 | `source/assets/` | The sprites, weapon art and reference screenshots the boards use. `source/assets/ASSETS.md` names each file. They are copies of art from the game. |
-| `icons/` | New SVG icons, 24×24, ready to import: enemy intents, object glyphs, signature moves, songs, target rules and objective tiles |
+| `icons/` | New SVG icons, 24×24, ready to import: enemy intents, object glyphs, signature moves, songs, target rules, objective tiles, bar chips and Use objects |
 | `decisions.md` | Rules settled during design review. Apply them everywhere, not only on the boards that show them. |
 | `tokens.json` | Both palettes, seat colours, objective and intent colours, type sizes, spacing, motion timings |
 | `motion.md` | Transitions and in-battle motion, with Godot 4.7.1 notes |
@@ -35,6 +36,18 @@ Work one screen at a time. A prompt that works well:
 > Read `docs/design/ui-redesign/README.md` and `decisions.md`. Then plan the Armory screen against
 > `png/out-of-battle/Armory.png`, using `source/boards/Armory.dc.html` for exact values and
 > `motion.md` for its transitions. Check `open-questions.md` before guessing anything.
+
+**The December 6 update** adds shared battle components. Build those first, then the screens that
+use them:
+
+> Read `docs/design/ui-redesign/README.md`, `decisions.md` (from "Canvas comments (December 6)")
+> and `revision-5.md` › "Adjustments from canvas comments (December 6)". Then plan the HP and
+> Stance bars as reusable Godot scenes against `png/combat/BarsReference.png`, using
+> `source/boards/HpBar.dc.html` and `StanceBar.dc.html` for exact values. Next, in this order:
+> `ExchangeRow` (`ExchangeRows.png`), the forecast panel (`Panel11.png`, `P11A`–`P11E`), the
+> Tile panel (`TerrainCard`, `TerrainCards.png`), the text-only turn panel
+> (`HudScreen2TrackText.png`) and Combat options (`CCombatOptions.png`). Check
+> `open-questions.md` (77–85) before guessing anything.
 
 The `.dc.html` files are design source written in HTML. Do not port the HTML. Rebuild each
 screen in Godot with the project's own scenes, theme and tokens. The "Shots" column lists the
@@ -81,38 +94,49 @@ Godot scene is up to Claude Code; folders mentioned in design notes include `ui/
 | HudScreen2 | Battle HUD: idle, no unit selected, solo | 020, 145, 246–253 |
 | HudScreen2Selected, HudScreen2Hover | The unit panel: a unit selected (focus on Details), a unit under the cursor (Haunted) | 020 |
 | HudScreen2Tile | The Tile panel on an objective tile | — |
-| HudScreen2Track | The turn track: every state | — |
+| HudScreen2TrackText | The turn track, text only: every state, phase chips, reinforcements line | — |
 | HudScreen2Hints, HudScreen2Hold | Hint bars by stage, pad and keyboard; holding ☰ to end the turn | — |
 | HudScreen2Coop | Co-op: the co-op bar beside the hint bar | — |
 | HudScreen2PastPar | Past par, on the frame | — |
+| HudScreen2LogOpen | The Log opened (it starts collapsed) | — |
+| HudScreen2Runes | Rune slots expanded to six, icons only | — |
 | HudScreen2Deck | Battle HUD at Steam Deck 1280×800 (80 more units of map) | 020 ≈ |
-| TurnTrack, HudHints | Components: the turn track, the battle hint bar | — |
+| TurnTrack, HudHints, Objective, TerrainCard, HeirloomBar | Components: the turn panel, the battle hint bar, the objective panel, the Tile panel, the heirloom and curse bar | — |
+| HpBar, StanceBar, ExchangeRow, WeaponCompare | Components: the HP and Stance bars, one forecast row, the weapon compare table | — |
+| BarsReference | Every HP and Stance bar state, with the Defeated, Destroyed, Blocked and Broken chips (1280×840) | — |
+| ExchangeRows | Every forecast row kind, and a stacked check (1360×1440) | — |
+| TerrainCards | Every Tile panel state, with Tile hints on and off (1280×940) | — |
 | MapScene7 | Map units on a field (1160×725) | 020 ≈ |
-| MapUnits7, MapUnits7Detailed | Map unit tokens, normal and detailed (1300×420) | 021–026, 039–042, 279–282 |
+| MapUnits7 | Map unit tokens, with forecast, defeat and support states | 021–026, 039–042, 279–282 |
 | MapUnits7Stripes | Striped Block and co-op seat colours (1500×1100) | 025, 239–245 |
 | Panel11, PanelBreakdown11 | Forecast and breakdown panel (330×540) | 045–047, 289–291 |
-| P11A–D, B11A–D | Forecast and breakdown examples: Brute, Bandit, kill, Powder Keg | 050, 052, 256–262 |
+| P11A–E, B11A–D | Forecast and breakdown examples: Brute, Bandit, kill, Powder Keg, a target that can't counter | 050, 052, 256–262 |
 | Other11, O11Ward, O11Shove, O11Rune | Staff, Block gained, Shove, Rune panels | 038, 189 |
 | WeaponTypes | Weapon type icons (330×200) | — |
 | CActionMenu | Unit selected: **radial action menu** | 044, 048 |
 | CRadialMotion | Radial menu motion, first frame. Interactive on the canvas. | — |
 | CPouchSwap, CPouchUse | Pouch: swap weapon / use item | 071 ≈ |
 | CTarget | Choosing a target, forecast docked right | 045–046, 049, 051 |
-| CUnitDetail | Unit detail | 034–037, 077, 190, 268–273, 292 |
+| CUnitDetail, CUnitDetailExtended | Unit detail; with Item and trait details set to Extended | 034–037, 077, 190, 268–273, 292 |
 | CUnitDetailBonus | Unit detail with prefix and gear bonuses | 268, 292 ≈ |
 | CIntents | Enemy intents on the map | 205–223 |
 | CIntentIcons | Enemy intent icon sheet (1920×1460) | 205–228, 263–265 |
 | CHeirloomsKey | Heirloom bar and board key | 032–033, 043, 224–225, 229–230, 295, 300–301 |
 | CBanners | Phase and result banners | 027–031, 184, 186 |
 | CPause | Battle pause | 056 |
-| CCombatOptions | Combat options (log filters, playback) | 053, 266–267 |
+| CCombatOptions, CCombatOptionsKeys | Combat options: General (log, playback, battle options incl. Tile hints) and Key mapping | 053, 266–267 |
 | CCoopSwap | Co-op opening swap | 019, 144, 202–204, 236 |
 | CCoopView | Co-op: viewing a frozen map | 179–180, 187 |
-| CCoopSend | Co-op: send units | 181–185 |
+| CCoopSend, CCoopSendSent | Co-op: send units; with units already on another player's map | 181–185 |
 | CObjectives | Objective panel, all six objectives | — |
 | CSeize, CDefend, CSurvive, CBoss | The HUD on each objective type, with tile overlays | — |
-| CTileOverlays | Objective tile overlays spec (1920×1250) | — |
+| CTileOverlays | Objective tile overlays spec, with the Tile panel hover row (1920×1250) | — |
 
 Left out on purpose: the Block options comparison (option A was chosen and is already in
 CUnitDetail), the radial-menu exploration board (its final version is CActionMenu) and the
 "current build" comparison board.
+
+Not to build (the canvas's Ideation page; source kept for reference, no pictures):
+`HudScreen2Track` (squares turn track, replaced), `HudScreen2TrackDots` (dots prototype),
+`HudScreen2Combined`, `CTurnObjective` and `TurnObjective` (turn and objective in one panel,
+awaiting a decision: question 85) and `MapUnits7Detailed` (tabled).

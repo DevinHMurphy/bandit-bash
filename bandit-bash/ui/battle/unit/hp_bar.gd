@@ -6,7 +6,7 @@
 # File:     hp_bar.gd
 # Author:
 # Created:  November 6, 2026
-# Modified: November 7, 2026
+# Modified: December 5, 2026
 # ==============================================================================
 
 class_name HpBar
@@ -23,10 +23,18 @@ extends ProgressBar
 ## [member preview_flash_color]: the HP a hit would take, or a heal would restore. The number keeps
 ## the HP now; the forecast panel has the before and after. The pulse is a looping tween, so the
 ## bar draws each frame only while it flashes.[br]
+## [b]Darkness and Block[/b] ([method show_darkness], [method show_block]): the HP the darkness
+## takes next is striped purple; Block is never striped, in either [enum BlockStyle].[br]
 ## [b]Not a [StancePips]:[/b] HP is a continuous bar of tens of points with a number, so it shares
 ## nothing with the pips' per-point segments, overflow colour or Exposed look.
 ##
 ## @tutorial(Combat UI plan): docs/plans/2026-11-04-combat-ui.md
+
+## How the bar draws the unit's Block (MapUnits7Stripes).
+enum BlockStyle {
+	BADGE, ## Not on the bar: the [BlockBadge] beside it carries the number.
+	SEGMENT, ## A solid Block-coloured segment after the HP fill, worth Block of the maximum.
+}
 
 ## Whether the number also shows the maximum, as [code]14/22[/code] (question 30 (d)).[br]
 ## [b]Off:[/b] only the current HP, as [code]14[/code].
@@ -36,6 +44,37 @@ extends ProgressBar
 		if not is_node_ready():
 			return
 		show_hp(roundi(value), roundi(max_value))
+
+## Whether the number sits before the bar's left end, right-aligned, as on a unit's band; off,
+## it sits inside the bar. Applied at ready.
+@export var is_number_before: bool = false
+
+## The number's width while [member is_number_before], ending [member number_gap] before the bar.
+## [br][b]Units:[/b] pixels at the bar's scale.
+@export_range(8.0, 48.0, 1.0) var number_width: float = 16.0
+
+## The gap between the number and the bar while [member is_number_before].[br]
+## [b]Units:[/b] pixels at the bar's scale. [b]0.0:[/b] the number touches the bar.
+@export_range(0.0, 8.0, 0.5) var number_gap: float = 1.0
+
+## How the bar draws Block ([enum BlockStyle]): beside it on the badge, or as a segment on it.
+@export var block_style: BlockStyle = BlockStyle.BADGE:
+	set(style):
+		block_style = style
+		queue_redraw()
+
+@export_group("Darkness preview")
+
+## The stripes' colour token ([method UiTokens.combat_color]): the darkness's purple.
+@export var darkness_token: StringName = UiTokens.COMBAT_DARK
+
+## The gap from one stripe to the next, along the bar.[br]
+## [b]Units:[/b] pixels at the info's scale. Below 2.0, stripes merge into a solid fill.
+@export_range(2.0, 16.0, 0.5) var darkness_stripe_spacing: float = 4.0
+
+## Each stripe's width.[br]
+## [b]Units:[/b] pixels at the info's scale. [b]0.0:[/b] no stripes.
+@export_range(0.0, 8.0, 0.5) var darkness_stripe_width: float = 1.5
 
 @export_group("Forecast flash")
 
@@ -56,6 +95,13 @@ extends ProgressBar
 ## forecast flashes it.
 var preview_after: int = -1
 
+## The HP the darkness leaves the unit when it next hurts it, striped from there to the HP shown;
+## -1 while the darkness won't hurt it.
+var darkness_after: int = -1
+
+## The Block shown, drawn as a segment while [member block_style] is [constant SEGMENT].
+var block: int = 0
+
 # How lit the predicted part is: 1.0 at preview_flash_color's alpha, 0.0 unlit.
 var _flash_level: float = 0.0:
 	set(level):
@@ -68,11 +114,20 @@ var _flash_tween: Tween = null
 
 
 func _ready() -> void:
+	if is_number_before:
+		_number.anchor_left = 0.0
+		_number.anchor_right = 0.0
+		_number.offset_left = -number_width - number_gap
+		_number.offset_right = -number_gap
+		_number.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	show_hp(roundi(value), roundi(max_value))
 
 
 # Drawn after the ProgressBar's own background and fill, and under the number, a child.
+# The darkness's stripes and the Block segment go under the flash.
 func _draw() -> void:
+	_draw_block()
+	_draw_darkness()
 	if preview_after < 0 or _flash_level <= 0.0:
 		return
 	var rect: Rect2 = preview_rect()
@@ -88,6 +143,7 @@ func _draw() -> void:
 func show_hp(current: int, maximum: int) -> void:
 	max_value = maxi(maximum, 1)
 	value = maxi(current, 0)
+	darkness_after = mini(darkness_after, roundi(value))
 	_number.text = text_of(current, maximum)
 	queue_redraw()
 
@@ -123,12 +179,51 @@ func is_previewing() -> bool:
 func preview_rect() -> Rect2:
 	if preview_after < 0:
 		return Rect2()
-	var fill: StyleBox = get_theme_stylebox(&"fill")
-	var top: float = 0.0 if fill == null else fill.get_margin(SIDE_TOP)
-	var bottom: float = 0.0 if fill == null else fill.get_margin(SIDE_BOTTOM)
-	var left: float = _fill_end(mini(roundi(value), preview_after))
-	var right: float = _fill_end(maxi(roundi(value), preview_after))
-	return Rect2(left, top, right - left, maxf(size.y - top - bottom, 0.0))
+	return _fill_span(roundi(value), preview_after)
+
+
+## Stripes the HP from the HP shown down to [param after] (clamped to 0 and the HP shown), what the
+## darkness takes when it next hurts the unit; Block stays whole. An [param after] equal to the HP
+## shown stripes nothing.
+func show_darkness(after: int) -> void:
+	var clamped: int = clampi(after, 0, roundi(value))
+	darkness_after = -1 if clamped == roundi(value) else clamped
+	queue_redraw()
+
+
+## Stripes nothing.
+func clear_darkness() -> void:
+	darkness_after = -1
+	queue_redraw()
+
+
+## Whether the bar stripes the darkness's next hurt.
+func is_darkness_shown() -> bool:
+	return darkness_after >= 0
+
+
+## Where the stripes are drawn: the fill between [member darkness_after] and the HP shown, within
+## the fill style's margins. Empty with no stripes.
+func darkness_rect() -> Rect2:
+	if darkness_after < 0:
+		return Rect2()
+	return _fill_span(darkness_after, roundi(value))
+
+
+## Shows [param amount] Block, drawn on the bar only while [member block_style] is
+## [constant SEGMENT].
+func show_block(amount: int) -> void:
+	block = maxi(amount, 0)
+	queue_redraw()
+
+
+## Where the Block segment is drawn: after the HP fill, worth [member block] of the maximum, cut at
+## the bar's end. Empty with no Block, or with [member block_style] [constant BADGE].
+func block_rect() -> Rect2:
+	if block_style != BlockStyle.SEGMENT or block <= 0:
+		return Rect2()
+	var hp: int = roundi(value)
+	return _fill_span(hp, mini(hp + block, roundi(max_value)))
 
 
 ## How lit the flash is now, from 0.0 to 1.0; for tests.
@@ -166,6 +261,42 @@ func _start_flash() -> void:
 	_flash_tween.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	_flash_tween.tween_property(self, ^"_flash_level", 0.0, half)
 	_flash_tween.tween_property(self, ^"_flash_level", 1.0, half)
+
+
+# The fill between from and to HP, within the fill style's top and bottom margins.
+func _fill_span(from: int, to: int) -> Rect2:
+	var fill: StyleBox = get_theme_stylebox(&"fill")
+	var top: float = 0.0 if fill == null else fill.get_margin(SIDE_TOP)
+	var bottom: float = 0.0 if fill == null else fill.get_margin(SIDE_BOTTOM)
+	var left: float = _fill_end(mini(from, to))
+	var right: float = _fill_end(maxi(from, to))
+	return Rect2(left, top, right - left, maxf(size.y - top - bottom, 0.0))
+
+
+func _draw_block() -> void:
+	var rect: Rect2 = block_rect()
+	if rect.has_area():
+		draw_rect(rect, UiTokens.combat_color(UiTokens.COMBAT_BLOCK))
+
+
+# Diagonal stripes rising left to right, each cut to the rect's sides.
+func _draw_darkness() -> void:
+	var rect: Rect2 = darkness_rect()
+	if not rect.has_area() or darkness_stripe_width <= 0.0:
+		return
+	var color: Color = UiTokens.combat_color(darkness_token)
+	var rise: float = rect.size.y
+	var x: float = rect.position.x - rise
+	while x < rect.end.x:
+		var start: float = clampf((rect.position.x - x) / rise, 0.0, 1.0)
+		var end: float = clampf((rect.end.x - x) / rise, 0.0, 1.0)
+		if end > start:
+			draw_line(
+					Vector2(x + start * rise, rect.end.y - start * rise),
+					Vector2(x + end * rise, rect.end.y - end * rise),
+					color, darkness_stripe_width, true,
+			)
+		x += darkness_stripe_spacing
 
 
 # The right edge of the fill drawn for amount HP: ProgressBar draws the fill style's minimum width
