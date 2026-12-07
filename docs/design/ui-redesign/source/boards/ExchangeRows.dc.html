@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Exchange rows: every state</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Alegreya:wght@700;800&amp;family=Fira+Sans:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 1360px; height: {{rootH}}; box-sizing: border-box; padding: 32px 40px; background: #14171C; font-family: 'Fira Sans', system-ui, sans-serif; color: #EDEBE6; display: flex; flex-direction: column; gap: 14px">
+  <div style="display: flex; align-items: baseline; gap: 16px"><h1 style="margin: 0; font-family: Alegreya, serif; font-weight: 800; font-size: 30px; color: #E3B341">Exchange rows</h1><span style="font-size: 14px; color: #9AA3AE">The ExchangeRow component, at forecast-panel width (300 px). Every forecast row in the game is one of these.</span></div>
+  <section aria-label="Your attack" style="display: flex; flex-direction: column; gap: 10px">
+    <div style="display: flex; align-items: baseline; gap: 12px; padding-top: 10px; border-top: 1px solid #2A3038"><h2 style="margin: 0; font-family: Alegreya, Georgia, serif; font-weight: 800; font-size: 18px; color: #E3B341">Your attack</h2><span style="font-size: 13px; color: #9AA3AE">Arrow-shaped rows pointing at the target: hit chance on the left, outgoing damage at the tip. No unit names; text only when a hit effect fires.</span></div>
+    <div style="display: grid; grid-template-columns: repeat(4, 300px); column-gap: 26px; row-gap: 16px">
+      <div style="display: flex; flex-direction: column; gap: 6px; width: 300px">
+        <span style="font-size: 13px; font-weight: 700">Hit</span>
+        <div style="background: #262B33; padding: 0; display: flex; flex-direction: column; gap: 6px"><dc-import name="ExchangeRow" lead="75%" value="8" hint-size="300px,44px"></dc-import></div>
+        <span style="font-size: 12px; color: #9AA3AE; line-height: 1.4">The plain case: chance and damage, nothing else. Crit sits under your Stance bar; Exposed shows on the target’s bars.</span>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 6px; width: 300px">
+        <span style="font-size: 13px; font-weight: 700">Effect fires</span>
+        <div style="background: #262B33; padding: 0; display: flex; flex-direction: column; gap: 6px"><dc-import name="ExchangeRow" lead="75%" tag="Smash" tag-tone="power" value="8" hint-size="300px,44px"></dc-import></div>
+        <span style="font-size: 12px; color: #9AA3AE; line-height: 1.4">A profile skill gets a gold pill with its profile symbol (Smash: Power).</span>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 6px; width: 300px">
+        <span style="font-size: 13px; font-weight: 700">Lifesteal</span>
+        <div style="background: #262B33; padding: 0; display: flex; flex-direction: column; gap: 6px"><dc-import name="ExchangeRow" lead="80%" tag="Lifesteal" value="7" hint-size="300px,44px"></dc-import></div>
+        <span style="font-size: 12px; color: #9AA3AE; line-height: 1.4">Healing effects in green.</span>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 6px; width: 300px">
+        <span style="font-size: 13px; font-weight: 700">Bonus turn</span>
+        <div style="background: #262B33; padding: 0; display: flex; flex-direction: column; gap: 6px"><dc-import name="ExchangeRow" lead="80%" step="Bonus turn" value="6" hint-size="300px,44px"></dc-import></div>
+        <span style="font-size: 12px; color: #9AA3AE; line-height: 1.4">A bonus turn from Nimble.</span>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 6px; width: 300px">
+        <span style="font-size: 13px; font-weight: 700">Curse effect</span>
+        <div style="background: #262B33; padding: 0; display: flex; flex-direction: column; gap: 6px"><dc-import name="ExchangeRow" lead="85%" tag="Curse name" tag-tone="curse" value="9" hint-size="300px,44px"></dc-import></div>
+        <span style="font-size: 12px; color: #9AA3AE; line-height: 1.4">Placeholder: a curse firing on this hit. Purple, curse icon.</span>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 6px; width: 300px">
+        <span style="font-size: 13px; font-weight: 700">Heirloom effect</span>
+        <div style="background: #262B33; padding: 0; display: flex; flex-direction: column; gap: 6px"><dc-import name="ExchangeRow" lead="80%" tag="War Ledger" tag-tone="heirloom" value="10" hint-size="300px,44px"></dc-import></div>
+        <span style="font-size: 12px; color: #9AA3AE; line-height: 1.4">An heirloom firing on this hit. Gold, heirloom star.</span>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 6px; width: 300px">
+        <span style="font-size: 13px; font-weight: 700">Object</span>
+        <div style="background: #262B33; padding: 0; display: flex; flex-direction: column; gap: 6px"><dc-import name="ExchangeRow" lead="100%" value="10" hint-size="300px,44px"></dc-import></div>
+        <span style="font-size: 12px; color: #9AA3AE; line-height: 1.4">Objects can’t dodge. Destroyed shows on the HP bar, not here.</span>
+      </div>
+    </div>
+  </section>
+  <section aria-label="Counters" style="display: flex; flex-direction: column; gap: 10px">
+    <div style="display: flex; align-items: baseline; gap: 12px; padding-top: 10px; border-top: 1px solid #2A3038"><h2 style="margin: 0; font-family: Alegreya, Georgia, serif; font-weight: 800; font-size: 18px; color: #E3B341">Counters</h2><span style="font-size: 13px; color: #9AA3AE">Orange rows pointing back at you, under a plain &quot;Counter&quot; heading. The edge says when: solid always, dashed only if you miss.</span></div>
+    <div style="display: grid; grid-template-columns: repeat(4, 300px); column-gap: 26px; row-gap: 16px">
+      <div style="display: flex; flex-direction: column; gap: 6px; width: 300px">
+        <span style="font-size: 13px; font-weight: 700">Counter · always</span>
+        <div style="background: #262B33; padding: 0; display: flex; flex-direction: column; gap: 6px"><dc-import name="ExchangeRow" side="enemy" dir="left" lead="68%" value="9" hint-size="300px,44px"></dc-import></div>
+        <span style="font-size: 12px; color: #9AA3AE; line-height: 1.4">Solid edge: it will strike back.</span>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 6px; width: 300px">
+        <span style="font-size: 13px; font-weight: 700">Counter · if you miss</span>
+        <div style="background: #262B33; padding: 0; display: flex; flex-direction: column; gap: 6px"><dc-import name="ExchangeRow" side="enemy" dir="left" maybe="true" lead="60%" value="6" hint-size="300px,44px"></dc-import></div>
+        <span style="font-size: 12px; color: #9AA3AE; line-height: 1.4">Dashed edge: only happens if your attack misses.</span>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 6px; width: 300px">
+        <span style="font-size: 13px; font-weight: 700">Counter with an effect</span>
+        <div style="background: #262B33; padding: 0; display: flex; flex-direction: column; gap: 6px"><dc-import name="ExchangeRow" side="enemy" dir="left" lead="80%" tag="Lifesteal" value="14" hint-size="300px,44px"></dc-import></div>
+        <span style="font-size: 12px; color: #9AA3AE; line-height: 1.4">Same pills as your rows.</span>
+      </div>
+    </div>
+  </section>
+  <section aria-label="No counter" style="display: flex; flex-direction: column; gap: 10px">
+    <div style="display: flex; align-items: baseline; gap: 12px; padding-top: 10px; border-top: 1px solid #2A3038"><h2 style="margin: 0; font-family: Alegreya, Georgia, serif; font-weight: 800; font-size: 18px; color: #E3B341">No counter</h2><span style="font-size: 13px; color: #9AA3AE">Dashed grey row with the reason, in place of a counter.</span></div>
+    <div style="display: grid; grid-template-columns: repeat(4, 300px); column-gap: 26px; row-gap: 16px">
+      <div style="display: flex; flex-direction: column; gap: 6px; width: 300px">
+        <span style="font-size: 13px; font-weight: 700">Can’t counter</span>
+        <div style="background: #262B33; padding: 0; display: flex; flex-direction: column; gap: 6px"><dc-import name="ExchangeRow" kind="none" who="Hedge Healer can’t counter" detail="A staff has no attack" hint-size="300px,44px"></dc-import></div>
+        <span style="font-size: 12px; color: #9AA3AE; line-height: 1.4">A unit with no attack.</span>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 6px; width: 300px">
+        <span style="font-size: 13px; font-weight: 700">Counter prevented</span>
+        <div style="background: #262B33; padding: 0; display: flex; flex-direction: column; gap: 6px"><dc-import name="ExchangeRow" kind="none" who="Hound can’t counter" detail="Your hit drops it to 0 Stance" hint-size="300px,44px"></dc-import></div>
+        <span style="font-size: 12px; color: #9AA3AE; line-height: 1.4">Your hit takes its last Stance.</span>
+      </div>
+    </div>
+  </section>
+  <section aria-label="Support" style="display: flex; flex-direction: column; gap: 10px">
+    <div style="display: flex; align-items: baseline; gap: 12px; padding-top: 10px; border-top: 1px solid #2A3038"><h2 style="margin: 0; font-family: Alegreya, Georgia, serif; font-weight: 800; font-size: 18px; color: #E3B341">Support</h2><span style="font-size: 13px; color: #9AA3AE">Same arrow as a hit, recoloured: HP text or the Block shield where the hit chance goes, the amount at the tip.</span></div>
+    <div style="display: grid; grid-template-columns: repeat(4, 300px); column-gap: 26px; row-gap: 16px">
+      <div style="display: flex; flex-direction: column; gap: 6px; width: 300px">
+        <span style="font-size: 13px; font-weight: 700">Heal</span>
+        <div style="background: #262B33; padding: 0; display: flex; flex-direction: column; gap: 6px"><dc-import name="ExchangeRow" theme="heal" lead="HP" value="+5" hint-size="300px,44px"></dc-import></div>
+        <span style="font-size: 12px; color: #9AA3AE; line-height: 1.4">Green, like the healed HP that flashes on the bar.</span>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 6px; width: 300px">
+        <span style="font-size: 13px; font-weight: 700">Ward (Block)</span>
+        <div style="background: #262B33; padding: 0; display: flex; flex-direction: column; gap: 6px"><dc-import name="ExchangeRow" theme="ward" lead-icon="block" value="+4" hint-size="300px,44px"></dc-import></div>
+        <span style="font-size: 12px; color: #9AA3AE; line-height: 1.4">Block blue, the shield in place of the chance.</span>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 6px; width: 300px">
+        <span style="font-size: 13px; font-weight: 700">Status</span>
+        <div style="background: #262B33; padding: 0; display: flex; flex-direction: column; gap: 6px"><dc-import name="ExchangeRow" theme="status" lead-icon="status" tag="Rallied" detail="+2 Hit for 2 turns" value="+2" hint-size="300px,44px"></dc-import></div>
+        <span style="font-size: 12px; color: #9AA3AE; line-height: 1.4">Purple, the status icon in place of the chance; its name, and its weight at the tip.</span>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 6px; width: 300px">
+        <span style="font-size: 13px; font-weight: 700">Status · highlighted</span>
+        <div style="background: #262B33; padding: 0; display: flex; flex-direction: column; gap: 6px"><dc-import name="ExchangeRow" theme="status" lead-icon="status" tag="Rallied" detail="+2 Hit for 2 turns" value="+2" highlight="true" hint-size="300px,44px"></dc-import></div>
+        <span style="font-size: 12px; color: #9AA3AE; line-height: 1.4">With the cursor on it: gold edge, and the description appears under the name.</span>
+      </div>
+    </div>
+  </section>
+  <section aria-label="Other effects" style="display: flex; flex-direction: column; gap: 10px">
+    <div style="display: flex; align-items: baseline; gap: 12px; padding-top: 10px; border-top: 1px solid #2A3038"><h2 style="margin: 0; font-family: Alegreya, Georgia, serif; font-weight: 800; font-size: 18px; color: #E3B341">Other effects</h2><span style="font-size: 13px; color: #9AA3AE">A word in place of the hit chance.</span></div>
+    <div style="display: grid; grid-template-columns: repeat(4, 300px); column-gap: 26px; row-gap: 16px">
+      <div style="display: flex; flex-direction: column; gap: 6px; width: 300px">
+        <span style="font-size: 13px; font-weight: 700">Move</span>
+        <div style="background: #262B33; padding: 0; display: flex; flex-direction: column; gap: 6px"><dc-import name="ExchangeRow" lead="Move" who="Bandit moves 2 tiles" detail="(4, 5) → (6, 5), stops at Brute" value="" hint-size="300px,44px"></dc-import></div>
+        <span style="font-size: 12px; color: #9AA3AE; line-height: 1.4">Shove, pull and other moves.</span>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 6px; width: 300px">
+        <span style="font-size: 13px; font-weight: 700">Bump</span>
+        <div style="background: #262B33; padding: 0; display: flex; flex-direction: column; gap: 6px"><dc-import name="ExchangeRow" theme="harm" lead="HP" value="−2" hint-size="300px,44px"></dc-import></div>
+        <span style="font-size: 12px; color: #9AA3AE; line-height: 1.4">Built like a heal, but HP lost: red, &quot;HP&quot; in place of the chance, the loss at the tip.</span>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 6px; width: 300px">
+        <span style="font-size: 13px; font-weight: 700">Blast</span>
+        <div style="background: #262B33; padding: 0; display: flex; flex-direction: column; gap: 6px"><dc-import name="ExchangeRow" theme="neutral" lead="Blast" value="−10" tone="loss" hint-size="300px,44px"></dc-import></div>
+        <span style="font-size: 12px; color: #9AA3AE; line-height: 1.4">Explosions, traps: neutral grey, no text, damage at the tip.</span>
+      </div>
+    </div>
+  </section>
+  <section aria-label="Stacked" style="display: flex; flex-direction: column; gap: 10px">
+    <div style="display: flex; align-items: baseline; gap: 12px; padding-top: 10px; border-top: 1px solid #2A3038"><h2 style="margin: 0; font-family: Alegreya, Georgia, serif; font-weight: 800; font-size: 18px; color: #E3B341">Stacked</h2><span style="font-size: 13px; color: #9AA3AE">Rows in a vbox: every row keeps its content 24 px from both outer edges, so leads, text and values line up whichever way the arrow points.</span></div>
+    <div style="display: grid; grid-template-columns: repeat(4, 300px); column-gap: 26px; row-gap: 16px">
+      <div style="display: flex; flex-direction: column; gap: 6px; width: 300px">
+        <span style="font-size: 13px; font-weight: 700">Mixed stack</span>
+        <div style="background: #262B33; padding: 0; display: flex; flex-direction: column; gap: 6px"><dc-import name="ExchangeRow" lead="95%" tag="Smash" value="16" hint-size="300px,44px"></dc-import><dc-import name="ExchangeRow" side="enemy" dir="left" lead="60%" value="6" maybe="true" hint-size="300px,44px"></dc-import><dc-import name="ExchangeRow" kind="none" who="Hedge Healer can’t counter" detail="A staff has no attack" hint-size="300px,44px"></dc-import><dc-import name="ExchangeRow" theme="heal" lead="HP" value="+5" hint-size="300px,44px"></dc-import><dc-import name="ExchangeRow" theme="ward" lead-icon="block" value="+4" hint-size="300px,44px"></dc-import><dc-import name="ExchangeRow" theme="harm" lead="HP" value="−2" hint-size="300px,44px"></dc-import><dc-import name="ExchangeRow" theme="neutral" lead="Blast" value="−10" tone="loss" hint-size="300px,44px"></dc-import></div>
+        <span style="font-size: 12px; color: #9AA3AE; line-height: 1.4">Leads share one left edge, values one right edge.</span>
+      </div>
+    </div>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"rootH":{"editor":"string","default":"1440px"},"$preview":{"width":1360,"height":1440}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return { rootH: this.props.rootH ?? '1440px' };
+  }
+}
+</script>
+</body>
+</html>

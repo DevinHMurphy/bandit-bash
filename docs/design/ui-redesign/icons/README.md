@@ -12,5 +12,8 @@ textures; set the import scale for the size you draw them at. Each one is drawn 
 - `intents/rule/`: target-rule glyphs, one per rule text in the intent write-up
 - `objectives/`: seize, defend, danger (enemy on a defend tile), reinforcement open and closed,
   leader and boss badges
+- `battle/` (December 6): the bar chips' icons (Defeated skull, Destroyed crumbling wall, Broken
+  cracked shield; white, for the chip's coloured fill) and the Use objects on the Tile panel
+  (lever, chest; soft blue #8FB8FF)
 
 `png/combat/CIntentIcons.png` and `png/combat/CTileOverlays.png` show them in context, at size.

@@ -64,20 +64,7 @@ button{font:inherit}
       <button style="height:40px;padding:0 14px 0 6px;display:inline-flex;align-items:center;gap:6px;background:#3a434d;border:none;outline:2px solid #d9b45a;border-radius:20px;color:#e8e2d4;font-size:14px;cursor:pointer"><img src="../assets/c1c2243cf1686fb43a63c7296d22ff84.png" alt="" style="width:30px;height:30px;object-fit:contain;image-rendering:pixelated">Fighter</button>
       <button style="height:40px;padding:0 14px 0 6px;display:inline-flex;align-items:center;gap:6px;background:#2a3038;border:1px solid #4a5560;border-radius:20px;color:#e8e2d4;font-size:14px;cursor:pointer"><img src="../assets/b1ee1a26eb4f2a1528f85376d8c7724a.png" alt="" style="width:30px;height:30px;object-fit:contain;image-rendering:pixelated">Chopper</button>
     </div>
-    <table style="border-collapse:collapse;font-size:16px;width:100%">
-      <thead>
-        <tr style="font-size:14px;color:#a6afb9;text-align:left"><th style="font-weight:400;padding:4px 0"></th><th style="font-weight:600;padding:4px 0">Throwing Hatchet</th><th style="font-weight:600;padding:4px 0;color:#d9b45a">Halberd</th></tr>
-      </thead>
-      <tbody>
-        <sc-for list="{{rows}}" as="r" hint-placeholder-count="7">
-          <tr style="border-top:1px solid #2a3038">
-            <td style="padding:5px 0;font-size:14px;color:#a6afb9;width:84px">{{r.k}}</td>
-            <td style="padding:5px 0">{{r.a}}</td>
-            <td style="padding:5px 0"><span>{{r.b}}</span> <b style="font-size:14px;color:{{r.dc}}">{{r.d}}</b></td>
-          </tr>
-        </sc-for>
-      </tbody>
-    </table>
+    <dc-import name="WeaponCompare" a-name="Throwing Hatchet" b-name="Halberd" rows="{{rows}}" hint-size="100%,280px"></dc-import>
     <div style="display:flex;align-items:center;gap:10px;font-size:14px;color:#a6afb9">Can wield it <span style="display:inline-flex;align-items:center;gap:4px;color:#e8e2d4"><img src="../assets/c1c2243cf1686fb43a63c7296d22ff84.png" alt="" style="width:30px;height:30px;object-fit:contain;image-rendering:pixelated">Fighter</span><span style="display:inline-flex;align-items:center;gap:4px;color:#e8e2d4"><img src="../assets/b1ee1a26eb4f2a1528f85376d8c7724a.png" alt="" style="width:30px;height:30px;object-fit:contain;image-rendering:pixelated">Chopper</span></div>
     <div style="flex:1"></div>
     <div style="display:flex;flex-direction:column;gap:6px">
@@ -111,21 +98,23 @@ class Component extends DCLogic {
     const base = 'display:flex;flex-direction:column;justify-content:space-between;gap:8px;text-align:left;height:84px;padding:10px 12px;box-sizing:border-box;border-radius:4px;color:#e8e2d4;cursor:pointer;';
     const st = (s) => s === 'focus' ? base + 'background:#3a434d;border:none;outline:2px solid #d9b45a;' : s === 'off' ? base + 'background:#2a3038;border:1px solid #4a5560;opacity:0.45;' : base + 'background:#2a3038;border:1px solid #4a5560;';
     const F = { fighter: '../assets/c1c2243cf1686fb43a63c7296d22ff84.png', chopper: '../assets/b1ee1a26eb4f2a1528f85376d8c7724a.png', militia: '../assets/61d9e51f8f1b9a486235895663b7732b.png', serjeant: '../assets/d756b0ea6f3bdcae538271fd2e9f0f3d.png' };
-    const it = (name, kind, who, price, icon, s, art, faces) => ({ faces: (faces || []).map((k) => F[k]), name, kind, who, price, icon: I[icon], style: st(s), priceColor: s === 'off' ? '#a6afb9' : '#d9b45a', isW: art !== undefined, notW: art === undefined, art: art || '', hasArt: !!art, noArt: art === null });
+    // Every item but heirlooms will have sprite art: until it exists they show the missing-art placeholder.
+    const it = (name, kind, who, price, icon, s, art, faces) => (art === undefined && kind !== 'Heirloom' && (art = null), { faces: (faces || []).map((k) => F[k]), name, kind, who, price, icon: I[icon], style: st(s), priceColor: s === 'off' ? '#a6afb9' : '#d9b45a', isW: art !== undefined, notW: art === undefined, art: art || '', hasArt: !!art, noArt: art === null });
     return {
       groups: [
         { title: 'Weapons', items: [it('Halberd', 'Uncommon axe', '', 60, 'axe', 'focus', '../assets/b847426f1fbc62513aa13f1934113d4c.png', ['fighter', 'chopper']), it('Boar Spear', 'Uncommon lance', '', 60, 'lance', '', null, ['serjeant']), it('Rapier', 'Uncommon sword', '', 60, 'sword', '', null, ['militia'])] },
         { title: 'Equipment and trinkets', items: [it('Short Quiver', 'Equipment', 'No bow users', 100, 'quiver', 'off'), it('Iron Shield', 'Equipment', 'Any unit', 60, 'shield'), it('Band of Fortune', 'Trinket', 'Any unit', 50, 'ring')] },
         { title: 'Consumables and heirlooms', items: [it('Moonclam Pearl', 'Consumable', 'Any unit', 100, 'pearl'), it('Brawn Prawn', 'Consumable', 'Any unit', 50, 'prawn'), it('Shoving Pole', 'Heirloom', 'Whole army', 150, 'pole'), it("Merchant's Ledger", 'Heirloom', 'Whole army', 150, 'ledger')] }
       ],
+      // The compare table is the WeaponCompare component (shared with the Pouch swap).
       rows: [
-        { k: 'Damage', a: '6', b: '12', d: '+6', dc: '#7fbe89' },
-        { k: 'Hit', a: '75', b: '70', d: '−5', dc: '#f4978e' },
-        { k: 'Crit', a: '0 · ×2', b: '0 · ×2', d: '', dc: '#a6afb9' },
-        { k: 'Attacks', a: '1', b: '1', d: '', dc: '#a6afb9' },
-        { k: 'Range', a: '2', b: '1', d: '−1', dc: '#f4978e' },
-        { k: 'Weight', a: '10', b: '20', d: '+10', dc: '#f4978e' },
-        { k: 'Profile', a: '■ Power: Smash', b: '● Balance: Steadfast', d: '', dc: '#a6afb9' }
+        { k: 'Damage', a: '6', b: '12', d: '+6', good: true },
+        { k: 'Hit', a: '75', b: '70', d: '−5', good: false },
+        { k: 'Crit', a: '0 · ×2', b: '0 · ×2', d: '' },
+        { k: 'Attacks', a: '1', b: '1', d: '' },
+        { k: 'Range', a: '2', b: '1', d: '−1', good: false },
+        { k: 'Weight', a: '10', b: '20', d: '+10', good: false },
+        { k: 'Profile', a: 'Power: Smash', b: 'Balance: Steadfast', d: '', pa: 'power', pb: 'balance' }
       ],
       hints: [{ k: '✥', t: 'Move' }, { k: 'A', t: 'Buy' }, { k: 'X', t: 'Compare' }, { k: 'RS', t: 'Heirlooms' }, { k: '☰', t: 'Pause' }]
     };

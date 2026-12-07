@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Exchange row (component)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Fira+Sans:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<!-- One row of a forecast's exchange. Three layouts:
+     row   · an arrow-shaped box: lead (hit % or a word) | step (Hit 2, Bonus turn), crit pill, effect pill | value.
+             No unit names; text only when a hit effect fires. Attacks point right, counters left (dir).
+     arrow · giver ——amount——▶ receiver (heal, ward)
+     none  · a dashed grey row saying why nothing happens (can't counter)
+     side = ally (blue) or enemy (orange); maybe = dashed border (only happens on a miss). -->
+<div style="width: 100%; font-family: 'Fira Sans', system-ui, sans-serif; color: #EDEBE6; font-variant-numeric: tabular-nums">
+  <sc-if value="{{isRow}}" hint-placeholder-val="{{ true }}">
+    <!-- The row is an arrow: body + a 16 px tip, pointing the way the hit goes (attacks right, counters left). -->
+    <div role="group" aria-label="{{aria}}" style="display: flex; flex-direction: {{flow}}; height: 44px">
+      <div style="flex: 1 1 auto; min-width: 0; box-sizing: border-box; height: 44px; display: grid; grid-template-columns: 46px minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: {{pad}}; background: {{bg}}; border-top: 1px {{borderStyle}} {{border}}; border-bottom: 1px {{borderStyle}} {{border}}; border-left: {{edgeL}}; border-right: {{edgeR}}; border-radius: {{radius}}">
+        <span style="display: inline-flex; align-items: center; font-size: {{leadSize}}; font-weight: 700; color: {{leadColor}}"><sc-if value="{{leadBlock}}" hint-placeholder-val="{{ false }}"><svg width="17" height="19" viewBox="0 0 24 27" role="img" aria-label="Block"><path d="M12 1l11 4v8c0 7-5 11.5-11 13.5C6 24.5 1 20 1 13V5z" fill="#CFE3F7"/></svg></sc-if><sc-if value="{{leadStatus}}" hint-placeholder-val="{{ false }}"><svg width="18" height="18" viewBox="0 0 24 24" role="img" aria-label="Status"><path d="M12 2l2.4 6.6L21 11l-6.6 2.4L12 20l-2.4-6.6L3 11l6.6-2.4z" fill="#C9B0FF"/></svg></sc-if>{{lead}}</span>
+        <div style="display: flex; flex-direction: column; gap: 1px; min-width: 0">
+          <span style="display: flex; align-items: center; gap: 6px; min-width: 0; white-space: nowrap">
+            <sc-if value="{{hasStep}}" hint-placeholder-val="{{ false }}"><span style="font-size: 13px; font-weight: 600; color: #D4D9E0">{{step}}</span></sc-if>
+            <sc-if value="{{hasWho}}" hint-placeholder-val="{{ false }}"><span style="font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis">{{who}}</span></sc-if>
+            <sc-if value="{{hasCrit}}" hint-placeholder-val="{{ false }}"><span style="flex: none; font-size: 11px; font-weight: 700; padding: 1px 6px; border-radius: 999px; background: #3D3418; color: #FFD45C">{{crit}}</span></sc-if>
+            <sc-if value="{{tagText}}" hint-placeholder-val="{{ false }}"><span style="flex: none; display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 700; padding: 1px 6px; border-radius: 4px; background: {{tagBg}}; color: {{tagColor}}"><sc-if value="{{tagCurse}}" hint-placeholder-val="{{ false }}"><svg width="11" height="11" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c-3 4-7 6-7 11a7 7 0 0 0 14 0c0-5-4-7-7-11zm0 9a3 3 0 1 1 0 6 3 3 0 0 1 0-6z" fill="#C9B0FF" fill-rule="evenodd"/></svg></sc-if><sc-if value="{{tagProfile}}" hint-placeholder-val="{{ false }}"><svg width="12" height="12" viewBox="0 0 24 24" aria-label="{{tagProfileName}}" role="img"><path d="{{tagProfilePath}}" fill="none" stroke="#FFD45C" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></sc-if><sc-if value="{{tagHeirloom}}" hint-placeholder-val="{{ false }}"><svg width="11" height="11" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.9 6.3 6.9.7-5.2 4.6 1.5 6.8L12 17l-6.1 3.4 1.5-6.8L2.2 9l6.9-.7z" fill="#E3B341"/></svg></sc-if>{{tag}}</span></sc-if>
+          </span>
+          <sc-if value="{{hasDetail}}" hint-placeholder-val="{{ false }}"><span style="font-size: 12px; color: #B4BCC6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{detail}}</span></sc-if>
+        </div>
+        <span title="{{valueTitle}}" style="font-size: 18px; font-weight: 700; color: {{valueColor}}; text-align: right">{{value}}</span>
+      </div>
+      <svg width="16" height="44" viewBox="0 0 16 44" aria-hidden="true" style="flex: none; display: block; transform: {{tipFlip}}"><path d="M0 0L15.5 22L0 44Z" fill="{{bg}}"/><path d="M0 0.5L15 22L0 43.5" fill="none" stroke="{{border}}" stroke-width="1" stroke-dasharray="{{dash}}"/></svg>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{isArrow}}" hint-placeholder-val="{{ false }}">
+    <div role="img" aria-label="{{ariaArrow}}" style="display: flex; align-items: center; gap: 8px; box-sizing: border-box; min-height: 48px; background: {{bg}}; border: 1px {{borderStyle}} {{border}}; border-radius: 6px; padding: 9px 10px">
+      <span style="flex: none; font-size: 13px; font-weight: 600">{{from}}</span>
+      <span style="flex: 1 1 auto; min-width: 48px; position: relative; display: flex; align-items: center; justify-content: center; height: 22px">
+        <span aria-hidden="true" style="position: absolute; left: 0; right: 6px; top: 50%; height: 2px; margin-top: -1px; background: {{toneColor}}"></span>
+        <svg aria-hidden="true" width="8" height="10" viewBox="0 0 8 10" style="position: absolute; right: 0; top: 50%; margin-top: -5px"><path d="M0 0 8 5 0 10z" fill="{{toneColor}}"/></svg>
+        <span style="position: relative; display: inline-flex; align-items: center; gap: 4px; padding: 0 6px; background: {{bg}}; font-size: 15px; font-weight: 700; color: {{toneColor}}"><sc-if value="{{isBlock}}" hint-placeholder-val="{{ false }}"><svg width="13" height="15" viewBox="0 0 24 27" aria-hidden="true"><path d="M12 1l11 4v8c0 7-5 11.5-11 13.5C6 24.5 1 20 1 13V5z" fill="#CFE3F7"/></svg></sc-if>{{amount}}</span>
+      </span>
+      <span style="flex: none; font-size: 13px; font-weight: 600">{{to}}</span>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{isNone}}" hint-placeholder-val="{{ false }}">
+    <div style="display: grid; grid-template-columns: 46px minmax(0, 1fr); align-items: center; gap: 8px; box-sizing: border-box; height: 44px; border: 1px dashed #4A525E; border-radius: 6px; padding: 0 24px">
+      <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" style="justify-self: start"><circle cx="12" cy="12" r="9" fill="none" stroke="#9AA3AE" stroke-width="2.5"/><path d="M5.6 18.4 18.4 5.6" stroke="#9AA3AE" stroke-width="2.5" stroke-linecap="round"/></svg>
+      <div style="display: flex; flex-direction: column; gap: 1px; min-width: 0">
+        <span style="font-size: 13px; font-weight: 600; color: #D4D9E0">{{who}}</span>
+        <sc-if value="{{hasDetail}}" hint-placeholder-val="{{ true }}"><span style="font-size: 12px; color: #9AA3AE">{{detail}}</span></sc-if>
+      </div>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":300,"height":60},"kind":{"editor":"enum","options":["row","arrow","none"],"default":"row"},"side":{"editor":"enum","options":["ally","enemy"],"default":"ally"},"maybe":{"editor":"boolean","default":false},"lead":{"editor":"string","default":"95%"},"who":{"editor":"string","default":""},"crit":{"editor":"string","default":""},"detail":{"editor":"string","default":""},"tag":{"editor":"string","default":""},"step":{"editor":"string","default":""},"highlight":{"editor":"boolean","default":false},"tagTone":{"editor":"enum","options":["","curse","heirloom","power","balance","nimble"],"default":""},"theme":{"editor":"enum","options":["","heal","ward","status","neutral","harm"],"default":""},"leadIcon":{"editor":"enum","options":["","block","status"],"default":""},"dir":{"editor":"enum","options":["right","left"],"default":"right"},"value":{"editor":"string","default":"16"},"tone":{"editor":"enum","options":["out","loss","gain","block","dark"],"default":"out"},"from":{"editor":"string","default":""},"to":{"editor":"string","default":""},"amount":{"editor":"string","default":""}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const P = this.props, s = (v, d) => (v === undefined || v === null) ? (d ?? '') : String(v);
+    const kind = s(P.kind, 'row'), side = s(P.side, 'ally'), maybe = s(P.maybe, 'false') === 'true';
+    // theme: heal (green), ward (Block blue), status (purple), harm (red: HP lost outside an attack, e.g. bump) or neutral (grey: blasts, traps) recolour the whole row; otherwise the side's colours.
+    const THEME = { heal: { bg: '#1F2B24', border: '#2F5A3C', lead: '#7FD08C', value: '#7FD08C' }, ward: { bg: '#1F2733', border: '#3B4F66', lead: '#CFE3F7', value: '#CFE3F7' }, status: { bg: '#262238', border: '#4A3F73', lead: '#C9B0FF', value: '#C9B0FF' }, neutral: { bg: '#23272E', border: '#4A525E', lead: '#D4D9E0', value: '' }, harm: { bg: '#2E2024', border: '#5E3036', lead: '#FF6B6B', value: '#FF6B6B' } };
+    const theme = THEME[s(P.theme)] || null;
+    // highlight: the row the cursor is on. A status row only shows its description while highlighted; the tip shows its weight.
+    const hl = s(P.highlight, 'false') === 'true';
+    const SIDE = theme || (side === 'enemy' ? { bg: '#2D2622', border: '#5A4030', lead: '#F6A979' } : { bg: '#1F2A37', border: '#34506E', lead: '#8FC0FF' });
+    const TONE = { out: '#EDEBE6', loss: '#FF6B6B', gain: '#7FD08C', block: '#CFE3F7', dark: '#B48CFF' };
+    const tone = s(P.tone, 'out');
+    const lead = s(P.lead), tag = s(P.tag), detail = s(P.detail);
+    const left = s(P.dir, side === 'enemy' && !theme ? 'left' : 'right') === 'left';
+    // Text only when a hit effect fires (Smash, Lifesteal, Darkness…): one pill, coloured by effect.
+    // A profile skill (Smash, Steadfast…) carries its profile symbol: power, balance or nimble.
+    const PROF = { power: { n: 'Power', d: 'M12.5 2.5 2.5 12.5 7.5 17.5 17.5 7.5zM12.5 12.5 21 21' }, balance: { n: 'Balance', d: 'M2 11h20M12 11l-4.5 8h9z' }, nimble: { n: 'Nimble', d: 'M21 3C12 3 5 9 5 19M5 19l-2 3M8 13h8' } };
+    const tagTone = s(P.tagTone);
+    const tagColor = tagTone === 'heirloom' ? '#E3B341' : (s(P.theme) === 'status' || tagTone === 'curse') ? '#C9B0FF' : /^Exposed/.test(tag) ? '#FF8A8A' : /^Life/.test(tag) ? '#7FD08C' : /^Dark/.test(tag) ? '#C9B0FF' : '#FFD45C';
+    const tagBg = tagTone === 'heirloom' ? '#3D3418' : tagTone === 'curse' ? '#2C2540' : s(P.theme) === 'status' ? '#3A3158' : /^Exposed/.test(tag) ? '#3A2224' : /^Life/.test(tag) ? '#1F3326' : /^Dark/.test(tag) ? '#2C2540' : '#3D3418';
+    const amount = s(P.amount);
+    return {
+      isRow: kind === 'row', isArrow: kind === 'arrow', isNone: kind === 'none',
+      bg: SIDE.bg, border: hl ? '#E3B341' : SIDE.border, borderStyle: maybe ? 'dashed' : 'solid', leadColor: SIDE.lead,
+      lead: lead, leadSize: (/%$/.test(lead) || (theme && s(P.theme) !== 'neutral')) ? '18px' : '13px',
+      who: s(P.who), crit: s(P.crit), hasCrit: !!s(P.crit),
+      detail: detail, tag: tag, hasDetail: !!detail && (s(P.theme) !== 'status' || hl), tagText: !!tag, tagCurse: s(P.tagTone) === 'curse', tagProfile: !!PROF[s(P.tagTone)], tagProfilePath: (PROF[s(P.tagTone)] || {}).d || '', tagProfileName: (PROF[s(P.tagTone)] || {}).n || '', tagHeirloom: s(P.tagTone) === 'heirloom', tagColor: tagColor, tagBg: tagBg,
+      step: s(P.step), hasStep: !!s(P.step), hasWho: !!s(P.who),
+      flow: left ? 'row-reverse' : 'row', tipFlip: left ? 'scaleX(-1)' : 'none', dash: maybe ? '4 3' : 'none',
+      edgeL: left ? 'none' : '1px ' + (maybe ? 'dashed' : 'solid') + ' ' + (hl ? '#E3B341' : SIDE.border), edgeR: left ? '1px ' + (maybe ? 'dashed' : 'solid') + ' ' + (hl ? '#E3B341' : SIDE.border) : 'none',
+      radius: left ? '0 6px 6px 0' : '6px 0 0 6px', // Content is inset 24 px from both outer edges whichever way the arrow points, so leads, text and values line up in a stack.
+      pad: left ? '0 24px 0 8px' : '0 8px 0 24px',
+      aria: [lead, s(P.step), s(P.who), s(P.crit), tag, s(P.value) ? 'damage ' + s(P.value) : ''].filter(Boolean).join(', '),
+      value: s(P.value), valueColor: theme && theme.value ? theme.value : (TONE[tone] || TONE.out), leadBlock: s(P.leadIcon) === 'block', leadStatus: s(P.leadIcon) === 'status',
+      valueTitle: !theme && tone === 'out' ? 'Outgoing damage, before armor and Block. The breakdown shows what the target loses.' : '',
+      from: s(P.from), to: s(P.to), amount: amount, toneColor: TONE[tone] || TONE.gain, isBlock: tone === 'block',
+      ariaArrow: s(P.from) + ' gives ' + s(P.to) + ' ' + amount + (tone === 'block' ? ' Block' : '')
+    };
+  }
+}
+</script>
+</body>
+</html>

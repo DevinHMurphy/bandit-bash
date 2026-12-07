@@ -13,25 +13,44 @@
 body{margin:0}
 </style>
 </helmet>
-<section aria-label="Turn and Darkness" style="width: 220px; box-sizing: border-box; padding: 8px 10px; border-radius: 8px; background: {{panelBg}}; border: 1px solid {{panelBorder}}; display: flex; flex-direction: column; gap: 6px; font-family: 'Fira Sans', system-ui, sans-serif; color: #EDEBE6; font-variant-numeric: tabular-nums">
+<section aria-label="Turn and Darkness" style="width: {{secW}}; box-sizing: border-box; padding: {{secPad}}; border-radius: 8px; background: {{secBg}}; border: {{secBorder}}; display: flex; flex-direction: column; gap: 6px; font-family: 'Fira Sans', system-ui, sans-serif; color: #EDEBE6; font-variant-numeric: tabular-nums">
   <div style="display: flex; align-items: baseline; justify-content: space-between; gap: 6px">
     <span style="font-family: Alegreya, Georgia, serif; font-weight: 800; font-size: 15px; line-height: 1.1; color: {{accent}}; white-space: nowrap">{{heading}}</span>
     <sc-if value="{{hasPhase}}" hint-placeholder-val="{{ true }}">
-      <span style="font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: #1F2A37; color: #8FC0FF; white-space: nowrap">Player phase</span>
+      <span style="font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: {{phaseBg}}; color: {{phaseInk}}; white-space: nowrap">{{phase}}</span>
     </sc-if>
   </div>
-  <div role="list" aria-label="Turns" style="display: flex; gap: {{gap}}; align-items: stretch">
-    <sc-for list="{{cells}}" as="t" hint-placeholder-count="6">
-      <div role="listitem" aria-label="{{t.label}}" style="flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: stretch; gap: 2px">
-        <span style="height: 14px; display: flex; justify-content: {{t.markAlign}}; align-items: flex-end; white-space: nowrap; font-size: 12px; line-height: 1; font-weight: 700; color: {{t.markColor}}">{{t.mark}}</span>
-        <span style="height: 20px; box-sizing: border-box; border-radius: 3px; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; background: {{t.bg}}; color: {{t.fg}}; border: 1px solid {{t.border}}; border-right: {{t.right}}">{{t.n}}</span>
-      </div>
-    </sc-for>
+  <sc-if value="{{showTrack}}" hint-placeholder-val="{{ true }}">
+  <div style="position: relative; width: 198px; overflow: hidden">
+    <div role="list" aria-label="Turns" style="display: flex; gap: 3px; align-items: stretch; width: {{trackW}}; transform: translateX({{shift}})">
+      <sc-for list="{{cells}}" as="t" hint-placeholder-count="6">
+        <div role="listitem" aria-label="{{t.label}}" style="flex: {{cellFlex}}; min-width: {{cellMin}}; display: flex; flex-direction: column; align-items: stretch; gap: 2px">
+          <span style="height: 14px; display: flex; justify-content: {{t.markAlign}}; align-items: flex-end; white-space: nowrap; font-size: 12px; line-height: 1; font-weight: 700; color: {{t.markColor}}">{{t.mark}}</span>
+          <sc-if value="{{squares}}" hint-placeholder-val="{{ true }}"><span style="height: 20px; box-sizing: border-box; border-radius: 3px; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; background: {{t.bg}}; color: {{t.fg}}; border: 1px solid {{t.border}}; border-right: {{t.right}}">{{t.n}}</span></sc-if>
+          <sc-if value="{{dots}}" hint-placeholder-val="{{ false }}"><span style="height: 16px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; border-right: {{t.dotRight}}"><span style="width: {{t.dotSize}}; height: {{t.dotSize}}; box-sizing: border-box; border-radius: {{t.dotRadius}}; transform: {{t.dotRot}}; background: {{t.dotBg}}; border: {{t.dotBorder}}; box-shadow: {{t.dotGlow}}"></span></span></sc-if>
+          <sc-if value="{{dotUnder}}" hint-placeholder-val="{{ false }}"><span aria-hidden="true" title="{{t.supportTitle}}" style="height: 6px; display: flex; justify-content: center; align-items: flex-start"><span style="{{t.underStyle}}"></span></span></sc-if>
+          <sc-if value="{{supportBar}}" hint-placeholder-val="{{ false }}"><span aria-hidden="true" title="{{t.supportTitle}}" style="height: 4px; border-radius: 2px; background: {{t.supportBg}}"></span></sc-if>
+        </div>
+      </sc-for>
+    </div>
+    <sc-if value="{{clipLeft}}" hint-placeholder-val="{{ false }}"><div aria-hidden="true" style="position: absolute; left: 0; top: 0; bottom: 0; width: 18px; background: linear-gradient(90deg, {{panelBg}}, rgba(0,0,0,0))"></div></sc-if>
+    <sc-if value="{{clipRight}}" hint-placeholder-val="{{ false }}"><div aria-hidden="true" style="position: absolute; right: 0; top: 0; bottom: 0; width: 18px; background: linear-gradient(270deg, {{panelBg}}, rgba(0,0,0,0))"></div></sc-if>
   </div>
+  <sc-if value="{{scrolls}}" hint-placeholder-val="{{ false }}">
+    <div aria-hidden="true" style="position: relative; width: 198px; height: 3px; border-radius: 2px; background: #1F242B; margin-top: -2px"><div style="position: absolute; top: 0; bottom: 0; left: {{thumbL}}; width: {{thumbW}}; border-radius: 2px; background: #5A636F"></div></div>
+  </sc-if>
+  </sc-if>
   <sc-if value="{{hasLine1}}" hint-placeholder-val="{{ true }}">
     <div style="display: flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 600; color: {{line1Color}}">
       <sc-if value="{{warn}}" hint-placeholder-val="{{ false }}"><svg width="13" height="13" viewBox="0 0 24 24" aria-hidden="true" style="flex: none"><path d="M12 2.5L23 21.5H1zM10.8 8.5h2.4l-.4 7h-1.6zM10.8 17h2.4v2.4h-2.4z" fill="#FF8A8A" fill-rule="evenodd"/></svg></sc-if>
       <span>{{line1}}</span>
+    </div>
+  </sc-if>
+  <sc-if value="{{hasSupport}}" hint-placeholder-val="{{ false }}">
+    <!-- Allied support on the way (co-op): the arrival turn gets a bar in the sender's seat colour -->
+    <div style="display: flex; align-items: flex-start; gap: 5px; font-size: 12px; font-weight: 600; line-height: 1.3; color: {{supportInk}}">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="{{supportColor}}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: 1px"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></svg>
+      <span>{{supportLine}}</span>
     </div>
   </sc-if>
   <div style="display: flex; align-items: flex-start; gap: 5px; font-size: 12px; font-weight: 600; line-height: 1.3; color: {{line2Color}}">
@@ -40,7 +59,7 @@ body{margin:0}
   </div>
 </section>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#E3B341"},"turn":{"editor":"int","default":2},"par":{"editor":"int","default":4},"darkTurns":{"editor":"int","default":2},"wave":{"editor":"int","default":2},"hold":{"editor":"boolean","default":false},"holdTurns":{"editor":"int","default":6},"$preview":{"width":220,"height":120}}'>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#E3B341"},"turn":{"editor":"int","default":2},"par":{"editor":"int","default":4},"darkTurns":{"editor":"int","default":2},"wave":{"editor":"int","default":2},"hold":{"editor":"boolean","default":false},"holdTurns":{"editor":"int","default":6},"support":{"editor":"int","default":0},"supportFrom":{"editor":"string","default":"Player 2"},"supportUnits":{"editor":"int","default":2},"supportColor":{"editor":"color","default":"#4BE37A"},"phase":{"editor":"enum","options":["player","enemy","darkness"],"default":"player"},"bare":{"editor":"boolean","default":false},"cellStyle":{"editor":"enum","options":["squares","dots","text"],"default":"text"},"supportMark":{"editor":"enum","options":["ring","fill","diamond","arrow"],"default":"ring"},"$preview":{"width":220,"height":120}}'>
 class Component extends DCLogic {
   renderVals() {
     const accent = this.props.accent ?? '#E3B341';
@@ -55,11 +74,23 @@ class Component extends DCLogic {
     const darkAt = hold ? Infinity : Math.max(turn, 0) + darkTurns;
     const nextWave = arrived ? turn + Math.max(wave, 0) : Infinity;
     const over = !hold && !noPar && turn > par;
+    const support = num(this.props.support, 0), sFrom = this.props.supportFrom || 'Player 2', sUnits = num(this.props.supportUnits, 2), sColor = this.props.supportColor || '#4BE37A';
+    const hasSupport = support > 0 && support >= Math.max(turn, 1);
     let span;
     if (hold) span = Math.max(holdN, turn);
     else if (arrived) span = Math.max(par, turn + Math.max(wave, 1)) + 1;
     else span = Math.max(noPar ? 0 : par, darkAt, turn, 1) + 1;
-    const compact = span > 10;
+    // Cells never go below 19 wide (the 9-cell track). Past that the row clips and scrolls,
+    // kept so the current turn is in view, with fades on the clipped edges and a thin scroll bar.
+    if (hasSupport) span = Math.max(span, support + 1);
+    const dotsMode = (this.props.cellStyle ?? 'text') === 'dots';
+    // Dots pack tighter: 14 px cells, left-aligned, instead of stretching across the panel.
+    const CELL = dotsMode ? 14 : 19, GAP = 3, VIEW = 198;
+    const fullW = span * CELL + (span - 1) * GAP;
+    const scrolls = fullW > VIEW;
+    const curIdx = Math.max(turn, 1) - 1;
+    let offset = 0;
+    if (scrolls) { const want = curIdx * (CELL + GAP) - (VIEW - CELL) / 2; offset = Math.max(0, Math.min(fullW - VIEW, Math.round(want))); }
     const DARK = '#B48CFF';
     const cells = Array.from({ length: span }, (_, k) => {
       const n = k + 1, past = n < turn, now = n === turn, dark = n >= darkAt, pastPar = !hold && !noPar && n > par && n <= turn;
@@ -74,18 +105,39 @@ class Component extends DCLogic {
       if (isEnd) { mark = 'END'; markColor = '#33D9BF'; markAlign = 'flex-end'; }
       else if (isPar) { mark = 'PAR'; markColor = accent; markAlign = 'flex-end'; }
       else if (isDarkMark) { mark = '☾'; }
+      // Dots prototype: no numbers. Now = a gold dot, same size as the rest (red over par); past = small blue; over par = red; Darkness = purple; future = small grey ring.
+      let dotBg = '#3A414B', dotBorder = 'none', dotSize = '8px', dotGlow = 'none';
+      if (!past && !now && !dark) { dotBg = 'transparent'; dotBorder = '1.5px solid #5A636F'; }
+      if (past) dotBg = '#6AA9FF';
+      if (pastPar && !now) dotBg = '#FF8A8A';
+      if (dark && !now) { dotBg = past ? '#8A6BC9' : 'transparent'; dotBorder = past ? 'none' : '1.5px solid ' + DARK; }
+      if (now) { dotBg = over ? '#FF8A8A' : accent; dotBorder = 'none'; }
+      // Allied support arriving: an outline around that turn's dot in the sender's seat colour (replaces the bar).
+      const arrive = hasSupport && n === support;
+      // supportMark (dots only): ring = outline; fill = the dot in the seat colour; diamond = a seat-coloured diamond; arrow = a small seat-coloured arrow under the dot.
+      const sMark = this.props.supportMark || 'ring';
+      let dotRadius = '50%', dotRot = 'none', underStyle = 'display: none';
+      if (arrive && sMark === 'ring') dotGlow = '0 0 0 2px #262B33, 0 0 0 3.5px ' + sColor;
+      if (arrive && sMark === 'fill') { dotBg = sColor; dotBorder = 'none'; dotSize = '10px'; }
+      if (arrive && sMark === 'diamond') { dotBg = sColor; dotBorder = 'none'; dotRadius = '1.5px'; dotRot = 'rotate(45deg)'; dotSize = '9px'; }
+      if (arrive && sMark === 'arrow') underStyle = 'width: 0; height: 0; border-left: 4px solid transparent; border-right: 4px solid transparent; border-bottom: 5px solid ' + sColor;
       return {
-        n: compact && !now ? '' : String(n), bg, fg, border, mark, markColor, markAlign,
+        n: String(n), bg, fg, border, mark, markColor, markAlign, dotBg, dotBorder, dotSize, dotGlow, dotRadius, dotRot, underStyle,
+        dotRight: isEnd ? '2px solid #33D9BF' : (isPar ? '2px solid ' + accent : 'none'),
+        supportBg: hasSupport && n === support ? sColor : 'transparent', supportTitle: hasSupport && n === support ? sFrom + "'s support arrives" : '',
         right: isEnd ? '3px solid #33D9BF' : (isPar ? '3px solid ' + accent : '1px solid ' + border),
-        label: 'Turn ' + n + (now ? ', now' : '') + (isPar ? ', par' : '') + (isEnd ? ', last turn to hold' : '') + (dark ? ', Darkness' : '') + (pastPar ? ', over par' : '')
+        label: 'Turn ' + n + (now ? ', now' : '') + (isPar ? ', par' : '') + (isEnd ? ', last turn to hold' : '') + (dark ? ', Darkness' : '') + (pastPar ? ', over par' : '') + (hasSupport && n === support ? ', ' + sFrom + "'s support arrives" : '')
       };
     });
-    let heading = before ? 'Before turn 1' + (noPar ? '' : ' · par ' + par) : 'Turn ' + turn;
+    const proto = (this.props.cellStyle ?? 'text') !== 'squares';
+    // Prototypes (dots, text): before turn 1 reads like any turn: plain heading, a "Preparing" phase chip, and the usual "Par 4" line.
+    let heading = before ? 'Before turn 1' + (noPar || proto ? '' : ' · par ' + par) : 'Turn ' + turn;
     let line1 = '', line1Color = '#B4BCC6';
     if (hold) { line1 = (holdN - Math.max(turn, 1) + 1) + ' to hold'; line1Color = '#33D9BF'; }
-    else if (before) { line1 = ''; }
+    else if (before) { line1 = proto ? (noPar ? 'No par' : 'Par ' + par) : ''; if (proto && noPar) line1Color = '#9AA3AE'; }
     else if (noPar) { line1 = 'No par'; line1Color = '#9AA3AE'; }
-    else if (over) { line1 = (turn - par) + ' over par'; line1Color = '#FF8A8A'; }
+    else if (over && !proto) { line1 = (turn - par) + ' over par'; line1Color = '#FF8A8A'; }
+    else if ((this.props.cellStyle ?? 'text') !== 'squares') { line1 = 'Par ' + par; }
     else if (par - turn === 0) { line1 = 'Par turn'; }
     else { line1 = (par - turn) + ' to par'; }
     let line2, line2Color = '#D9C7FF', line2Icon = DARK;
@@ -93,10 +145,18 @@ class Component extends DCLogic {
     else if (arrived) { line2 = wave <= 0 ? 'Next darkness wave at the end of this turn' : 'Next darkness wave in ' + wave + (wave === 1 ? ' turn' : ' turns'); }
     else { line2 = 'Darkness turn ' + darkAt; }
     return {
-      accent, heading, hasPhase: !before, cells, gap: compact ? '2px' : '3px',
-      hasLine1: line1 !== '', line1, line1Color, warn: over,
+      accent, heading, hasPhase: !before || proto, // phase: player / enemy / darkness, in the same colours as the phase banners.
+      ...((ph) => before ? { phase: 'Preparing', phaseBg: '#1C2026', phaseInk: '#D4D9E0' } : ph === 'enemy' ? { phase: 'Enemy phase', phaseBg: '#2D2622', phaseInk: '#F6A979' } : ph === 'darkness' ? { phase: 'Darkness phase', phaseBg: '#3A2F55', phaseInk: '#D9C7FF' } : { phase: 'Player phase', phaseBg: '#1F2A37', phaseInk: '#8FC0FF' })(this.props.phase || 'player'), cells, showTrack: (this.props.cellStyle ?? 'text') !== 'text', squares: (this.props.cellStyle ?? 'text') !== 'dots', supportBar: hasSupport && (this.props.cellStyle ?? 'text') !== 'dots', dotUnder: hasSupport && (this.props.cellStyle ?? 'text') === 'dots' && this.props.supportMark === 'arrow', dots: (this.props.cellStyle ?? 'text') === 'dots',
+      trackW: (scrolls || dotsMode) ? fullW + 'px' : VIEW + 'px', shift: '-' + offset + 'px', cellFlex: (scrolls || dotsMode) ? '0 0 ' + CELL + 'px' : '1 1 0', cellMin: CELL + 'px',
+      scrolls, clipLeft: offset > 0, clipRight: scrolls && offset < fullW - VIEW,
+      thumbW: (scrolls ? Math.round(VIEW * VIEW / fullW) : 0) + 'px', thumbL: (scrolls ? Math.round(offset * VIEW / fullW) : 0) + 'px',
+      hasLine1: line1 !== '', line1, line1Color, warn: over && !proto,
       line2, line2Color, line2Icon,
-      panelBg: over ? '#2B2226' : '#262B33', panelBorder: over ? '#6B3036' : '#3A424D'
+      hasSupport, supportColor: sColor, supportInk: '#D4F5DE',
+      supportLine: sFrom + "'s reinforcements arrive " + (support === turn ? 'this turn' : support === turn + 1 ? 'next turn' : 'in ' + (support - Math.max(turn, 0)) + ' turns'),
+      // Prototypes: no red panel for over par (the red line and icon carry it); a purple outline once the Darkness has arrived.
+      ...((b, bg, bd) => b ? { secW: '100%', secPad: '0', secBg: 'transparent', secBorder: 'none' } : { secW: '220px', secPad: '8px 10px', secBg: bg, secBorder: '1px solid ' + bd })(this.props.bare === true || this.props.bare === 'true', proto ? (arrived ? '#28243A' : '#262B33') : (over ? '#2B2226' : '#262B33'), proto ? (arrived ? '#7A5FBF' : '#3A424D') : (over ? '#6B3036' : '#3A424D')),
+      panelBg: proto ? (arrived ? '#28243A' : '#262B33') : (over ? '#2B2226' : '#262B33'), panelBorder: proto ? (arrived ? '#7A5FBF' : '#3A424D') : (over ? '#6B3036' : '#3A424D')
     };
   }
 }

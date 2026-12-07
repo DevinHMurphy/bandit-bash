@@ -139,6 +139,7 @@ Not a bug.
 | [BUG-105](#bug-105-the-capture-tool-flags-battle-text-under-14) | The capture tool applies its 14 px text floor (`tools/capture_screens.gd:37`, `MIN_FONT_SIZE`) to every screen, but the battle's floor is 12 (`docs/design/ui-style.md:362`, P24's tokens), so since UR14 every battle shot reports its 12 and 13 px text: about 5,000 issues per size | P14 (captures), P24 | S3 (it hides real layout issues behind false ones, and every battle UI step's capture verdict fails) | Fixed (BF38 merge, December 5, 2026: the floor is read from the control's nearest theme, 12 under the battle theme, 14 elsewhere; 0 text-size issues at all three sizes) | December 4, 2026, UR14 report | BF38 (Lane G) |
 | [BUG-106](#bug-106-song-markers-over-top-row-enemies-leave-the-window) | Since UR14 the map starts at y 8, and `IntentDisplay`'s SongMarkers over enemies on the map's top row draw above the window at 1280x720 and 1920x1080 (18 issues per size: warcaller_song, keg_tier and sapper shots; 5 more per size in UR15's 499_zzzzzz_map_tokens Crossroads and Bandit Camp shots) | P24 (intents) | S4 | Assigned (UR16) | December 4, 2026, UR14 report | UR16 (intents): frame or clamp the marks |
 | [BUG-107](#bug-107-a-leaving-lobby-tries-to-move-focus) | Going from the lobby to the Main Menu logs "This control can't grab focus" from `lobby_screen.gd` `_keep_focus`: a deferred call from the lobby's last `_refresh` runs after `ScreenSlot._retire` turned its focus off | P24 (screen host) | S4 (a warning only) | New | December 6, 2026, UR7 report | [after P24], or any step that touches `lobby_screen.gd` |
+| [BUG-108](#bug-108-a-battle-theme-style-defined-twice) | `battle_theme.tres` defines the sub-resource `StyleBoxFlat_ur14pe` twice (`:983` and `:1101`); `TrackPhaseEnemy` (`:2067`) and `TrackParEdge` (`:2115`) both point at it, so one draws the other's style | P24 (battle theme) | S3 (a wrong style) | New | December 7, 2026, URB3 report | [UR14b], which reworks the turn track |
 | [BUG-086](#bug-086-two-capture-groups-fail-on-combat_rework) | On `combat_rework`, capture group 490_coop_map is refused at "skip starting heirloom" ("mercenary_contract can still be taken") and then calls `get_army_button` on the starting heirloom screen; group 496 finds no seed whose starting offer has keywords on its first and middle cards. Likely cause: CR2 removed Tactician's Manual, changing every seed's starting offer | P14 (captures) / P19 | S3 (capture tools only; the game passes every test) | New | December 1, 2026, CR7 report | after the playtest, with the rework's join |
 
 ### BUG-001 No Block at the start of combat
@@ -1585,3 +1586,12 @@ question 5; the results and unclaimed-chest cases).
   UR7.
 - **Fix:** return early from `_keep_focus` while `focus_behavior_recursive` is DISABLED. [after
   P24], or any step that touches `lobby_screen.gd`. S4.
+
+### BUG-108 A battle theme style defined twice
+
+- **Found** by URB3 (December 7, 2026): `battle_theme.tres` declares `[sub_resource type="StyleBoxFlat"
+  id="StyleBoxFlat_ur14pe"]` at `:983` and again at `:1101`. `TrackPhaseEnemy/styles/panel` (`:2067`)
+  and `TrackParEdge/styles/panel` (`:2115`) both reference it, so one of them draws the other's
+  style. Confirmed on dev at 7ac4025c.
+- **Fix:** give each its own id and check both styles against the boards. [UR14b], which reworks
+  the turn track. S3.

@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Turn and objective combined (prototype)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Alegreya:wght@700;800&amp;family=Fira+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 1280px; height: 780px; box-sizing: border-box; padding: 32px 40px; background: #14171C; font-family: 'Fira Sans', system-ui, sans-serif; color: #EDEBE6; display: flex; flex-direction: column; gap: 18px">
+  <div style="display: flex; align-items: baseline; gap: 16px"><h1 style="margin: 0; font-family: Alegreya, serif; font-weight: 800; font-size: 28px; color: #E3B341; white-space: nowrap">Turn and objective, combined</h1><span style="font-size: 14px; color: #9AA3AE">Prototype: the turn track and the objective panel as one card (TurnObjective). Same contents, one border; the HUD takes it with turn-panel="combined".</span></div>
+  <div style="display: grid; grid-template-columns: repeat(4, 220px); gap: 28px 80px">
+    <div style="display: flex; flex-direction: column; gap: 8px; width: 220px">
+      <div style="font-size: 12px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: #B4BCC6">Rout · wave due</div>
+      <dc-import name="TurnObjective" kind="rout" reinforcements="wave" hint-size="220px,240px"></dc-import>
+      <div style="font-size: 12px; color: #9AA3AE; line-height: 1.35">Turn, par and the Darkness on top; the objective under a hairline.</div>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 8px; width: 220px">
+      <div style="font-size: 12px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: #B4BCC6">Defeat the leader</div>
+      <dc-import name="TurnObjective" kind="leader" hint-size="220px,240px"></dc-import>
+      <div style="font-size: 12px; color: #9AA3AE; line-height: 1.35">One panel instead of two: 8 px of gap and one border saved.</div>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 8px; width: 220px">
+      <div style="font-size: 12px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: #B4BCC6">Defeat the boss</div>
+      <dc-import name="TurnObjective" kind="boss" hint-size="220px,240px"></dc-import>
+      <div style="font-size: 12px; color: #9AA3AE; line-height: 1.35"></div>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 8px; width: 220px">
+      <div style="font-size: 12px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: #B4BCC6">Seize</div>
+      <dc-import name="TurnObjective" kind="seize" hint-size="220px,240px"></dc-import>
+      <div style="font-size: 12px; color: #9AA3AE; line-height: 1.35"></div>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 8px; width: 220px">
+      <div style="font-size: 12px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: #B4BCC6">Survive</div>
+      <dc-import name="TurnObjective" kind="survive" hold="true" hold-turns="6" turn="3" hint-size="220px,240px"></dc-import>
+      <div style="font-size: 12px; color: #9AA3AE; line-height: 1.35">Hold maps: the track counts down to the end of the hold.</div>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 8px; width: 220px">
+      <div style="font-size: 12px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: #B4BCC6">Defend · enemy on a tile</div>
+      <dc-import name="TurnObjective" kind="defend" hold="true" hold-turns="6" turn="3" alert="true" hint-size="220px,240px"></dc-import>
+      <div style="font-size: 12px; color: #9AA3AE; line-height: 1.35">The red alert stays inside the panel.</div>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 8px; width: 220px">
+      <div style="font-size: 12px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: #B4BCC6">Darkness arrived</div>
+      <dc-import name="TurnObjective" kind="rout" turn="6" dark-turns="-1" wave="2" phase="darkness" hint-size="220px,240px"></dc-import>
+      <div style="font-size: 12px; color: #9AA3AE; line-height: 1.35">The whole panel goes purple, as the turn track did on its own.</div>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 8px; width: 220px">
+      <div style="font-size: 12px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: #B4BCC6">Before turn 1</div>
+      <dc-import name="TurnObjective" kind="leader" turn="0" dark-turns="6" hint-size="220px,240px"></dc-import>
+      <div style="font-size: 12px; color: #9AA3AE; line-height: 1.35">Preparing chip during the swap window.</div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":780}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

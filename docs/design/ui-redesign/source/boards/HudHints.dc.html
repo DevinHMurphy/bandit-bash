@@ -30,26 +30,35 @@ class Component extends DCLogic {
     const kb = (this.props.device ?? 'pad') === 'keyboard';
     const coop = this.props.coop === true || this.props.coop === 'true';
     const holding = Math.max(0, Math.min(100, Number(this.props.holding ?? 0) || 0));
-    // Bindings as built (plan step UR4). Labels kept to the co-op bar's width.
+    // Bindings as built (decisions.md, revision 4 (33)), with the short labels P24 120 settled.
+    // One hint per button: ☰ is "Hold: End turn" in idle and move; B / Esc is Pause.
+    const IDLE_P = [['✥', 'Move'], ['A', 'Select'], ['LB RB', 'Units'], ['☰', 'Hold: End turn', 'end'], ['B', 'Pause'], ['X', 'Runes'], ['L3', 'Info'], ['R3', 'Danger'], ['View', 'Log'], ['RS ←', 'Heirlooms'], ['RS ↕', 'Scroll'], ['Hold RT', 'Fast']];
+    const IDLE_K = [['Arrows', 'Move'], ['Enter', 'Select'], ['Q / E', 'Units'], ['T', 'Hold: End turn', 'end'], ['Esc', 'Pause'], ['V', 'Runes'], ['Ctrl', 'Info'], ['R', 'Danger'], ['L', 'Log'], ['H', 'Heirlooms'], ['PgUp PgDn', 'Scroll'], ['Hold F', 'Fast']];
     const PAD = {
-      idle: [['☰', 'Menu'], ['Hold ☰', 'End turn', 'end'], ['Y', 'Find'], ['X', 'Runes'], ['L3', 'Detail'], ['R3', 'Danger'], ['View', 'Log']],
-      selected: [['☰', 'Menu'], ['Hold ☰', 'End turn', 'end'], ['Y', 'Find'], ['X', 'Runes'], ['L3', 'Detail'], ['R3', 'Danger'], ['View', 'Log']],
-      forecast: [['Y', 'Details'], ['X', 'Weapon'], ['LB RB', 'Targets'], ['B', 'Back']],
+      idle: IDLE_P,
+      selected: IDLE_P.filter(h => h[1] !== 'Units'),
+      forecast: [['A', 'Confirm'], ['X', 'Weapon'], ['LB RB', 'Target'], ['B', 'Back']],
       playback: [['LT', 'Skip'], ['Hold RT', 'Fast']],
-      swap: [['Hold ☰', 'Start', 'end']],
-      waiting: [['✥', 'Move'], ['A', 'Select']]
+      swap: [['✥', 'Move'], ['A', 'Select'], ['☰', 'Hold: Start', 'end']],
+      waiting: [['✥', 'Move'], ['A', 'Select'], ['☰', 'Pause']]
     };
     const KEY = {
-      idle: [['Esc', 'Menu'], ['T', 'End turn', 'end'], ['G', 'Find'], ['V', 'Runes'], ['Ctrl', 'Detail'], ['R', 'Danger'], ['L', 'Log']],
-      selected: [['Esc', 'Menu'], ['T', 'End turn', 'end'], ['G', 'Find'], ['V', 'Runes'], ['Ctrl', 'Detail'], ['R', 'Danger'], ['L', 'Log']],
-      forecast: [['Tab', 'Details'], ['C', 'Weapon'], ['Q / E', 'Targets'], ['Esc', 'Back']],
+      idle: IDLE_K,
+      selected: IDLE_K.filter(h => h[1] !== 'Units'),
+      forecast: [['Enter', 'Confirm'], ['C', 'Weapon'], ['Q / E', 'Target'], ['Esc', 'Back']],
       playback: [['X', 'Skip'], ['Hold F', 'Fast']],
-      swap: [['T', 'Start', 'end']],
-      waiting: [['Arrows', 'Move'], ['Enter', 'Select']]
+      swap: [['Arrows', 'Move'], ['Enter', 'Select'], ['T', 'Start', 'end']],
+      waiting: [['Arrows', 'Move'], ['Enter', 'Select'], ['Esc', 'Pause']]
     };
     let list = ((kb ? KEY : PAD)[stage] || PAD.idle).slice();
     // Ally maps: co-op only, and only with no unit selected. Never in solo.
     if (coop && stage === 'idle') list.push(kb ? ['M', 'Maps'] : ['LT', 'Maps']);
+    // Narrow bars (884 in co-op) leave hints out in a set order. The game's order is in
+    // control_hint_bar.gd:196-206; this order is a stand-in until it is copied (open question).
+    const px = parseInt(this.props.width ?? '1264', 10) || 1264;
+    const est = (l) => l.reduce((w, [k, t]) => w + Math.max(22, 10 + k.length * 7.5) + 5 + t.length * 6.4 + 12, 20 + (kb ? 78 : 70));
+    const DROP = ['Scroll', 'Fast', 'Heirlooms', 'Units', 'Select', 'Move'];
+    for (const d of DROP) { if (est(list) <= px) break; list = list.filter(h => h[1] !== d); }
     const round = (k) => !kb && ['A', 'B', 'X', 'Y', '☰', '✥'].indexOf(k) >= 0;
     const items = list.map(([key, label, id]) => {
       const held = id === 'end' && holding > 0;

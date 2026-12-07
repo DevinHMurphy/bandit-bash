@@ -65,35 +65,68 @@ review (`revision-1.md` onward). They apply to every screen, including ones no b
 - **Log filtering lives in Combat options**, as checkboxes per type (Combat, Movement, Events,
   Effects), not as tabs on the log. The log shows "Showing … · Change in Combat options".
 - **Banners fit on one line**, for example "1 still fighting".
-- **The turn track** (component `TurnTrack`, every state on `HudScreen2Track`):
-  - before turn 1 the heading reads "Before turn 1 · par N" and there is no phase chip;
-  - a map with no par has no PAR mark and reads "No par";
-  - past par is the warning style: a red panel edge, red cells past par, the current cell red, a
-    warning icon and "N over par";
-  - once darkness has arrived, the darkness line reads "Next darkness wave in N turns", or "Next
-    darkness wave at the end of this turn"; the next wave's cell carries ☾;
-  - hold maps keep the teal END mark, "N to hold" and "No darkness";
-  - past 10 cells (par 14 and up) only the current cell keeps its number; PAR and ☾ still mark
-    their cells, and the heading carries the turn number.
-- **The unit panel** sits at the top of the right column, above Runes, whenever a unit is
-  selected or under the cursor; the Log shrinks to make room. With no unit, the panel isn't
-  drawn and the Log takes the space. It holds the sprite, name and class line, HP, a Block chip,
-  Stance, six stats, the weapon (greyed with "Default" when it's the default), "Haunted · Can't
-  gain Block" when that applies, and a Details button (L3 / Ctrl), which opens Unit detail.
-- **The Tile panel** names the terrain under the cursor; on an objective tile the mark and its rule
-  sit under the terrain name, above Avoid and Armor.
-- **The heirloom and curse bar** floats at the map's top-left: "RS ←" (H), heirlooms, a divider,
-  then curses (square, purple). Heirloom counters sit as a small badge on the icon (War Ledger
-  "7"). **The Saved indicator** floats at the map's top-right.
-- **The hint bar** shows the bindings as built, per stage (`HudScreen2Hints`): idle, unit
-  selected, forecast, playback and the swap window. Hold actions read "Hold ☰" and fill while held
-  (600 ms). Labels are one short word where they can be, to fit beside the co-op bar: Menu, End
-  turn, Find, Runes, Detail, Danger, Log, Maps; Details, Weapon, Targets, Back; Skip, Fast; Start.
-- **The co-op bar** sits right of the hint bar in co-op (372 wide; the hint bar keeps 884): one
-  chip per seat in its seat colour, with the seat number, name and state ("Turn 2", "Frozen",
-  "Won").
-- **The focus ring in battle** is a 2-unit `accent` border on the focused control, as on the unit
-  panel's Details button.
+- **The turn track** (component `TurnTrack`, every state on `HudScreen2TrackText`; text only since
+  December 6, no cell track):
+  - the heading "Turn N" with a phase chip: Player (blue), Enemy (orange), Darkness (purple);
+  - before turn 1 the heading reads "Before turn 1" with a dark "Preparing" chip;
+  - the par line reads "Par N", also past par (no red, no warning); a map with no par reads "No par";
+  - the reinforcements line: "Player 2's reinforcements arrive in N turns" / "next turn" / "this turn";
+  - the darkness line: "Darkness turn X", then "Next darkness wave in N turns" or "Next darkness
+    wave at the end of this turn"; once the Darkness has arrived the whole panel turns purple
+    (fill #28243A, border #7A5FBF);
+  - hold maps read "N to hold" and "No darkness".
+- **The HUD's columns** (canvas comments, December 4): the left column holds the turn track, the
+  Objective panel, then the Log at the bottom. The right column holds Runes (one thin row of icon-only slots, up to six; past four they shrink from 28 to 20) on top,
+  then the unit panel, the Tile panel and End Turn at the bottom. While targeting, the forecast
+  takes the right column. **The Log is collapsible and starts collapsed**: a one-line bar showing
+  the latest entry. View / L opens it, and Combat options can start it open. Its filter row stays
+  at 12 px.
+- **The unit panel** sits under Runes whenever a unit is selected or under the cursor. From the
+  top:
+  - the sprite (a redesign addition: the game shows none) and the name, with the state word on
+    the same line, right-aligned. "Has acted" is the only state word. There is no class line;
+  - an "Enemy" chip for an enemy, or the owner ("Player 2's unit") in co-op;
+  - HP with `HpBar` (10-HP segments, Block after the HP, the shield and count beside the bar);
+  - Stance with `StanceBar`, the same length and height as the HP bar, then "Stance 2 / 3";
+  - the effective combat stats (DMG, HIT, CRIT, AS; DEF, RES, MOV), with weapon and bonuses
+    applied (a canvas comment). The base stats (MGT, SPD, DEF, RES, CON, MOV, in the game's
+    order) are on Unit detail only;
+  - the weapon line, "Simple Lance · Dmg 7 · Hit 80 · Rng 1", with its Default tag. No weapon icon
+    until weapon art exists;
+  - "Stowed: …" and "Pouch: …" when the unit holds them;
+  - "Haunted · Can't gain Block" when that applies;
+  - Details (L3 / Ctrl), which opens Unit detail. Details never takes focus.
+- **The Tile panel** is the `TerrainCard` component (every state on `TerrainCards`): the terrain's
+  name from the data, then the objective or Use icon, with the occupant or "Empty" on the right;
+  the terrain bonus as stat capsules (Avoid, DEF, RES; a stat at 0 gets none); then, while Combat
+  options › Tile hints is on, a hint box led by the same icon with one line of rule. Use objects
+  (levers, chests) are soft blue (#8FB8FF), grey once used.
+- **The heirloom and curse bar** is one component (`HeirloomBar`), the same in battle and in every
+  out-of-battle run header, where it reads "R3" (H). In battle it floats at the map's top-left: "RS ←" (H), heirlooms, a divider,
+  then curses, square and purple, in and out of battle. Heirloom counters sit as a small badge on
+  the icon (War Ledger "7"). **The Saved indicator** floats at the map's top-right, an opaque pill
+  40 tall on the heirloom bar's line. A failed save shows "Save failed (‹reason›). Your last save
+  is kept." in its own chip in the loss style, wrapping from 300 wide; it stays until the next
+  good save.
+- **The hint bar** shows the bindings as built, per stage (`HudScreen2Hints`), one hint per
+  button. In idle and move, ☰ reads "Hold: End turn" (it fills while held, 600 ms) and B / Esc
+  read "Pause"; there is no Menu hint. The idle row is Move, Select, Units (LB / RB), Hold: End
+  turn, Pause, Runes, Info, Danger, Log, Heirlooms (RS ←), Scroll and Fast; Maps is added in
+  co-op. The forecast row is A Confirm, X Weapon, LB / RB Target, B Back. The swap window reads
+  ☰ "Hold: Start" (T "Start"). Short labels: Info, Danger, Target, Weapon, Fast, Skip, Start,
+  Maps. At 884 the bar leaves hints out in the game's set order.
+- **The co-op bar** sits right of the hint bar in co-op (372 wide; the hint bar keeps 884). It
+  holds two buttons: "Maps · Yours" ("Maps · Player 2" on a teammate's map, with " · Aid called"
+  while a teammate calls), and "Call for aid" ("Lower the call" once raised), shown only on your
+  own map. Neither takes focus. Each map's state is on the Maps panel's rows.
+- **The focus ring in battle** is a 2-unit `accent` border on the focused control, such as a rune
+  slot. Details never takes focus.
+- **End Turn** is written in capitals. It fills while ☰ is held and keeps "2 units can still
+  act" under it (P24 question 126).
+- **Colour tokens** for warnings: dark text on gold is `combat_screen`; a warning panel is the
+  panel fill with a `combat_loss` border. (The turn track's cell tokens went with its cells.)
+- **Floating layers:** the swap window and the battle message float over the map's top edge.
+  While a panel is open, the panel area is 330 wide over the map's right edge.
 
 ## Units and detail
 
@@ -352,8 +385,8 @@ with the P24 question in `docs/plans/decisions/P24-ui-redesign.md` that decides 
 - **Terrain names (37):** the Tile panel's heading is the terrain's name from the data, in title
   case: Plain, Floor, Road, Short Grass, Castle Gate, Throne and so on. "Road" is one; "Gatehouse
   floor" and "Village square" are not. An objective tile is a mark over its terrain, so a Seize
-  tile is headed by its terrain, such as "Floor". The bonus line reads "Avoid 5 · +0 armor", and
-  an empty tile reads "Empty". Source: `data/terrain/*.tres` (`display_name`),
+  tile is headed by its terrain, such as "Floor". The bonus shows as capsules (December 6: Avoid,
+  DEF, RES, zeros hidden), and an empty tile reads "Empty". Source: `data/terrain/*.tres` (`display_name`),
   `ui/battle/board/tile_info.gd:28-39`.
 - **The co-op bar (38):** it holds two buttons. "Maps · Yours" names the map viewed ("Maps ·
   Player 2" on a teammate's), with " · Aid called" while a teammate calls for aid. "Call for aid"
@@ -434,3 +467,303 @@ Stops on the campaign map move with ◀ ▶ only. Event options have no number b
 The UI is laid out on 1280×720. At 1280×800 the run bar and hint bar stay at the screen edges
 and the extra 80 units go to the space between them; in battle the map shows 80 more units.
 `png/deck-1280x800/` holds a render of each revised board at that size.
+
+## Revision 5 (December 5)
+
+**Events (group 4)**
+- Event text is the game's: options read "Drink Deep", "Pour It Away", "Take a Volunteer", "Pay
+  the Toll" and so on, with their own body lines. Options carry no number badges.
+- An option that can't be chosen stays in the list, greyed, with its reason: "Can't choose: needs
+  40 gold." In co-op the reason names the seat ("Can't choose: Player 3 needs 30 gold.").
+- An option that needs a choice says which on its right: "Pick a unit", "Pick a weapon" or
+  "Choose where it goes". The pick is its own step with Back.
+- A new item goes where the player chooses: a unit's slot or the convoy. There is no "To convoy"
+  chip.
+- Default weapons are listed with their tag; Infuse can pick them.
+- When every rune slot is full, the rune step reads "Every rune slot is full…".
+- The outcome shows the option's own text for now, then what changed (stat changes, items and
+  where they went, gold, curses, recruits). Keywords have tooltips. Solo ends with Leave, or Fight
+  when a surprise combat is pending; co-op ends with the Ready button ("Ready to fight" before a
+  fight).
+- Co-op shows the vote shares as on CoopVote. After the draw it reads "The team drew Fight" and "2
+  of 2 votes were for it"; the other options read "Can't choose: the team drew another option."
+- A recruit into a full army asks who makes room, then hands over the leaving unit's items:
+  Recruit, Convoy or Scrap for each, with Best fit, Confirm and Back. Recruit is greyed when the
+  recruit can't use the item.
+- The run header reads "Army N / M", "Convoy N / M" (its max is the army size) and "Co-op · N
+  players" in co-op. Pad hints: ✥ Move, A Choose, R3 Heirlooms, ☰ Pause; co-op adds X Team and Y
+  Ready.
+
+**Out of battle**
+- Main shows "Continue Run", "Abandon Run", "New Run", "Resume Campaign" and "Abandon Multiplayer
+  Campaign". Save Select is titled "Select a Save", and its hints read Select and Main menu.
+- Quit acts at once on Main and Save Select. Only B on Save Select with no save open asks "Quit
+  the game?".
+- Options has its own "Display" heading, with Reduced motion under it.
+- A seat's line on CoopVote shows its vote and, when Ready, "· Ready, locked" as text, not chips.
+  There is no "· host" suffix. When a floor has two stops of one type, each share row and its map
+  stop carry a position cue ("left", "right").
+- The quiet road (Unknown) in co-op has the Ready button, Team, and each seat's Ready row.
+- In-battle waiting (SeatWait): focus starts on Save & Quit (a client's Leave Match), never on
+  Remove. ☰ / Esc open the pause menu over it.
+- **HP bars everywhere are split into 10-HP segments** (December 6): a divider every 10 HP of the
+  unit's max HP, so a 40 HP unit has four segments and a 23 HP unit two and a bit. In the game,
+  draw the dividers at multiples of 10 HP over the whole bar (fill and empty), in the panel's
+  background colour, 2 px (1 px at token scale). XP bars are not split.
+- **Block never wraps** (December 6): Block is drawn after HP on the same scale. The bar is max HP
+  long, or HP + Block when that is larger; the 10-HP segments shrink to fit. Forecast numbers show
+  HP + Block together ("30 → 22"), with the current Block on the shield beside "HP".
+- **Forecast changes flash, never stripe** (December 6): the part of a bar a forecast changes (HP or
+  Block lost, Block gained, Stance lost, Darkness damage) is drawn solid and pulses its opacity
+  (1 → 0.25, 1 s loop); a Stance point a hit only may break pulses at 55%, 1.6 s. Reduced motion
+  holds it still at 55%.
+- **One HP bar and one Stance bar** (December 6): `HpBar` and `StanceBar` are the reference, drawn
+  on `BarsReference`. The HUD uses them; the forecasts, tokens and Unit detail follow the same
+  rules and move onto the components as they are next touched.
+
+## Canvas comments (December 6)
+
+The full list, board by board, is in `revision-5.md` › "Adjustments from canvas comments". The
+rules that apply everywhere:
+
+- **Chips go on the bar, not under it.** Defeated / Destroyed (red), Broken (amber, Stance bar)
+  and Blocked (pale blue) are 15 px chips centred on their bar. In forecasts every bar sits in a
+  16 px slot, so a chip never moves anything.
+- **Forecast columns line up.** Every row above the bars has a fixed height, so the two units'
+  HP and Stance bars are always level, whatever each column holds.
+- **Forecast rows are `ExchangeRow`s:** arrow boxes pointing the way the action goes, no unit
+  names, one effect pill at most, the value at the tip, content 24 px from both edges.
+- **Panels don't flash numbers;** only the changed part of a bar flashes. Map tokens flash their
+  expected HP number.
+- **Tile hints are optional** (Combat options › General › Battle › Tile hints, default On). With
+  hints off, the icon beside the terrain name still says what the tile is.
+- **Prototypes on the Ideation page are not to be built** unless approved: the squares and dots
+  turn tracks, the combined turn and objective panel, detailed map units.
+
+## Settled from the game's code (revision 5)
+
+These answer `open-questions.md` 56 to 85 where the answer is a fact about the game, checked when
+revision 5 and its December 6 update were taken in (December 7). Paths are inside `bandit-bash/`.
+Design and wording calls are P24 questions 190 to 217 in `docs/plans/decisions/P24-ui-redesign.md`.
+
+**Events (56 to 65)**
+
+- **Event bodies (56):** the Dark Goblet's reads in full "A goblet is resting on a stone pedestal,
+  its surface pulsing with a faint crimson glow. As you draw near, a whisper curls through the air
+  like smoke: “One sip, and strength beyond mortal limits will be yours.”" The Mercenary Camp's is
+  "A band of sellswords for hire." and the Bandit Toll's "Brigands block the road." There is no
+  Wayside Shrine or Forgotten Chapel. The 13 events are The Black Altar, Broken Shrine of Valor,
+  Cavern of Echoing Steel, The Clockwork Hermit, Cursed Hoard, Dark Goblet, Festival of Embers,
+  Frozen Armory, Ghastly Library, Mercenary Camp, Mirror of Doubt, The Whispering Oak and Bandit
+  Toll. Source: `data/events/dark_goblet.tres:55-56`, `mercenary_camp.tres:63-64`,
+  `bandit_toll.tres:50-51`.
+- **Option texts (57):** Infuse: "A chosen weapon gains "Hit dealt: heal 2" and +2 weight."; Pour
+  It Away: "Gain the Cleansed Goblet." (no "(unique trinket)"); Drink Deep: "A chosen unit gains +2
+  MGT and loses 4 max HP, permanently."; Take a Volunteer: "Recruit a unit with no prefix, for
+  free, and take a minor curse."; Pay the Toll: "Each player loses 30 gold."; Fight: "A surprise
+  standard combat for the whole team, each on their own map, with normal rewards."; Intimidate:
+  "The bandits flee and leave their loot: each player gains 40 gold and a minor curse."; Offer a
+  Prayer (Broken Shrine of Valor): "One fallen unit returns at critical health (10% of max HP, at
+  least 1)." There is no "Hire a Veteran": the Mercenary Camp's option is "Hire the Best" ("Pay 50
+  gold: recruit a unit with a +1 or +2 prefix, at the army's average level."). Source:
+  `data/events/dark_goblet.tres:23-24, 36-37, 46-47`, `mercenary_camp.tres:27-28, 38-39`,
+  `bandit_toll.tres:20-21, 30-31, 40-41`, `broken_shrine_of_valor.tres:22-23`.
+- **The steps' own lines (57):** the game has no "Pick a unit", "Pick a weapon" or "Choose where
+  it goes" tags. The pick asks "Drink Deep: which unit?", "Infuse: which weapon?" or "Offer a
+  Prayer: which fallen unit returns?", and placement asks "Where does it go?". Source:
+  `ui/campaign/events/event_screen_model.gd:140-148`, `ui/campaign/placement_panel.gd:152`.
+- **Keywords (59):** MGT's entry reads "Might: adds to weapon damage and to staff healing and
+  Block." No key opens a keyword. A mouse hovering a keyword shows its tooltip; keyboard or pad
+  focus on a card shows one column with every keyword on that card until focus leaves. Source:
+  `data/keywords/keyword_glossary.tres:146-151`, `ui/common/text/effect_text.gd:18-24`. The
+  boards' Y (K) Keyword is P24 question 213.
+- **Infuse on a default (60):** the weapon pick lists a unit's default first, with its tag, and
+  it can be chosen. Infusing it makes it a real item in the Weapon slot (an infused Basic
+  weapon), so from then on it is an item like any other. The drafted note "They still can't be
+  moved" is wrong. Source: `event_screen_model.gd:458-477`,
+  `scripts/events/outcomes/item_modification_outcome.gd:14-24, 85-100`.
+- **A full Pouch (61):** a unit is never greyed for a full slot. Placement offers "Equip on
+  ‹unit›, replacing ‹item›", then asks "What happens to ‹item›?" with "Send ‹item› to the convoy
+  (N / M)" or "Scrap ‹item› for N gold". A unit is greyed only when it can't wield the weapon
+  ("(can't use it)"). Source: `scripts/campaign/item_placement.gd:17-18, 146-160, 236-249`,
+  `placement_panel.gd:166-211`.
+- **The rune discard (62):** the option card reads "Every rune slot is full: you discard one for
+  it." and the step asks "Every rune slot is full. Which rune is discarded for the new one?", one
+  "Discard ‹rune›" per slot. There is no way to keep the runes but Back, which returns to the
+  options. A seat has exactly three rune slots, and nothing adds more. Source:
+  `event_screen_model.gd:66, 362`, `ui/campaign/events/event_panel.gd:271-280, 556`,
+  `scripts/campaign/seat_run.gd:29-30, 273-277`.
+- **Hand-over (63):** the leaving unit's default weapon is no item, so it has no row and leaves
+  with the unit, as drawn. Each item gets Recruit (Revived for a revive), Convoy or Scrap. Best
+  fit puts an item on the recruit when the recruit can use it and the slot is empty, or when the
+  item it displaces can still go to the convoy; then the convoy while it has room; then Scrap.
+  Source: `scripts/content/unit_instance.gd:97-102`, `scripts/campaign/run_operations.gd:213-230`,
+  `scripts/campaign/guildhall.gd:30-38`, `scripts/events/event_hand_over.gd:138-164`.
+  EventRecruitHandover gives the Fighter an Ash Spear, but a Fighter wields only axes
+  (`data/units/fighter.tres:48`); the example needs an axe or another unit. The Ash Spear's values
+  on EventPickWeapon are right (`data/items/weapons/lance/ash_spear.tres:9-20`).
+- **Revive (64):** the fallen are kept in the order they fell, with their items and level. The
+  floor a unit fell on isn't kept. A revived unit returns at 10% of its max HP (at least 1), at
+  its level. Source: `seat_run.gd:79-80`, `unit_instance.gd:38-88`,
+  `scripts/events/outcomes/revive_outcome.gd:18, 28-32, 54-58`. "Fell on floor 4" and "They return
+  with full HP" can't be built as drawn.
+- **Co-op items (65):** a team choice applies to every seat, and each seat applies it to its own
+  army, so each player places their own copy; rolled items can differ between seats. Today only
+  the Bandit Toll is a team choice, and it grants no item. Source:
+  `scripts/events/event_definition.gd:18-20`, `scripts/events/event_option_command.gd:18-22`,
+  `scripts/events/event_draw.gd:21`.
+
+**The battle HUD (66 to 70, 76 to 84)**
+
+- **The hint bar's drop order (66):** first dropped to last: the save debug key, Log scroll up and
+  down, Fast, Heirlooms, Log, Runes, Danger, Info. The gaps narrow first. Source:
+  `ui/battle/hud/control_hint_bar.gd:191, 197-207`.
+- **Combat formulas (67):**
+  - damage: weapon damage + MGT, plus Attack effects;
+  - Hit: weapon Hit plus effects, minus the defender's Avoid (terrain plus effects), held to 0 to
+    100. **No SPD term**, so the board's "HIT = weapon Hit + 2 × SPD" is wrong;
+  - Avoid: terrain plus effects; no stat feeds it;
+  - crit: only against an Exposed defender (Stance 0): 25 + the weapon's Crit plus effects, ×2
+    damage (×3 with a dagger);
+  - Attack Speed: SPD − max(0, weight − CON), weight being the weapon's plus the Pouch's, plus
+    Attack Speed effects; a gap of 4 or more gives bonus turns.
+
+  Source: `scripts/combat/damage_pipeline.gd:28, 37-44, 65-70`,
+  `scripts/combat/exchange_resolver.gd:31, 167-193, 246-255, 285-287`,
+  `scripts/combat/combat_state.gd:160-174`. What the panel's grid counts is P24 196.
+- **The Serjeant and the Militia (67):** Serjeant HP 40, MGT 5, SPD 6, DEF 5, RES 4, **CON 13** (the
+  board has 11), MOV 3, Stance 3, Simple Lance. Militia HP 23, MGT 5, SPD 5, DEF 4, RES 0, CON 10,
+  MOV 3, Stance 2, Simple Sword. No unit starts with a Pouch item, so "Pouch: Heartbeet" is a
+  sample only. Source: `data/units/commanders/serjeant.tres:32-36`, `data/units/militia.tres:13-18`,
+  `scripts/content/starting_army.gd:20-22`.
+- **The sprite and the Enemy chip (68, 69):** UR14 built the panel's 40×40 sprite (P24 123) and
+  the "Enemy" chip (`ui/battle/unit/unit_panel.tscn:28-35, 50-80`).
+- **Save failed (70):** "File: Permission denied" is Godot's own text for a file without
+  permission; the line is "Save failed (‹reason›). Your last save is kept." Source:
+  `ui/common/save_indicator.gd:35`.
+- **Find (76):** built (UR15) on Y and G, in idle and move, hidden where nothing is marked (Rout,
+  Survive). It stays. Source: `project.godot:209-214`, `ui/battle/battle_controller.gd:184-191,
+  1399-1407, 1811-1813`, `ui/battle/objectives/objective_finder.gd:12-20`.
+- **Heartbeet (77):** an ingredient with one use for the whole run. Eaten, it heals **5 HP** (the
+  board says 10) and gives **+5% HP growth, permanently**; cooked at a Camp Feast, it gives +2 HP
+  on every living unit's next level-up. Its text is generated: "When eaten, heal the target for 5
+  HP and permanently give the target +5% HP growth." The Serjeant's HP growth is 85%, so the
+  board's "40% → 45%" reads "85% → 90%" on him. Source: `data/items/consumables/heartbeet.tres:13-49`,
+  `scripts/content/consumable_definition.gd:41-55`, `tests/content/item_content_cases.gd:287-288`,
+  `data/units/commanders/serjeant.tres` (`growths`).
+- **Traits (78):** their texts are generated. Charge (Hakkapel): "+1 Attack × the tiles this unit
+  moved this turn." Overwhelm (Shaman): "While this unit's Attack Speed is higher than its
+  opponent's, +2 Attack." Opportunist (Thief): "+15 Crit." Upgraded, they give +2, +3 and +25.
+  Both drafted lines are wrong. Source: `data/units/hakkapel.tres:9-38`, `shaman.tres:10-43`,
+  `thief.tres:9-43`, `tests/content/m1_content_cases.gd:118-119`,
+  `tests/content/roster_unit_cases.gd:112-113, 126-127`.
+- **Allies' reinforcements (79):** the game knows the arrival turn when the units are sent: the
+  receiving map's first player phase after the turn the sender's map was won on, and after its own
+  turn now (`max(source turn + 1, target turn + 1)`); a frozen map takes them at once. Several sends
+  can be on the way at once, and the Maps panel's row reads "N on the way". There is no allied
+  "arrive in N turns" line yet. Source: `ui/battle/coop/coop_view_model.gd:228-238`,
+  `scripts/sessions/combat_encounter.gd:127, 1062, 1114-1127`, `ui/battle/coop/send_panel.gd:266-274`,
+  `ui/battle/coop/map_status_row.gd:96`. Its wording is P24 194.
+- **Action menu keys (81):** the menu has no per-action keys today. While it is open the battle
+  reads only up, down, accept, cancel, the danger zone, fast forward, Menu and the save debug key.
+  A and D are the commander carousel's, U opens the army on the campaign map, V opens runes
+  (outside the forecast it answers with a refusal message), and W, I, S and 1 to 8 are free in
+  battle; I is planned for the intent description (idle and move, UR16). There is no WASD camera
+  pan. Source: `ui/battle/menus/action_menu.gd:36-50`, `ui/battle/battle_controller.gd:131-137,
+  483-486, 903-905`, `project.godot:145-150, 175-184, 197-202`. P24 211.
+- **Terrain (82):** terrain gives Avoid, and adds to the unit's **armor**: `defense` against
+  Physical damage, `resistance` against Magic. It never changes the DEF or RES stats, and no tile
+  heals. The game's line is "Avoid 5 · +0 armor", or "Avoid N · +N armor, +N vs Magic" when the
+  two differ. The card's Avoid / DEF / RES capsules map to `avoid`, `defense` and `resistance`.
+  The data's values (Avoid, armor, vs Magic): Plain, Short Grass and Stairs 5/0/0; House 10/0/0;
+  Ruins 15/0/0; Camp, Knoll and Thicket 15/1/1; Forest and Pillar 20/1/1; Fort 20/2/2; Wooded
+  Knoll 25/1/1; Castle Gate and Throne 30/3/0; Mountain 30/1/1; Peak 40/2/2; Pit −5/0/0; Floor,
+  Road, Bridge, Broken Wall and Spilled Oil nothing. There is no "Castle", and a Plain shows "Avoid
+  +5" where the board shows none. Source: `scripts/map/terrain_definition.gd:58-71`,
+  `scripts/combat/combat_grid.gd:130-142`, `data/terrain/*.tres`,
+  `ui/battle/board/tile_info.gd:29, 34, 59-62`. P24 206.
+- **Use objects (83):** chests, levers, houses, food and book shelves, weapon racks and passages
+  are used **standing on their tile**; only doors and braziers are used from an orthogonally
+  adjacent tile. Using one is the unit's action (a Sapper's first use each turn is free). A lever
+  works every time it is pulled, toggling its doors; a chest opens once ("already opened"), a
+  shelf is searched once. Debris and kegs are Demolish. The board notes the game shows: "open",
+  "locked, needs a key", "opens and closes doors ‹N›", "lit" / "unlit", "opened" / "locked",
+  "searched". Source: `scripts/map/map_layout.gd:50-75`, `scripts/map/map_objects.gd:113-130,
+  263-264, 280-292, 304-305, 324-328, 942-954`, `ui/battle/board/board_view_model.gd:99-117`.
+  "Use from next to it" is wrong for the lever and the chest, and a used lever never greys. P24 207.
+- **Units already sent (84):** right as drawn: a unit on its way or already sent can't be sent
+  again ("‹unit› is already on its way"). It comes back to its own map, unharmed, only if its
+  target map ends first (or it can't land on a frozen map); after the battle it is in its owner's
+  army as before. Source: `scripts/sessions/combat_encounter.gd:416-417, 957-999, 1141-1144`,
+  `scripts/campaign/campaign_run_state.gd:815-818`.
+
+**Out of battle (71 to 75)**
+
+- **Two stops of one type (71):** share rows and seat lines name a stop "Floor N · ‹type›" and
+  can't tell two alike apart; rows are sorted by map column. A floor holds up to six stops, and
+  three or more of one type can happen (floors 6 and 12 are all Key combats, 9 all Treasure).
+  Source: `ui/campaign/route_vote_status.gd:244-262, 276-281`,
+  `data/campaign/campaign_map_rules.tres:7-9, 19-26`,
+  `scripts/campaign/campaign_map_generator.gd:16-19, 210-225`. The cue is P24 215.
+- **The hosted abandon dialog (72):** its title is "Abandon Run", as solo; its question is the
+  game's (5); its buttons are Keep campaign and Abandon campaign. Source:
+  `ui/screens/main_menu.gd:190-197`. Build the game's title.
+- **Reduced motion's line (73):** the game's is "On: screens and panels fade in place instead of
+  sliding or growing, and numbers show their final value at once. Off: the full motion." (P24 61).
+  Source: `ui/screens/options_panel.tscn:61-62`.
+- **The lobby code (74):** the join field's placeholder is "Lobby code"; in the lobby's Details
+  panel, "Lobby code" is a label over the code. Source: `ui/screens/lobby_screen.tscn:107-112,
+  129-132`.
+- **Forfeit reasons (75):** "Couldn't forfeit: ‹reason›." carries "no run", "a solo run is
+  abandoned, not forfeited", "the host abandons the run instead", "a battle is in progress",
+  "paused" and others. Source: `ui/common/pause_menu.gd:98, 669`,
+  `scripts/campaign/forfeit_command.gd:51-56`, `scripts/sessions/campaign_session.gd:432-436`.
+
+**Where this hand-off disagrees with itself or with our records**
+
+Each is settled as listed; where a P24 question is named, the user confirms it.
+
+- **The weapon line:** `decisions.md` (unit panel) and HudScreen2Selected keep "Simple Lance · Dmg 7
+  · Hit 80 · Rng 1"; `revision-4.md` › "Adjustments from canvas comments" swaps Dmg and Hit for the
+  weapon type. Settled: Dmg, Hit and Rng, as the boards and P24 123.
+- **The class line:** `decisions.md` says there is none; `revision-4.md`'s adjustments keep one
+  under the name. Settled: none, as the boards and P24 123.
+- **Block on the unit panel:** "Block shows as a plain chip" (`decisions.md`, Units and detail)
+  and `revision-4.md`'s Block chip beside the HP numbers, against December 6's shield and count
+  beside `HpBar`. Settled: December 6 (P24 195).
+- **Base or effective stats:** `revision-5.md` (Unit panel, Fixed) lists the base stats in the
+  game's order, and its "Kept from canvas comments" says the boards show both; its December 6
+  adjustments and question 67 say the effective grid only. Settled: the grid only, the base stats
+  on Unit detail (P24 195).
+- **Rune slots:** `revision-4.md`'s adjustments draw three slots with icon and name and a dashed
+  "Empty"; December 6 draws icon-only slots up to six. Settled: icon only, three slots (P24 203).
+- **The turn track:** `decisions.md`'s first Battle HUD bullet (blue past cells, PAR label, "N to
+  par · Darkness turn X") and the 19-wide cells of `revision-4.md` and `revision-5.md`, against
+  December 6's text-only panel. Settled: text only (P24 190).
+- **Where targeting docks:** `decisions.md` says the forecast replaces Runes and the Log; the Log
+  now sits in the left column. Settled: the forecast takes the right column (Runes, unit panel,
+  Tile panel); the Log stays left.
+- **Block on map tokens:** "a pale shield badge, with a striped HP outline in the striped mode"
+  (`decisions.md`, Units and detail) against December 6's Block after HP and no stripes. Settled:
+  December 6 (P24 197).
+- **The focus ring's colour:** `decisions.md` keeps `accent`; P24 130 chose `combat_gold` for the
+  whole battle screen, as built. Settled: P24 130.
+- **The log's filters:** `decisions.md` keeps the filter row at 12 px; HudScreen2LogOpen draws the
+  "Showing All · Combat options" line in its place. Settled: the row stays until Combat options
+  takes the filters (P24 133, UR20).
+- **The Tile panel's rule:** "names the objective tile under the cursor and its rule"
+  (`decisions.md`, Objectives and tiles) against December 6's rule only while Tile hints is on.
+  Settled: December 6 (P24 199, 208).
+- **Past par:** the review lists the warning once par has passed as a state the game has
+  (revision 4, 34 above); December 6 drops it. P24 191.
+- **Terrain names and values** on TerrainCards ("Castle", Fort "+20 / +2", Ruins "+10", a Plain
+  with none) against the data (82 above). Settled: the data's.
+- **Heartbeet** "Restores 10 HP" (`revision-5.md`, Out of battle) against 5 HP (77). Settled: 5.
+- **Use objects** "from next to it" and "grey once used" against the game (83). Settled: the
+  game's.
+- **Map token badges:** MapUnits7 puts the crown and badges top-left and the intent top-right;
+  UR15 built the badge column top-right from MapUnits7Detailed (P24 184), now tabled. P24 198.
+- **The hint bar's drop order:** `decisions.md` says the game's order, question 66 a stand-in.
+  Settled: the game's (66 above).
+- **The keyboard's End turn:** the keyboard bars read "T Hold: End turn"; T is a tap that asks and
+  a hold that doesn't, labelled "End turn" (P24 120). Settled: the game's.

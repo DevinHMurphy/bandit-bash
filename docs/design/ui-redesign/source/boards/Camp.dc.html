@@ -67,6 +67,7 @@ button{font:inherit}
             <div style="height:8px;border-radius:4px;background:#3a434d;position:relative;overflow:hidden">
               <div style="position:absolute;left:0;top:0;bottom:0;width:{{u.after}}%;background:#2f5a3a"></div>
               <div style="position:absolute;left:0;top:0;bottom:0;width:{{u.now}}%;background:#5fae6b"></div>
+              <div aria-hidden="true" title="One segment per 10 HP" style="position:absolute;inset:0;background:{{u.ticks}}"></div>
             </div>
             <div style="font-size:14px;color:#a6afb9">HP {{u.hp}} <b style="color:#7fbe89">{{u.gain}}</b></div>
           </div>
@@ -91,12 +92,12 @@ button{font:inherit}
 class Component extends DCLogic {
   renderVals() {
     return {
-      units: [
+      units: ([
         { name: 'Serjeant', img: '../assets/d756b0ea6f3bdcae538271fd2e9f0f3d.png', hp: '41 / 41', gain: '', now: 100, after: 100 },
         { name: 'Fighter+', img: '../assets/c1c2243cf1686fb43a63c7296d22ff84.png', hp: '19 / 27', gain: '+8', now: 70, after: 100 },
         { name: 'Militia', img: '../assets/61d9e51f8f1b9a486235895663b7732b.png', hp: '23 / 23', gain: '', now: 100, after: 100 },
         { name: 'Chopper', img: '../assets/b1ee1a26eb4f2a1528f85376d8c7724a.png', hp: '23 / 23', gain: '', now: 100, after: 100 }
-      ],
+      ]).map((u) => Object.assign(u, { ticks: ((m) => { const p = 1000 / m; return 'repeating-linear-gradient(90deg, transparent 0 calc(' + p + '% - 2px), #14171C calc(' + p + '% - 2px) ' + p + '%)'; })(Number(u.hp.split('/')[1])) })),
       hints: [{ k: '✥', t: 'Move' }, { k: 'A', t: 'Choose' }, { k: 'RS', t: 'Heirlooms' }, { k: '☰', t: 'Pause' }]
     };
   }
