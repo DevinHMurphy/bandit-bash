@@ -6,7 +6,7 @@
 # File:     save_card.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: December 5, 2026
+# Modified: December 7, 2026
 # ==============================================================================
 
 class_name SaveCard
@@ -126,8 +126,8 @@ func show_summary(summary: SaveFileSummary, floor_count: int) -> void:
 	if summary.player_name.is_empty():
 		_player_label.text = "Unknown player"
 	_play_time_label.text = PLAY_TIME_FORMAT % [_format_play_time(summary.play_time_seconds)]
-	# ASSUMPTION: a part the file lacks isn't shown, as the boards draw the cards; "No solo run"
-	# and "No hosted campaign" show only for a file with neither, which no board draws.
+	# A part the file lacks isn't shown, as the boards draw the cards; a file with neither keeps
+	# the game's "No solo run" and "No hosted campaign" lines.
 	var has_neither: bool = (
 			summary.solo_state == SaveFileSummary.State.EMPTY
 			and summary.multi_state == SaveFileSummary.State.EMPTY

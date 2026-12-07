@@ -6,16 +6,16 @@
 # File:     run_card.gd
 # Author:
 # Created:  December 4, 2026
-# Modified: December 4, 2026
+# Modified: December 7, 2026
 # ==============================================================================
 
 class_name RunCard
 extends PanelContainer
 ## The solo run on the Main Menu, as of its last save: where it was saved, the commander's sprite,
-## name and level, the floor, gold and army size in [StatTile]s, the army's sprites and the
-## heirlooms carried. A run saved before the summary existed ([method
-## CampaignData.RunSummary.is_empty]) shows the floor alone until its next save. Shows what it is
-## given ([method show_run]); takes no input or focus.
+## name and level, the floor, gold and army size in [StatTile]s, and the army's sprites. No
+## heirlooms: the run header's heirloom bar shows them once the run opens. A run saved before the
+## summary existed ([method CampaignData.RunSummary.is_empty]) shows the floor alone until its
+## next save. Shows what it is given ([method show_run]); takes no input or focus.
 
 ## Each unit type's map sprite, for the commander and the army.[br]
 ## [b]Unset:[/b] no sprites show.
@@ -33,7 +33,6 @@ extends PanelContainer
 @onready var _gold_tile: StatTile = %GoldTile
 @onready var _army_tile: StatTile = %ArmyTile
 @onready var _army_sprites: HBoxContainer = %ArmySprites
-@onready var _heirlooms_label: Label = %Heirlooms
 
 
 ## Shows [param summary] on floor [param floor_number] of [param floor_count] (0: no count).
@@ -46,7 +45,6 @@ func show_run(summary: CampaignData.RunSummary, floor_number: int, floor_count: 
 	_gold_tile.visible = has_detail
 	_army_tile.visible = has_detail
 	_army_sprites.visible = has_detail
-	_heirlooms_label.visible = has_detail and not summary.heirloom_ids.is_empty()
 	if not has_detail:
 		return
 	_stop_label.text = RunSummaryText.saved_at(summary.stop)
@@ -56,7 +54,6 @@ func show_run(summary: CampaignData.RunSummary, floor_number: int, floor_count: 
 	_commander_line.text = RunSummaryText.commander_line(summary.commander_type_id, summary.level)
 	_gold_tile.show_stat("Gold", str(summary.gold))
 	_army_tile.show_stat("Army", str(summary.army_type_ids.size()), "/ %d" % [summary.army_size])
-	_heirlooms_label.text = RunSummaryText.heirlooms_line(summary.heirloom_ids)
 	for child: Node in _army_sprites.get_children():
 		_army_sprites.remove_child(child)
 		child.queue_free()

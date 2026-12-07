@@ -6,7 +6,7 @@
 # File:     run_all.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: December 5, 2026
+# Modified: December 7, 2026
 # ==============================================================================
 
 extends "res://tests/ui/ui_suite.gd"
@@ -312,11 +312,14 @@ func _press_main(
 func _check_screen(
 		device: String, where: String, scene: Node, main: Button, context: StringName = &"MENU"
 ) -> void:
+	var main_type: StringName = PRIMARY_TYPE
+	if MAIN_TYPES.has(where):
+		main_type = MAIN_TYPES[where]
 	_check("%s (%s): title styled, main action in its style and focused, %s hints" % [
 		where, device, context,
 	], (
 			_is_title(scene)
-			and main.theme_type_variation == MAIN_TYPES.get(where, PRIMARY_TYPE)
+			and main.theme_type_variation == main_type
 			and main.has_focus()
 			and _hint_context(scene) == context
 			and (device != "pad" or _has_glyphs(scene))

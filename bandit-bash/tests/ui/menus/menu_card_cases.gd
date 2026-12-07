@@ -6,7 +6,7 @@
 # File:     menu_card_cases.gd
 # Author:
 # Created:  December 4, 2026
-# Modified: December 4, 2026
+# Modified: December 7, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -90,8 +90,8 @@ func _test_ready_cards() -> void:
 			open != null and open.visible and open.focus_mode == Control.FOCUS_ALL
 			and card.get_delete_button().visible
 	))
-	_check.call("save card: the player, the play time in hours and minutes, no run, no campaign", (
-			card.get_text() == "Save 1\n%s\n1h 05m played\nNo solo run\nNo hosted campaign" % [
+	_check.call("save card: the player, no run, no campaign, the play time in hours and minutes", (
+			card.get_text() == "Save 1\n%s\nNo solo run\nNo hosted campaign\n1h 05m played" % [
 				PLAYER_NAME,
 			]
 	), card.get_text())
@@ -103,7 +103,7 @@ func _test_ready_cards() -> void:
 	var lines: PackedStringArray = card.get_text().split("\n")
 	_check.call("save card: a solo run shows its commander, floor, gold and last played date", (
 			lines.has(expected_run)
-			and lines.has("Last played %s" % [RunSummaryText.local_time(with_run.solo_last_opened)])
+			and lines.has("Last played %s" % [RunSummaryText.short_date(with_run.solo_last_opened)])
 	), card.get_text())
 	card.show_summary(_with_run(CampaignData.RunSummary.new()), FLOOR_COUNT)
 	lines = card.get_text().split("\n")
@@ -121,7 +121,7 @@ func _test_ready_cards() -> void:
 	var rows: Array[HostedPlayerRow] = card.get_hosted_rows()
 	_check.call("save card: a hosted campaign shows its players, when, and a row per seat", (
 			lines.has("Hosted campaign: 2 players, last played %s" % [
-				RunSummaryText.local_time(hosted.multi_last_opened),
+				RunSummaryText.short_date(hosted.multi_last_opened),
 			])
 			and rows.size() == 2
 			and rows[0].get_player_name() == card.host_name
@@ -132,8 +132,8 @@ func _test_ready_cards() -> void:
 	_remove(card)
 
 
-# The run card: where it was saved, the commander, floor / gold / army tiles, the army's sprites
-# and heirlooms; a run with no summary shows the Floor tile alone.
+# The run card: where it was saved, the commander, floor / gold / army tiles and the army's
+# sprites; a run with no summary shows the Floor tile alone.
 func _test_run_card() -> void:
 	var card: RunCard = _add(RUN_CARD_SCENE) as RunCard
 	var summary: CampaignData.RunSummary = _filled()
@@ -175,7 +175,7 @@ func _test_hosted_card() -> void:
 	var rows: Array[HostedPlayerRow] = card.get_rows()
 	_check.call("hosted card: the players and when it was played, a row per seat", (
 			card.get_players_text() == HostedCampaignCard.PLAYERS_FORMAT % [
-				2, RunSummaryText.local_time(last_opened),
+				2, RunSummaryText.short_date(last_opened),
 			]
 			and rows.size() == 2
 			and rows[0].get_player_name() == card.host_name

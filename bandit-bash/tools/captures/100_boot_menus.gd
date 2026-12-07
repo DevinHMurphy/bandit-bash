@@ -6,11 +6,12 @@
 # File:     100_boot_menus.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: November 19, 2026
+# Modified: December 7, 2026
 # ==============================================================================
 
 extends "res://tools/captures/capture_group.gd"
-## Boot, start, save select, main menu, new run, options and the lobby, through the real router.
+## Boot, the screen it opens with no save (Save Select), save select, main menu, new run, options
+## and the lobby, through the real router.
 ## Opens save file [constant SAVE_NUMBER] on the way, for the run the next group starts.
 
 const BOOT_SCENE: String = "res://ui/screens/boot.tscn"
@@ -21,7 +22,7 @@ func run() -> bool:
 	await tree.process_frame
 	await capture("boot")
 	await frames(SETTLE_FRAMES)
-	await capture("start")
+	await capture("save_select_at_boot")
 	await goto(SCREEN_SAVE_SELECT, "save_select")
 	open_save()
 	await goto(SCREEN_MAIN_MENU, "main_menu")

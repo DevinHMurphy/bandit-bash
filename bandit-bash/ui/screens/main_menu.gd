@@ -6,24 +6,21 @@
 # File:     main_menu.gd
 # Author:
 # Created:  October 14, 2026
-# Modified: December 5, 2026
+# Modified: December 7, 2026
 # ==============================================================================
 
 extends Control
-## Main Menu for the open save file: the solo run and the hosted multiplayer campaign.
-##
-## A save file is always open here (the launch path or Save Select opened it); if one somehow
-## isn't, the screen sends the player to Save Select.[br]
+## Main Menu for the open save file: the solo run and the hosted multiplayer campaign. A save
+## file is always open here; if one somehow isn't, the screen sends the player to Save Select.[br]
 ## [b]Solo:[/b] Continue Run, tagged with its floor, and Abandon Run, with the [RunCard], while the
-## save file has a solo run; New Run while it doesn't. The buttons are a menu list; the abandons
-## read in the danger colour, Change save and Quit muted under a divider.[br]
-## [b]Multiplayer:[/b] Multiplayer opens the lobby. Resume Campaign (tagged with its floor) and
+## save file has a solo run; New Run while it doesn't.[br]
+## [b]Multiplayer:[/b] Multiplayer opens the lobby. Resume Campaign, tagged with its floor, and
 ## Abandon Multiplayer Campaign, with the [HostedCampaignCard], while the save file hosts a
-## campaign; a save may hold
-## both. Both abandons ask first ([MenuDialog]), then archive the run as lost. A failed load shows
-## on the error line and leaves Continue pressable, focus on it, since a retry can work.[br]
-## Change save (and B) opens Save Select; Quit closes the game. Hints show in the [ScreenHost]'s
-## bar; no run bar.
+## campaign; a save may hold both. Both abandons read in the danger colour and ask first
+## ([MenuDialog]), then archive the run as lost. A failed load shows on the error line and leaves
+## Continue pressable, focus on it, since a retry can work.[br]
+## The buttons are a menu list, Change save and Quit muted under a divider. Change save (and B)
+## opens Save Select; Quit closes the game. Hints show in the [ScreenHost]'s bar; no run bar.
 
 # ============================================================
 # INPUT MAP SETUP (built-in ui_* actions; read through the GUI, not here):
