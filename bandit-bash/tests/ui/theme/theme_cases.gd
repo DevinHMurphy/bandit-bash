@@ -89,8 +89,6 @@ const NOT_TOKENS: PackedStringArray = [
 	"battle_theme.tres:StancePips/change_color", # forecast flash tint, placeholder
 	"battle_theme.tres:StancePips/overflow_color", # Stance above its maximum, placeholder
 	"battle_theme.tres:PreviewDamageLabel/font_color", # darkness damage preview, placeholder
-	"battle_theme.tres:IntentSignatureGlyph/font_color", # intent glyph, placeholder
-	"battle_theme.tres:IntentUseObjectGlyph/font_color", # intent glyph, placeholder
 	"battle_theme.tres:ObjectBrazierGlyph/font_color", # map object glyph, placeholder
 	"battle_theme.tres:ObjectDoorGlyph/font_color", # map object glyph, placeholder
 	"battle_theme.tres:ObjectPassageGlyph/font_color", # map object glyph, placeholder

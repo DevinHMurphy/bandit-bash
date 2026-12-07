@@ -6,95 +6,61 @@
 # File:     intent_icon.gd
 # Author:
 # Created:  November 5, 2026
-# Modified: November 29, 2026
+# Modified: December 7, 2026
 # ==============================================================================
 
 class_name IntentIcon
 extends Node2D
-## One enemy's intent icon over its token: Godot_FE's action icon per [enum EnemyIntent.Kind]
-## (combat UI plan, question 10; game-vision.md, Enemy intentions: attack, guard, buff, advance),
-## or its greybox glyph for a kind with no icon. Each kind has its own shape, so none relies on
-## its colour.
+## One enemy's intent chip (CIntentIcons): the icon of its [enum EnemyIntent.Kind] on a small dark
+## chip in its tile's top-right corner, its theme type [code]IntentChip[/code], or
+## [code]IntentChipPreview[/code] and [code]IntentChipChanged[/code] in a move preview. The order
+## number stays on the [IntentLine]. [member song_texture] on a dot at the chip's corner marks a
+## song on the enemy's next hit.[br]
+## Its origin is the enemy's tile centre on the board; [method place] draws the chip at the HUD's
+## size whatever the camera's zoom, kept clear of what the token of a unit to its right draws
+## (its item slots and badge column), and inside the given bounds (the map area). [IntentDisplay]
+## places and reuses these.
 ##
-## The icon and the glyph take the colour of the battle theme's variation for the kind
-## ([code]IntentAttackGlyph[/code], [code]IntentHealGlyph[/code], [code]IntentGuardGlyph[/code],
-## [code]IntentAdvanceGlyph[/code], [code]IntentUseObjectGlyph[/code]: a lever, Brazier or
-## container; [code]IntentSignatureGlyph[/code]: a signature move). [member song_glyph], styled by
-## [code]IntentSongMarker[/code], marks a song on the enemy's next hit. Its origin is the enemy's
-## tile centre. [IntentDisplay] places and reuses these, one per acting enemy.
-##
-## @tutorial(Combat UI plan): docs/plans/2026-11-04-combat-ui.md
-## @tutorial(Art sources): docs/design/art-sources.md
+## @tutorial(UI redesign plan): docs/plans/2026-12-03-ui-redesign.md
 
 @export_group("Icons")
 
-## The icon of an attack (Godot_FE's physical damage icon: crossed swords).[br]
-## [b]Unset:[/b] [member attack_glyph] shows.
+## The Attack intent's icon (a red ✕).[br][b]Unset:[/b] the chip shows empty.
 @export var attack_texture: Texture2D = null
 
-## The icon of a heal (Godot_FE's support action: a cross).[br]
-## [b]Unset:[/b] [member heal_glyph] shows.
+## The Heal intent's icon (a green +).[br][b]Unset:[/b] the chip shows empty.
 @export var heal_texture: Texture2D = null
 
-## The icon of a guard (Godot_FE's wait action).[br][b]Unset:[/b] [member guard_glyph] shows.
+## The Guard intent's icon (a battlement): a regroup, a wait or a non-heal staff.[br]
+## [b]Unset:[/b] the chip shows empty.
 @export var guard_texture: Texture2D = null
 
-## The icon of an advance (Godot_FE's arrow).[br][b]Unset:[/b] [member advance_glyph] shows.
+## The Advance intent's icon (a double chevron).[br][b]Unset:[/b] the chip shows empty.
 @export var advance_texture: Texture2D = null
 
-## The icon of an object use (Godot_FE's interact action).[br]
-## [b]Unset:[/b] [member use_object_glyph] shows.
+## The Use object intent's icon (a hand).[br][b]Unset:[/b] the chip shows empty.
 @export var use_object_texture: Texture2D = null
 
-## The icon of a signature move (Godot_FE's skill action).[br]
-## [b]Unset:[/b] [member signature_glyph] shows.
+## The Signature intent's icon (a gold four-point star).[br][b]Unset:[/b] the chip shows empty.
 @export var signature_texture: Texture2D = null
 
-## The height the icon is drawn at, whatever its own size (Godot_FE's are 8 or 16 px).[br]
-## [b]Units:[/b] board pixels, on a 32 px tile.
-@export_range(4.0, 32.0, 1.0) var icon_height: float = 16.0
+## The note on the song dot at the chip's top-right corner, drawn dark on the song colour.[br]
+## [b]Unset:[/b] the dot shows plain.
+@export var song_texture: Texture2D = null
 
-@export_group("Glyphs")
+@export_group("Placement")
 
-# ASSUMPTION: greybox glyphs, all in the default font, for a kind with no icon; no basis in the
-# vision or Godot_FE.
-## The glyph of an attack.
-@export var attack_glyph: String = "×"
+# ASSUMPTION: (P24 261) the chip sits 2 in from the tile's top-right corner, as MapUnits7's.
+## How far the chip stands in from its tile's top and right edges.[br]
+## [b]Units:[/b] pixels at the HUD's size. [b]0.0:[/b] flush with the corner.
+@export_range(0.0, 16.0, 0.5) var corner_inset: float = 2.0
 
-## The glyph of a heal (the vision's buff icon).
-@export var heal_glyph: String = "+"
-
-## The glyph of a guard: a Support regroup, or a Wait.
-@export var guard_glyph: String = "="
-
-## The glyph of an advance toward its target.
-@export var advance_glyph: String = "»"
-
-# ASSUMPTION: greybox glyph and its theme colour, as above; Latin-1, so the default font draws it.
-## The glyph of an object use: pulling a lever, dousing a Brazier, looting a container.
-@export var use_object_glyph: String = "¤"
-
-# ASSUMPTION: greybox glyph and its theme colour, as above; Latin-1, so the default font draws it.
-## The glyph of a signature move firing at the next enemy Phase Start, such as War Horn.
-@export var signature_glyph: String = "§"
-
-# A greybox mark until the art pass: Source Sans 3 draws ♪, Alegreya doesn't.
-## The small mark at the icon's top right while the enemy's next landed hit sings a song
-## ([member IntentViewModel.Entry.buff_name]), whatever the icon; the hover names the song.[br]
-## [b]Empty:[/b] no mark shows.
-@export var song_glyph: String = "♪"
-
-@export_group("")
-
-# ASSUMPTION: greybox tints, as above.
-## The icon's tint in a move preview, so the re-planned intents read as previewed.[br]
-## [b]White:[/b] a preview looks like the current intents.
-@export var preview_modulate: Color = Color(0.75, 0.85, 1.0, 0.8)
-
-## The tint, in a move preview, of an enemy whose intent the move changes; takes the place of
-## [member preview_modulate].[br]
-## [b]White:[/b] a changed intent looks like any other previewed one.
-@export var changed_modulate: Color = Color(1.0, 0.75, 0.3, 1.0)
+# ASSUMPTION: (P24 261) the chip keeps clear of what a right-hand neighbour's token draws.
+## How far left of its centre the token of the unit to the right draws, at every zoom:
+## [UnitInfo]'s item slots at 46, past its badge column at 32. The chip's right edge stays
+## [member corner_inset] left of that, never left of its tile's centre. Keep it in step.[br]
+## [b]Units:[/b] pixels at the HUD's size. [b]0.0:[/b] the chip ignores its neighbours.
+@export_range(0.0, 128.0, 1.0) var neighbour_reach: float = 46.0
 
 ## The enemy shown; empty while unused.
 var enemy_id: String = ""
@@ -105,60 +71,95 @@ var kind: EnemyIntent.Kind = EnemyIntent.Kind.GUARD
 ## Whether it shows a preview's intent.
 var is_preview: bool = false
 
-@onready var _glyph: Label = %GlyphLabel
-@onready var _art: Sprite2D = %Art
-@onready var _song_marker: Label = %SongMarker
+## Whether, in a preview, the move changes this enemy's intent.
+var is_changed: bool = false
+
+# The board's tile, in the board's units, from IntentDisplay; the chip's rect on the canvas as last
+# placed, for the mouse.
+var _tile_size: float = 32.0
+var _canvas_rect: Rect2 = Rect2()
+
+@onready var _chip: Panel = %Chip
+@onready var _icon: TextureRect = %Icon
+@onready var _song_marker: Panel = %SongMarker
+@onready var _song_icon: TextureRect = %SongIcon
 
 
-## Shows [param entry]'s icon at [param board_position], the enemy's tile centre in the board's
-## space; [param is_previewed]: it is a move preview's.
-func show_entry(entry: IntentViewModel.Entry, board_position: Vector2, is_previewed: bool) -> void:
+## Shows [param entry]'s chip at [param board_position], the enemy's tile centre in the board's
+## space, on a tile [param tile_size] board units wide; [param is_previewed]: a move preview's.
+## Call [method place] to draw it at its size.
+func show_entry(
+		entry: IntentViewModel.Entry, board_position: Vector2, is_previewed: bool,
+		tile_size: float = 32.0
+) -> void:
 	enemy_id = entry.enemy_id
 	kind = entry.kind
 	is_preview = is_previewed
+	is_changed = is_previewed and entry.is_changed
 	position = board_position
-	_glyph.text = glyph_of(kind)
-	_glyph.theme_type_variation = _variation_of(kind)
-	var texture: Texture2D = texture_of(kind)
-	_art.texture = texture
-	_art.visible = texture != null
-	_glyph.visible = texture == null
-	if texture != null:
-		_art.scale = Vector2.ONE * (icon_height / maxf(float(texture.get_height()), 1.0))
-		_art.self_modulate = _glyph.get_theme_color(&"font_color", _variation_of(kind))
-	_song_marker.text = song_glyph
-	_song_marker.visible = not entry.buff_name.is_empty() and not song_glyph.is_empty()
-	if not is_previewed:
-		modulate = Color.WHITE
-	else:
-		modulate = changed_modulate if entry.is_changed else preview_modulate
+	_tile_size = tile_size
+	_icon.texture = texture_of(kind)
+	_chip.theme_type_variation = get_chip_variation()
+	# The changed chip is light, so its icon is drawn in the dark ink, as the board's.
+	_icon.self_modulate = (
+			UiTokens.combat_color(UiTokens.COMBAT_SCREEN) if is_changed else Color.WHITE
+	)
+	_song_icon.texture = song_texture
+	_song_icon.self_modulate = UiTokens.combat_color(UiTokens.COMBAT_SCREEN)
+	_song_marker.visible = not entry.buff_name.is_empty()
 	visible = true
 
 
-## Hides the icon and forgets its enemy.
+## Draws the chip at the HUD's size under [param canvas], the viewport's canvas transform (its
+## zoom undone), in its tile's top-right corner, and moves it, song dot included, inside
+## [param bounds] (canvas space; an empty rect: no bounds).
+func place(canvas: Transform2D, bounds: Rect2) -> void:
+	var zoom: Vector2 = canvas.get_scale()
+	zoom = Vector2(maxf(zoom.x, 0.01), maxf(zoom.y, 0.01))
+	var anchor: Vector2 = (
+			get_global_transform_with_canvas().origin if is_inside_tree() else canvas * position
+	)
+	var half: Vector2 = Vector2(_tile_size, _tile_size) * zoom * 0.5
+	var chip_size: Vector2 = _chip.size
+	var right: float = anchor.x + half.x - corner_inset
+	if neighbour_reach > 0.0:
+		# The song dot overhangs the chip's right edge; it keeps clear too.
+		var overhang: float = maxf(_reach_rect(Vector2.ZERO).end.x - chip_size.x, 0.0)
+		right = minf(right, anchor.x + half.x * 2.0 - neighbour_reach - corner_inset - overhang)
+		right = maxf(right, anchor.x + chip_size.x)
+	var top_left: Vector2 = Vector2(right - chip_size.x, anchor.y - half.y + corner_inset)
+	if bounds.has_area():
+		var reach: Rect2 = _reach_rect(top_left)
+		var shift: Vector2 = Vector2.ZERO
+		shift.x = maxf(bounds.position.x - reach.position.x, 0.0)
+		shift.x += minf(bounds.end.x - (reach.end.x + shift.x), 0.0)
+		shift.y = maxf(bounds.position.y - reach.position.y, 0.0)
+		shift.y += minf(bounds.end.y - (reach.end.y + shift.y), 0.0)
+		top_left += shift
+	_canvas_rect = Rect2(top_left, chip_size)
+	_chip.scale = Vector2(1.0 / zoom.x, 1.0 / zoom.y)
+	_chip.position = (top_left - anchor) / zoom
+
+
+## Hides the chip and forgets its enemy.
 func release() -> void:
 	visible = false
 	enemy_id = ""
+	_canvas_rect = Rect2()
 	_song_marker.visible = false
 
 
-## The glyph text of [param of_kind].
-func glyph_of(of_kind: EnemyIntent.Kind) -> String:
-	match of_kind:
-		EnemyIntent.Kind.ATTACK:
-			return attack_glyph
-		EnemyIntent.Kind.HEAL:
-			return heal_glyph
-		EnemyIntent.Kind.ADVANCE:
-			return advance_glyph
-		EnemyIntent.Kind.USE_OBJECT:
-			return use_object_glyph
-		EnemyIntent.Kind.SIGNATURE:
-			return signature_glyph
-	return guard_glyph
+## The chip's rect on the canvas (screen pixels) as last placed; empty while hidden.
+func get_canvas_rect() -> Rect2:
+	return _canvas_rect if visible else Rect2()
 
 
-## The icon of [param of_kind]; null when it has none, so its glyph shows.
+## The chip's rect with its song dot, on the canvas, as last placed; empty while hidden.
+func get_reach_rect() -> Rect2:
+	return _reach_rect(_canvas_rect.position) if visible else Rect2()
+
+
+## The icon of [param of_kind].
 func texture_of(of_kind: EnemyIntent.Kind) -> Texture2D:
 	match of_kind:
 		EnemyIntent.Kind.ATTACK:
@@ -174,31 +175,26 @@ func texture_of(of_kind: EnemyIntent.Kind) -> Texture2D:
 	return guard_texture
 
 
-## The glyph of the kind shown, for tests; it shows only while the kind has no icon.
-func get_glyph_text() -> String:
-	return _glyph.text
+## The icon shown, for tests.
+func get_icon() -> Texture2D:
+	return _icon.texture
 
 
-## The icon shown, for tests; null while the glyph shows.
-func get_art() -> Texture2D:
-	return _art.texture if _art.visible else null
+## The chip's theme type for what it shows: a changed intent's, a previewed one's, or plain.
+func get_chip_variation() -> StringName:
+	if is_changed:
+		return &"IntentChipChanged"
+	return &"IntentChipPreview" if is_preview else &"IntentChip"
 
 
-## The song mark's text, for tests; empty while it is hidden.
-func get_song_mark() -> String:
-	return _song_marker.text if _song_marker.visible else ""
+## Whether the song dot shows, for tests.
+func has_song_mark() -> bool:
+	return visible and _song_marker.visible
 
 
-static func _variation_of(of_kind: EnemyIntent.Kind) -> StringName:
-	match of_kind:
-		EnemyIntent.Kind.ATTACK:
-			return &"IntentAttackGlyph"
-		EnemyIntent.Kind.HEAL:
-			return &"IntentHealGlyph"
-		EnemyIntent.Kind.ADVANCE:
-			return &"IntentAdvanceGlyph"
-		EnemyIntent.Kind.USE_OBJECT:
-			return &"IntentUseObjectGlyph"
-		EnemyIntent.Kind.SIGNATURE:
-			return &"IntentSignatureGlyph"
-	return &"IntentGuardGlyph"
+# The chip at top_left with its song dot when it shows, on the canvas.
+func _reach_rect(top_left: Vector2) -> Rect2:
+	var rect: Rect2 = Rect2(top_left, _chip.size)
+	if _song_marker.visible:
+		rect = rect.merge(Rect2(top_left + _song_marker.position, _song_marker.size))
+	return rect

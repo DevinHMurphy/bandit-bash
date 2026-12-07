@@ -6,11 +6,11 @@
 # File:     rule_tooltip_cases.gd
 # Author:
 # Created:  November 23, 2026
-# Modified: November 23, 2026
+# Modified: December 7, 2026
 # ==============================================================================
 
 extends RefCounted
-## The intent rule tooltip's placement for the ui/board suite ([IntentRuleTooltip]): in a
+## The intent description's placement for the ui/board suite ([IntentRuleTooltip]): in a
 ## [SubViewport] the size of each capture size (1280x720, 1920x1080, 1280x800), at a few camera
 ## zooms, an enemy's tile centre on the top row, the bottom row, the left and right edges, the
 ## corners and the middle. The tooltip always stays inside the visible rect; it sits above the
@@ -19,6 +19,8 @@ extends RefCounted
 
 # The suite that runs this file; tests/case_files.gd finds it by this line.
 const SUITE: String = "ui/board"
+
+const MapAreaCases = preload("res://tests/ui/battle/intents/map_area_tooltip_cases.gd")
 
 const TOOLTIP_SCENE: PackedScene = preload("res://ui/battle/intents/intent_rule_tooltip.tscn")
 
@@ -29,8 +31,11 @@ const SIZES: Array[Vector2i] = [Vector2i(1280, 720), Vector2i(1920, 1080), Vecto
 # large maps.
 const ZOOMS: Array[float] = [1.0, 2.0, 0.5]
 
-# A rule as long as the longest the content has (a heal rule), so the tip is wide.
+# A rule as long as the longest the content has (a heal rule), and an action with a defeat row,
+# so the tip is tall.
 const RULE: String = "Heals the most wounded ally"
+const ACTION: String = "Move into attack range of Archer"
+const DEFEAT: String = "Could defeat Archer, Brute and Healer"
 
 # How far inside the screen's edge an anchor sits: half a 32-pixel tile at zoom 1, as an edge
 # tile's centre would.
@@ -93,7 +98,8 @@ func _place_all(
 	var bounds: Rect2 = port.get_visible_rect().grow(TOLERANCE)
 	for anchor_name: String in anchors:
 		var anchor: Vector2 = anchors[anchor_name]
-		tooltip.show_rule("enemy", RULE, port.canvas_transform.affine_inverse() * anchor)
+		tooltip.show_entry(_entry(), port.canvas_transform.affine_inverse() * anchor)
+		MapAreaCases.settle(tooltip)
 		var shown: Rect2 = _shown_rect(tooltip)
 		var label: String = "%s at %dx%d, zoom %s: %s" % [
 			anchor_name, screen.x, screen.y, zoom, shown,
@@ -117,7 +123,8 @@ func _test_camera_moves() -> void:
 	var tooltip: IntentRuleTooltip = TOOLTIP_SCENE.instantiate()
 	port.add_child(tooltip)
 	var top: Vector2 = Vector2(screen.x * 0.5, EDGE_INSET)
-	tooltip.show_rule("enemy", RULE, top)
+	tooltip.show_entry(_entry(), top)
+	MapAreaCases.settle(tooltip)
 	var below_first: bool = _shown_rect(tooltip).position.y >= top.y
 	var lowered: Vector2 = Vector2(0.0, screen.y * 0.5)
 	port.canvas_transform = Transform2D(0.0, Vector2.ONE, 0.0, lowered)
@@ -134,6 +141,18 @@ func _test_camera_moves() -> void:
 	port.free()
 
 
+# An enemy's entry with every row a long description has.
+static func _entry() -> IntentViewModel.Entry:
+	var entry: IntentViewModel.Entry = IntentViewModel.Entry.new()
+	entry.enemy_id = "enemy"
+	entry.enemy_name = "Bandit Healer"
+	entry.kind = EnemyIntent.Kind.ADVANCE
+	entry.action_line = ACTION
+	entry.defeat_line = DEFEAT
+	entry.rule_text = RULE
+	return entry
+
+
 # A viewport of screen's size under the root whose canvas transform zooms by zoom about the
 # top-left corner, as a Camera2D's would.
 func _viewport(screen: Vector2i, zoom: float) -> SubViewport:
@@ -148,6 +167,6 @@ func _viewport(screen: Vector2i, zoom: float) -> SubViewport:
 
 # The tooltip's panel in its viewport's canvas space, where get_visible_rect() measures.
 static func _shown_rect(tooltip: IntentRuleTooltip) -> Rect2:
-	var tip: GameTooltip = tooltip.get_tip()
+	var tip: Control = tooltip.get_tip()
 	var placed: Transform2D = tip.get_global_transform_with_canvas()
 	return Rect2(placed.origin, tip.size * placed.get_scale())

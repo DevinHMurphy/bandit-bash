@@ -1,14 +1,140 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://ui/battle/intents/intent_rule_tooltip.gd" id="1_tooltip"]
-[ext_resource type="PackedScene" path="res://ui/common/game_tooltip.tscn" id="2_tip"]
+[ext_resource type="Theme" uid="uid://bi25fbqd4wl3o" path="res://ui/theme/battle_theme.tres" id="2_theme"]
+[ext_resource type="Texture2D" uid="uid://dllp4pdqhid3k" path="res://assets/icons/intents/song/song_marker.svg" id="3_song"]
+[ext_resource type="Texture2D" uid="uid://cw18i37nj1nck" path="res://assets/icons/intents/intent/intent_signature.svg" id="4_signature"]
 
 [node name="IntentRuleTooltip" type="Node2D"]
 z_index = 5
 script = ExtResource("1_tooltip")
 
-[node name="Tip" parent="." instance=ExtResource("2_tip")]
+[node name="Tip" type="PanelContainer" parent="."]
 unique_name_in_owner = true
-offset_top = -58.0
-offset_right = 40.0
-offset_bottom = -32.0
+custom_minimum_size = Vector2(276, 0)
+offset_right = 276.0
+offset_bottom = 60.0
+mouse_filter = 2
+theme = ExtResource("2_theme")
+theme_type_variation = &"IntentTooltip"
+
+[node name="Rows" type="VBoxContainer" parent="Tip"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 6
+
+[node name="NameLabel" type="Label" parent="Tip/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"IntentTooltipName"
+text = "Enemy"
+
+[node name="ActionRow" type="PanelContainer" parent="Tip/Rows"]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"IntentActionRow"
+
+[node name="Row" type="HBoxContainer" parent="Tip/Rows/ActionRow"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="ActionIcon" type="TextureRect" parent="Tip/Rows/ActionRow/Row"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(15, 15)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="ActionLabel" type="Label" parent="Tip/Rows/ActionRow/Row"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(1, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"IntentActionText"
+text = "Wait"
+autowrap_mode = 3
+
+[node name="SongRow" type="HBoxContainer" parent="Tip/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="SongIcon" type="TextureRect" parent="Tip/Rows/SongRow"]
+custom_minimum_size = Vector2(14, 14)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture = ExtResource("3_song")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="SongLabel" type="Label" parent="Tip/Rows/SongRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(1, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"IntentSongText"
+autowrap_mode = 3
+
+[node name="SignatureRow" type="HBoxContainer" parent="Tip/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="SignatureIcon" type="TextureRect" parent="Tip/Rows/SignatureRow"]
+custom_minimum_size = Vector2(14, 14)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture = ExtResource("4_signature")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="SignatureLabel" type="Label" parent="Tip/Rows/SignatureRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(1, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"IntentSignatureText"
+autowrap_mode = 3
+
+[node name="DefeatRow" type="HBoxContainer" parent="Tip/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+
+[node name="DefeatLabel" type="Label" parent="Tip/Rows/DefeatRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(1, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"IntentDefeatText"
+autowrap_mode = 3
+
+[node name="RuleRow" type="HBoxContainer" parent="Tip/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="RuleIcon" type="TextureRect" parent="Tip/Rows/RuleRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(14, 14)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="RuleLabel" type="Label" parent="Tip/Rows/RuleRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(1, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"IntentRuleText"
+autowrap_mode = 3

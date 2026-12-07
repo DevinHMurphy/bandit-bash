@@ -147,6 +147,11 @@ const PAD_ONLY: Array[StringName] = [&"open_menu"]
 # press is inert, both checked by the walk. find_cases.gd walks it on the maps that mark something.
 const NOT_ON_M1: Array[StringName] = [&"find_objective"]
 
+# Listed actions this rig never makes live: it has no intent display, so intent_info's hint hides
+# and its press is inert, both checked by the walk. intent_tooltip_cases.gd presses it in IDLE and
+# MOVE with the display.
+const NO_INTENTS: Array[StringName] = [&"intent_info"]
+
 # The contexts besides the stages' names (BattleController's state block).
 const EXTRA_CONTEXTS: Array[StringName] = [&"FORECAST", &"PLAYBACK", &"PAUSED", &"BOARD_KEY"]
 
@@ -748,7 +753,10 @@ func _test_coverage() -> void:
 		for action: StringName in BattleController.LIVE_ACTIONS.get(context, []):
 			if action == &"toggle_save_debug" and not OS.is_debug_build():
 				continue
-			if (_pad and KEYBOARD_ONLY.has(action)) or NOT_ON_M1.has(action):
+			if (
+					(_pad and KEYBOARD_ONLY.has(action)) or NOT_ON_M1.has(action)
+					or NO_INTENTS.has(action)
+			):
 				continue
 			if not _acted.has("%s/%s" % [context, action]):
 				missing.append("%s/%s" % [context, action])
