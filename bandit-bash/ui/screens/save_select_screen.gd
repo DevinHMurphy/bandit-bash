@@ -6,7 +6,7 @@
 # File:     save_select_screen.gd
 # Author:
 # Created:  October 14, 2026
-# Modified: December 5, 2026
+# Modified: December 7, 2026
 # ==============================================================================
 
 extends Control
@@ -15,7 +15,8 @@ extends Control
 ## Shown at launch when no save can be opened, and from the Main Menu's Change save. Entering
 ## leaves the open save file open, so B returns to the Main Menu while one is; with none open, B
 ## asks "Quit the game?". Quit closes the game at once.[br]
-## One [SaveCard] per save file is added from [code]SaveService.SAVE_FILE_COUNT[/code], in a row.
+## One [SaveCard] per save file is added from [code]SaveService.SAVE_FILE_COUNT[/code], in a row
+## of the scene's width; the screen is laid out on a 720-unit frame, centred on taller screens.
 ## Choosing a card opens that file (an empty one is made); delete asks first ([MenuDialog]). An
 ## open or delete that fails shows on that card's error line, one card's at a time; a file
 ## restored from its backup says so under its Delete. The row's cards share the tallest one's
@@ -85,7 +86,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		SceneRouter.goto_screen(SceneRouter.Screen.MAIN_MENU)
 		return
 	_pending_delete = SaveService.NO_SAVE_FILE
-	_ask("", "Quit the game?", "Quit")
+	# ASSUMPTION: the question stands as the dialog's title with no line under it, as the
+	# SaveSelectQuit board draws it.
+	_ask("Quit the game?", "", "Quit", MenuDialog.NARROW_WIDTH)
 
 
 ## The hint source the [ScreenHost] draws.
@@ -173,8 +176,10 @@ func _update_context() -> void:
 		_hints.context = &"NO_SAVE"
 
 
-func _ask(heading: String, question: String, confirm_label: String) -> void:
-	_dialog.ask(heading, question, "Cancel", confirm_label)
+func _ask(
+		heading: String, question: String, confirm_label: String, width: int = MenuDialog.WIDTH
+) -> void:
+	_dialog.ask(heading, question, "Cancel", confirm_label, width)
 	_update_context()
 
 

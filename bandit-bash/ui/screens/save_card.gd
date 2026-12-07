@@ -16,10 +16,11 @@ extends VBoxContainer
 ## [ArmyStrip], "Run in progress", commander, floor and gold, the date; the floor alone before a
 ## summary), the hosted campaign (a [HostedPlayerRow] per seat, "Hosted campaign", its line) and
 ## the play time. A part the file lacks isn't shown; a file with neither says so. An empty file is
-## a panel reading "Empty" with New; one that can't be read, or that a newer version made, says
-## so, with only Delete. Every card of a row is [member card_height] tall, so their Deletes line up
-## until an error line pushes one down. Holds no save data: the screen fills it ([method
-## show_summary]), shows its errors ([method show_error]) and acts on its signals.
+## a panel reading "Empty" with New; one that can't be read says so under a danger "!", one a
+## newer version made under an accent "⇡", each with only Delete. Every card of a row is
+## [member card_height] tall, so their Deletes line up until an error line pushes one down. Holds
+## no save data: the screen fills it ([method show_summary]), shows its errors
+## ([method show_error]) and acts on its signals.
 
 ## The player opened save [param save_number], or made it with New.
 signal open_requested(save_number: int)
@@ -46,6 +47,17 @@ const HOSTED_FORMAT: String = "Hosted campaign: %d players, last played %s"
 const RESTORED_FORMAT: String = "Save %d was restored from its backup copy."
 
 const _ROW_SCENE: PackedScene = preload("res://ui/screens/hosted_player_row.tscn")
+
+# The glyph over an unopenable file's line, and its theme type, by state. "⇡" isn't in the
+# game's fonts: the system's fallback font draws it.
+const _GLYPHS: Dictionary[SaveFileSummary.State, String] = {
+	SaveFileSummary.State.UNREADABLE: "!",
+	SaveFileSummary.State.TOO_NEW: "⇡",
+}
+const _GLYPH_TYPES: Dictionary[SaveFileSummary.State, StringName] = {
+	SaveFileSummary.State.UNREADABLE: &"DangerGlyphLabel",
+	SaveFileSummary.State.TOO_NEW: &"AccentGlyphLabel",
+}
 
 ## Each unit type's map sprite, for the solo run's army and the hosted seats' commanders.[br]
 ## [b]Unset:[/b] no sprite shows.
@@ -90,6 +102,7 @@ var _state: SaveFileSummary.State = SaveFileSummary.State.EMPTY
 @onready var _play_time_label: Label = %PlayTime
 @onready var _info_panel: PanelContainer = %InfoPanel
 @onready var _info_title_label: Label = %InfoTitle
+@onready var _glyph_label: Label = %Glyph
 @onready var _info_label: Label = %InfoText
 @onready var _new_button: Button = %NewButton
 @onready var _error_label: Label = %ErrorLine
@@ -119,7 +132,7 @@ func show_summary(summary: SaveFileSummary, floor_count: int) -> void:
 	_show_line(_notice_label, RESTORED_FORMAT % [_save_number] if summary.was_recovered else "")
 	if not is_ready:
 		_info_title_label.text = title
-		_info_label.text = _describe_unopenable(_state)
+		_show_unopenable(_state)
 		return
 	_title_label.text = title
 	_player_label.text = summary.player_name
@@ -280,6 +293,17 @@ func _show_hosted(summary: SaveFileSummary, has_neither: bool) -> void:
 
 func _is_empty(state: SaveFileSummary.State) -> bool:
 	return state == SaveFileSummary.State.EMPTY
+
+
+# An empty file's muted "Empty"; an unreadable or too-new file's line in body text under its glyph.
+func _show_unopenable(state: SaveFileSummary.State) -> void:
+	_info_label.text = _describe_unopenable(state)
+	_info_label.theme_type_variation = &"MutedLabel" if _is_empty(state) else &"BodyLabel"
+	_glyph_label.visible = _GLYPHS.has(state)
+	if not _glyph_label.visible:
+		return
+	_glyph_label.text = _GLYPHS[state]
+	_glyph_label.theme_type_variation = _GLYPH_TYPES[state]
 
 
 func _describe_unopenable(state: SaveFileSummary.State) -> String:

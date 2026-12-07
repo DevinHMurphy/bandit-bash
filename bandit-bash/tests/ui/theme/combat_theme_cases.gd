@@ -107,7 +107,8 @@ const TITLE_TYPES: Array[StringName] = [
 	&"TooltipName", &"RibbonLabel", &"KeywordTooltipName", &"EventLogHeaderLabel",
 	&"EventLogDarknessLabel", &"PhaseBannerLabel", &"HudHeadingSeat0", &"HudHeadingSeat1",
 	&"HudHeadingSeat2", &"HudHeadingSeat3", &"CombatPanelTitle", &"CombatBannerTitle",
-	&"UnitName", &"UnitNameAlly",
+	&"UnitName", &"UnitNameAlly", &"DisplayTitleLabel", &"ScreenTitleLabel", &"DialogTitleLabel",
+	&"CardTitleLabel", &"CardNameLabel",
 ]
 
 ## Text types drawn in the icon font.

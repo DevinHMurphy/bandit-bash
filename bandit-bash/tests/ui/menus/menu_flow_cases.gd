@@ -14,10 +14,11 @@ extends RefCounted
 ## suite waits for [method is_done]): boot opens Save Select with no save, the Main Menu with the
 ## last selected, Save Select when it fails; B on Save Select asks to quit with no save open and
 ## goes to Main with one, and B on Main goes to Save Select; Quit; Main's buttons and cards for a
-## solo run, a hosted campaign and both; the abandon questions; a failed Continue; Save Select's
-## open error and delete question; New Run's shoulders and ☰ (a tap only); Options' line, rows, ☰
-## Apply and Apply in view at 1280×720; every screen's hints in the host's bar and the focus ring
-## the only outline.
+## solo run, a hosted campaign and both; Main's and Save Select's measures as the boards draw them,
+## their questions' widths and padding, and both fitting at 1280×720; the abandon questions; a
+## failed Continue; Save Select's open error and delete question; New Run's shoulders and ☰ (a tap
+## only); Options' line, rows, ☰ Apply and Apply in view at 1280×720; every screen's hints in the
+## host's bar and the focus ring the only outline.
 
 # The suite that runs this file; tests/case_files.gd finds it by this line.
 const SUITE: String = "ui/menus"
@@ -42,6 +43,28 @@ const GUEST_ID: String = "76561198000000002"
 const SERJEANT: String = "serjeant"
 const IRON_VIPER: String = "iron_viper"
 const BERSERKER: String = "berserker"
+# The other two seats of a full hosted campaign.
+const THIRD_ID: String = "76561198000000003"
+const FOURTH_ID: String = "76561198000000004"
+const FULL_TABLE: int = 4
+
+# The boards' measures, in base units (Main, MainAbandon, MainAbandonCoop, SaveSelect,
+# SaveSelectDelete, SaveSelectQuit).
+const MAIN_TITLE_SIZE: int = 64
+const SAVE_SELECT_TITLE_SIZE: int = 40
+const DIALOG_TITLE_SIZE: int = 24
+const TITLE_WEIGHT: int = 800
+const DIALOG_TITLE_WEIGHT: int = 700
+const RUN_CARD_WIDTH: float = 440.0
+const RUN_CARD_TOP: float = 128.0
+const SCREEN_EDGE: float = 96.0
+const WELL_SIDE: float = 44.0
+const CARD_ROW_WIDTH: float = 960.0
+const DIALOG_PADDING: float = 24.0
+const DIALOG_WIDTH: float = 480.0
+const NARROW_DIALOG_WIDTH: float = 400.0
+const WIDE_DIALOG_WIDTH: float = 520.0
+const ALEGREYA: String = "res://assets/fonts/alegreya/alegreya.ttf"
 
 # project.godot binds open_menu to this pad button (6), with no key.
 const MENU_BUTTON: JoyButton = JOY_BUTTON_START
@@ -81,9 +104,11 @@ func _run_frames() -> void:
 	_test_launch_path()
 	await _test_back_and_quit()
 	await _test_main_buttons()
+	await _test_main_look()
 	await _test_abandon_questions()
 	await _test_continue_failure()
 	await _test_save_select_errors()
+	await _test_save_select_look()
 	await _test_new_run()
 	await _test_options()
 	GroupClock.lap("menu flows: clean-up")
@@ -116,8 +141,9 @@ func _test_launch_path() -> void:
 	), "screen %d" % [bad])
 
 
-# Save Select with no save open: B asks "Quit the game?" (B again cancels), its Quit and the Quit
-# button quit. With one open B goes to Main, and Main's B (Change save) back to Save Select.
+# Save Select with no save open: B asks "Quit the game?", the dialog's title with no line under it
+# (B again cancels); its Quit and the Quit button quit. With one open B goes to Main, and Main's B
+# (Change save) back to Save Select.
 func _test_back_and_quit() -> void:
 	GroupClock.lap("menu flows: back and quit")
 	_clear_saves()
@@ -127,7 +153,8 @@ func _test_back_and_quit() -> void:
 	var no_save_hint: String = _hint_text()
 	_press_key(KEY_ESCAPE)
 	var asked: bool = (
-			dialog.is_open() and dialog.get_question() == "Quit the game?"
+			dialog.is_open() and dialog.title_text == "Quit the game?"
+			and dialog.get_question().is_empty()
 			and dialog.get_cancel_button().text == "Cancel"
 			and dialog.get_confirm_button().text == "Quit"
 			and _hint_context() == &"DIALOG"
@@ -208,6 +235,74 @@ func _test_main_buttons() -> void:
 			and (main.call(&"get_run_card") as Control).visible
 			and (main.call(&"get_hosted_card") as Control).visible
 	), _shown(main))
+
+
+# At 1280×720, as Main draws it: the title 64 in Alegreya 800 in text; the run card 440 wide at
+# the right edge, 128 down, its tiles bg wells and its army in 44-unit wells; with a run and a full
+# hosted campaign everything above the hint bar, the version line off the cards; the abandon
+# questions 480 and 520 wide, padded 24, titled 24 in text. Leaves Main showing both.
+func _test_main_look() -> void:
+	GroupClock.lap("menu flows: main look")
+	var old_size: Vector2i = _root.size
+	_root.size = BASE_SCREEN_SIZE
+	var main: Node = await _goto(SceneRouter.Screen.MAIN_MENU)
+	var title: Label = main.get_node(^"%Title")
+	_check.call("main menu: the title is 64 in Alegreya 800, in text", (
+			_is_font(title, MAIN_TITLE_SIZE, TITLE_WEIGHT)
+			and title.get_theme_color(&"font_color") == UiTokens.color(UiTokens.TEXT)
+	), _font_detail(title))
+	var card: RunCard = main.call(&"get_run_card")
+	var rect: Rect2 = card.get_global_rect()
+	_check.call("main menu: the run card is 440 wide, 96 from the right edge, 128 down", (
+			is_equal_approx(rect.size.x, RUN_CARD_WIDTH)
+			and is_equal_approx(rect.end.x, BASE_SCREEN_SIZE.x - SCREEN_EDGE)
+			and is_equal_approx(rect.position.y, RUN_CARD_TOP)
+	), str(rect))
+	var tile: StatTile = card.get_node(^"%GoldTile")
+	var well: StyleBoxFlat = tile.get_theme_stylebox(&"panel") as StyleBoxFlat
+	var sprites: Node = card.get_node(^"%ArmySprites")
+	var sides: PackedStringArray = []
+	for child: Node in sprites.get_children():
+		var shown: PanelContainer = child as PanelContainer
+		if shown == null or shown.theme_type_variation != &"SpriteWellPanel":
+			sides.append("%s not a well" % [child.name])
+		elif not shown.size.is_equal_approx(Vector2(WELL_SIDE, WELL_SIDE)):
+			sides.append(str(shown.size))
+	_check.call("main menu: the stat tiles are bg wells; each army sprite stands in a 44 well", (
+			well != null
+			and well.bg_color == UiTokens.color(UiTokens.BG)
+			and well.border_width_top == 0 and well.border_width_left == 0
+			and sprites.get_child_count() > 0
+			and sides.is_empty()
+	), "; ".join(sides))
+	var version_problems: PackedStringArray = [_version_problem(main)]
+	_write_hosted(1, FULL_TABLE)
+	main = await _goto(SceneRouter.Screen.MAIN_MENU)
+	await _tree.process_frame
+	var hosted: HostedCampaignCard = main.call(&"get_hosted_card")
+	var outside: PackedStringArray = _outside_view(main.get_node(^"%Margin"))
+	_check.call("main menu: a run and a full hosted campaign fit above the hint bar at 1280×720", (
+			hosted.visible and hosted.get_rows().size() == FULL_TABLE
+			and outside.is_empty()
+	), "; ".join(outside))
+	version_problems.append(_version_problem(main))
+	_check.call("main menu: the version line shows unless the cards reach down to its place", (
+			"".join(version_problems).is_empty()
+	), "; ".join(version_problems))
+	var dialog: MenuDialog = main.call(&"get_dialog")
+	(main.get_node(^"%AbandonButton") as Button).pressed.emit()
+	await _tree.process_frame
+	var solo: String = _dialog_problem(dialog, DIALOG_WIDTH)
+	_press_key(KEY_ESCAPE)
+	(main.get_node(^"%AbandonMultiButton") as Button).pressed.emit()
+	await _tree.process_frame
+	var multi: String = _dialog_problem(dialog, WIDE_DIALOG_WIDTH)
+	_press_key(KEY_ESCAPE)
+	_check.call("main menu: the abandon questions are 480 and 520 wide, padded 24, titled 24", (
+			solo.is_empty() and multi.is_empty()
+	), "%s; %s" % [solo, multi])
+	_root.size = old_size
+	main = await _goto(SceneRouter.Screen.MAIN_MENU)
 
 
 # With both: Abandon asks with Keep run / Abandon run, B cancels and focus returns; the hosted
@@ -328,6 +423,55 @@ func _test_save_select_errors() -> void:
 	), str(_root.gui_get_focus_owner()))
 
 
+# At 1280×720, as Save Select draws it: the title 40 in Alegreya 800 in text; the cards a
+# 960-unit row, centred; with an error line under a card everything above the hint bar; the
+# delete question 480 wide and the quit question 400, its title alone.
+func _test_save_select_look() -> void:
+	GroupClock.lap("menu flows: save select look")
+	_clear_saves()
+	SaveService.open_save_file(1)
+	SaveService.start_new_solo_run(RUN_SEED, BERSERKER)
+	SaveService.close_save_file()
+	var old_size: Vector2i = _root.size
+	_root.size = BASE_SCREEN_SIZE
+	var screen: Node = await _goto(SceneRouter.Screen.SAVE_SELECT)
+	var title: Label = screen.get_node(^"%Title")
+	_check.call("save select: the title is 40 in Alegreya 800, in text", (
+			_is_font(title, SAVE_SELECT_TITLE_SIZE, TITLE_WEIGHT)
+			and title.get_theme_color(&"font_color") == UiTokens.color(UiTokens.TEXT)
+	), _font_detail(title))
+	var row: Rect2 = (screen.get_node(^"%Cards") as Control).get_global_rect()
+	_check.call("save select: the cards are a 960-unit row, centred", (
+			is_equal_approx(row.size.x, CARD_ROW_WIDTH)
+			and is_equal_approx(row.get_center().x, BASE_SCREEN_SIZE.x / 2.0)
+	), str(row))
+	var cards: Array[SaveCard] = screen.call(&"get_cards")
+	cards[0].show_error("Couldn't open save 1 (File already in use).")
+	for _settle: int in SETTLE_FRAMES:
+		await _tree.process_frame
+	var outside: PackedStringArray = _outside_view(screen.get_node(^"Margin"))
+	_check.call("save select: the row, an error line and Quit fit over the hint bar at 1280×720", (
+			outside.is_empty()
+	), "; ".join(outside))
+	var dialog: MenuDialog = screen.call(&"get_dialog")
+	cards[0].get_delete_button().pressed.emit()
+	await _tree.process_frame
+	var delete: String = _dialog_problem(dialog, DIALOG_WIDTH)
+	_press_key(KEY_ESCAPE)
+	_press_key(KEY_ESCAPE)
+	await _tree.process_frame
+	var quit: String = _dialog_problem(dialog, NARROW_DIALOG_WIDTH)
+	var title_alone: bool = (
+			dialog.title_text == "Quit the game?" and dialog.get_question().is_empty()
+	)
+	_press_key(KEY_ESCAPE)
+	_check.call("save select: the delete question 480 wide, the quit question 400, titled alone", (
+			delete.is_empty() and quit.is_empty() and title_alone
+	), "%s; %s" % [delete, quit])
+	_root.size = old_size
+	await _tree.process_frame
+
+
 # New Run: its hints in the host's bar; RB steps the commander; ☰ presses Start run only as a tap
 # (a release whose press it didn't see does nothing); a start that fails shows why.
 func _test_new_run() -> void:
@@ -426,6 +570,84 @@ func _test_apply_in_view(panel: OptionsPanel) -> void:
 	await _tree.process_frame
 
 
+# Whether label reads size units in Alegreya at weight.
+func _is_font(label: Label, size: int, weight: int) -> bool:
+	var font: FontVariation = label.get_theme_font(&"font") as FontVariation
+	var wght: int = TextServerManager.get_primary_interface().name_to_tag("wght")
+	return (
+			label.get_theme_font_size(&"font_size") == size
+			and font != null and font.base_font != null
+			and font.base_font.resource_path == ALEGREYA
+			and font.variation_opentype.get(wght, 0) == weight
+	)
+
+
+func _font_detail(label: Label) -> String:
+	var font: FontVariation = label.get_theme_font(&"font") as FontVariation
+	return "%s, %d, %s" % [
+		label.theme_type_variation, label.get_theme_font_size(&"font_size"),
+		font.variation_opentype if font != null else "not a variation",
+	]
+
+
+# Why the open dialog isn't as the boards draw it, or "" when it is: width base units wide, a
+# 24-unit padding, its title 24 in Alegreya 700 in text.
+func _dialog_problem(dialog: MenuDialog, width: float) -> String:
+	var panel: PanelContainer = dialog.get_node(^"%Panel")
+	var title: Label = dialog.get_node(^"%Title")
+	var style: StyleBox = panel.get_theme_stylebox(&"panel")
+	var problems: PackedStringArray = []
+	if not dialog.is_open():
+		problems.append("not open")
+	if not is_equal_approx(panel.size.x, width):
+		problems.append("%.0f wide, not %.0f" % [panel.size.x, width])
+	for side: Side in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
+		if not is_equal_approx(style.get_content_margin(side), DIALOG_PADDING):
+			problems.append("padding %.0f" % [style.get_content_margin(side)])
+			break
+	if (
+			not _is_font(title, DIALOG_TITLE_SIZE, DIALOG_TITLE_WEIGHT)
+			or title.get_theme_color(&"font_color") != UiTokens.color(UiTokens.TEXT)
+	):
+		problems.append("title %s" % [_font_detail(title)])
+	return ", ".join(problems)
+
+
+# What's wrong with Main's version line: shown where a card covers it, or hidden where none does;
+# empty when right.
+func _version_problem(main: Node) -> String:
+	var version: Control = main.get_node(^"%VersionLabel")
+	var place: Rect2 = version.get_global_rect()
+	var is_covered: bool = false
+	for path: NodePath in [^"%RunCard", ^"%HostedCampaignCard"]:
+		var card: Control = main.get_node(path)
+		if card.is_visible_in_tree() and card.get_global_rect().intersects(place):
+			is_covered = true
+	var is_shown: bool = version.is_visible_in_tree()
+	if is_shown == not is_covered:
+		return ""
+	return "version %s at %s, covered %s" % ["shown" if is_shown else "hidden", place, is_covered]
+
+
+# Every control shown under node (node's own rect isn't checked: a screen's frame spans it) that
+# ends below the hint bar's top or past the screen's right edge, by name and rect; empty when all
+# fit.
+func _outside_view(node: Node) -> PackedStringArray:
+	var bar_top: float = _hint_bar().get_global_rect().position.y
+	var found: PackedStringArray = []
+	for child: Node in node.get_children():
+		var control: Control = child as Control
+		if control == null or not control.is_visible_in_tree():
+			continue
+		if control is MenuDialog:
+			continue
+		var rect: Rect2 = control.get_global_rect()
+		if rect.end.y > bar_top + 0.5 or rect.end.x > BASE_SCREEN_SIZE.x + 0.5:
+			found.append("%s %s" % [control.name, rect])
+		found.append_array(_outside_view(control))
+	return found
+
+
 # The open save's buttons shown, by short name, in order.
 func _shown(main: Node) -> String:
 	var names: PackedStringArray = []
@@ -491,12 +713,15 @@ func _campaign_path(save_number: int, mode: CampaignData.Mode) -> String:
 	return SaveService.get_save_file_dir(save_number) + CampaignData.get_file_name(mode)
 
 
-# A two-seat hosted campaign in save_number's folder, as a host's lobby would write it.
-func _write_hosted(save_number: int) -> void:
+# A hosted campaign of seat_count seats (2 to 4) in save_number's folder, as a host's lobby would
+# write it.
+func _write_hosted(save_number: int, seat_count: int = 2) -> void:
+	var ids: PackedStringArray = PackedStringArray([HOST_ID, GUEST_ID, THIRD_ID, FOURTH_ID])
+	var commanders: PackedStringArray = PackedStringArray(
+			[SERJEANT, BERSERKER, IRON_VIPER, SERJEANT]
+	)
 	var hosted: CampaignData = CampaignData.create_multiplayer(
-			RUN_SEED,
-			PackedStringArray([HOST_ID, GUEST_ID]),
-			PackedStringArray([SERJEANT, BERSERKER])
+			RUN_SEED, ids.slice(0, seat_count), commanders.slice(0, seat_count)
 	)
 	var err: Error = SaveFile.write(
 			_campaign_path(save_number, CampaignData.Mode.MULTIPLAYER), hosted.to_save_envelope()

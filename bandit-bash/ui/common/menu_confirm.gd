@@ -6,17 +6,17 @@
 # File:     menu_confirm.gd
 # Author:
 # Created:  November 23, 2026
-# Modified: December 5, 2026
+# Modified: December 7, 2026
 # ==============================================================================
 
 class_name MenuConfirm
 extends VBoxContainer
-## A question a menu asks before a step that can't be undone: an optional title, the question,
-## then a cancel and a confirm button, each as wide as its text and 12 units apart, laid out as a
-## dialog (buttons at the right) or centred in a menu's own column ([member is_centered]). It
-## only asks: confirm emits [signal confirmed], cancel (or [method cancel], which the host menu
-## calls on ui_cancel) emits [signal cancelled]. Cancel has focus when it opens
-## ([method focus_first]), so a stray accept changes nothing.
+## A question a menu asks before a step that can't be undone: an optional title, the question
+## (none when the title alone asks), then a cancel and a confirm button, each as wide as its text
+## and 12 units apart, laid out as a dialog (buttons at the right) or centred in a menu's own
+## column ([member is_centered]). It only asks: confirm emits [signal confirmed], cancel (or
+## [method cancel], which the host menu calls on ui_cancel) emits [signal cancelled]. Cancel has
+## focus when it opens ([method focus_first]), so a stray accept changes nothing.
 
 # ============================================================
 # INPUT MAP SETUP (built-in ui_* actions; read through the GUI, not here):
@@ -42,13 +42,14 @@ signal cancelled()
 			return
 		_apply_title()
 
-## The question asked, one or two sentences saying what the step does.
+## The question asked, one or two sentences saying what the step does.[br]
+## [b]Empty:[/b] no question line; the title alone asks ("Quit the game?").
 @export_multiline var question_text: String = "Are you sure?":
 	set(value):
 		question_text = value
 		if not is_node_ready():
 			return
-		_question_label.text = question_text
+		_apply_question()
 
 ## The confirm button's text, naming the step ("Forfeit").
 @export var confirm_text: String = "Confirm":
@@ -85,7 +86,7 @@ signal cancelled()
 func _ready() -> void:
 	_apply_title()
 	_apply_alignment()
-	_question_label.text = question_text
+	_apply_question()
 	_confirm_button.text = confirm_text
 	_cancel_button.text = cancel_text
 	_cancel_button.pressed.connect(cancel)
@@ -135,6 +136,11 @@ func get_confirm_button() -> Button:
 func _apply_title() -> void:
 	_title_label.text = title_text
 	_title_label.visible = not title_text.is_empty()
+
+
+func _apply_question() -> void:
+	_question_label.text = question_text
+	_question_label.visible = not question_text.is_empty()
 
 
 func _apply_alignment() -> void:
