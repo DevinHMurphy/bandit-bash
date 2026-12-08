@@ -1,0 +1,145 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://ui/battle/options/combat_general_page.gd" id="1_page"]
+[ext_resource type="PackedScene" path="res://ui/battle/options/log_kind_card.tscn" id="2_card"]
+[ext_resource type="PackedScene" path="res://ui/battle/options/option_toggle_row.tscn" id="3_row"]
+[ext_resource type="PackedScene" path="res://ui/battle/options/option_choice.tscn" id="4_choice"]
+
+[node name="CombatGeneralPage" type="VBoxContainer"]
+size_flags_horizontal = 3
+theme_override_constants/separation = 6
+script = ExtResource("1_page")
+
+[node name="LogHeading" type="Label" parent="."]
+layout_mode = 2
+theme_type_variation = &"ControlsGroupLabel"
+text = "Event log"
+uppercase = true
+
+[node name="LogHead" type="HBoxContainer" parent="."]
+layout_mode = 2
+
+[node name="LogTitle" type="Label" parent="LogHead"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"OptionTitle"
+text = "Show in the log"
+
+[node name="Count" type="Label" parent="LogHead"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"CombatSmall"
+text = "4 of 4 on"
+
+[node name="LogGrid" type="GridContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/h_separation = 6
+theme_override_constants/v_separation = 6
+columns = 2
+
+[node name="CombatCard" parent="LogGrid" instance=ExtResource("2_card")]
+layout_mode = 2
+kind = "combat"
+title_text = "Combat"
+note_text = "Attacks, counters, heals, shoves, defeats"
+
+[node name="MovementCard" parent="LogGrid" instance=ExtResource("2_card")]
+layout_mode = 2
+kind = "movement"
+title_text = "Movement"
+note_text = "Moves, spawns, reinforcements"
+
+[node name="EventsCard" parent="LogGrid" instance=ExtResource("2_card")]
+layout_mode = 2
+kind = "events"
+title_text = "Events"
+note_text = "Objects, items, swaps, runes, waits"
+
+[node name="EffectsCard" parent="LogGrid" instance=ExtResource("2_card")]
+layout_mode = 2
+kind = "effects"
+title_text = "Effects"
+note_text = "Block, Stance, modifiers, the Darkness"
+
+[node name="OpenLogRow" parent="." instance=ExtResource("3_row")]
+unique_name_in_owner = true
+layout_mode = 2
+title_text = "Open the log at battle start"
+note_text = "Off starts each battle with the log closed to its newest line."
+
+[node name="PlaybackHeading" type="Label" parent="."]
+layout_mode = 2
+theme_type_variation = &"ControlsGroupLabel"
+text = "Playback"
+uppercase = true
+
+[node name="PlaybackTitle" type="Label" parent="."]
+layout_mode = 2
+theme_type_variation = &"OptionTitle"
+text = "Enemy and Darkness phases"
+
+[node name="PlaybackChoice" parent="." instance=ExtResource("4_choice")]
+unique_name_in_owner = true
+layout_mode = 2
+choices = PackedStringArray("Normal", "Fast", "Skip to result")
+
+[node name="BattleHeading" type="Label" parent="."]
+layout_mode = 2
+theme_type_variation = &"ControlsGroupLabel"
+text = "Battle"
+uppercase = true
+
+[node name="OpeningSwapRow" parent="." instance=ExtResource("3_row")]
+unique_name_in_owner = true
+layout_mode = 2
+title_text = "Opening swap"
+note_text = "Each battle opens with a window to trade your units' tiles before turn 1, closed by Start. In co-op each player's own setting decides their units' swap."
+
+[node name="Pair" type="HBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="InventoryRow" parent="Pair" instance=ExtResource("3_row")]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+title_text = "Show inventory on units"
+note_text = "Weapon, Equipment and Pouch icons on each token."
+
+[node name="TileHintsRow" parent="Pair" instance=ExtResource("3_row")]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+title_text = "Tile hints"
+note_text = "The Tile panel explains objective and Use tiles. Off: icon only."
+
+[node name="Details" type="PanelContainer" parent="."]
+layout_mode = 2
+theme_type_variation = &"OptionTile"
+
+[node name="Column" type="VBoxContainer" parent="Details"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Top" type="HBoxContainer" parent="Details/Column"]
+layout_mode = 2
+
+[node name="DetailTitle" type="Label" parent="Details/Column/Top"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"OptionTitle"
+text = "Item and trait details"
+
+[node name="DetailChoice" parent="Details/Column/Top" instance=ExtResource("4_choice")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(220, 0)
+layout_mode = 2
+choices = PackedStringArray("Short", "Extended")
+
+[node name="DetailNote" type="Label" parent="Details/Column"]
+custom_minimum_size = Vector2(160, 0)
+layout_mode = 2
+theme_type_variation = &"CombatSmall"
+text = "Extended adds triggers, exact amounts and limits under every item, trait and heirloom."
+autowrap_mode = 3

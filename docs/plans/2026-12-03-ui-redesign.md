@@ -1166,8 +1166,15 @@ UR14, UR3.
   keys; Key mapping (CCombatOptionsKeys) is P24 210, recommended as its own step after this one.
   `HeirloomBar` is one component, in battle and in every run header, with its key chip ("RS ←" in
   battle, "R3" out of it); the run bar already holds the bar (`ui/host/run_bar.tscn:40`).
-- Points still open: the Opening swap row still doesn't say it covers solo battles only (review
-  §6, CCombatOptions); the Log's start-open option replaces UR14b's export.
+- Built (December 8, 2026; P24 300 to 318): settings schema 5 (the log's kinds and start-open,
+  Playback mode, Tile hints, Item and trait details); Combat options beside the battle's pause
+  (`ui/battle/options/`), Options kept as "Sound and display"; the log's Showing line in place of
+  its filter row; the pause's battle look and its 520-wide questions; `HeirloomBar` on one pill
+  with its key chip; "Weapon profiles" on the board key; the banners on Motion; the all-controls
+  overlay (`ui/battle/controls/`, F1). Capture group `499_zzzzzzzzz_battle_options`.
+- Points still open: the Opening swap row states the game's co-op rule rather than "solo battles
+  only" (P24 301); the run header's chip reads "RS" on an Xbox pad (P24 308); Item and trait
+  details are saved but read by nothing yet (P24 315); BUG-109 lies in `FocusRing` (P24 316).
 
 **UR21: co-op battle.** high · 🟡 · depends on: UR14, UR15.
 - Files: `ui/battle/coop/` (every scene), `ui/battle/menus/swap_window.tscn`.

@@ -6,7 +6,7 @@
 # File:     combat_feedback_cases.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: November 23, 2026
+# Modified: December 8, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -377,8 +377,8 @@ func _test_skip_and_fast_forward() -> void:
 
 
 # The HUD at each size with 6, 12 and 24 heirlooms: the phase banner (each phase's and the end's)
-# sits wholly below the bar's row, so however long the bar grows the two never meet; its fades
-# are ui-style.md's 250 ms around a 1.5 s hold, and follow the board's pace.
+# sits wholly below the bar's row, so however long the bar grows the two never meet; its motion
+# is motion.md's 250 ms in, 900 ms hold, 250 ms out.
 func _test_banner_place() -> void:
 	var problems: PackedStringArray = []
 	for screen: Vector2 in SCREEN_SIZES:
@@ -423,12 +423,12 @@ func _test_banner_place() -> void:
 	), "; ".join(problems.slice(0, 3)))
 	var probe: PhaseBanner = BANNER_SCENE.instantiate()
 	var timing: bool = (
-			is_equal_approx(probe.fade_in_time, 0.25) and is_equal_approx(probe.hold_time, 1.5)
+			is_equal_approx(probe.fade_in_time, 0.25) and is_equal_approx(probe.hold_time, 0.9)
 			and is_equal_approx(probe.fade_out_time, 0.25)
-			and is_equal_approx(probe.phase_time(), 2.0)
+			and is_equal_approx(probe.phase_time(), 1.4)
 	)
 	probe.free()
-	_check.call("banner: 0.25 s in, 1.5 s held, 0.25 s out: Godot_FE's 2.0 s", timing)
+	_check.call("banner: 0.25 s in, 0.9 s held, 0.25 s out: motion.md's 1.4 s", timing)
 
 
 # An enemy given a prefix before the board is built: its token is marked elite and shows the

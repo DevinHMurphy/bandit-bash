@@ -6,7 +6,7 @@
 # File:     event_log_writer.gd
 # Author:
 # Created:  November 18, 2026
-# Modified: December 1, 2026
+# Modified: December 8, 2026
 # ==============================================================================
 
 class_name EventLogWriter
@@ -48,7 +48,7 @@ enum Tone {
 	NOTE = 3,
 }
 
-## The filter groups in the filter row's order.
+## The filter groups, in the order Combat options and the log's "Showing" line list them.
 const GROUPS: Array[Group] = [Group.COMBAT, Group.MOVEMENT, Group.EVENTS, Group.EFFECTS]
 
 ## The group of each kind that writes lines (ui-lift.md, Event log's table).

@@ -42,6 +42,7 @@ unique_name_in_owner = true
 visible = false
 layout_mode = 2
 size_flags_vertical = 4
+key_action = &"open_heirlooms"
 
 [node name="Spacer" type="Control" parent="Row"]
 layout_mode = 2

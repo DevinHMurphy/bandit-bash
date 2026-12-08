@@ -6,7 +6,7 @@
 # File:     497_hover_and_key_tags.gd
 # Author:
 # Created:  November 29, 2026
-# Modified: November 29, 2026
+# Modified: December 8, 2026
 # ==============================================================================
 
 extends "res://tools/captures/capture_group.gd"
@@ -48,7 +48,7 @@ func run() -> bool:
 
 
 # A solo battle, started: the first enemy's intent staged on each edge and corner tile in turn,
-# hovered.
+# its chip pointed at so its description shows.
 func _edge_shots() -> void:
 	var staged: CampaignSession = _new_solo(RUN_SEED)
 	if staged == null or not _stage_node(staged.run, CampaignGraph.NodeType.STANDARD):
@@ -78,13 +78,14 @@ func _edge_shots() -> void:
 		BattleText.name_of(session, actor),
 	])
 	controller.move_cursor(session.state.tile_of(actor))
-	var text: String = _long_text(session)
+	var shown: IntentViewModel = controller.intent_display.get_model()
+	var base: IntentViewModel.Entry = null if shown == null else shown.entry_of(actor)
 	var tiles: Dictionary[String, Vector2i] = _edge_tiles(session.layout.get_rect())
 	for place: String in tiles:
 		controller.intent_display.show_intents(
-				_model(actor, tiles[place], text), view.tile_to_position
+				staged_model(session, actor, tiles[place], base), view.tile_to_position
 		)
-		controller.intent_display.set_hovered(actor)
+		controller.intent_display.point_at(actor)
 		await frames(SETTLE_FRAMES)
 		await capture("intent_hover_edge_%s" % [place.replace(" ", "_")])
 	staged.close()
@@ -172,29 +173,32 @@ static func _edge_tiles(rect: Rect2i) -> Dictionary[String, Vector2i]:
 	return tiles
 
 
-# One acting enemy, actor, staged on tile with text and no line.
-static func _model(actor: String, tile: Vector2i, text: String) -> IntentViewModel:
+## One acting enemy, [param actor], staged on [param tile] with no line drawn: an advance and a
+## defeat line naming the player's units, wider than most real descriptions; its name, and its
+## target rule from [param base], the board's own intent for it (none when null). The ui/display
+## suite checks the description it shows.
+static func staged_model(
+		session: CombatSession, actor: String, tile: Vector2i, base: IntentViewModel.Entry
+) -> IntentViewModel:
+	var names: PackedStringArray = []
+	for id: String in session.state.units_of(PLAYER):
+		names.append(BattleText.name_of(session, id))
 	var entry: IntentViewModel.Entry = IntentViewModel.Entry.new()
 	entry.enemy_id = actor
+	entry.enemy_name = BattleText.name_of(session, actor)
 	entry.kind = EnemyIntent.Kind.ADVANCE
-	entry.action_text = text
+	entry.action_line = IntentViewModel.ADVANCE_LINE % [names[0]]
+	entry.defeat_line = IntentViewModel.DEFEAT_LINE % [", ".join(names)]
+	entry.action_text = "\n".join(PackedStringArray([entry.action_line, entry.defeat_line]))
 	entry.enemy_tile = tile
+	if base != null:
+		entry.rule_text = base.rule_text
+		entry.rule_id = base.rule_id
+		entry.holds_post = base.holds_post
+		entry.is_darkness_rule = base.is_darkness_rule
 	var model: IntentViewModel = IntentViewModel.new()
 	model.entries.append(entry)
 	return model
-
-
-# An advance and a defeat line naming the player's units, wider than most real hover texts.
-static func _long_text(session: CombatSession) -> String:
-	var players: PackedStringArray = session.state.units_of(PLAYER)
-	var names: PackedStringArray = []
-	for id: String in players:
-		names.append(BattleText.name_of(session, id))
-	var lines: PackedStringArray = [
-		IntentViewModel.ADVANCE_LINE % [names[0]],
-		IntentViewModel.DEFEAT_LINE % [", ".join(names)],
-	]
-	return "\n".join(lines)
 
 
 # The heirloom a Key combat can draw with the most distinct keywords, the first in catalog order on
