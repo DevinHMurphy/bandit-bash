@@ -6,23 +6,21 @@
 # File:     forecast_view_model.gd
 # Author:
 # Created:  November 4, 2026
-# Modified: December 2, 2026
+# Modified: December 8, 2026
 # ==============================================================================
 
 class_name ForecastViewModel
 extends RefCounted
-## What the forecast panel shows for one command, as plain rows read from [CombatForecast]: an
-## attack's two sides, a staff's or a shove's two units, or a rune cast's changed units, now and
-## after (combat UI plan, question 7; Godot_FE FR-UI-4 plus Block and Stance).
-##
-## [method build] and [method build_rune] run the command's own preview on the session's engine,
-## so the rows are what it resolves to with every hit landing (FR-MATH-12). An exchange shows
-## damage after armor, each side's armor ([constant ARMOR_LABEL]), every hit with the profile
-## rules it met ([constant HITS_LABEL]), Stance after each hit, counters Off-balance cancels, and
-## the crit line ([constant CRIT_LINE_LABEL]); it keeps each side's stages ([member breakdowns]).
-## A defeat reads as a chance ([constant DEFEAT_ON_HIT]), its counter from [member counter] (the
-## actor's strikes before it missing if they can, [CounterRolls]). [member flashes] gives the
-## board each unit's predicted HP and Stance. Reading only: previews run on sandboxes.
+## What the forecast shows for one command, read from [CombatForecast]: an attack's two sides, a
+## staff's or a shove's two units, or a rune cast's changed units. [method build] and
+## [method build_rune] run the command's own preview, every hit landing (FR-MATH-12).[br]
+## [b]Text rows[/b] ([member rows], [member notes], [member breakdowns]) keep every number as text:
+## damage after armor, armor, each hit's rules, Stance per hit, Off-balance, the crit line, a
+## defeat's chance ([constant DEFEAT_ON_HIT]) and the counter's line ([member counter]).[br]
+## [b]The panel's layout[/b] reads [member actor_side] and [member target_side], [member strikes]
+## in the game's turn order (Strike, Counter, Bonus turn), [member no_counter_reason],
+## [member effects] and [member touched]. [member flashes] gives the board each unit's HP and
+## Stance after. Reading only: previews run on sandboxes.
 ##
 ## @tutorial(Profiles and defense): docs/design/profiles-and-defense.md
 
@@ -37,6 +35,100 @@ enum Kind {
 	## A rune cast ([CastRuneCommand], [method CombatForecast.rune]).
 	RUNE = 3,
 }
+
+## What an [Effect] or a [Touched] unit's change does, which colours its row ([ExchangeRow]).
+enum EffectKind {
+	## HP lost.
+	HARM = 0,
+	## HP restored.
+	HEAL = 1,
+	## Block gained.
+	WARD = 2,
+	## Neither: a move, a Stance or a tile change.
+	NEUTRAL = 3,
+}
+
+# ASSUMPTION: (P24 474) why a unit can't counter, as the dashed row's second line; the staff's
+# is the board's, the rest drafts for the wording pass.
+## The dashed row's first line where the target can't counter: [code]%s[/code] its name.
+const NO_COUNTER_TITLE: String = "%s can't counter"
+
+## Why: its weapon is a staff.
+const NO_COUNTER_STAFF: String = "A staff has no attack"
+
+## Why: it holds no weapon.
+const NO_COUNTER_UNARMED: String = "It holds no weapon"
+
+## Why: its weapon doesn't reach the actor, or an effect forbids the counter.
+const NO_COUNTER_REACH: String = "It can't reach you"
+
+## Why: Off-balance cancels every counter turn whatever the rolls.
+const NO_COUNTER_EXPOSED: String = "Exposed: Off-balance cancels it"
+
+# ASSUMPTION: (P24 475) the crit line's words; the board's "Crit 50% · 54 dmg".
+## The crit line under a side's weapon: [code]%s[/code] its Crit cell, as the text rows read it.
+const CRIT_SHORT_FORMAT: String = "Crit %s"
+
+## Added to [constant CRIT_SHORT_FORMAT] when a hit of the exchange can crit: the crit's damage
+## past armor.
+const CRIT_DAMAGE_FORMAT: String = " · %d dmg"
+
+# ASSUMPTION: (P24 478) the effect rows' words and the touched list's headings; drafts.
+## A shove's Move row: the target's name, then how many tiles it moves.
+const MOVE_TEXT: String = "%s moves %d tile%s"
+
+## The lead word of a shove's row.
+const MOVE_LEAD: String = "Move"
+
+## The lead word of a heal's row and of every HP row.
+const HP_LEAD: String = "HP"
+
+## The heading over a shove's or a rune's touched units.
+const TOUCHED_HEADING: String = "Units affected"
+
+## The heading over the units an exchange's splash or blasts reach besides the two columns.
+const ALSO_HIT_HEADING: String = "Also hit"
+
+## The second line under a staff user's name: the staff, then what it does and its amount.
+const STAFF_LINE: String = "%s · %s %s"
+
+## The second line under a staff's or a shove's target.
+const TARGET_LINE: String = "Target"
+
+# ASSUMPTION: (P24 477) the breakdown's stage names and its absorption lines; the boards' Attack,
+# Might and Absorption, the rest drafts named after the damage stages.
+## The breakdown's stage 1 group.
+const STAGE_ATTACK: String = "Attack"
+
+## Stage 1's Might line.
+const STAGE_MIGHT: String = "Might"
+
+## Stage 1's effectiveness line.
+const STAGE_EFFECTIVE: String = "Effective"
+
+## Stage 2's group.
+const STAGE_MITIGATION: String = "Mitigation"
+
+## Stage 3's group.
+const STAGE_CRITICAL: String = "Critical"
+
+## Stage 4's group.
+const STAGE_MULTIPLIERS: String = "Multipliers"
+
+## Stages 6 and 7's group: what armor and Block took.
+const STAGE_ABSORPTION: String = "Absorption"
+
+## Armor's line in the Absorption group.
+const STAGE_ARMOR: String = "Armor"
+
+## Block's line in the Absorption group.
+const STAGE_BLOCK: String = "Block"
+
+## Armor's value: what it absorbed, then what that spent (twice under Smash).
+const STAGE_SPENDS: String = "%d, spends %d"
+
+## Block's value: what it absorbed, then what it lost.
+const STAGE_LOSES: String = "%d, loses %d"
 
 # ASSUMPTION: a rune preview's column headings; no design doc words them.
 ## A rune preview's left column heading: each changed unit as it is now.
@@ -235,6 +327,34 @@ var weapon_count: int = 1
 ## is one. Empty for an illegal forecast.
 var flashes: Array[Flash] = []
 
+## The left column: the acting unit as the panel's header shows it. Null for a rune's.
+var actor_side: SideView = null
+
+## The right column: the target, or for a range-0 staff the user. Null for a rune's.
+var target_side: SideView = null
+
+## An exchange's strikes in the order its turns come: the actor's strike, the target's counter,
+## then bonus turns. Empty for every other kind.
+var strikes: Array[Strike] = []
+
+## Why the target can't counter, under [constant NO_COUNTER_TITLE]; empty when it can, for a map
+## object (no counter row at all) and for every kind but an exchange.
+var no_counter_reason: String = ""
+
+## A staff's, a shove's rows ([ExchangeRow]): what the action does. Empty for an exchange.
+var effects: Array[Effect] = []
+
+## Units the action changes besides the two columns (splash, a bump, a blast), or every unit a
+## rune or a shove changes, with [member touched_heading] over them.
+var touched: Array[Touched] = []
+
+## The heading over [member touched]; empty while it is.
+var touched_heading: String = ""
+
+# The notes the panel's rows already show (can't counter, other units' changes), which
+# panel_notes() leaves out.
+var _row_notes: PackedStringArray = []
+
 
 ## Builds the rows; see [method build], which is how callers make one. Unset arguments build an
 ## empty model.
@@ -264,6 +384,14 @@ func _init(
 		_:
 			notes.append("No forecast for this action.")
 			return
+	_fill_sides(session)
+	match kind:
+		Kind.EXCHANGE:
+			_fill_strikes(session)
+		Kind.STAFF:
+			_fill_staff_effects(session)
+		Kind.SHOVE:
+			_fill_shove_effects(session)
 	var action_name: String = "Attack"
 	var is_on_object: bool = session.state.side_of(command.target_id) == CombatFact.CombatSide.NONE
 	if kind == Kind.EXCHANGE and is_on_object:
@@ -296,6 +424,345 @@ func flash_of(unit_id: String) -> Flash:
 		if found.unit_id == unit_id:
 			return found
 	return null
+
+
+## [member notes] less those the panel's rows already show: why the target can't counter, and
+## each other unit's change, which [member touched] lists.
+func panel_notes() -> PackedStringArray:
+	var shown: PackedStringArray = []
+	for note: String in notes:
+		if not _row_notes.has(note):
+			shown.append(note)
+	return shown
+
+
+## The strikes [param unit_id] makes, in order, for the breakdown's steps and tests.
+func strikes_by(unit_id: String) -> Array[Strike]:
+	var made: Array[Strike] = []
+	for strike: Strike in strikes:
+		if strike.attacker_id == unit_id:
+			made.append(strike)
+	return made
+
+
+# The two columns: each unit's name, weapon, crit line, and HP, Block and Stance now and after.
+# A range-0 staff fills in its user as the target, as the text rows do.
+func _fill_sides(session: CombatSession) -> void:
+	var target_id: String = command.get_target_id()
+	if forecast != null and not forecast.target_id.is_empty():
+		target_id = forecast.target_id
+	actor_side = _side_of(session, command.actor_id, true)
+	target_side = _side_of(session, target_id, false)
+	var exchange: CombatForecast.ExchangeForecast = forecast as CombatForecast.ExchangeForecast
+	if exchange == null:
+		return
+	var crit_cells: Array[String] = [row("Crit").actor, row("Crit").target]
+	var crit_lines: Array[String] = [NONE_TEXT, NONE_TEXT]
+	if row(CRIT_LINE_LABEL) != null:
+		crit_lines = [row(CRIT_LINE_LABEL).actor, row(CRIT_LINE_LABEL).target]
+	var sides: Array[SideView] = [actor_side, target_side]
+	var reads: Array[CombatForecast.SideForecast] = [exchange.attacker, exchange.defender]
+	for i: int in sides.size():
+		var shown: SideView = sides[i]
+		var can_crit: bool = crit_lines[i] != NONE_TEXT
+		# ASSUMPTION: (P24 475) the actor's crit line always shows, as the board's "Crit 0%"; the
+		# target's only when its counter can crit.
+		if i == 0 or can_crit:
+			var cell: String = crit_cells[i]
+			if cell == NONE_TEXT and reads[i].crit_chance >= 0:
+				cell = "%d%%" % [reads[i].crit_chance]
+			shown.crit_line = CRIT_SHORT_FORMAT % [cell]
+			if can_crit:
+				shown.crit_line += CRIT_DAMAGE_FORMAT % [_crit_damage(crit_lines[i])]
+		shown.defeat_odds = _defeat_odds(exchange, _side_outcome(exchange, reads[i]))
+	# The actor's HP after reads the counter line, as its HP cell and the board's flash do.
+	if counter != null and counter.attacker.outcome != null:
+		_take_outcome(actor_side, counter.attacker.outcome)
+		actor_side.defeat_odds = _defeat_odds(counter, counter.attacker.outcome)
+
+
+# The SideView of unit_id: its name and colour, its weapon (or staff line), and its outcome.
+func _side_of(session: CombatSession, unit_id: String, is_actor: bool) -> SideView:
+	var shown: SideView = SideView.new()
+	shown.unit_id = unit_id
+	shown.name = BattleText.name_of(session, unit_id)
+	var state: CombatState = session.state
+	shown.side = state.side_of(unit_id)
+	shown.is_object = shown.side == CombatFact.CombatSide.NONE
+	var sheet: StatSheet = session.stats(unit_id)
+	if sheet != null:
+		shown.max_hp = sheet.get_int(CombatValue.Key.HP)
+		shown.stance_max = 0 if shown.is_object else sheet.get_int(CombatValue.Key.STANCE_MAX)
+	var weapon_id: String = ""
+	var exchange: CombatForecast.ExchangeForecast = forecast as CombatForecast.ExchangeForecast
+	if exchange != null:
+		weapon_id = exchange.attacker.weapon_id if is_actor else exchange.defender.weapon_id
+	elif state.has_unit(unit_id):
+		var held: CombatState.WeaponStats = state.equipped_weapon(unit_id)
+		weapon_id = "" if held == null else held.id
+	var weapon: CombatState.WeaponStats = state.weapon(weapon_id)
+	if weapon != null:
+		shown.weapon = weapon.label
+		shown.weapon_icon = BattleText.item_icon(session, weapon_id)
+		shown.profile = weapon.profile
+	if kind == Kind.STAFF:
+		var staff: CombatForecast.StaffForecast = forecast as CombatForecast.StaffForecast
+		if is_actor and weapon != null and staff != null:
+			shown.line = STAFF_LINE % [
+				weapon.label, STAFF_TEXT[staff.kind], EffectTerms.format_number(staff.amount),
+			]
+			shown.weapon = ""
+		elif not is_actor:
+			shown.line = TARGET_LINE
+			shown.weapon = ""
+	elif kind == Kind.SHOVE and not is_actor:
+		shown.line = TARGET_LINE
+	var outcome: CombatForecast.UnitOutcome = null if forecast == null else forecast.unit(unit_id)
+	if outcome != null:
+		_take_outcome(shown, outcome)
+	elif state.has_unit(unit_id):
+		shown.hp_before = state.get_hp(unit_id)
+		shown.hp_after = shown.hp_before
+		shown.block_before = state.get_block(unit_id)
+		shown.block_after = shown.block_before
+		shown.stance_before = state.get_stance(unit_id)
+		shown.stance_after = shown.stance_before
+	return shown
+
+
+# The exchange's strikes, turn by turn in turn_order: each turn's attacks from the all-hits line,
+# or, for a turn that line never reaches (the target defeated first), from the counter line,
+# conditional. Then why the target can't counter, and the units its blasts reach.
+func _fill_strikes(session: CombatSession) -> void:
+	var found: CombatForecast.ExchangeForecast = forecast as CombatForecast.ExchangeForecast
+	if found == null or not found.is_legal:
+		return
+	var by_turn: Array[Array] = _attacks_by_turn(found)
+	var counter_turns: Array[Array] = []
+	if counter != null:
+		counter_turns = _attacks_by_turn(counter)
+	var hp_left: Dictionary[String, int] = {}
+	for outcome: CombatForecast.UnitOutcome in found.units:
+		hp_left[outcome.unit_id] = outcome.hp_before
+	var conditional_hp: Dictionary[String, int] = hp_left.duplicate()
+	var counter_turns_seen: int = 0
+	for turn: int in found.turn_order.size():
+		var unit_id: String = found.turn_order[turn]
+		var made: Array = by_turn[turn]
+		var is_conditional: bool = false
+		# ASSUMPTION: (P24 473) a turn the all-hits line never reaches shows from the counter
+		# line, dashed; its HP steps follow that line.
+		if made.is_empty() and turn < counter_turns.size():
+			made = counter_turns[turn]
+			is_conditional = not made.is_empty()
+		var is_counter: bool = unit_id == found.target_id
+		if is_counter and not made.is_empty():
+			counter_turns_seen += 1
+		for i: int in made.size():
+			var attack: CombatForecast.AttackForecast = made[i]
+			var tracked: Dictionary[String, int] = conditional_hp if is_conditional else hp_left
+			strikes.append(_strike_of(session, attack, turn, i, made.size(), tracked))
+			var added: Strike = strikes.back()
+			added.is_counter = is_counter
+			added.is_bonus_turn = turn > 0 and (not is_counter or counter_turns_seen > 1)
+			added.is_conditional = is_conditional
+	_fill_no_counter(session, found)
+	_fill_touched(session, found, ALSO_HIT_HEADING)
+
+
+# Each turn's attacks in exchange, by the index of the turn in its turn_order: an empty list for
+# a cancelled turn and for one never reached. A unit's attacks in a turn come together, at most
+# its attacks per turn.
+func _attacks_by_turn(exchange: CombatForecast.ExchangeForecast) -> Array[Array]:
+	var turns: Array[Array] = []
+	var next: int = 0
+	for turn: int in exchange.turn_order.size():
+		var made: Array[CombatForecast.AttackForecast] = []
+		var unit_id: String = exchange.turn_order[turn]
+		if not exchange.cancelled_turns.has(turn):
+			var side: CombatForecast.SideForecast = (
+					exchange.attacker if unit_id == exchange.actor_id else exchange.defender
+			)
+			while (
+					next < exchange.attacks.size()
+					and exchange.attacks[next].attacker_id == unit_id
+					and made.size() < maxi(side.attacks_per_turn, 1)
+			):
+				made.append(exchange.attacks[next])
+				next += 1
+		turns.append(made)
+	return turns
+
+
+# One Strike of attack, the number-th of count in turn (both from 0), its defender's HP stepped
+# down in hp_left by what reached it.
+func _strike_of(
+		session: CombatSession,
+		attack: CombatForecast.AttackForecast,
+		turn: int,
+		number: int,
+		count: int,
+		hp_left: Dictionary[String, int]
+) -> Strike:
+	var made: Strike = Strike.new()
+	made.turn = turn + 1
+	made.number = number + 1
+	made.strikes_in_turn = count
+	made.attacker_id = attack.attacker_id
+	made.defender_id = attack.defender_id
+	made.attacker_label = BattleText.name_of(session, attack.attacker_id)
+	made.defender_label = BattleText.name_of(session, attack.defender_id)
+	made.hit = attack.hit
+	made.is_hit = attack.is_hit
+	made.damage = attack.damage if attack.is_hit else 0
+	made.absorbed = attack.armor_damage + attack.block_damage
+	made.hp_lost = attack.hp_damage
+	made.tags = _tags_of(attack)
+	made.hp_before = hp_left.get(attack.defender_id, 0)
+	made.hp_after = maxi(made.hp_before - attack.hp_damage, 0)
+	hp_left[attack.defender_id] = made.hp_after
+	if attack.breakdown != null:
+		var is_actor: bool = attack.attacker_id == command.actor_id
+		var striker: SideView = actor_side if is_actor else target_side
+		made.groups = _stage_groups(attack, "" if striker == null else striker.weapon)
+	return made
+
+
+# The dashed row's reason when the target can't counter, from its weapon (the game words none);
+# Off-balance's when every counter turn is cancelled whatever the rolls. None for a map object.
+func _fill_no_counter(session: CombatSession, found: CombatForecast.ExchangeForecast) -> void:
+	if not found.can_counter:
+		_row_notes.append("%s can't counter." % [target_label])
+	if target_side == null or target_side.is_object:
+		return
+	if not found.can_counter:
+		var held: CombatState.WeaponStats = session.state.equipped_weapon(found.target_id)
+		no_counter_reason = NO_COUNTER_REACH
+		if held == null:
+			no_counter_reason = NO_COUNTER_UNARMED
+		elif held.is_staff():
+			no_counter_reason = NO_COUNTER_STAFF
+		return
+	var is_all_cancelled: bool = (
+			found.defender.turns > 0 and found.defender.cancelled_turns == found.defender.turns
+	)
+	if is_all_cancelled and _is_off_balance_certain(found) and counter == null:
+		no_counter_reason = NO_COUNTER_EXPOSED
+		_row_notes.append(OFF_BALANCE_NOTE)
+
+
+# Every unit found changes besides the two columns, under heading; their notes are rows now.
+func _fill_touched(
+		session: CombatSession, found: CombatForecast.Forecast, heading: String
+) -> void:
+	for outcome: CombatForecast.UnitOutcome in found.units:
+		if outcome.unit_id == found.actor_id or outcome.unit_id == found.target_id:
+			continue
+		if _add_touched(session, outcome):
+			_row_notes.append(_change_note(session, outcome))
+	if not touched.is_empty():
+		touched_heading = heading
+
+
+# A Touched row for outcome when it changes HP, Block, Stance or tile; returns whether it did.
+func _add_touched(session: CombatSession, outcome: CombatForecast.UnitOutcome) -> bool:
+	var hp_change: int = maxi(outcome.hp_after, 0) - outcome.hp_before
+	var block_change: int = outcome.block_after - outcome.block_before
+	var moved: bool = outcome.tile_after != outcome.tile_before and not outcome.is_defeated
+	var stance_change: bool = outcome.stance_after != outcome.stance_before
+	if hp_change == 0 and block_change == 0 and not moved and not stance_change:
+		if not outcome.is_defeated:
+			return false
+	var shown: Touched = Touched.new()
+	shown.unit_id = outcome.unit_id
+	shown.name = BattleText.name_of(session, outcome.unit_id)
+	shown.side = session.state.side_of(outcome.unit_id)
+	shown.is_object = shown.side == CombatFact.CombatSide.NONE
+	var sheet: StatSheet = session.stats(outcome.unit_id)
+	shown.max_hp = maxi(outcome.hp_before, 1)
+	if sheet != null:
+		shown.max_hp = sheet.get_int(CombatValue.Key.HP)
+	shown.hp_before = outcome.hp_before
+	shown.hp_after = maxi(outcome.hp_after, 0)
+	shown.block_before = outcome.block_before
+	shown.block_after = outcome.block_after
+	shown.is_defeated = outcome.is_defeated
+	shown.kind = EffectKind.NEUTRAL
+	if hp_change < 0:
+		shown.kind = EffectKind.HARM
+		shown.value = _signed(hp_change)
+	elif hp_change > 0:
+		shown.kind = EffectKind.HEAL
+		shown.value = _signed(hp_change)
+	elif block_change > 0:
+		shown.kind = EffectKind.WARD
+		shown.value = _signed(block_change)
+	elif block_change < 0:
+		shown.kind = EffectKind.HARM
+		shown.value = _signed(block_change)
+	touched.append(shown)
+	return true
+
+
+# A staff's rows: a heal row (HP restored) or a ward row (Block gained) per recipient.
+func _fill_staff_effects(session: CombatSession) -> void:
+	var found: CombatForecast.StaffForecast = forecast as CombatForecast.StaffForecast
+	if found == null or not found.is_legal:
+		return
+	for recipient: CombatForecast.Recipient in found.recipients:
+		var many: bool = found.recipients.size() > 1
+		var who: String = BattleText.name_of(session, recipient.unit_id) if many else ""
+		if recipient.healed > 0:
+			effects.append(Effect.make(
+					EffectKind.HEAL, HP_LEAD, who, _signed(recipient.restored), recipient.unit_id
+			))
+		if recipient.block_gained > 0:
+			effects.append(Effect.make(
+					EffectKind.WARD, "", who, _signed(recipient.block_gained), recipient.unit_id
+			))
+
+
+# A shove's rows: the Move row (where the target goes and why it stops), then every unit it
+# touches, the shover and the target included (P24 O11Shove: "Shove lists every unit it touches").
+func _fill_shove_effects(session: CombatSession) -> void:
+	var found: CombatForecast.ShoveForecast = forecast as CombatForecast.ShoveForecast
+	if found == null or not found.is_legal or found.path == null:
+		return
+	var moved: int = found.path.tiles_moved
+	var line: String = MOVE_TEXT % [target_label, moved, "" if moved == 1 else "s"]
+	var stop: String = ""
+	for note: String in notes:
+		if note.begins_with("%s moves " % [target_label]):
+			stop = note
+	var row_effect: Effect = Effect.make(EffectKind.NEUTRAL, MOVE_LEAD, line, "", found.target_id)
+	row_effect.detail = stop.trim_prefix("%s moves %d tiles and " % [target_label, moved])
+	effects.append(row_effect)
+	for outcome: CombatForecast.UnitOutcome in found.units:
+		_add_touched(session, outcome)
+	if not touched.is_empty():
+		touched_heading = TOUCHED_HEADING
+	for outcome: CombatForecast.UnitOutcome in found.units:
+		if outcome.unit_id != found.actor_id and outcome.unit_id != found.target_id:
+			_row_notes.append(_change_note(session, outcome))
+
+
+# The damage past armor at the end of a crit line ("… = 54" or "… = 54, no armor").
+func _crit_damage(line: String) -> int:
+	var tail: String = line.get_slice("=", line.get_slice_count("=") - 1)
+	return tail.get_slice(",", 0).strip_edges().to_int()
+
+
+# The note _note_others() writes for outcome, which a Touched row now shows.
+func _change_note(session: CombatSession, outcome: CombatForecast.UnitOutcome) -> String:
+	var text: String = outcome.describe_change()
+	return text.replace(outcome.unit_id, BattleText.name_of(session, outcome.unit_id))
+
+
+# The outcome a side's column reads in exchange.
+func _side_outcome(
+		exchange: CombatForecast.ExchangeForecast, read: CombatForecast.SideForecast
+) -> CombatForecast.UnitOutcome:
+	return read.outcome if read.outcome != null else exchange.unit(read.unit_id)
 
 
 # One Flash per unit the forecast changes, read from its outcomes: every hit landing, no crit, Block
@@ -742,6 +1209,10 @@ func _fill_rune(session: CombatSession, cast: CastRuneCommand, text: String) -> 
 			))
 		if outcome.tile_after != outcome.tile_before:
 			_add_row("%s tile" % [shown_name], str(outcome.tile_before), str(outcome.tile_after))
+	for outcome: CombatForecast.UnitOutcome in found.units:
+		_add_touched(session, outcome)
+	if not touched.is_empty():
+		touched_heading = TOUCHED_HEADING
 	_fill_flashes()
 
 
@@ -791,8 +1262,23 @@ static func build_rune(
 static func exchange_hp(
 		exchange: CombatForecast.ExchangeForecast, outcome: CombatForecast.UnitOutcome
 ) -> String:
-	if outcome == null or not outcome.is_defeated:
+	var read: Vector2i = defeat_read(exchange, outcome)
+	if read.x < 0:
 		return _hp_change(outcome)
+	var text: String = "%d → %d" % [outcome.hp_before, outcome.hp_after]
+	if read.x == 1:
+		return text + DEFEAT_ON_HIT % [read.y]
+	return text + DEFEAT_ON_HITS % [read.x, read.y]
+
+
+## How [param outcome]'s defeat by the other side's hits in [param exchange] reads: x the hits it
+## takes, y their chance in percent ([method defeat_chance]); (-1, -1) when it isn't defeated, or
+## is defeated by anything else.
+static func defeat_read(
+		exchange: CombatForecast.ExchangeForecast, outcome: CombatForecast.UnitOutcome
+) -> Vector2i:
+	if outcome == null or not outcome.is_defeated:
+		return Vector2i(-1, -1)
 	var hits: int = 0
 	for attack: CombatForecast.AttackForecast in exchange.attacks:
 		if attack.defender_id != outcome.unit_id or not attack.is_hit:
@@ -806,12 +1292,8 @@ static func exchange_hp(
 		# Turns Off-balance cancels make no strikes.
 		var turns: int = killer.turns - killer.cancelled_turns
 		var strikes: int = maxi(killer.attacks_per_turn * turns, hits)
-		var percent: int = roundi(defeat_chance(killer.hit, hits, strikes) * 100.0)
-		var text: String = "%d → %d" % [outcome.hp_before, outcome.hp_after]
-		if hits == 1:
-			return text + DEFEAT_ON_HIT % [percent]
-		return text + DEFEAT_ON_HITS % [hits, percent]
-	return _hp_change(outcome)
+		return Vector2i(hits, roundi(defeat_chance(killer.hit, hits, strikes) * 100.0))
+	return Vector2i(-1, -1)
 
 
 ## The chance that at least [param hits] of [param strikes] strikes land at [param hit] percent
@@ -1026,6 +1508,290 @@ static func _tag_texts(tags: PackedStringArray) -> PackedStringArray:
 	for tag: String in tags:
 		texts.append(TAG_FORMAT % [tag])
 	return texts
+
+
+# Copies outcome's before and after into shown; HP after never below 0.
+static func _take_outcome(shown: SideView, outcome: CombatForecast.UnitOutcome) -> void:
+	shown.hp_before = outcome.hp_before
+	shown.hp_after = maxi(outcome.hp_after, 0)
+	shown.block_before = outcome.block_before
+	shown.block_after = 0 if outcome.is_defeated else outcome.block_after
+	shown.stance_before = outcome.stance_before
+	shown.stance_after = mini(outcome.stance_after, outcome.stance_before)
+	if outcome.is_defeated:
+		shown.stance_after = 0
+	shown.is_defeated = outcome.is_defeated
+
+
+# The Defeated chip's odds for outcome in exchange, such as "90%"; empty when the other side's
+# hits don't defeat it ([method defeat_read]).
+static func _defeat_odds(
+		exchange: CombatForecast.ExchangeForecast, outcome: CombatForecast.UnitOutcome
+) -> String:
+	var read: Vector2i = defeat_read(exchange, outcome)
+	return "" if read.y < 0 else "%d%%" % [read.y]
+
+
+# value with its sign, a minus sign for a loss ("+5", "−2"), as the boards print changes.
+static func _signed(value: int) -> String:
+	return ("+%d" % [value]) if value >= 0 else ("−%d" % [-value])
+
+
+# attack's damage stages as the breakdown's groups: Attack (the weapon's base and each source,
+# Might, effectiveness), Mitigation, Critical, Multipliers, then Absorption (armor and Block, with
+# what each spent); a group that changes nothing is left out.
+static func _stage_groups(
+		attack: CombatForecast.AttackForecast, weapon: String
+) -> Array[StageGroup]:
+	var groups: Array[StageGroup] = []
+	var found: CombatForecast.HitBreakdown = attack.breakdown
+	var stages: DamagePipeline.HitDamage = found.stages
+	var attack_group: StageGroup = StageGroup.make(
+			STAGE_ATTACK, EffectTerms.format_number(stages.attack)
+	)
+	_add_value_lines(attack_group, found.attack, weapon)
+	if found.might != 0.0:
+		attack_group.add(STAGE_MIGHT, _signed_number(found.might))
+	if found.effectiveness != 0.0:
+		attack_group.add(STAGE_EFFECTIVE, _signed_number(found.effectiveness))
+	groups.append(attack_group)
+	if found.mitigation != null and not is_zero_approx(stages.mitigation):
+		var mitigation: StageGroup = StageGroup.make(
+				STAGE_MITIGATION, _signed_number(-stages.mitigation)
+		)
+		_add_value_lines(mitigation, found.mitigation, "")
+		groups.append(mitigation)
+	if found.critical != null:
+		var critical: StageGroup = StageGroup.make(
+				STAGE_CRITICAL, "×" + EffectTerms.format_number(stages.critical)
+		)
+		_add_value_lines(critical, found.critical, "")
+		groups.append(critical)
+	if not is_equal_approx(stages.multipliers, 1.0):
+		var multipliers: StageGroup = StageGroup.make(
+				STAGE_MULTIPLIERS, "×" + EffectTerms.format_number(stages.multipliers)
+		)
+		_add_value_lines(multipliers, stages.outgoing, "")
+		_add_value_lines(multipliers, stages.incoming, "")
+		groups.append(multipliers)
+	var absorption: StageGroup = StageGroup.make(
+			STAGE_ABSORPTION, _signed(-(attack.armor_damage + attack.block_damage))
+	)
+	if attack.skipped_armor_and_block:
+		absorption.add(_SKIPPED_LAYERS_LINE.capitalize(), "0")
+	else:
+		absorption.add(STAGE_ARMOR, STAGE_SPENDS % [attack.armor_damage, attack.armor_spent])
+		if attack.block_damage > 0 or attack.block_lost > 0:
+			absorption.add(STAGE_BLOCK, STAGE_LOSES % [attack.block_damage, attack.block_lost])
+	groups.append(absorption)
+	return groups
+
+
+# One line per applied line of read in group: its value first, then its source ("5 base" reads
+# "base" with 5); the base line names weapon when given ("Simple Axe base").
+static func _add_value_lines(group: StageGroup, read: ValueBreakdown, weapon: String) -> void:
+	if read == null:
+		return
+	for line: ValueBreakdown.Line in read.lines:
+		if not line.applied:
+			continue
+		var value: String = line.text.get_slice(" ", 0)
+		var source: String = line.text.substr(value.length()).strip_edges()
+		if source == "base" and not weapon.is_empty():
+			source = "%s base" % [weapon]
+		group.add(source.left(1).to_upper() + source.substr(1), value)
+
+
+# value with its sign and no trailing zeros ("+5", "−2.5").
+static func _signed_number(value: float) -> String:
+	var shown: String = EffectTerms.format_number(absf(value))
+	return ("−" if value < 0.0 else "+") + shown
+
+
+## One side's column in the panel's header ([ForecastSide]).
+class SideView:
+	extends RefCounted
+
+	## The unit or map object.
+	var unit_id: String = ""
+	## Its name.
+	var name: String = ""
+	## Its side, which colours its name and bars; NONE for a map object.
+	var side: CombatFact.CombatSide = CombatFact.CombatSide.NONE
+	## Whether it is a map object: no Stance, and Destroyed in place of Defeated.
+	var is_object: bool = false
+	## Its weapon's label; empty for none, and for a staff's columns, which show [member line].
+	var weapon: String = ""
+	## Its weapon's icon; null for none.
+	var weapon_icon: Texture2D = null
+	## Its weapon's profile.
+	var profile: WeaponProfile.Profile = WeaponProfile.Profile.NONE
+	## The second line in place of the weapon: a staff and its amount, or "Target".
+	var line: String = ""
+	## The crit line under the weapon ([constant CRIT_SHORT_FORMAT]); empty for none.
+	var crit_line: String = ""
+	## HP now and after.
+	var hp_before: int = 0
+	## HP after, never below 0.
+	var hp_after: int = 0
+	## Maximum HP.
+	var max_hp: int = 1
+	## Block now.
+	var block_before: int = 0
+	## Block after.
+	var block_after: int = 0
+	## Stance now.
+	var stance_before: int = 0
+	## Stance after, never above [member stance_before].
+	var stance_after: int = 0
+	## Maximum Stance; 0 for a map object.
+	var stance_max: int = 0
+	## Whether the forecast defeats it.
+	var is_defeated: bool = false
+	## The defeat's odds the Defeated chip carries ("90%"); empty for none.
+	var defeat_odds: String = ""
+
+	## HP and Block now as one number, as the header shows it.
+	func total_before() -> int:
+		return hp_before + block_before
+
+	## HP and Block after as one number.
+	func total_after() -> int:
+		return hp_after + block_after
+
+
+## One attack of an exchange as a row ([ExchangeRow]) and a breakdown step.
+class Strike:
+	extends RefCounted
+
+	## Its turn in the turn order, from 1.
+	var turn: int = 1
+	## Which strike of its turn it is, from 1.
+	var number: int = 1
+	## How many strikes its turn makes.
+	var strikes_in_turn: int = 1
+	## The unit striking.
+	var attacker_id: String = ""
+	## The unit struck.
+	var defender_id: String = ""
+	## The striker's name.
+	var attacker_label: String = ""
+	## The struck unit's name.
+	var defender_label: String = ""
+	## Its Hit, in percent.
+	var hit: int = 0
+	## Whether it lands in the line it comes from.
+	var is_hit: bool = true
+	## Its damage after stage 5, before armor: the value at the row's tip.
+	var damage: int = 0
+	## What armor and Block absorbed of it.
+	var absorbed: int = 0
+	## The HP it takes.
+	var hp_lost: int = 0
+	## The profile rules it met (Smash, Slip, Steadfast).
+	var tags: PackedStringArray = []
+	## Whether it is the target's (a counter row, pointing back).
+	var is_counter: bool = false
+	## Whether it is a bonus turn's.
+	var is_bonus_turn: bool = false
+	## Whether it comes only if the strikes before it miss ([member ForecastViewModel.counter]).
+	var is_conditional: bool = false
+	## The struck unit's HP before and after it, in the line it comes from.
+	var hp_before: int = 0
+	## As [member hp_before], after.
+	var hp_after: int = 0
+	## Its damage stages for the breakdown.
+	var groups: Array[StageGroup] = []
+
+
+## One group of a strike's stages in the breakdown: a heading with its total, and its sources.
+class StageGroup:
+	extends RefCounted
+
+	## The stage, such as "Attack".
+	var label: String = ""
+	## Its total as shown, such as "16" or "−5".
+	var total: String = ""
+	## Each source's name, in order.
+	var sources: PackedStringArray = []
+	## Each source's value, matching [member sources].
+	var values: PackedStringArray = []
+
+	## Adds a source and its value.
+	func add(source: String, value: String) -> void:
+		sources.append(source)
+		values.append(value)
+
+	## A group labelled [param of_label] with [param of_total].
+	static func make(of_label: String, of_total: String) -> StageGroup:
+		var made: StageGroup = StageGroup.new()
+		made.label = of_label
+		made.total = of_total
+		return made
+
+
+## A staff's or a shove's row: what it does to one unit.
+class Effect:
+	extends RefCounted
+
+	## What it does, which colours the row.
+	var kind: EffectKind = EffectKind.NEUTRAL
+	## The word where an attack row has its chance ("HP", "Move"); empty for the Block shield.
+	var lead: String = ""
+	## Its text, such as the unit it acts on; empty for none.
+	var text: String = ""
+	## A second line under [member text]; empty for none.
+	var detail: String = ""
+	## The amount at the tip ("+5"); empty for none.
+	var value: String = ""
+	## The unit it acts on.
+	var unit_id: String = ""
+
+	## An effect of [param of_kind] with its words.
+	static func make(
+			of_kind: EffectKind,
+			of_lead: String,
+			of_text: String,
+			of_value: String,
+			of_unit: String
+	) -> Effect:
+		var made: Effect = Effect.new()
+		made.kind = of_kind
+		made.lead = of_lead
+		made.text = of_text
+		made.value = of_value
+		made.unit_id = of_unit
+		return made
+
+
+## A unit the action changes, as a [ForecastUnitRow] lists it.
+class Touched:
+	extends RefCounted
+
+	## The unit or map object.
+	var unit_id: String = ""
+	## Its name.
+	var name: String = ""
+	## Its side; NONE for a map object.
+	var side: CombatFact.CombatSide = CombatFact.CombatSide.NONE
+	## Whether it is a map object.
+	var is_object: bool = false
+	## HP now.
+	var hp_before: int = 0
+	## HP after, never below 0.
+	var hp_after: int = 0
+	## Maximum HP.
+	var max_hp: int = 1
+	## Block now.
+	var block_before: int = 0
+	## Block after.
+	var block_after: int = 0
+	## Whether the action defeats it.
+	var is_defeated: bool = false
+	## What its change is, which colours [member value].
+	var kind: EffectKind = EffectKind.NEUTRAL
+	## Its HP or Block change ("−10"); empty for a move or a Stance change alone.
+	var value: String = ""
 
 
 ## One row of the forecast: a label and one cell per column.

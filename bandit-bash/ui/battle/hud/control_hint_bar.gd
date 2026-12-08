@@ -231,6 +231,8 @@ const _PAUSE_MENU_GROUP: StringName = &"pause_menu"
 # Pick tile, Runes, Discard, Log, Scroll (the log's), Toggle, Heirlooms or co-op panels' Close.
 # ASSUMPTION: (P24 427) the menu's Point, Choose and Peek and the Pouch stages' hints are drafts;
 # Act at once, Wait or move here, Wait and Use on them are the boards'.
+# ASSUMPTION: (P24 471) the forecast's Details and the breakdown's Forecast are drafts. DETAIL's
+# Move, Explain and Prev / next unit are the HudHints board's.
 ## What each action does, by action name, or by [code]CONTEXT/action[/code] where a context
 ## ([method HintSource.get_hint_context]) gives it another meaning; the context's key wins.
 ## [b]Missing:[/b] the action's own name shows.
@@ -244,6 +246,7 @@ const _PAUSE_MENU_GROUP: StringName = &"pause_menu"
 	"end_turn": "End turn",
 	"toggle_danger_zone": "Danger",
 	"cycle_weapon": "Weapon",
+	"forecast_details": "Details",
 	"fast_forward": "Fast",
 	"skip_playback": "Skip",
 	"toggle_save_debug": "Debug",
@@ -308,6 +311,13 @@ const _PAUSE_MENU_GROUP: StringName = &"pause_menu"
 	"FORECAST/ui_left": "Choose",
 	"FORECAST/ui_right": "Choose",
 	"FORECAST/ui_accept": "Confirm",
+	"FORECAST_DETAILS/ui_up": "Choose",
+	"FORECAST_DETAILS/ui_down": "Choose",
+	"FORECAST_DETAILS/ui_left": "Choose",
+	"FORECAST_DETAILS/ui_right": "Choose",
+	"FORECAST_DETAILS/ui_accept": "Confirm",
+	"FORECAST_DETAILS/forecast_details": "Forecast",
+	"FORECAST_DETAILS/ui_cancel": "Forecast",
 	"CONFIRM/ui_left": "Choose",
 	"CONFIRM/ui_right": "Choose",
 	"CONFIRM/ui_accept": "Confirm",
@@ -326,13 +336,13 @@ const _PAUSE_MENU_GROUP: StringName = &"pause_menu"
 	"BOARD_KEY/ui_accept": "Back",
 	"BOARD_KEY/ui_cancel": "Back",
 	"BOARD_KEY/open_menu": "Resume",
-	"DETAIL/ui_up": "Choose",
-	"DETAIL/ui_down": "Choose",
-	"DETAIL/ui_accept": "Close",
+	"DETAIL/ui_up": "Move",
+	"DETAIL/ui_down": "Move",
+	"DETAIL/ui_accept": "Explain",
 	"DETAIL/ui_cancel": "Close",
 	"DETAIL/unit_detail": "Close",
-	"DETAIL/target_prev": "Units",
-	"DETAIL/target_next": "Units",
+	"DETAIL/target_prev": "Prev / next unit",
+	"DETAIL/target_next": "Prev / next unit",
 	"RUNE_SLOTS/ui_left": "Choose",
 	"RUNE_SLOTS/ui_right": "Choose",
 	"RUNE_SLOTS/ui_up": "Discard",

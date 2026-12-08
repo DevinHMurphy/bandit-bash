@@ -1,0 +1,41 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://ui/battle/forecast/breakdown_group.gd" id="1_group"]
+[ext_resource type="Theme" uid="uid://bi25fbqd4wl3o" path="res://ui/theme/battle_theme.tres" id="2_theme"]
+
+[node name="BreakdownGroup" type="VBoxContainer"]
+mouse_filter = 2
+theme = ExtResource("2_theme")
+theme_type_variation = &"ExchangeWords"
+script = ExtResource("1_group")
+
+[node name="Head" type="HBoxContainer" parent="."]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Label" type="Label" parent="Head"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"ForecastStageLabel"
+text = "Attack"
+
+[node name="Total" type="Label" parent="Head"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"ForecastStageLabel"
+text = "0"
+horizontal_alignment = 2
+
+[node name="Indent" type="MarginContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"ForecastStageIndent"
+
+[node name="Sources" type="GridContainer" parent="Indent"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"ForecastStageSources"
+columns = 2

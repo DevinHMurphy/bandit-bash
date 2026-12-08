@@ -16,7 +16,8 @@ extends RefCounted
 ## held for Motion's Reveal length, an early release cancelling (a tap: the pause menu, End Turn's
 ## question), the hold acting once, its hint filling; Menu held in the swap window starting the
 ## battle; X opening the runes in IDLE and MOVE, LT skipping only during playback and doing nothing
-## in a solo IDLE, Y (Find, alone on it) inert in every stage of M1, a Rout map; R3 the danger
+## in a solo IDLE, Y (Find, and the forecast's Details by stage) inert in every stage of M1 it
+## reaches, a Rout map; R3 the danger
 ## zone, View the log, RS ← the heirloom bar and RS → nothing; the rows and labels per stage;
 ## Motion.speed following the fast-forward during playback only. X as the next weapon in the
 ## forecast is the hint walk's (hint_bar_cases.gd); the co-op ally maps on LT are
@@ -53,10 +54,15 @@ const BINDINGS: Dictionary[StringName, Array] = {
 	&"fast_forward": [["F"], ["axis:5+"]],
 	&"find_objective": [["G"], ["button:3"]],
 	&"intent_info": [["I"], ["axis:5+"]],
+	&"forecast_details": [["Tab"], ["button:3"]],
 }
 
-# The only battle action on Y, until the forecast's details share it by stage.
-const ON_Y: Array[StringName] = [&"find_objective"]
+# The battle actions on Y, shared by stage: Find in IDLE and MOVE, the forecast's details on it.
+const ON_Y: Array[StringName] = [&"find_objective", &"forecast_details"]
+
+# The hint contexts of the forecast panel, the only ones where X is cycle_weapon and Y is
+# forecast_details.
+const FORECAST_CONTEXTS: Array[StringName] = [&"FORECAST", &"FORECAST_DETAILS"]
 
 var _check: Callable
 var _root: Window = null
@@ -115,7 +121,7 @@ func _test_input_map() -> void:
 					and not ON_Y.has(action)
 			):
 				on_y.append(action)
-	_check.call("bindings: ui_cancel is Esc and B, Menu is open_menu's alone, Y is Find's alone", (
+	_check.call("bindings: ui_cancel is Esc and B, Menu is open_menu's alone, Y is Find's and Details'", (
 			wrong.is_empty() and on_y.is_empty()
 	), "; ".join(wrong) + (" | on Y %s" % [on_y] if not on_y.is_empty() else ""))
 
@@ -128,8 +134,12 @@ func _test_rows() -> void:
 		var row: Array = rows[context]
 		if not row.has(&"open_menu"):
 			wrong.append("%s lacks open_menu" % [context])
-		if row.has(&"cycle_weapon") != (context == &"FORECAST"):
+		if row.has(&"cycle_weapon") != FORECAST_CONTEXTS.has(context):
 			wrong.append("%s cycle_weapon %s" % [context, row.has(&"cycle_weapon")])
+		if row.has(&"forecast_details") != FORECAST_CONTEXTS.has(context):
+			wrong.append("%s forecast_details %s" % [context, row.has(&"forecast_details")])
+		if row.has(&"forecast_details") and row.has(&"find_objective"):
+			wrong.append("%s has both of Y's actions" % [context])
 		if row.has(&"open_runes") and row.has(&"cycle_weapon"):
 			wrong.append("%s has both of X's actions" % [context])
 		if row.has(&"skip_playback") != (context == &"PLAYBACK"):
@@ -154,7 +164,21 @@ func _test_rows() -> void:
 		bar.label_for(&"SWAP", &"open_menu"), bar.label_for(&"PLAYBACK", &"open_menu"),
 		bar.label_for(&"PAUSED", &"open_menu"), bar.label_for(&"IDLE", &"ally_maps"),
 	]
+	# The detail stage's labels are the HudHints board's; the forecast's Details and its way back.
+	var stage_labels: PackedStringArray = [
+		bar.label_for(&"DETAIL", &"ui_up"), bar.label_for(&"DETAIL", &"ui_down"),
+		bar.label_for(&"DETAIL", &"ui_accept"), bar.label_for(&"DETAIL", &"target_prev"),
+		bar.label_for(&"DETAIL", &"target_next"), bar.label_for(&"FORECAST", &"forecast_details"),
+		bar.label_for(&"FORECAST_DETAILS", &"forecast_details"),
+		bar.label_for(&"FORECAST_DETAILS", &"ui_cancel"),
+	]
 	bar.free()
+	_check.call("bindings: the detail stage reads Move · Explain · Prev / next unit; Details", (
+			stage_labels == PackedStringArray([
+				"Move", "Move", "Explain", "Prev / next unit", "Prev / next unit", "Details",
+				"Forecast", "Forecast",
+			])
+	), " | ".join(stage_labels))
 	_check.call("bindings: each stage lists only its own action of X, LT, RT and Menu's hold", (
 			wrong.is_empty()
 			and str(CoopBattle.MAPS_CONTEXTS) == str([&"SWAP", &"IDLE", &"INACTIVE"])

@@ -130,6 +130,13 @@ extends HintSource
 #                                                weapon, wrapping. Harmless elsewhere, and with one
 #                                                weapon; Q / E are targets, not weapons, unlike
 #                                                Godot_FE. X is open_runes in every other stage)
+#   "forecast_details"      -> Tab; Y         (FORECAST, FORECAST_DETAILS: swaps an exchange's
+#                              [Triangle]        forecast for its breakdown and back, as the
+#                                                panel's Details does; cancel in the breakdown
+#                                                shows the forecast again. Read in _input, before
+#                                                the GUI takes Tab as ui_focus_next. Harmless with
+#                                                no breakdown (a staff, a shove, a rune) and
+#                                                elsewhere, where Y is find_objective)
 #   "toggle_save_debug"     -> F3; no pad     (read by the save debug panel, in debug builds; not
 #                              binding           read here. The panel is a developer's tool, and
 #                                                the bar hides its hint on a pad)
@@ -192,8 +199,7 @@ extends HintSource
 #                                                left, or the seize or defend tiles. MOVE keeps the
 #                                                selection and draws the path there. Rout and
 #                                                Survive mark nothing: harmless, its hint hidden.
-#                                                Y is also the forecast's details, with their own
-#                                                step)
+#                                                Y is forecast_details on the forecast)
 #   "intent_info"           -> I; RT [R2]     (IDLE and MOVE, the hint contexts, not a forecast's:
 #                              pressed           opens the description of the enemy under the
 #                                                cursor, or closes it. It closes when the cursor
@@ -299,9 +305,10 @@ extends HintSource
 # TARGET:      the action's TargetList, built once when it was chosen, and the target picker
 #              listing it. Every target is outlined (TargetMark) and its tile drawn, purple for
 #              Staff, Item and a player-side rune, the move colour for Recall, red for the rest;
-#              the current target's outline is stronger, its row focused and the cursor (target
-#              colour) on it. Q / E, a focused row and the mouse over a target move the current
-#              target; the cursor follows the mouse elsewhere. A row, accept, or a click on a
+#              every outline at one strength, the current target's row focused and the cursor,
+#              shown as the reticle (TileCursor.is_reticle), on it. Q / E, a focused row and
+#              the mouse over a target move the current target; the cursor follows the mouse
+#              elsewhere. The panels dock in the right column, the map narrowed (is_docked). A row, accept, or a click on a
 #              target's tile opens the confirm for that target (CONFIRM); Recall's opens its
 #              partners (PAIR_TARGET). A rune's picker lists its refused units greyed, with why,
 #              after its targets; a click on any tile that isn't a target puts the rune's refusal
@@ -323,7 +330,10 @@ extends HintSource
 #              on, Spark's chain included, and an exchange's the blasts of every keg it sets off.
 #              Item, or no forecast scene: the confirm dialog, whose
 #              Confirm sends the command. Q / E move to the next target and the panel follows; the
-#              outlines stay. Cancel or Back -> TARGET (PAIR_TARGET for Recall), on the target
+#              outlines and the reticle stay. The panel docks in the right column, the map
+#              narrowed beside it (is_docked). forecast_details (Details) swaps the forecast for
+#              its breakdown and back; cancel with the breakdown open shows the forecast again,
+#              staying in CONFIRM. Cancel or Back -> TARGET (PAIR_TARGET for Recall), on the target
 #              shown, back to its first weapon; RUNE for the unit menu's unit rune.
 # END_CONFIRM: End Turn's question while units can still act: Confirm sends EndTurnCommand.
 #              Cancel or Back -> the stage it was asked from (IDLE or MOVE).
@@ -389,7 +399,9 @@ extends HintSource
 # Hint contexts (LIVE_ACTIONS, get_hint_context()) are these stages' names, POUCH split by panel
 # (POUCH_USE, POUCH_SWAP, POUCH_PASSIVE), MOVE_AFTER for MOVE with a second move pending,
 # POUCH_TARGET for TARGET on the Pouch item, and three more:
-# FORECAST is CONFIRM on the forecast panel; PLAYBACK is any stage while a command's playback runs
+# FORECAST is CONFIRM on the forecast panel (FORECAST_DETAILS with its breakdown open, a fourth,
+# where cancel shows the forecast again, up and down walk its steps, and accept, left and right
+# act only from its buttons); PLAYBACK is any stage while a command's playback runs
 # (only fast_forward, skip_playback, toggle_danger_zone and the pause menu's Esc and open_menu
 # act), the final playback after the battle is decided included, until it settles and the end
 # banner shows; PAUSED is the pause menu open over any stage, where this node is paused and the
@@ -457,8 +469,8 @@ const ENEMY: CombatFact.CombatSide = CombatFact.CombatSide.ENEMY
 # where no Start or End Turn would be accepted (a co-op map with none of the seat's units), the
 # danger zone in the final playback, unit_detail in SWAP, SWAP_PICKED, IDLE and MOVE with no unit
 # to show, RUNE's up
-# and down with one rune, FORECAST's up and down with no Breakdown or Next weapon (a staff, a
-# shove, a rune), DETAIL's up and down while its body fits and its Q / E while its side has one
+# and down with one rune, FORECAST's up and down with no Details or Next weapon (a staff, a
+# shove, a rune) and its forecast_details with no breakdown, DETAIL's up and down while its body fits and its Q / E while its side has one
 # unit, open_runes in IDLE and MOVE while the
 # bar is refused, RUNE_SLOTS' left and right with one rune held, the event log's scrolling (and
 # EVENT_LOG's up and down) while it fits or doesn't show, event_log_focus with no log shown,
@@ -560,8 +572,13 @@ const LIVE_ACTIONS: Dictionary[StringName, Array] = {
 		&"toggle_danger_zone", &"open_menu", &"toggle_save_debug",
 	],
 	&"FORECAST": [
-		&"ui_up", &"ui_down", &"ui_left", &"ui_right", &"ui_accept", &"target_prev",
-		&"target_next", &"cycle_weapon", &"ui_cancel", &"toggle_danger_zone",
+		&"ui_up", &"ui_down", &"ui_left", &"ui_right", &"ui_accept", &"forecast_details",
+		&"target_prev", &"target_next", &"cycle_weapon", &"ui_cancel", &"toggle_danger_zone",
+		&"open_menu", &"toggle_save_debug",
+	],
+	&"FORECAST_DETAILS": [
+		&"ui_up", &"ui_down", &"ui_left", &"ui_right", &"ui_accept", &"forecast_details",
+		&"target_prev", &"target_next", &"cycle_weapon", &"ui_cancel", &"toggle_danger_zone",
 		&"open_menu", &"toggle_save_debug",
 	],
 	&"CONFIRM": [
@@ -948,10 +965,13 @@ func _ready() -> void:
 		_forward_kind = _relay_notice_kind(relay, &"FAST_FORWARD")
 		relay.connect(&"notice_received", _on_net_relay_notice_received)
 		relay.connect(&"seat_dropped", _on_net_relay_seat_dropped)
+	get_viewport().gui_focus_changed.connect(_on_viewport_gui_focus_changed)
 
 
 func _exit_tree() -> void:
 	unbind()
+	if get_viewport().gui_focus_changed.is_connected(_on_viewport_gui_focus_changed):
+		get_viewport().gui_focus_changed.disconnect(_on_viewport_gui_focus_changed)
 	var relay: Node = _net_relay()
 	if relay != null and relay.is_connected(&"notice_received", _on_net_relay_notice_received):
 		relay.disconnect(&"notice_received", _on_net_relay_notice_received)
@@ -973,7 +993,20 @@ func _input(event: InputEvent) -> void:
 	if _opens_detail_by_click(event):
 		get_viewport().set_input_as_handled()
 		return
+	# Tab is ui_focus_next too, so forecast_details is read before the GUI moves focus with it.
+	if (
+			_is_forecast_open() and is_accepting_input()
+			and event.is_action_pressed(&"forecast_details")
+	):
+		if toggle_forecast_details():
+			get_viewport().set_input_as_handled()
+		return
 	if not _is_cancel(event) or not is_accepting_input():
+		return
+	# Cancel with the breakdown open shows the forecast again, staying in CONFIRM.
+	if _is_forecast_open() and _forecast_panel.is_breakdown_showing():
+		toggle_forecast_details()
+		get_viewport().set_input_as_handled()
 		return
 	if step_back():
 		get_viewport().set_input_as_handled()
@@ -1210,9 +1243,9 @@ func get_shown_enemies() -> PackedStringArray:
 
 ## The hint context the screen is in, a key of [constant LIVE_ACTIONS]: PAUSED while the tree is
 ## paused (BOARD_KEY while a [BoardKey] shows then), PLAYBACK while a command plays (the battle's
-## final playback included), FORECAST in
-## CONFIRM on the forecast panel, else the stage's name; empty while nothing is bound, or once the
-## combat is over and its playback has settled. Cheap enough to poll.
+## final playback included), FORECAST in CONFIRM on the forecast panel (FORECAST_DETAILS with its
+## breakdown open), else the stage's name; empty while nothing is bound, or once the combat is
+## over and its playback has settled. Cheap enough to poll.
 func get_hint_context() -> StringName:
 	if _session == null:
 		return &""
@@ -1224,7 +1257,7 @@ func get_hint_context() -> StringName:
 	if is_playing:
 		return &"PLAYBACK"
 	if _is_forecast_open():
-		return &"FORECAST"
+		return &"FORECAST_DETAILS" if _forecast_panel.is_breakdown_showing() else &"FORECAST"
 	match _stage:
 		Stage.MOVE when TurnInputModel.is_second_move(_session, _unit_id):
 			return &"MOVE_AFTER"
@@ -1461,6 +1494,22 @@ func cycle_weapon() -> bool:
 	_forecast_panel.show_forecast(_forecast_model())
 	_draw_forecast_preview()
 	return true
+
+
+## forecast_details and the forecast's Details: swaps the forecast for its breakdown, or back.
+## Returns false, doing nothing, outside CONFIRM's forecast panel or for a forecast with no
+## breakdown (a staff's, a shove's, a rune's).
+func toggle_forecast_details() -> bool:
+	if not _is_forecast_open() or not _forecast_panel.can_show_breakdown():
+		return false
+	_forecast_panel.toggle_breakdown()
+	return true
+
+
+## Whether targeting docks in the right column now, the map narrowed beside it ([BattleHud]):
+## while a target is picked (TARGET, PAIR_TARGET) and on its confirm (CONFIRM).
+func is_docked() -> bool:
+	return _session != null and (_is_targeting(_stage) or _stage == Stage.CONFIRM)
 
 
 ## The command Confirm would send now: in CONFIRM, the current target's with the weapon shown;
@@ -1920,6 +1969,8 @@ func _can_act_now(context: StringName, action: StringName) -> bool:
 				return TurnInputModel.end_turn_command(_session, _seat) != null
 		&"cycle_weapon":
 			return _targets != null and _targets.weapon_count() > 1
+		&"forecast_details":
+			return _is_forecast_open() and _forecast_panel.can_show_breakdown()
 		&"target_prev", &"target_next":
 			if context == &"IDLE":
 				return true
@@ -1951,7 +2002,12 @@ func _can_act_now(context: StringName, action: StringName) -> bool:
 			if context == &"ACTION":
 				var menu: ActionMenu = panel_host.top() as ActionMenu
 				return menu != null and menu.get_pointed() >= 0
+			if context == &"FORECAST_DETAILS":
+				# A breakdown step takes focus to scroll; only a button acts on accept.
+				return get_viewport().gui_get_focus_owner() is BaseButton
 		&"ui_left", &"ui_right":
+			if context == &"FORECAST_DETAILS":
+				return _is_focus_in_button_pair()
 			if context == &"POUCH_USE" or context == &"POUCH_SWAP":
 				return _pouch != null and (
 						_pouch.use_option != null or _pouch.swap_option != null
@@ -1971,8 +2027,8 @@ func _can_act_now(context: StringName, action: StringName) -> bool:
 				return _action != null and _action.runes.size() > 1
 			if context == &"POUCH_TARGET":
 				return _targets != null and _targets.targets().size() > 1
-			if context == &"FORECAST":
-				# Up and down reach the Breakdown and Next weapon row, which only an exchange or a
+			if context == &"FORECAST" or context == &"FORECAST_DETAILS":
+				# Up and down reach the Details and Next weapon row, which only an exchange or a
 				# second weapon shows.
 				var model: ForecastViewModel = (
 						_forecast_panel.get_model() if is_instance_valid(_forecast_panel) else null
@@ -2339,6 +2395,7 @@ func _open_confirm() -> void:
 		panel.confirmed.connect(_on_confirm_dialog_confirmed)
 		panel.cancelled.connect(_on_panel_cancelled)
 		panel.weapon_cycle_requested.connect(_on_forecast_panel_weapon_cycle_requested)
+		panel.breakdown_toggled.connect(_on_forecast_panel_breakdown_toggled)
 		_redraw()
 		return
 	var dialog: BattlePanel = _open_panel(Stage.CONFIRM, confirm_dialog_scene, _confirm_question())
@@ -2461,8 +2518,9 @@ func _open_picker(
 	return true
 
 
-# Outlines every target of the list, the current one strongly, by its side, and Recall's first
-# unit as picked once its partner is being chosen; none outside TARGET, PAIR_TARGET and CONFIRM.
+# Outlines every target of the list by its side, all at one strength (the reticle marks the
+# current one), and Recall's first unit as picked once its partner is being chosen; none outside
+# TARGET, PAIR_TARGET and CONFIRM.
 func _draw_target_marks() -> void:
 	if not is_instance_valid(view):
 		return
@@ -2728,7 +2786,9 @@ func _set_stage(stage: Stage) -> void:
 		_clear_preview()
 	if view != null and view.get_cursor() != null:
 		view.get_cursor().is_targeting = _is_targeting(stage) or stage == Stage.CONFIRM
-		view.get_cursor().is_reticle = stage == Stage.TARGET and _is_item_pick()
+		# ASSUMPTION: (P24 481) every target pick and its forecast show the reticle, as the item
+		# pick does; the confirm dialog (Item, no forecast scene) too, its target still marked.
+		view.get_cursor().is_reticle = _is_targeting(stage) or stage == Stage.CONFIRM
 	_refresh_widgets()
 	live_actions_changed.emit()
 
@@ -2808,6 +2868,18 @@ func _is_playing() -> bool:
 # Whether CONFIRM shows the forecast panel (the FORECAST hint context), where X is cycle_weapon.
 func _is_forecast_open() -> bool:
 	return _stage == Stage.CONFIRM and is_instance_valid(_forecast_panel)
+
+
+# Whether the focused control is a button beside another shown one in its row, so left and right
+# move between them.
+func _is_focus_in_button_pair() -> bool:
+	var focused: Control = get_viewport().gui_get_focus_owner()
+	if not focused is BaseButton or not focused.get_parent() is HBoxContainer:
+		return false
+	for sibling: Node in focused.get_parent().get_children():
+		if sibling != focused and sibling is BaseButton and (sibling as Control).visible:
+			return true
+	return false
 
 
 # open_menu's press and release, read in _input before the pause menu's: a press where a hold can
@@ -3425,6 +3497,17 @@ func _on_confirm_dialog_confirmed(_result: Variant) -> void:
 
 func _on_forecast_panel_weapon_cycle_requested() -> void:
 	cycle_weapon()
+
+
+# Details and forecast_details change the hint context (FORECAST, FORECAST_DETAILS).
+func _on_forecast_panel_breakdown_toggled(_is_open: bool) -> void:
+	live_actions_changed.emit()
+
+
+# In the breakdown, accept and left and right act only from some focused controls (_can_act_now).
+func _on_viewport_gui_focus_changed(_control: Control) -> void:
+	if _is_forecast_open() and _forecast_panel.is_breakdown_showing():
+		live_actions_changed.emit()
 
 
 func _on_discard_dialog_confirmed(_result: Variant) -> void:
