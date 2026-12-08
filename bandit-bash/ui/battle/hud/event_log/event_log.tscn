@@ -1,9 +1,9 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://ui/battle/hud/event_log/event_log.gd" id="1_log"]
 [ext_resource type="PackedScene" path="res://ui/battle/hud/event_log/event_log_line.tscn" id="2_line"]
 [ext_resource type="PackedScene" path="res://ui/battle/hud/event_log/event_log_header.tscn" id="3_header"]
-[ext_resource type="PackedScene" path="res://ui/battle/hud/event_log/event_log_filter_row.tscn" id="4_filters"]
+
 
 [node name="EventLog" type="VBoxContainer"]
 anchors_preset = 11
@@ -40,9 +40,12 @@ text = "› Log  ·  View"
 text_overrun_behavior = 3
 alignment = 0
 
-[node name="FilterRow" parent="Frame/Column" instance=ExtResource("4_filters")]
+[node name="Showing" type="Label" parent="Frame/Column"]
 unique_name_in_owner = true
 layout_mode = 2
+theme_type_variation = &"CombatSmall"
+text = "Showing All · Change in Combat options"
+text_overrun_behavior = 3
 
 [node name="Scroll" type="ScrollContainer" parent="Frame/Column"]
 unique_name_in_owner = true

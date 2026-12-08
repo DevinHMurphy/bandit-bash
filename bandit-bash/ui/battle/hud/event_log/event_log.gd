@@ -19,9 +19,10 @@ extends VBoxContainer
 ## of its own, written shown or not; a view switch swaps containers. Not saved. Its frame shows a
 ## teammate's map in the owner's seat colour ([method show_seat]).[br]
 ## [b]Layout:[/b] the scene sits at the foot of the HUD's left column and grows up from it when
-## open. It starts collapsed to its 38-unit bar, "› Log", the newest entry and "View"; View (L)
-## opens it. It hides while a panel is open ([method set_covered]). [b]Input[/b] is [BattleController]'s (its
-## EVENT_LOG stage, the scroll actions).
+## open. It starts as the settings say (collapsed to its bar, "› Log", the newest entry and "View",
+## by default); View (L) opens it. The kinds shown, named on its "Showing …" line, follow the
+## settings in effect (Combat options). It hides while a panel is open ([method set_covered]).
+## [b]Input[/b] is [BattleController]'s (its EVENT_LOG stage, the scroll actions).
 ## @tutorial(UI lift): docs/design/ui-lift.md
 
 ## Whether the log can scroll, or whether it shows, may have changed; what the scroll actions can
@@ -31,6 +32,16 @@ signal scroll_range_changed()
 # The frame's theme type in a seat's colour, then the seat (0 to 3): EventLogPanel with a 2-unit
 # border in that colour (battle_theme.tres), as the HUD's HudPanelSeatN are.
 const _SEAT_FRAME_TYPE: String = "EventLogPanelSeat"
+
+# Each saved log kind (SettingsData.LOG_KINDS) and the writer's group it shows.
+const _KIND_GROUPS: Dictionary[String, EventLogWriter.Group] = {
+	"combat": EventLogWriter.Group.COMBAT,
+	"movement": EventLogWriter.Group.MOVEMENT,
+	"events": EventLogWriter.Group.EVENTS,
+	"effects": EventLogWriter.Group.EFFECTS,
+}
+
+const _SAVE_SERVICE_PATH: NodePath = ^"/root/SaveService"
 
 ## The line scene ([EventLogLine]).[br]
 ## [b]Unset:[/b] no line shows and an error is reported at the first.
@@ -44,9 +55,6 @@ const _SEAT_FRAME_TYPE: String = "EventLogPanelSeat"
 ## fact log). A co-op battle keeps this many live nodes for every map it tracks.
 @export_range(10, 2000, 10) var max_lines: int = 200
 
-## Whether the log is open when a battle binds it; its header toggles it. Combat options' Log
-## start-open setting sets it once UR20 saves it.
-@export var is_open_at_start: bool = false
 
 ## The header's title.
 @export var title_text: String = "Log"
@@ -61,11 +69,33 @@ const _SEAT_FRAME_TYPE: String = "EventLogPanelSeat"
 ## The header's word while collapsed, which opens it: View, as its key's hint names it.
 @export var show_text: String = "View"
 
+## The line under the header naming the kinds shown: [code]%s[/code] their names, or
+## [member all_kinds_text] or [member no_kinds_text].
+@export var showing_format: String = "Showing %s · Change in Combat options"
+
+## What [member showing_format] names while every kind shows.
+@export var all_kinds_text: String = "All"
+
+## What [member showing_format] names while no kind shows (turn and phase headers still do).
+@export var no_kinds_text: String = "headers only"
+
+## Each kind's name on the "Showing" line, by its group.
+@export var kind_names: Dictionary[EventLogWriter.Group, String] = {
+	EventLogWriter.Group.COMBAT: "Combat",
+	EventLogWriter.Group.MOVEMENT: "Movement",
+	EventLogWriter.Group.EVENTS: "Events",
+	EventLogWriter.Group.EFFECTS: "Effects",
+}
+
 ## The button back to the newest line while scrolled up: [code]%d[/code] the lines below.
 @export var jump_format: String = "↓ %d new"
 
 ## What stands between the header's parts.
 @export var separator: String = "  ·  "
+
+## Whether the log is open when a battle binds it: the settings' Open the log at battle start,
+## taken again each time Apply replaces them. Set after the log is ready to override it (tests).
+var is_open_at_start: bool = SettingsData.DEFAULT_LOG_OPEN_AT_START
 
 # The map shown; null while unbound.
 var _session: CombatSession = null
@@ -106,9 +136,17 @@ var _seat: int = -1
 # The frame's own theme type as the scene sets it, which it takes back for no seat.
 var _frame_type: StringName = &""
 
+# Whether each kind's group shows now: one set for every map.
+var _shown_groups: Dictionary[EventLogWriter.Group, bool] = {}
+
+# The SaveService autoload, reached as a node so this script compiles in --script runs, and the
+# settings object last followed: Apply replaces it, so a new one is a change.
+var _save_service: Node = null
+var _settings_seen: SettingsData = null
+
 @onready var _frame: PanelContainer = %Frame
 @onready var _toggle: Button = %Toggle
-@onready var _filters: EventLogFilterRow = %FilterRow
+@onready var _showing: Label = %Showing
 @onready var _scroll: ScrollContainer = %Scroll
 @onready var _lines: VBoxContainer = %Lines
 @onready var _jump: Button = %JumpButton
@@ -117,7 +155,10 @@ var _frame_type: StringName = &""
 func _ready() -> void:
 	_toggle.pressed.connect(_on_toggle_pressed)
 	_jump.pressed.connect(_on_jump_button_pressed)
-	_filters.filters_changed.connect(_on_filter_row_filters_changed)
+	for group: EventLogWriter.Group in EventLogWriter.GROUPS:
+		_shown_groups[group] = true
+	_save_service = get_node_or_null(_SAVE_SERVICE_PATH)
+	_take_settings(_settings())
 	var bar: VScrollBar = _scroll.get_v_scroll_bar()
 	bar.changed.connect(_on_scroll_bar_changed)
 	bar.value_changed.connect(_on_scroll_bar_value_changed)
@@ -128,6 +169,7 @@ func _ready() -> void:
 	_apply_seat()
 	_is_open = is_open_at_start
 	_apply_open()
+	_refresh_showing()
 
 
 func _exit_tree() -> void:
@@ -138,6 +180,7 @@ func _exit_tree() -> void:
 # While navigable, focus stays inside, as the panel stack keeps it in its top panel.
 func _process(_delta: float) -> void:
 	_is_player_scroll = false
+	_follow_settings()
 	if _restore_scroll >= 0:
 		_settle_restore()
 	if not _is_navigable or not is_visible_in_tree():
@@ -149,8 +192,8 @@ func _process(_delta: float) -> void:
 
 ## Shows [param session]'s log, written from its facts as they play. A map [method track_maps]
 ## named shows its own as it was left (its lines, scroll and "↓ N new"), under the filters and
-## open state as they are. Any other starts empty and open with every filter on, and the maps
-## tracked before are dropped.
+## open state as they are. Any other starts empty, open by [member is_open_at_start], under the
+## settings' filters, and the maps tracked before are dropped.
 func bind(session: CombatSession) -> void:
 	unbind()
 	if session != null and _is_battle_tracked and _histories.has(session):
@@ -159,7 +202,7 @@ func bind(session: CombatSession) -> void:
 		return
 	_drop_histories()
 	clear()
-	_filters.reset()
+	_take_filters(_settings())
 	if session == null:
 		return
 	_session = session
@@ -264,9 +307,32 @@ func get_entry_nodes() -> Array[Control]:
 	return nodes
 
 
-## The filter row.
-func get_filter_row() -> EventLogFilterRow:
-	return _filters
+## Whether [param group]'s lines show; [constant EventLogWriter.Group.NONE] always does.
+func is_group_shown(group: EventLogWriter.Group) -> bool:
+	return _shown_groups.get(group, true)
+
+
+## Shows or hides [param group]'s lines in every map's log, until the settings change or a new
+## battle binds; the saved filters are Combat options' and stay as they are.
+func set_group_shown(group: EventLogWriter.Group, is_shown: bool) -> void:
+	if not _shown_groups.has(group) or _shown_groups[group] == is_shown:
+		return
+	_shown_groups[group] = is_shown
+	_on_filters_changed()
+
+
+## The groups shown as a bit set (1 shl group), for tests and snapshots.
+func get_shown_mask() -> int:
+	var mask: int = 0
+	for group: EventLogWriter.Group in _shown_groups:
+		if _shown_groups[group]:
+			mask |= 1 << group
+	return mask
+
+
+## The "Showing …" line's text.
+func get_showing_text() -> String:
+	return _showing.text
 
 
 ## Opens the log or collapses it to its header.
@@ -360,14 +426,12 @@ func get_scroll() -> int:
 	return _scroll.scroll_vertical
 
 
-## Lets its header and filters take focus while [param is_navigable], focusing the header;
-## left and right move between them, wrapping. Off, they give focus up.
+## Lets its header take focus while [param is_navigable], focusing it. Off, it gives focus up.
 func set_navigable(is_navigable: bool) -> void:
 	if is_navigable == _is_navigable:
 		return
 	_is_navigable = is_navigable
 	_toggle.focus_mode = Control.FOCUS_ALL if is_navigable else Control.FOCUS_NONE
-	_filters.set_navigable(is_navigable and _is_open)
 	_link_focus()
 	if is_navigable:
 		_toggle.grab_focus()
@@ -382,11 +446,9 @@ func is_navigable() -> bool:
 	return _is_navigable
 
 
-## The controls focus moves between: the header, then the filters while open.
+## The controls focus moves between: the header alone (the filters are Combat options').
 func get_focusables() -> Array[Button]:
 	var buttons: Array[Button] = [_toggle]
-	if _is_open:
-		buttons.append_array(_filters.get_buttons())
 	return buttons
 
 
@@ -415,7 +477,7 @@ func _new_history() -> MapHistory:
 	var history: MapHistory = MapHistory.new()
 	history.container = VBoxContainer.new()
 	history.container.visible = false
-	history.drawn_mask = _filters.get_shown_mask()
+	history.drawn_mask = get_shown_mask()
 	_lines.add_child(history.container)
 	return history
 
@@ -479,7 +541,7 @@ func _show(history: MapHistory) -> void:
 		return
 	# The filters are one set for the whole log; a hidden map's lines take a change when next
 	# shown.
-	if history.drawn_mask != _filters.get_shown_mask():
+	if history.drawn_mask != get_shown_mask():
 		_apply_filters(history)
 	history.container.visible = true
 	# Each map keeps its own scroll and "↓ N new" across a switch.
@@ -529,7 +591,7 @@ func _add_node(history: MapHistory, entry: EventLogWriter.Entry) -> Control:
 	history.container.add_child(node)
 	_draw_entry(node, entry)
 	history.nodes[entry.id] = node
-	node.visible = _filters.is_group_shown(entry.group)
+	node.visible = is_group_shown(entry.group)
 	return node
 
 
@@ -556,8 +618,8 @@ func _apply_filters(history: MapHistory) -> void:
 	for id: int in history.order:
 		var node: Control = history.nodes.get(id, null)
 		if node != null:
-			node.visible = _filters.is_group_shown(history.entries[id].group)
-	history.drawn_mask = _filters.get_shown_mask()
+			node.visible = is_group_shown(history.entries[id].group)
+	history.drawn_mask = get_shown_mask()
 
 
 # Ends a restored scroll once its container is laid out, the frame after it showed; back at the
@@ -586,12 +648,11 @@ func _apply_seat() -> void:
 
 
 func _apply_open() -> void:
-	_filters.visible = _is_open
+	_showing.visible = _is_open
 	_scroll.visible = _is_open
 	_frame.size_flags_vertical = (
 			Control.SIZE_EXPAND_FILL if _is_open else Control.SIZE_SHRINK_END
 	)
-	_filters.set_navigable(_is_navigable and _is_open)
 	_link_focus()
 	if _is_open and _shown != null and _shown.is_following:
 		_shown.unseen = 0
@@ -628,8 +689,8 @@ func _newest_text() -> String:
 	return ""
 
 
-# Left and right walk the header and the filters, wrapping; up and down stay put (the arrows
-# scroll the log instead, BattleController's EVENT_LOG stage).
+# Focus stays on the header every way (the arrows scroll the log instead, BattleController's
+# EVENT_LOG stage).
 func _link_focus() -> void:
 	var buttons: Array[Button] = get_focusables()
 	for i: int in buttons.size():
@@ -667,9 +728,67 @@ func _on_jump_button_pressed() -> void:
 	scroll_to_end()
 
 
-func _on_filter_row_filters_changed() -> void:
+# The filters changed: the shown map's lines follow now, a hidden map's when next shown.
+func _on_filters_changed() -> void:
+	_refresh_showing()
 	if _shown != null:
 		_apply_filters(_shown)
+	_refresh_header()
+
+
+# The settings in effect; null with no SaveService (a bare rig keeps the defaults).
+func _settings() -> SettingsData:
+	if not is_instance_valid(_save_service):
+		return null
+	return _save_service.get(&"settings") as SettingsData
+
+
+# Takes the settings again when Apply replaced them since the last look: one reference compared a
+# frame, as Motion does.
+func _follow_settings() -> void:
+	var settings: SettingsData = _settings()
+	if settings != null and settings != _settings_seen:
+		_take_settings(settings)
+
+
+# Takes the start-open and filters of settings; null keeps the defaults (collapsed, every kind).
+func _take_settings(settings: SettingsData) -> void:
+	_settings_seen = settings
+	if settings != null:
+		is_open_at_start = settings.is_log_open_at_start
+	_take_filters(settings)
+
+
+# Shows the kinds settings name, every kind for null.
+func _take_filters(settings: SettingsData) -> void:
+	var is_changed: bool = false
+	for kind: String in _KIND_GROUPS:
+		var group: EventLogWriter.Group = _KIND_GROUPS[kind]
+		var is_shown: bool = settings == null or settings.is_log_kind_shown(kind)
+		if _shown_groups.get(group, true) != is_shown:
+			_shown_groups[group] = is_shown
+			is_changed = true
+	if is_changed:
+		_on_filters_changed()
+	else:
+		_refresh_showing()
+
+
+# "Showing All · Change in Combat options", else the kinds shown in the log's order.
+func _refresh_showing() -> void:
+	if not is_node_ready():
+		return
+	var names: PackedStringArray = []
+	for group: EventLogWriter.Group in EventLogWriter.GROUPS:
+		if is_group_shown(group):
+			var name: String = kind_names.get(group, "")
+			names.append(name)
+	var shown: String = ", ".join(names)
+	if names.size() == EventLogWriter.GROUPS.size():
+		shown = all_kinds_text
+	elif names.is_empty():
+		shown = no_kinds_text
+	_showing.text = showing_format % [shown]
 
 
 # The content grew or shrank: a map shown again goes back to its scroll; a following log keeps to
@@ -748,8 +867,8 @@ class MapHistory:
 	## [b]Units:[/b] pixels at the base size, down from the top.
 	var scroll: int = 0
 
-	## The filter row's mask ([method EventLogFilterRow.get_shown_mask]) its nodes were last shown
-	## under; the log redraws them on showing when the filters changed since.
+	## The filters' mask ([method EventLog.get_shown_mask]) its nodes were last shown under; the
+	## log redraws them on showing when the filters changed since.
 	var drawn_mask: int = 0
 
 	## Keeps [param entry], in place of one with its id, else as the newest, dropping the oldest

@@ -1140,7 +1140,7 @@ func _snapshot(rig: Rig) -> String:
 		"debug %s" % [is_instance_valid(rig.debug) and rig.debug.visible],
 		"sent %d" % [h.batches.size()],
 		"log %s" % ["-" if rig.log == null else "%d %s %s" % [
-			rig.log.get_scroll(), rig.log.is_open(), rig.log.get_filter_row().get_shown_mask(),
+			rig.log.get_scroll(), rig.log.is_open(), rig.log.get_shown_mask(),
 		]],
 	]
 	return ", ".join(parts)
@@ -1278,9 +1278,10 @@ func _rig() -> Rig:
 	h.controller.add_child(repeat)
 	h.controller.pad_repeat = repeat
 	rig.log = EVENT_LOG_SCENE.instantiate()
-	# Open from the start (bind opens it so), as the scroll actions move only a log that shows.
-	rig.log.is_open_at_start = true
+	# Open from the start (bind opens it so), as the scroll actions move only a log that shows; set
+	# once it is ready, as ready takes the settings' value.
 	h.hud.add_child(rig.log)
+	rig.log.is_open_at_start = true
 	h.controller.event_log = rig.log
 	rig.heirlooms = HEIRLOOM_BAR_SCENE.instantiate()
 	h.hud.add_child(rig.heirlooms)

@@ -307,8 +307,6 @@ const _PAUSE_MENU_GROUP: StringName = &"pause_menu"
 	"DISCARD_CONFIRM/ui_accept": "Confirm",
 	"EVENT_LOG/ui_up": "Scroll",
 	"EVENT_LOG/ui_down": "Scroll",
-	"EVENT_LOG/ui_left": "Choose",
-	"EVENT_LOG/ui_right": "Choose",
 	"EVENT_LOG/ui_accept": "Toggle",
 	"EVENT_LOG/ui_cancel": "Close",
 	"EVENT_LOG/event_log_focus": "Close",

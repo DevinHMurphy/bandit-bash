@@ -13,7 +13,8 @@ class_name TerrainCard
 extends PanelContainer
 ## The tile under the cursor (TerrainCards): the terrain's name with the objective's or a Use
 ## object's icon after it and who stands there at the right; while tile hints are on, one hint
-## line led by the same icon in the mark's colours; the terrain's capsules (Avoid, Armor,
+## line led by the same icon in the mark's colours (Combat options' Tile hints, followed each
+## time Apply replaces the settings); the terrain's capsules (Avoid, Armor,
 ## vs Magic, zeros hidden); and on a door a Sapper's lever could move, its warning. A container
 ## already opened or searched greys. Terrain gives Avoid and armor, never DEF or RES
 ## (profiles-and-defense.md, Terrain), so the capsules name armor.[br]
@@ -76,16 +77,9 @@ const _USE_ICONS: Dictionary[MapLayout.ObjectKind, Texture2D] = {
 const _ICON_SOURCE_BLUE: Color = Color("8fb8ff")
 const _ICON_SOURCE_GREY: Color = Color("d4d9e0")
 
-@export_group("Hints")
+const _SAVE_SERVICE_PATH: NodePath = ^"/root/SaveService"
 
-## Whether the hint line shows (Combat options' Tile hints, which UR20 saves). Off, the icon by
-## the terrain's name still says what the tile is.
-@export var are_hints_shown: bool = true:
-	set(value):
-		are_hints_shown = value
-		if not is_node_ready():
-			return
-		show_tile(_view)
+@export_group("Hints")
 
 ## Each Use object's hint: what Using it does and from where (decisions.md 83). [code]%s[/code],
 ## where present, is a lever's or door's group letter. Drafts for TX2.
@@ -132,7 +126,22 @@ const _ICON_SOURCE_GREY: Color = Color("d4d9e0")
 
 @export_group("")
 
+## Whether the hint line shows: the settings' Tile hints, taken again each time Apply replaces
+## them. Off, the icon by the terrain's name still says what the tile is. Tests and captures set
+## it once the card is ready.
+var are_hints_shown: bool = SettingsData.DEFAULT_TILE_HINTS:
+	set(value):
+		are_hints_shown = value
+		if not is_node_ready():
+			return
+		show_tile(_view)
+
 var _view: HudViewModel.TileView = null
+
+# The SaveService autoload, reached as a node so this script compiles in --script runs, and the
+# settings object last followed: Apply replaces it, so a new one is a change.
+var _save_service: Node = null
+var _settings_seen: SettingsData = null
 
 @onready var _terrain: Label = %Terrain
 @onready var _mark_glyph: BadgeGlyph = %MarkGlyph
@@ -150,7 +159,14 @@ var _view: HudViewModel.TileView = null
 
 
 func _ready() -> void:
+	_save_service = get_node_or_null(_SAVE_SERVICE_PATH)
+	_follow_settings()
 	show_tile(_view)
+
+
+# One reference compared a frame, as Motion does: the settings in effect are only ever replaced.
+func _process(_delta: float) -> void:
+	_follow_settings()
 
 
 ## Shows [param view]; hides on a tile off the map or a null view. Before the card is ready it
@@ -284,6 +300,18 @@ func _use_text(view: HudViewModel.TileView) -> String:
 			if not view.use_tag.is_empty():
 				return lever_door_hint % [view.use_tag]
 	return text
+
+
+# Takes Tile hints from the settings in effect when Apply replaced them since the last look; with
+# no SaveService (a bare rig) the card keeps its value.
+func _follow_settings() -> void:
+	if not is_instance_valid(_save_service):
+		return
+	var settings: SettingsData = _save_service.get(&"settings") as SettingsData
+	if settings == null or settings == _settings_seen:
+		return
+	_settings_seen = settings
+	are_hints_shown = settings.are_tile_hints_shown
 
 
 # The modulate that turns an icon drawn in source into target exactly: per channel, target over
