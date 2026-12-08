@@ -13,11 +13,11 @@ class_name PouchViewModel
 extends RefCounted
 ## What the Pouch panels show for one unit at the tile it acts from (CPouchUse6, CPouchPassive6,
 ## CPouchSwap6), as plain data: the item, its text and uses, which panel it takes ([enum Kind]),
-## the Use or Swap action with the game's refusal when there is none, and each taker's HP and
-## growth change. Holds no rule: the slot is [ItemSlotViewModel]'s, the actions
-## [method TurnInputModel.actions_at]'s, the refusals [method Command.validate]'s, and a taker's
-## change is read off a sandbox copy that walks the path and uses the item
-## ([method ItemUseResolver.resolve]); the session is never changed.
+## the Use or Swap action with the game's refusal when there is none, each taker's HP and growth
+## change, and a swap's compare and Attack Speed. Holds no rule: the slot is
+## [ItemSlotViewModel]'s, the actions [method TurnInputModel.actions_at]'s, the refusals
+## [method Command.validate]'s, and a taker's change is read off a sandbox copy that walks the path
+## and uses the item ([method ItemUseResolver.resolve]); the session is never changed.
 ##
 ## @tutorial(Revision 6): docs/design/ui-redesign/revision-6.md
 
@@ -61,6 +61,15 @@ const GROWTH_FROM_FORMAT: String = "%s growth %d%% → %d%%"
 ## The HP change: before, after and the maximum, as "HP 17 → 22 / 22".
 const HP_FORMAT: String = "HP %d → %d / %d"
 
+## The swap's Attack Speed line, now and after (P24 369), as "Attack Speed 7 → 7".
+const ATTACK_SPEED_FORMAT: String = "Attack Speed %d → %d"
+
+## The swap panel's note for a unit with Sidearm (CPouchSwap6Refused).
+const SIDEARM_NOTE: String = "Sidearm's free swap is in the attack forecast."
+
+# The refusal WeaponSwap gives a unit without Sidearm, which the note is shown for none of.
+const _NO_SIDEARM: String = "no Sidearm"
+
 ## Which panel the item takes.
 var kind: Kind = Kind.EMPTY
 ## The unit whose Pouch it is, and its name.
@@ -92,6 +101,17 @@ var swap_option: TurnInputModel.ActionOption = null
 var swap_reason: String = ""
 ## Each taker of the Use, in the target order of [member use_option].
 var takers: Array[Taker] = []
+## A swap only: the held weapon's name and the stowed one's, and the compare's rows
+## ([method WeaponCompareModel.rows]) from the held weapon to the stowed one.
+var held_name: String = ""
+var stowed_name: String = ""
+var compare_rows: Array[WeaponCompareModel.Row] = []
+## A swap only: Attack Speed now and once swapped, from the game's own stats on a sandbox swap; -1
+## when the swap is refused.
+var attack_speed_before: int = -1
+var attack_speed_after: int = -1
+## A swap only: the Sidearm note, for a unit with Sidearm; empty otherwise.
+var sidearm_note: String = ""
 
 
 ## The uses chip, as "1 use left · this run"; empty for an item with unlimited uses.
@@ -101,6 +121,13 @@ func uses_text() -> String:
 	return USES_FORMAT % [
 		uses_left, "use" if uses_left == 1 else "uses", LANE_BATTLE if is_per_battle else LANE_RUN,
 	]
+
+
+## The swap's Attack Speed line; empty when the swap is refused.
+func attack_speed_text() -> String:
+	if attack_speed_after < 0:
+		return ""
+	return ATTACK_SPEED_FORMAT % [attack_speed_before, attack_speed_after]
 
 
 ## The line saying the action ends the unit's turn.
@@ -155,6 +182,7 @@ static func build(
 			view.swap_reason = _refusal(
 					session, unit_id, UnitTurnCommand.Action.SWAP_WEAPON, unit_id, path
 			)
+		_read_swap(session, view, path)
 		return view
 	var self_reason: String = _refusal(
 			session, unit_id, UnitTurnCommand.Action.ITEM, unit_id, path, pouch.item_id
@@ -175,6 +203,42 @@ static func build(
 	for target: TurnInputModel.TargetOption in view.use_option.targets:
 		view.takers.append(_taker(session, target, run_units))
 	return view
+
+
+# The swap's compare, from the catalog's weapon definitions, and its Attack Speed: the game's own
+# stat before and after a sandbox walk and swap.
+# ASSUMPTION: (P24 426) the compare reads the weapons' definitions; a weapon's own prefix changes
+# aren't in combat's item records, so they don't show.
+static func _read_swap(session: CombatSession, view: PouchViewModel, path: Array[Vector2i]) -> void:
+	var unit: CombatUnitState = session.state.unit(view.unit_id)
+	view.held_name = BattleText.name_of(session, unit.equipped_weapon_id)
+	view.stowed_name = BattleText.name_of(session, unit.stowed_weapon_id)
+	var held: WeaponDefinition = _weapon_named(view.held_name)
+	var stowed: WeaponDefinition = _weapon_named(view.stowed_name)
+	view.compare_rows = WeaponCompareModel.rows(held, null, stowed, null)
+	var engine: EffectEngine = session.engine
+	if WeaponSwap.check(engine, session.state, view.unit_id, true) != _NO_SIDEARM:
+		view.sidearm_note = SIDEARM_NOTE
+	if view.swap_option == null:
+		return
+	var trial: EffectEngine = engine.copy_for_sandbox(ForcedRolls.new())
+	var trial_state: CombatState = trial.state
+	if not UnitTurnCommand.walk_path(trial, trial_state, view.unit_id, path).is_legal:
+		return
+	view.attack_speed_before = ExchangeResolver.attack_speed(trial, view.unit_id, null).get_int()
+	if not WeaponSwap.resolve(trial, trial_state, view.unit_id, false).is_empty():
+		return
+	view.attack_speed_after = ExchangeResolver.attack_speed(trial, view.unit_id, null).get_int()
+
+
+# The catalog weapon whose display name is weapon_name, as BattleText finds an item's icon; null
+# for none.
+static func _weapon_named(weapon_name: String) -> WeaponDefinition:
+	for resource: Resource in EffectCatalog.all_of(EffectCatalog.Kind.WEAPON):
+		var weapon: WeaponDefinition = resource as WeaponDefinition
+		if weapon != null and weapon.display_name == weapon_name:
+			return weapon
+	return null
 
 
 # Whether item_id is a key or a lockpick: used on a lock, never from the Pouch.

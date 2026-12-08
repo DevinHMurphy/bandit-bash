@@ -1084,6 +1084,32 @@ URB3 (P24 190 to 209 answered, or built as recommended); UR14 and UR15 are built
 - Shared with other steps: the target pick's reticle (CPouchUse6Target) and the selected-unit
   frame are December 7's, built by whichever of UR17 and UR18 comes first (P24 367; see UR18).
   `WeaponCompare` compact is built by whichever of UR12 and UR17 comes first, as before.
+- Built. `ActionMenu` is the radial menu (`ActionRing`, eight `ActionWedge`s, `WedgeReason`):
+  the ring sits on the unit, drawn over the screen, while the panel in the side slot holds focus.
+  Wedge names and glyphs inside the wedges, no readout; the letter keys beside them, new input
+  actions `menu_attack` A, `menu_use` U, `menu_wait` W, `menu_rune` V, `menu_item` I,
+  `menu_shove` S, `menu_demolish` D, each acting at once, and Esc on Cancel; no number keys. The
+  mouse points and clicks, the stick, d-pad and arrows point by direction snapped to 45° and A
+  chooses. A greyed wedge shows its reason on pointing or on its letter; the reasons come from
+  `TurnInputModel.refusals_at`, a read-only query over the game's own refusals (Shove's three,
+  "No uses left.", "Can't pick locks.", "Needs a key or a lockpick."), with the board's drafts
+  where the game words none (P24 421). Peek holds fast_forward (F, RT) to fade the ring to 15%;
+  fast forward is otherwise read and listed only in playback and WALK, so a press elsewhere
+  sends no co-op notice (P24 428). The Staff wedge takes A's slot while a Block or heal staff is
+  held (Shelter's data already has range 1). The second move has no ring: moves left in blue,
+  accept waits or moves, W waits, no Peek. The Pouch: `PouchSwapPanel` (compact `WeaponCompare`,
+  "Attack Speed N → N", the turn line, the Sidearm note, the Refused state), `PouchUsePanel`
+  (text, uses left, the turn line, takers' HP on the shared `HpBar`, the Spent state for
+  per-battle items) and `PouchPassivePanel` (no action), with `PouchViewModel` reading the game;
+  items with no art take the `RewardIcon` "?". `ItemTargetPicker` picks the user or an
+  orthogonally adjacent ally under the new `TargetReticle` and `SelectedFrame` (both reusable by
+  UR18); `tile_cursor.gd` says it draws under units. Hint stages: ACTION ("A U W V I S D Act at
+  once"), MOVE_AFTER, POUCH_SWAP, POUCH_USE, POUCH_PASSIVE and POUCH_TARGET; danger zone on R3.
+  Motion goes through `Motion` (normal, reduced, instant). Network: only the fast-forward
+  notice is sent less, its format unchanged; no save change. Design calls are P24 420 to 437.
+  Captures: `499_zzzzzzzzzz_action_menu`. Left: a Staff shot in the captures (the staged army
+  has no staff user; cases cover it); the drafted reasons and Pouch lines for the wording pass;
+  P24 420 to 437 answered.
 
 **UR18: targeting and the forecast.** high · 🟡 · depends on: UR17.
 - Files: `ui/battle/forecast/` (every scene), `ui/battle/input/target_picker.tscn`,

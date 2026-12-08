@@ -65,6 +65,8 @@ var plate_scale: float = 1.0:
 
 var _wedges: Array[ActionWedge] = []
 
+@onready var _reason: WedgeReason = %Reason
+
 
 func _ready() -> void:
 	top_level = true
@@ -75,6 +77,8 @@ func _ready() -> void:
 func _draw() -> void:
 	var centre: Vector2 = size * 0.5
 	var edge: Color = UiTokens.combat_color(UiTokens.COMBAT_PANEL_BORDER)
+	# ASSUMPTION: (P24 435) the board's Choose and Cancel folds on the hub aren't drawn; the hint
+	# bar names both.
 	draw_arc(centre, hub_radius * plate_scale, 0.0, TAU, 48, edge, 1.0, true)
 	if notch_weight <= 0.0:
 		return
@@ -127,3 +131,8 @@ func centre_on(point: Vector2, bounds: Rect2) -> void:
 ## The ring's centre, in the canvas's space.
 func get_centre() -> Vector2:
 	return global_position + size * 0.5
+
+
+## The tip a greyed wedge's reason shows in, drawn over the wedges.
+func get_reason() -> WedgeReason:
+	return _reason

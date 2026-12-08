@@ -93,9 +93,11 @@ extends HintSource
 #                                                the stage leaves those four or moves between the
 #                                                swap window and the turn, or the tree pauses.
 #                                                Its hint fills as it goes: get_hold_progress())
-#   "fast_forward"          -> F (hold);      (any stage but IDLE and MOVE, where a press holds
-#                              RT [R2] (hold)    nothing and only a release is read (RT is
-#                                                intent_info there), even during playback: while
+#   "fast_forward"          -> F (hold);      (a press is read only while playback runs and in
+#                              RT [R2] (hold)    WALK; elsewhere it holds nothing and sends no
+#                                                co-op notice, and only a release is read (RT is
+#                                                intent_info in IDLE and MOVE; in ACTION the menu
+#                                                reads it as its peek, ActionMenu). While
 #                                                held, the board plays its waits and animations,
 #                                                WALK's walk
 #                                                included, BattleView.fast_forward_speed times
@@ -198,6 +200,14 @@ extends HintSource
 #                                                leaves that enemy. Harmless on an enemy with no
 #                                                intent shown, its hint hidden. The trigger counts
 #                                                once per push past halfway, as fast_forward's)
+#   "menu_attack" ...       -> A U W V I S D   (ACTION: read by the radial menu (ActionMenu's own
+#   "menu_demolish"            (keys only)       block), each acting on its wedge at once. In
+#                                                MOVE with a second move pending (MOVE_AFTER),
+#                                                menu_wait (W) waits where the unit stands. Not
+#                                                read anywhere else, so V and I stay open_runes
+#                                                and intent_info there)
+#   ui_up / ui_down /       in ACTION         (the menu points at a wedge, snapped to 45°; the
+#   ui_left / ui_right                           left stick too. Read by ActionMenu, never here)
 # Bindings follow the redesign's Bindings table (the P24 plan). X (open_runes, cycle_weapon), LT
 # (skip_playback, ally_maps) and RT (fast_forward, intent_info) each carry two actions, read by
 # stage as LB and RB are: each stage
@@ -252,19 +262,28 @@ extends HintSource
 #              previewed, and the live ones until one is drawn and once it clears. The danger
 #              zone stays the board's here.
 #              Accept on another move tile walks the token there (WALK); on its own tile it opens
-#              the action menu at once (ACTION); elsewhere inert. find_objective moves the cursor
-#              as in IDLE, the selection kept. Either way the picked tile's
-#              preview is kept (below). Cancel -> IDLE.
+#              the action menu at once (ACTION); elsewhere inert. With a second move pending (the
+#              MOVE_AFTER hint context) there is no menu: accept on its own tile, or W, sends Wait;
+#              on another move tile the walk (WALK) sends the move once it arrives.
+#              find_objective moves the cursor as in IDLE, the selection kept. Either way the
+#              picked tile's preview is kept (below). Cancel -> IDLE.
 # WALK:        the token walks the path to the picked tile at the playback walk speed
 #              (BattleView.stage_walk), locally: the session is untouched. No overlay; the path
 #              and cursor stay. Every input is ignored, as in playback, but is_settled() holds, so
 #              the hint context is WALK, not PLAYBACK. On arrival (staged_walk_finished) the action
 #              menu opens: ACTION, with MOVE, not WALK, as the stage Cancel returns to.
-# ACTION:      the action menu on top of PanelHost; the token stands on the picked tile and the
-#              cursor on it, and board clicks and hovers are inert. An action with targets opens
-#              the target picker (TARGET); Rune opens the rune menu (RUNE); Wait and Swap send
-#              their command at once, as Godot_FE's Wait does. Cancel -> MOVE, the token snapped
-#              back to its tile at once (Godot_FE walked it back; question 34 (3) snaps).
+# ACTION:      the radial action menu (ActionMenu) on top of PanelHost, its ring on the unit; the
+#              token stands on the picked tile and the cursor on it, and board clicks and hovers
+#              are inert. A greyed wedge shows the game's reason (TurnInputModel.refusals_at). An
+#              action with targets opens the target picker (TARGET); Rune opens the rune menu
+#              (RUNE); Item opens the Pouch (POUCH); Wait sends at once, as Godot_FE's Wait does.
+#              Holding fast_forward peeks. Cancel -> MOVE, the token snapped back to its tile at
+#              once (Godot_FE walked it back; question 34 (3) snaps).
+# POUCH:       the Pouch's panel for its item (PouchViewModel): Use (POUCH_USE) opens the item
+#              target pick (TARGET, the POUCH_TARGET context, the cursor a reticle), where a row,
+#              accept or a click on a taker sends the use with no confirm; Swap (POUCH_SWAP) sends
+#              the swap; a trinket, key or lockpick (POUCH_PASSIVE) offers only Back. Cancel ->
+#              ACTION.
 # RUNE:        the unit menu's rune menu, on the unit's own tile only: one row per rune that can be
 #              cast on that unit (TurnInputModel.runes_for_unit), the focused one's text under
 #              them. Board clicks and hovers are inert. A unit rune's row opens its confirm on the
@@ -330,6 +349,8 @@ extends HintSource
 #              as EVENT_LOG keeps and drops them). Left and right move focus between its icons,
 #              each showing its tooltip; accept does nothing. The board is inert; a click on it,
 #              cancel or heirloom_bar_focus -> the stage it was opened from. No command is sent.
+# While a unit is selected its tile shows the selected frame (TileCursor.show_selected), on the
+# picked tile once the token stands there.
 # There is no separate forecast stage: the forecast is CONFIRM's panel, as Godot_FE's forecast
 # took the confirm. The walk before the action menu is the board's alone: the move and the action
 # are still one command, so the session changes only on Confirm, and its playback finds the token
@@ -365,7 +386,9 @@ extends HintSource
 # command rejected) snapping back: a rejection's reason shows and the flow returns to IDLE, a unit
 # with a second move pending reopens MOVE on its new tile, and otherwise IDLE, SWAP or INACTIVE as
 # the session stands.
-# Hint contexts (LIVE_ACTIONS, get_hint_context()) are these stages' names and three more:
+# Hint contexts (LIVE_ACTIONS, get_hint_context()) are these stages' names, POUCH split by panel
+# (POUCH_USE, POUCH_SWAP, POUCH_PASSIVE), MOVE_AFTER for MOVE with a second move pending,
+# POUCH_TARGET for TARGET on the Pouch item, and three more:
 # FORECAST is CONFIRM on the forecast panel; PLAYBACK is any stage while a command's playback runs
 # (only fast_forward, skip_playback, toggle_danger_zone and the pause menu's Esc and open_menu
 # act), the final playback after the battle is decided included, until it settles and the end
@@ -410,6 +433,8 @@ enum Stage {
 	EVENT_LOG = 15,
 	## The heirloom bar focused by heirloom_bar_focus, from IDLE or MOVE.
 	HEIRLOOM_BAR = 16,
+	## The Pouch's panel, opened by the action menu's Item.
+	POUCH = 17,
 }
 
 const PLAYER: CombatFact.CombatSide = CombatFact.CombatSide.PLAYER
@@ -444,20 +469,21 @@ const ENEMY: CombatFact.CombatSide = CombatFact.CombatSide.ENEMY
 # tests/ui/hint_bar_cases.gd presses every action in every context it
 # reaches, by key and by pad, and fails when one acts outside its row or a listed one does
 # nothing; change a row with the blocks above.
-# ASSUMPTION: fast_forward is listed in every unpaused context but IDLE and MOVE, where RT is
-# intent_info (P24 260); skip_playback only in PLAYBACK, as it is harmless otherwise.
+# ASSUMPTION: (P24 428) fast_forward is listed only in PLAYBACK and WALK, the only contexts its
+# press is read in, and in ACTION as the menu's peek; skip_playback only in PLAYBACK, as it is
+# harmless otherwise. The menu letters are ACTION's alone, and menu_wait MOVE_AFTER's.
 ## The actions live in each hint context ([method get_hint_context]), as [StringName]s in the
 ## order the [ControlHintBar] shows them; see [method get_live_actions].
 const LIVE_ACTIONS: Dictionary[StringName, Array] = {
 	&"SWAP": [
 		&"ui_up", &"ui_down", &"ui_left", &"ui_right", &"ui_accept", &"unit_detail", &"end_turn",
 		&"open_menu", &"event_log_scroll_up", &"event_log_scroll_down", &"toggle_danger_zone",
-		&"fast_forward", &"ui_cancel", &"toggle_save_debug",
+		&"ui_cancel", &"toggle_save_debug",
 	],
 	&"SWAP_PICKED": [
 		&"ui_up", &"ui_down", &"ui_left", &"ui_right", &"ui_accept", &"ui_cancel", &"unit_detail",
 		&"end_turn", &"open_menu", &"event_log_scroll_up", &"event_log_scroll_down",
-		&"toggle_danger_zone", &"fast_forward", &"toggle_save_debug",
+		&"toggle_danger_zone", &"toggle_save_debug",
 	],
 	&"IDLE": [
 		&"ui_up", &"ui_down", &"ui_left", &"ui_right", &"ui_accept", &"target_prev",
@@ -473,55 +499,78 @@ const LIVE_ACTIONS: Dictionary[StringName, Array] = {
 	],
 	&"RUNE_SLOTS": [
 		&"ui_left", &"ui_right", &"ui_up", &"ui_down", &"ui_accept", &"ui_cancel", &"open_runes",
-		&"event_log_scroll_up", &"event_log_scroll_down", &"toggle_danger_zone", &"fast_forward",
+		&"event_log_scroll_up", &"event_log_scroll_down", &"toggle_danger_zone",
 		&"open_menu", &"toggle_save_debug",
 	],
 	&"EVENT_LOG": [
 		&"ui_up", &"ui_down", &"ui_accept", &"ui_cancel",
 		&"event_log_focus", &"event_log_scroll_up", &"event_log_scroll_down",
-		&"toggle_danger_zone", &"fast_forward", &"open_menu", &"toggle_save_debug",
+		&"toggle_danger_zone", &"open_menu", &"toggle_save_debug",
 	],
 	&"HEIRLOOM_BAR": [
 		&"ui_left", &"ui_right", &"ui_cancel", &"heirloom_bar_focus", &"event_log_scroll_up",
-		&"event_log_scroll_down", &"toggle_danger_zone", &"fast_forward", &"open_menu",
+		&"event_log_scroll_down", &"toggle_danger_zone", &"open_menu",
 		&"toggle_save_debug",
 	],
 	&"DISCARD_CONFIRM": [
 		&"ui_left", &"ui_right", &"ui_accept", &"ui_cancel", &"toggle_danger_zone",
-		&"fast_forward", &"open_menu", &"toggle_save_debug",
+		&"open_menu", &"toggle_save_debug",
 	],
 	&"DETAIL": [
 		&"ui_up", &"ui_down", &"target_prev", &"target_next", &"ui_accept", &"ui_cancel",
-		&"unit_detail", &"toggle_danger_zone", &"fast_forward", &"open_menu", &"toggle_save_debug",
+		&"unit_detail", &"toggle_danger_zone", &"open_menu", &"toggle_save_debug",
+	],
+	# ASSUMPTION: (P24 437) the second move keeps MOVE's actions, open_runes among them.
+	&"MOVE_AFTER": [
+		&"ui_up", &"ui_down", &"ui_left", &"ui_right", &"ui_accept", &"menu_wait", &"ui_cancel",
+		&"end_turn", &"open_menu", &"open_runes", &"unit_detail", &"intent_info",
+		&"toggle_danger_zone", &"event_log_focus", &"heirloom_bar_focus", &"event_log_scroll_up",
+		&"event_log_scroll_down", &"find_objective", &"toggle_save_debug",
 	],
 	&"ACTION": [
-		&"ui_up", &"ui_down", &"ui_accept", &"ui_cancel", &"toggle_danger_zone", &"fast_forward",
-		&"open_menu", &"toggle_save_debug",
+		&"ui_up", &"ui_down", &"ui_left", &"ui_right", &"ui_accept", &"menu_attack", &"menu_use",
+		&"menu_wait", &"menu_rune", &"menu_item", &"menu_shove", &"menu_demolish", &"ui_cancel",
+		&"toggle_danger_zone", &"fast_forward", &"open_menu", &"toggle_save_debug",
+	],
+	&"POUCH_USE": [
+		&"ui_left", &"ui_right", &"ui_accept", &"ui_cancel", &"toggle_danger_zone", &"open_menu",
+		&"toggle_save_debug",
+	],
+	&"POUCH_SWAP": [
+		&"ui_left", &"ui_right", &"ui_accept", &"ui_cancel", &"toggle_danger_zone", &"open_menu",
+		&"toggle_save_debug",
+	],
+	&"POUCH_PASSIVE": [
+		&"ui_accept", &"ui_cancel", &"toggle_danger_zone", &"open_menu", &"toggle_save_debug",
+	],
+	&"POUCH_TARGET": [
+		&"ui_up", &"ui_down", &"target_prev", &"target_next", &"ui_accept", &"ui_cancel",
+		&"toggle_danger_zone", &"open_menu", &"toggle_save_debug",
 	],
 	&"RUNE": [
-		&"ui_up", &"ui_down", &"ui_accept", &"ui_cancel", &"toggle_danger_zone", &"fast_forward",
+		&"ui_up", &"ui_down", &"ui_accept", &"ui_cancel", &"toggle_danger_zone",
 		&"open_menu", &"toggle_save_debug",
 	],
 	&"TARGET": [
 		&"ui_up", &"ui_down", &"target_prev", &"target_next", &"ui_accept", &"ui_cancel",
-		&"toggle_danger_zone", &"fast_forward", &"open_menu", &"toggle_save_debug",
+		&"toggle_danger_zone", &"open_menu", &"toggle_save_debug",
 	],
 	&"PAIR_TARGET": [
 		&"ui_up", &"ui_down", &"target_prev", &"target_next", &"ui_accept", &"ui_cancel",
-		&"toggle_danger_zone", &"fast_forward", &"open_menu", &"toggle_save_debug",
+		&"toggle_danger_zone", &"open_menu", &"toggle_save_debug",
 	],
 	&"FORECAST": [
 		&"ui_up", &"ui_down", &"ui_left", &"ui_right", &"ui_accept", &"target_prev",
-		&"target_next", &"cycle_weapon", &"ui_cancel", &"toggle_danger_zone", &"fast_forward",
+		&"target_next", &"cycle_weapon", &"ui_cancel", &"toggle_danger_zone",
 		&"open_menu", &"toggle_save_debug",
 	],
 	&"CONFIRM": [
 		&"ui_left", &"ui_right", &"ui_accept", &"target_prev", &"target_next", &"ui_cancel",
-		&"toggle_danger_zone", &"fast_forward", &"open_menu", &"toggle_save_debug",
+		&"toggle_danger_zone", &"open_menu", &"toggle_save_debug",
 	],
 	&"END_CONFIRM": [
 		&"ui_left", &"ui_right", &"ui_accept", &"ui_cancel", &"toggle_danger_zone",
-		&"fast_forward", &"open_menu", &"toggle_save_debug",
+		&"open_menu", &"toggle_save_debug",
 	],
 	&"WALK": [
 		&"event_log_scroll_up", &"event_log_scroll_down", &"toggle_danger_zone", &"fast_forward",
@@ -532,7 +581,7 @@ const LIVE_ACTIONS: Dictionary[StringName, Array] = {
 		&"toggle_danger_zone", &"ui_cancel", &"open_menu", &"toggle_save_debug",
 	],
 	&"INACTIVE": [
-		&"event_log_scroll_up", &"event_log_scroll_down", &"toggle_danger_zone", &"fast_forward",
+		&"event_log_scroll_up", &"event_log_scroll_down", &"toggle_danger_zone",
 		&"ui_cancel", &"open_menu", &"toggle_save_debug",
 	],
 	&"PAUSED": [&"ui_up", &"ui_down", &"ui_accept", &"ui_cancel", &"open_menu"],
@@ -602,9 +651,25 @@ const MotionScript = preload("res://scripts/autoload/motion.gd")
 
 @export_group("Panels")
 
-## The action menu scene ([ActionMenu]).[br]
+## The action menu scene ([ActionMenu]), the radial menu on the unit.[br]
 ## [b]Unset:[/b] picking a tile opens nothing and an error is reported.
 @export var action_menu_scene: PackedScene = null
+
+## The Pouch's consumable panel ([PouchUsePanel]), opened by the menu's Item.[br]
+## [b]Unset:[/b] Item opens nothing for a consumable and an error is reported.
+@export var pouch_use_scene: PackedScene = null
+
+## The Pouch's trinket, key or lockpick panel ([PouchPassivePanel]).[br]
+## [b]Unset:[/b] Item opens nothing for one and an error is reported.
+@export var pouch_passive_scene: PackedScene = null
+
+## The Pouch's stowed weapon panel ([PouchSwapPanel]).[br]
+## [b]Unset:[/b] Item opens nothing for a stowed weapon and an error is reported.
+@export var pouch_swap_scene: PackedScene = null
+
+## The Pouch item's target pick ([ItemTargetPicker]).[br]
+## [b]Unset:[/b] Use picks on the plain [member target_picker_scene], rows showing names alone.
+@export var item_target_picker_scene: PackedScene = null
 
 ## The target picker scene ([TargetPicker]).[br]
 ## [b]Unset:[/b] actions with targets open nothing and an error is reported.
@@ -755,6 +820,11 @@ var _has_info_enemy: bool = false
 
 # In WALK, the action menu's rows for the picked tile, opened on arrival; empty elsewhere.
 var _walk_options: Array[TurnInputModel.ActionOption] = []
+
+# From ACTION on, the legal actions the menu was opened with, which the Pouch reads; empty
+# elsewhere. The Pouch's view from POUCH on; null elsewhere.
+var _menu_options: Array[TurnInputModel.ActionOption] = []
+var _pouch: PouchViewModel = null
 
 # The newest hover's move preview, waiting for run_preview_frame, the one on a worker thread, and
 # the sweep's done ones.
@@ -959,6 +1029,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		cycle_weapon()
 	elif event.is_action_pressed(&"find_objective"):
 		find_objective()
+	elif event.is_action_pressed(&"menu_wait") and get_hint_context() == &"MOVE_AFTER":
+		_wait_in_place()
 	elif event.is_action_pressed(&"target_next"):
 		_cycle(true)
 	elif event.is_action_pressed(&"target_prev"):
@@ -1153,6 +1225,13 @@ func get_hint_context() -> StringName:
 		return &"PLAYBACK"
 	if _is_forecast_open():
 		return &"FORECAST"
+	match _stage:
+		Stage.MOVE when TurnInputModel.is_second_move(_session, _unit_id):
+			return &"MOVE_AFTER"
+		Stage.POUCH:
+			return _pouch_context()
+		Stage.TARGET when _is_item_pick():
+			return &"POUCH_TARGET"
 	return StringName(Stage.find_key(_stage) as String)
 
 
@@ -1521,7 +1600,7 @@ func step_back() -> bool:
 		return false
 	var opened_panel: Array[Stage] = [
 		Stage.ACTION, Stage.RUNE, Stage.TARGET, Stage.PAIR_TARGET, Stage.CONFIRM,
-		Stage.END_CONFIRM, Stage.DETAIL, Stage.DISCARD_CONFIRM,
+		Stage.END_CONFIRM, Stage.DETAIL, Stage.DISCARD_CONFIRM, Stage.POUCH,
 	]
 	if _stage in opened_panel:
 		panel_host.back()
@@ -1535,6 +1614,7 @@ func step_back() -> bool:
 			Sound.play(_RETURN_CUE)
 			view.unstage_walk()
 			_walk_options.clear()
+			_menu_options = []
 			_action = null
 			_end_tile = CombatFact.NO_TILE
 			move_cursor(_cursor)
@@ -1544,6 +1624,9 @@ func step_back() -> bool:
 			# the cursor moves, so the session's intents stay shown after Cancel.
 			_clear_preview()
 		Stage.RUNE:
+			_action = null
+		Stage.POUCH:
+			_pouch = null
 			_action = null
 		Stage.TARGET:
 			_targets = null
@@ -1833,7 +1916,7 @@ func _can_act_now(context: StringName, action: StringName) -> bool:
 			# is accepted; with units, as in solo, one always is.
 			if context == &"SWAP" or context == &"SWAP_PICKED":
 				return TurnInputModel.start_command(_session, _seat) != null
-			if context == &"IDLE" or context == &"MOVE":
+			if context in [&"IDLE", &"MOVE", &"MOVE_AFTER"]:
 				return TurnInputModel.end_turn_command(_session, _seat) != null
 		&"cycle_weapon":
 			return _targets != null and _targets.weapon_count() > 1
@@ -1864,7 +1947,15 @@ func _can_act_now(context: StringName, action: StringName) -> bool:
 			return _has_info_enemy_now()
 		&"event_log_scroll_up", &"event_log_scroll_down":
 			return event_log != null and event_log.can_scroll()
+		&"ui_accept":
+			if context == &"ACTION":
+				var menu: ActionMenu = panel_host.top() as ActionMenu
+				return menu != null and menu.get_pointed() >= 0
 		&"ui_left", &"ui_right":
+			if context == &"POUCH_USE" or context == &"POUCH_SWAP":
+				return _pouch != null and (
+						_pouch.use_option != null or _pouch.swap_option != null
+				)
 			if context == &"RUNE_SLOTS":
 				return get_held_runes().size() > 1
 			if context == &"HEIRLOOM_BAR":
@@ -1878,6 +1969,8 @@ func _can_act_now(context: StringName, action: StringName) -> bool:
 				)
 			if context == &"RUNE":
 				return _action != null and _action.runes.size() > 1
+			if context == &"POUCH_TARGET":
+				return _targets != null and _targets.targets().size() > 1
 			if context == &"FORECAST":
 				# Up and down reach the Breakdown and Next weapon row, which only an exchange or a
 				# second weapon shows.
@@ -2121,8 +2214,13 @@ func _pick_tile(tile: Vector2i) -> void:
 	# Kept from here to CONFIRM; a request already shown or running for the tile is reused.
 	if _has_preview_widgets():
 		_previews.request(_unit_id, tile)
+	var is_after: bool = TurnInputModel.is_second_move(_session, _unit_id)
 	if not view.stage_walk(_unit_id, _path):
-		_open_action_menu(options)
+		# A second move has no menu (CActionMenu6After): its own tile waits at once.
+		if is_after:
+			_send(options[0].command)
+		else:
+			_open_action_menu(options)
 	else:
 		_walk_options = options
 		_advance(Stage.WALK)
@@ -2131,14 +2229,78 @@ func _pick_tile(tile: Vector2i) -> void:
 	_draw_danger_zone()
 
 
-# Opens the action menu on options, stepping forward into ACTION.
+# Opens the radial menu on options, stepping forward into ACTION: centred on the unit's tile on
+# screen, each greyed wedge with the game's reason.
 func _open_action_menu(options: Array[TurnInputModel.ActionOption]) -> void:
-	var menu: BattlePanel = _open_panel(Stage.ACTION, action_menu_scene, options)
+	var request: ActionMenu.Request = ActionMenu.Request.new()
+	request.options = options
+	request.refusals = TurnInputModel.refusals_at(_session, _unit_id, _path, options)
+	request.is_staff_held = not TurnInputModel.support_ranges(_session, _unit_id).is_empty()
+	var unit: CombatUnitState = _session.state.unit(_unit_id)
+	request.is_pouch_filled = (
+			not unit.pouch_item_id.is_empty() or not unit.stowed_weapon_id.is_empty()
+	)
+	var tile: Vector2i = _end_tile if _end_tile != CombatFact.NO_TILE else unit.tile
+	request.anchor = view.get_global_transform_with_canvas() * view.tile_to_position(tile)
+	request.has_anchor = true
+	_menu_options = options
+	var menu: BattlePanel = _open_panel(Stage.ACTION, action_menu_scene, request)
 	if menu == null:
+		_menu_options = []
 		return
 	menu.confirmed.connect(_on_action_menu_confirmed)
 	menu.cancelled.connect(_on_panel_cancelled)
+	menu.highlighted.connect(_on_action_menu_highlighted)
 	_redraw()
+
+
+# The Pouch's panel for its item (POUCH): Use, Swap, or a passive item's note.
+func _open_pouch() -> void:
+	_pouch = PouchViewModel.build(_session, _unit_id, _path, _menu_options, run_units)
+	var scene: PackedScene = null
+	match _pouch.kind:
+		PouchViewModel.Kind.USE:
+			scene = pouch_use_scene
+		PouchViewModel.Kind.SWAP:
+			scene = pouch_swap_scene
+		PouchViewModel.Kind.PASSIVE:
+			scene = pouch_passive_scene
+	var panel: BattlePanel = null
+	if _pouch.kind != PouchViewModel.Kind.EMPTY:
+		panel = _open_panel(Stage.POUCH, scene, _pouch)
+	if panel == null:
+		_pouch = null
+		return
+	panel.confirmed.connect(_on_pouch_confirmed)
+	panel.cancelled.connect(_on_panel_cancelled)
+	_redraw()
+
+
+# The hint context of POUCH: its panel's.
+func _pouch_context() -> StringName:
+	if _pouch != null and _pouch.kind == PouchViewModel.Kind.SWAP:
+		return &"POUCH_SWAP"
+	if _pouch != null and _pouch.kind == PouchViewModel.Kind.PASSIVE:
+		return &"POUCH_PASSIVE"
+	return &"POUCH_USE"
+
+
+# Whether the targets being picked are the Pouch item's takers.
+func _is_item_pick() -> bool:
+	return (
+			_rune == null and _action != null
+			and _action.kind == TurnInputModel.ActionKind.ITEM
+	)
+
+
+# W in MOVE_AFTER: the second move ends where the unit stands.
+func _wait_in_place() -> void:
+	var stay: Array[Vector2i] = []
+	var options: Array[TurnInputModel.ActionOption] = TurnInputModel.actions_at(
+			_session, _unit_id, stay
+	)
+	if not options.is_empty():
+		_send(options[0].command)
 
 
 # Picks unit_id in the swap window: its partners' tiles, or a swap visitor's free deployment tiles.
@@ -2247,6 +2409,11 @@ func _pick_target(index: int) -> void:
 	_show_current_target()
 	if _stage == Stage.TARGET and _rune != null and _rune.target_kind == ContentIds.RUNE_PAIR:
 		_open_partners()
+		return
+	# ASSUMPTION: (P24 429) the item target pick sends the use on the taker picked, unconfirmed:
+	# its rows already show what it does, and the Use panel said it ends the turn.
+	if _stage == Stage.TARGET and _is_item_pick():
+		_send(_targets.current().command)
 		return
 	_open_confirm()
 
@@ -2422,10 +2589,10 @@ func _show_intents() -> void:
 	_tell_info_enemy()
 
 
-# Whether intent_info is read now: in IDLE and MOVE, the hint contexts.
+# Whether intent_info is read now: in IDLE and MOVE (MOVE_AFTER too), the hint contexts.
 func _reads_intent_info() -> bool:
 	var context: StringName = get_hint_context()
-	return context == &"IDLE" or context == &"MOVE"
+	return context == &"IDLE" or context == &"MOVE" or context == &"MOVE_AFTER"
 
 
 # An intent_info event: a key or button press, or the trigger crossing its deadzone (a held
@@ -2561,6 +2728,7 @@ func _set_stage(stage: Stage) -> void:
 		_clear_preview()
 	if view != null and view.get_cursor() != null:
 		view.get_cursor().is_targeting = _is_targeting(stage) or stage == Stage.CONFIRM
+		view.get_cursor().is_reticle = stage == Stage.TARGET and _is_item_pick()
 	_refresh_widgets()
 	live_actions_changed.emit()
 
@@ -2584,6 +2752,8 @@ func _clear_selection() -> void:
 	_picker = null
 	_detail_panel = null
 	_walk_options.clear()
+	_menu_options = []
+	_pouch = null
 	_targets_by_tile.clear()
 	_discard = null
 	_bar_origin = Stage.INACTIVE
@@ -2758,8 +2928,9 @@ func _read_fast_forward(event: InputEvent) -> void:
 	_is_forward_down = is_down
 	if not is_edge or _session == null:
 		return
-	# ASSUMPTION: (P24 260) F is not read in IDLE and MOVE either, so one row has one fast key.
-	if is_down and _reads_intent_info():
+	# ASSUMPTION: (P24 428) a press is read only while playback runs and in WALK: elsewhere it
+	# holds nothing, so no co-op notice is sent for it; ACTION's peek is the menu's own.
+	if is_down and not _is_playing() and _stage != Stage.WALK:
 		return
 	_is_forward_auto = false
 	_hold_fast_forward(is_down)
@@ -2889,6 +3060,21 @@ func _base_stage() -> Stage:
 	return Stage.INACTIVE
 
 
+# The selected frame on the selected unit's tile, or on the picked one once its token stands
+# there; hidden with nothing selected.
+func _draw_selected_frame() -> void:
+	var cursor: TileCursor = view.get_cursor()
+	if cursor == null:
+		return
+	if _unit_id.is_empty() or not _session.state.has_unit(_unit_id) or _stage == Stage.SWAP_PICKED:
+		cursor.hide_selected()
+		return
+	var tile: Vector2i = _session.state.unit(_unit_id).tile
+	if _end_tile != CombatFact.NO_TILE and _stage != Stage.MOVE and _stage != Stage.WALK:
+		tile = _end_tile
+	cursor.show_selected(view.tile_to_position(tile))
+
+
 # Draws the overlays, path and cursor colour for the stage and the selection.
 func _redraw() -> void:
 	if view == null or _session == null:
@@ -2937,6 +3123,7 @@ func _redraw() -> void:
 	_draw_path()
 	_draw_target_marks()
 	_draw_enemy_ranges()
+	_draw_selected_frame()
 	_draw_forecast_preview()
 	# Again here, as a stage's panel is kept only after _set_stage() runs (see get_hint_context()).
 	live_actions_changed.emit()
@@ -3116,6 +3303,11 @@ func _on_action_menu_confirmed(result: Variant) -> void:
 		_send(option.command)
 		return
 	_action = option
+	if option.kind == TurnInputModel.ActionKind.ITEM:
+		_open_pouch()
+		if _stage != Stage.POUCH:
+			_action = null
+		return
 	if option.kind == TurnInputModel.ActionKind.RUNE:
 		var menu: BattlePanel = _open_panel(Stage.RUNE, rune_menu_scene, option.runes)
 		if menu == null:
@@ -3137,6 +3329,53 @@ func _on_action_menu_confirmed(result: Variant) -> void:
 # A rune picked in the unit menu's rune menu, already narrowed to the unit
 # (TurnInputModel.runes_for_unit): a unit rune's confirm opens on it (CONFIRM), Recall's partners
 # for it (PAIR_TARGET), with no picker.
+# The menu pointed at another wedge: whether accept chooses anything may have changed.
+func _on_action_menu_highlighted(_result: Variant) -> void:
+	live_actions_changed.emit()
+
+
+# The Pouch panel's action: Swap sends the swap; Use opens the target pick on its takers.
+func _on_pouch_confirmed(result: Variant) -> void:
+	var pouch: PouchViewModel = result as PouchViewModel
+	if _stage != Stage.POUCH or pouch == null:
+		return
+	if pouch.kind == PouchViewModel.Kind.SWAP and pouch.swap_option != null:
+		_send(pouch.swap_option.command)
+		return
+	if pouch.use_option == null:
+		return
+	var previous: TurnInputModel.ActionOption = _action
+	_action = pouch.use_option
+	var request: ItemTargetPicker.ItemRequest = ItemTargetPicker.ItemRequest.new()
+	request.pouch = pouch
+	if not _open_item_picker(request):
+		_action = previous
+		_targets = null
+		return
+	_redraw()
+	_show_current_target()
+
+
+# Opens the item target pick (TARGET) on the Pouch item's takers, on item_target_picker_scene, or
+# the plain picker without it. Returns whether it opened.
+func _open_item_picker(request: ItemTargetPicker.ItemRequest) -> bool:
+	var list: TargetList = TargetList.build(_action)
+	request.title = _pouch.item_name if _pouch != null else _action.label
+	request.targets = list.targets()
+	_targets = list
+	var scene: PackedScene = item_target_picker_scene
+	if scene == null:
+		scene = target_picker_scene
+	var picker: BattlePanel = _open_panel(Stage.TARGET, scene, request)
+	if picker == null:
+		return false
+	_picker = picker as TargetPicker
+	picker.confirmed.connect(_on_target_picker_confirmed)
+	picker.highlighted.connect(_on_target_picker_highlighted)
+	picker.cancelled.connect(_on_panel_cancelled)
+	return true
+
+
 func _on_rune_menu_confirmed(result: Variant) -> void:
 	var rune: TurnInputModel.RuneOption = result
 	if _stage != Stage.RUNE or rune == null or rune.targets.is_empty():
@@ -3317,6 +3556,10 @@ func _on_view_staged_walk_finished(unit_id: String) -> void:
 	_walk_options.clear()
 	var previous: Stage = _history.pop_back()
 	_set_stage(previous)
+	# A second move has no menu: it is sent once the token arrives (CActionMenu6After).
+	if TurnInputModel.is_second_move(_session, _unit_id) and not options.is_empty():
+		_send(options[0].command)
+		return
 	_open_action_menu(options)
 	if _stage != Stage.ACTION:
 		view.unstage_walk()

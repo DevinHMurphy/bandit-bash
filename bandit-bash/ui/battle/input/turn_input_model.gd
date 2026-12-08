@@ -741,7 +741,10 @@ static func _first_reason(
 	var ordered: Array[String] = []
 	ordered.assign(candidates)
 	ordered.sort_custom(func(a: String, b: String) -> bool:
-		return state.grid.distance(end, state.tile_of(a)) < state.grid.distance(end, state.tile_of(b))
+		return (
+				state.grid.distance(end, state.tile_of(a))
+				< state.grid.distance(end, state.tile_of(b))
+		)
 	)
 	for target_id: String in ordered:
 		var reason: String = _reason(session, unit_id, action, target_id, path)

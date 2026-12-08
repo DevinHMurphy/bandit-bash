@@ -111,6 +111,8 @@ const MotionScript = preload("res://scripts/autoload/motion.gd")
 ## [b]0.0:[/b] the ring vanishes. [b]1.0:[/b] peeking changes nothing.
 @export_range(0.0, 1.0, 0.01) var peek_alpha: float = 0.15
 
+# ASSUMPTION: (P24 423) the arrows and d-pad point by the vector they hold together, the stick by
+# its axes past this deadzone; no board gives a deadzone.
 ## How far the left stick must be pushed before it points.[br]
 ## [b]0.0:[/b] any push points. [b]1.0:[/b] only a full push.
 @export_range(0.0, 1.0, 0.05) var stick_deadzone: float = 0.5
@@ -133,12 +135,13 @@ var _notch_tween: Tween = null
 var _wedge_tweens: Dictionary[int, Tween] = {}
 
 @onready var _ring: ActionRing = %Ring
-@onready var _reason: WedgeReason = %Reason
+@onready var _reason: WedgeReason = _ring.get_reason()
 
 
 func _gui_input(event: InputEvent) -> void:
 	if event.is_echo():
 		return
+	# ASSUMPTION: (P24 431) Peek is fast_forward (F, RT) held in the menu; nothing points or acts.
 	if event.is_action(&"fast_forward"):
 		peek(event.is_action_pressed(&"fast_forward"))
 		return
@@ -182,6 +185,7 @@ func open_with(payload: Variant) -> void:
 		_request.options.assign(listed)
 	_options_by_slot.clear()
 	_reasons_by_slot.clear()
+	# ASSUMPTION: (P24 422) no wedge is pointed on opening, so accept alone does nothing.
 	_pointed = -1
 	_wedges = _ring.build()
 	if _wedges.size() != ActionWedge.SLOT_COUNT:
@@ -272,7 +276,8 @@ func is_peeking() -> bool:
 
 
 ## Points at the wedge in [param slot] (-1: none): it slides out and turns gold, the notch turns to
-## it, and a greyed one shows its reason. Returns whether the pointed wedge changed.
+## it, and a greyed one shows its reason. Emits [signal BattlePanel.highlighted] with the slot.
+## Returns whether the pointed wedge changed.
 func point(slot: int) -> bool:
 	if slot == _pointed or slot >= _wedges.size():
 		return false
@@ -284,6 +289,7 @@ func point(slot: int) -> bool:
 		_animate_wedge(slot, true)
 		_animate_notch(_wedges[slot].get_direction_angle())
 	_show_reason()
+	highlighted.emit(slot)
 	return true
 
 
@@ -299,6 +305,7 @@ func point_toward(direction: Vector2) -> bool:
 ## A letter for the wedge in [param slot]: a legal wedge acts at once, a greyed one is pointed at,
 ## showing why.
 func press_key(slot: int) -> void:
+	# ASSUMPTION: (P24 430) a letter on a greyed wedge points at it, showing why, and does no more.
 	if is_legal(slot):
 		choose(slot)
 	else:
@@ -345,6 +352,8 @@ func peek(is_on: bool) -> void:
 # Which option or reason each slot shows: slot 0 is Staff's while a staff is held; Item's option
 # is the Pouch's, a stand-in when nothing in it can be used now.
 func _fill_slots() -> void:
+	# ASSUMPTION: (P24 433) Swap has no wedge (the Pouch shows it); Item opens the Pouch whenever
+	# it holds anything, a stand-in option when nothing in it can be used now.
 	var by_kind: Dictionary[int, TurnInputModel.ActionOption] = {}
 	for option: TurnInputModel.ActionOption in _request.options:
 		by_kind[option.kind] = option
@@ -364,6 +373,8 @@ func _fill_slots() -> void:
 
 # The kind in slot: SLOT_KINDS', with Staff in slot 0 while a staff is held; -1 for Cancel.
 func _kind_of(slot: int) -> int:
+	# ASSUMPTION: (P24 432) Staff takes Attack's slot and A while a Block or heal staff is held; a
+	# Sidearm attack by that unit then has no wedge.
 	if slot == Slot.ATTACK and _request != null and _request.is_staff_held:
 		return TurnInputModel.ActionKind.STAFF
 	return SLOT_KINDS[slot]
@@ -385,6 +396,8 @@ func _held_vector() -> Vector2:
 
 # Centres the ring on the request's anchor, or on the panel's slot with none, inside the screen.
 func _place_ring() -> void:
+	# ASSUMPTION: (P24 420) the ring sits on top of the screen, centred on the unit and kept inside
+	# the screen; the panel holds focus and draws nothing in its slot.
 	var bounds: Rect2 = get_viewport_rect()
 	var at: Vector2 = _request.anchor if _request.has_anchor else get_global_rect().get_center()
 	_ring.centre_on(at, bounds)
@@ -409,6 +422,7 @@ func _play_open() -> void:
 	var reduced: bool = motion.get(&"reduced")
 	_open_tween = motion.call(&"tween", _ring)
 	_ring.modulate.a = 0.0
+	# ASSUMPTION: (P24 434) motion.md's radial menu timings; reduced motion is a fade alone.
 	if reduced:
 		var fade: float = motion.call(&"seconds", MotionScript.Duration.INSTANT)
 		_open_tween.tween_property(_ring, ^"modulate:a", 1.0, fade)
