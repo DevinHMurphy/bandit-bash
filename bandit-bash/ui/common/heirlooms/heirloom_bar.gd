@@ -6,15 +6,15 @@
 # File:     heirloom_bar.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: December 4, 2026
+# Modified: December 8, 2026
 # ==============================================================================
 
 class_name HeirloomBar
 extends HBoxContainer
-## The seat's heirlooms and curses in a row under the top header (ui-lift.md, Heirloom bar): one
-## [HeirloomIcon] per held copy, heirlooms in gain order, a divider, then curses; a [GameTooltip]
-## under the icon pointed at, its keywords' [KeywordTooltip]s beside it. Hidden while the seat
-## holds none.
+## The seat's heirlooms and curses on one pill, in battle and in every run header (ui-lift.md,
+## Heirloom bar): the key chip of [member key_action], one [HeirloomIcon] per held copy,
+## heirlooms in gain order, a divider, then curses; a [GameTooltip] under the icon pointed at, its
+## keywords' [KeywordTooltip]s beside it. Hidden while the seat holds none. Battle theme always.
 ##
 ## Draws the [HeirloomViewModel]s it is handed ([method show_views]) and recounts nothing. Bound to
 ## a battle's session ([method bind]) it follows facts as they play: COUNTER_CHANGED moves its
@@ -56,6 +56,17 @@ const HINT_CONTEXT: StringName = &"HEIRLOOMS"
 ## does.
 @export var handles_focus_input: bool = false
 
+# ASSUMPTION: (P24 308) an Xbox pad reads "RS" for open_heirlooms, its own label for R3.
+## The action whose binding the key chip at the pill's start names: heirloom_bar_focus in battle
+## ("RS ←"), open_heirlooms in the run header ("R3").[br]
+## [b]Empty:[/b] no key chip, as where the bar is read only (a teammate's row).
+@export var key_action: StringName = &"":
+	set(value):
+		key_action = value
+		if not is_node_ready():
+			return
+		_apply_key_action()
+
 # ASSUMPTION: the gap; ui-style.md places tooltips but sets no distance.
 ## The space between an icon's bottom edge and its tooltip.[br]
 ## [b]Units:[/b] base units. [b]0.0:[/b] the tooltip touches the icon.
@@ -79,8 +90,9 @@ var _return_focus: Control = null
 # Whether the stick's push has opened or closed the bar and not yet been let back.
 var _is_stick_latched: bool = false
 
+@onready var _key_chip: ActionKeyChip = %KeyChip
 @onready var _heirloom_box: HBoxContainer = %Heirlooms
-@onready var _divider: VSeparator = %Divider
+@onready var _divider: Control = %Divider
 @onready var _curse_box: HBoxContainer = %Curses
 @onready var _tooltip: GameTooltip = %Tooltip
 
@@ -89,6 +101,7 @@ func _ready() -> void:
 	if icon_scene == null:
 		push_error("HeirloomBar: no icon scene set")
 	_tooltip.visible = false
+	_apply_key_action()
 	show_views(_views)
 
 
@@ -161,6 +174,11 @@ func get_icons() -> Array[HeirloomIcon]:
 ## Whether the bar shows any icon.
 func has_icons() -> bool:
 	return not _views.is_empty()
+
+
+## The key chip's text; empty while it hides.
+func get_key_text() -> String:
+	return _key_chip.get_key_text() if _key_chip.visible else ""
 
 
 ## Whether the divider between heirlooms and curses shows.
@@ -255,6 +273,11 @@ func close_focus() -> bool:
 	_return_focus = null
 	navigation_ended.emit()
 	return true
+
+
+func _apply_key_action() -> void:
+	_key_chip.action = key_action
+	_key_chip.is_wanted = not key_action.is_empty()
 
 
 func _toggle_focus() -> void:

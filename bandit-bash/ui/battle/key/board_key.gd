@@ -6,14 +6,14 @@
 # File:     board_key.gd
 # Author:
 # Created:  November 23, 2026
-# Modified: December 1, 2026
+# Modified: December 8, 2026
 # ==============================================================================
 
 class_name BoardKey
 extends VBoxContainer
-## The battle board's key (RF-039; ui-style.md, Profile marks): a [BoardKeyRow] per
-## [ProfileMark] shape, Power, Balance, Nimble and None, each naming its profile and the rule it
-## gives ([method ProfileMark.rule_text]), keywords marked; then the side rule, filled for the
+## The battle board's key (RF-039; ui-style.md, Profile marks): under "Weapon profiles", a
+## [BoardKeyRow] per [ProfileMark] shape, Power, Balance, Nimble and None, each naming its rule
+## ([method ProfileMark.rule_text]), keywords marked; then the side rule, filled for the
 ## player side and hollow for the enemy. Opened from the [PauseMenu] when its
 ## [member PauseMenu.board_key_scene] is set (the battle screen's), in the menu column's place.[br]
 ## [b]Focus:[/b] Back takes it on opening. Up and down step through the rows with keywords and
@@ -64,6 +64,7 @@ const _PROFILES: Array[WeaponProfile.Profile] = [
 ## [b]Units:[/b] pixels at the base size; the board draws its marks at 14.
 @export_range(8.0, 40.0, 1.0) var mark_size: float = 14.0
 
+@onready var _profiles_heading: Label = %ProfilesHeading
 @onready var _rows: VBoxContainer = %Rows
 @onready var _back_button: Button = %BackButton
 
@@ -114,6 +115,11 @@ func get_lines() -> PackedStringArray:
 	for row: BoardKeyRow in get_rows():
 		lines.append(row.get_text())
 	return lines
+
+
+## The heading over the profile rows: the scene's "Weapon profiles".
+func get_profiles_heading() -> String:
+	return _profiles_heading.text
 
 
 ## The Back button.

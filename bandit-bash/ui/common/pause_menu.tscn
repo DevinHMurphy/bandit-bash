@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://ui/common/pause_menu.gd" id="1_pause"]
 [ext_resource type="PackedScene" path="res://ui/screens/options_panel.tscn" id="2_options"]
 [ext_resource type="PackedScene" path="res://ui/common/menu_confirm.tscn" id="3_confirm"]
+[ext_resource type="PackedScene" path="res://ui/common/pause_menu_item.tscn" id="4_item"]
 
 [node name="PauseMenu" type="CanvasLayer"]
 process_mode = 3
@@ -50,49 +51,56 @@ layout_mode = 2
 theme_type_variation = &"TitleLabel"
 text = "Paused"
 
-[node name="ResumeButton" type="Button" parent="Root/Panel/Column"]
+[node name="ResumeButton" parent="Root/Panel/Column" instance=ExtResource("4_item")]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 48)
 layout_mode = 2
 text = "Resume"
-alignment = 0
 
-[node name="BoardKeyButton" type="Button" parent="Root/Panel/Column"]
+[node name="BoardKeyButton" parent="Root/Panel/Column" instance=ExtResource("4_item")]
 unique_name_in_owner = true
 visible = false
-custom_minimum_size = Vector2(0, 48)
 layout_mode = 2
 text = "Board Key"
-alignment = 0
+note_text = "What the map marks mean"
 
-[node name="OptionsButton" type="Button" parent="Root/Panel/Column"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 48)
-layout_mode = 2
-text = "Options"
-alignment = 0
-
-[node name="SaveQuitButton" type="Button" parent="Root/Panel/Column"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 48)
-layout_mode = 2
-text = "Save & Quit"
-alignment = 0
-
-[node name="LeaveButton" type="Button" parent="Root/Panel/Column"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 48)
-layout_mode = 2
-text = "Quit to Menu"
-alignment = 0
-
-[node name="ForfeitButton" type="Button" parent="Root/Panel/Column"]
+[node name="CombatOptionsButton" parent="Root/Panel/Column" instance=ExtResource("4_item")]
 unique_name_in_owner = true
 visible = false
-custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+text = "Combat options"
+note_text = "Log and playback"
+
+[node name="ControlsButton" parent="Root/Panel/Column" instance=ExtResource("4_item")]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+text = "Controls"
+note_text = "Every key and button"
+
+[node name="OptionsButton" parent="Root/Panel/Column" instance=ExtResource("4_item")]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Options"
+note_text = "Sound and display"
+
+[node name="SaveQuitButton" parent="Root/Panel/Column" instance=ExtResource("4_item")]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Save & Quit"
+note_text = "Back to the main menu"
+
+[node name="LeaveButton" parent="Root/Panel/Column" instance=ExtResource("4_item")]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Quit to Menu"
+note_text = "Back to the main menu"
+
+[node name="ForfeitButton" parent="Root/Panel/Column" instance=ExtResource("4_item")]
+unique_name_in_owner = true
+visible = false
 layout_mode = 2
 text = "Forfeit"
-alignment = 0
+note_text = "Leave the run for good"
 
 [node name="Divider" type="HSeparator" parent="Root/Panel/Column"]
 unique_name_in_owner = true
@@ -152,6 +160,19 @@ visible = false
 layout_mode = 2
 size_flags_horizontal = 3
 title_text = "Options"
+
+[node name="CombatSide" type="PanelContainer" parent="Root"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 9
+anchor_bottom = 1.0
+offset_left = 448.0
+offset_top = 22.0
+offset_right = 1004.0
+offset_bottom = -52.0
+grow_vertical = 2
+theme_type_variation = &"FloatingPanel"
 
 [node name="DialogDim" type="ColorRect" parent="Root"]
 unique_name_in_owner = true

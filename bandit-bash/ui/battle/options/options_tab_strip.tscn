@@ -1,0 +1,23 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://ui/battle/options/options_tab_strip.gd" id="1_strip"]
+[ext_resource type="PackedScene" path="res://ui/battle/controls/action_key_chip.tscn" id="2_chip"]
+[ext_resource type="PackedScene" path="res://ui/battle/options/option_choice.tscn" id="3_choice"]
+
+[node name="OptionsTabStrip" type="HBoxContainer"]
+theme_override_constants/separation = 6
+script = ExtResource("1_strip")
+
+[node name="PrevChip" parent="." instance=ExtResource("2_chip")]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Tabs" parent="." instance=ExtResource("3_choice")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(96, 0)
+layout_mode = 2
+is_focusable = false
+
+[node name="NextChip" parent="." instance=ExtResource("2_chip")]
+unique_name_in_owner = true
+layout_mode = 2

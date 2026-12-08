@@ -68,19 +68,19 @@ func _switch_shots() -> void:
 	var own_texts: PackedStringArray = event_log.get_texts()
 	await _view(screen, mate)
 	await _view(screen, own)
-	event_log.get_filter_row().set_group_shown(MOVEMENT, false)
+	event_log.set_group_shown(MOVEMENT, false)
 	await frames(SETTLE_FRAMES)
 	await _view(screen, mate)
 	if event_log.get_texts() == own_texts:
 		note("coop_log_switch_mate: the teammate's map shows the host's log")
-	if event_log.get_filter_row().is_group_shown(MOVEMENT):
+	if event_log.is_group_shown(MOVEMENT):
 		note("coop_log_switch_mate: the Movement filter didn't carry to the teammate's map")
 	await capture("coop_log_switch_mate")
 	await _view(screen, own)
 	if event_log.get_texts() != own_texts:
 		note("coop_log_switch_own: the host's log changed across the switches")
 	await capture("coop_log_switch_own")
-	event_log.get_filter_row().set_group_shown(MOVEMENT, true)
+	event_log.set_group_shown(MOVEMENT, true)
 	coop.close()
 
 

@@ -294,7 +294,7 @@ func _test_battle() -> void:
 			and not h.bar.is_darkness_shown()
 	), "missing %d, shown after %s" % [rig.chip_missing, h.bar.is_darkness_shown()])
 
-	var filters: EventLogFilterRow = log.get_filter_row()
+	var filters: EventLog = log
 	filters.set_group_shown(EventLogWriter.Group.COMBAT, false)
 	var shown: PackedStringArray = log.get_shown_texts()
 	var hidden_combat: bool = true

@@ -1,0 +1,36 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://ui/battle/controls/controls_row.gd" id="1_row"]
+[ext_resource type="PackedScene" path="res://ui/battle/controls/action_key_chip.tscn" id="2_chip"]
+
+[node name="ControlsRow" type="HBoxContainer"]
+mouse_filter = 2
+theme_override_constants/separation = 8
+script = ExtResource("1_row")
+
+[node name="Label" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"CombatBody"
+text_overrun_behavior = 3
+
+[node name="KeyCell" type="CenterContainer" parent="."]
+custom_minimum_size = Vector2(110, 22)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="KeyChip" parent="KeyCell" instance=ExtResource("2_chip")]
+unique_name_in_owner = true
+layout_mode = 2
+shown_family = 0
+
+[node name="PadCell" type="CenterContainer" parent="."]
+custom_minimum_size = Vector2(110, 22)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="PadChip" parent="PadCell" instance=ExtResource("2_chip")]
+unique_name_in_owner = true
+layout_mode = 2
+shown_family = 1

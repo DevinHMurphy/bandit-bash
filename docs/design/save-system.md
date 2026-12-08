@@ -161,7 +161,7 @@ Saves happen at checkpoints only, never on a timer:
 | Battle ends | `end_battle()` |
 | Save & Quit (pause menu) | `save_checkpoint()` |
 | Run won, lost or abandoned | `end_run()` / `abandon_run()` |
-| Options: Apply | `save_settings()`, writes only `settings.json` |
+| Options or Combat options: Apply | `save_settings()`, writes only `settings.json` |
 
 Apply your system's changes to its section state **before** the call; the call captures it.
 
@@ -177,13 +177,20 @@ refused and the defaults apply (with a warning). Options edits a copy; only Appl
 | `opening_swap` | bool (anything else is repaired) | `true` | The battle screen, as a solo battle begins (`BattleRequest.opening_swap`) |
 | `unit_inventory_shown` | bool (anything else is repaired) | `false` | The board's `UnitInfoLayer`, at once on each Apply: each token's inventory slots (RF-074) |
 | `reduced_motion` | bool (anything else is repaired) | `false` | The `Motion` autoload (`Motion.reduced`), at once on each Apply and when a save file's settings load: every UI move and scale becomes a 100 ms fade, numbers show their final value |
+| `log_filters` | array of log kinds (`combat`, `movement`, `events`, `effects`); a non-array is repaired to every kind, unknown entries and repeats are dropped, an empty array is kept | every kind | The battle's `EventLog`, at once on each Apply: the entry groups it shows and its "Showing …" line |
+| `log_open_at_start` | bool (anything else is repaired) | `false` | The battle's `EventLog`, as each battle's log is built: opened or collapsed |
+| `playback_mode` | `"normal"`, `"fast"` or `"skip"` (anything else is repaired) | `"normal"` | `BattleController`, at each enemy or Darkness phase: Fast holds fast forward, Skip skips the playback. In co-op Fast counts as the seat holding fast forward (P24 31) |
+| `tile_hints` | bool (anything else is repaired) | `true` | The battle's `TerrainCard`, at once on each Apply: its objective and danger hint lines |
+| `detail_level` | `"short"` or `"extended"` (anything else is repaired) | `"short"` | Exposed on `SettingsData` only: item and trait descriptions will read it |
 
-- **Schema version 4.** Step 1 → 2 adds `opening_swap: true`; step 2 → 3 adds
-  `unit_inventory_shown: false`; step 3 → 4 adds `reduced_motion: false`. Each keeps a
-  hand-written value for the load to read or repair. A build before schema 4 refuses this build's
-  file, as any newer file, and uses its defaults.
-- `unit_inventory_shown` and `reduced_motion` are local to the machine: never sent to the host,
-  never in a run save.
+- **Schema version 5.** Step 1 → 2 adds `opening_swap: true`; step 2 → 3 adds
+  `unit_inventory_shown: false`; step 3 → 4 adds `reduced_motion: false`; step 4 → 5 adds the
+  battle rows above at their defaults (Combat options, P24 208–209). Each keeps a hand-written
+  value for the load to read or repair. A build before schema 5 refuses this build's file, as any
+  newer file, and uses its defaults.
+- Every key but `opening_swap` is local to the machine: never sent to the host, never in a run
+  save. `playback_mode` reaches other seats only through the fast-forward notice a held key
+  already sends.
 - **Co-op (P11 CO15):** each machine's own setting decides its seat's opening swap. A client sends
   `{"opening_swap": bool}` to the host (`NetRelay._seat_settings()`) when its run starts and on
   every Apply. The host keeps the last one per seat (`NetRelay.seat_settings()`), never saved, and
