@@ -6,7 +6,7 @@
 # File:     rule_keywords_cases.gd
 # Author:
 # Created:  December 1, 2026
-# Modified: December 1, 2026
+# Modified: December 8, 2026
 # ==============================================================================
 
 extends "res://tests/ui/battle/key/board_key_cases.gd"
@@ -87,7 +87,7 @@ func _test_rule_texts() -> void:
 		for keyword: String in _unmarked_keywords(text):
 			unmarked.append("%s (%s)" % [text, keyword])
 	_check.call("rule keywords: every rule text and key row passes markup_problems()", (
-			texts.size() == 10 and broken.is_empty()
+			texts.size() == 8 and broken.is_empty()
 	), "%d texts; %s" % [texts.size(), "; ".join(broken)])
 	_check.call("rule keywords: no keyword in a rule text or key row is left unmarked", (
 			unmarked.is_empty()
@@ -118,7 +118,7 @@ func _test_key_marks() -> void:
 		if ids != expected:
 			wrong.append("row %d: %s, not %s" % [index, ids, expected])
 	_check.call("rule keywords (key): each rule row marks its name and the rule's keywords", (
-			rows.size() == 6 and wrong.is_empty()
+			rows.size() == 4 and wrong.is_empty()
 	), "; ".join(wrong))
 	var stops: Array[Control] = key.get_focus_stops()
 	var expected_stops: Array[Control] = []
@@ -240,8 +240,8 @@ func _test_key_fit() -> void:
 	menu.free()
 
 
-# A mark's tooltip marks its rule's keywords and shows their tooltips beside it; None's shows
-# none.
+# A mark's tooltip marks its rule's keywords and shows their tooltips beside it; None, which has
+# no icon, has no tooltip.
 func _test_mark_tooltip() -> void:
 	var layer: UnitInfoLayer = LAYER_SCENE.instantiate()
 	_root.add_child(layer)
@@ -261,10 +261,10 @@ func _test_mark_tooltip() -> void:
 		tallest = maxf(tallest, body.get_tooltip_column().get_combined_minimum_size().y)
 	mark.show_mark(CombatFact.CombatSide.ENEMY, WeaponProfile.Profile.NONE)
 	layer.point_at_mark(mark)
-	var none_shown: PackedStringArray = _shown_ids(layer.get_tip().get_body())
+	var is_none_hidden: bool = not layer.get_tip().visible
 	_check.call("rule keywords (mark tooltip): the rule's keywords marked, their tooltips beside", (
-			wrong.is_empty() and none_shown.is_empty()
-	), "%s; None shows %s" % ["; ".join(wrong), none_shown])
+			wrong.is_empty() and is_none_hidden
+	), "%s; None's tip shown %s" % ["; ".join(wrong), not is_none_hidden])
 	_check.call("rule keywords (mark tooltip, fit): the keyword column fits 720 tall", (
 			tallest > 0.0 and tallest <= SCREEN.y
 	), "tallest %.1f" % [tallest])

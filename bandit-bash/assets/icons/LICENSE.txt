@@ -1,6 +1,8 @@
-The icons in this folder (intents/, objectives/ and battle/) were made for Bandit Bash in Claude
-Design in December 2026, as part of the game's UI redesign. battle/block_shield.svg is the
-shield drawn on the redesign's HP bar boards, saved as its own file. They are Bandit Bash's own art and are
+The icons in this folder (intents/, objectives/, battle/ and profiles/) were made for Bandit Bash in
+Claude Design in December 2026, as part of the game's UI redesign. battle/block_shield.svg is the
+shield drawn on the redesign's HP bar boards, saved as its own file. profiles/ holds the weapon
+profile icons drawn on the WeaponTypes board, each with a heavier-stroked _tab form for the map
+token's tab. They are Bandit Bash's own art and are
 licensed under the game's MIT License, below.
 
 MIT License

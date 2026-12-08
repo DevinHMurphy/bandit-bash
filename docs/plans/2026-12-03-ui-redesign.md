@@ -1003,6 +1003,25 @@ URB3 (P24 190 to 209 answered, or built as recommended); UR14 and UR15 are built
   UR14b rebuilds them (P24 197 to 200 and 205 take up 182, 184, 186 and 189). Rows 180, 181, 183,
   185, 187 and 188 stand.
 
+**UR15b: the weapon profile icons.** Lane B's slot · medium · 🔴 (`ProfileMark`'s exports) ·
+depends on: UR15, UR14b, UR19, UR20.
+- Boards: WeaponTypes (taken in from the user's zip, with LiveWeaponTypes), MapUnits7's tab.
+- Built. The three WeaponTypes icons are white SVGs in `assets/icons/profiles/` (24-unit view,
+  stroke 2), with heavier `_tab` forms (stroke 4.5) for the token's tab (P24 461), imported at
+  4× with mipmaps and credited as the redesign's own art. `ProfileMark` draws them in place of
+  RF-039's shapes: its `Look.ICON` beside a weapon's name, its `Look.TAB` the token's tab circle
+  in the seat's or side's colour (gray while spent) with the icon in `combat_screen` (P24 460,
+  468). None shows no icon anywhere, and no tab. The icon leads the weapon's name on the HUD unit
+  panel (from the new `HudViewModel.UnitView.weapon_profile`) and the unit detail's gear cards,
+  in the side's text colour, and WeaponCompare's Profile values in gold (P24 469). The board key
+  is four rows of `ProfileKeyTile`s (40-unit chip tiles, the icon at 26, the name under it; None
+  dashed, reading "none"), without its side rows (P24 462). The game keeps its words, "Weapon
+  profiles" and "None". `ProfileMark`'s six shape-drawing exports are removed; its methods stay
+  (P24 463). Rows 464 to 469 are open, each built as its recommendation; 466 asks whether the
+  token needs a side cue that isn't colour.
+- Captures: `336_battle_profile_marks`, `499_x_token_slots`, new
+  `499_zzzzzzzzzz_profile_icons` (the tabs, the unit panel for each side, the gear cards, the key).
+
 **UR16: intents.** medium · 🟡 · depends on: UR15.
 - Files: `ui/battle/intents/` (`intent_display.tscn`, `intent_icon.tscn` loses its pixel art,
   `intent_line.tscn`, `intent_rule_tooltip.tscn`).

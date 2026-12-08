@@ -432,8 +432,9 @@ func _test_banner_place() -> void:
 
 
 # An enemy given a prefix before the board is built: its token is marked elite and shows the
-# mark; no other token does. Player tokens' profile marks are filled, enemies' hollow, others
-# show none (profile_mark_cases.gd checks the shapes).
+# mark; no other token does. Player and enemy tokens' profile marks show their side, with an
+# icon unless the weapon's profile is None; others show none (profile_icon_cases.gd checks the
+# icons).
 func _test_elite_and_sides() -> void:
 	var board: BattleViewCases.Board = _board("elite and sides: the M1 battle begins")
 	if board == null:
@@ -457,23 +458,23 @@ func _test_elite_and_sides() -> void:
 				unit_id, token.is_elite, mark.is_shown(),
 			])
 		var side: CombatFact.CombatSide = state.side_of(unit_id)
+		var has_icon: bool = token.profile != WeaponProfile.Profile.NONE
 		var is_right: bool = (
 				profile_mark.side == side
-				and profile_mark.is_shown() == (side == PLAYER or side == ENEMY)
-				and profile_mark.is_filled() == (side == PLAYER)
+				and profile_mark.is_shown() == ((side == PLAYER or side == ENEMY) and has_icon)
 		)
 		if not is_right:
-			wrong_shapes.append("%s (side %d): mark side %d, filled %s" % [
-				unit_id, side, profile_mark.side, profile_mark.is_filled(),
+			wrong_shapes.append("%s (side %d): mark side %d, shown %s" % [
+				unit_id, side, profile_mark.side, profile_mark.is_shown(),
 			])
-		players += 1 if side == PLAYER and profile_mark.is_filled() else 0
-		enemies += 1 if side == ENEMY and profile_mark.is_shown() else 0
+		players += 1 if side == PLAYER and profile_mark.side == PLAYER else 0
+		enemies += 1 if side == ENEMY and profile_mark.side == ENEMY else 0
 	_check.call("elite and sides: only the prefixed enemy is marked elite", (
 			view.token_of(elite).is_elite and wrong_elites.is_empty()
 	), "; ".join(wrong_elites))
-	_check.call("elite and sides: filled marks on player tokens, hollow on enemies", (
+	_check.call("elite and sides: each token's mark shows its side, an icon unless None", (
 			wrong_shapes.is_empty() and players > 0 and enemies > 0
-	), "%d filled, %d hollow; %s" % [players, enemies, "; ".join(wrong_shapes)])
+	), "%d player, %d enemy; %s" % [players, enemies, "; ".join(wrong_shapes)])
 	board.close()
 
 

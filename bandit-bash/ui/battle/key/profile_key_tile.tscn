@@ -1,0 +1,50 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/battle/key/profile_key_tile.gd" id="1_tile"]
+[ext_resource type="PackedScene" path="res://ui/common/dashed_border.tscn" id="2_dashes"]
+[ext_resource type="PackedScene" path="res://ui/battle/unit/profile_mark.tscn" id="3_mark"]
+
+[node name="ProfileKeyTile" type="VBoxContainer"]
+custom_minimum_size = Vector2(68, 0)
+mouse_filter = 2
+theme_type_variation = &"ProfileKeyColumn"
+script = ExtResource("1_tile")
+
+[node name="Tile" type="PanelContainer" parent="."]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(40, 40)
+layout_mode = 2
+size_flags_horizontal = 4
+mouse_filter = 2
+theme_type_variation = &"ProfileKeyTile"
+
+[node name="Dashes" parent="Tile" instance=ExtResource("2_dashes")]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+corner_radius = 8
+
+[node name="ProfileMark" parent="Tile" instance=ExtResource("3_mark")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(26, 26)
+layout_mode = 2
+size_flags_horizontal = 4
+size_flags_vertical = 4
+mark_size = 26.0
+is_side_tinted = false
+
+[node name="NoneText" type="Label" parent="Tile"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_type_variation = &"ProfileKeyTileNoneText"
+text = "none"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Name" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"ProfileKeyName"
+text = "Power"
+horizontal_alignment = 1

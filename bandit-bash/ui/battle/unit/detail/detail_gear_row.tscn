@@ -57,6 +57,14 @@ uppercase = true
 layout_mode = 2
 mouse_filter = 2
 
+[node name="ProfileMark" parent="Inset/Card/Content/Lines/NameLine" instance=ExtResource("5_mark")]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(16, 16)
+layout_mode = 2
+size_flags_vertical = 4
+mark_size = 16.0
+
 [node name="Item" type="Label" parent="Inset/Card/Content/Lines/NameLine"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(120, 0)
@@ -79,12 +87,6 @@ theme_type_variation = &"DetailCardNote"
 [node name="DetailLine" type="HBoxContainer" parent="Inset/Card/Content/Lines"]
 layout_mode = 2
 mouse_filter = 2
-
-[node name="ProfileMark" parent="Inset/Card/Content/Lines/DetailLine" instance=ExtResource("5_mark")]
-unique_name_in_owner = true
-visible = false
-layout_mode = 2
-size_flags_vertical = 0
 
 [node name="Detail" parent="Inset/Card/Content/Lines/DetailLine" instance=ExtResource("4_text")]
 unique_name_in_owner = true

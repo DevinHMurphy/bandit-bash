@@ -6,14 +6,14 @@
 # File:     board_key_cases.gd
 # Author:
 # Created:  November 23, 2026
-# Modified: December 1, 2026
+# Modified: December 8, 2026
 # ==============================================================================
 
 extends RefCounted
-## The board key's cases for the ui/display suite (RF-039, ui-lift.md UL11): its six rows, one per
-## [ProfileMark] shape, Power, Balance, Nimble and None, each naming its profile (the triangle is
-## retired, so none names what it beats), then filled for the player side and hollow for the
-## enemy; the pause menu with no key scene offering no Board Key, and with
+## The board key's cases for the ui/display suite (WeaponTypes): its four rows, Power, Balance,
+## Nimble and None, each a [ProfileKeyTile] with the profile's icon (None's tile dashed) and its
+## rule (the triangle is retired, so none names what it beats), and no side rows; the pause menu
+## with no key scene offering no Board Key, and with
 ## the battle's offering it under Resume; and the key's focus path, by keyboard and by pad events
 ## from the InputMap: Board Key opens it with Back focused, down, left and right keep focus on
 ## Back (up steps to the rule rows: rule_keywords_cases.gd), and Back (accept) and Esc / B each
@@ -36,16 +36,13 @@ const LINES: PackedStringArray = [
 	"Nimble · Slip: This unit's hit costs the target 1 Stance even when it doesn't reach HP. "
 	+ "Once per exchange.",
 	"None · no rule",
-	"Filled — your units",
-	"Hollow outline — enemies",
 ]
 
-# Each row's shape and whether it is drawn filled.
-const SHAPES: Array[ProfileMark.Shape] = [
-	ProfileMark.Shape.SQUARE, ProfileMark.Shape.CIRCLE, ProfileMark.Shape.TRIANGLE,
-	ProfileMark.Shape.BAR, ProfileMark.Shape.CIRCLE, ProfileMark.Shape.CIRCLE,
+# Each row's profile, top to bottom.
+const PROFILES: Array[WeaponProfile.Profile] = [
+	WeaponProfile.Profile.POWER, WeaponProfile.Profile.BALANCE, WeaponProfile.Profile.NIMBLE,
+	WeaponProfile.Profile.NONE,
 ]
-const FILLED: Array[bool] = [true, true, true, true, true, false]
 
 # The moves that must leave focus on Back; up steps to the rule rows above it.
 const MOVES: Array[StringName] = [&"ui_down", &"ui_left", &"ui_right"]
@@ -74,20 +71,19 @@ func _test_rows() -> void:
 	_root.add_child(key)
 	var rows: Array[BoardKeyRow] = key.get_rows()
 	var wrong: PackedStringArray = []
-	for index: int in mini(rows.size(), SHAPES.size()):
+	for index: int in mini(rows.size(), PROFILES.size()):
+		var profile: WeaponProfile.Profile = PROFILES[index]
 		var mark: ProfileMark = rows[index].get_profile_mark()
-		if (
-				not mark.is_shown() or mark.get_shape() != SHAPES[index]
-				or mark.is_filled() != FILLED[index]
-		):
-			wrong.append("row %d: shape %d, filled %s" % [
-				index, mark.get_shape(), mark.is_filled(),
+		var expected: Texture2D = ProfileMark.icon_of(profile)
+		if mark.get_icon() != expected or rows[index].get_tile().profile != profile:
+			wrong.append("row %d: icon %s, tile %d" % [
+				index, mark.get_icon(), rows[index].get_tile().profile,
 			])
-	_check.call("key: a row per shape, then the side rule, each worded as decided", (
+	_check.call("key: a row per profile, no side rows, each worded as decided", (
 			key.get_lines() == LINES
 	), " / ".join(key.get_lines()))
-	_check.call("key: each row draws its shape, filled but the enemy's hollow row", (
-			rows.size() == SHAPES.size() and wrong.is_empty()
+	_check.call("key: each row's tile shows its profile's icon, None none", (
+			rows.size() == PROFILES.size() and wrong.is_empty()
 	), "%d rows; %s" % [rows.size(), "; ".join(wrong)])
 	var back: Button = key.get_back_button()
 	var stops: Array[Control] = _focus_stops(key)

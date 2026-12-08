@@ -133,7 +133,7 @@ func _test_compact(held: WeaponDefinition, offered: WeaponDefinition) -> void:
 			and _colour(damage).is_equal_approx(UiTokens.combat_color(UiTokens.COMBAT_HEAL))
 			and _colour(hit).is_equal_approx(UiTokens.combat_color(UiTokens.COMBAT_LOSS_TEXT))
 			and not compare.get_marks().is_empty()
-			and compare.get_marks()[0].player_color.is_equal_approx(
+			and compare.get_marks()[0].drawn_color().is_equal_approx(
 					UiTokens.combat_color(UiTokens.COMBAT_GOLD)
 			)
 	))

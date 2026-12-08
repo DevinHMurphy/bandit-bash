@@ -6,7 +6,7 @@
 # File:     rework_display_cases.gd
 # Author:
 # Created:  December 1, 2026
-# Modified: December 7, 2026
+# Modified: December 8, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -211,7 +211,7 @@ func _test_mark_tooltip() -> void:
 	var texts: PackedStringArray = []
 	for profile: WeaponProfile.Profile in [
 		WeaponProfile.Profile.POWER, WeaponProfile.Profile.BALANCE,
-		WeaponProfile.Profile.NIMBLE, WeaponProfile.Profile.NONE,
+		WeaponProfile.Profile.NIMBLE,
 	]:
 		mark.show_mark(ENEMY, profile)
 		layer.point_at_mark(mark)
@@ -223,15 +223,20 @@ func _test_mark_tooltip() -> void:
 				"Balance: Steadfast: This unit loses at most 1 Stance per exchange.",
 				"Nimble: Slip: This unit's hit costs the target 1 Stance even when it doesn't "
 				+ "reach HP. Once per exchange.",
-				"None: No rule.",
 			])
 			and layer.get_pointed_mark() == mark
 	), " / ".join(texts))
-	mark.show_mark(CombatFact.CombatSide.NONE, WeaponProfile.Profile.POWER)
-	layer.point_at_mark(mark)
-	_check.call("mark tooltip: a mark showing nothing hides it", (
-			layer.get_pointed_mark() == null and not layer.get_tip().visible
-	))
+	var hidden: Array[bool] = []
+	for nothing: Array in [
+		[CombatFact.CombatSide.NONE, WeaponProfile.Profile.POWER],
+		[CombatFact.CombatSide.ENEMY, WeaponProfile.Profile.NONE],
+	]:
+		mark.show_mark(nothing[0] as CombatFact.CombatSide, nothing[1] as WeaponProfile.Profile)
+		layer.point_at_mark(mark)
+		hidden.append(layer.get_pointed_mark() == null and not layer.get_tip().visible)
+	_check.call("mark tooltip: a mark showing nothing (neither side, or None) hides it", (
+			hidden == [true, true]
+	), str(hidden))
 	layer.free()
 
 
