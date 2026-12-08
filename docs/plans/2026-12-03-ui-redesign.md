@@ -804,6 +804,27 @@ nothing.
   heirlooms reading "Whole army" (the tier with the price), comparing against a default, the
   detail panes for equipment, trinkets, consumables and heirlooms, a full convoy, not enough gold,
   co-op "bought by", and "RS Heirlooms". The Guildhall isn't redrawn.
+- Built. Both screens sit in the screen host through `RunScreenChrome`: the host's run bar
+  ("Armory", "Guildhall") and hint bar, the heirlooms on the run bar (H / R3). The Armory is a
+  stock column beside an inset item pane. Focus on a card fills the pane: kind line, the 76-unit
+  art slot in its rarity frame (P24 372's tokens), name, effect text, the Compare chips,
+  `WeaponCompare` for a weapon or `ItemComparison` for anything else, "Can wield it" and the
+  game's deals. A, Enter or a click opens the deals; B closes them. X / C moves Compare to the
+  next unit and a click on a chip picks it (feature 9). In co-op the pane has Item and Team tabs
+  (UR11's `TeamList`; RB / LB, E / Q). Stock cards are 240 wide with the 44-unit `ItemArtSlot`
+  (the placeholder mark where there's no art), the game's kind line, users and price; a weapon's
+  numbers moved to the pane, and rows and sections wrap at 800 units. `WeaponCompare`
+  (`ui/common/compare/`) has its compact form styled in the battle theme, built with a case and
+  unused until UR17; Crit is "Crit" with the weapon's own number (P24 368). The Guildhall's
+  recruits are `GuildhallRecruitCard`s: art, name and prefix, trait and level, the trait's
+  generated effect lines, the stat well and "Brings"; its Team stays the overlay, `TeamPanel`
+  around `TeamList`. `HandOverRow` is a row card (art, name, kind line, places, a refused place
+  dashed) in the Guildhall and the event hand-over; `GearSlotButton`'s outline is `DashedBorder`.
+  No network or save change. Design calls are P24 380 to 395. Captures:
+  `499_zzzzzzzzzz_armory_guildhall`. Left: review §5's points above that this step didn't touch
+  (the Short Quiver's refusal, "Whole army", the heirloom, consumable and full-convoy panes, not
+  enough gold, co-op "bought by"); the Guildhall's redraw when its boards come; P24 368 and 372
+  answered.
 
 **UR13: rewards.** high · 🟡 · depends on: UR12.
 - Screens: `combat_results_screen.tscn`, `item_pick_panel.tscn`, `item_offer_card.tscn`,

@@ -6,7 +6,7 @@
 # File:     470_armory.gd
 # Author:
 # Created:  November 20, 2026
-# Modified: December 2, 2026
+# Modified: December 8, 2026
 # ==============================================================================
 
 extends "res://tools/captures/capture_group.gd"
@@ -153,7 +153,7 @@ func _stage_held_weapon(seat_run: SeatRun) -> Array[String]:
 	return staged
 
 
-# The first unit the panel's unit step offers that has a weapon to replace, else any it offers.
+# The first unit the panel's chips offer that has a weapon to replace, else any they offer.
 func _first_unit(panel: PurchasePanel) -> String:
 	var run: CampaignRunState = campaign().run
 	var seat_run: SeatRun = run.seat_run(0)

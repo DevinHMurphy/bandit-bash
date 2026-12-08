@@ -6,14 +6,14 @@
 # File:     armory_screen_cases.gd
 # Author:
 # Created:  November 20, 2026
-# Modified: December 2, 2026
+# Modified: December 8, 2026
 # ==============================================================================
 
 extends RefCounted
 ## The Armory screen for tests/ui/campaign/run_all.gd, on a real solo run through the real
-## SaveService and CampaignService, at 1280×720: routed to by an Armory node; its stock rolled and
-## saved on entry, a card per entry priced for the seat; a weapon bought by keys (its unit, then
-## the before/after comparison and the deal), equipment traded in by clicks, an heirloom by pad
+## SaveService and CampaignService, at 1280×720 in a [ScreenHost]: routed to by an Armory node;
+## its stock rolled and saved on entry, a card per entry priced for the seat; a weapon bought by
+## keys (the pane's comparison, then the deal), equipment traded in by clicks, an heirloom by pad
 ## with B backing out and no pause menu; refused cards and deals saying why (gold, the convoy
 ## full); and a Save & Quit then Continue at the Armory showing the same stock, before and after
 ## buying. Leaving for the map is the walk's (run_all.gd), which routes; nothing here changes scene.
@@ -127,17 +127,16 @@ func _test_buy_by_key() -> void:
 	var view: StockView = screen.call(&"get_stock_view")
 	var panel: PurchasePanel = screen.call(&"get_purchase_panel")
 	view.card_for(0).grab_focus()
+	var previewed: bool = not panel.is_buying() and panel.get_entry_index() == 0
 	_press_key(KEY_ENTER)
-	var asked_unit: bool = panel.visible and panel.get_step() == PurchasePanel.Step.UNIT
-	_focus_starting(panel.get_choice_buttons(), "Onto")
-	_press_key(KEY_ENTER)
-	var comparison: ItemComparison = panel.get_comparison()
+	var compare: WeaponCompare = panel.get_weapon_compare()
 	var rows: PackedStringArray = []
-	for row: PackedStringArray in comparison.shown:
+	for row: PackedStringArray in compare.get_shown():
 		rows.append(row[0])
-	_check.call("keys: Enter on a card asks the unit, then shows the before/after comparison", (
-			asked_unit and panel.get_step() == PurchasePanel.Step.DEAL
-			and comparison.visible and rows.has("Damage") and rows.has("Hit")
+	_check.call("keys: focus shows the card in the pane; Enter buys, the comparison on its unit", (
+			previewed and panel.get_step() == PurchasePanel.Step.DEAL
+			and panel.get_compared_unit() == unit.instance_id
+			and compare.visible and rows.has("Damage") and rows.has("Hit")
 	), str(rows))
 	var gold_before: int = session.run.seat_run(0).gold
 	# The unit is on its default, so the deal is one Buy: no trade-in for a default.
@@ -147,7 +146,7 @@ func _test_buy_by_key() -> void:
 	_press_key(KEY_ENTER)
 	var stock: ArmoryStock = ArmoryStock.pending(session.run)
 	_check.call("keys: Enter on Buy buys it; the card shows sold, the status the price", (
-			buy != null and stock.entries[0].buyer == 0 and not panel.visible
+			buy != null and stock.entries[0].buyer == 0 and not panel.is_buying()
 			and unit.weapon_id == stock.entries[0].instance_id
 			and session.run.seat_run(0).gold < gold_before
 			and (screen.call(&"get_status_text") as String).begins_with("Bought")
@@ -168,9 +167,7 @@ func _test_trade_in_by_mouse() -> void:
 	var view: StockView = screen.call(&"get_stock_view")
 	var panel: PurchasePanel = screen.call(&"get_purchase_panel")
 	_click(view.card_for(0))
-	var onto: Button = _starting(panel.get_choice_buttons(), "Onto")
-	if onto != null:
-		_click(onto)
+	var onto: bool = panel.is_buying() and panel.get_compared_unit() == unit.instance_id
 	var trade: Button = _starting(panel.get_choice_buttons(), "Trade in")
 	var value: int = Armory.trade_in_value(seat_run, unit.instance_id, equipment, _catalog)
 	var price: int = Armory.price(seat_run, ArmoryStock.pending(session.run).entries[0], _catalog)
@@ -178,10 +175,10 @@ func _test_trade_in_by_mouse() -> void:
 	if trade != null:
 		_click(trade)
 	_check.call("mouse: clicks buy equipment, trading the old piece in for its scrap value", (
-			onto != null and trade != null
+			onto and trade != null
 			and not seat_run.items.has(held.instance_id)
 			and seat_run.gold == gold_before - (price - value)
-			and not panel.visible
+			and not panel.is_buying()
 	), "%s; %d -> %d" % [
 		trade.text if trade != null else "no trade-in", gold_before, seat_run.gold,
 	])
@@ -203,10 +200,10 @@ func _test_heirloom_by_pad() -> void:
 	var panel: PurchasePanel = screen.call(&"get_purchase_panel")
 	view.card_for(0).grab_focus()
 	_press_pad(JOY_BUTTON_A)
-	var asked: bool = panel.visible and panel.get_step() == PurchasePanel.Step.HEIRLOOM
+	var asked: bool = panel.get_step() == PurchasePanel.Step.HEIRLOOM
 	_press_pad(JOY_BUTTON_B)
 	_check.call("pad: A on an heirloom shows its price; B backs out, no pause menu", (
-			asked and not panel.visible and not _root.get_tree().paused
+			asked and not panel.is_buying() and not _root.get_tree().paused
 			and not seat_run.heirloom_ids().has(heirloom_id)
 	), "asked %s, paused %s" % [asked, _root.get_tree().paused])
 	view.card_for(0).grab_focus()
@@ -214,7 +211,7 @@ func _test_heirloom_by_pad() -> void:
 	_focus_starting(panel.get_choice_buttons(), "Buy for")
 	_press_pad(JOY_BUTTON_A)
 	_check.call("pad: A, A buys the heirloom into the heirlooms", (
-			seat_run.heirloom_ids().has(heirloom_id) and not panel.visible
+			seat_run.heirloom_ids().has(heirloom_id) and not panel.is_buying()
 	))
 	_remove(screen)
 	_leave_node()
@@ -365,20 +362,15 @@ func _armory() -> CampaignGraph.NodeType:
 	return CampaignGraph.NodeType.ARMORY
 
 
-# scene instanced into the root at SCREEN_SIZE, anchored top-left, laid out.
+# scene in a ScreenHost in the root at SCREEN_SIZE, laid out.
 func _add(path: String) -> Control:
-	var scene: PackedScene = load(path)
-	var screen: Control = scene.instantiate()
-	_root.add_child(screen)
-	screen.set_anchors_preset(Control.PRESET_TOP_LEFT)
-	screen.size = SCREEN_SIZE
-	_lay_out(screen)
+	var screen: Control = HostedScreen.add(_root, path, SCREEN_SIZE)
+	_lay_out(HostedScreen.host_of(screen))
 	return screen
 
 
 func _remove(screen: Control) -> void:
-	_root.remove_child(screen)
-	screen.free()
+	HostedScreen.remove(screen)
 
 
 func _starting(buttons: Array[Button], prefix: String) -> Button:

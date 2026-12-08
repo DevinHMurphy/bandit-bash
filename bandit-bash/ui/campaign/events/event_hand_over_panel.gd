@@ -6,7 +6,7 @@
 # File:     event_hand_over_panel.gd
 # Author:
 # Created:  November 22, 2026
-# Modified: November 22, 2026
+# Modified: December 8, 2026
 # ==============================================================================
 
 class_name EventHandOverPanel
@@ -174,7 +174,8 @@ func _render() -> void:
 				EventHandOver.place_of(_hand_over, item_id),
 				EventScreenModel.hand_over_refusals(
 						_seat_run, _leaving, _joining, _hand_over, item_id, _noun, _catalog
-				)
+				),
+				_definition_of(item_id)
 		)
 	var notes: PackedStringArray = EventScreenModel.hand_over_notes(
 			_seat_run, _leaving, _joining, _hand_over, _noun, _catalog
@@ -304,6 +305,13 @@ func _restore_focus(spot: Array[int]) -> void:
 		target.grab_focus()
 	else:
 		focus_first()
+
+
+# The content of the leaving unit's item item_id, for its row's kind line and art; null when the
+# run or the catalog lacks it.
+func _definition_of(item_id: String) -> ItemDefinition:
+	var item: ItemInstance = _seat_run.items.get(item_id, null)
+	return null if item == null else _catalog.item(item.definition_id)
 
 
 func _on_confirm_pressed() -> void:

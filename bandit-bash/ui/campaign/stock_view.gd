@@ -6,7 +6,7 @@
 # File:     stock_view.gd
 # Author:
 # Created:  November 20, 2026
-# Modified: December 2, 2026
+# Modified: December 8, 2026
 # ==============================================================================
 
 class_name StockView
@@ -37,13 +37,17 @@ const _CARD_SCENE: PackedScene = preload("res://ui/campaign/stock_card.tscn")
 
 ## The gap between two categories on one row, and between cards.[br]
 ## [b]Units:[/b] base units. [b]0:[/b] touching.
-@export_range(0.0, 64.0, 1.0) var gap: float = 16.0
+@export_range(0.0, 64.0, 1.0) var gap: float = 8.0
 
-# ASSUMPTION: the base viewport's 1280 less the Armory screen's 8-unit margins each side, with 24
-# left for its scroll bar; no source sets the room the bar takes.
-## The widest a row may grow: a category that would pass it starts the next row instead.[br]
-## [b]Units:[/b] base units. [b]0:[/b] every category after a row's first wraps.
-@export_range(0.0, 2560.0, 1.0) var max_row_width: float = 1240.0
+# ASSUMPTION: (P24 380) the Armory board's stock column: 1280 less the 432-unit item pane and
+# 24-unit margins each side; three 240-unit cards fit, four don't.
+## The widest a row may grow: a category that would pass it starts the next row instead, and a
+## category's own cards wrap onto lines no wider.[br]
+## [b]Units:[/b] base units. [b]0:[/b] every category after a row's first wraps; cards never do.
+@export_range(0.0, 2560.0, 1.0) var max_row_width: float = 800.0
+
+## The kind line on an heirloom's card, where an item's names its rarity and kind.
+@export var heirloom_kind: String = "Heirloom"
 
 var _cards: Array[StockCard] = []
 
@@ -135,7 +139,8 @@ func _add_row() -> HBoxContainer:
 
 
 # Adds to row the section of category, its label over the cards of its entries at indexes, and
-# returns it.
+# returns it. Its cards run in lines no wider than max_row_width, so a category with more cards
+# than fit wraps within its section.
 func _add_section(
 		row: HBoxContainer,
 		category: String,
@@ -153,20 +158,35 @@ func _add_section(
 	label.theme_type_variation = &"HeaderLabel"
 	label.text = ArmoryModel.CATEGORY_NAMES.get(category, category.capitalize())
 	section.add_child(label)
-	var cards: HBoxContainer = HBoxContainer.new()
-	cards.add_theme_constant_override(&"separation", roundi(gap))
-	section.add_child(cards)
+	var lines: VBoxContainer = VBoxContainer.new()
+	lines.add_theme_constant_override(&"separation", roundi(gap))
+	section.add_child(lines)
+	var line: HBoxContainer = null
 	for index: int in indexes:
 		var card: StockCard = _CARD_SCENE.instantiate()
-		cards.add_child(card)
+		var per_line: int = _cards_per_line(card)
+		if line == null or (per_line > 0 and line.get_child_count() >= per_line):
+			line = HBoxContainer.new()
+			line.add_theme_constant_override(&"separation", roundi(gap))
+			lines.add_child(line)
+		line.add_child(card)
 		_show_card(card, index, stock.entries[index], run, seat, seat_run, catalog, ids)
 		card.pressed.connect(_on_card_pressed.bind(index))
 		_cards.append(card)
 	return section
 
 
+# How many cards like card fit on one line of max_row_width, gap between them: at least one; 0,
+# no limit, when max_row_width is 0.
+func _cards_per_line(card: StockCard) -> int:
+	if max_row_width <= 0.0:
+		return 0
+	return maxi(1, floori((max_row_width + gap) / (card.card_size.x + gap)))
+
+
 # Draws entry, stock entry index of run, on card for seat (seat_run its part): its words, price
-# and refusal, and an item's users named through ids.
+# and refusal, and an item's users named through ids. An item's kind line is its details' first
+# line; a weapon's numbers are left to the item pane's comparison.
 func _show_card(
 		card: StockCard,
 		index: int,
@@ -177,13 +197,17 @@ func _show_card(
 		catalog: EffectCatalog.Index,
 		ids: InstanceIdAllocator
 ) -> void:
+	var details: String = ArmoryModel.entry_details(entry, catalog)
+	# ASSUMPTION: (P24 386) the card's kind line is the details' first line; numbers go to the pane.
+	var kind: String = heirloom_kind if entry.is_heirloom() else details.get_slice("\n", 0)
 	card.show_entry(
 			index,
 			ArmoryModel.entry_name(entry, catalog),
-			ArmoryModel.entry_details(entry, catalog),
+			details if entry.is_heirloom() else "",
 			ArmoryModel.price_text(seat_run, entry, catalog),
 			ArmoryModel.entry_icon(entry, catalog),
-			ArmoryModel.entry_refusal(run, seat, index, catalog)
+			ArmoryModel.entry_refusal(run, seat, index, catalog),
+			kind,
 	)
 	if not entry.is_heirloom():
 		card.show_users(catalog.item(entry.definition_id), seat_run, catalog, ids)

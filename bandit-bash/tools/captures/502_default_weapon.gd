@@ -6,15 +6,15 @@
 # File:     502_default_weapon.gd
 # Author:
 # Created:  December 2, 2026
-# Modified: December 7, 2026
+# Modified: December 8, 2026
 # ==============================================================================
 
 extends "res://tools/captures/capture_group.gd"
 ## The default weapon on campaign screens, each over the map on a solo run built in memory (the
 ## throwaway run has ended by now): a Camp's re-gear rows, the first holding a staged real weapon,
-## the second on its default with key focus and its tooltip; the Armory's unit step ("covering
-## its default") and its compare headed by the default; and the Clockwork Hermit's Upgrade Gear
-## picker, its first entry a default with key focus and its tooltip. Each panel is freed after
+## the second on its default with key focus and its tooltip; the Armory's pane buying, then with
+## the first unit chosen, its compare headed by the default; and the Clockwork Hermit's Upgrade
+## Gear picker, its first entry a default with key focus and its tooltip. Each panel is freed after
 ## its shots, so the map stays up for 600_contact_sheets and 700_run_end.[br]
 ## Needs: the map, as 501_solo_pause_options leaves it.
 
@@ -75,7 +75,8 @@ func _gear_row() -> void:
 	_free(army)
 
 
-# The Armory's unit step for a Common weapon the first unit wields, then its deal and compare.
+# The Armory's pane buying a Common weapon the first unit wields, then that unit chosen: its deal
+# and its compare headed by the default.
 func _armory() -> void:
 	var made: CampaignSession = _session()
 	if made == null:
@@ -96,14 +97,28 @@ func _armory() -> void:
 	note("armory shots: a %s staged as the only stock, %d gold" % [
 		weapon.display_name, STAGED_GOLD,
 	])
-	var panel: PurchasePanel = _overlay(PURCHASE_SCENE) as PurchasePanel
+	# The pane is drawn by the Armory screen's inset panel; alone, it sits in one, centred over a
+	# backdrop so the map doesn't show.
+	var backdrop: ColorRect = ColorRect.new()
+	backdrop.color = UiTokens.color(UiTokens.BG)
+	scene().add_child(backdrop)
+	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var holder: PanelContainer = PanelContainer.new()
+	holder.theme_type_variation = &"InsetPanel"
+	scene().add_child(holder)
+	var panel: PurchasePanel = PURCHASE_SCENE.instantiate()
+	holder.add_child(panel)
+	holder.set_anchors_and_offsets_preset(Control.PRESET_CENTER, Control.PRESET_MODE_MINSIZE)
 	panel.open(made.run, 0, 0, EffectCatalog.index(), made.ids)
+	await frames(SETTLE_FRAMES)
+	holder.set_anchors_and_offsets_preset(Control.PRESET_CENTER, Control.PRESET_MODE_MINSIZE)
 	await frames(SETTLE_FRAMES)
 	await capture("default_armory_covering")
 	panel.choose_unit(unit.instance_id)
 	await frames(SETTLE_FRAMES)
 	await capture("default_armory_compare")
-	_free(panel)
+	_free(holder)
+	_free(backdrop)
 
 
 # The Clockwork Hermit's Upgrade Gear picker, its first entry (a default) focused by key.
