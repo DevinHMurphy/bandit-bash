@@ -128,6 +128,7 @@ func get_hint_context() -> StringName:
 func open_compare() -> void:
 	if _model == null or _model.pick == null or _model.pick.is_resolved:
 		return
+	# ASSUMPTION: (P24 442) a modal over the cards; Take goes on to the placement.
 	var index: int = maxi(_pick_panel.get_focused_index(), 0)
 	if index >= _model.offers.size():
 		return

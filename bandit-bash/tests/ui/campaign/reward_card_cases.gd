@@ -14,8 +14,10 @@ extends RefCounted
 ## catalog. Each kind: a weapon (its slot pill, numbers and wielders, at 270 × 360), one no unit
 ## can wield, equipment (its slot), a trinket and a consumable (the Pouch, the placeholder art), an
 ## heirloom of a loot tier and of the shop tier (the line names the tier, no foot), a recruit (its
-## stat block, weapon and trait rows, the army's room, then a full army); each rarity's line; the
-## longest Pouch item and a recruit fitting the card. Then the item pick: its title and line, three
+## stat block, weapon and trait rows, the army's room, then a full army); the shared rarity look
+## (RarityStyle) of each rarity, of Basic (its type alone, no band) and Unique (Common's look,
+## written out), of each heirloom tier, and a recruit's plain one; the longest Pouch item and a
+## recruit fitting the card. Then the item pick: its title and line, three
 ## cards and Skip, picked and skipped by keyboard, pad and mouse (a click on an icon picks).
 
 # The suite that runs this file; tests/case_files.gd finds it by this line.
@@ -71,8 +73,10 @@ func run() -> void:
 	_test_no_wielder(bow)
 	_test_equipment()
 	_test_pouch_items()
-	_test_rarity_lines(sword)
+	_test_rarity_looks(sword)
+	_test_basic_and_unique()
 	_test_heirlooms()
+	_test_heirloom_tiers()
 	_test_recruit()
 	_test_fits()
 	_test_pick_row(sword)
@@ -92,7 +96,8 @@ func _test_weapon(sword: WeaponDefinition) -> void:
 			else "%d–%d" % [sword.range_min, sword.range_max]
 	)
 	var expected: PackedStringArray = [
-		sword.display_name, CombatResultsModel.item_details(sword).split("\n")[0], "Weapon slot",
+		sword.display_name, RarityStyle.line_text(sword.rarity, RewardCard.kind_of(sword)),
+		"Weapon slot",
 		"Dmg %d" % [sword.damage], "Hit %d" % [sword.hit], "Crit %d" % [sword.crit],
 		"Rng %s" % [reach],
 	]
@@ -126,7 +131,7 @@ func _test_equipment() -> void:
 	var card: RewardCard = _card()
 	card.show_item(shield, IRON_SHIELD, _army([["drengr", false]]), _catalog, _ids)
 	var expected: PackedStringArray = [
-		shield.display_name, CombatResultsModel.item_details(shield),
+		shield.display_name, RarityStyle.line_text(shield.rarity, RewardCard.kind_of(shield)),
 	]
 	expected.append_array(shield.describe())
 	expected.append("Equipment")
@@ -154,20 +159,51 @@ func _test_pouch_items() -> void:
 		_free(card)
 
 
-func _test_rarity_lines(sword: WeaponDefinition) -> void:
+# Common, Uncommon and Rare items: the band, art frame and line in the rarity's look and colour.
+func _test_rarity_looks(sword: WeaponDefinition) -> void:
 	var shown: PackedStringArray = []
 	var right: bool = true
 	for item_id: String in [sword.id, ARMING_SWORD, HEADSMANS_AXE]:
 		var item: ItemDefinition = _catalog.item(item_id)
 		var card: RewardCard = _card()
 		card.show_item(item, item_id, null, _catalog, _ids)
-		var rarity: String = (ItemDefinition.Rarity.find_key(item.rarity) as String).capitalize()
-		shown.append(card.get_line_text())
-		right = right and card.get_line_text().begins_with(rarity)
+		var look: RarityStyle.Look = RarityStyle.look_of(item.rarity)
+		var line: Label = _line_label(card)
+		shown.append("%s: %s (%s)" % [item_id, card.get_line_text(), line.theme_type_variation])
+		right = right and (
+				card.get_look() == look and card.get_card_frame().look == look
+				and card.get_art_slot().look == look and not card.get_art_slot().is_rounded
+				and card.get_line_text() == RarityStyle.line_text(item.rarity, RewardCard.kind_of(item))
+				and line.theme_type_variation == RarityStyle.line_type(look)
+		)
 		_free(card)
-	_ok("rarity: each item's line leads with its rarity (Common, Uncommon, Rare)", right, (
-			" | ".join(shown)
-	))
+	_ok("rarity: Common, Uncommon and Rare each take their band, frame and coloured line", (
+			right and shown.size() == 3
+	), " | ".join(shown))
+
+
+# A Basic item shows its type alone with no band; a Unique one takes Common's look, written out.
+func _test_basic_and_unique() -> void:
+	var basic: ItemDefinition = _first_of_rarity(ItemDefinition.Rarity.BASIC)
+	var unique: ItemDefinition = _first_of_rarity(ItemDefinition.Rarity.UNIQUE)
+	_ok("rarity: the catalog has a Basic and a Unique item", basic != null and unique != null)
+	if basic == null or unique == null:
+		return
+	var card: RewardCard = _card()
+	card.show_item(basic, basic.id, null, _catalog, _ids)
+	_ok("basic: %s shows its type alone, muted, with no band, gem or glow" % [basic.id], (
+			card.get_line_text() == RewardCard.kind_of(basic).capitalize()
+			and card.get_look() == RarityStyle.Look.NONE
+			and not RarityStyle.has_band(card.get_card_frame().look)
+			and _line_label(card).theme_type_variation == &"MutedLabel"
+	), card.get_line_text())
+	card.show_item(unique, unique.id, null, _catalog, _ids)
+	_ok("unique: %s takes Common's look with \"Unique\" written" % [unique.id], (
+			card.get_line_text() == "Unique · %s" % [RewardCard.kind_of(unique)]
+			and card.get_look() == RarityStyle.Look.COMMON
+			and _line_label(card).theme_type_variation == &"RarityLineCommon"
+	), card.get_line_text())
+	_free(card)
 
 
 func _test_heirlooms() -> void:
@@ -184,6 +220,32 @@ func _test_heirlooms() -> void:
 				and card.get_kind() == RewardCard.Kind.HEIRLOOM
 		), " | ".join(card.get_lines()))
 		_free(card)
+
+
+# One heirloom of each tier: the loot tiers in their colours, shop, starting and commander plain.
+func _test_heirloom_tiers() -> void:
+	var by_tier: Dictionary[String, HeirloomDefinition] = {}
+	for resource: Resource in _catalog.all_of(EffectCatalog.Kind.HEIRLOOM):
+		var heirloom: HeirloomDefinition = resource as HeirloomDefinition
+		if heirloom != null and not heirloom is CurseDefinition:
+			if not by_tier.has(heirloom.tier):
+				by_tier[heirloom.tier] = heirloom
+	var wrong: PackedStringArray = []
+	var card: RewardCard = _card()
+	for tier: String in by_tier:
+		card.show_heirloom(by_tier[tier], by_tier[tier].id)
+		var look: RarityStyle.Look = RarityStyle.heirloom_look(tier)
+		if card.get_look() != look or card.get_art_slot().look != look:
+			wrong.append("%s: %d" % [tier, card.get_look()])
+	_free(card)
+	var loot_tiers: bool = (
+			RarityStyle.heirloom_look(ContentIds.HEIRLOOM_COMMON) == RarityStyle.Look.COMMON
+			and RarityStyle.heirloom_look(ContentIds.HEIRLOOM_RARE) == RarityStyle.Look.RARE
+			and RarityStyle.heirloom_look(ContentIds.HEIRLOOM_SHOP) == RarityStyle.Look.NEUTRAL
+	)
+	_ok("heirloom tiers: each of %d tiers takes its look; shop's is the plain one" % [
+		by_tier.size(),
+	], wrong.is_empty() and by_tier.size() >= 3 and loot_tiers, ", ".join(wrong))
 
 
 func _test_recruit() -> void:
@@ -440,6 +502,22 @@ func _press_pad(button: JoyButton) -> void:
 		event.button_index = button
 		event.pressed = is_down
 		_root.push_input(event, true)
+
+
+# The label under the card's name.
+func _line_label(card: RewardCard) -> Label:
+	return card.find_child("Line", true, false) as Label
+
+
+# The first item of rarity in the catalog, by id; null for none.
+func _first_of_rarity(rarity: ItemDefinition.Rarity) -> ItemDefinition:
+	var ids: PackedStringArray = _catalog.ids()
+	ids.sort()
+	for id: String in ids:
+		var item: ItemDefinition = _catalog.definition(id) as ItemDefinition
+		if item != null and item.rarity == rarity:
+			return item
+	return null
 
 
 func _ok(case_name: String, passed: bool, detail: String = "") -> void:

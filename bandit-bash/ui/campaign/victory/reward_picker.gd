@@ -55,6 +55,7 @@ func get_hint_context() -> StringName:
 ## [constant PANEL_PATH] rises 16 and fades (a fade alone under reduced motion, at once under
 ## instant). Focus is already placed by [method open]; input is never held back. Returns the tween.
 func play_enter() -> Tween:
+	# ASSUMPTION: (P24 447) motion.md's panel tokens; no board draws the victory screens' motion.
 	modulate.a = 0.0
 	var made: Tween = Motion.fade(self, 1.0, Motion.Duration.PANEL)
 	_enter_fade = made

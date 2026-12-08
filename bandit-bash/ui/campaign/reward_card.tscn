@@ -1,10 +1,11 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://ui/campaign/reward_card.gd" id="1_card"]
-[ext_resource type="PackedScene" path="res://ui/campaign/item_art_slot.tscn" id="2_art"]
+[ext_resource type="PackedScene" path="res://ui/common/rarity/rarity_art_frame.tscn" id="2_art"]
 [ext_resource type="PackedScene" path="res://ui/common/text/effect_text.tscn" id="3_text"]
 [ext_resource type="PackedScene" path="res://ui/campaign/item_usable_by.tscn" id="4_usable"]
 [ext_resource type="Resource" path="res://assets/sprites/units/unit_sprites.tres" id="5_sprites"]
+[ext_resource type="PackedScene" path="res://ui/common/rarity/rarity_card_frame.tscn" id="6_frame"]
 
 [node name="RewardCard" type="Button"]
 custom_minimum_size = Vector2(270, 360)
@@ -12,6 +13,10 @@ size_flags_vertical = 0
 theme_type_variation = &"MenuCardButton"
 script = ExtResource("1_card")
 sprites = ExtResource("5_sprites")
+
+[node name="Frame" parent="." instance=ExtResource("6_frame")]
+unique_name_in_owner = true
+layout_mode = 1
 
 [node name="Content" type="MarginContainer" parent="."]
 unique_name_in_owner = true
@@ -43,7 +48,6 @@ custom_minimum_size = Vector2(56, 56)
 layout_mode = 2
 slot_size = 56.0
 art_size = 40.0
-corner_radius = 6
 
 [node name="Names" type="VBoxContainer" parent="Content/Column/Header"]
 layout_mode = 2
@@ -124,12 +128,6 @@ layout_mode = 2
 layout_mode = 2
 size_flags_vertical = 3
 mouse_filter = 2
-
-[node name="FootRule" type="HSeparator" parent="Content/Column"]
-unique_name_in_owner = true
-layout_mode = 2
-mouse_filter = 2
-theme_type_variation = &"MenuSeparator"
 
 [node name="FootRow" type="HBoxContainer" parent="Content/Column"]
 layout_mode = 2

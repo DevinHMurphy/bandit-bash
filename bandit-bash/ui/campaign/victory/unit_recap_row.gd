@@ -56,6 +56,7 @@ func show_line(line: CombatResultsModel.XpLine, per_level: int) -> void:
 	_tag_label.text = "Fallen" if line.is_fallen else ("Standout" if is_standout else "")
 	_tag_label.visible = not _tag_label.text.is_empty()
 	_stats_label.text = stats_text(line.stats)
+	# ASSUMPTION: (P24 440) HP after the combat on the shared HpBar, no Block; none when fallen.
 	_hp_row.visible = not line.is_fallen and line.max_hp > 0
 	if _hp_row.visible:
 		_hp_label.text = hp_text(line.hp, line.max_hp)

@@ -851,6 +851,23 @@ nothing.
     has its own text. What the card covers is P24 370; heirloom tiers P24 364; Basic and Unique
     P24 362 and 363; the Legendary flourish P24 371; the rarity styling, shared with UR19's gear
     cards, P24 372.
+- Built (December 8, 2026; P24 440 to 448): `RewardCard` (`ui/campaign/reward_card.tscn`, 270 ×
+  360) for items, heirlooms and recruits, no runes (370), in UR19's shared rarity styling
+  (`RarityStyle`, `RarityCardFrame`, `RarityArtFrame`): Basic its type alone with no band, Unique
+  Common's look written out, heirloom tiers by `RarityStyle.HEIRLOOM_LOOKS`, no Legendary flourish
+  (371); the game's texts throughout. ItemPick: "Item pick" and the slot's line, three
+  `RewardCard`s and a Skip card (`RewardSkipCard`); X / C Compare as a modal
+  (`ItemPickCompare`: `WeaponCompare` for weapons, `ItemComparison` else, X moving the unit), Take
+  going on to `PlacementPanel` (a full convoy asks which item to scrap). The Key combat's heirloom
+  and recruit pickers on `RewardCard`. Victory: HP on the recap rows' shared `HpBar` with no
+  Block; the overlay's and stages' fades, the pickers' rise and fade, the reward rows' stagger
+  through Motion (the sequence and the deal left as they play for UR22). The chest's Legendary
+  trinket and consumable cards draw the missing-art mark. Cases for each part and each victory
+  state under normal, reduced and instant motion; capture group `499_zzzzzzzzzz_rewards`.
+- Left: Treasure's and the co-op starting offer's titles stay on `TitleLabel` (P24 280: neither
+  layout has gained the 22 units `ScreenTitleLabel` needs at 1280×720). Shop, starting and
+  commander heirlooms take the plain border, not 364's slate, which has no token (P24 415). The
+  Legendary reveal (371) and Victory's redraw wait for their boards. P24 440 to 448 are open.
 
 ### Battle (Lane A)
 

@@ -16,7 +16,8 @@ extends Button
 ## the line under the name, then by kind: a weapon's slot pill and numbers, a recruit's stat block
 ## and its weapon and trait rows, and the game's effect lines ([EffectText]); at the foot, who can
 ## wield a weapon, the slot an item goes in, or the army a recruit joins. Heirlooms have no foot.
-## Items and Pouch items with no art show the placeholder mark ([ItemArtSlot]).[br]
+## Items and Pouch items with no art show the placeholder mark ([ItemArtSlot]). Its rarity look
+## is the shared one ([RarityStyle]: the band, frame and line); heirlooms take their tier's.[br]
 ## Pressing it (click, or accept while focused) asks to take the reward; its panel passes that on.
 ## Focus lists a weapon's wielders ([method ItemUsableBy.show_names_tip]). Reads no input action.
 ##
@@ -93,7 +94,8 @@ var _definition: ItemDefinition = null
 var _heirloom: HeirloomDefinition = null
 
 @onready var _content: MarginContainer = %Content
-@onready var _art_slot: ItemArtSlot = %ArtSlot
+@onready var _frame: RarityCardFrame = %Frame
+@onready var _art_slot: RarityArtFrame = %ArtSlot
 @onready var _name_label: Label = %Name
 @onready var _line_label: Label = %Line
 @onready var _slot_pill: PanelContainer = %SlotPill
@@ -103,7 +105,6 @@ var _heirloom: HeirloomDefinition = null
 @onready var _weapon_row: Label = %WeaponRow
 @onready var _trait_row: Label = %TraitRow
 @onready var _effects_text: EffectText = %Effects
-@onready var _foot_rule: HSeparator = %FootRule
 @onready var _foot: VBoxContainer = %Foot
 @onready var _foot_title: Label = %FootTitle
 @onready var _foot_value: Label = %FootValue
@@ -112,7 +113,6 @@ var _heirloom: HeirloomDefinition = null
 
 func _ready() -> void:
 	_content.minimum_size_changed.connect(fit_content)
-	_foot.visibility_changed.connect(_on_foot_visibility_changed)
 	focus_entered.connect(_on_focus_entered)
 	focus_exited.connect(_on_focus_exited)
 	fit_content()
@@ -136,9 +136,15 @@ func show_item(
 	_heirloom = null
 	card_name = CombatResultsModel.item_name(definition, definition_id)
 	_name_label.text = card_name
-	_line_label.text = CombatResultsModel.item_details(definition).split("\n")[0]
-	_art_slot.show_art(item_art(definition))
 	var weapon: WeaponDefinition = definition as WeaponDefinition
+	var look: RarityStyle.Look = RarityStyle.Look.NONE
+	if definition != null:
+		look = RarityStyle.look_of(definition.rarity)
+		_line_label.text = RarityStyle.line_text(definition.rarity, kind_of(definition))
+	else:
+		_line_label.text = CombatResultsModel.item_details(definition)
+	_show_look(look, weapon == null, item_art(definition))
+	_art_slot.show_art(item_art(definition))
 	_slot_pill.visible = weapon != null
 	_show_numbers(weapon)
 	_gear_rows.visible = false
@@ -163,6 +169,11 @@ func show_heirloom(definition: HeirloomDefinition, heirloom_id: String) -> void:
 	_line_label.text = HEIRLOOM_LINE_FORMAT % [
 		"Heirloom" if definition == null else definition.tier.capitalize(),
 	]
+	_show_look(
+			RarityStyle.Look.NEUTRAL if definition == null
+			else RarityStyle.heirloom_look(definition.tier),
+			true, null
+	)
 	_art_slot.show_art(null if definition == null else definition.icon)
 	_slot_pill.visible = false
 	_numbers.visible = false
@@ -187,6 +198,7 @@ func show_recruit(offer: RecruitOffer, seat_run: SeatRun, catalog: EffectCatalog
 	_name_label.text = card_name
 	# ASSUMPTION: (P24 443) units have no rarity: the line gives the level alone.
 	_line_label.text = RECRUIT_LINE_FORMAT % [unit.level]
+	_show_look(RarityStyle.Look.NONE, false, null)
 	_art_slot.show_art(null if sprites == null else sprites.sprite_for(unit.unit_type_id))
 	_slot_pill.visible = false
 	_show_stats(unit.stats(catalog))
@@ -219,6 +231,16 @@ func get_definition() -> ItemDefinition:
 ## The heirloom shown; null for an item or a recruit.
 func get_heirloom() -> HeirloomDefinition:
 	return _heirloom
+
+
+## The rarity look shown: the item's, the heirloom's tier's, none for a recruit.
+func get_look() -> RarityStyle.Look:
+	return _frame.look
+
+
+## The band, hairline and glow around the card.
+func get_card_frame() -> RarityCardFrame:
+	return _frame
 
 
 ## Its lines as shown, for tests: name, the line under it, the numbers or stats as "label value",
@@ -279,8 +301,8 @@ func get_foot_text() -> String:
 	return "%s: %s" % [_foot_title.text, _foot_value.text]
 
 
-## The art slot.
-func get_art_slot() -> ItemArtSlot:
+## The art slot, framed in the card's look.
+func get_art_slot() -> RarityArtFrame:
 	return _art_slot
 
 
@@ -307,6 +329,19 @@ func _is_ready_for(shown_id: String) -> bool:
 		return true
 	push_error("RewardCard: shown before the card is in the tree - %s" % [shown_id])
 	return false
+
+
+# The card's look: look's band, frame and line colour, the art's corners rounded for anything but
+# a weapon or a unit, and glyph faint behind the card (P24 409: the item's own icon).
+func _show_look(look: RarityStyle.Look, is_rounded: bool, glyph: Texture2D) -> void:
+	_frame.look = look
+	_frame.glyph = glyph
+	_art_slot.look = look
+	_art_slot.is_rounded = is_rounded
+	# The plain looks keep the out-of-battle muted line; the four rarities write in their colour.
+	# ASSUMPTION: (P24 448) out of battle the line is the muted line's 14, not the gear cards' 12.
+	var plain: bool = look == RarityStyle.Look.NONE or look == RarityStyle.Look.NEUTRAL
+	_line_label.theme_type_variation = &"MutedLabel" if plain else RarityStyle.line_type(look)
 
 
 # The weapon's numbers in the well; hidden for anything else.
@@ -414,17 +449,25 @@ func _show_item_foot(
 	_usable_by.visible = not names.is_empty()
 
 
-# The rule over the foot shows with it.
-func _on_foot_visibility_changed() -> void:
-	_foot_rule.visible = _foot.visible
-
-
 func _on_focus_entered() -> void:
 	_usable_by.show_names_tip()
 
 
 func _on_focus_exited() -> void:
 	_usable_by.hide_tip()
+
+
+## The kind [RarityStyle] writes after the rarity, as Unit detail's gear cards write it: a
+## weapon's type ("lance") or "staff", equipment's category or "equipment", "trinket" or
+## "consumable".
+static func kind_of(definition: ItemDefinition) -> String:
+	var weapon: WeaponDefinition = definition as WeaponDefinition
+	if weapon != null:
+		return "staff" if weapon is StaffDefinition else weapon.weapon_type.to_lower()
+	var equipment: EquipmentDefinition = definition as EquipmentDefinition
+	if equipment != null:
+		return "equipment" if equipment.category.is_empty() else equipment.category
+	return "consumable" if definition is ConsumableDefinition else "trinket"
 
 
 ## The art an item's card draws: its icon, or null (the placeholder mark) for a trinket or a
