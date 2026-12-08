@@ -17,7 +17,7 @@ extends RewardPicker
 ## as one [KeyRecruitCommand], Skip as another, through a [CampaignLink]; once either resolves the
 ## pick is settled, its row leaves the list and its facts play ([CampaignPlayback]). A refusal
 ## shows its reason and changes nothing. Back, or ui_cancel, steps back, closing it untouched from
-## the cards.
+## the cards. The cards deal in as it opens ([method RunMotion.deal_cards]).
 ##
 ## @tutorial(Starting armies plan): docs/plans/2026-12-02-starting-armies.md
 
@@ -31,6 +31,7 @@ extends RewardPicker
 #   "ui_cancel"            -> Esc; pad B [Circle] (read in _input while shown:
 #                             steps back, as Back does; taken first, so the pause menu doesn't
 #                             open over it)
+#   Any key, pad button or click first ends the cards' motion (Motion.skip_sequence).
 #   Mouse: clicks on the same buttons; the backdrop takes clicks outside the panel.
 # Hint contexts: PICK on the cards and the hand-over, HEIRLOOM (a column) on the unit to replace.
 # ============================================================
@@ -102,6 +103,8 @@ func _exit_tree() -> void:
 
 
 func _input(event: InputEvent) -> void:
+	if Motion.is_press(event):
+		Motion.skip_sequence(self)
 	if not is_visible_in_tree():
 		return
 	if event.is_action_pressed(&"ui_cancel"):
@@ -125,6 +128,12 @@ func open(_reward: VictoryReward, seat: int) -> void:
 		_back_button.grab_focus()
 		return
 	_show_cards(0)
+	# The cards deal in as the picker opens, not on a step back to them (motion.md, Reward pick).
+	var row: Array[Control] = []
+	for card: RewardCard in _pick_panel.get_cards():
+		row.append(card)
+	row.append(_pick_panel.get_skip_button())
+	Motion.track(self, RunMotion.deal_cards(row))
 
 
 ## PICK on the cards and the hand-over, which move every way; HEIRLOOM on the unit column, which

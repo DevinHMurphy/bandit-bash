@@ -6,7 +6,7 @@
 # File:     run_bar.gd
 # Author:
 # Created:  December 4, 2026
-# Modified: December 4, 2026
+# Modified: December 8, 2026
 # ==============================================================================
 
 class_name RunBar
@@ -16,11 +16,24 @@ extends PanelContainer
 ## heirlooms then curses after a divider ([HeirloomBar]), and at the right "Floor N / M",
 ## "Army N / M", "Convoy N / M" and the seat's gold. The convoy's M is the seat's max army size
 ## ([method ItemPlacement.convoy_capacity]). It never moves or fades between screens; only its
-## values change. It follows the campaign session (a new one, each resolved batch) while shown,
-## and the host refreshes it as each screen enters. Takes no input; a screen moves focus onto the
-## heirlooms ([method get_heirloom_bar]).
+## values change, gold ticking when a screen counts it ([method count_gold]). It follows the
+## campaign session (a new one, each resolved batch) while shown, and the host refreshes it as each
+## screen enters. Takes no input; a screen moves focus onto the heirlooms
+## ([method get_heirloom_bar]) and flies gains to its values ([method get_value]).
 ##
 ## @tutorial(UI redesign, the screen host): docs/plans/2026-12-03-ui-redesign.md
+
+## The values a flight can land on ([method get_value]).
+enum Value {
+	## "Floor N / M".
+	FLOOR = 0,
+	## The seat's gold.
+	GOLD = 1,
+	## "Army N / M".
+	ARMY = 2,
+	## "Convoy N / M".
+	CONVOY = 3,
+}
 
 ## The shown screen's name, on the left. [b]Empty:[/b] no title.
 @export var title: String = "":
@@ -123,6 +136,32 @@ func get_texts() -> PackedStringArray:
 ## The bar's heirloom row.
 func get_heirloom_bar() -> HeirloomBar:
 	return _heirlooms
+
+
+## The label showing [param value]'s number, where a screen lands a flight to it ([FlyLayer]).
+func get_value(value: Value) -> Label:
+	match value:
+		Value.FLOOR:
+			return _floor_value
+		Value.ARMY:
+			return _army_value
+		Value.CONVOY:
+			return _convoy_value
+	return _gold_value
+
+
+## Shows [param from] at once, then ticks the gold to [param to] over Motion's Reveal (motion.md:
+## gold ticks down, gold flies to the run bar); returns the tween. Under reduced motion it shows
+## [param to] at once. A batch's refresh meanwhile is overwritten by the count, which ends on
+## [param to]: call it with the gold the run now holds.
+func count_gold(from: int, to: int) -> Tween:
+	if not Motion.reduced:
+		_show_gold(float(from))
+	return Motion.count(self, _show_gold, float(from), float(to))
+
+
+func _show_gold(amount: float) -> void:
+	_gold_value.text = str(roundi(amount))
 
 
 # A count against its most: the count in body text, "/ most" muted beside it.

@@ -21,8 +21,8 @@ extends CanvasLayer
 ## are open, skips them and is the seat's Ready at the gate ([ScreenGate], [TeamReadyStatus]);
 ## once all are through (solo: at once) [LeaveNodeCommand] goes, or after the Boss (End run) the
 ## run ends as won, for Results. XP fills run on playback time; facts play ([CampaignPlayback]).
-## Its own motion is Motion's: it fades in on open and out on leaving, a stage fades in, a picker
-## rises in and fades out ([method RewardPicker.play_enter]); input is never held back.
+## Its motion is Motion's: it fades in and out, the ribbon unfurls, grade rows land as the gold
+## counts up, a level-up pops, a stage fades in, a picker rises in; any press ends it at once.
 ##
 ## @tutorial(UL5 plan): docs/plans/2026-11-19-ul5-victory-sequence.md
 
@@ -39,6 +39,7 @@ extends CanvasLayer
 #                             every fill at once, as Continue does; inert in every other stage)
 #   "fast_forward"         -> F; RT [R2]   (polled each frame in RECAP_FILLING while held: fills
 #                             run fast_forward_speed times faster; inert elsewhere)
+#   Any key, pad button or click first ends the motion playing (Motion.skip_sequence).
 #   Mouse: clicks on the button and rows; the wheel scrolls the recap; the backdrop takes the rest.
 # Hint contexts: GRADE, FILL, RECAP, REWARDS (BOSS after the Boss), the picker's own (ITEM,
 # COMPARE and PLACE for the item pick, HEIRLOOM for a Key combat's heirloom, PICK and HEIRLOOM for
@@ -125,6 +126,10 @@ var _link: CampaignLink = null
 var _gate: ScreenGate = null
 # The skips still to send before the seat's Ready, each once the one before resolved.
 var _leave_commands: Array[CampaignCommand] = []
+# The open and stage fades, kept apart from the tracked sequence so they end in the first frame
+# under instant as ever; a press ends them with it.
+# ASSUMPTION: (P24 519) UR13's open and stage fades stay as it built them, outside the sequence.
+var _fades: Array[Tween] = []
 
 @onready var _root: Control = %Root
 @onready var _backdrop: ColorRect = %Backdrop
@@ -166,6 +171,15 @@ func _exit_tree() -> void:
 		_gate.close()
 
 
+# Any press first ends the motion playing, then reaches the GUI as without motion.
+func _input(event: InputEvent) -> void:
+	if Motion.is_press(event):
+		Motion.skip_sequence(self)
+		for fade: Tween in _fades:
+			Motion.skip(fade)
+		_fades.clear()
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if _stage == Stage.RECAP_FILLING and event.is_action_pressed(&"skip_playback"):
 		get_viewport().set_input_as_handled()
@@ -191,7 +205,9 @@ func open(seat: int, is_resumed: bool) -> void:
 	_gate.released.connect(_on_gate_released)
 	_root.visible = true
 	_root.modulate.a = 0.0
-	Motion.fade(_root, 1.0, Motion.Duration.STAGE)
+	# The backdrop in the root dims the board to BACKDROP_ALPHA as it fades in; the ribbon unfurls.
+	_fades = [Motion.fade(_root, 1.0, Motion.Duration.STAGE)]
+	Motion.track(self, Motion.unfurl(_ribbon_label.get_parent() as Control))
 	_refresh()
 	_lost_map_heals.visible = false
 	if _model == null:
@@ -295,6 +311,11 @@ func get_hint_context() -> StringName:
 	return _hints.context
 
 
+## Whether the overlay's motion still plays, for tests.
+func is_motion_playing() -> bool:
+	return Motion.is_playing(self)
+
+
 # Reads the run again: the model and its rewards.
 func _refresh() -> void:
 	_model = CombatResultsModel.build(CampaignService.session, _seat)
@@ -309,6 +330,7 @@ func _enter(stage: Stage) -> void:
 			_ribbon_label.text = "Boss defeated" if _model.is_boss else "Victory"
 			_grade_stage.show_grades(_model)
 			_show_stage(_grade_stage)
+			_play_grade_landing()
 			_set_primary("Continue")
 			Sound.play(_GOLD_CUE)
 		Stage.RECAP_FILLING, Stage.RECAP_LEVEL_UPS, Stage.RECAP_DONE:
@@ -359,7 +381,33 @@ func _show_stage(stage: Control) -> void:
 		other.visible = other == stage
 	_shown_stage = stage
 	stage.modulate.a = 0.0
-	Motion.fade(stage, 1.0, Motion.Duration.STAGE)
+	_fades.append(Motion.fade(stage, 1.0, Motion.Duration.STAGE))
+
+
+# The Grade stage's rows and total land one after another once the ribbon has unfurled, from
+# above, the total counting up to the gold collected (motion.md, Battle won). Under reduced
+# motion they fade in together and the total shows its value.
+func _play_grade_landing() -> void:
+	var landing: Array[Control] = _grade_stage.get_landing()
+	for control: Control in landing:
+		control.modulate.a = 0.0
+	_grade_stage.show_total(0.0)
+	var made: Tween = Motion.tween(self)
+	# ASSUMPTION: (P24 517) the rows wait for the ribbon's Stage before they land.
+	made.tween_interval(0.0 if Motion.reduced else Motion.seconds(Motion.Duration.STAGE))
+	made.tween_callback(_land_grades.bind(landing, _grade_stage.get_gold()))
+	Motion.track(self, made)
+
+
+func _land_grades(landing: Array[Control], gold: int) -> void:
+	# ASSUMPTION: (P24 514) "land" reads as coming down from above, by Motion's rise distance.
+	Motion.track(self, Motion.stagger(landing, Motion.Stagger.ROWS, -Motion.RISE_DISTANCE))
+	Motion.track(self, Motion.count(self, _grade_stage.show_total, 0.0, float(gold)))
+
+
+# The level-up card on show pops in (motion.md: the level-up chip pops).
+func _pop_level_up() -> void:
+	Motion.track(self, Motion.pop(_recap_stage.get_level_up_card()))
 
 
 func _update_hints() -> void:
@@ -406,6 +454,7 @@ func _after_fill() -> void:
 	_level_up_index = 0
 	if _recap_stage.show_level_up(_level_up_index):
 		_play_level_up(_level_up_index)
+		_pop_level_up()
 		_enter(Stage.RECAP_LEVEL_UPS)
 	else:
 		_enter(Stage.RECAP_DONE)
@@ -417,6 +466,7 @@ func _next_level_up() -> void:
 		_enter(Stage.RECAP_DONE)
 		return
 	_play_level_up(_level_up_index)
+	_pop_level_up()
 
 
 # Plays card index's LEVELED_UP fact, and any still to play before it; nothing when the run's log

@@ -6,7 +6,7 @@
 # File:     campaign_map_screen.gd
 # Author:
 # Created:  November 14, 2026
-# Modified: December 7, 2026
+# Modified: December 8, 2026
 # ==============================================================================
 
 extends Control
@@ -14,14 +14,13 @@ extends Control
 ## stops it can enter next, and a side panel. Solo chooses one ([ChooseNodeCommand]), each next
 ## stop a [MapStopCard] in the panel. Co-op votes ([RouteVoteCommand]) on the stops and in the
 ## [RouteVoteStatus], whose Ready (a [ReadyToggle]) is the seat's Ready at the ready gate
-## ([ScreenGate]); a Ready seat's vote is locked, and the host's Ready needs a vote. Once every
-## seat is through, the host draws ([RouteDrawCommand]); every machine shows the drawn stop for
-## [member draw_moment], then the host routes.[br]
-## Sends through a [CampaignLink]; once a batch leaves the map with no draw to show, solo and the
-## host go where the run belongs ([method RunScreen.go]). A refusal shows its reason. Army opens
-## the [ArmyView] on Gear, Heirlooms the run bar's heirlooms; in co-op Team opens the view on its
-## Team tab, beside Swaps. Shown in a [ScreenHost], under its run bar and hint bar.
-## Every batch rebuilds the screen; the run's facts play ([CampaignPlayback]) as it opens.
+## ([ScreenGate]); the host's Ready needs a vote. Once every seat is through, the host draws
+## ([RouteDrawCommand]); every machine plays the draw for [member draw_moment], then the host
+## routes. Once a batch leaves the map with no draw, the chosen stop's press and dash play, then
+## solo and the host go on ([method RunScreen.go]). A refusal shows its reason. Army opens the
+## [ArmyView], Heirlooms the run bar's heirlooms; in co-op Team opens the view's Team tab. Shown in
+## a [ScreenHost]. Its motion (motion.md: the floors' reveal or the pull out, the choice, the push
+## in, the votes, the draw, the swap offer) only shows what happened: any press ends it.
 ##
 ## @tutorial(Campaign and run flow, Co-op): docs/design/campaign-run.md
 
@@ -49,7 +48,8 @@ extends Control
 #   "team_panel"           -> Tab; pad X             (co-op, read in _input before the GUI, which
 #                             takes Tab for focus: opens the army view on Team; on Team, closes
 #                             it; on another tab, shows Team. Not while the co-op menu is open)
-#   None is read during the draw or while a panel is open over the map.
+#   None is read during the draw or while a panel is open over the map. Any key, pad button or
+#   mouse button press first ends the motion playing (_input), then acts as it would.
 #   Mouse: a click on a reachable stop chooses or votes for it, on Army or Heirlooms opens them, on
 #   Ready presses or takes back the seat's Ready; hovering any stop describes it, a vote badge
 #   names its voters, and any heirloom shows its tooltip; the wheel scrolls the map.
@@ -90,9 +90,13 @@ const RUN_BAR_TITLE: String = "Campaign map"
 
 const CARD_SCENE: PackedScene = preload("res://ui/campaign/map_stop_card.tscn")
 
+# Mixes the draw's parts into its cosmetic seed (_draw_seed): any large prime spreads them.
+const _SEED_PRIME: int = 1_000_003
+
 ## How long every machine shows the drawn node and its votes before the host moves the team on.
 ## [br][b]Units:[/b] seconds. [b]0:[/b] at once, with no moment ([method end_draw_moment]).
 # 1.5 s: the battle's phase banner hold (PhaseBanner.hold_time); RF-069 has no value.
+# ASSUMPTION: (P24 500) kept at 1.5 s, so the host moves on in the winner's pulse's last 100 ms.
 @export_range(0.0, 5.0, 0.05) var draw_moment: float = 1.5
 
 ## What the host's hint bar calls each action, by action or [code]CONTEXT/action[/code], as
@@ -100,6 +104,12 @@ const CARD_SCENE: PackedScene = preload("res://ui/campaign/map_stop_card.tscn")
 @export var hint_labels: Dictionary[String, String] = {}
 
 var _is_leaving: bool = false
+# The stop the map pushes in on as the screen leaves (its process disabled by the host's swap or
+# the router's load); NO_NODE: none, the map only fades.
+var _push_node: int = CampaignGraph.NO_NODE
+# Whether the view eases to the choices as the run's first map reveals, and whether it is easing.
+var _eases_view: bool = false
+var _is_view_easing: bool = false
 # Whether the drawn node shows; the run is already inside it and the team is moving on.
 var _is_drawing: bool = false
 # Host: whether the draw was sent after the gate let every seat through, its batch not yet back.
@@ -170,7 +180,9 @@ func _ready() -> void:
 	_map_view.focus_below = ready_toggle if _link.is_coop() else null
 	_map_view.show_run(run)
 	_show_coop()
+	_map_view.drops_new_votes = true
 	_show_stop_cards()
+	_play_enter(run)
 	_status_label.text = "" if not _map_view.get_reachable().is_empty() else "No node is reachable."
 	_info_label.text = (
 			"Vote for the next node, then press Ready." if _link.is_coop()
@@ -195,6 +207,9 @@ func _exit_tree() -> void:
 
 
 func _input(event: InputEvent) -> void:
+	# ASSUMPTION: (P24 511) the press that ends the motion still acts, as it would without it.
+	if Motion.is_press(event):
+		skip_motion()
 	if _is_leaving or _link == null or not event.is_pressed() or event.is_echo():
 		return
 	if is_instance_valid(_run_heirlooms) and _run_heirlooms.is_navigable():
@@ -227,6 +242,16 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed(READY_ACTION) and _link.is_coop():
 		get_viewport().set_input_as_handled()
 		_press_ready()
+
+
+# Disabled as it leaves (the host's swap freezes it, or the router while the next screen loads):
+# the push in plays on a tween bound to the parent, which keeps processing.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_DISABLED and _push_node != CampaignGraph.NO_NODE:
+		var holder: Node = get_parent()
+		if holder != null:
+			_map_view.push_in(_push_node, holder)
+		_push_node = CampaignGraph.NO_NODE
 
 
 ## The run bar's title while the map shows ([ScreenHost]).
@@ -312,6 +337,21 @@ func get_pause_menu() -> PauseMenu:
 ## Whether the drawn node shows while the team moves on, for tests and captures.
 func is_drawing() -> bool:
 	return _is_drawing
+
+
+## Ends every sequence playing on the screen at once, each at its end: the reveal or pull out, the
+## choice (going on at once), the pips, the draw, the swap offer. Any press calls it first.
+func skip_motion() -> void:
+	for owner_node: Node in [self, _map_view, _vote_status, _swap_status]:
+		Motion.skip_sequence(owner_node)
+
+
+## Whether any of the screen's sequences is playing, for tests and captures.
+func is_motion_playing() -> bool:
+	for owner_node: Node in [self, _map_view, _vote_status, _swap_status]:
+		if Motion.is_playing(owner_node):
+			return true
+	return false
 
 
 ## Ends the drawn node's moment now: solo and the host go where the run belongs
@@ -484,9 +524,7 @@ func _on_link_batch_resolved(batch: CampaignBatch, is_answer: bool) -> void:
 		if drawn != CampaignGraph.NO_NODE:
 			_show_draw(drawn, RouteDrawCommand.followers_in(batch))
 			return
-		_is_leaving = true
-		if _gate.routes_here():
-			RunScreen.go()
+		_leave_after_choice()
 		return
 	if is_answer:
 		_status_label.text = ""
@@ -498,6 +536,55 @@ func _on_link_batch_resolved(batch: CampaignBatch, is_answer: bool) -> void:
 	if _link.is_coop():
 		_army_view.refresh_team(_team_notes())
 	_army_view.refresh_swaps()
+
+
+# The run left the map with no draw (solo's choice, or a co-op run down to one seat): the chosen
+# stop presses and the route dashes to it (motion.md, Choose a stop), then solo and the host go on
+# and the map pushes in on the stop as it leaves. The run is already there; any press ends the
+# moment at once. A client waits for the host's route.
+func _leave_after_choice() -> void:
+	_is_leaving = true
+	var run: CampaignRunState = _link.session.run
+	var chosen: int = run.node
+	var from: int = CampaignGraph.NO_NODE
+	if run.visited.size() >= 2 and run.visited[run.visited.size() - 1] == chosen:
+		from = run.visited[run.visited.size() - 2]
+	_push_node = chosen
+	var moment: Tween = _map_view.play_choice(from, chosen)
+	# Under instant the moment ended as it was tracked, its finished signal already gone.
+	if moment == null or not moment.is_valid() or not moment.is_running():
+		_go_on_after_choice()
+		return
+	moment.finished.connect(_go_on_after_choice)
+
+
+func _go_on_after_choice() -> void:
+	if is_inside_tree() and _gate.routes_here():
+		RunScreen.go()
+
+
+# The screen's entrance (motion.md): the run's first map reveals floor by floor from the bottom,
+# the view easing to the choices; a return pulls out to the current stop. The ScreenHost's swap
+# fades it in meanwhile; focus is placed as without motion.
+func _play_enter(run: CampaignRunState) -> void:
+	if run.node == CampaignGraph.NO_NODE:
+		_eases_view = not Motion.reduced
+		_map_view.reveal_floors()
+		return
+	# ASSUMPTION: (P24 502) the ScreenSlot's 16-unit rise still plays beside the pull out's scale.
+	_map_view.pull_out(run.node)
+
+
+# A seed the same on every seat for one draw, from what every seat's run holds after it: the
+# floor, the drawn stop and each seat's vote, in seat order. Feeds only the draw's cosmetic steps;
+# integer overflow wraps alike on every machine.
+# ASSUMPTION: (P24 505) motion.md's "shared seed" is this one, not the run's RNG: nothing is sent.
+func _draw_seed(run: CampaignRunState, drawn: int) -> int:
+	var seed_value: int = run.floor_number * _SEED_PRIME + drawn
+	for seat: int in run.seat_numbers():
+		var vote: int = run.route_votes.get(seat, CampaignGraph.NO_NODE)
+		seed_value = seed_value * _SEED_PRIME + seat * run.graph.node_count() + vote
+	return seed_value
 
 
 # The node batch's route draw entered: its NODE_CHOSEN for no seat. NO_NODE without one.
@@ -523,8 +610,9 @@ func _names_seat_in_swap(batch: CampaignBatch) -> bool:
 
 
 # Shows the node the votes drew, the run already inside it: every panel closed, no node
-# focusable, the draw's votes on their nodes (followers marked in the status). Solo and the host
-# move the team on after draw_moment; a client waits for the host's route.
+# focusable, the draw's votes on their nodes (followers marked in the status) and the draw's frame
+# stepping through them to it (motion.md). Solo and the host move the team on after draw_moment,
+# the map pushing in on the drawn stop; a client waits for the host's route.
 func _show_draw(drawn: int, followers: PackedInt32Array) -> void:
 	_is_drawing = true
 	_is_draw_sent = false
@@ -535,7 +623,11 @@ func _show_draw(drawn: int, followers: PackedInt32Array) -> void:
 	# The drawn node was in view while voting; the rebuild would scroll the map back to its top.
 	var kept_scroll: int = _map_scroll.scroll_vertical
 	_map_view.show_run(run, false)
+	_map_view.drops_new_votes = false
 	_map_view.show_votes(run.route_votes, _link.seat)
+	_push_node = drawn
+	var voted: PackedInt32Array = PackedInt32Array(run.route_votes.values())
+	_map_view.play_draw(voted, drawn, _draw_seed(run, drawn))
 	_map_scroll.set_deferred(&"scroll_vertical", kept_scroll)
 	_vote_status.show_draw(run, _link.seat, drawn, followers)
 	_swap_status.show_swaps(run, _link.seat)
@@ -631,9 +723,10 @@ func _on_link_refused(reason: String) -> void:
 
 
 # Scrolls the focused choice (else the first) into view after a layout pass; done once it shows.
+# On the run's first map the view eases there (motion.md, Start run → map) over Motion's Reveal.
 func _reveal_choices() -> void:
 	var reachable: PackedInt32Array = _map_view.get_reachable()
-	if _is_revealed or reachable.is_empty() or not is_inside_tree():
+	if _is_revealed or _is_view_easing or reachable.is_empty() or not is_inside_tree():
 		return
 	var target: Control = _map_view.get_node_button(reachable[0])
 	var focused: Control = get_viewport().gui_get_focus_owner()
@@ -642,7 +735,25 @@ func _reveal_choices() -> void:
 	if _map_scroll.get_global_rect().encloses(target.get_global_rect()):
 		_is_revealed = true
 		return
+	var from: int = _map_scroll.scroll_vertical
 	_map_scroll.ensure_control_visible(target)
+	var to: int = _map_scroll.scroll_vertical
+	if not _eases_view or Motion.reduced or to == from:
+		return
+	_map_scroll.scroll_vertical = from
+	_is_view_easing = true
+	var eased: Tween = Motion.tween(self)
+	Motion.apply_ease(eased.tween_property(
+			_map_scroll, ^"scroll_vertical", to, Motion.seconds(Motion.Duration.REVEAL)
+	), Motion.Ease.MOVE)
+	eased.tween_callback(_end_view_ease)
+	Motion.track(self, eased)
+
+
+func _end_view_ease() -> void:
+	_is_view_easing = false
+	_eases_view = false
+	_reveal_choices.call_deferred()
 
 
 func _on_map_scroll_sort_children() -> void:

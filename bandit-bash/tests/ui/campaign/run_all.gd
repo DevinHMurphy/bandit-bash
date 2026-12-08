@@ -6,7 +6,7 @@
 # File:     run_all.gd
 # Author:
 # Created:  November 15, 2026
-# Modified: December 7, 2026
+# Modified: December 8, 2026
 # ==============================================================================
 
 extends "res://tests/ui/ui_suite.gd"
@@ -50,6 +50,11 @@ const SCREEN_PLACEHOLDER: int = 11
 const SCREEN_STARTING: int = 12
 const SCREEN_EVENT: int = 13
 const SCREEN_TREASURE: int = 14
+
+# The map's scripts, read when the suite runs: they name the Motion autoload, so the suite names
+# none of their classes (see the base) and reads their constants through _map_constant().
+const VIEW_SCRIPT: String = "res://ui/campaign/campaign_map_view.gd"
+const NODE_SCRIPT: String = "res://ui/campaign/map_node_button.gd"
 
 # Key presses the starting heirloom offer may take, sub-choices included, before it counts as stuck.
 const STARTING_PRESSES: int = 8
@@ -372,8 +377,8 @@ func _on_map(scene: Node) -> void:
 		_finish_walk()
 		_begin_boss_case()
 		return
-	var view: CampaignMapView = scene.call(&"get_map_view")
-	var reachable: PackedInt32Array = view.get_reachable()
+	var view: Control = scene.call(&"get_map_view")
+	var reachable: PackedInt32Array = view.call(&"get_reachable")
 	_check_map(scene, view, run)
 	var device: String = DEVICES[_entered % DEVICES.size()]
 	# A group per node: its choice here, its battle or placeholder, and its Results.
@@ -397,7 +402,7 @@ func _on_map(scene: Node) -> void:
 						pause_seed == "Seed %s" % [RunSeed.format(RUN_SEED)]
 				), "'%s'" % [pause_seed])
 				_check("map (keys): Esc opens the pause menu; closing it gives focus back", (
-						opened and not paused and view.get_node_button(reachable[0]).has_focus()
+						opened and not paused and _node_button(view, reachable[0]).has_focus()
 				), "paused %s then %s" % [opened, paused])
 				var bar: HeirloomBar = scene.call(&"get_heirloom_bar")
 				_press_key(KEY_H)
@@ -408,15 +413,15 @@ func _on_map(scene: Node) -> void:
 						on_bar
 						and bar_hints == HeirloomBar.HINT_CONTEXT
 						and not paused
-						and view.get_node_button(reachable[0]).has_focus()
+						and _node_button(view, reachable[0]).has_focus()
 						and _hint_context(scene) == &"MAP"
 				), "on bar %s, hints %s, paused %s" % [on_bar, bar_hints, paused])
 			if reachable.size() > 1:
 				_press_key(KEY_RIGHT)
-				var moved: bool = view.get_node_button(reachable[1]).has_focus()
+				var moved: bool = _node_button(view, reachable[1]).has_focus()
 				_press_key(KEY_LEFT)
 				_check("map (keys): Right and Left move between the reachable nodes", (
-						moved and view.get_node_button(reachable[0]).has_focus()
+						moved and _node_button(view, reachable[0]).has_focus()
 				))
 			for _step: int in target:
 				_press_key(KEY_RIGHT)
@@ -445,7 +450,7 @@ func _on_map(scene: Node) -> void:
 			for _step: int in target:
 				_press_pad(JOY_BUTTON_DPAD_RIGHT)
 			_check("map (pad): the d-pad moves focus to the node to choose", (
-					view.get_node_button(_expected_node).has_focus()
+					_node_button(view, _expected_node).has_focus()
 			))
 			_press_pad(JOY_A)
 
@@ -453,12 +458,12 @@ func _on_map(scene: Node) -> void:
 # The settled map: the node to choose is at least 32 units square and inside the scrolled map's
 # visible rect, as every node is 32 or more; then a click on it.
 func _click_map_node(scene: Node, node_id: int) -> void:
-	var view: CampaignMapView = scene.call(&"get_map_view")
+	var view: Control = scene.call(&"get_map_view")
 	var scroll: ScrollContainer = scene.get_node(^"%MapScroll")
-	var button: MapNodeButton = view.get_node_button(node_id)
+	var button: Button = _node_button(view, node_id)
 	var smallest: Vector2 = Vector2.INF
 	for id: int in _run().graph.node_count():
-		var size: Vector2 = view.get_node_button(id).size
+		var size: Vector2 = _node_button(view, id).size
 		smallest = Vector2(minf(smallest.x, size.x), minf(smallest.y, size.y))
 	_check("map (mouse): every node is at least %d units square; the choice is in view" % [
 		MIN_TARGET,
@@ -472,20 +477,37 @@ func _click_map_node(scene: Node, node_id: int) -> void:
 	_click(button.get_global_rect().get_center())
 
 
+# The map view's button for node_id (CampaignMapView.get_node_button()).
+func _node_button(view: Control, node_id: int) -> Button:
+	return view.call(&"get_node_button", node_id)
+
+
+# The constant named constant of the script at path, read at run time, once autoloads exist.
+func _map_constant(path: String, constant: String) -> Variant:
+	return (load(path) as GDScript).get_script_constant_map()[constant]
+
+
+# CampaignMapView.TYPE_NAMES: each node type's name.
+func _type_names() -> Dictionary:
+	return _map_constant(VIEW_SCRIPT, "TYPE_NAMES") as Dictionary
+
+
 # The map shows the run: reachable nodes enabled and focusable, the others not, the route marked,
 # the first choice focused, the header and the hints.
-func _check_map(scene: Node, view: CampaignMapView, run: CampaignRunState) -> void:
-	var reachable: PackedInt32Array = view.get_reachable()
+func _check_map(scene: Node, view: Control, run: CampaignRunState) -> void:
+	var reachable: PackedInt32Array = view.call(&"get_reachable")
 	var expected: PackedInt32Array = run.next_nodes()
 	var shown: PackedInt32Array = reachable.duplicate()
 	shown.sort()
 	var wrong: PackedStringArray = []
 	for node_id: int in run.graph.node_count():
-		var button: MapNodeButton = view.get_node_button(node_id)
+		var button: Button = _node_button(view, node_id)
 		var is_choice: bool = reachable.has(node_id)
 		if button.disabled == is_choice or (button.focus_mode == Control.FOCUS_ALL) != is_choice:
 			wrong.append("node %d" % [node_id])
-		if run.visited.has(node_id) and button.get_mark() < MapNodeButton.Mark.VISITED:
+		var visited_mark: int = (_map_constant(NODE_SCRIPT, "Mark") as Dictionary)["VISITED"]
+		var mark: int = button.call(&"get_mark")
+		if run.visited.has(node_id) and mark < visited_mark:
 			wrong.append("route node %d unmarked" % [node_id])
 	var host: Node = _host_of(scene)
 	var run_bar_node: Node = host.call(&"get_run_bar") if host != null else null
@@ -500,7 +522,7 @@ func _check_map(scene: Node, view: CampaignMapView, run: CampaignRunState) -> vo
 			shown == expected
 			and not expected.is_empty()
 			and wrong.is_empty()
-			and view.get_node_button(reachable[0]).has_focus()
+			and _node_button(view, reachable[0]).has_focus()
 	), "%s vs %s; %s" % [shown, expected, ", ".join(wrong)])
 	var heirlooms: HeirloomBar = scene.call(&"get_heirloom_bar")
 	var bar_shown: PackedStringArray = []
@@ -525,10 +547,11 @@ func _check_map(scene: Node, view: CampaignMapView, run: CampaignRunState) -> vo
 			and bar.get_text().contains("Choose")
 	), "%s; %s; %s" % [run_bar, bar.get_context(), bar.get_text()])
 	if _entered == 0:
-		var legend: MapLegend = scene.get_node(^"%MapLegend")
+		var legend: Control = scene.get_node(^"%MapLegend")
+		var legend_lines: PackedStringArray = legend.call(&"get_lines")
 		_check("map: the legend lists every node type", (
-				legend.get_lines().size() == CampaignMapView.TYPE_NAMES.size()
-		), ", ".join(legend.get_lines()))
+				legend_lines.size() == _type_names().size()
+		), ", ".join(legend_lines))
 		var started: Array[CampaignFact] = _played(CampaignFact.Kind.RUN_STARTED)
 		var cue: StringName = (
 				_cue_reader.cue_for_campaign(started[0]) if started.size() == 1 else &""
@@ -1020,8 +1043,9 @@ func _on_placeholder(scene: Node) -> void:
 	var button: Button = scene.call(&"get_continue_button")
 	var run: CampaignRunState = _run()
 	var title: Label = scene.get_node(^"%Title")
+	var type_name: String = _type_names()[run.graph.type_of(run.node)]
 	_check("placeholder: names the node and focuses Continue", (
-			title.text == CampaignMapView.TYPE_NAMES[run.graph.type_of(run.node)]
+			title.text == type_name
 			and button.has_focus()
 			and _hint_context(scene) == &"NODE"
 	), title.text)
@@ -1211,7 +1235,9 @@ func _enabled_index(panel: PlacementPanel, prefix: String) -> int:
 func _on_event(scene: Node) -> void:
 	var device: String = DEVICES[(_entered - 1) % DEVICES.size()]
 	var run: CampaignRunState = _run()
-	var panel: EventPanel = scene.call(&"get_panel")
+	# Named by type nowhere: EventPanel names the Motion autoload (see the base).
+	var panel: Control = scene.call(&"get_panel")
+	var event_view: EventView = panel.call(&"get_view")
 	var resolved: Array[CampaignFact] = _played(CampaignFact.Kind.UNKNOWN_RESOLVED)
 	var drawn: Array[CampaignFact] = _played(CampaignFact.Kind.EVENT_DRAWN)
 	var draw_cue: StringName = (
@@ -1226,7 +1252,7 @@ func _on_event(scene: Node) -> void:
 			and resolved[resolved.size() - 1].amount == _expected_node
 			and run.flow.unknown == UnknownResolution.EVENT
 			and run.events.is_open_at(run.floor_number, run.node)
-			and panel.get_view().is_open()
+			and event_view.is_open()
 			and drawn.size() == 1 and draw_cue == &"event_map_enter"
 	), "%d resolved; %d drawn, cue %s" % [resolved.size(), drawn.size(), draw_cue])
 	var card: EventOptionCard = _plain_option(panel)
@@ -1236,11 +1262,12 @@ func _on_event(scene: Node) -> void:
 		return
 	_event_with[device] = true
 	_answer(device, card)
-	var leave: Button = panel.get_leave_button()
+	var leave: Button = panel.call(&"get_leave_button")
+	var chosen: int = (panel.call(&"get_view") as EventView).chosen
 	_check("event %d (%s): the option resolves at once and Leave shows" % [_entered, device], (
-			panel.get_view().chosen == card.option_index
+			chosen == card.option_index
 			and leave.visible and not leave.disabled and leave.text == "Leave"
-	), "chosen %d; leave %s" % [panel.get_view().chosen, leave.text])
+	), "chosen %d; leave %s" % [chosen, leave.text])
 	# In the frame the outcome shows: the scene change takes the panel out of the tree before its
 	# deferred focus runs, which must then do nothing (BUG-026); the focus logger fails otherwise.
 	# The containers are sorted first, so a click lands where Leave now sits.
@@ -1252,9 +1279,10 @@ func _on_event(scene: Node) -> void:
 
 # The first available option card of panel whose option asks nothing after it is chosen: no
 # chooser, nothing rolled to place, no recruit, revive or fight. Null for none.
-func _plain_option(panel: EventPanel) -> EventOptionCard:
-	var view: EventView = panel.get_view()
-	for card: EventOptionCard in panel.get_cards():
+func _plain_option(panel: Control) -> EventOptionCard:
+	var view: EventView = panel.call(&"get_view")
+	var cards: Array[EventOptionCard] = panel.call(&"get_cards")
+	for card: EventOptionCard in cards:
 		if card.disabled or card.option_index < 0 or card.option_index >= view.options.size():
 			continue
 		var option: EventView.OptionView = view.options[card.option_index]

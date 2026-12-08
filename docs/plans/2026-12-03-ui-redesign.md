@@ -1295,6 +1295,20 @@ UR14, UR3.
   stop press and route dash, the event pick, the Armory's buy and refusal, the Camp Feast, the
   victory sequence, the reward deal, the co-op vote, route draw and swap offer.
 - Tests: each sequence completes under `instant` and turns to fades under `reduced`.
+- Built (December 8, 2026; P24 500 to 519): the map's floor reveal, the stop press, route dash
+  (`RouteDash`) and push in, the pull out on a return; the event pick's slide and gold flight;
+  the Armory's pulse, icon flight and gold tick, and its refused shake; the Camp Feast's bar
+  fills and "+N" (`FlyAmountLabel`); the victory ribbon's unfurl, the grade rows landing as the
+  gold counts up and the level-up pop; the reward cards' deal and lift; the co-op vote pip's drop
+  and line fade, the route draw's frame (`RouteDrawFrame`, steps from a seed every seat derives
+  alike) and the swap offer's slide and pulse. `Motion` gains `unfurl()`, and `track()` ends a
+  tween at once under `instant`; the flights go through `RunMotion` and the run bar's additive
+  `get_value()` and `count_gold()`. Any press ends a sequence at its end and still acts; focus
+  lands as without motion. Tests: `tests/motion/sequence_parts_cases.gd`,
+  `tests/ui/campaign/screen_motion_cases.gd`. Capture group `499_zzzzzzzzzz_motion`.
+- Points still open: HP doesn't fly on an event pick, as the run bar shows none; the swap offer
+  is the map's swap status, with no card of its own (P24 516); the heal "+N" colour is set in
+  code until a step owns both themes (518).
 
 **UR23: recaptures and the capture suite.** Lane G · medium · 🟢 · depends on: every step above;
 the capture-fix step.

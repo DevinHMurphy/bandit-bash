@@ -6,7 +6,7 @@
 # File:     camp_unit_card.gd
 # Author:
 # Created:  December 7, 2026
-# Modified: December 7, 2026
+# Modified: December 8, 2026
 # ==============================================================================
 
 class_name CampUnitCard
@@ -14,8 +14,8 @@ extends PanelContainer
 ## One unit in the Camp's army panel ([CampArmyPanel]), as the Camp board draws it: its sprite,
 ## its name, its HP on the shared [HpBar] filled in the heal token, and its HP in words. While the
 ## Feast is weighed ([method show_gain]) the bar pulses the HP the Feast would heal and the words
-## add it in the heal text token, such as [code]HP 19 / 27 +8[/code]. Shows only; takes no focus
-## and reads no input.
+## add it in the heal text token, such as [code]HP 19 / 27 +8[/code]. After a Feast the bar and
+## words fill up to the new HP ([method play_fill]). Shows only; takes no focus and reads no input.
 
 ## The HP line: HP now, max HP.
 const HP_FORMAT: String = "HP %d / %d"
@@ -30,6 +30,7 @@ const GAIN_FORMAT: String = "+%d"
 var unit_id: String = ""
 
 var _hp: int = 0
+var _max_hp: int = 1
 var _gain: int = 0
 
 @onready var _sprite: TextureRect = %Sprite
@@ -53,6 +54,7 @@ func show_unit(
 ) -> void:
 	unit_id = shown_id
 	_hp = hp
+	_max_hp = max_hp
 	_gain = maxi(gain, 0)
 	_sprite.texture = sprites.sprite_for(type_id) if sprites != null else null
 	_name_label.text = unit_name
@@ -73,6 +75,22 @@ func show_gain(is_shown: bool) -> void:
 		_hp_bar.clear_preview()
 
 
+## Fills the bar and counts the HP line from [param from_hp] up to the HP shown, over Motion's
+## Reveal after [param delay] seconds (motion.md, Camp: Feast); returns the tween. Under reduced
+## motion the HP shows at its value at once.
+func play_fill(from_hp: int, delay: float = 0.0) -> Tween:
+	var made: Tween = Motion.tween(self)
+	if Motion.reduced or from_hp >= _hp:
+		_show_hp_at(float(_hp))
+		made.tween_callback(_show_hp_at.bind(float(_hp)))
+		return made
+	_show_hp_at(float(from_hp))
+	Motion.apply_ease(made.tween_method(
+			_show_hp_at, float(from_hp), float(_hp), Motion.seconds(Motion.Duration.REVEAL)
+	).set_delay(delay), Motion.Ease.ENTER)
+	return made
+
+
 ## The card's words as shown: the name, then the HP line with any gain.
 func get_card_text() -> String:
 	var line: String = _hp_label.text
@@ -84,3 +102,9 @@ func get_card_text() -> String:
 ## The card's HP bar, for tests.
 func get_hp_bar() -> HpBar:
 	return _hp_bar
+
+
+# The bar and the HP line at hp, rounded, of the unit's max HP.
+func _show_hp_at(hp: float) -> void:
+	_hp_bar.show_hp(roundi(hp), _max_hp)
+	_hp_label.text = HP_FORMAT % [roundi(hp), _max_hp]

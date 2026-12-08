@@ -448,6 +448,8 @@ func _test_armory() -> void:
 	_press_key(KEY_ENTER)
 	_focus_starting(panel.get_choice_buttons(), "Buy for")
 	_press_key(KEY_ENTER)
+	# The gold reads once its tick has ended, as a press ends it.
+	_root.get_node(^"Motion").call(&"skip_sequence", screen)
 	var own: SeatRun = session.run.seat_run(1)
 	var gold: String = HostedScreen.run_bar_of(screen).get_texts()[2]
 	_check.call("armory (keys): seat 1 buys for itself; its gold shows", (

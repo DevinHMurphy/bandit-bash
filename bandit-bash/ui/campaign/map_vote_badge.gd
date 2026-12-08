@@ -6,7 +6,7 @@
 # File:     map_vote_badge.gd
 # Author:
 # Created:  November 23, 2026
-# Modified: December 2, 2026
+# Modified: December 8, 2026
 # ==============================================================================
 
 class_name MapVoteBadge
@@ -17,7 +17,7 @@ extends Control
 ## [member locked_color]; hovering names every voter and who is Ready, a Steam name that arrives
 ## late redrawing that tooltip. Sizes itself; placed by [CampaignMapView]. Reads no input. Drawn,
 ## not built from labels, so its pips fit a map row (about 36 base units tall at 1280×720) with no
-## theme override.
+## theme override. A new vote's pip drops in ([method drop_in]).
 
 ## Each pip's size.[br]
 ## [b]Units:[/b] base units. At least the number's text height at [member font_size].
@@ -74,9 +74,16 @@ extends Control
 ## token.
 @export var own_text_color: Color = UiTokens.color(UiTokens.BG)
 
+## How far above its place a new vote's pip starts as it drops in (the Motion board: −24 → 0).
+## [b]Units:[/b] base units, cut to Motion's longest move. Ignored under reduced motion.
+@export_range(0.0, 24.0, 1.0) var drop_distance: float = 24.0
+
 var _seats: PackedInt32Array = []
 var _locked: PackedInt32Array = []
 var _viewer: int = CampaignData.HOST_SEAT
+# Each dropping pip's progress, by seat: 0 above its place and clear, 1 landed. A seat not here is
+# landed.
+var _drops: Dictionary[int, float] = {}
 
 
 # Follows late Steam names while in the tree, so a badge taken out of it is never called.
@@ -98,13 +105,18 @@ func _draw() -> void:
 	for i: int in _seats.size():
 		var seat: int = _seats[i]
 		var is_own: bool = seat == _viewer
-		var box: Rect2 = Rect2(_pip_origin(i), pip_size)
-		draw_rect(box, own_color if is_own else teammate_color, true)
+		var drop: float = _drops.get(seat, 1.0)
+		var lift: float = 0.0
+		if not Motion.reduced:
+			lift = (1.0 - drop) * minf(drop_distance, Motion.MAX_MOVE)
+		var alpha: float = clampf(drop, 0.0, 1.0)
+		var box: Rect2 = Rect2(_pip_origin(i) - Vector2(0.0, lift), pip_size)
+		draw_rect(box, _faded(own_color if is_own else teammate_color, alpha), true)
 		if _locked.has(seat):
 			var inset: float = locked_width * 0.5
-			draw_rect(box.grow(-inset), locked_color, false, locked_width)
+			draw_rect(box.grow(-inset), _faded(locked_color, alpha), false, locked_width)
 		else:
-			draw_rect(box, outline_color, false, 1.0)
+			draw_rect(box, _faded(outline_color, alpha), false, 1.0)
 		var number: String = str(seat + 1)
 		var width: float = font.get_string_size(
 				number, HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size
@@ -116,7 +128,7 @@ func _draw() -> void:
 		draw_string(
 				font, Vector2(box.position.x + (pip_size.x - width) * 0.5, baseline), number,
 				HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size,
-				own_text_color if is_own else text_color
+				_faded(own_text_color if is_own else text_color, alpha)
 		)
 
 
@@ -144,6 +156,46 @@ func get_seats() -> PackedInt32Array:
 ## Whether [param seat]'s pip shows its vote locked (the seat is Ready), for tests.
 func is_locked(seat: int) -> bool:
 	return _seats.has(seat) and _locked.has(seat)
+
+
+## Drops [param seat]'s pip in (motion.md, Co-op: teammate votes): from
+## [member drop_distance] above its place, clear, it lands with the Settle ease over Motion's
+## Panel; returns the tween. Under reduced motion it fades in where it sits over 100 ms. Never
+## takes focus. Null for a seat not shown.
+func drop_in(seat: int) -> Tween:
+	if not _seats.has(seat):
+		return null
+	_drops[seat] = 0.0
+	queue_redraw()
+	var made: Tween = Motion.tween(self)
+	var length: float = Motion.seconds(
+			Motion.REDUCED_DURATION if Motion.reduced else Motion.Duration.PANEL
+	)
+	var landed: MethodTweener = made.tween_method(_set_drop.bind(seat), 0.0, 1.0, length)
+	Motion.apply_ease(landed, Motion.Ease.ENTER if Motion.reduced else Motion.Ease.SETTLE)
+	made.tween_callback(_land.bind(seat))
+	return made
+
+
+## How far [param seat]'s pip has dropped in: 1 once landed, as every pip shows at rest. For
+## tests.
+func get_drop(seat: int) -> float:
+	return _drops.get(seat, 1.0)
+
+
+func _set_drop(progress: float, seat: int) -> void:
+	_drops[seat] = progress
+	queue_redraw()
+
+
+func _land(seat: int) -> void:
+	_drops.erase(seat)
+	queue_redraw()
+
+
+# colour with its alpha times alpha.
+func _faded(colour: Color, alpha: float) -> Color:
+	return Color(colour, colour.a * alpha)
 
 
 # "Voted for it: " and each voter by name ([method CampaignLink.seat_name]), the viewer marked

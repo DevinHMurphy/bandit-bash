@@ -19,10 +19,10 @@ extends Control
 ## On entry, a stock not yet rolled is rolled and saved first ([OpenArmoryCommand]). A deal sends
 ## [ArmoryPurchaseCommand]. Leave ([ReadyToggle], Ready in co-op) is the seat's Ready at the ready
 ## gate ([ScreenGate]); once every seat is through [LeaveNodeCommand] goes. Every command goes
-## through a [CampaignLink], which saves; a refusal shows its reason, a teammate's purchase first
-## as "bought by" them. Every batch rebuilds the stock. Facts play ([CampaignPlayback]) after each
-## batch. Opened at another stage, it sends the run on.
-##
+## through a [CampaignLink], which saves; a refusal shakes the card and shows its reason, a
+## teammate's purchase first as "bought by" them. A purchase pulses its card, flies its icon to the
+## run bar and ticks the gold (motion.md); a press ends it. Every batch rebuilds the stock and
+## plays its facts ([CampaignPlayback]). Opened at another stage, it sends the run on.
 ## @tutorial(Campaign and run flow): docs/plans/2026-10-24-campaign-run-flow.md
 
 # ============================================================
@@ -47,6 +47,8 @@ extends Control
 #                             the seat's Ready, or takes Ready back)
 #   Mouse: clicks on the cards, chips, deals, tabs and Leave; the wheel scrolls the stock and the
 #   pane; hovering an heirloom shows its tooltip.
+#   Any key, pad button or mouse button press first ends a purchase's or refusal's motion
+#   (_input), then acts as it would.
 # ============================================================
 
 ## The pane's tabs, in [PaneTabBar] order.
@@ -91,6 +93,10 @@ const HEIRLOOMS_ACTION: StringName = &"open_heirlooms"
 ## The input action that presses Leave, the seat's Ready, in co-op.
 const READY_ACTION: StringName = &"ready_toggle"
 
+## How far a bought card swells as it pulses (motion.md, Armory: buy: 1 → 1.04 → 1).
+## [b]Units:[/b] times its size.
+const BUY_PULSE: float = 1.04
+
 ## What the host's hint bar calls each action, by action or [code]CONTEXT/action[/code], as
 ## [member ControlHintBar.labels] reads them ([method get_hint_labels]).
 @export var hint_labels: Dictionary[String, String] = {}
@@ -102,6 +108,8 @@ var _buying: int = -1
 var _shown: int = -1
 var _tab: Tab = Tab.ITEM
 var _is_team_shown: bool = false
+# The seat's gold as the purchase under way was sent; what the run bar ticks down from.
+var _gold_before: int = 0
 var _link: CampaignLink = null
 var _gate: ScreenGate = null
 var _chrome: RunScreenChrome = null
@@ -168,6 +176,8 @@ func _exit_tree() -> void:
 
 
 func _input(event: InputEvent) -> void:
+	if Motion.is_press(event):
+		Motion.skip_sequence(self)
 	if _is_leaving or _link == null or not event.is_pressed() or event.is_echo():
 		return
 	if _chrome.is_on_heirlooms():
@@ -392,17 +402,40 @@ func _on_purchase_panel_purchase_chosen(unit_id: String, is_traded_in: bool) -> 
 	var command: ArmoryPurchaseCommand = ArmoryPurchaseCommand.for_session(
 			session, _seat, _buying, unit_id, is_traded_in
 	)
-	_link.send(command, _on_purchase_resolved)
+	var seat_run: SeatRun = session.run.seat_run(_seat)
+	_gold_before = seat_run.gold if seat_run != null else 0
+	_link.send(command, _on_purchase_resolved.bind(unit_id))
 
 
-# After the seat's purchase: back to the stock, saying what it bought.
-func _on_purchase_resolved(batch: CampaignBatch) -> void:
+# After the seat's purchase: back to the stock, saying what it bought, its motion played.
+func _on_purchase_resolved(batch: CampaignBatch, unit_id: String) -> void:
 	if _is_leaving:
 		return
 	_purchase_panel.close()
 	_set_context(HINT_STOCK)
 	_status_label.text = _bought_note(batch.facts)
 	_focus_default()
+	_play_purchase(unit_id)
+
+
+# A purchase's motion (motion.md, Armory: buy): the bought card pulses, its icon flies to the run
+# bar (Army for an item put on a unit, the heirlooms for an heirloom) and the gold ticks down.
+func _play_purchase(unit_id: String) -> void:
+	var seat_run: SeatRun = _link.session.run.seat_run(_seat)
+	if seat_run != null:
+		Motion.track(self, RunMotion.count_gold(self, _gold_before, seat_run.gold))
+	var card: StockCard = _stock_view.card_for(_buying)
+	if card == null:
+		return
+	Motion.track(self, Motion.pulse(card, BUY_PULSE))
+	var bar: RunBar = RunMotion.run_bar_of(self)
+	if bar == null:
+		return
+	# ASSUMPTION: (P24 509) the run bar's Army stands for "the unit", its heirlooms for an heirloom.
+	var target: Control = (
+			bar.get_heirloom_bar() if unit_id.is_empty() else bar.get_value(RunBar.Value.ARMY)
+	)
+	Motion.track(self, RunMotion.fly_icon(card.get_art_slot(), card.get_entry_icon(), target))
 
 
 func _on_purchase_panel_cancelled() -> void:
@@ -470,6 +503,10 @@ func _on_link_refused(reason: String) -> void:
 		_purchase_panel.show_problem(shown)
 	else:
 		_status_label.text = shown
+	# A refused purchase shakes its card (motion.md); focus stays where it is.
+	var card: StockCard = _stock_view.card_for(_buying) if _buying >= 0 else null
+	if card != null:
+		Motion.track(self, Motion.shake(card))
 
 
 func _on_team_list_heirlooms_opened() -> void:

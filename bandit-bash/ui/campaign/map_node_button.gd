@@ -6,7 +6,7 @@
 # File:     map_node_button.gd
 # Author:
 # Created:  November 14, 2026
-# Modified: December 4, 2026
+# Modified: December 8, 2026
 # ==============================================================================
 
 class_name MapNodeButton
@@ -19,6 +19,13 @@ extends Button
 ## Only a [constant Mark.REACHABLE] node takes focus and presses; the others stay disabled, but
 ## still show their tooltip and report hovering, so any node can be inspected. Placed and wired by
 ## [CampaignMapView], which sets its colour, letter and mark; it reads no input action itself.
+
+## How far a chosen stop's press shrinks it, then swells it (motion.md, Choose a stop: 0.95 →
+## 1.08). [b]Units:[/b] times its size.
+const PRESS_LOW: float = 0.95
+
+## See [constant PRESS_LOW]: the size the press ends at, held while the screen pushes in.
+const PRESS_HIGH: float = 1.08
 
 ## Where the node stands on the run's route.
 enum Mark {
@@ -106,6 +113,26 @@ func set_mark(mark: Mark) -> void:
 ## How the node is marked.
 func get_mark() -> Mark:
 	return _mark
+
+
+## Plays the chosen stop's press over Motion's Instant: about its centre it shrinks to
+## [constant PRESS_LOW], then swells to [constant PRESS_HIGH] and stays there; returns the tween.
+## Under reduced motion it fades up from Motion's flash alpha instead, at its own size.
+func play_press() -> Tween:
+	if Motion.reduced:
+		return Motion.pulse(self, PRESS_HIGH)
+	offset_transform_enabled = true
+	offset_transform_pivot_ratio = Vector2(0.5, 0.5)
+	offset_transform_scale = Vector2.ONE
+	var half: float = Motion.seconds(Motion.Duration.INSTANT) * 0.5
+	var made: Tween = Motion.tween(self)
+	Motion.apply_ease(made.tween_property(
+			self, ^"offset_transform_scale", Vector2(PRESS_LOW, PRESS_LOW), half
+	), Motion.Ease.EXIT)
+	Motion.apply_ease(made.tween_property(
+			self, ^"offset_transform_scale", Vector2(PRESS_HIGH, PRESS_HIGH), half
+	), Motion.Ease.SETTLE)
+	return made
 
 
 func _apply_mark() -> void:

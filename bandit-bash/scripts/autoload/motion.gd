@@ -6,7 +6,7 @@
 # File:     motion.gd
 # Author:
 # Created:  December 3, 2026
-# Modified: December 4, 2026
+# Modified: December 8, 2026
 # ==============================================================================
 
 extends Node
@@ -14,12 +14,11 @@ extends Node
 ## [member speed], [member reduced] and [member instant].
 ##
 ## Autoload [code]Motion[/code], last. Screens build tweens through [method tween] and the
-## [method fade], [method rise], [method stagger] and [method count] helpers, so reduced motion is
-## applied in one place. Motion never blocks input: a press during a transition calls
-## [method skip]. Focus lands when an enter starts, and co-op never waits on a tween: each
-## machine's motion is its own. [member reduced] follows the settings in effect
-## ([code]SaveService.settings[/code]), read each frame and at once by [method follow_settings].
-## Runs while paused. Nothing here is saved or sent.
+## helpers ([method fade] to [method pop]), so reduced motion is applied in one place. Motion never
+## blocks input: a press ([method is_press]) ends a sequence ([method skip_sequence]). Focus lands
+## when an enter starts, and co-op never waits on a tween: each machine's motion is its own.
+## [member reduced] follows the settings in effect ([code]SaveService.settings[/code]), read each
+## frame and at once by [method follow_settings]. Runs while paused. Nothing is saved or sent.
 ##
 ## @tutorial(Motion): docs/design/ui-redesign/motion.md
 
@@ -78,6 +77,16 @@ const MAX_MOVE: float = 24.0
 ## What every helper becomes under [member reduced]: a fade of this length.
 const REDUCED_DURATION: Duration = Duration.INSTANT
 
+## How far [method shake] moves a refused control each way (motion.md: a 4-unit shake).
+## [b]Units:[/b] base units.
+const SHAKE_DISTANCE: float = 4.0
+
+## The alpha a control already shown fades up from when reduced motion turns its
+## [method pulse], [method shake] or [method pop] into a fade.
+# ASSUMPTION: (P24 501) motion.md names no start for the fade a pulse or shake becomes; 40% is
+# the event pick's faded options.
+const REDUCED_FLASH_ALPHA: float = 0.4
+
 const _DURATION_SECONDS: Dictionary[Duration, float] = {
 	Duration.INSTANT: 0.1,
 	Duration.PANEL: 0.15,
@@ -116,6 +125,16 @@ const _INSTANT_SPEED_SCALE: float = 1.0e6
 # the battle sets. Units: seconds.
 const _SKIP_SECONDS: float = 999.0
 
+# One step of a shake: the Motion board's four chained steps of about 40 ms each. Units: seconds.
+const _SHAKE_STEP_SECONDS: float = 0.04
+
+# A shake's offsets in shake distances, one per step: there and back twice.
+const _SHAKE_STEPS: Array[float] = [1.0, -1.0, 1.0, 0.0]
+
+# The most rounds skip_sequence() ends: a sequence's steps track the next from a callback, and
+# none of motion.md's has more than this many steps.
+const _MAX_SKIP_ROUNDS: int = 16
+
 const _SAVE_SERVICE_PATH: NodePath = ^"/root/SaveService"
 
 ## How fast tweens built by [method tween] play: 1.0 out of battle; the battle sets its playback's
@@ -149,6 +168,9 @@ var _save_service: Node = null
 # The settings object last followed: Apply and opening a save file replace it, so a new one is a
 # change.
 var _settings_seen: SettingsData = null
+# Each owner's sequence (track()), by the owner's instance id: the tweens a press ends. Ids, not
+# nodes, so a freed owner's entry is still found and dropped.
+var _sequences: Dictionary[int, Array] = {}
 
 
 func _ready() -> void:
@@ -307,6 +329,187 @@ func count(
 		return made
 	apply_ease(made.tween_method(setter, from, to, seconds(duration)), easing)
 	return made
+
+
+## Swells [param control] about its centre to [param peak] times its size and back over
+## [param duration] (Enter out, Settle back), after [param delay] seconds; returns the tween. Moves
+## the offset transform, so it works inside a Container. Under [member reduced] it fades up from
+## [constant REDUCED_FLASH_ALPHA] instead, its size untouched.
+func pulse(
+		control: Control,
+		peak: float,
+		duration: Duration = Duration.STAGE,
+		delay: float = 0.0,
+) -> Tween:
+	var made: Tween = tween(control)
+	_prepare_scale(control)
+	if reduced:
+		_add_flash(made, control, delay)
+		return made
+	var half: float = seconds(duration) * 0.5
+	control.offset_transform_scale = Vector2.ONE
+	var grown: Tweener = made.tween_property(
+			control, ^"offset_transform_scale", Vector2(peak, peak), half
+	).set_delay(delay)
+	apply_ease(grown, Ease.ENTER)
+	apply_ease(made.tween_property(
+			control, ^"offset_transform_scale", Vector2.ONE, half
+	), Ease.SETTLE)
+	return made
+
+
+## Shakes [param control] sideways by [param distance] base units, there and back twice in four
+## steps of about 40 ms, ending in its place; returns the tween. Moves the offset transform. Under
+## [member reduced] it fades up from [constant REDUCED_FLASH_ALPHA] instead, never moving.
+func shake(control: Control, distance: float = SHAKE_DISTANCE) -> Tween:
+	var made: Tween = tween(control)
+	control.offset_transform_enabled = true
+	control.offset_transform_position = Vector2.ZERO
+	if reduced:
+		_add_flash(made, control, 0.0)
+		return made
+	var reach: float = clampf(distance, -MAX_MOVE, MAX_MOVE)
+	for share: float in _SHAKE_STEPS:
+		apply_ease(made.tween_property(
+				control, ^"offset_transform_position:x", reach * share, _SHAKE_STEP_SECONDS
+		), Ease.MOVE)
+	return made
+
+
+## Pops [param control] in about its centre: from [param from_scale] times its size to its own,
+## with the Settle ease, over [param duration], after [param delay] seconds; returns the tween.
+## Under [member reduced] it fades in from transparent over [constant REDUCED_DURATION], at its
+## own size.
+func pop(
+		control: Control,
+		from_scale: float = 0.0,
+		duration: Duration = Duration.PANEL,
+		delay: float = 0.0,
+) -> Tween:
+	var made: Tween = tween(control)
+	_prepare_scale(control)
+	if reduced:
+		control.offset_transform_scale = Vector2.ONE
+		control.modulate.a = 0.0
+		apply_ease(made.tween_property(
+				control, ^"modulate:a", 1.0, seconds(REDUCED_DURATION)
+		).set_delay(delay), Ease.ENTER)
+		return made
+	control.offset_transform_scale = Vector2(from_scale, from_scale)
+	apply_ease(made.tween_property(
+			control, ^"offset_transform_scale", Vector2.ONE, seconds(duration)
+	).set_delay(delay), Ease.SETTLE)
+	return made
+
+
+## Unfurls [param control] sideways about its centre: its width from nothing to its own, height
+## untouched, with the Settle ease over [param duration] after [param delay] seconds; returns the
+## tween. Under [member reduced] it fades in from transparent over [constant REDUCED_DURATION].
+func unfurl(
+		control: Control,
+		duration: Duration = Duration.STAGE,
+		delay: float = 0.0,
+) -> Tween:
+	var made: Tween = tween(control)
+	_prepare_scale(control)
+	if reduced:
+		control.offset_transform_scale = Vector2.ONE
+		control.modulate.a = 0.0
+		apply_ease(made.tween_property(
+				control, ^"modulate:a", 1.0, seconds(REDUCED_DURATION)
+		).set_delay(delay), Ease.ENTER)
+		return made
+	control.offset_transform_scale = Vector2(0.0, 1.0)
+	apply_ease(made.tween_property(
+			control, ^"offset_transform_scale", Vector2.ONE, seconds(duration)
+	).set_delay(delay), Ease.SETTLE)
+	return made
+
+
+## Whether [param event] is a press that ends a transition (motion.md, Rules): a key going down
+## that isn't an echo, or a pad or mouse button going down. Stick and mouse motion are not.
+func is_press(event: InputEvent) -> bool:
+	if event is InputEventKey:
+		var key: InputEventKey = event
+		return key.pressed and not key.echo
+	if event is InputEventJoypadButton or event is InputEventMouseButton:
+		return event.is_pressed()
+	return false
+
+
+## Records [param t] as part of [param owner]'s sequence, for [method skip_sequence] and
+## [method is_playing]; returns [param t]. A tween that ends drops out by itself. Null is ignored.
+## While [member instant], [param t] ends here, its callbacks called before this returns, so a
+## screen's state after a sequence holds in the same frame.
+func track(owner: Node, t: Tween) -> Tween:
+	if t == null or not is_instance_valid(owner):
+		return t
+	if instant:
+		skip(t)
+		return t
+	_prune_sequences()
+	var id: int = owner.get_instance_id()
+	var tweens: Array = _sequences.get(id, [])
+	tweens.append(t)
+	_sequences[id] = tweens
+	return t
+
+
+## Ends every tween of [param owner]'s sequence at once, each at its final values with its
+## callbacks called; returns whether any was still playing. The owner calls it on a press
+## ([method is_press]) and still acts on that press: motion never holds input back.
+func skip_sequence(owner: Node) -> bool:
+	if owner == null:
+		return false
+	var id: int = owner.get_instance_id()
+	var was_playing: bool = false
+	var rounds: int = 0
+	# A skipped tween's callback may track another (a sequence's next step); end those too, a
+	# bounded number of times, so a step that always tracks a new one can't hang the frame.
+	while _is_id_playing(id) and rounds < _MAX_SKIP_ROUNDS:
+		rounds += 1
+		was_playing = true
+		var tweens: Array = _sequences.get(id, [])
+		_sequences.erase(id)
+		for t: Tween in tweens:
+			skip(t)
+	_sequences.erase(id)
+	return was_playing
+
+
+## Whether any tween of [param owner]'s sequence is still playing.
+func is_playing(owner: Node) -> bool:
+	return owner != null and _is_id_playing(owner.get_instance_id())
+
+
+# Whether a tween tracked under the owner id still plays.
+func _is_id_playing(id: int) -> bool:
+	for t: Tween in _sequences.get(id, []):
+		if t.is_valid() and t.is_running():
+			return true
+	return false
+
+
+# Drops every entry whose tweens have all ended, a freed owner's included.
+func _prune_sequences() -> void:
+	for id: int in _sequences.keys():
+		if not _is_id_playing(id):
+			_sequences.erase(id)
+
+
+# Turns on control's offset transform about its centre, for a scale.
+func _prepare_scale(control: Control) -> void:
+	control.offset_transform_enabled = true
+	control.offset_transform_pivot_ratio = Vector2(0.5, 0.5)
+
+
+# The fade a shown control's pulse or shake becomes under reduced motion: up from
+# REDUCED_FLASH_ALPHA to fully shown over REDUCED_DURATION, after delay.
+func _add_flash(t: Tween, control: Control, delay: float) -> void:
+	control.modulate.a = REDUCED_FLASH_ALPHA
+	apply_ease(t.tween_property(
+			control, ^"modulate:a", 1.0, seconds(REDUCED_DURATION)
+	).set_delay(delay), Ease.ENTER)
 
 
 # Adds control's rise (see rise()) to tween t as one step, or, when joins_previous, to the step t

@@ -6,7 +6,7 @@
 # File:     coop_screen_cases.gd
 # Author:
 # Created:  November 22, 2026
-# Modified: December 7, 2026
+# Modified: December 8, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -77,6 +77,11 @@ func run() -> void:
 	_router = _root.get_node(^"SceneRouter")
 	_catalog = EffectCatalog.index()
 	_rules = CombatRewardRules.load_default()
+	# Motion instant, as the router sets it for a test run: each screen's sequence (the pick's
+	# outcome) ends in the frame it starts, so the cases read the screen as a player sees it after.
+	var motion: Node = _root.get_node(^"Motion")
+	var was_instant: bool = motion.get(&"instant")
+	motion.set(&"instant", true)
 	SaveFile.delete_folder("user://saves/")
 	_saves.call(&"open_save_file", SAVE_NUMBER)
 	var ids: PackedInt64Array = []
@@ -95,6 +100,7 @@ func run() -> void:
 			_test_alone(local)
 			_test_team(local)
 		_test_focus_out_of_tree()
+	motion.set(&"instant", was_instant)
 	_saves.call(&"close_save_file")
 	SaveFile.delete_folder("user://saves/")
 
