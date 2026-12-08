@@ -1,0 +1,38 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://ui/battle/options/log_kind_card.gd" id="1_card"]
+[ext_resource type="PackedScene" path="res://ui/battle/options/option_check.tscn" id="2_check"]
+
+[node name="LogKindCard" type="PanelContainer"]
+focus_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"OptionTile"
+script = ExtResource("1_card")
+
+[node name="Row" type="HBoxContainer" parent="."]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 10
+
+[node name="Check" parent="Row" instance=ExtResource("2_check")]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Column" type="VBoxContainer" parent="Row"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_constants/separation = 0
+
+[node name="Title" type="Label" parent="Row/Column"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"OptionTitle"
+text = "Combat"
+
+[node name="Note" type="Label" parent="Row/Column"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_type_variation = &"CombatSmall"
+autowrap_mode = 3

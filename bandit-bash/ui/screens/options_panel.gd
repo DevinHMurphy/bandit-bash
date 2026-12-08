@@ -6,7 +6,7 @@
 # File:     options_panel.gd
 # Author:
 # Created:  November 23, 2026
-# Modified: December 5, 2026
+# Modified: December 8, 2026
 # ==============================================================================
 
 class_name OptionsPanel
@@ -63,6 +63,16 @@ const _UNAPPLIED_TEXT: String = "Unapplied changes. Press Apply to keep them."
 			return
 		_apply_title()
 
+## Whether the Battle heading and its rows (opening swap, inventory on units) show. The battle's
+## pause menu turns it off: there Combat options holds those rows, and this panel is sound and
+## display.
+@export var is_battle_section_shown: bool = true:
+	set(value):
+		is_battle_section_shown = value
+		if not is_node_ready():
+			return
+		_apply_battle_section()
+
 # The settings being edited: heard at once, saved only by the Apply button.
 var _edited: SettingsData = null
 var _rows_by_channel: Dictionary[SettingsData.Channel, VolumeRow] = {}
@@ -78,6 +88,7 @@ var _max_height: float = 0.0
 @onready var _rows: VBoxContainer = %Rows
 @onready var _opening_swap: SettingToggle = %OpeningSwapToggle
 @onready var _unit_inventory: SettingToggle = %UnitInventoryToggle
+@onready var _battle_heading: Label = %BattleHeading
 # Under its own "Display" heading: it changes every screen, not only the battle.
 @onready var _reduced_motion: SettingToggle = %ReducedMotionToggle
 @onready var _scroll: ScrollContainer = %Scroll
@@ -88,6 +99,7 @@ var _max_height: float = 0.0
 
 func _ready() -> void:
 	_apply_title()
+	_apply_battle_section()
 	_apply_button.pressed.connect(_on_apply_button_pressed)
 	_back_button.pressed.connect(_on_back_button_pressed)
 	_opening_swap.toggled_on.connect(_on_opening_swap_toggled_on)
@@ -175,6 +187,11 @@ func get_status_text() -> String:
 ## The Back button, for tests and the hosts' focus links.
 func get_back_button() -> Button:
 	return _back_button
+
+
+func _apply_battle_section() -> void:
+	for part: Control in [_battle_heading, _opening_swap, _unit_inventory]:
+		part.visible = is_battle_section_shown
 
 
 func _apply_title() -> void:

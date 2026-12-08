@@ -6,7 +6,7 @@
 # File:     control_hint_bar.gd
 # Author:
 # Created:  November 6, 2026
-# Modified: December 7, 2026
+# Modified: December 8, 2026
 # ==============================================================================
 
 class_name ControlHintBar
@@ -80,8 +80,9 @@ const _STICK_ARROWS: Dictionary[String, String] = {
 
 # ASSUMPTION: the co-op menu's labels; no design doc words them. Close, not Resume: nothing paused.
 ## What each action does while the pause menu is open over a co-op game ([PauseMenu]'s hint
-## contexts), by [code]CONTEXT/action[/code]. The game goes on beneath, so the menu's set replaces
-## the screen's hints and is never PAUSED's. A screen's own [member labels] entry wins.
+## contexts), and in its options and Combat options in solo too, by [code]CONTEXT/action[/code].
+## The menu's set replaces the screen's hints and is never PAUSED's. A screen's own
+## [member labels] entry wins.
 const COOP_MENU_LABELS: Dictionary[String, String] = {
 	"COOP_MENU/ui_up": "Choose",
 	"COOP_MENU/ui_down": "Choose",
@@ -104,6 +105,13 @@ const COOP_MENU_LABELS: Dictionary[String, String] = {
 	"COOP_CONFIRM/ui_right": "Choose",
 	"COOP_CONFIRM/ui_accept": "Select",
 	"COOP_CONFIRM/ui_cancel": "Back",
+	"COMBAT_OPTIONS/ui_up": "Move",
+	"COMBAT_OPTIONS/ui_down": "Move",
+	"COMBAT_OPTIONS/ui_left": "Move",
+	"COMBAT_OPTIONS/ui_right": "Move",
+	"COMBAT_OPTIONS/ui_accept": "Toggle",
+	"COMBAT_OPTIONS/open_menu": "Apply",
+	"COMBAT_OPTIONS/ui_cancel": "Back",
 }
 
 # The group every pause menu joins (PauseMenu.GROUP); a name, so this bar needn't load PauseMenu.

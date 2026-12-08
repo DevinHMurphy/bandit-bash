@@ -6,21 +6,22 @@
 # File:     heirloom_icon.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: November 19, 2026
+# Modified: December 8, 2026
 # ==============================================================================
 
 class_name HeirloomIcon
 extends Button
-## One held heirloom or curse copy on the [HeirloomBar]: its symbol on a circle, the number of
-## its state in a chip at the corner (its count toward its period, or its uses left), and its
-## look: at rest at [member rest_alpha], at full on hover, focus or a [method pulse] when it fires;
-## ready (the next qualifying event fires it) at full with a ring and an [code]accent[/code] chip;
-## spent (no uses left, a first-only effect used) at [member spent_alpha] with a muted symbol.
+## One held heirloom or curse copy on the [HeirloomBar]: an heirloom's gold symbol on a circle, a
+## curse's purple one on a square; the number of its state in a badge at the corner (its count
+## toward its period, or its uses left); at rest at [member rest_alpha], at full on hover, focus
+## or a [method pulse] when it fires; ready (the next qualifying event fires it) at full with a
+## ring and a gold badge; spent (no uses left, a first-only effect used) at [member spent_alpha]
+## with a muted symbol.
 ##
 ## Draws a [HeirloomViewModel] and holds no state of its own. It reports being pointed at
 ## ([signal pointed], [signal unpointed]) for the bar's tooltip; a press does nothing. Keys and
-## pads reach it only while [method set_navigable] is on. The circle and focus ring are the theme's
-## RuneSlot styles; the ring and chip are drawn in the style guide's tokens.
+## pads reach it only while [method set_navigable] is on. The battle theme draws it everywhere:
+## the HeirloomSlot or HeirloomCurseSlot box, the HeirloomBadge, the combat palette's colours.
 ##
 ## @tutorial(UI lift, Heirloom bar): docs/design/ui-lift.md
 
@@ -30,11 +31,21 @@ signal pointed()
 ## The mouse left it, or focus left it.
 signal unpointed()
 
-# Padding around the chip's number, and how far the ring sits inside the circle's edge.
-const _CHIP_PADDING: Vector2 = Vector2(3.0, 0.0)
+# How far the ring sits inside the circle's edge, and its width.
 const _RING_INSET: float = 3.0
 const _RING_WIDTH: float = 1.0
 
+# The badge (the HeirloomBar board): its least size, and how far it reaches past the slot's
+# bottom-right corner; its box, font and colours are the HeirloomBadge theme type's.
+const _BADGE_SIZE: Vector2 = Vector2(18.0, 16.0)
+const _BADGE_OVERHANG: Vector2 = Vector2(7.0, 6.0)
+const _BADGE_TYPE: StringName = &"HeirloomBadge"
+
+# The slot's theme type for an heirloom and for a curse (P24 122: curses square and purple).
+const _SLOT_TYPE: StringName = &"HeirloomSlot"
+const _CURSE_SLOT_TYPE: StringName = &"HeirloomCurseSlot"
+
+# ASSUMPTION: (P24 309) at rest at 50% everywhere, as the game has it; the board draws full.
 ## How opaque it is at rest: the style guide's 50% for icons that stay out of the way.[br]
 ## [b]1.0:[/b] always at full. [b]0.0:[/b] invisible until pointed at.
 @export_range(0.0, 1.0, 0.05) var rest_alpha: float = 0.5
@@ -77,9 +88,9 @@ func _ready() -> void:
 	_apply_look()
 
 
-## Draws [param view]: its symbol (its icon, else [member fallback_icon]) tinted
-## [code]accent[/code], a curse's [code]danger[/code], a spent one's [code]text_muted[/code]; its
-## chip's number ([method HeirloomViewModel.badge_text]); and its ready or spent look.
+## Draws [param view]: its symbol (its icon, else [member fallback_icon]) tinted combat gold, a
+## curse's the Darkness's text colour, a spent one's muted text; its badge's number
+## ([method HeirloomViewModel.badge_text]); and its ready or spent look.
 func show_view(view: HeirloomViewModel) -> void:
 	_view = view
 	if not is_node_ready():
@@ -151,12 +162,14 @@ func _apply_look() -> void:
 	if _view != null:
 		texture = _view.icon if _view.icon != null else fallback_icon
 	_symbol.texture = texture
-	var token: StringName = UiTokens.ACCENT
+	var is_curse: bool = _view != null and _view.is_curse
+	theme_type_variation = _CURSE_SLOT_TYPE if is_curse else _SLOT_TYPE
+	var token: StringName = UiTokens.COMBAT_GOLD
 	if _view != null and _view.is_spent:
-		token = UiTokens.TEXT_MUTED
-	elif _view != null and _view.is_curse:
-		token = UiTokens.DANGER
-	_symbol.self_modulate = UiTokens.color(token)
+		token = UiTokens.COMBAT_TEXT_MUTED
+	elif is_curse:
+		token = UiTokens.COMBAT_DARK_TEXT
+	_symbol.self_modulate = UiTokens.combat_color(token)
 	var base: float = rest_alpha
 	if _view != null and _view.is_spent:
 		base = spent_alpha
@@ -173,30 +186,35 @@ func _on_overlay_draw() -> void:
 	if _view.is_ready:
 		var radius: float = minf(center.x, center.y) - _RING_INSET
 		_overlay.draw_arc(
-				center, radius, 0.0, TAU, 48, UiTokens.color(UiTokens.ACCENT), _RING_WIDTH, true
+				center, radius, 0.0, TAU, 48, UiTokens.combat_color(UiTokens.COMBAT_GOLD),
+				_RING_WIDTH, true
 		)
 	var text: String = _view.badge_text()
 	if text.is_empty():
 		return
-	var font: Font = get_theme_font(&"font", &"SmallLabel")
-	var font_size: int = get_theme_font_size(&"font_size", &"SmallLabel")
+	var font: Font = get_theme_font(&"font", _BADGE_TYPE)
+	var font_size: int = get_theme_font_size(&"font_size", _BADGE_TYPE)
+	var box_name: StringName = &"panel_ready" if _view.is_ready else &"panel"
+	var box: StyleBox = get_theme_stylebox(box_name, _BADGE_TYPE)
+	var ink_name: StringName = &"font_color"
+	if _view.is_ready:
+		ink_name = &"font_ready_color"
+	elif _view.is_spent:
+		ink_name = &"font_spent_color"
 	var text_size: Vector2 = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size)
-	var chip_size: Vector2 = Vector2(
-			maxf(text_size.x + _CHIP_PADDING.x * 2.0, text_size.y), text_size.y
+	var badge_size: Vector2 = Vector2(
+			maxf(_BADGE_SIZE.x, text_size.x + box.get_minimum_size().x),
+			maxf(_BADGE_SIZE.y, text_size.y)
 	)
-	var chip: Rect2 = Rect2(_overlay.size - chip_size * 0.75, chip_size)
-	var fill: StringName = UiTokens.ACCENT if _view.is_ready else UiTokens.PANEL
-	var ink: StringName = UiTokens.BG if _view.is_ready else UiTokens.TEXT
-	if _view.is_spent:
-		ink = UiTokens.TEXT_MUTED
-	_overlay.draw_rect(chip, UiTokens.color(fill))
-	_overlay.draw_rect(chip, UiTokens.color(UiTokens.BORDER), false, 1.0)
+	var badge: Rect2 = Rect2(_overlay.size - badge_size + _BADGE_OVERHANG, badge_size)
+	_overlay.draw_style_box(box, badge)
 	var baseline: Vector2 = Vector2(
-			chip.position.x + (chip.size.x - text_size.x) / 2.0,
-			chip.position.y + font.get_ascent(font_size)
+			badge.position.x + (badge.size.x - text_size.x) / 2.0,
+			badge.position.y + (badge.size.y - text_size.y) / 2.0 + font.get_ascent(font_size)
 	)
 	_overlay.draw_string(
-			font, baseline, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, UiTokens.color(ink)
+			font, baseline, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size,
+			get_theme_color(ink_name, _BADGE_TYPE)
 	)
 
 

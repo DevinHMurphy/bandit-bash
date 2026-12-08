@@ -5,26 +5,42 @@
 
 [node name="PhaseBanner" type="PanelContainer"]
 visible = false
+custom_minimum_size = Vector2(560, 66)
 mouse_filter = 2
 theme = ExtResource("2_theme")
+theme_type_variation = &"PhaseBannerPanel"
 script = ExtResource("1_banner")
 
-[node name="Row" type="HBoxContainer" parent="."]
-layout_mode = 2
-mouse_filter = 2
-theme_override_constants/separation = 12
-alignment = 1
-
-[node name="Text" type="Label" parent="Row"]
+[node name="Tint" type="PanelContainer" parent="."]
 unique_name_in_owner = true
 layout_mode = 2
-theme_type_variation = &"PhaseBannerLabel"
+mouse_filter = 2
+theme_type_variation = &"PhaseBannerKindPlayer"
+
+[node name="Row" type="HBoxContainer" parent="Tint"]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"PhaseBannerRow"
+
+[node name="Icon" type="Label" parent="Tint/Row"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"PhaseBannerIconPlayer"
+text = "󰒙"
+vertical_alignment = 1
+
+[node name="Text" type="Label" parent="Tint/Row"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"PhaseBannerTitlePlayer"
 text = "Player Phase"
 vertical_alignment = 1
 
-[node name="TurnLine" type="Label" parent="Row"]
+[node name="Note" type="Label" parent="Tint/Row"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_type_variation = &"HudHeading"
+size_flags_horizontal = 3
+theme_type_variation = &"PhaseBannerNote"
 text = "Turn 1"
+horizontal_alignment = 2
 vertical_alignment = 1

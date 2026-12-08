@@ -6,7 +6,7 @@
 # File:     battle_controller.gd
 # Author:
 # Created:  November 4, 2026
-# Modified: December 7, 2026
+# Modified: December 8, 2026
 # ==============================================================================
 
 class_name BattleController
@@ -835,6 +835,10 @@ var _is_forward_held: bool = false
 var _forward_holds: Dictionary[int, int] = {}
 var _forward_kind: int = _NO_KIND
 
+# Whether the hold is Playback mode's Fast, taken at an enemy or darkness phase's start and let
+# go at the player phase's (_follow_playback_mode()); a press or release of the key ends it.
+var _is_forward_auto: bool = false
+
 # Whether the fast_forward input is down (as its last non-echo event said), which a key moment
 # leaves as it is: only a change of it is a press or a release (_read_fast_forward).
 var _is_forward_down: bool = false
@@ -1046,6 +1050,7 @@ func unbind() -> void:
 	if _session.playback.pause_hook == _stops_fast_forward:
 		_session.playback.pause_hook = Callable()
 	# Let go while the map is still known, so teammates hear the release for it.
+	_is_forward_auto = false
 	if _is_forward_held:
 		_is_forward_held = false
 		_send_fast_forward()
@@ -2756,6 +2761,7 @@ func _read_fast_forward(event: InputEvent) -> void:
 	# ASSUMPTION: (P24 260) F is not read in IDLE and MOVE either, so one row has one fast key.
 	if is_down and _reads_intent_info():
 		return
+	_is_forward_auto = false
 	_hold_fast_forward(is_down)
 
 
@@ -3253,12 +3259,46 @@ func _on_view_settled() -> void:
 func _on_flow_phase_started(fact: CombatFact) -> void:
 	_is_played_darkness = false
 	_show_played_status(_phase_status(fact.amount, _side_name(fact.side)))
+	_follow_playback_mode(fact.side == CombatFact.CombatSide.ENEMY)
 
 
 # The darkness phase's status also takes the bar's darkness chip, until the next phase or settle.
 func _on_view_darkness_phase_started(turn: int) -> void:
 	_is_played_darkness = true
 	_show_played_status(_phase_status(turn, "darkness"))
+	_follow_playback_mode(true)
+
+
+# Playback mode (SettingsData.playback_mode, read as each phase starts): an enemy or darkness
+# phase (is_theirs) plays as if fast forward were held (Fast, which in co-op counts as this
+# seat's hold) or is skipped to its result as the skip key does (Skip); a key moment stops either,
+# as it stops the key. The player's phase lets Fast's hold go.
+func _follow_playback_mode(is_theirs: bool) -> void:
+	# ASSUMPTION: (P24 304) Fast and Skip reuse the hold and the skip, key-moment stops included.
+	if not is_theirs:
+		if _is_forward_auto:
+			_is_forward_auto = false
+			_hold_fast_forward(_is_forward_down)
+		return
+	match _playback_mode():
+		SettingsData.PlaybackMode.FAST:
+			if not _is_forward_held:
+				_is_forward_auto = true
+				_hold_fast_forward(true)
+		SettingsData.PlaybackMode.SKIP:
+			if is_instance_valid(view):
+				view.skip_playback()
+
+
+# The playback mode of the settings in effect; Normal with no save service (a --script run).
+func _playback_mode() -> SettingsData.PlaybackMode:
+	var service: Node = get_node_or_null(^"/root/SaveService") if is_inside_tree() else null
+	if service == null:
+		return SettingsData.PlaybackMode.NORMAL
+	var settings: SettingsData = service.get(&"settings")
+	if settings == null:
+		return SettingsData.PlaybackMode.NORMAL
+	return settings.playback_mode
 
 
 func _show_played_status(status: String) -> void:
@@ -3321,6 +3361,7 @@ func _on_bus_fact_played(fact: CombatFact) -> void:
 	if not _is_forward_held:
 		return
 	if _stops_fast_forward(fact):
+		_is_forward_auto = false
 		_hold_fast_forward(false)
 	else:
 		_apply_fast_forward()

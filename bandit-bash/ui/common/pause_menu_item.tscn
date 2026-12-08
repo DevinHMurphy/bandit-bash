@@ -1,0 +1,27 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://ui/common/pause_menu_item.gd" id="1_item"]
+
+[node name="PauseMenuItem" type="Button"]
+custom_minimum_size = Vector2(0, 48)
+text = "Item"
+alignment = 0
+script = ExtResource("1_item")
+
+[node name="Note" type="Label" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 11
+anchor_left = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -200.0
+offset_right = -12.0
+grow_horizontal = 0
+grow_vertical = 2
+mouse_filter = 2
+theme_type_variation = &"PauseItemNote"
+horizontal_alignment = 2
+vertical_alignment = 1
+text_overrun_behavior = 3

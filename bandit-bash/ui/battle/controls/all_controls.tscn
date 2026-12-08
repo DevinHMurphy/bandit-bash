@@ -1,0 +1,117 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://ui/battle/controls/all_controls.gd" id="1_overlay"]
+[ext_resource type="Theme" path="res://ui/theme/battle_theme.tres" id="2_theme"]
+[ext_resource type="PackedScene" path="res://ui/battle/input/input_device_adapter.tscn" id="3_device"]
+
+[sub_resource type="InputEventAction" id="InputEventAction_close"]
+action = &"ui_cancel"
+
+[sub_resource type="Shortcut" id="Shortcut_close"]
+events = [SubResource("InputEventAction_close")]
+
+[node name="AllControls" type="CanvasLayer"]
+process_mode = 3
+layer = 10
+script = ExtResource("1_overlay")
+
+[node name="Root" type="Control" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("2_theme")
+
+[node name="Dim" type="ColorRect" parent="Root"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Center" type="CenterContainer" parent="Root"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = 24.0
+offset_bottom = -24.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Panel" type="PanelContainer" parent="Root/Center"]
+custom_minimum_size = Vector2(640, 0)
+layout_mode = 2
+theme_type_variation = &"PauseDialogPanel"
+
+[node name="Column" type="VBoxContainer" parent="Root/Center/Panel"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Header" type="HBoxContainer" parent="Root/Center/Panel/Column"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Title" type="Label" parent="Root/Center/Panel/Column/Header"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"OptionsTitle"
+text = "Controls"
+
+[node name="KeysHeading" type="Label" parent="Root/Center/Panel/Column/Header"]
+custom_minimum_size = Vector2(110, 0)
+layout_mode = 2
+size_flags_vertical = 8
+theme_type_variation = &"ControlsGroupLabel"
+text = "Keyboard"
+horizontal_alignment = 1
+uppercase = true
+
+[node name="PadHeading" type="Label" parent="Root/Center/Panel/Column/Header"]
+custom_minimum_size = Vector2(110, 0)
+layout_mode = 2
+size_flags_vertical = 8
+theme_type_variation = &"ControlsGroupLabel"
+text = "Controller"
+horizontal_alignment = 1
+uppercase = true
+
+[node name="Scroll" type="ScrollContainer" parent="Root/Center/Panel/Column"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 460)
+layout_mode = 2
+horizontal_scroll_mode = 0
+
+[node name="Groups" type="VBoxContainer" parent="Root/Center/Panel/Column/Scroll"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 14
+
+[node name="Footer" type="HBoxContainer" parent="Root/Center/Panel/Column"]
+layout_mode = 2
+
+[node name="Note" type="Label" parent="Root/Center/Panel/Column/Footer"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"CombatSmall"
+text = "The keys each stage reads, from the game's bindings."
+text_overrun_behavior = 3
+
+[node name="CloseButton" type="Button" parent="Root/Center/Panel/Column/Footer"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(80, 38)
+layout_mode = 2
+shortcut = SubResource("Shortcut_close")
+shortcut_in_tooltip = false
+text = "Close"
+
+[node name="InputDeviceAdapter" parent="." instance=ExtResource("3_device")]
+unique_name_in_owner = true

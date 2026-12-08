@@ -6,7 +6,7 @@
 # File:     hint_bar_cases.gd
 # Author:
 # Created:  November 6, 2026
-# Modified: December 7, 2026
+# Modified: December 8, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -136,7 +136,7 @@ const TOGGLES: Array[StringName] = [
 # The commander carousel's A / D steps are keys only: a pad steps it by the d-pad, the stick and
 # LB / RB, through other actions.
 const KEYBOARD_ONLY: Array[StringName] = [
-	&"toggle_save_debug", &"carousel_prev", &"carousel_next", &"end_turn",
+	&"toggle_save_debug", &"carousel_prev", &"carousel_next", &"end_turn", &"all_controls",
 ]
 
 # Actions with no key: the bar leaves them out on keyboard and mouse. The key walk still sends

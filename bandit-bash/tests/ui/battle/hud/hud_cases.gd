@@ -6,14 +6,14 @@
 # File:     hud_cases.gd
 # Author:
 # Created:  November 5, 2026
-# Modified: December 7, 2026
+# Modified: December 8, 2026
 # ==============================================================================
 
 extends RefCounted
 ## The HUD's cases for the ui/display suite (combat UI plan, UI5 row): the tile info and the unit
 ## panel against state and [method CombatSession.stats]; the turn track's heading, par line and
 ## warning past par; a banner per phase change, the darkness phase's included, and the turn bar and
-## track's chip naming each; the darkness banner's text on its darkness-filled panel; the
+## track's chip naming each; each banner's tint, icon and readable word; the
 ## objective's text; the track's darkness line against [method Darkness.source_counters] before
 ## and after arrival; the fact log against [method CombatSession.describe_batch]; target labels by
 ## name; the panel area clear of the turn bar and the map; and Use, listed exactly where the
@@ -312,51 +312,61 @@ func _test_turns_and_darkness() -> void:
 	rig.close()
 
 
-# The banner on its own: the darkness phase's shows darkness_text in the text token on a panel
-# filled with the darkness token (#6b4fa0), 4.5:1 or more, with no turn line; a side's banner
-# after it is back on the plain combat panel.
+# The banner on its own: the darkness phase's shows darkness_text and its note on the darkness
+# tint, with its own title type; a side's banner after it takes the player's tint again.
 func _test_darkness_banner() -> void:
 	var banner: PhaseBanner = BANNER_SCENE.instantiate()
 	_root.add_child(banner)
 	banner.show_darkness()
 	var texts: PackedStringArray = banner.get_texts()
-	var text_label: Label = banner.get_node(^"%Text")
-	var turn_label: Label = banner.get_node(^"%TurnLine")
-	var color: Color = text_label.get_theme_color(&"font_color")
-	var fill: Color = (banner.get_theme_stylebox(&"panel") as StyleBoxFlat).bg_color
-	var ratio: float = ThemeCases.contrast(color, fill)
-	_check.call("darkness banner: 'Darkness' in text on a #6b4fa0 panel (%.2f:1), no turn line" % [
-		ratio,
-	], (
+	var tint: Control = banner.get_node(^"%Tint")
+	var title: Label = banner.get_node(^"%Text")
+	_check.call("darkness banner: 'Darkness' and its note on the darkness tint", (
 			texts[0] == "Darkness"
-			and color == UiTokens.color(UiTokens.TEXT)
-			and color == banner.darkness_color
-			and fill == Color("#6b4fa0")
-			and ratio >= ThemeCases.MIN_CONTRAST
-			and not turn_label.visible
+			and texts[1] == banner.darkness_note
+			and tint.theme_type_variation == &"PhaseBannerKindDarkness"
+			and title.theme_type_variation == &"PhaseBannerTitleDarkness"
+			and banner.get_kind() == PhaseBanner.Kind.DARKNESS
 			and banner.visible
 			and banner.get_shown_count() == 1
-	), "%s, %s on %s" % [texts, color, fill])
+	), "%s, %s, %s" % [texts, tint.theme_type_variation, title.theme_type_variation])
 	banner.show_phase(PLAYER, 2)
-	var side_fill: Color = (banner.get_theme_stylebox(&"panel") as StyleBoxFlat).bg_color
-	_check.call("darkness banner: the next side's banner is on the plain panel again", (
-			side_fill.is_equal_approx(UiTokens.combat_color(UiTokens.COMBAT_PANEL))
-	), str(side_fill))
+	_check.call("darkness banner: the next side's banner takes the player's tint again", (
+			tint.theme_type_variation == &"PhaseBannerKindPlayer"
+			and banner.get_texts() == PackedStringArray([banner.player_text, "Turn 2"])
+	), "%s, %s" % [tint.theme_type_variation, banner.get_texts()])
 	banner.free()
 
 
-# danger as text fails contrast, so the enemy side reads as text on the danger chip: the enemy
-# phase and Defeat on EnemyBannerPanel in the text colour (the player's on the plain panel), and
-# the unit panel's enemy name in the text colour with its "Enemy" chip, none for a player unit.
+# Each banner pairs a tint, an icon and a word (the CBanners board), its word 4.5:1 or more on
+# its tint over the banner's fill; and the unit panel's enemy name in the text colour with its
+# "Enemy" chip, none for a player unit.
 func _test_danger_chips() -> void:
 	var banner: PhaseBanner = BANNER_SCENE.instantiate()
 	_root.add_child(banner)
-	banner.show_phase(ENEMY, 2)
-	var enemy_type: StringName = banner.theme_type_variation
-	banner.show_phase(PLAYER, 3)
-	var player_type: StringName = banner.theme_type_variation
-	banner.show_result(false)
-	var defeat_type: StringName = banner.theme_type_variation
+	var shows: Dictionary[PhaseBanner.Kind, Callable] = {
+		PhaseBanner.Kind.PLAYER: banner.show_phase.bind(PLAYER, 3),
+		PhaseBanner.Kind.ENEMY: banner.show_phase.bind(ENEMY, 3),
+		PhaseBanner.Kind.DARKNESS: banner.show_darkness,
+		PhaseBanner.Kind.VICTORY: banner.show_result.bind(true),
+		PhaseBanner.Kind.DEFEAT: banner.show_result.bind(false),
+	}
+	var tint: Control = banner.get_node(^"%Tint")
+	var title: Label = banner.get_node(^"%Text")
+	var icon: Label = banner.get_node(^"%Icon")
+	var tints: Dictionary[StringName, bool] = {}
+	var problems: PackedStringArray = []
+	for kind: PhaseBanner.Kind in shows:
+		shows[kind].call()
+		var base: Color = (banner.get_theme_stylebox(&"panel") as StyleBoxFlat).bg_color
+		var over: Color = (tint.get_theme_stylebox(&"panel") as StyleBoxFlat).bg_color
+		var fill: Color = base.lerp(Color(over.r, over.g, over.b), over.a)
+		var ratio: float = ThemeCases.contrast(title.get_theme_color(&"font_color"), fill)
+		tints[tint.theme_type_variation] = true
+		if banner.get_kind() != kind or icon.text.is_empty() or ratio < ThemeCases.MIN_CONTRAST:
+			problems.append("%s: icon '%s', %.2f:1" % [
+				PhaseBanner.Kind.find_key(kind), icon.text, ratio,
+			])
 	banner.free()
 	var panel: UnitPanel = UNIT_PANEL_SCENE.instantiate()
 	_root.add_child(panel)
@@ -369,15 +379,12 @@ func _test_danger_chips() -> void:
 	panel.show_unit(view)
 	var player_chip: bool = panel.is_enemy_chip_shown()
 	panel.free()
-	_check.call("danger chips: the enemy banner, Defeat and the enemy chip carry the danger fill", (
-			enemy_type == &"EnemyBannerPanel"
-			and defeat_type == &"EnemyBannerPanel"
-			and player_type == &""
-			and enemy_chip
-			and not player_chip
-	), "banners %s / %s / %s, chip %s / %s" % [
-		enemy_type, player_type, defeat_type, enemy_chip, player_chip,
-	])
+	_check.call("banners and chip: each banner its own tint, an icon and a readable word", (
+			problems.is_empty() and tints.size() == shows.size()
+	), "; ".join(problems))
+	_check.call("danger chips: the enemy's name carries the Enemy chip, a player's none", (
+			enemy_chip and not player_chip
+	), "chip %s / %s" % [enemy_chip, player_chip])
 
 
 # M1's objective (Rout) shows as text; every objective has one.

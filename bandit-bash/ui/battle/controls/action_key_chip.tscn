@@ -1,0 +1,22 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://ui/battle/controls/action_key_chip.gd" id="1_chip"]
+[ext_resource type="Resource" path="res://assets/sprites/controls/control_glyphs.tres" id="2_glyphs"]
+[ext_resource type="PackedScene" path="res://ui/battle/input/input_device_adapter.tscn" id="3_device"]
+
+[node name="ActionKeyChip" type="PanelContainer"]
+size_flags_vertical = 4
+mouse_filter = 2
+theme_type_variation = &"KeyChip"
+script = ExtResource("1_chip")
+glyphs = ExtResource("2_glyphs")
+
+[node name="Text" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"KeyChipLabel"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="InputDeviceAdapter" parent="." instance=ExtResource("3_device")]
+unique_name_in_owner = true
