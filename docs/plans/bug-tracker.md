@@ -140,8 +140,9 @@ Not a bug.
 | [BUG-106](#bug-106-song-markers-over-top-row-enemies-leave-the-window) | Since UR14 the map starts at y 8, and `IntentDisplay`'s SongMarkers over enemies on the map's top row draw above the window at 1280x720 and 1920x1080 (18 issues per size: warcaller_song, keg_tier and sapper shots; 5 more per size in UR15's 499_zzzzzz_map_tokens Crossroads and Bandit Camp shots) | P24 (intents) | S4 | Fixed (UR16 merge, December 7, 2026: the chip and song dot clamped inside the map area; 0 SongMarker issues at three sizes) | December 4, 2026, UR14 report | UR16 (intents): frame or clamp the marks |
 | [BUG-107](#bug-107-a-leaving-lobby-tries-to-move-focus) | Going from the lobby to the Main Menu logs "This control can't grab focus" from `lobby_screen.gd` `_keep_focus`: a deferred call from the lobby's last `_refresh` runs after `ScreenSlot._retire` turned its focus off | P24 (screen host) | S4 (a warning only) | New | December 6, 2026, UR7 report | [after P24], or any step that touches `lobby_screen.gd` |
 | [BUG-108](#bug-108-a-battle-theme-style-defined-twice) | `battle_theme.tres` defines the sub-resource `StyleBoxFlat_ur14pe` twice (`:983` and `:1101`); `TrackPhaseEnemy` (`:2067`) and `TrackParEdge` (`:2115`) both point at it, so one draws the other's style | P24 (battle theme) | S3 (a wrong style) | Fixed (UR14b merge, December 7, 2026: each StyleBoxFlat has its own id; the enemy phase chip checked) | December 7, 2026, URB3 report | UR14b (Lane A) |
-| [BUG-109](#bug-109-a-focus-ring-drawn-off-any-control-in-the-profile-marks-shot) | In capture `40_battle_profile_marks` a gold focus ring draws at about (955, 260)–(1260, 293), off any control; it should sit on the focused control. Already there before UR14b (capture run mibvQI) | P24 (focus ring in battle) | S3 (a stray ring) | New | December 7, 2026, UR14b report | Any Lane A step that touches the focus ring in battle; UR16 if it reproduces there |
-| [BUG-086](#bug-086-two-capture-groups-fail-on-combat_rework) | On `combat_rework`, capture group 490_coop_map is refused at "skip starting heirloom" ("mercenary_contract can still be taken") and then calls `get_army_button` on the starting heirloom screen; group 496 finds no seed whose starting offer has keywords on its first and middle cards. Likely cause: CR2 removed Tactician's Manual, changing every seed's starting offer | P14 (captures) / P19 | S3 (capture tools only; the game passes every test) | New | December 1, 2026, CR7 report | after the playtest, with the rework's join |
+| [BUG-109](#bug-109-a-focus-ring-drawn-off-any-control-in-the-profile-marks-shot) | In capture `40_battle_profile_marks` a gold focus ring draws at about (955, 260)–(1260, 293), off any control; it should sit on the focused control. Already there before UR14b (capture run mibvQI) | P24 (focus ring in battle) | S3 (a stray ring) | New | December 7, 2026, UR14b report | UR20 (issued December 7, 2026: check whether the ring is in its files) |
+| [BUG-110](#bug-110-the-phase-banner-covers-the-top-row-in-496s-intent-hover-shots) | In capture `496_playtest_ui_fixes`, the phase banner covers the top row in the `intent_hover_*` shots (220 to 230), across part of a top-row chip's line | P14 (captures) | S4 | New | December 7, 2026, BF39 report | UR23 (hide the banner as 498 and 499_sapper_and_sticks do) |
+| [BUG-086](#bug-086-two-capture-groups-fail-on-combat_rework) | On `combat_rework`, capture group 490_coop_map is refused at "skip starting heirloom" ("mercenary_contract can still be taken") and then calls `get_army_button` on the starting heirloom screen; group 496 finds no seed whose starting offer has keywords on its first and middle cards. Likely cause: CR2 removed Tactician's Manual, changing every seed's starting offer | P14 (captures) / P19 | S3 (capture tools only; the game passes every test) | Fixed (BF39 merge, December 7, 2026: 496 takes each tag shot from a seed with War Chest in that place; 490 passes since UR10) | December 1, 2026, CR7 report | BF39 (Lane G) |
 
 ### BUG-001 No Block at the start of combat
 
@@ -1354,6 +1355,10 @@ question 5; the results and unclaimed-chest cases).
 - **Fix:** re-pick the two groups' seeds and staging on the branch; with the rework's join to dev,
   after the playtest (user, December 1, 2026). S3. On dev since the join (December 2, 2026);
   queued in Lane G.
+- **Fixed** by BF39 (December 7, 2026): only War Chest's text among the 6 starting heirlooms has a
+  keyword, so no seed puts keywords on both the first and middle cards. 496 now takes each tag shot
+  from its own seed (51A87, War Chest first; 51A86, War Chest in the middle). 490 passes with no
+  change since UR10 mended the co-op starting offer.
 
 ### BUG-087 An abandoned route load that fails is never collected
 
@@ -1612,3 +1617,12 @@ question 5; the results and unclaimed-chest cases).
   UR14b, so UR14b didn't cause it.
 - **Fix:** find which control the ring follows in that shot and why its rect is stale. Any Lane A
   step that touches the focus ring in battle. S3.
+- **Seen again** by BF39 (December 7, 2026): in 496's battle shots (`220_intent_hover_regroup`,
+  1280x720) a gold ring draws at about (1005, 45)–(1068, 80), across the Runes panel's edge and on
+  no control; 498's shots of the same staged battle don't show it. Folded into UR20.
+
+### BUG-110 The phase banner covers the top row in 496's intent hover shots
+
+- **Found** by BF39 (December 7, 2026): in `496_playtest_ui_fixes`, the `intent_hover_*` shots (220
+  to 230) still show the phase banner, which covers part of the line from a top-row chip.
+- **Fix:** hide the banner after Start, as 498 and 499_sapper_and_sticks do since BF39. UR23. S4.

@@ -215,6 +215,11 @@ scene scan fails any scene outside `ui/battle/` that uses a type under 14.
   victory stages.
 - **Tooltip:** a panel, at most 320 units wide; name in Alegreya, then body text, then muted
   footer (tier, counter).
+- **Empty slot** (an empty save card): a borderless `panel` inside a 1-unit dashed `border` edge,
+  3 on and 2 off, at the panel's radius. A style box can't dash: the `DashedBorder` scene
+  (`ui/common/dashed_border.tscn`) draws it round its parent, its first child.
+- **Alert** (a screen's error, as MainLoadError draws it): a 3-unit `danger` left edge on `danger`
+  at 12% (theme type `AlertPanel`), a `danger_text` "!" and the line in body text (`MenuAlert`).
 
 ### Background glow
 
