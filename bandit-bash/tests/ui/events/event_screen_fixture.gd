@@ -6,14 +6,15 @@
 # File:     event_screen_fixture.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: December 7, 2026
+# Modified: December 8, 2026
 # ==============================================================================
 
 extends RefCounted
 ## Shared setup for the event screen's cases and captures: test-only events built in code (none
 ## is real content: EV4 authors the 13), runs standing in an Unknown node with one open (through
 ## tests/events/event_fixture.gd), and an [EventPanel] laid out at 1280×720 whose commands go to
-## the run as the screen sends them, refreshing or showing the rejection. Presses keys, pad
+## the run as the screen sends them, refreshing (the pick's motion ended, as a press would, unless
+## [member ends_motion] is off) or showing the rejection. Presses keys, pad
 ## buttons and clicks on the root viewport, and walks focus to a control by key or d-pad.[br]
 ## Every event but the forge uses the loaded catalog's content alone, so a run saved with one
 ## resumes on the game's catalog; the forge needs the base fixture's test-only prefix.
@@ -100,6 +101,10 @@ var pool: EventPool = null
 ## Every command the panels built, in order, and the batch of the last one sent.
 var commands: Array[CampaignCommand] = []
 var last_batch: CampaignBatch = null
+
+## Whether a refresh after a command ends the panel's motion at once, as a press does, so a case
+## reads the outcome as it stands once shown. Off for a case that watches the motion play.
+var ends_motion: bool = true
 
 var _root: Window = null
 
@@ -423,6 +428,8 @@ func _on_panel_command_ready(
 		])
 		return
 	panel.refresh()
+	if ends_motion and _root != null:
+		_root.get_node(^"Motion").call(&"skip_sequence", panel)
 
 
 static func _event(

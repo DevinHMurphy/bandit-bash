@@ -6,7 +6,7 @@
 # File:     camp_screen.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: December 7, 2026
+# Modified: December 8, 2026
 # ==============================================================================
 
 extends Control
@@ -44,6 +44,7 @@ extends Control
 #   "team_panel"           -> Tab; pad X          (co-op, read in _input before the GUI, which
 #                             takes Tab for focus: opens the team panel; again closes it. Not
 #                             while the pause menu is open)
+#   Any key, pad button or click first ends the Feast's motion (Motion.skip_sequence).
 #   Mouse: clicks on the cards, rows, buttons and choices; hovering the Feast card shows its heal;
 #   hovering an heirloom shows its tooltip.
 # ============================================================
@@ -91,6 +92,7 @@ var _context: StringName = HINT_CHOOSE
 var _link: CampaignLink = null
 var _gate: ScreenGate = null
 var _chrome: RunScreenChrome = null
+var _feast_hp: Dictionary[String, int] = {}
 
 @onready var _title_label: Label = %Title
 @onready var _feast_card: CampChoiceCard = %FeastCard
@@ -177,6 +179,8 @@ func _exit_tree() -> void:
 
 
 func _input(event: InputEvent) -> void:
+	if Motion.is_press(event):
+		Motion.skip_sequence(self)
 	if _is_leaving or _link == null or not event.is_pressed() or event.is_echo():
 		return
 	if _chrome.is_on_heirlooms():
@@ -308,6 +312,11 @@ func get_status_text() -> String:
 	return _status_label.text
 
 
+## Whether the Feast's motion still plays, for tests.
+func is_motion_playing() -> bool:
+	return Motion.is_playing(self)
+
+
 # Shows the run as saved: the two cards, the army's HP, the teammates' choices and whether Leave
 # can go.
 func _refresh() -> void:
@@ -385,6 +394,36 @@ func _back_to_choices() -> void:
 	_set_context(HINT_CHOOSE)
 	_refresh()
 	_focus_default()
+
+
+# The local army's HP now, by unit instance id.
+func _army_hp() -> Dictionary[String, int]:
+	var hp: Dictionary[String, int] = {}
+	var catalog: EffectCatalog.Index = EffectCatalog.index()
+	for unit: UnitInstance in CampaignService.session.run.seat_run(_seat).army:
+		hp[unit.instance_id] = EventOutcome.current_hp(unit, EventOutcome.max_hp(unit, catalog))
+	return hp
+
+
+# The Feast landing (motion.md): each card's bar fills from its HP before the Feast, the cards
+# 80 ms apart, and each healed card floats its "+N". Focus is placed as without motion.
+func _play_feast() -> void:
+	var step: float = Motion.stagger_seconds(Motion.Stagger.CAMP_FEAST_BARS)
+	var index: int = 0
+	var now: Dictionary[String, int] = _army_hp()
+	for card: CampUnitCard in _army_panel.get_cards():
+		var before: int = _feast_hp.get(card.unit_id, now.get(card.unit_id, 0))
+		var gain: int = now.get(card.unit_id, before) - before
+		var delay: float = step * index
+		Motion.track(self, card.play_fill(before, delay))
+		if gain > 0:
+			var floated: Tween = RunMotion.float_amount(
+					card, gain, FlyAmountLabel.Kind.HEAL, delay
+			)
+			if floated != null:
+				Motion.track(self, floated)
+		index += 1
+	_feast_hp.clear()
 
 
 # Each teammate's choice as a note for the team panel's rows.
@@ -466,6 +505,7 @@ func _on_gate_released() -> void:
 
 
 func _on_ingredients_ingredient_chosen(item_id: String) -> void:
+	_feast_hp = _army_hp()
 	_link.send(FeastCommand.new(_seat, item_id), _on_feast_resolved.bind(item_id))
 
 
@@ -477,6 +517,7 @@ func _on_feast_resolved(_batch: CampaignBatch, item_id: String) -> void:
 			else "The army feasted; the cooked gain lands on each unit's next level-up."
 	)
 	_back_to_choices()
+	_play_feast()
 
 
 func _on_unit_picker_unit_picked(unit_id: String) -> void:

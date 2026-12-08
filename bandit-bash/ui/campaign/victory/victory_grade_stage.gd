@@ -6,7 +6,7 @@
 # File:     victory_grade_stage.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: November 19, 2026
+# Modified: December 8, 2026
 # ==============================================================================
 
 class_name VictoryGradeStage
@@ -19,6 +19,11 @@ extends VBoxContainer
 ## @tutorial(UL5 plan): docs/plans/2026-11-19-ul5-victory-sequence.md
 
 const ROW_SCENE: PackedScene = preload("res://ui/campaign/victory/grade_row.tscn")
+
+## The total line: the gold collected.
+const TOTAL_FORMAT: String = "%d gold collected"
+
+var _gold: int = 0
 
 @onready var _rows: VBoxContainer = %Rows
 @onready var _total_label: Label = %Total
@@ -36,8 +41,29 @@ func show_grades(model: CombatResultsModel) -> void:
 	_add_gold_row("Combat gold", "%d gold" % [grades.base_gold])
 	if grades.extra_gold > 0:
 		_add_gold_row("Extra gold", "+%d gold" % [grades.extra_gold])
-	_total_label.text = "%d gold collected" % [grades.gold]
+	_gold = grades.gold
+	show_total(float(_gold))
 	_held_label.text = "You now hold %d gold." % [model.gold_held]
+
+
+## Shows the total line at [param gold], rounded: the overlay counts it up as the rows land.
+func show_total(gold: float) -> void:
+	_total_label.text = TOTAL_FORMAT % [roundi(gold)]
+
+
+## The gold collected, as [method show_grades] last showed it.
+func get_gold() -> int:
+	return _gold
+
+
+## The rows shown, in order, then the total line: what lands as the stage opens.
+func get_landing() -> Array[Control]:
+	var landing: Array[Control] = []
+	for child: Node in _rows.get_children():
+		if child is GradeRow and not child.is_queued_for_deletion():
+			landing.append(child as Control)
+	landing.append(_total_label)
+	return landing
 
 
 ## Each row's text, in order, then the total, for tests.

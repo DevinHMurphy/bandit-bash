@@ -54,24 +54,28 @@ its text plus the in-battle motion.
 
 ## Screen by screen (out of battle)
 
-| Moment | What moves | Total |
-|---|---|---|
-| Boot → main menu | Title fades up 8; menu rows stagger (40 ms); run card slides in from the right 24 | 400 ms |
-| Main menu → new run | Menu slides left 24 and fades; portrait fades in; stat tiles stagger | 400 ms |
-| Change commander (LB/RB) | Portrait crossfades and slides 16 in the direction of travel; stats tick; focus glides | 150 ms |
-| Start run → map | Stops appear floor by floor from the bottom, 30 ms per floor; the view eases to the current floor | 600 ms |
-| Choose a stop | Stop presses (0.95 → 1.08); route draws a dash (Stage); push in | 650 ms |
-| Enter event, camp, armory, guildhall, treasure | Run bar title crossfades; content rises 16 and fades; rows stagger (40 ms) | 250 ms |
-| Event: pick an option | Others fade to 40% and collapse; the pick slides to the top; the outcome fades in; gold and HP fly to the run bar | 500 ms |
-| Armory: buy | Tile pulses (1 → 1.04 → 1, Settle); icon flies to the unit or convoy; gold ticks down. Refused: 4-unit shake twice, reason below | 250 ms |
-| Camp: Feast | HP bars fill 80 ms apart; "+N" floats up and fades | 600 ms |
-| Battle won → victory | Board dims to 85%; ribbon unfurls (scale X, Settle); grade rows land; XP fills; level-up chip pops; rewards slide in last | 2.4 s |
-| Reward pick | Cards deal in from below, 60 ms apart; the chosen card lifts 8; the others fade | 400 ms |
-| Co-op: teammate votes | Their pip drops in (Settle); their chip fades | 150 ms |
-| Co-op: route draw | A frame steps through the voted stops, slowing over 1.2 s, from the shared seed; the winner pulses | 1.6 s |
-| Co-op: swap offer | Offer card slides in from the right 24 with one gold border pulse; it never takes focus | 150 ms |
-| Leave a screen → map | Pull out: content fades, map scales 1.08 → 1 | 400 ms |
-| Pause | Screen dims to 60%; panel scales 0.98 → 1 and fades. `get_tree().paused`; pause UI uses `TWEEN_PAUSE_PROCESS` | 150 ms |
+| Moment | What moves | Total | Built |
+|---|---|---|---|
+| Boot → main menu | Title fades up 8; menu rows stagger (40 ms); run card slides in from the right 24 | 400 ms | |
+| Main menu → new run | Menu slides left 24 and fades; portrait fades in; stat tiles stagger | 400 ms | |
+| Change commander (LB/RB) | Portrait crossfades and slides 16 in the direction of travel; stats tick; focus glides | 150 ms | |
+| Start run → map | Stops appear floor by floor from the bottom, 30 ms per floor; the view eases to the current floor | 600 ms | UR22 |
+| Choose a stop | Stop presses (0.95 → 1.08); route draws a dash (Stage); push in | 650 ms | UR22 |
+| Enter event, camp, armory, guildhall, treasure | Run bar title crossfades; content rises 16 and fades; rows stagger (40 ms) | 250 ms | |
+| Event: pick an option | Others fade to 40% and collapse; the pick slides to the top; the outcome fades in; gold and HP fly to the run bar | 500 ms | UR22; gold only, as the run bar shows no HP |
+| Armory: buy | Tile pulses (1 → 1.04 → 1, Settle); icon flies to the unit or convoy; gold ticks down. Refused: 4-unit shake twice, reason below | 250 ms | UR22 |
+| Camp: Feast | HP bars fill 80 ms apart; "+N" floats up and fades | 600 ms | UR22 |
+| Battle won → victory | Board dims to 85%; ribbon unfurls (scale X, Settle); grade rows land; XP fills; level-up chip pops; rewards slide in last | 2.4 s | UR22, on UR13's fades, XP fill and rewards; each stage still moves on by press |
+| Reward pick | Cards deal in from below, 60 ms apart; the chosen card lifts 8; the others fade | 400 ms | UR22 |
+| Co-op: teammate votes | Their pip drops in (Settle); their chip fades | 150 ms | UR22; the chip is the seat's line in the vote status |
+| Co-op: route draw | A frame steps through the voted stops, slowing over 1.2 s, from the shared seed; the winner pulses | 1.6 s | UR22; the seed is derived alike on every seat, nothing sent |
+| Co-op: swap offer | Offer card slides in from the right 24 with one gold border pulse; it never takes focus | 150 ms | UR22, on the map's swap status |
+| Leave a screen → map | Pull out: content fades, map scales 1.08 → 1 | 400 ms | UR22 |
+| Pause | Screen dims to 60%; panel scales 0.98 → 1 and fades. `get_tree().paused`; pause UI uses `TWEEN_PAUSE_PROCESS` | 150 ms | |
+
+**Built** names the step that built a row's sequence through `Motion`. A blank row is its screen
+step's (its entry in the [plan](../../plans/2026-12-03-ui-redesign.md)) or not built yet. The
+values UR22 chose where this table gives none are P24 500 to 519.
 
 `png/out-of-battle/TransitionsPlay.png` is the first frame of an interactive prototype on the
 canvas (slow-motion and reduced-motion switches included).

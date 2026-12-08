@@ -6,7 +6,7 @@
 # File:     route_vote_status.gd
 # Author:
 # Created:  November 23, 2026
-# Modified: December 4, 2026
+# Modified: December 8, 2026
 # ==============================================================================
 
 class_name RouteVoteStatus
@@ -18,7 +18,8 @@ extends VBoxContainer
 ## screen sends to the ready gate; a press that takes Ready back reports nothing. A Ready seat's
 ## vote reads as locked, and one Ready with no vote as following the host's. Then, for a moment,
 ## the stop the votes drew ([method show_draw]) under the shares, with no Ready. Hidden in solo. A
-## Steam name that arrives late redraws the last vote or draw shown.
+## Steam name that arrives late redraws the last vote or draw shown. While the vote is open, a
+## teammate's changed vote fades in on its line (motion.md), tracked here ([method Motion.track]).
 ##
 ## @tutorial(Campaign and run flow, Co-op): docs/design/campaign-run.md
 
@@ -52,6 +53,10 @@ var _is_drawing: bool = false
 # The last show_vote or show_draw with its arguments, shown again when Steam reports a name late;
 # empty before either.
 var _last_shown: Callable = Callable()
+# Each seat's vote words in the open vote last shown, by seat, and for which viewer; empty before
+# one, so opening the vote fades nothing.
+var _shown_votes: Dictionary[int, String] = {}
+var _shown_viewer: int = -1
 
 @onready var _heading_label: Label = %Heading
 @onready var _line_label: Label = %Line
@@ -113,6 +118,7 @@ func show_vote(
 			vote += " · Ready, locked" if votes.has(seat) else " · Ready, follows the host's vote"
 		lines.append(PackedStringArray([str(seat), _who(seat, viewer), vote]))
 	_show_seats(lines)
+	_fade_changed_votes(lines, viewer)
 
 
 ## Shows that [param run]'s votes drew node [param drawn] for [param viewer], with no Ready: the
@@ -126,6 +132,7 @@ func show_draw(
 ) -> void:
 	_last_shown = show_draw.bind(run, viewer, drawn, followers)
 	_is_drawing = true
+	_shown_votes.clear()
 	visible = true
 	_continue_button.visible = false
 	var votes: Dictionary[int, int] = run.route_votes
@@ -233,6 +240,22 @@ func _show_seats(lines: Array[PackedStringArray]) -> void:
 		var row: VoteSeatRow = SEAT_SCENE.instantiate()
 		_seats_box.add_child(row)
 		row.show_line(line[1], line[2], int(line[0]))
+
+
+# Fades in each teammate's line whose vote words changed since the open vote shown before for
+# viewer, then remembers lines ([seat, who, vote]) as shown.
+# ASSUMPTION: (P24 513) motion.md's "their chip fades" is read as their line here fading in.
+func _fade_changed_votes(lines: Array[PackedStringArray], viewer: int) -> void:
+	var had_shown: bool = not _shown_votes.is_empty() and viewer == _shown_viewer
+	var rows: Array[Node] = _seats_box.get_children()
+	for i: int in lines.size():
+		var seat: int = int(lines[i][0])
+		var row: VoteSeatRow = rows[i] as VoteSeatRow
+		var changed: bool = _shown_votes.get(seat, lines[i][2]) != lines[i][2]
+		if had_shown and seat != viewer and changed and row != null:
+			Motion.track(self, row.fade_in_vote())
+		_shown_votes[seat] = lines[i][2]
+	_shown_viewer = viewer
 
 
 func _clear(box: Container) -> void:

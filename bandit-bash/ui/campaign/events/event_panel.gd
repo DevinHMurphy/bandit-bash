@@ -6,7 +6,7 @@
 # File:     event_panel.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: December 7, 2026
+# Modified: December 8, 2026
 # ==============================================================================
 
 class_name EventPanel
@@ -19,10 +19,10 @@ extends Control
 ## [PlacementPanel]; a rune to discard), and last the [EventOutcomeSummary]; under them each
 ## teammate's part ([EventTeamStatus]) and Leave or Fight (a [ReadyToggle], Ready in co-op, taken
 ## back by a problem shown) beside Team in co-op ([member offers_team]) and the [TeamReadyStatus].
-## Leave, Fight or Team with key or pad focus shows the summary's keywords as tooltips. Each step
-## comes from the saved [EventView] ([method refresh]); unsaved picks start over. Commands built
-## with [EventNode] go out by [signal command_ready]; the screen sends them and calls
-## [method refresh], [method refresh_team] or [method show_problem].
+## Leave, Fight or Team with key or pad focus shows the summary's keywords. Each step comes from
+## the saved [EventView] ([method refresh]; reaching the outcome plays [method play_pick]); unsaved
+## picks start over. [EventNode]'s commands go out by [signal command_ready]; the screen sends them
+## and calls [method refresh], [method refresh_team] or [method show_problem].
 ## @tutorial(Events and curses plan): docs/plans/2026-11-12-events-and-curses.md
 
 # ============================================================
@@ -37,6 +37,7 @@ extends Control
 #                  card reaches Leave or Team, left and right step between them, up returns)
 #   Mouse: a click on a card, choice, place, Leave or Team presses it; Back steps back as
 #   ui_cancel does.
+#   Any key, pad button or mouse button press first ends the pick's motion (_input), then acts.
 # ============================================================
 
 ## The player settled a step: send [param command] ([EventChooserCommand], [EventVoteCommand]
@@ -108,6 +109,9 @@ const _TEAM_STEPS: Array[Step] = [
 	Step.CLOSED, Step.OPTIONS, Step.VOTE, Step.DRAWN, Step.OUTCOME,
 ]
 
+# What the options not picked fade to before they collapse (motion.md: "Others fade to 40%").
+const _OTHERS_ALPHA: float = 0.4
+
 ## The columns the leaving step's army sits in, as the full-army boards set it.[br]
 ## [b]1:[/b] one column.
 @export_range(1, 4, 1) var leaving_columns: int = 2
@@ -137,6 +141,9 @@ var _refocus_option: int = EventRunState.NO_OPTION
 
 # The keyword ids of the column shown on the summary for key or pad focus; empty while none.
 var _column_ids: PackedStringArray = []
+
+# The seat's gold when the event was last read; -1 before. What the outcome's gold flies from.
+var _shown_gold: int = -1
 
 @onready var _story: EventStory = %EventStory
 @onready var _votes: EventVoteStatus = %EventVoteStatus
@@ -187,7 +194,10 @@ func _exit_tree() -> void:
 	CampaignLink.unfollow_names(_on_steam_network_member_name_changed)
 
 
+# Any press first ends the pick's motion, then acts as it would.
 func _input(event: InputEvent) -> void:
+	if Motion.is_press(event):
+		Motion.skip_sequence(self)
 	if not is_visible_in_tree() or not (_chooser.visible or _hand_over.visible):
 		return
 	if not event.is_action_pressed(&"ui_cancel"):
@@ -212,11 +222,18 @@ func open(
 
 
 ## Reads the saved event again and shows its step: after a command resolves, or to start over.
+## Reaching the outcome from an earlier step plays the pick ([method play_pick]); a sequence
+## still playing ends first.
 func refresh() -> void:
+	Motion.skip_sequence(self)
+	var was_step: Step = _step
+	var gold_before: int = _shown_gold
 	_view = EventNode.view(_session, _seat, _pool, _catalog)
 	_option = EventRunState.NO_OPTION
 	_choice = EventChoice.new()
 	_placement.close()
+	var seat_run: SeatRun = _session.run.seat_run(_seat) if _session.run != null else null
+	_shown_gold = seat_run.gold if seat_run != null else -1
 	if not _view.is_open():
 		_show_closed()
 	elif _view.chosen != EventRunState.NO_OPTION:
@@ -229,6 +246,60 @@ func refresh() -> void:
 		_start_picks(_view.choosing)
 	else:
 		_show_cards(Step.OPTIONS)
+	if _step == Step.OUTCOME and was_step != Step.OUTCOME and was_step != Step.CLOSED:
+		play_pick(gold_before)
+
+
+## Plays the option picked becoming its outcome (motion.md, Event: pick an option): the other
+## cards fade to 40% and collapse, the pick slides to the top, then the cards give way to the
+## outcome, which fades in, and any gold changed since [param gold_before] flies to the run bar.
+## Focus leaves the cards at once and lands as without motion; returns the tween, tracked.
+## Reduced motion keeps the fades and drops the slide; from a step with no cards, only the outcome
+## fades in.
+func play_pick(gold_before: int = -1) -> Tween:
+	var pick: EventOptionCard = null
+	var others: Array[EventOptionCard] = []
+	for child: Node in _cards.get_children():
+		var card: EventOptionCard = child as EventOptionCard
+		if card == null or card.is_queued_for_deletion():
+			continue
+		if card.option_index == _view.chosen:
+			pick = card
+		else:
+			others.append(card)
+	# The cards stay on show while it plays: focus leaves them as hiding them would, and the
+	# step's own focus (_focus_step) lands as without motion.
+	var held: Control = get_viewport().gui_get_focus_owner() if is_inside_tree() else null
+	if held != null and _cards.is_ancestor_of(held):
+		held.release_focus()
+	_summary.visible = false
+	var made: Tween = Motion.tween(self)
+	if pick != null:
+		_cards.visible = true
+		var fade_length: float = Motion.seconds(
+				Motion.REDUCED_DURATION if Motion.reduced else Motion.Duration.PANEL
+		)
+		pick.focus_mode = Control.FOCUS_NONE
+		pick.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		made.set_parallel(true)
+		made.tween_interval(fade_length)
+		for card: EventOptionCard in others:
+			card.focus_mode = Control.FOCUS_NONE
+			card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			Motion.apply_ease(made.tween_property(
+					card, ^"modulate:a", _OTHERS_ALPHA, fade_length
+			), Motion.Ease.EXIT)
+		made.chain().tween_callback(_collapse_to.bind(pick, others))
+		if not Motion.reduced:
+			Motion.apply_ease(made.chain().tween_property(
+					pick, ^"offset_transform_position", Vector2.ZERO,
+					Motion.seconds(Motion.Duration.STAGE)
+			), Motion.Ease.MOVE)
+	made.chain().tween_callback(_show_picked_outcome.bind(gold_before))
+	Motion.apply_ease(made.chain().tween_property(
+			_summary, ^"modulate:a", 1.0, Motion.seconds(Motion.Duration.INSTANT)
+	), Motion.Ease.ENTER)
+	return Motion.track(self, made)
 
 
 ## Reads the saved event again after a teammate's batch: as [method refresh], except that while
@@ -296,10 +367,11 @@ func get_view() -> EventView:
 	return _view
 
 
-## The option cards shown, in option order; empty in the other steps. For the screen and tests.
+## The option cards shown, in option order; empty in the other steps, the outcome's included,
+## where the pick's motion only shows them ([method play_pick]). For the screen and tests.
 func get_cards() -> Array[EventOptionCard]:
 	var cards: Array[EventOptionCard] = []
-	if not _cards.visible:
+	if not _cards.visible or _step == Step.OUTCOME:
 		return cards
 	for child: Node in _cards.get_children():
 		if child is EventOptionCard and not child.is_queued_for_deletion():
@@ -594,6 +666,36 @@ func _show_outcome() -> void:
 	_enter(Step.OUTCOME)
 	# New lines hide the column; focus kept on Leave or Team across a batch brings it back.
 	_refresh_keywords()
+
+
+# The pick's middle: the other cards close their gap and the pick moves first in the column,
+# starting where it stood (the Motion board) and sliding to the top; reduced motion skips the slide.
+func _collapse_to(pick: EventOptionCard, others: Array[EventOptionCard]) -> void:
+	if not is_instance_valid(pick):
+		return
+	var stood: float = pick.position.y
+	for card: EventOptionCard in others:
+		if is_instance_valid(card):
+			card.visible = false
+	_cards.move_child(pick, 0)
+	pick.offset_transform_enabled = true
+	# ASSUMPTION: (P24 508) the pick slides its whole way up, past motion.md's 24-unit move limit,
+	# as the Motion board draws it.
+	pick.offset_transform_position = Vector2(0.0, 0.0 if Motion.reduced else stood)
+
+
+# The pick's end: the cards give way to the outcome, at zero alpha until its fade, and the gold
+# the outcome changed flies to the run bar.
+func _show_picked_outcome(gold_before: int) -> void:
+	if _step != Step.OUTCOME:
+		return
+	_cards.visible = false
+	_summary.visible = true
+	_summary.modulate.a = 0.0
+	_refresh_keywords()
+	var seat_run: SeatRun = _session.run.seat_run(_seat) if _session.run != null else null
+	if seat_run != null and gold_before >= 0 and gold_before != seat_run.gold:
+		Motion.track(self, RunMotion.fly_gold(_summary, gold_before, seat_run.gold))
 
 
 # The chosen option's summary as the view stands, the seats still choosing named.

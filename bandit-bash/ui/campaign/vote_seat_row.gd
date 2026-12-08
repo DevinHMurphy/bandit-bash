@@ -6,7 +6,7 @@
 # File:     vote_seat_row.gd
 # Author:
 # Created:  December 4, 2026
-# Modified: December 4, 2026
+# Modified: December 8, 2026
 # ==============================================================================
 
 class_name VoteSeatRow
@@ -28,6 +28,18 @@ func show_line(who: String, vote: String, seat: int) -> void:
 	_edge.seat = seat
 	_who_label.text = who
 	_vote_label.text = vote
+
+
+## Fades the vote in over Motion's Instant, its new words shown at once (the Motion board: the
+## row's chip changes with a 100 ms fade); returns the tween. A fade under reduced motion too.
+func fade_in_vote() -> Tween:
+	_vote_label.modulate.a = 0.0
+	return Motion.fade(_vote_label, 1.0, Motion.Duration.INSTANT)
+
+
+## The vote's words, for tests: they fade in through [method fade_in_vote].
+func get_vote_label() -> Label:
+	return _vote_label
 
 
 ## The line as one string, "You: Floor 8 · Armory", for tests.

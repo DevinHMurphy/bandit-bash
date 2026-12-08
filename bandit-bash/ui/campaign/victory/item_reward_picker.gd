@@ -17,6 +17,7 @@ extends RewardPicker
 ## [CampaignLink]; once either resolves the pick is settled, so its row leaves the list, and its
 ## facts play ([CampaignPlayback]), which sound the take and the scrap (GAINED, ITEM_SCRAPPED). A
 ## refusal shows its reason and changes nothing. Back, or ui_cancel, closes it untouched.
+## The cards deal in as it opens and the chosen one lifts while it is placed ([RunMotion]).
 ##
 ## @tutorial(UL5 plan): docs/plans/2026-11-19-ul5-victory-sequence.md
 
@@ -33,6 +34,7 @@ extends RewardPicker
 #   "ui_cancel"            -> Esc; pad B [Circle] (read in _input in ITEM: closes the picker;
 #                             PLACE and COMPARE: their panel reads it first and steps back;
 #                             taken first, so the pause menu doesn't open over it)
+#   Any key, pad button or click first ends the cards' motion (Motion.skip_sequence).
 #   Mouse: clicks on the same buttons; the backdrop takes clicks outside the panel.
 # Hint contexts: ITEM while the offers show (PICK's moves and Compare), COMPARE while Compare
 # shows, PLACE while the placement panel shows.
@@ -81,6 +83,8 @@ func _exit_tree() -> void:
 
 
 func _input(event: InputEvent) -> void:
+	if Motion.is_press(event):
+		Motion.skip_sequence(self)
 	if not is_visible_in_tree() or _placement_panel.visible or _compare.visible:
 		return
 	if event.is_action_pressed(&"ui_cancel"):
@@ -114,6 +118,8 @@ func open(reward: VictoryReward, seat: int) -> void:
 	_link_buttons()
 	if not _pick_panel.focus_first():
 		_back_button.grab_focus()
+	if not _model.pick.is_resolved:
+		Motion.track(self, RunMotion.deal_cards(_pick_panel.get_row()))
 	hint_context_changed.emit()
 
 
@@ -169,6 +175,11 @@ func get_back_button() -> Button:
 ## The status line, for tests.
 func get_status_text() -> String:
 	return _status_label.text
+
+
+## Whether the cards' motion still plays, for tests.
+func is_motion_playing() -> bool:
+	return Motion.is_playing(self)
 
 
 # The offers row and Skip lead down to Compare; Compare and Back are a row, leading up to the
@@ -231,8 +242,18 @@ func _close() -> void:
 	visible = false
 
 
+# Lifts offer index's card and fades the rest of the row, or sets them back (motion.md, Reward
+# pick); the placement panel or Compare takes focus as without motion.
+func _lift_offer(index: int, is_lifted: bool) -> void:
+	var cards: Array[RewardCard] = _pick_panel.get_offer_cards()
+	if index < 0 or index >= cards.size():
+		return
+	Motion.track(self, RunMotion.lift_card(cards[index], _pick_panel.get_row(), is_lifted))
+
+
 func _open_placement(index: int) -> void:
 	var session: CampaignSession = CampaignService.session
+	_lift_offer(index, true)
 	_offer_index = index
 	_placement_panel.open(
 			session.run.seat_run(_seat), _model.offers[index],
@@ -273,6 +294,7 @@ func _on_placement_panel_placement_chosen(placement: ItemPlacement) -> void:
 
 func _on_placement_panel_cancelled() -> void:
 	var index: int = _offer_index
+	_lift_offer(index, false)
 	_offer_index = ItemPickCommand.SKIP
 	hint_context_changed.emit()
 	_pick_panel.focus_first(index)
