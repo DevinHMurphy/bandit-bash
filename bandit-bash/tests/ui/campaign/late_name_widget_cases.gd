@@ -6,7 +6,7 @@
 # File:     late_name_widget_cases.gd
 # Author:
 # Created:  December 2, 2026
-# Modified: December 2, 2026
+# Modified: December 8, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -256,7 +256,7 @@ func _test_guildhall_stock() -> void:
 	var view: GuildhallStockView = _instantiate(GUILDHALL_STOCK_SCENE) as GuildhallStockView
 	_root.add_child(view)
 	view.show_stock(made.run, 0, _catalog)
-	var recruit: RecruitOfferCard = view.card_for(recruits[0]) as RecruitOfferCard
+	var recruit: GuildhallRecruitCard = view.card_for(recruits[0]) as GuildhallRecruitCard
 	var rune: StockCard = view.card_for(runes[0]) as StockCard
 	var cards: Array[Button] = view.get_cards()
 	if recruit == null or rune == null:
@@ -269,7 +269,7 @@ func _test_guildhall_stock() -> void:
 	_check.call("%s: the sold cards read bought by Player N, then the name, in place" % [tag], (
 			first == PackedStringArray(["bought by Player 2", "bought by Player 2"])
 			and recruit.problem == "bought by Wren" and rune.problem == "bought by Wren"
-			and recruit.text.ends_with("Can't buy: bought by Wren.")
+			and recruit.get_lines()[-1] == "Can't buy: bought by Wren."
 			and view.get_cards() == cards
 	), "%s -> %s, %s" % [first, recruit.problem, rune.problem])
 	_leave(tag, view, followers)

@@ -6,66 +6,117 @@
 # File:     armory_screen.gd
 # Author:
 # Created:  November 20, 2026
-# Modified: December 4, 2026
+# Modified: December 8, 2026
 # ==============================================================================
 
 extends Control
-## An Armory node: the shared stock ([StockView]) under the run's header and [HeirloomBar], priced
-## for the local seat, with Leave and, in co-op, Team ([TeamPanel]). The stock and Leave scroll
-## when taller than the window (cards with effect lines, at 1280×720), following focus.
+## An Armory node in the [ScreenHost] ([RunScreenChrome]: the host's run bar, its heirlooms and
+## hint bar): the shared stock ([StockView]) priced for the local seat with Leave, and the item
+## pane beside it ([PurchasePanel]). Focus on a card shows its entry in the pane; pressing it
+## buys, focus moving onto the deals; the compare action changes the unit compared. In co-op the
+## pane has tabs, Item and Team ([PaneTabBar], [TeamList]), as the compare action has the pad's X.
 ##
-## On entry, a stock not yet rolled is rolled and saved first ([OpenArmoryCommand]), so a quit and
-## Continue shows the same stock. A card opens the [PurchasePanel]: an item's unit and deal with
-## its before/after comparison, or an heirloom's price; the deal sends [ArmoryPurchaseCommand].
-## Leave ([ReadyToggle], Ready in co-op: done shopping, taken back by a second press or a
-## refusal) is the seat's Ready at the ready gate ([ScreenGate], its state in the
-## [TeamReadyStatus]) at any time; once every seat is through (solo: at once) [LeaveNodeCommand]
-## goes and the run returns to the map. Every command goes through a [CampaignLink], which saves;
-## a refusal shows its reason, a teammate's purchase first as "bought by" them. Every batch
-## rebuilds the stock, so a card a teammate bought says so at once. Facts play
-## ([CampaignPlayback]) after each batch. Opened at another stage, it sends the run on.
+## On entry, a stock not yet rolled is rolled and saved first ([OpenArmoryCommand]). A deal sends
+## [ArmoryPurchaseCommand]. Leave ([ReadyToggle], Ready in co-op) is the seat's Ready at the ready
+## gate ([ScreenGate]); once every seat is through [LeaveNodeCommand] goes. Every command goes
+## through a [CampaignLink], which saves; a refusal shows its reason, a teammate's purchase first
+## as "bought by" them. Every batch rebuilds the stock. Facts play ([CampaignPlayback]) after each
+## batch. Opened at another stage, it sends the run on.
 ##
 ## @tutorial(Campaign and run flow): docs/plans/2026-10-24-campaign-run-flow.md
 
 # ============================================================
-# INPUT MAP SETUP (built-in ui_* actions, read through the GUI; the panels read their own
-# ui_cancel first):
+# INPUT MAP SETUP (project.godot [input]; ui_* through the GUI; the pane and the team rows read
+# their own ui_cancel first):
 #   "ui_left" / "ui_right" / "ui_up" / "ui_down"
-#                          -> arrows; d-pad, left stick      (between the stock's cards, Leave and
-#                             Team; the panel's column; the team panel's rows)
-#   "ui_accept"            -> Enter, Space; pad A [Cross]    (press the focused card or choice)
-#   "ui_cancel"            -> Esc; pad B [Circle] (the pause menu reads it; in the
-#                             panel, back a step)
-#   "heirloom_bar_focus"   -> H; RS pushed left [R stick]    (read by the HeirloomBar: focuses
-#                             it, then back; hints HEIRLOOMS meanwhile)
-#   Mouse: clicks on the cards, choices, Leave and Team; the wheel scrolls the stock; hovering an
-#   heirloom shows its tooltip.
+#                          -> arrows; d-pad, left stick      (between the stock's cards and Leave;
+#                             the deals' column; the team rows)
+#   "ui_accept"            -> Enter, Space; pad A [Cross]    (press the focused card or deal)
+#   "ui_cancel"            -> Esc; pad B [Circle] (the pause menu reads it; buying, the pane takes
+#                             it: back to the card; on the Team tab, read here in _input: back to
+#                             the Item tab; while the heirlooms have focus, back to the stock)
+#   "open_menu"            -> no key; pad Menu    (the pause menu, which reads it)
+#   "compare_item"         -> C; pad X [Square]   (read in _unhandled_input on the Item tab: the
+#                             next unit compared)
+#   "target_prev" / "target_next"
+#                          -> Q / E; pad LB / RB  (co-op, read in _unhandled_input: the pane's
+#                             Item and Team tabs)
+#   "open_heirlooms"       -> H; pad R3           (read in _unhandled_input: focus onto the run
+#                             bar's heirlooms; again, or ui_cancel, back to the stock)
+#   "ready_toggle"         -> R; pad Y            (co-op, read in _unhandled_input: presses Leave,
+#                             the seat's Ready, or takes Ready back)
+#   Mouse: clicks on the cards, chips, deals, tabs and Leave; the wheel scrolls the stock and the
+#   pane; hovering an heirloom shows its tooltip.
 # ============================================================
+
+## The pane's tabs, in [PaneTabBar] order.
+enum Tab {
+	## The item pane.
+	ITEM = 0,
+	## The teammates (co-op).
+	TEAM = 1,
+}
 
 ## The hint context while the stock shows.
 const HINT_STOCK: StringName = &"STOCK"
 
-## The hint context while the purchase panel asks.
+## The stock's hint context in co-op, where Ready and the pane's tabs have their keys.
+const HINT_STOCK_COOP: StringName = &"STOCK_COOP"
+
+## The hint context while the pane's deals have focus.
 const HINT_BUY: StringName = &"BUY"
+
+## The hint context on the Team tab.
+const HINT_TEAM: StringName = &"TEAM"
+
+## The hint context while a teammate's heirlooms have focus.
+const HINT_TEAM_HEIRLOOMS: StringName = &"TEAM_HEIRLOOMS"
+
+## The run bar's title.
+const RUN_BAR_TITLE: String = "Armory"
+
+# ASSUMPTION: (P24 389) a new action, C and the pad's X; Team leaves X for the bumpers here.
+## The input action that changes the unit an item is compared on.
+const COMPARE_ACTION: StringName = &"compare_item"
+
+## The input action that moves to the pane's other tab, in co-op.
+const TAB_PREV_ACTION: StringName = &"target_prev"
+
+## The input action that moves to the pane's other tab, as [constant TAB_PREV_ACTION] does.
+const TAB_NEXT_ACTION: StringName = &"target_next"
+
+## The input action that moves focus onto the run bar's heirlooms.
+const HEIRLOOMS_ACTION: StringName = &"open_heirlooms"
+
+## The input action that presses Leave, the seat's Ready, in co-op.
+const READY_ACTION: StringName = &"ready_toggle"
+
+## What the host's hint bar calls each action, by action or [code]CONTEXT/action[/code], as
+## [member ControlHintBar.labels] reads them ([method get_hint_labels]).
+@export var hint_labels: Dictionary[String, String] = {}
 
 var _is_leaving: bool = false
 var _seat: int = 0
 var _context: StringName = HINT_STOCK
 var _buying: int = -1
+var _shown: int = -1
+var _tab: Tab = Tab.ITEM
+var _is_team_shown: bool = false
 var _link: CampaignLink = null
 var _gate: ScreenGate = null
+var _chrome: RunScreenChrome = null
 
-@onready var _header: RunHeader = %RunHeader
-@onready var _heirlooms: HeirloomBar = %HeirloomBar
 @onready var _stock_view: StockView = %StockView
 @onready var _status_label: Label = %Status
 @onready var _leave_button: ReadyToggle = %LeaveButton
-@onready var _team_button: Button = %TeamButton
 @onready var _ready_status: TeamReadyStatus = %TeamReadyStatus
+@onready var _tab_bar: PaneTabBar = %PaneTabBar
+@onready var _item_page: ScrollContainer = %ItemPage
 @onready var _purchase_panel: PurchasePanel = %PurchasePanel
-@onready var _team_panel: TeamPanel = %TeamPanel
+@onready var _team_page: ScrollContainer = %TeamPage
+@onready var _team_list: TeamList = %TeamList
 @onready var _hints: ScreenHints = %ScreenHints
-@onready var _hint_bar: ControlHintBar = %ControlHintBar
+@onready var _pause_menu: PauseMenu = %PauseMenu
 
 
 func _ready() -> void:
@@ -78,18 +129,22 @@ func _ready() -> void:
 	_link = CampaignLink.new(session, _seat, CampaignService.submit_command)
 	_link.batch_resolved.connect(_on_link_batch_resolved)
 	_link.refused.connect(_on_link_refused)
-	_header.title = "Armory"
-	_heirlooms.navigation_started.connect(_on_heirloom_bar_navigation_started)
-	_heirlooms.navigation_ended.connect(_on_heirloom_bar_navigation_ended)
+	# ASSUMPTION: (P24 284) hosted: the host's run bar and hint bar, the heirlooms on its bar.
+	_chrome = RunScreenChrome.new(self)
+	_chrome.heirlooms_opened.connect(_on_chrome_heirlooms_opened)
+	_chrome.heirlooms_closed.connect(_on_chrome_heirlooms_closed)
 	_stock_view.entry_pressed.connect(_on_stock_view_entry_pressed)
 	_gate = ScreenGate.new(SceneRouter.Screen.ARMORY, _ready_status)
 	_gate.released.connect(_on_gate_released)
 	_leave_button.is_coop = _link.is_coop()
-	_leave_button.hint_bar = _hint_bar
+	_leave_button.hint_bar = _chrome.get_hint_bar()
 	_leave_button.pressed.connect(_on_leave_button_pressed)
 	_leave_button.ready_changed.connect(_on_leave_button_ready_changed)
-	_team_button.visible = _link.is_coop()
-	_team_button.pressed.connect(_on_team_button_pressed)
+	# ASSUMPTION: (P24 382) Team is a tab of the pane, as the pad's X is Compare here.
+	_tab_bar.visible = _link.is_coop()
+	_tab_bar.tab_chosen.connect(_on_pane_tab_bar_tab_chosen)
+	_team_list.heirlooms_opened.connect(_on_team_list_heirlooms_opened)
+	_team_list.heirlooms_closed.connect(_on_team_list_heirlooms_closed)
 	_purchase_panel.purchase_chosen.connect(_on_purchase_panel_purchase_chosen)
 	_purchase_panel.cancelled.connect(_on_purchase_panel_cancelled)
 	# The host rolls the shared stock, so the roll goes out as the host's, not through the link;
@@ -97,16 +152,66 @@ func _ready() -> void:
 	if _gate.routes_here() and ArmoryStock.pending(session.run) == null:
 		CampaignService.submit_command(OpenArmoryCommand.for_session(session))
 	_refresh()
+	_show_tab(Tab.ITEM, false)
 	_set_context(HINT_STOCK)
 	CampaignPlayback.play_pending(session)
 	_focus_default.call_deferred()
 
 
 func _exit_tree() -> void:
+	if _chrome != null:
+		_chrome.release()
 	if _link != null:
 		_link.close()
 	if _gate != null:
 		_gate.close()
+
+
+func _input(event: InputEvent) -> void:
+	if _is_leaving or _link == null or not event.is_pressed() or event.is_echo():
+		return
+	if _chrome.is_on_heirlooms():
+		if event.is_action_pressed(&"ui_cancel") or event.is_action_pressed(HEIRLOOMS_ACTION):
+			get_viewport().set_input_as_handled()
+			_chrome.close_heirlooms()
+		return
+	if _tab == Tab.TEAM and event.is_action_pressed(&"ui_cancel") and not _pause_menu.is_open():
+		get_viewport().set_input_as_handled()
+		_show_tab(Tab.ITEM, true)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if _is_leaving or _link == null or event.is_echo() or _pause_menu.is_open():
+		return
+	if event.is_action_pressed(HEIRLOOMS_ACTION):
+		get_viewport().set_input_as_handled()
+		_chrome.toggle_heirlooms()
+	elif event.is_action_pressed(COMPARE_ACTION) and _tab == Tab.ITEM:
+		get_viewport().set_input_as_handled()
+		_purchase_panel.cycle_unit()
+	elif _link.is_coop() and (
+			event.is_action_pressed(TAB_PREV_ACTION) or event.is_action_pressed(TAB_NEXT_ACTION)
+	):
+		get_viewport().set_input_as_handled()
+		_show_tab(Tab.TEAM if _tab == Tab.ITEM else Tab.ITEM, true)
+	elif event.is_action_pressed(READY_ACTION) and _link.is_coop():
+		get_viewport().set_input_as_handled()
+		_leave_button.press()
+
+
+## The run bar's title ([ScreenHost]).
+func get_run_bar_title() -> String:
+	return RUN_BAR_TITLE
+
+
+## The hints the host's hint bar draws ([ScreenHost]).
+func get_hint_source() -> HintSource:
+	return _hints
+
+
+## What the host's hint bar calls each action ([member hint_labels]).
+func get_hint_labels() -> Dictionary[String, String]:
+	return hint_labels
 
 
 ## The stock shown, for tests and captures.
@@ -114,7 +219,7 @@ func get_stock_view() -> StockView:
 	return _stock_view
 
 
-## The purchase panel, for tests and captures.
+## The item pane, for tests and captures.
 func get_purchase_panel() -> PurchasePanel:
 	return _purchase_panel
 
@@ -124,9 +229,19 @@ func get_leave_button() -> Button:
 	return _leave_button
 
 
-## The Team button, shown in co-op, for tests.
-func get_team_button() -> Button:
-	return _team_button
+## The pane's tabs, shown in co-op, for tests.
+func get_tab_bar() -> PaneTabBar:
+	return _tab_bar
+
+
+## The pane's tab shown, for tests.
+func get_tab() -> Tab:
+	return _tab
+
+
+## The teammates on the Team tab, for tests and captures.
+func get_team_list() -> TeamList:
+	return _team_list
 
 
 ## Who the team waits for, from the ready gate's state, shown in a session; for tests and
@@ -135,9 +250,9 @@ func get_ready_status() -> TeamReadyStatus:
 	return _ready_status
 
 
-## The team panel, for tests and captures.
-func get_team_panel() -> TeamPanel:
-	return _team_panel
+## The run bar's heirlooms the screen moves focus onto, for tests; null outside a [ScreenHost].
+func get_heirloom_bar() -> HeirloomBar:
+	return _chrome.get_heirlooms() if _chrome != null else null
 
 
 ## The status line's text, for tests.
@@ -145,12 +260,33 @@ func get_status_text() -> String:
 	return _status_label.text
 
 
-# Shows the run as saved: the header (its gold), the bar and the stock priced for the seat.
+## The hint context shown, for tests.
+func get_hint_context() -> StringName:
+	return _hints.context
+
+
+# Shows the run as saved: the stock priced for the seat, each card showing its entry in the pane
+# on focus, and the pane's entry again. A card that had focus has it again.
 func _refresh() -> void:
 	var run: CampaignRunState = CampaignService.session.run
-	_header.show_run(run, _seat)
-	_heirlooms.show_views(HeirloomViewModel.for_run(run.seat_run(_seat)))
+	var focused: Control = get_viewport().gui_get_focus_owner()
+	var had_focus: bool = focused != null and _stock_view.is_ancestor_of(focused)
 	_stock_view.show_stock(run, _seat, EffectCatalog.index(), CampaignService.session.ids)
+	for card: StockCard in _stock_view.get_cards():
+		card.focus_entered.connect(_on_stock_card_focus_entered.bind(card.entry_index))
+	var stock: ArmoryStock = ArmoryStock.pending(run)
+	if stock != null and _shown >= 0 and _shown < stock.entries.size():
+		_show_entry(_shown)
+	if had_focus:
+		_focus_card(_shown)
+
+
+func _show_entry(index: int) -> void:
+	_shown = index
+	var session: CampaignSession = CampaignService.session
+	if _purchase_panel.is_buying():
+		return
+	_purchase_panel.show_entry(session.run, _seat, index, EffectCatalog.index(), session.ids)
 
 
 # The first card that can be bought, else Leave. Deferred, so the screen may be gone.
@@ -164,9 +300,49 @@ func _focus_default() -> void:
 		_leave_button.grab_focus()
 
 
+# The card of entry index while it can be pressed, else the first that can, else Leave.
+func _focus_card(index: int) -> void:
+	var card: StockCard = _stock_view.card_for(index)
+	if card != null and not card.disabled:
+		card.grab_focus()
+	else:
+		_focus_default()
+
+
+# Shows the pane's tab; with take_focus, focus follows (the team rows, or back to the stock).
+# Leaving the Item tab stops a purchase.
+func _show_tab(tab: Tab, take_focus: bool) -> void:
+	if tab == Tab.TEAM and not _link.is_coop():
+		return
+	if tab == Tab.TEAM and _purchase_panel.is_buying():
+		_purchase_panel.close()
+	_tab = tab
+	_tab_bar.set_current(tab)
+	_item_page.visible = tab == Tab.ITEM
+	_team_page.visible = tab == Tab.TEAM
+	if tab == Tab.TEAM:
+		if not _is_team_shown:
+			_team_list.show_team(_link.session, _seat)
+			_is_team_shown = true
+		else:
+			_team_list.refresh()
+		_team_list.link_column(null)
+		_hints.context = HINT_TEAM
+		var rows: Array[TeammateRow] = _team_list.get_rows()
+		if take_focus and not rows.is_empty():
+			rows[0].get_name_button().grab_focus()
+		return
+	_hints.context = _context
+	if take_focus:
+		_focus_card(_shown)
+
+
 func _set_context(context: StringName) -> void:
 	_context = context
-	_hints.context = context
+	if context == HINT_STOCK and _link != null and _link.is_coop():
+		_context = HINT_STOCK_COOP
+	if not _chrome.is_on_heirlooms() and _tab == Tab.ITEM:
+		_hints.context = _context
 
 
 # What the purchase just made did, for the status line, from its ITEM_BOUGHT fact.
@@ -187,18 +363,32 @@ func _bought_note(batch_facts: Array[CampaignFact]) -> String:
 	return ""
 
 
+func _on_stock_card_focus_entered(index: int) -> void:
+	if _is_leaving or (index == _shown and not _purchase_panel.is_buying()):
+		return
+	if _purchase_panel.is_buying():
+		_purchase_panel.close()
+		_set_context(HINT_STOCK)
+	_show_entry(index)
+
+
 func _on_stock_view_entry_pressed(index: int) -> void:
 	if _is_leaving:
 		return
 	var session: CampaignSession = CampaignService.session
+	if _tab != Tab.ITEM:
+		_show_tab(Tab.ITEM, false)
 	_buying = index
+	_shown = index
 	_status_label.text = ""
 	_purchase_panel.open(session.run, _seat, index, EffectCatalog.index(), session.ids)
-	_set_context(HINT_BUY)
+	if _purchase_panel.is_buying():
+		_set_context(HINT_BUY)
 
 
 func _on_purchase_panel_purchase_chosen(unit_id: String, is_traded_in: bool) -> void:
 	var session: CampaignSession = CampaignService.session
+	_buying = _purchase_panel.get_entry_index()
 	var command: ArmoryPurchaseCommand = ArmoryPurchaseCommand.for_session(
 			session, _seat, _buying, unit_id, is_traded_in
 	)
@@ -217,11 +407,7 @@ func _on_purchase_resolved(batch: CampaignBatch) -> void:
 
 func _on_purchase_panel_cancelled() -> void:
 	_set_context(HINT_STOCK)
-	var card: StockCard = _stock_view.card_for(_buying)
-	if card != null and not card.disabled:
-		card.grab_focus()
-	else:
-		_focus_default()
+	_focus_card(_buying)
 
 
 # A second press takes the seat's Ready back.
@@ -243,8 +429,8 @@ func _on_gate_released() -> void:
 	_link.send(LeaveNodeCommand.new(_seat))
 
 
-func _on_team_button_pressed() -> void:
-	_team_panel.open(_link.session, _seat)
+func _on_pane_tab_bar_tab_chosen(index: int) -> void:
+	_show_tab(Tab.TEAM if index == Tab.TEAM else Tab.ITEM, true)
 
 
 # Any seat's batch: one the screen follows plays its facts and, once the run left the Armory,
@@ -263,7 +449,8 @@ func _on_link_batch_resolved(batch: CampaignBatch, is_answer: bool) -> void:
 				RunScreen.go()
 		return
 	_refresh()
-	_team_panel.refresh()
+	if _is_team_shown:
+		_team_list.refresh()
 
 
 # A refusal says why where the player is looking; an entry a teammate bought first says who, and
@@ -279,15 +466,23 @@ func _on_link_refused(reason: String) -> void:
 		return
 	var buyer: String = ArmoryModel.bought_by(run, _seat, _buying)
 	var shown: String = "Can't do that: %s." % [reason if buyer.is_empty() else buyer]
-	if _purchase_panel.visible:
+	if _purchase_panel.is_buying():
 		_purchase_panel.show_problem(shown)
 	else:
 		_status_label.text = shown
 
 
-func _on_heirloom_bar_navigation_started() -> void:
+func _on_team_list_heirlooms_opened() -> void:
+	_hints.context = HINT_TEAM_HEIRLOOMS
+
+
+func _on_team_list_heirlooms_closed() -> void:
+	_hints.context = HINT_TEAM
+
+
+func _on_chrome_heirlooms_opened() -> void:
 	_hints.context = HeirloomBar.HINT_CONTEXT
 
 
-func _on_heirloom_bar_navigation_ended() -> void:
-	_hints.context = _context
+func _on_chrome_heirlooms_closed() -> void:
+	_hints.context = _context if _tab == Tab.ITEM else HINT_TEAM

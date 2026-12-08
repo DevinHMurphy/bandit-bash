@@ -6,7 +6,7 @@
 # File:     default_weapon_screen_cases.gd
 # Author:
 # Created:  December 2, 2026
-# Modified: December 7, 2026
+# Modified: December 8, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -15,7 +15,7 @@ extends RefCounted
 ## pad: a Camp's re-gear rows (the default greyed and tagged, its tooltip on focus and hover, the
 ## ARMY hints, picking it up refused with Regear's note, a weapon covering it and moved out
 ## revealing it, a Basic weapon refused in the Pouch), the map's view-only rows, the Armory (the
-## covering line, the compare headed by the default, one Buy), placement (the covering line, no
+## pane's compare headed by the default, one Buy), placement (the covering line, no
 ## displaced step), the recruit card and the Guildhall header (the hand-over skipped with nothing
 ## carried), and legacy Basic items still shown as items. No price or scrap line for a default.
 ## Writes save files, so it runs only with a test user folder; it deletes user://saves/ before
@@ -262,26 +262,19 @@ func _test_armory_by_key() -> void:
 	var panel: PurchasePanel = screen.call(&"get_purchase_panel")
 	(screen.call(&"get_stock_view") as StockView).card_for(0).grab_focus()
 	_press_key(KEY_ENTER)
-	var onto: Button = _starting(panel.get_choice_buttons(), "Onto")
-	var line: String = "" if onto == null else onto.text
 	var covered: WeaponDefinition = unit.default_weapon(_catalog)
-	_check.call("armory (keys): the unit's choice reads \"Onto X, covering its default Y\"", (
-			line.ends_with(", covering its default %s" % [covered.display_name])
-	), line)
-	if onto != null:
-		onto.grab_focus()
-	_press_key(KEY_ENTER)
 	var deal: Array[String] = _texts(panel.get_choice_buttons())
-	_check.call("armory (keys): the compare is headed by the default, by its own numbers", (
-			_compare_ok(panel.get_comparison(), covered, weapon)
-	), str(panel.get_comparison().shown))
+	_check.call("armory (keys): the compare on the unit is headed by its default, by its numbers", (
+			panel.get_compared_unit() == unit.instance_id
+			and _compare_ok(panel.get_weapon_compare(), covered, weapon)
+	), str(panel.get_weapon_compare().get_shown()))
 	_check.call("armory (keys): one Buy for N gold, no trade-in, convoy or scrap line", (
-			deal.size() == 2 and deal[0].begins_with("Buy for ") and deal[1] == "Back"
+			deal.size() == 1 and deal[0].begins_with("Buy for ")
 	), str(deal))
 	_focus_starting(panel.get_choice_buttons(), "Buy for")
 	_press_key(KEY_ENTER)
 	_check.call("armory (keys): Enter on Buy puts the weapon on the unit, covering its default", (
-			not panel.visible and not unit.weapon_id.is_empty()
+			not panel.is_buying() and not unit.weapon_id.is_empty()
 	), screen.call(&"get_status_text") as String)
 	_remove(screen)
 	_clear_weapon(session, unit)
@@ -296,19 +289,15 @@ func _test_armory_by_mouse() -> void:
 	var screen: Control = _add(ARMORY_SCENE)
 	var panel: PurchasePanel = screen.call(&"get_purchase_panel")
 	_click((screen.call(&"get_stock_view") as StockView).card_for(0))
-	var onto: Button = _starting(panel.get_choice_buttons(), "Onto")
-	var covering: bool = onto != null and onto.text.contains("covering its default")
-	if onto != null:
-		_click(onto)
 	var covered: WeaponDefinition = unit.default_weapon(_catalog)
-	var compared: bool = _compare_ok(panel.get_comparison(), covered, weapon)
+	var compared: bool = _compare_ok(panel.get_weapon_compare(), covered, weapon)
 	var buy: Button = _starting(panel.get_choice_buttons(), "Buy for")
 	if buy != null:
 		_click(buy)
-	_check.call("armory (mouse): clicks show the covering line and compare, and Buy buys", (
-			covering and compared and buy != null and not panel.visible
+	_check.call("armory (mouse): a click shows the compare headed by the default; Buy buys", (
+			compared and buy != null and not panel.is_buying()
 			and not unit.weapon_id.is_empty()
-	), str(panel.get_comparison().shown))
+	), str(panel.get_weapon_compare().get_shown()))
 	_remove(screen)
 	_clear_weapon(session, unit)
 	_leave_node()
@@ -323,16 +312,14 @@ func _test_armory_by_pad() -> void:
 	var panel: PurchasePanel = screen.call(&"get_purchase_panel")
 	(screen.call(&"get_stock_view") as StockView).card_for(0).grab_focus()
 	_press_pad(JOY_BUTTON_A)
-	_focus_starting(panel.get_choice_buttons(), "Onto")
-	_press_pad(JOY_BUTTON_A)
 	var deal: Array[String] = _texts(panel.get_choice_buttons())
 	var buy_focused: bool = (
 			not panel.get_choice_buttons().is_empty()
 			and panel.get_choice_buttons()[0].has_focus()
 	)
 	_press_pad(JOY_BUTTON_A)
-	_check.call("armory (pad): A, A shows one Buy, focused; A buys onto the default", (
-			deal.size() == 2 and buy_focused and not panel.visible
+	_check.call("armory (pad): A shows one Buy, focused; A buys onto the default", (
+			deal.size() == 1 and buy_focused and not panel.is_buying()
 			and not unit.weapon_id.is_empty()
 	), str(deal))
 	_remove(screen)
@@ -537,24 +524,23 @@ func _legacy_recruit(session: CampaignSession) -> RecruitOffer:
 	return offer
 
 
-# Whether comparison is headed "<covered> (default)" over offered's name and compares by the
+# Whether compare is headed "<covered> (default)" over offered's name and compares by the
 # default's own numbers.
 func _compare_ok(
-		comparison: ItemComparison, covered: WeaponDefinition, offered: WeaponDefinition
+		compare: WeaponCompare, covered: WeaponDefinition, offered: WeaponDefinition
 ) -> bool:
-	if not comparison.visible or comparison.shown.is_empty():
+	if not compare.visible:
 		return false
-	var header: String = ""
+	var shown: Array[PackedStringArray] = compare.get_shown()
+	if shown.is_empty():
+		return false
 	var damage: PackedStringArray = []
-	for row: PackedStringArray in comparison.shown:
+	for row: PackedStringArray in shown:
 		if row[0] == "Damage":
 			damage = row
-	for child: Node in comparison.get_children():
-		var label: Label = child as Label
-		if label != null and label.text == DefaultWeaponEntry.named(covered):
-			header = label.text
 	return (
-			not header.is_empty() and damage.size() == 3 and damage[1] == str(covered.damage)
+			shown[0][1] == DefaultWeaponEntry.named(covered)
+			and damage.size() == 3 and damage[1] == str(covered.damage)
 			and damage[2].begins_with(str(offered.damage))
 	)
 

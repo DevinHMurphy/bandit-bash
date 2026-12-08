@@ -6,7 +6,7 @@
 # File:     usable_by_screens_cases.gd
 # Author:
 # Created:  November 20, 2026
-# Modified: November 20, 2026
+# Modified: December 8, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -44,9 +44,9 @@ const EQUIPMENT: int = 1
 const HEIRLOOM: int = 2
 const SECOND_WEAPON: int = 3
 
-# The most a card's who-can-use row may end short of its right edge: the card's 12-unit margin and
+# The most a card's who-can-use row may start in from its left edge: the card's 12-unit margin and
 # a little slack. Units: base units.
-const RIGHT_EDGE_SLACK: float = 16.0
+const LEFT_EDGE_SLACK: float = 16.0
 
 var _check: Callable
 var _root: Window = null
@@ -123,7 +123,7 @@ func _test_armory(session: CampaignSession) -> void:
 	_check.call("armory: an heirloom's card shows no who-can-use row", (
 			not view.card_for(HEIRLOOM).get_usable_by().visible
 	))
-	_check.call("armory: the rows sit inside their cards at the right, over no line", (
+	_check.call("armory: the rows sit inside their cards at the bottom left, over no line", (
 			_fits_inside(view.card_for(WEAPON)) and _fits_inside(view.card_for(EQUIPMENT))
 	))
 	view.card_for(WEAPON).grab_focus()
@@ -148,14 +148,12 @@ func _test_buy_by_key(session: CampaignSession) -> void:
 	var panel: PurchasePanel = screen.call(&"get_purchase_panel")
 	view.card_for(WEAPON).grab_focus()
 	_press_key(KEY_ENTER)
-	var asked: bool = panel.visible and panel.get_step() == PurchasePanel.Step.UNIT
-	_focus(_onto(panel))
-	_press_key(KEY_ENTER)
+	var asked: bool = panel.is_buying() and panel.get_step() == PurchasePanel.Step.DEAL
 	_focus(_deal(panel))
 	_press_key(KEY_ENTER)
 	var stock: ArmoryStock = ArmoryStock.pending(session.run)
-	_check.call("keys: Enter on a weapon's card, its unit and a deal buys it", (
-			asked and stock.entries[WEAPON].buyer == 0 and not panel.visible
+	_check.call("keys: Enter on a weapon's card, then on a deal, buys it", (
+			asked and stock.entries[WEAPON].buyer == 0 and not panel.is_buying()
 	), screen.call(&"get_status_text") as String)
 	_remove(screen)
 
@@ -166,14 +164,12 @@ func _test_buy_by_pad(session: CampaignSession) -> void:
 	var panel: PurchasePanel = screen.call(&"get_purchase_panel")
 	view.card_for(EQUIPMENT).grab_focus()
 	_press_pad(JOY_BUTTON_A)
-	var asked: bool = panel.visible and panel.get_step() == PurchasePanel.Step.UNIT
-	_focus(_onto(panel))
-	_press_pad(JOY_BUTTON_A)
+	var asked: bool = panel.is_buying() and panel.get_step() == PurchasePanel.Step.DEAL
 	_focus(_deal(panel))
 	_press_pad(JOY_BUTTON_A)
 	var stock: ArmoryStock = ArmoryStock.pending(session.run)
-	_check.call("pad: A on an equipment card, its unit and a deal buys it", (
-			asked and stock.entries[EQUIPMENT].buyer == 0 and not panel.visible
+	_check.call("pad: A on an equipment card, then on a deal, buys it", (
+			asked and stock.entries[EQUIPMENT].buyer == 0 and not panel.is_buying()
 	), screen.call(&"get_status_text") as String)
 	_remove(screen)
 
@@ -185,17 +181,14 @@ func _test_buy_by_click(session: CampaignSession) -> void:
 	var icons: Array[ItemUserIcon] = view.card_for(SECOND_WEAPON).get_usable_by().get_icons()
 	if not icons.is_empty():
 		_click(icons[0])
-	var asked: bool = panel.visible and panel.get_step() == PurchasePanel.Step.UNIT
-	var onto: Button = _onto(panel)
-	if onto != null:
-		_click(onto)
+	var asked: bool = panel.is_buying() and panel.get_step() == PurchasePanel.Step.DEAL
 	var deal: Button = _deal(panel)
 	if deal != null:
 		_click(deal)
 	var stock: ArmoryStock = ArmoryStock.pending(session.run)
 	_check.call("mouse: a click on a wielder's icon presses its card; clicks then buy it", (
 			not icons.is_empty() and asked and stock.entries[SECOND_WEAPON].buyer == 0
-			and not panel.visible
+			and not panel.is_buying()
 	), screen.call(&"get_status_text") as String)
 	_remove(screen)
 
@@ -300,22 +293,12 @@ func _new_item(
 	)
 
 
-# The unit step's first enabled "Onto" choice: a unit that can use the item; null for none.
-func _onto(panel: PurchasePanel) -> Button:
-	if panel.get_step() != PurchasePanel.Step.UNIT:
-		return null
-	for button: Button in panel.get_choice_buttons():
-		if button.text.begins_with("Onto") and not button.disabled:
-			return button
-	return null
-
-
 # The deal step's first enabled deal; null for none.
 func _deal(panel: PurchasePanel) -> Button:
 	if panel.get_step() != PurchasePanel.Step.DEAL:
 		return null
 	for button: Button in panel.get_choice_buttons():
-		if button.text != "Back" and not button.disabled:
+		if not button.disabled:
 			return button
 	return null
 
@@ -334,7 +317,7 @@ func _gold_label(view: ChestView) -> Label:
 
 
 # Whether every line and the who-can-use row lie inside card, the row over none of the lines and
-# right of them all.
+# at the card's left edge.
 func _fits_inside(card: StockCard) -> bool:
 	var area: Rect2 = card.get_global_rect()
 	var row: Rect2 = card.get_usable_by().get_global_rect()
@@ -344,7 +327,7 @@ func _fits_inside(card: StockCard) -> bool:
 		var line: Rect2 = label.get_global_rect()
 		if not area.encloses(line) or line.intersects(row):
 			return false
-	return area.encloses(row) and area.end.x - row.end.x <= RIGHT_EDGE_SLACK
+	return area.encloses(row) and row.position.x - area.position.x <= LEFT_EDGE_SLACK
 
 
 # Leaves the node the run is in, as the screen's Leave would.

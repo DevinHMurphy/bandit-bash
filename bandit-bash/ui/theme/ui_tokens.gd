@@ -6,7 +6,7 @@
 # File:     ui_tokens.gd
 # Author:
 # Created:  November 18, 2026
-# Modified: December 7, 2026
+# Modified: December 8, 2026
 # ==============================================================================
 
 class_name UiTokens
@@ -85,12 +85,22 @@ const SEAT_0_TEXT: StringName = &"seat_0_text"
 const SEAT_2_TEXT: StringName = &"seat_2_text"
 ## The camp fire's background glow ([BackgroundGlow]); not a text colour.
 const FIRE: StringName = &"fire"
+# ASSUMPTION: (P24 372) the boards' rarity colours become tokens, read by the Armory's art frame.
+## A Common item's colour: its art frame, and its rarity written out as text on panels.
+const RARITY_COMMON: StringName = &"rarity_common"
+## An Uncommon item's colour, as [constant RARITY_COMMON].
+const RARITY_UNCOMMON: StringName = &"rarity_uncommon"
+## A Rare item's colour, as [constant RARITY_COMMON].
+const RARITY_RARE: StringName = &"rarity_rare"
+## A Legendary item's colour, as [constant RARITY_COMMON].
+const RARITY_LEGENDARY: StringName = &"rarity_legendary"
 
 ## Every token, in the style guide's order.
 const ALL: Array[StringName] = [
 	BG, PANEL, PANEL_RAISED, BORDER, TEXT, TEXT_MUTED, ACCENT, PARCHMENT, DANGER, DANGER_FILL,
 	HEAL, BLOCK, DARKNESS, DANGER_TEXT, HEAL_TEXT, BLOCK_TEXT, DARKNESS_TEXT,
 	SEAT_0, SEAT_1, SEAT_2, SEAT_3, SEAT_0_TEXT, SEAT_2_TEXT, FIRE,
+	RARITY_COMMON, RARITY_UNCOMMON, RARITY_RARE, RARITY_LEGENDARY,
 ]
 
 ## Each seat's colour, by seat (join order: the host is seat 0) ([method seat_color]).

@@ -6,13 +6,13 @@
 # File:     guildhall_stock_view.gd
 # Author:
 # Created:  November 20, 2026
-# Modified: December 2, 2026
+# Modified: December 8, 2026
 # ==============================================================================
 
 class_name GuildhallStockView
 extends VBoxContainer
-## The Guildhall's stock for one seat: a row of [RecruitOfferCard]s, each previewing the recruit as
-## it would join that seat's army ([method Guildhall.recruit_for]), over a row of rune
+## The Guildhall's stock for one seat: a row of [GuildhallRecruitCard]s, each previewing the
+## recruit as it would join that seat's army ([method Guildhall.recruit_for]), over a row of rune
 ## [StockCard]s, each card priced; a sold or refused entry says why on its card.
 ##
 ## Pressing a card asks to buy its entry ([signal entry_pressed]); the screen opens the purchase.
@@ -24,12 +24,12 @@ extends VBoxContainer
 ## The player pressed the card of stock entry [param index].
 signal entry_pressed(index: int)
 
-const _RECRUIT_SCENE: PackedScene = preload("res://ui/campaign/recruit_offer_card.tscn")
+const _RECRUIT_SCENE: PackedScene = preload("res://ui/campaign/guildhall_recruit_card.tscn")
 const _RUNE_SCENE: PackedScene = preload("res://ui/campaign/stock_card.tscn")
 
 ## The gap between two cards, and between a row's label and its cards.[br]
 ## [b]Units:[/b] base units. [b]0:[/b] touching.
-@export_range(0.0, 64.0, 1.0) var gap: float = 16.0
+@export_range(0.0, 64.0, 1.0) var gap: float = 8.0
 
 ## Each rune's icon on its card, by its [RuneDefinition] id ([code]mend[/code]).[br]
 ## [b]Empty, or a rune missing:[/b] its card shows no icon.
@@ -74,7 +74,7 @@ func show_stock(run: CampaignRunState, seat: int, catalog: EffectCatalog.Index) 
 		var offer: RecruitOffer = Guildhall.recruit_for(run, seat, index, catalog)
 		if offer == null:
 			continue
-		var card: RecruitOfferCard = _RECRUIT_SCENE.instantiate()
+		var card: GuildhallRecruitCard = _RECRUIT_SCENE.instantiate()
 		recruits.add_child(card)
 		card.show_recruit(offer, catalog)
 		_show_price(card, index, run, seat, catalog)
@@ -129,7 +129,7 @@ func _add(card: Button, index: int) -> void:
 
 # Draws stock entry index of run's price and refusal for seat on the recruit's card.
 func _show_price(
-		card: RecruitOfferCard,
+		card: GuildhallRecruitCard,
 		index: int,
 		run: CampaignRunState,
 		seat: int,
@@ -179,7 +179,7 @@ func _on_steam_network_member_name_changed(_steam_id: int) -> void:
 		if index < 0 or index >= stock.entries.size():
 			continue
 		var refusal: String = GuildhallModel.entry_refusal(_run, _seat, index, _catalog)
-		var recruit: RecruitOfferCard = card as RecruitOfferCard
+		var recruit: GuildhallRecruitCard = card as GuildhallRecruitCard
 		var rune: StockCard = card as StockCard
 		if recruit != null and refusal != recruit.problem:
 			_show_price(recruit, index, _run, _seat, _catalog)

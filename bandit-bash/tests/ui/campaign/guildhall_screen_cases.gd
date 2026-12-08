@@ -6,7 +6,7 @@
 # File:     guildhall_screen_cases.gd
 # Author:
 # Created:  November 20, 2026
-# Modified: December 2, 2026
+# Modified: December 8, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -85,7 +85,7 @@ func _test_entry_and_resume() -> void:
 	var view: GuildhallStockView = screen.call(&"get_stock_view")
 	_check.call("guildhall: the stock is rolled and saved on entry, a card per entry, priced", (
 			stock != null and view.get_cards().size() == stock.entries.size()
-			and view.get_cards()[0].text.contains("gold")
+			and _card_text(view.get_cards()[0]).contains("gold")
 	), "%d cards" % [view.get_cards().size()])
 	var before: String = JSON.stringify(stock.capture())
 	_remove(screen)
@@ -252,8 +252,8 @@ func _test_refused() -> void:
 	)
 	_check.call("refused: a card the seat can't afford says why and takes no focus", (
 			card.disabled and card.focus_mode == Control.FOCUS_NONE
-			and card.text.contains("Can't buy: too little gold")
-	), card.text)
+			and _card_text(card).contains("Can't buy: too little gold")
+	), _card_text(card))
 	_remove(screen)
 	_leave_node()
 
@@ -380,6 +380,15 @@ func _lay_out(screen: Control) -> void:
 	for _pass: int in 2:
 		for node: Node in screen.find_children("*", "Container", true, false):
 			node.notification(Container.NOTIFICATION_SORT_CHILDREN)
+
+
+# A card's words: a recruit's or rune's lines, one per line.
+func _card_text(card: Button) -> String:
+	var recruit: GuildhallRecruitCard = card as GuildhallRecruitCard
+	if recruit != null:
+		return "\n".join(recruit.get_lines())
+	var rune: StockCard = card as StockCard
+	return "\n".join(rune.get_lines()) if rune != null else card.text
 
 
 # A left click at the middle of control, its screen laid out first.
