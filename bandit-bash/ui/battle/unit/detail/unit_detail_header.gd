@@ -14,8 +14,8 @@ extends VBoxContainer
 ## The top of the [UnitDetailPanel] (CUnitDetail6): the sprite in its side's frame, the name in its
 ## side's colour with its chips (Extended details, the prefix, Enemy) and summary (type, side, in
 ## co-op the owner, commander, level, acted); HP on the shared [HpBar] with the Block shield and
-## count beside it, or the ban mark ([BlockBanMark]) while the unit can't gain Block, both in one
-## fixed slot so the numbers line up; HP growth; Stance on the shared [StanceBar] ("Stance 3 / 2 ·
+## count beside it, or the ban mark ([BlockBanMark]) and its words while the unit can't gain
+## Block, in one fixed slot so the numbers line up; HP growth; Stance on the shared [StanceBar] ("Stance 3 / 2 ·
 ## 1 over" past its maximum); a player unit's XP ([DetailProgress]); then Previous (LB, Q), its
 ## place, Next (RB, E) and Close (B, Esc), each naming its key ([DetailKeyButton]).[br]
 ## It only reports presses ([signal step_pressed], [signal close_pressed]). Previous and Next
@@ -70,6 +70,10 @@ signal close_pressed()
 ## Added to the Stance value past its maximum (Triage, Command): [code]%d[/code] the points over.
 @export var stance_over_format: String = " · %d over"
 
+## The words after the HP value while the unit can't gain Block (Haunted's ban), as the HUD unit
+## panel names it. [b]Empty:[/b] only the mark shows the ban.
+@export var block_ban_text: String = "Can't gain Block"
+
 ## The place among its side's units: [code]%d[/code] its place from 1, then how many.
 @export var place_format: String = "%d of %d"
 
@@ -92,6 +96,7 @@ var _view: UnitDetailViewModel = null
 @onready var _ban_mark: BlockBanMark = %BanMark
 @onready var _hp: Label = %Hp
 @onready var _hp_growth: Label = %HpGrowth
+@onready var _ban_text: Label = %BanText
 @onready var _stance_bar: StanceBar = %StanceBar
 @onready var _stance: Label = %Stance
 @onready var _progress: DetailProgress = %Progress
@@ -184,13 +189,14 @@ func get_ban_mark() -> BlockBanMark:
 
 
 ## Its lines as shown, for tests: name, summary, HP, Block ("" while the shield hides), Stance,
-## HP growth ("" while hidden), level, XP, place.
+## HP growth ("" while hidden), level, XP, place, the ban's words ("" while hidden).
 func get_texts() -> PackedStringArray:
 	var progress: PackedStringArray = _progress.get_texts()
 	return PackedStringArray([
 		_name.text, _summary_text, _hp.text,
 		_block_badge.get_text() if _block_badge.visible else "", _stance.text,
 		_hp_growth.text if _hp_growth.visible else "", progress[0], progress[1], _place.text,
+		_ban_text.text if _ban_text.visible else "",
 	])
 
 
@@ -222,6 +228,8 @@ func _show_vitals(view: UnitDetailViewModel) -> void:
 	_hp.text = hp_format % [view.hp, view.max_hp]
 	_hp_growth.text = hp_growth_format % [view.hp_growth] if view.hp_growth >= 0 else ""
 	_hp_growth.visible = view.hp_growth >= 0
+	_ban_text.text = block_ban_text
+	_ban_text.visible = not view.can_gain_block and not block_ban_text.is_empty()
 	_stance_bar.show_stance(view.stance, view.stance_max)
 	_stance.text = stance_format % [view.stance, view.stance_max]
 	if view.stance > view.stance_max and not stance_over_format.is_empty():

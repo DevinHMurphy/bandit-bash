@@ -151,6 +151,13 @@ unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"CombatSmall"
 
+[node name="BanText" type="Label" parent="Top/Identity/HpRow"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_type_variation = &"UnitBanText"
+text = "Can't gain Block"
+
 [node name="StanceRow" type="HBoxContainer" parent="Top/Identity"]
 layout_mode = 2
 mouse_filter = 2
