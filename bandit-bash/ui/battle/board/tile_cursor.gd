@@ -14,8 +14,8 @@ extends Node2D
 ## The board's tile cursor: an outlined square on one tile, drawn under the unit tokens.
 ##
 ## [BattleController] moves it with the mouse and the arrow keys ([method show_at]); while a
-## target is being picked it shows in [member target_color], or as the [TargetReticle] while
-## [member is_reticle]. Its [SelectedFrame] marks the selected unit's tile apart from the cursor
+## target is being picked it shows as the [TargetReticle] ([member is_reticle]), else in
+## [member target_color] while [member is_targeting]. Its [SelectedFrame] marks the selected unit's tile apart from the cursor
 ## ([method show_selected]). Both children are [code]%Reticle[/code] and [code]%Selected[/code] in
 ## the scene, sized to [member tile_size]. It holds no rules.
 ##
@@ -63,7 +63,8 @@ var is_targeting: bool = false:
 		is_targeting = value
 		queue_redraw()
 
-## Whether it shows as the [TargetReticle] in place of its outline, as the item target pick does.
+## Whether it shows as the [TargetReticle] in place of its outline, as every target pick and its
+## forecast do: the reticle is how the current target reads.
 var is_reticle: bool = false:
 	set(value):
 		if is_reticle == value:

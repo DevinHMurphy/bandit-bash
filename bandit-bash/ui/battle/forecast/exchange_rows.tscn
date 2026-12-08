@@ -1,0 +1,27 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://ui/battle/forecast/exchange_rows.gd" id="1_rows"]
+[ext_resource type="Theme" uid="uid://bi25fbqd4wl3o" path="res://ui/theme/battle_theme.tres" id="2_theme"]
+[ext_resource type="PackedScene" path="res://ui/battle/forecast/exchange_row.tscn" id="3_row"]
+[ext_resource type="PackedScene" path="res://ui/battle/forecast/forecast_divider.tscn" id="4_divider"]
+
+[node name="ExchangeRows" type="VBoxContainer"]
+mouse_filter = 2
+theme = ExtResource("2_theme")
+theme_type_variation = &"ForecastSection"
+script = ExtResource("1_rows")
+row_scene = ExtResource("3_row")
+divider_scene = ExtResource("4_divider")
+
+[node name="Heading" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"ForecastSectionHeading"
+text = "Exchange"
+uppercase = true
+
+[node name="Stack" type="VBoxContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"ExchangeStack"

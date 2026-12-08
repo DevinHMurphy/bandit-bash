@@ -1,0 +1,48 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://ui/battle/forecast/forecast_unit_row.gd" id="1_row"]
+[ext_resource type="Theme" uid="uid://bi25fbqd4wl3o" path="res://ui/theme/battle_theme.tres" id="2_theme"]
+[ext_resource type="PackedScene" path="res://ui/common/bars/hp_bar.tscn" id="3_hp"]
+
+[node name="ForecastUnitRow" type="PanelContainer"]
+mouse_filter = 2
+theme = ExtResource("2_theme")
+theme_type_variation = &"ForecastUnitRow"
+script = ExtResource("1_row")
+
+[node name="Row" type="HBoxContainer" parent="."]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"ExchangeContent"
+
+[node name="Name" type="Label" parent="Row"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(90, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"ForecastNameAlly"
+text = "Name"
+text_overrun_behavior = 3
+
+[node name="HpBar" parent="Row" instance=ExtResource("3_hp")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(60, 18)
+layout_mode = 2
+size_flags_vertical = 4
+bar_height = 6.0
+
+[node name="Hp" type="Label" parent="Row"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(56, 0)
+layout_mode = 2
+theme_type_variation = &"ForecastSideLine"
+text = "0"
+horizontal_alignment = 2
+
+[node name="Value" type="Label" parent="Row"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(36, 0)
+layout_mode = 2
+theme_type_variation = &"ForecastStatLoss"
+text = "−0"
+horizontal_alignment = 2

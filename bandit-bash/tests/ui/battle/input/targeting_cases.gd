@@ -6,14 +6,15 @@
 # File:     targeting_cases.gd
 # Author:
 # Created:  November 5, 2026
-# Modified: November 30, 2026
+# Modified: December 8, 2026
 # ==============================================================================
 
 extends RefCounted
 ## Targeting's cases for the ui/input suite (combat UI plan, UI6 row; questions 21 and 23):
 ## [TargetList] cycling and wrapping; each action's target list (attack, staff, item on an ally,
 ## shove, rune) against what the validator accepts on the M1 board; keys and the mouse sending the
-## same command; the target outlines; Q / E cycling the units that can act in IDLE; the purple
+## same command; the target outlines; the reticle in every pick and the selected frame until the
+## unit acts; Q / E cycling the units that can act in IDLE; the purple
 ## support overlays; the healers (the Hedge Healer and the Battle Medic) showing no attack tiles
 ## anywhere; and an enemy flier's next-phase ends skipping a closed door. No autoload is named or
 ## needed.
@@ -87,6 +88,7 @@ func run() -> void:
 	_test_lists_match_validator()
 	_test_keys_and_mouse()
 	_test_outlines()
+	_test_reticle_and_frame()
 	_test_unit_cycling()
 	_test_support_overlays()
 	_test_healers()
@@ -248,8 +250,8 @@ func _test_keys_and_mouse() -> void:
 	h.close()
 
 
-# Every listed target is outlined, the current one more strongly and by its side's colour; the
-# strong outline follows the current target; leaving TARGET clears the outlines.
+# Every listed target is outlined at one strength in its side's colour; the reticle follows the
+# current target; leaving TARGET clears the outlines.
 func _test_outlines() -> void:
 	var h: TurnInputCases.Harness = _harness()
 	if h == null:
@@ -269,19 +271,111 @@ func _test_outlines() -> void:
 	var current_before: Vector2i = list.current().tile
 	_press(&"target_next")
 	problems.append_array(_mark_problems(h, list))
-	var strong_moved: bool = false
-	for mark: TargetMark in h.view.get_target_marks():
-		if mark.is_current:
-			strong_moved = mark.tile == list.current().tile and mark.tile != current_before
-	_check.call("outlines: every target outlined, the current one strongly, by side", (
+	var cursor: TileCursor = h.view.get_cursor()
+	var reticle_moved: bool = (
+			cursor.is_reticle
+			and cursor.tile == list.current().tile
+			and cursor.tile != current_before
+	)
+	_check.call("outlines: every target outlined at one strength, by side", (
 			problems.is_empty()
 	), "; ".join(problems))
-	_check.call("outlines: the strong outline follows the current target", strong_moved)
+	_check.call("outlines: the reticle follows the current target", reticle_moved)
 	_press(&"ui_cancel")
 	_check.call("outlines: leaving the targets clears them", (
 			h.controller.get_stage() == ACTION and h.view.get_target_marks().is_empty()
 	))
 	h.close()
+
+
+# In every target pick (Attack, Staff, Shove, and a rune from the bar) and its forecast the cursor
+# is the reticle on the current target, targeting docks, and the selected unit's frame shows; back
+# in IDLE the cursor is the outline again. Once the unit acts its frame goes.
+func _test_reticle_and_frame() -> void:
+	var h: TurnInputCases.Harness = _harness()
+	if h == null:
+		return
+	_give_mend_rune(h.session)
+	var c: BattleController = h.controller
+	var cursor: TileCursor = h.view.get_cursor()
+	var seen: PackedStringArray = []
+	var problems: PackedStringArray = []
+	for kind: TurnInputModel.ActionKind in [ATTACK, STAFF, SHOVE]:
+		var pick: Array = []
+		for _phase: int in MAX_PHASES:
+			var kinds: Array[TurnInputModel.ActionKind] = [kind]
+			pick = _find_with_targets(h.session, kinds, 1)
+			if not pick.is_empty() or h.session.is_finished:
+				break
+			_wait_phase(h)
+		var label: String = TurnInputModel.ACTION_LABELS[kind]
+		if pick.is_empty() or not _open_target(h, pick):
+			problems.append("%s never opened" % [label])
+			continue
+		problems.append_array(_reticle_problems(h, label + " pick", true))
+		_press(&"ui_accept")
+		if c.get_stage() == CONFIRM:
+			problems.append_array(_reticle_problems(h, label + " forecast", true))
+		seen.append(label)
+		_back_to_idle(h)
+		problems.append_array(_reticle_problems(h, label + " back in IDLE", false))
+	# The harness has no rune bar, so the bar's pick is called as a click on it calls it.
+	for held: TurnInputModel.HeldRune in c.get_held_runes():
+		if held.option != null and c.pick_rune(held.rune_id):
+			break
+	if c.get_stage() == TARGET:
+		seen.append("rune")
+		var list: TargetList = c.get_target_list()
+		if not cursor.is_reticle or cursor.tile != list.current().tile or not c.is_docked():
+			problems.append("rune pick: reticle %s on %s" % [cursor.is_reticle, cursor.tile])
+	_back_to_idle(h)
+	_check.call("reticle: it replaces the cursor in every target pick and its forecast, docked", (
+			problems.is_empty() and seen.size() == 4
+	), "%s | %s" % [seen, "; ".join(problems)])
+
+	var pick: Array = _find_with_targets(h.session, [ATTACK, SHOVE, STAFF], 1)
+	var frame_kept: bool = false
+	var frame_gone: bool = false
+	if not pick.is_empty() and _open_target(h, pick):
+		_press(&"ui_accept")
+		frame_kept = c.get_stage() == CONFIRM and cursor.is_selected_shown()
+		var panel: BattlePanel = h.host.top() as BattlePanel
+		if panel != null:
+			panel.focus_first()
+		_press(&"ui_accept")
+		BattleViewCases.settle(h.view)
+		frame_gone = not cursor.is_selected_shown() and not cursor.is_reticle
+	_check.call("selected frame: it shows until the unit acts, then goes", (
+			frame_kept and frame_gone
+	), "kept %s, gone %s" % [frame_kept, frame_gone])
+	h.close()
+
+
+# Why the cursor isn't as label expects: while targeting, the reticle on the current target with
+# the selected frame shown and targeting docked; otherwise the outline, undocked.
+func _reticle_problems(
+		h: TurnInputCases.Harness, label: String, is_targeting: bool
+) -> PackedStringArray:
+	var c: BattleController = h.controller
+	var cursor: TileCursor = h.view.get_cursor()
+	var problems: PackedStringArray = []
+	if cursor.is_reticle != is_targeting or c.is_docked() != is_targeting:
+		problems.append("%s: reticle %s, docked %s" % [label, cursor.is_reticle, c.is_docked()])
+	if not is_targeting:
+		return problems
+	var list: TargetList = c.get_target_list()
+	if list == null or cursor.tile != list.current().tile:
+		problems.append("%s: the reticle isn't on the current target" % [label])
+	if not cursor.is_selected_shown():
+		problems.append("%s: no selected frame" % [label])
+	return problems
+
+
+# Steps back until IDLE, at most one step per stage.
+func _back_to_idle(h: TurnInputCases.Harness) -> void:
+	for _i: int in BattleController.Stage.size():
+		if h.controller.get_stage() == IDLE or not h.controller.step_back():
+			return
 
 
 # In IDLE, E and Q visit exactly the seat's units that can act, wrapping, moving only the cursor;
@@ -667,7 +761,7 @@ func _send(h: TurnInputCases.Harness, command: Command) -> void:
 
 
 # Why the outlines don't show list: one mark per target on its tile, coloured by the target's
-# side, exactly the current one strong and fully opaque.
+# side, all at one strength, the current one too (the reticle marks it).
 func _mark_problems(h: TurnInputCases.Harness, list: TargetList) -> PackedStringArray:
 	var problems: PackedStringArray = []
 	var marks: Array[TargetMark] = h.view.get_target_marks()
@@ -675,7 +769,6 @@ func _mark_problems(h: TurnInputCases.Harness, list: TargetList) -> PackedString
 		problems.append("%d marks for %d targets" % [marks.size(), list.size()])
 		return problems
 	var targets: Array[TurnInputModel.TargetOption] = list.targets()
-	var strong: int = 0
 	for i: int in marks.size():
 		var mark: TargetMark = marks[i]
 		var side: CombatFact.CombatSide = h.session.state.side_of(targets[i].target_id)
@@ -686,17 +779,10 @@ func _mark_problems(h: TurnInputCases.Harness, list: TargetList) -> PackedString
 			problems.append("mark %d is for the wrong target" % [i])
 		if not Color(tint, 1.0).is_equal_approx(Color(colour, 1.0)):
 			problems.append("mark %d is %s, its side's colour is %s" % [i, tint, colour])
-		var style: StringName = TargetMark.CURRENT_STYLE if is_current else TargetMark.OTHER_STYLE
-		if mark.get_style() != style:
+		if mark.get_style() != TargetMark.OTHER_STYLE:
 			problems.append("mark %d has style %s" % [i, mark.get_style()])
-		if is_current:
-			strong += 1
-			if not is_equal_approx(tint.a, colour.a):
-				problems.append("the current mark isn't opaque")
-		elif tint.a >= colour.a:
-			problems.append("mark %d is as strong as the current one" % [i])
-	if strong != 1:
-		problems.append("%d strong marks" % [strong])
+		if not is_equal_approx(tint.a, colour.a * mark.other_alpha):
+			problems.append("mark %d is at alpha %.2f" % [i, tint.a])
 	var player_colour: Color = marks[0].color_of(PLAYER)
 	var enemy_colour: Color = marks[0].color_of(ENEMY)
 	if (

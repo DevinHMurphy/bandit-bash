@@ -6,7 +6,7 @@
 # File:     forecast_cases.gd
 # Author:
 # Created:  November 4, 2026
-# Modified: December 2, 2026
+# Modified: December 8, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -604,7 +604,7 @@ func _test_panel_confirms() -> void:
 					ForecastViewModel.Kind.STAFF if kind == STAFF else ForecastViewModel.Kind.SHOVE
 			)
 			_expect(steps, "%s kind" % [kind], model.kind == expected)
-			_expect(steps, "%s rows shown" % [kind], _rows_shown(panel) == _rows_of(model))
+			_expect(steps, "%s rows shown" % [kind], _rows_shown(panel) == _specs_shown(model))
 		h.controller.step_back()
 		h.controller.step_back()
 		h.controller.step_back()
@@ -634,7 +634,7 @@ func _test_panel_confirms() -> void:
 	var direct: CombatForecast.ExchangeForecast = CombatForecast.exchange(
 			h.session.engine, model.command
 	)
-	_expect(steps, "rows shown are the model's", _rows_shown(panel) == _rows_of(model))
+	_expect(steps, "rows shown are the model's", _rows_shown(panel) == _specs_shown(model))
 	_expect(steps, "Confirm has focus", (
 			_root.get_viewport().gui_get_focus_owner() == panel.get_confirm_button()
 	))
@@ -645,18 +645,22 @@ func _test_panel_confirms() -> void:
 	var closed: bool = not panel.is_breakdown_showing()
 	panel.set_breakdown_open(true)
 	var shown: PackedStringArray = panel.get_breakdown().get_texts()
-	var expected_actor: String = "%s\n%s" % [
-		model.actor_label, "\n".join(direct.attacker.breakdown.to_text().split("; ")),
-	]
-	# Stages 6 to 8 (armor, Block, HP) follow explain's stages.
-	_check.call("breakdown: closed at first; the toggle shows the hit's stages, as explain lists", (
+	var shown_steps: Array[BreakdownStep] = panel.get_breakdown().get_steps()
+	var first_lines: PackedStringArray = []
+	if not shown_steps.is_empty():
+		first_lines = shown_steps[0].get_texts()
+	# One step per strike in turn order, its stage groups from the hit's own breakdown.
+	_check.call("breakdown: closed at first; Details shows one step per strike, its stages", (
 			closed
 			and panel.is_breakdown_showing()
 			and direct.attacker.breakdown != null
-			and shown[0].begins_with(expected_actor + "
-")
-			and direct.attacker.breakdown.to_text().split("; ").size() >= 3
-	), "%s | expected %s" % [shown[0].replace("\n", " / "), expected_actor.replace("\n", " / ")])
+			and shown_steps.size() == model.strikes.size()
+			and not shown_steps.is_empty()
+			and first_lines[0] == "Turn 1 · strike 1"
+			and first_lines.size() >= 4
+			and first_lines[2].begins_with(ForecastViewModel.STAGE_ATTACK)
+	), "%s" % [" | ".join(shown).replace("\n", " / ")])
+	panel.set_breakdown_open(false)
 
 	h.controller.step_back()
 	var backed: bool = h.controller.get_stage() == TARGET and h.host.top() is TargetPicker
@@ -724,7 +728,7 @@ func _test_weapon_cycle() -> void:
 			and second.weapon_index == 1
 			and second.command.weapon_id == STOWED_ID
 			and _rows_of(second) == _rows_of(expected)
-			and _rows_shown(panel) == _rows_of(expected)
+			and _rows_shown(panel) == _specs_shown(expected)
 			and second.row("Weapon").actor != first.row("Weapon").actor
 	), "%s -> %s" % [first.row("Weapon").actor, second.row("Weapon").actor])
 	_check.call("cycle: the command Confirm sends follows the forecast", (
@@ -1587,8 +1591,16 @@ static func _rows_of(model: ForecastViewModel) -> PackedStringArray:
 
 static func _rows_shown(panel: ForecastPanel) -> PackedStringArray:
 	var lines: PackedStringArray = []
-	for row: ForecastRow in panel.get_rows():
-		lines.append("|".join(row.get_texts()))
+	for row: ExchangeRow in panel.get_rows():
+		lines.append(row.get_spec().accessible_name())
+	return lines
+
+
+# What the panel's rows should say: ExchangeRows' specs for model, as screen readers read them.
+static func _specs_shown(model: ForecastViewModel) -> PackedStringArray:
+	var lines: PackedStringArray = []
+	for spec: ExchangeRow.Spec in ExchangeRows.specs_of(model):
+		lines.append(spec.accessible_name())
 	return lines
 
 

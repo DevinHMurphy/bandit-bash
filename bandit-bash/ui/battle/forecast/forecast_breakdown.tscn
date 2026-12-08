@@ -1,29 +1,49 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://ui/battle/forecast/forecast_breakdown.gd" id="1_breakdown"]
 [ext_resource type="Theme" path="res://ui/theme/battle_theme.tres" id="2_theme"]
+[ext_resource type="PackedScene" path="res://ui/battle/forecast/breakdown_step.tscn" id="3_step"]
+[ext_resource type="PackedScene" path="res://ui/common/bars/hp_bar.tscn" id="4_hp"]
 
 [node name="ForecastBreakdown" type="VBoxContainer"]
 theme = ExtResource("2_theme")
+theme_type_variation = &"ForecastSection"
 script = ExtResource("1_breakdown")
+step_scene = ExtResource("3_step")
 
 [node name="Heading" type="Label" parent="."]
 layout_mode = 2
-theme_type_variation = &"ForecastHeading"
-text = "Damage stages (first hit)"
+theme_type_variation = &"ForecastSectionHeading"
+text = "Breakdown"
+uppercase = true
 
-[node name="ActorStages" type="Label" parent="."]
+[node name="Steps" type="VBoxContainer" parent="."]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(260, 0)
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"ForecastSection"
+
+[node name="Empty" type="Label" parent="."]
+unique_name_in_owner = true
+visible = false
 layout_mode = 2
 theme_type_variation = &"ForecastNote"
-text = "Attacker"
+text = "No strikes to break down."
 autowrap_mode = 3
 
-[node name="TargetStages" type="Label" parent="."]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(260, 0)
+[node name="Divider" type="HSeparator" parent="."]
 layout_mode = 2
-theme_type_variation = &"ForecastNote"
-text = "Defender"
-autowrap_mode = 3
+theme_type_variation = &"ForecastDivider"
+
+[node name="Total" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"ForecastStepHeading"
+text = "Target HP 0 → 0"
+
+[node name="HpBar" parent="." instance=ExtResource("4_hp")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 18)
+layout_mode = 2
+bar_height = 8.0
+are_chips_shown = true

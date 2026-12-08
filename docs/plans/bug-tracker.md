@@ -144,6 +144,8 @@ Not a bug.
 | [BUG-110](#bug-110-the-phase-banner-covers-the-top-row-in-496s-intent-hover-shots) | In capture `496_playtest_ui_fixes`, the phase banner covers the top row in the `intent_hover_*` shots (220 to 230), across part of a top-row chip's line | P14 (captures) | S4 | New | December 7, 2026, BF39 report | UR23 (hide the banner as 498 and 499_sapper_and_sticks do) |
 | [BUG-111](#bug-111-capture-459-mints-pouch-item-ids-from-the-definition-id) | Capture `459_event_hand_over`'s `_give_pouch` mints item ids from the definition id, so the battle and screens it stages show "potion" in lower case with no art; the game mints ids from the display name | P14 (captures) | S4 | New | December 8, 2026, UR17 report | UR23 (Lane C's capture group) |
 | [BUG-112](#bug-112-the-potions-text-repeats-its-name) | The Potion's text reads "Potion: Heal the target for 8 HP. Potion: (once per combat). (1 left)", its name given twice (`ItemSlotViewModel.tip_body`) | P24 (wording) | S4 | New | December 8, 2026, UR17 report | The wording pass |
+| [BUG-113](#bug-113-the-panel-hosts-scroll-ignores-the-mouse-wheel) | The battle panel host's `%Scroll` has `mouse_filter = 2` and the panels stop the wheel, so a forecast breakdown taller than the column can't be wheel-scrolled (the pad reaches every step through focus) | P24 (battle panels) | S3 | New | December 8, 2026, UR18 report | UR21 (Lane A) |
+| [BUG-114](#bug-114-the-battle-panel-shifts-8-px-left-when-the-hosts-scrollbar-shows) | The panel host's `%Scroll` is 330 wide; a 330-minimum panel plus a vertical bar widens it leftward, so the breakdown at 720p touches the map's edge | P24 (battle panels) | S4 | New | December 8, 2026, UR18 report | UR21 (Lane A) |
 | [BUG-086](#bug-086-two-capture-groups-fail-on-combat_rework) | On `combat_rework`, capture group 490_coop_map is refused at "skip starting heirloom" ("mercenary_contract can still be taken") and then calls `get_army_button` on the starting heirloom screen; group 496 finds no seed whose starting offer has keywords on its first and middle cards. Likely cause: CR2 removed Tactician's Manual, changing every seed's starting offer | P14 (captures) / P19 | S3 (capture tools only; the game passes every test) | Fixed (BF39 merge, December 7, 2026: 496 takes each tag shot from a seed with War Chest in that place; 490 passes since UR10) | December 1, 2026, CR7 report | BF39 (Lane G) |
 
 ### BUG-001 No Block at the start of combat
@@ -1649,3 +1651,17 @@ question 5; the results and unclaimed-chest cases).
 - **Found** by UR17 (December 8, 2026): the Pouch's Use panel shows "Potion: Heal the target for 8 HP.
   Potion: (once per combat). (1 left)". The text comes from `ItemSlotViewModel.tip_body`.
 - **Fix:** the wording pass. S4.
+
+### BUG-113 The panel host's scroll ignores the mouse wheel
+
+- **Found** by UR18 (December 8, 2026): `ui/battle/menus/panel_host.tscn`'s `%Scroll` has
+  `mouse_filter = 2`, and the panels stop the wheel. A mouse user can't wheel-scroll a forecast
+  breakdown taller than the column (at 720p); the pad still reaches every step through focus.
+- **Fix:** let the wheel reach the scroll. UR21. S3.
+
+### BUG-114 The battle panel shifts 8 px left when the host's scrollbar shows
+
+- **Found** by UR18 (December 8, 2026): `panel_host.tscn`'s `%Scroll` is 330 wide. A panel at its
+  330 minimum plus a vertical bar widens it leftward, so the breakdown at 720p touches the map's
+  edge.
+- **Fix:** keep room for the bar inside the column. UR21. S4.

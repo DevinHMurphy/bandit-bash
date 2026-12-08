@@ -522,9 +522,10 @@ func _test_panel_area() -> void:
 			steps.append("the forecast is %d px wide, the area %d" % [
 				panel.get_combined_minimum_size().x, area.size.x,
 			])
+	# Only an exchange has a breakdown; a staff's or a shove's forecast stays as it is.
 	_check.call("forecast panel: with its breakdown open it stays off the turn bar and End Turn", (
 			panel != null
-			and panel.is_breakdown_showing()
+			and panel.is_breakdown_showing() == panel.can_show_breakdown()
 			and scroll.clip_contents
 			and not area.intersects(bar)
 			and not area.intersects(rig.h.bar.get_end_turn_button().get_global_rect())

@@ -1,0 +1,97 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://ui/battle/forecast/exchange_row.gd" id="1_row"]
+[ext_resource type="Theme" path="res://ui/theme/battle_theme.tres" id="2_theme"]
+[ext_resource type="PackedScene" path="res://ui/battle/forecast/exchange_pill.tscn" id="3_pill"]
+[ext_resource type="Texture2D" path="res://assets/icons/battle/block_shield.svg" id="4_shield"]
+[ext_resource type="PackedScene" path="res://ui/common/dashed_border.tscn" id="5_dashes"]
+
+[node name="ExchangeRow" type="Control"]
+custom_minimum_size = Vector2(0, 42)
+layout_mode = 3
+anchors_preset = 0
+offset_right = 300.0
+offset_bottom = 42.0
+mouse_filter = 2
+theme = ExtResource("2_theme")
+script = ExtResource("1_row")
+pill_scene = ExtResource("3_pill")
+
+[node name="Dashes" parent="." instance=ExtResource("5_dashes")]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+
+[node name="Content" type="HBoxContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 24.0
+offset_right = -24.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_type_variation = &"ExchangeContent"
+
+[node name="MarkSpace" type="Control" parent="Content"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(16, 0)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Lead" type="Label" parent="Content"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"ExchangeLeadAlly"
+text = "95%"
+vertical_alignment = 1
+
+[node name="Shield" type="TextureRect" parent="Content"]
+unique_name_in_owner = true
+visible = false
+texture_filter = 4
+custom_minimum_size = Vector2(16, 16)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture = ExtResource("4_shield")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Pills" type="HBoxContainer" parent="Content"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Words" type="VBoxContainer" parent="Content"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+mouse_filter = 2
+theme_type_variation = &"ExchangeWords"
+
+[node name="Text" type="Label" parent="Content/Words"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_type_variation = &"ExchangeText"
+text_overrun_behavior = 3
+
+[node name="Detail" type="Label" parent="Content/Words"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_type_variation = &"ExchangeDetail"
+text_overrun_behavior = 3
+
+[node name="Value" type="Label" parent="Content"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"ExchangeValue"
+text = "16"
+horizontal_alignment = 2
+vertical_alignment = 1

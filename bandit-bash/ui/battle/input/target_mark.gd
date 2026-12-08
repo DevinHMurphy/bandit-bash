@@ -6,13 +6,14 @@
 # File:     target_mark.gd
 # Author:
 # Created:  November 5, 2026
-# Modified: November 18, 2026
+# Modified: December 8, 2026
 # ==============================================================================
 
 class_name TargetMark
 extends Node2D
-## The outline around one valid target while an action is aimed (combat UI plan, question 21):
-## every target in the [TargetList] gets one, the current target a stronger one.
+## The outline around one valid target while an action is aimed: every target in the
+## [TargetList] gets one, all at one strength; the [TargetReticle] on the [TileCursor] marks the
+## current target, so its outline is no stronger than the rest.
 ##
 ## Coloured by the target's side, as Godot_FE's [code]StrokeShader[/code] outlined units
 ## ([code]combat_unit_display.gd[/code]: NAVY_BLUE for players, DARK_RED for enemies, white for
@@ -25,10 +26,10 @@ extends Node2D
 ##
 ## @tutorial(Combat UI plan): docs/plans/2026-11-04-combat-ui.md
 
-## The theme type of a target's outline.
+## The theme type of a target's outline, the current target's included.
 const OTHER_STYLE: StringName = &"TargetMark"
 
-## The theme type of the current target's outline.
+## The theme type of a picked target's outline ([member Spec.is_picked]).
 const CURRENT_STYLE: StringName = &"TargetMarkCurrent"
 
 ## The outline of a player-side target (Godot_FE's [code]Color.NAVY_BLUE[/code]).
@@ -40,9 +41,9 @@ const CURRENT_STYLE: StringName = &"TargetMarkCurrent"
 ## The outline of a target on neither side, such as a map object (Godot_FE's white).
 @export var other_color: Color = Color(1.0, 1.0, 1.0, 1.0)
 
-## How opaque a target's outline is while another target is current; the current one is fully
-## opaque.[br]
-## [b]0.0:[/b] only the current target shows. [b]1.0:[/b] they differ by width alone.
+## How opaque every target's outline is, the current target's included; a picked target's is
+## fully opaque.[br]
+## [b]0.0:[/b] no outline shows. [b]1.0:[/b] fully opaque.
 @export_range(0.0, 1.0, 0.01) var other_alpha: float = 0.75
 
 ## The outline of a target already picked while the next is chosen: Recall's first unit while
@@ -56,7 +57,7 @@ var tile: Vector2i = CombatFact.NO_TILE
 ## The side it is coloured for.
 var side: CombatFact.CombatSide = CombatFact.CombatSide.NONE
 
-## Whether it marks the current target.
+## Whether it marks the current target; it draws the same as the others.
 var is_current: bool = false
 
 ## Whether it marks a target already picked ([member Spec.is_picked]).
@@ -65,16 +66,17 @@ var is_picked: bool = false
 @onready var _outline: Panel = %Outline
 
 
-## Marks [param mark]'s tile for its side, strongly when it is the current target; a picked
-## target strongly in [member picked_color].
+## Marks [param mark]'s tile for its side at [member other_alpha], the current target as the
+## rest; a picked target strongly in [member picked_color].
 func show_mark(mark: Spec) -> void:
 	tile = mark.tile
 	side = mark.side
 	is_current = mark.is_current
 	is_picked = mark.is_picked
-	_outline.theme_type_variation = CURRENT_STYLE if is_current or is_picked else OTHER_STYLE
+	# ASSUMPTION: (P24 481) the reticle marks the current target; its outline matches the rest.
+	_outline.theme_type_variation = CURRENT_STYLE if is_picked else OTHER_STYLE
 	var tint: Color = picked_color if is_picked else color_of(side)
-	if not is_current and not is_picked:
+	if not is_picked:
 		tint.a *= other_alpha
 	_outline.self_modulate = tint
 

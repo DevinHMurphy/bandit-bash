@@ -1,0 +1,44 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://ui/battle/forecast/breakdown_step.gd" id="1_step"]
+[ext_resource type="Theme" uid="uid://bi25fbqd4wl3o" path="res://ui/theme/battle_theme.tres" id="2_theme"]
+[ext_resource type="PackedScene" path="res://ui/battle/forecast/breakdown_group.tscn" id="3_group"]
+
+[node name="BreakdownStep" type="PanelContainer"]
+focus_mode = 2
+mouse_filter = 2
+theme = ExtResource("2_theme")
+theme_type_variation = &"ForecastStep"
+script = ExtResource("1_step")
+group_scene = ExtResource("3_group")
+
+[node name="Column" type="VBoxContainer" parent="."]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"ForecastSection"
+
+[node name="Heading" type="Label" parent="Column"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"ForecastStepHeading"
+text = "Turn 1 · strike 1"
+
+[node name="Line" type="Label" parent="Column"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"ForecastSideLine"
+text = "A → B · 95% hit"
+text_overrun_behavior = 3
+
+[node name="Groups" type="VBoxContainer" parent="Column"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"ForecastSection"
+
+[node name="Footer" type="Label" parent="Column"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"ForecastStepFooter"
+text = "HP 0 → 0"
+horizontal_alignment = 2
