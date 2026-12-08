@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Bars reference: HP and Stance (revision 6)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Alegreya:wght@700;800&amp;family=Fira+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+@keyframes hpflash { 0%, 100% { opacity: 1 } 50% { opacity: 0.25 } }
+@media (prefers-reduced-motion: reduce) { [data-flash] { animation: none !important; opacity: 0.55 } [data-flashnum] { animation: none !important; opacity: 1 } }
+</style>
+</helmet>
+<div style="width: 1280px; height: 1110px; box-sizing: border-box; padding: 32px 40px; background: #14171C; font-family: 'Fira Sans', system-ui, sans-serif; color: #EDEBE6; display: flex; flex-direction: column; gap: 14px">
+  <div style="display: flex; align-items: baseline; gap: 16px"><h1 style="margin: 0; font-family: Alegreya, serif; font-weight: 800; font-size: 30px; color: #E3B341">Bars reference</h1><span style="font-size: 14px; color: #9AA3AE">The HpBar and StanceBar components. Every HP and Stance bar in the game follows these.</span></div>
+  <section aria-label="HP bar" style="background: #1C2128; border: 1px solid #2A3038; border-radius: 8px; padding: 16px 18px; display: flex; flex-direction: column; gap: 6px">
+    <div style="display: flex; justify-content: space-between; align-items: baseline"><h2 style="margin: 0; font-size: 16px">HP bar</h2><span style="font-size: 12px; color: #9AA3AE">A 2 px divider every 10 HP · Block after HP on one scale · the number is HP + Block</span></div>
+      <div style="display: grid; grid-template-columns: 150px 360px 64px minmax(0, 1fr); align-items: center; gap: 14px; min-height: 30px">
+        <span style="font-size: 13px; font-weight: 600">Full</span>
+        <div><dc-import name="HpBar" hp="40" max="40" block="0" hint-size="360px,8px"></dc-import></div>
+        <span style="font-size: 13px; font-weight: 700; text-align: right">40</span>
+        <span style="font-size: 12px; color: #9AA3AE; line-height: 1.35">HP 40 / 40</span>
+      </div>
+      <div style="display: grid; grid-template-columns: 150px 360px 64px minmax(0, 1fr); align-items: center; gap: 14px; min-height: 30px">
+        <span style="font-size: 13px; font-weight: 600">Hurt, with Block</span>
+        <div><dc-import name="HpBar" hp="32" max="40" block="3" hint-size="360px,8px"></dc-import></div>
+        <span style="font-size: 13px; font-weight: 700; text-align: right">35</span>
+        <span style="font-size: 12px; color: #9AA3AE; line-height: 1.35">HP 32 / 40 · Block 3: Block sits right after the HP</span>
+      </div>
+      <div style="display: grid; grid-template-columns: 150px 360px 64px minmax(0, 1fr); align-items: center; gap: 14px; min-height: 30px">
+        <span style="font-size: 13px; font-weight: 600">Block past max HP</span>
+        <div><dc-import name="HpBar" hp="12" max="40" block="45" hint-size="360px,8px"></dc-import></div>
+        <span style="font-size: 13px; font-weight: 700; text-align: right">57</span>
+        <span style="font-size: 12px; color: #9AA3AE; line-height: 1.35">12 HP + 45 Block: the bar stretches to 57, segments shrink. Never wraps.</span>
+      </div>
+      <div style="display: grid; grid-template-columns: 150px 360px 64px minmax(0, 1fr); align-items: center; gap: 14px; min-height: 30px">
+        <span style="font-size: 13px; font-weight: 600">Small unit</span>
+        <div><dc-import name="HpBar" hp="14" max="23" block="0" hint-size="360px,8px"></dc-import></div>
+        <span style="font-size: 13px; font-weight: 700; text-align: right">14</span>
+        <span style="font-size: 12px; color: #9AA3AE; line-height: 1.35">HP 14 / 23: two full segments and a short third</span>
+      </div>
+      <div style="display: grid; grid-template-columns: 150px 360px 64px minmax(0, 1fr); align-items: center; gap: 14px; min-height: 30px">
+        <span style="font-size: 13px; font-weight: 600">Forecast: hit</span>
+        <div><dc-import name="HpBar" hp="28" max="28" block="2" hp-to="22" block-to="0" color="#F08A4B" hint-size="360px,8px"></dc-import></div>
+        <span style="font-size: 13px; font-weight: 700; text-align: right">30 → <span style="color: #FF6B6B">22</span></span>
+        <span style="font-size: 12px; color: #9AA3AE; line-height: 1.35">HP 28 → 22, Block 2 → 0: what goes flashes</span>
+      </div>
+      <div style="display: grid; grid-template-columns: 150px 360px 64px minmax(0, 1fr); align-items: center; gap: 14px; min-height: 30px">
+        <span style="font-size: 13px; font-weight: 600">Forecast: heal</span>
+        <div><dc-import name="HpBar" hp="17" max="22" block="2" hp-to="22" hint-size="360px,8px"></dc-import></div>
+        <span style="font-size: 13px; font-weight: 700; text-align: right">19 → <span style="color: #7FD08C">24</span></span>
+        <span style="font-size: 12px; color: #9AA3AE; line-height: 1.35">HP 17 → 22: the gain flashes green</span>
+      </div>
+      <div style="display: grid; grid-template-columns: 150px 360px 64px minmax(0, 1fr); align-items: center; gap: 14px; min-height: 30px">
+        <span style="font-size: 13px; font-weight: 600">Forecast: ward</span>
+        <div><dc-import name="HpBar" hp="15" max="22" block="2" block-to="6" hint-size="360px,8px"></dc-import></div>
+        <span style="font-size: 13px; font-weight: 700; text-align: right">17 → <span style="color: #7FD08C">21</span></span>
+        <span style="font-size: 12px; color: #9AA3AE; line-height: 1.35">Block 2 → 6: the gained Block flashes</span>
+      </div>
+      <div style="display: grid; grid-template-columns: 150px 360px 64px minmax(0, 1fr); align-items: center; gap: 14px; min-height: 30px">
+        <span style="font-size: 13px; font-weight: 700; color: #CFE3F7">Blocked</span>
+        <div><dc-import name="HpBar" hp="24" max="24" block="5" hp-to="24" block-to="1" color="#F08A4B" hint-size="360px,8px"></dc-import></div>
+        <span style="font-size: 13px; font-weight: 700; text-align: right">29 → <span style="color: #CFE3F7">25</span></span>
+        <span style="font-size: 12px; color: #9AA3AE; line-height: 1.35">HP stays 24, Block 5 → 1: the attack is fully absorbed. The spent Block flashes and a pale-blue Blocked chip sits on the bar</span>
+      </div>
+      <div style="display: grid; grid-template-columns: 150px 360px 64px minmax(0, 1fr); align-items: center; gap: 14px; min-height: 30px">
+        <span style="font-size: 13px; font-weight: 700; color: #FF6B6B">Defeated</span>
+        <div><dc-import name="HpBar" hp="12" max="20" block="0" hp-to="0" color="#F08A4B" defeat-odds="64%" hint-size="360px,8px"></dc-import></div>
+        <span style="font-size: 13px; font-weight: 700; text-align: right">12 → <span style="color: #FF6B6B">0</span></span>
+        <span style="font-size: 12px; color: #9AA3AE; line-height: 1.35">HP 12 → 0: the loss turns red, the bar glows red, and a Defeated chip (with the odds) sits on the bar. Nothing is added below it, so bars stay level.</span>
+      </div>
+  </section>
+  <section aria-label="Stance bar" style="background: #1C2128; border: 1px solid #2A3038; border-radius: 8px; padding: 16px 18px; display: flex; flex-direction: column; gap: 6px">
+    <div style="display: flex; justify-content: space-between; align-items: baseline"><h2 style="margin: 0; font-size: 16px">Stance bar</h2><span style="font-size: 12px; color: #9AA3AE">Same length and height as the HP bar · one segment per Stance point · header above, value on the right</span></div>
+      <div style="display: grid; grid-template-columns: 150px 360px 64px minmax(0, 1fr); align-items: center; gap: 14px; min-height: 30px">
+        <span style="font-size: 13px; font-weight: 600">Full</span>
+        <div><dc-import name="StanceBar" max="3" now="3" hint-size="360px,8px"></dc-import></div>
+        <span style="font-size: 13px; font-weight: 700; text-align: right">3</span>
+        <span style="font-size: 12px; color: #9AA3AE; line-height: 1.35">Stance 3 / 3</span>
+      </div>
+      <div style="display: grid; grid-template-columns: 150px 360px 64px minmax(0, 1fr); align-items: center; gap: 14px; min-height: 30px">
+        <span style="font-size: 13px; font-weight: 600">Spent one</span>
+        <div><dc-import name="StanceBar" max="3" now="2" hint-size="360px,8px"></dc-import></div>
+        <span style="font-size: 13px; font-weight: 700; text-align: right">2</span>
+        <span style="font-size: 12px; color: #9AA3AE; line-height: 1.35">Stance 2 / 3</span>
+      </div>
+      <div style="display: grid; grid-template-columns: 150px 360px 64px minmax(0, 1fr); align-items: center; gap: 14px; min-height: 30px">
+        <span style="font-size: 13px; font-weight: 600">Forecast: loses one</span>
+        <div><dc-import name="StanceBar" max="3" now="2" after="1" hint-size="360px,8px"></dc-import></div>
+        <span style="font-size: 13px; font-weight: 700; text-align: right">2 → <span style="color: #FF6B6B">1</span></span>
+        <span style="font-size: 12px; color: #9AA3AE; line-height: 1.35">Stance 2 → 1: the lost point flashes</span>
+      </div>
+      <div style="display: grid; grid-template-columns: 150px 360px 64px minmax(0, 1fr); align-items: center; gap: 14px; min-height: 30px">
+        <span style="font-size: 13px; font-weight: 600">Forecast: may break</span>
+        <div><dc-import name="StanceBar" max="3" now="2" after="1" maybe="0" hint-size="360px,8px"></dc-import></div>
+        <span style="font-size: 13px; font-weight: 700; text-align: right">2 → <span style="color: #FF6B6B">1</span></span>
+        <span style="font-size: 12px; color: #9AA3AE; line-height: 1.35">Stance 2 → 1, a crit takes it to 0: that point flashes slow and dim</span>
+      </div>
+      <div style="display: grid; grid-template-columns: 150px 360px 64px minmax(0, 1fr); align-items: center; gap: 14px; min-height: 30px">
+        <span style="font-size: 13px; font-weight: 700; color: #F0963C">Forecast: breaks</span>
+        <div><dc-import name="StanceBar" max="3" now="1" after="0" exposed-odds="80%" hint-size="360px,8px"></dc-import></div>
+        <span style="font-size: 13px; font-weight: 700; text-align: right">1 → <span style="color: #FF6B6B">0</span></span>
+        <span style="font-size: 12px; color: #9AA3AE; line-height: 1.35">Stance 1 → 0: the bar glows amber and a Broken chip (cracked shield) with the odds sits on it, like Defeated; the unit is then Exposed</span>
+      </div>
+      <div style="display: grid; grid-template-columns: 150px 360px 64px minmax(0, 1fr); align-items: center; gap: 14px; min-height: 30px">
+        <span style="font-size: 13px; font-weight: 600">Exposed</span>
+        <div><dc-import name="StanceBar" max="3" now="0" hint-size="360px,8px"></dc-import></div>
+        <span style="font-size: 13px; font-weight: 700; text-align: right">0</span>
+        <span style="font-size: 12px; color: #9AA3AE; line-height: 1.35">Stance 0 / 3: empty segments turn red</span>
+      </div>
+      <div style="display: grid; grid-template-columns: 150px 360px 64px minmax(0, 1fr); align-items: center; gap: 14px; min-height: 30px">
+        <span style="font-size: 13px; font-weight: 600; color: #FFE08A">Over its maximum</span>
+        <div><dc-import name="StanceBar" max="2" now="3" hint-size="360px,8px"></dc-import></div>
+        <span style="font-size: 13px; font-weight: 700; text-align: right">3</span>
+        <span style="font-size: 12px; color: #9AA3AE; line-height: 1.35">Stance 3 / 2 (Triage): one more segment per point past the maximum, in pale gold #FFE08A after a 2 px gold tick. Reads “Stance 3 / 2 · 1 over”.</span>
+      </div>
+      <div style="display: grid; grid-template-columns: 150px 360px 64px minmax(0, 1fr); align-items: center; gap: 14px; min-height: 30px">
+        <span style="font-size: 13px; font-weight: 600; color: #EDEBE6">Over, then a hit</span>
+        <div><dc-import name="StanceBar" max="2" now="3" after="2" hint-size="360px,8px"></dc-import></div>
+        <span style="font-size: 13px; font-weight: 700; text-align: right">3 → 2</span>
+        <span style="font-size: 12px; color: #9AA3AE; line-height: 1.35">The extra point is spent first and flashes; the maximum is whole again.</span>
+      </div>
+  </section>
+  <section aria-label="Beside the HP bar" style="background: #1C2128; border: 1px solid #2A3038; border-radius: 8px; padding: 16px 18px; display: flex; flex-direction: column; gap: 6px">
+    <div style="display: flex; justify-content: space-between; align-items: baseline"><h2 style="margin: 0; font-size: 16px">Beside the HP bar</h2><span style="font-size: 12px; color: #9AA3AE">The Block shield and its count sit between the bar and the number · the unit panel, Unit detail and forecasts</span></div>
+      <div style="display: grid; grid-template-columns: 150px 360px 24px 40px minmax(0, 1fr); align-items: center; gap: 14px; min-height: 30px">
+        <span style="font-size: 13px; font-weight: 600; color: #EDEBE6">With Block</span>
+        <div><dc-import name="HpBar" hp="32" max="40" block="3" hint-size="360px,8px"></dc-import></div>
+        <span style="display: flex; justify-content: center"><span style="position: relative; display: inline-block; width: 16px; height: 18px"><svg width="16" height="18" viewBox="0 0 24 27" aria-hidden="true" style="position: absolute; inset: 0"><path d="M12 1l11 4v8c0 7-5 11.5-11 13.5C6 24.5 1 20 1 13V5z" fill="#CFE3F7"/></svg><span style="position: absolute; left: 0; right: 0; top: 3px; text-align: center; font-size: 11px; font-weight: 700; line-height: 1; color: #14171C">3</span></span></span>
+        <span style="font-size: 13px; font-weight: 700; text-align: right">35</span>
+        <span style="font-size: 12px; color: #9AA3AE; line-height: 1.35">HP 32 / 40, Block 3: the shield shows the Block count</span>
+      </div>
+
+      <div style="display: grid; grid-template-columns: 150px 360px 24px 40px minmax(0, 1fr); align-items: center; gap: 14px; min-height: 30px">
+        <span style="font-size: 13px; font-weight: 600; color: #EDEBE6">No Block</span>
+        <div><dc-import name="HpBar" hp="32" max="40" block="0" hint-size="360px,8px"></dc-import></div>
+        <span style="display: flex; justify-content: center"></span>
+        <span style="font-size: 13px; font-weight: 700; text-align: right">32</span>
+        <span style="font-size: 12px; color: #9AA3AE; line-height: 1.35">No shield; the space stays, so numbers line up</span>
+      </div>
+
+      <div style="display: grid; grid-template-columns: 150px 360px 24px 40px minmax(0, 1fr); align-items: center; gap: 14px; min-height: 30px">
+        <span style="font-size: 13px; font-weight: 600; color: #C9A8FF">Haunted</span>
+        <div><dc-import name="HpBar" hp="14" max="23" block="0" hint-size="360px,8px"></dc-import></div>
+        <span style="display: flex; justify-content: center"><svg width="16" height="18" viewBox="0 0 24 27" aria-label="Haunted: can’t gain Block"><path d="M12 2.2l9.8 3.6v7.2c0 6.2-4.4 10.2-9.8 12.1C6.6 23.2 2.2 19.2 2.2 13V5.8z" fill="none" stroke="#C9A8FF" stroke-width="2.4"/><path d="M4 23.5 20 3.5" stroke="#C9A8FF" stroke-width="2.6" stroke-linecap="round"/></svg></span>
+        <span style="font-size: 13px; font-weight: 700; text-align: right">14</span>
+        <span style="font-size: 12px; color: #9AA3AE; line-height: 1.35">Can’t gain Block: the ban mark (shield outline, struck, curse purple #C9A8FF) sits where the shield would. A Block gain shows no change.</span>
+      </div>
+
+  </section>
+  <div style="font-size: 12px; color: #9AA3AE; line-height: 1.45">Flashing: opacity 1 → 0.25 → 1 over 1 s (0.55 and 1.6 s for "may"); expected values after the → stay still in panels (only map tokens flash their HP number). Reduced motion holds bars still at 55% and numbers at full. A defeat is the loudest state: red loss, red glow, the Defeated chip on the bar and, on the map, a red-glowing tile with a skull over the sprite. The empty track is combat_chip #3A414B. Chips are 17 tall with 12 px text, and a forecast reserves an 18 px slot. Panels use 8 px bars here and 6 px in forecasts; map tokens use 2.5 px with 1 px dividers.</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1110}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

@@ -13,8 +13,8 @@
 body{margin:0}
 </style>
 </helmet>
-<!-- The weapon compare table: the Armory's and the Pouch swap's. Stat names as text; the change after the new value,
-     green when it helps, red when it hurts; Profile values with their profile icon. size: regular (Armory) or compact (side panels). -->
+<!-- The weapon compare table: the Armory's and the Pouch swap's. Stat names as text; the new value itself is
+     green when it is better, red when it is worse (no +/− amounts; the change is in the tooltip); Profile values with their profile icon. size: regular (Armory) or compact (side panels). -->
 <div style="width: 100%; font-family: 'Fira Sans', system-ui, sans-serif; color: #e8e2d4; font-variant-numeric: tabular-nums">
   <table style="border-collapse: collapse; font-size: {{fs}}; width: 100%">
     <thead>
@@ -25,7 +25,7 @@ body{margin:0}
         <tr style="border-top: 1px solid #2a3038">
           <td style="padding: {{pad}} 0; font-size: {{fsHead}}; color: #a6afb9; width: {{labelW}}">{{r.k}}</td>
           <td style="padding: {{pad}} 0"><span style="display: inline-flex; align-items: center; gap: 6px"><sc-if value="{{r.hasPa}}" hint-placeholder-val="{{false}}"><svg width="{{icon}}" height="{{icon}}" viewBox="0 0 24 24" fill="none" stroke="{{accent}}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{r.pa}}"/></svg></sc-if>{{r.a}}</span></td>
-          <td style="padding: {{pad}} 0"><span style="display: inline-flex; align-items: center; gap: 6px"><sc-if value="{{r.hasPb}}" hint-placeholder-val="{{false}}"><svg width="{{icon}}" height="{{icon}}" viewBox="0 0 24 24" fill="none" stroke="{{accent}}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{r.pb}}"/></svg></sc-if>{{r.b}}</span> <b style="font-size: {{fsHead}}; color: {{r.dc}}">{{r.d}}</b></td>
+          <td style="padding: {{pad}} 0"><span style="display: inline-flex; align-items: center; gap: 6px"><sc-if value="{{r.hasPb}}" hint-placeholder-val="{{false}}"><svg width="{{icon}}" height="{{icon}}" viewBox="0 0 24 24" fill="none" stroke="{{accent}}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{r.pb}}"/></svg></sc-if><span title="{{r.tip}}" style="color: {{r.bc}}; font-weight: {{r.bw}}">{{r.b}}</span></span></td>
         </tr>
       </sc-for>
     </tbody>
@@ -40,7 +40,8 @@ class Component extends DCLogic {
     const sample = [
       { k: 'Damage', a: '6', b: '12', d: '+6', good: true },
       { k: 'Hit', a: '75', b: '70', d: '−5', good: false },
-      { k: 'Crit', a: '0 · ×2', b: '0 · ×2', d: '' },
+      { k: 'Crit chance', a: '0%', b: '0%', d: '' },
+      { k: 'Crit ×', a: '×2', b: '×2', d: '' },
       { k: 'Attacks', a: '1', b: '1', d: '' },
       { k: 'Range', a: '2', b: '1', d: '−1', good: false },
       { k: 'Weight', a: '10', b: '20', d: '+10', good: false },
@@ -48,12 +49,12 @@ class Component extends DCLogic {
     ];
     const compact = (this.props.size ?? 'regular') === 'compact';
     const rows = (Array.isArray(this.props.rows) ? this.props.rows : sample).map((r) => ({
-      k: r.k, a: r.a, b: r.b, d: r.d || '', dc: r.good === true ? '#7fbe89' : (r.good === false ? '#f4978e' : '#a6afb9'),
+      k: r.k, a: r.a, b: r.b, bc: r.good === true ? '#7fbe89' : (r.good === false ? '#f4978e' : '#e8e2d4'), bw: (r.good === true || r.good === false) ? 700 : 400, tip: r.d ? r.k + ' ' + r.d : '',
       pa: PI[r.pa] || '', pb: PI[r.pb] || '', hasPa: !!PI[r.pa], hasPb: !!PI[r.pb]
     }));
     return {
       rows: rows, aName: this.props.aName ?? 'Throwing Hatchet', bName: this.props.bName ?? 'Halberd', accent: this.props.accent ?? '#d9b45a',
-      fs: compact ? '14px' : '16px', fsHead: compact ? '12px' : '14px', pad: compact ? '4px' : '5px', labelW: compact ? '64px' : '84px', icon: compact ? '14' : '16'
+      fs: compact ? '14px' : '16px', fsHead: compact ? '12px' : '14px', pad: compact ? '4px' : '5px', labelW: compact ? '78px' : '84px', icon: compact ? '14' : '16'
     };
   }
 }

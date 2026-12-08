@@ -767,3 +767,171 @@ Each is settled as listed; where a P24 question is named, the user confirms it.
   Settled: the game's (66 above).
 - **The keyboard's End turn:** the keyboard bars read "T Hold: End turn"; T is a tap that asks and
   a hold that doesn't, labelled "End turn" (P24 120). Settled: the game's.
+
+## Settled from the game's code (revision 6)
+
+These answer `open-questions.md` 108 to 116 where the answer is a fact about the game, checked when
+revision 6 was taken in (December 8). Paths are inside `bandit-bash/`. Design and wording calls are
+P24 questions 360 to 372 in `docs/plans/decisions/P24-ui-redesign.md`; our notes on the boards are
+`open-questions.md` 117 to 133.
+
+**The action menu (108, 111, 113, 114)**
+
+- **Staff beside Attack (108):** the menu builds Attack and Staff as two actions
+  (`ui/battle/input/turn_input_model.gd:388-404`). Staff uses only a Block or heal staff in the
+  Weapon slot; an attack staff uses Attack (`scripts/combat/staff_resolver.gd:62-67`,
+  `scripts/combat/unit_turn_command.gd:19-20, 44-46`). Attack offers the stowed weapon only with
+  Sidearm, a free swap (`turn_input_model.gd:724-726`), and Sidearm comes only from an upgrade that
+  adds a weapon type (`scripts/content/unit_type_definition.gd:98-100, 157-159`,
+  `scripts/content/unit_instance.gd:197`). The Battle Medic is the only unit that holds staves
+  (dagger and staff), and its upgrade adds none (`data/units/battle_medic.tres:51, 61`). So today a
+  unit holding a Block or heal staff never has Attack as well. Whether Staff keeps Attack's slot is
+  P24 360.
+- **Moving after acting (111):** the unit moves with the movement it has left, not a fresh move
+  (`scripts/combat/unit_turn_command.gd:22-25`, `scripts/combat/combat_state.gd:501-508`). It is
+  only a move; staying put is a Wait (`turn_input_model.gd:376-386`). Freewing's trait Skirmisher
+  grants it ("After each exchange, may move after acting until Phase End."), and so does the
+  heirloom Bloodhound's Collar, which is no item ("Whenever one of your units defeats an enemy,
+  that unit may move after acting until Phase End.") (`data/units/freewing.tres:46`,
+  `data/heirlooms/bloodhounds_collar.tres:30-34`).
+- **Shove (113):** refused when nothing would happen. A wall, a door, an object, the map's edge or
+  a tile the target can't stand on stops it at once, so the shove is refused. Into a unit it is
+  allowed: a bump, 2 damage to each (`scripts/combat/shove_resolver.gd:14-26, 31-46, 112-114`). Its
+  other refusals: "not adjacent", "a foe must be Exposed", "already shoved this phase", "can't be
+  shoved" (the Unshovable trait) (`:99-111`).
+- **Shelter's reach (114):** range 1. It is a Block staff giving 3 + MGT Block, with unlimited
+  uses, weight 0, no profile, Basic (`data/items/weapons/staff/shelter.tres:9-20`). A staff reaches
+  its range; a range-0 staff targets its user (`unit_turn_command.gd:25-26`). Other staves have uses
+  that refill each combat (Minor Heal 3, Harm 2, Sanctuary 2; Everbloom, Everwall, Recover and Ruin
+  1; `data/items/weapons/staff/*.tres`, `scripts/content/staff_definition.gd:17-20, 41-43`), so a
+  staff can be refused "no uses left", and a heal staff "not damaged"
+  (`scripts/combat/staff_resolver.gd:76-80`).
+
+**The Pouch (109, 112)**
+
+- **Uses (109):** a consumable's uses refill per combat (at the start of every battle) or per run
+  (never) (`scripts/content/consumable_definition.gd:41-48`). Per combat: the Potion and Potion+
+  (1 each), Guard Tonic and Guard Tonic+ (1 each), Large Potion and Large Potion+ (2 each) and the
+  Emberglass Vial (2) (`data/items/consumables/potion.tres` and its siblings). Every other
+  consumable is per run, Heartbeet included (one use). A per-run item leaves the Pouch when its
+  last use is spent, so "No uses left this run" never shows. A per-combat item stays, refused "no
+  uses left" until the next battle (`scripts/combat/item_use_resolver.gd:20-22, 49-52, 84`).
+- **Keys and lockpicks:** both are Pouch consumables, used through Use on a locked chest or door,
+  never through Use item (refused "opens a lock, used on a chest or door",
+  `item_use_resolver.gd:79-82`). The Key has two uses for the run ("Open a chest or door.") and
+  leaves the Pouch when spent. The Lockpick is never used up ("Open a chest or door. Lock pickers
+  only.") (`data/items/consumables/key.tres:12, 17-20`, `lockpick.tres:12, 17-20`,
+  `scripts/map/map_objects.gd:915-925`). A lock opens with a Key, with a Lockpick held by a unit
+  that can pick locks, or with a charge of the Burglar's Roll heirloom; with none of these it
+  refuses "needs a key or a lockpick", and a Lockpick in other hands "can't pick locks"
+  (`map_objects.gd:862-878`). The Thief's lock picking is an innate grant, "Can pick locks."
+  (`data/units/thief.tres:31-39`, `tests/content/roster_unit_cases.gd:114`), so the Thief still
+  needs a Lockpick.
+- **Values (112):** the Simple Lance is Dmg 7, Hit 80, Crit 0, Rng 1, Wt 12, Balance: the board's 12
+  is right (`data/items/weapons/lance/simple_lance.tres:9-20`). The Ash Spear is Nimble (Slip),
+  Common (`ash_spear.tres:9-20`). The Simple Dagger is Dmg 2, Hit 100, Crit 0, Rng 1–2, Wt 3,
+  Nimble (`dagger/simple_dagger.tres:9-20`): the board's Dmg 4, Hit 90 and Rng 1 are wrong, Wt 3 is
+  right. Heartbeet weighs nothing: Pouch items are weightless
+  (`scripts/content/item_definition.gd:46-49`).
+- **Carried weight (67, read again):** Attack Speed counts the held weapon's weight, the
+  Equipment's, and the Pouch's weight per item, which is 0 unless a curse sets it (Heavy Pack: 2
+  for each item, a stowed weapon included), plus effects (`scripts/combat/combat_state.gd:171-174`,
+  `scripts/combat/combat_unit_state.gd:112-115, 161-162`, `scripts/content/loadout.gd:393`). A
+  stowed weapon's own weight never counts. "The Pouch's" weight in 67 above is that per-item
+  weight, and a swap changes Attack Speed by the difference between the two weapons' weights.
+
+**The bars (115)**
+
+- **Stance above its maximum (115):** the game already draws it, on the token's pips and on the
+  shared `StanceBar`, in the theme's `overflow_color`, #99F2FF (pale cyan)
+  (`ui/theme/battle_theme.tres:2099, 2358`, `ui/common/bars/stance_bar.gd:15-16, 189-194`,
+  `ui/battle/unit/stance_pips.gd:16, 39-40, 298-310`). P24 202 chose the token's colour, so
+  `BarsReference6`'s pale gold #FFE08A and the `stance_over` token become #99F2FF. Triage is the
+  Battle Medic's trait: "Whenever this unit uses a staff on an ally, give the other unit 1 Stance,
+  even above its maximum." (2 once upgraded; `data/units/battle_medic.tres:22, 49`,
+  `tests/content/m1_content_cases.gd:110-117`). The Brigand Captain's Command also lifts its
+  allies past their maximum.
+- **The Block ban:** Haunted is a minor curse: "At Phase Start, a random one of your units can't
+  gain Block until the end of the next phase." (`data/curses/haunted.tres:38`). Anything that
+  denies Block gain shows the same mark. On a token the mark is a red "no" sign over the Block
+  shield (`ui/battle/unit/block_ban_mark.gd:14-21`, `ui/theme/battle_theme.tres:1580-1584`). The
+  unit panel names the ban in a "Can't gain Block" row under the weapon and draws no mark
+  (`ui/battle/unit/unit_panel.gd:17, 50-53`). The mark's colour is P24 365, and where the panel's
+  mark is built is P24 366.
+
+**Rarity and rewards (116)**
+
+- **Default weapons (116):** they are Basic, a rarity of their own: "Starting gear, recruits' gear
+  and enemy-only weapons: never loot, stock or sold" (`scripts/content/item_definition.gd:28-41`).
+  The Simple Lance, Simple Dagger, Simple Sword and Shelter are Basic. The game's rarities are
+  Basic, Common, Uncommon, Rare, Legendary and Unique; Unique items come only from events and other
+  unique sources (the Cleansed Goblet). How Basic and Unique show is P24 362 and 363.
+- **What a combat reward offers:** one item pick per won Standard or Key combat, none after a
+  Boss: three offers of one slot kind, weapons (staves included), equipment, or Pouch items
+  (`scripts/campaign/item_pick.gd:14, 27-34, 103-108`). It draws Common, Uncommon and Rare only;
+  Legendary items come only from Treasure's Large chest (`scripts/content/item_pools.gd:17-31`). A
+  Key combat adds an heirloom pick and a free recruit pick
+  (`ui/campaign/victory/victory_rewards.gd:15`, `key_recruit_reward.gd:25-28`); runes aren't
+  rewarded yet (`victory_rewards.gd:22`). The pick reads "Item pick", "Choose a weapon, or skip"
+  (equipment, a pouch item) (`ui/campaign/victory/item_pick_reward.gd:24-26, 36`); there is no
+  "Reward 1 of 2".
+- **Heirlooms** have no item rarity, only a tier: common, uncommon, rare, shop, starting or
+  commander (`scripts/content/heirloom_definition.gd:28`, `scripts/content/content_ids.gd:259-266`).
+  P24 364.
+
+**The boards' content (for 117 to 133)**
+
+- **Prefixes:** Mighty is +3 MGT (+25% MGT growth); Stalwart is +3 DEF and +2 RES
+  (`data/prefixes/units/mighty.tres:7-9`, `stalwart.tres:7-9`). A Guildhall re-rolls the prefixes of
+  living units other than commanders (`scripts/campaign/guildhall.gd:22-24`).
+- **Items:** the Band of Fortune is an Uncommon trinket, "+5 Crit and +5 Hit."; the Iron Shield a
+  Common shield, weight 4, "+2 DEF and +1 armor."; the Cleansed Goblet a Unique trinket, "+20%
+  healing received."; Brawn Prawn an Uncommon ingredient, "When eaten, heal the target for 10 HP
+  and permanently give the target +10% MGT growth." (`data/items/trinkets/band_of_fortune.tres:28`,
+  `data/items/equipment/iron_shield.tres:28-30`, `data/items/trinkets/cleansed_goblet.tres:23`,
+  `tests/content/item_content_cases.gd:234, 250, 260, 305-307`). There is no Phoenix Feather,
+  Warden's Plate, Iron Axe or Bloodlust. Steadfast is the Balance profile's rule, not a trait.
+- **Weapons:** the Arming Sword is 8 / 80 / 0 / 1 / Wt 13, Nimble, Uncommon; the Bearded Axe
+  15 / 70 / 0 / 1 / Wt 20, Power, Uncommon; the Abyss Typhoon 8 Magic / 85 / 25 / 1–2 / Wt 14,
+  Power, Legendary, 3 attacks, "+5 MGT."; the Halberd 12 / 70 / 0 / 1 / Wt 20, Balance, Uncommon,
+  effective against mounted units; the Throwing Hatchet 6 / 75 / 0 / 1–2 / Wt 10, Power, Common
+  (Dmg / Hit / Crit / Rng; `data/items/weapons/<type>/<name>.tres:9-20`). The profiles' rules are
+  Power "Smash", Nimble "Slip", Balance "Steadfast" (`ui/battle/unit/profile_mark.gd:40-63`).
+- **Heirlooms:** Parade-Ground Lungs (commander tier), "After Combat: if Your Unit has 0 Stance, it
+  gains 1 Stance."; War Ledger (uncommon), "Every 10th time one of your units attacks this run, ×2
+  damage for that attack.", counted for the whole army over the run; Shoving Pole (common),
+  "Whenever one of your units shoves a unit, give that unit 2 Block."; Merchant's Ledger (shop),
+  "+1 Armory item." (`data/heirlooms/parade_ground_lungs.tres:38, 42`,
+  `war_ledger.tres:14-15, 34`, `tests/content/heirloom_content_cases.gd:135, 147-148, 192`).
+- **Spark:** "A powder keg anywhere on the map explodes." (`data/runes/spark.tres:19`,
+  `tests/content/item_content_cases.gd:61`).
+- **Units:** the Serjeant's growths are HP 85, MGT 55, SPD 40, DEF 35, RES 15, and his trait
+  Discipline reads "Before Combat: +armor equal to this unit's level."
+  (`data/units/commanders/serjeant.tres:23, 27, 36`); a level takes 100 XP
+  (`data/campaign/combat_rewards.tres:20`). The Militia's growths are HP 55, MGT 21, SPD 17, DEF 9,
+  RES 10 (`data/units/militia.tres:14-18`); the Thief's 65, 30, 65, 25, 20 (`thief.tres:49-52`).
+  The Battle Medic starts with Shelter (`battle_medic.tres:55`).
+- **The Brigand Captain** is a key combat's mini-boss, not a leader
+  (`data/enemies/packs/brigand_captain_escort.tres:7, 11`): HP 23, MGT 7, SPD 4, DEF 2, RES 2, CON
+  12, MOV 3, a Simple Axe (10 / 70 / 0 / 1, Wt 15, Power), the trait Cleave, level the step's + 2
+  (`data/enemies/brigand_captain.tres:72-79`, `scripts/enemies/enemy_setup.gd:357-358`). Its
+  signature Command gives its allies 1 Stance, even above their maximum, every third enemy Phase
+  Start (`brigand_captain.tres:36-70`). Bedrock is a trait of the Stonelet and the Stone Golem:
+  "+2 DEF × this unit's current Stance and +1 Attack × this unit's current Stance."
+  (`data/enemies/stonelet.tres:35`, `tests/content/roster_enemy_cases.gd:91-92`).
+- **Unit detail as built** lists the army's heirlooms and curses on every player unit, and none on
+  enemies (`ui/battle/unit/unit_detail_view_model.gd:140-141, 359`). An enemy's target rule hides
+  with its intent, under Clouded Sight too (`:161-165`).
+- **Keys:** the danger zone is R and R3 (`project.godot:92-97`).
+
+**Where this hand-off disagrees with itself or with our records**
+
+- **Stance above the maximum:** `BarsReference6` and `tokens.json`'s `stance_over` (#FFE08A)
+  against the token's built colour and P24 202. Settled: #99F2FF (115 above).
+- **Carried weight:** revision 6 (CPouchSwap6, CUnitDetail6Extended) reads 67's "the Pouch's" as
+  the stowed weapon's own weight. Settled: the per-item weight (67, read again, above).
+- **"Question 86":** `revision-5.md` › "Reward cards" cites question 86 for the rarity ladder and
+  the kinds, and `RewardCards` cites it for rune and unit rewards; our 86 is the TerrainCards
+  note, and no question on file asks about rarities. The rewards are settled above; their calls
+  are P24 362 to 364 and 370.
+- **Heartbeet** "Restores 10 HP" on `RewardCards` against 5 (77). Settled: 5, in the game's text.

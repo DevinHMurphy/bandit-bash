@@ -250,3 +250,100 @@ calls are P24 questions 190 to 217. None was redrawn.
      doesn't; P24 120).
 107. **Two stops of one type:** a floor can hold up to six stops, and floor 9 is all Treasure, so
      "left" and "right" can't name them all (`decisions.md`, 71). P24 215.
+
+## Revision 6 (December 7): new questions
+
+The full context for each is in `revision-6.md`.
+
+108. **The Staff wedge** takes Attack's slot and the A key whenever the held weapon is a Block or
+     heal staff. Can a staff wielder also have an attack in the menu (a weapon stowed in the
+     Pouch, say)? If so, Staff needs its own slot.
+109. **Uses per battle:** which real item refills its uses each battle? `CPouchUse6Spent` uses a
+     placeholder. Can a per-run item stay in the Pouch with no uses ("No uses left this run")?
+110. **Clouded Sight in Unit detail:** we hide the target rule along with the intent. Should the
+     target rule stay, since it's a fact about the enemy rather than its plan?
+111. **Moving after acting:** does the unit move with the moves it had left, or a fresh move? The
+     board shows moves left (2).
+112. **Values we made up:**
+     - the Simple Lance's weight (12);
+     - the Ash Spear's profile;
+     - the Simple Dagger's Hit (90) and weight (3);
+     - the Heartbeet's weight, read as 0 for Attack Speed.
+113. **Shove's second reason**, "No room to push them": does the game refuse a shove into a
+     blocked tile, or does it allow it and do nothing?
+114. **Shelter's reach:** the board tints one ally two tiles away. What is a staff's reach?
+115. **Stance over its maximum:** we chose pale gold #FFE08A behind a gold tick. If map tokens
+     already use another colour for it, tell us which and we'll match it.
+116. **Default weapons' rarity:** Unit detail writes the Simple Lance and the other default
+     weapons as Common. Do they have a rarity in the data, or should the line show only the
+     weapon type?
+
+## Raised at intake (December 8, revision 6)
+
+Checked against the game's code when revision 6 was taken in. Paths are inside `bandit-bash/`. The
+answers to 108 to 116 are in `decisions.md`, "Settled from the game's code (revision 6)"; the calls
+are P24 questions 360 to 372. None was redrawn.
+
+117. **CPouchSwap6 and CPouchSwap6Refused:** "Attack Speed doesn't change: the stowed weapon's
+     weight counts too" is wrong: only the held weapon's weight counts, so a swap changes Attack
+     Speed by the two weights' difference (`decisions.md`, 112, and 67 read again). "Forecasts and
+     the danger zone show the Ash Spear while this is open" doesn't hold either: swapping ends the
+     turn, so no forecast follows, and the danger zone is the enemies'. The Ash Spear's profile is
+     Nimble (Slip), not "?" (112). P24 369.
+118. **WeaponCompare** (all three uses): "Crit chance 0%" is the weapon's own Crit, not a chance
+     (P24 368). The Throwing Hatchet's range is 1–2, not 2.
+119. **CPouchUse6Target:** the Militia's max HP is 23, so 17 → 22 / 23; its HP growth is 55%. The
+     note "Serjeant himself" and "next to him" names a unit with a gendered pronoun; the game's
+     texts say "it" and "this unit".
+120. **CPouchUse6Spent:** the "this run" case can't happen: a per-run item leaves the Pouch when
+     spent. A real per-battle item for the board is the Potion (1 use) or the Large Potion (2)
+     (109).
+121. **CPouchPassive6:** the Cleansed Goblet is a Unique trinket, "+20% healing received.". Keys
+     and lockpicks aren't "Spent by using a locked door or chest": the Key has two uses for the
+     run, and the Lockpick is never spent and works only for a unit that can pick locks (109).
+122. **CActionMenu6Reasons:** the sheet misses refusals the game has: Shove on a foe that isn't
+     Exposed, on a unit already shoved this phase, on an Unshovable one; a staff with no uses
+     left; a Lockpick with a unit that can't pick locks. A locked chest or door with nothing to
+     open it reads "needs a key or a lockpick", not "needs a key". A shove into a wall is refused,
+     and a shove into a unit bumps both (113). The sheet's words wait for the wording pass.
+123. **CActionMenu6Staff:** Shelter's range is 1, so the ally tinted two tiles away is out of reach
+     (114).
+124. **CActionMenu6After** shows Hold RT Peek with no ring to fade.
+125. **CUnitDetail6 and CUnitDetail6Extended:** the Simple Lance is Basic, not Common (116;
+     P24 362). Discipline's text is the game's: "Before Combat: +armor equal to this unit's
+     level.". War Ledger gives ×2 damage, not +2, and Parade-Ground Lungs is a commander heirloom.
+     Extended's "12 with the pouch" counts no Pouch weight (112); its drafted rows wait for the
+     wording pass.
+126. **CUnitDetail6Bonus:** the Simple Dagger is Dmg 2, Hit 100, Rng 1–2 (112); Mighty is +3 MGT;
+     the Band of Fortune is "+5 Crit and +5 Hit."; the Iron Shield is "+2 DEF and +1 armor.",
+     weight 4, so Attack Speed is 8, not 9. "Picks locks" is the game's "Can pick locks.", and the
+     Thief still needs a Lockpick (109). The army's heirlooms and curses are missing: Unit detail
+     lists them on every player unit.
+127. **CUnitDetail6Enemy and CUnitDetail6Clouded:** the Brigand Captain is a key combat's mini-boss,
+     not a leader, so neither the "Leader" chip nor "Defeat it to win this map" applies (92). Its
+     weapon is a Simple Axe (there is no Iron Axe) and its base DEF is 2. Stalwart is +3 DEF and +2
+     RES. Bedrock is the Stonelet's and Stone Golem's trait, not the Captain's. Command gives its
+     allies 1 Stance, even past their maximum, every third enemy Phase Start.
+128. **CUnitDetail6States:** the Militia's growths are missing (HP 55, MGT 21, SPD 17, DEF 9, RES 10).
+     Triage is the Battle Medic's trait, so it reaches the Militia from a Medic's staff. Haunted's
+     text is the curse's, which lasts until the end of the next phase. The overflow colour is
+     #99F2FF (115), and the ban mark's colour is P24 365.
+129. **BarsReference6:** the "Over its maximum" rows and the Haunted mark take the colours above
+     (115; P24 365).
+130. **ItemPick** (review §5) still offers a Legendary (Abyss Typhoon) and reads "Reward 1 of 2":
+     reward picks never draw a Legendary, and a combat gives one pick. Placement after Take and a
+     non-weapon pick are still missing.
+131. **RewardCards:** Heartbeet "Restores 10 HP" (5, in the game's text); the Band of Fortune
+     "+10 crit chance"; the Iron Shield Wt 6 and "Starts each battle with 2 Block"; Brawn Prawn
+     "+2 MGT for the next battle"; Spark "Deals 4 damage to one enemy in range 2"; the Bearded Axe
+     10 / 75 / 10 (15 / 70 / 0); War Ledger "+2 damage" (×2); the Shoving Pole's and Merchant's
+     Ledger's effects; the Fighter's "Iron Axe". There is no Phoenix Feather, Warden's Plate, Iron
+     Axe or Bloodlust, and Steadfast isn't a trait. The game's texts are in
+     `decisions.md` (revision 6, the boards' content). Which kinds a reward offers is P24 370;
+     heirloom tiers are P24 364.
+132. **Armory** (UR12; review §5) takes `WeaponCompare` at full size; the review's other points stay
+     open: the Short Quiver greyed as "No bow users" (equipment fits any unit), heirlooms reading
+     "Whole army" (the game gives the tier with the price), comparing against a default, the detail
+     panes, a full convoy, not enough gold, co-op "bought by", and "RS Heirlooms" (105).
+133. **The frame** on every revision 6 board keeps "Brigand Captain · 1 of 2" on the Objective panel
+     (92).

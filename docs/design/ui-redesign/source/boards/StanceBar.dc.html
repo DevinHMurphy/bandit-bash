@@ -15,18 +15,18 @@ body{margin:0}
 </style>
 </helmet>
 <!-- The one Stance bar: same length and height as the HP bar, one segment per Stance point.
-     Gold = kept; flashing gold = lost to this forecast; slow, dim flash = may be lost; grey = spent; red = Exposed (0 left).
+     Gold = kept; pale gold past the maximum = over its maximum (Triage); flashing gold = lost to this forecast; slow, dim flash = may be lost; grey = spent; red = Exposed (0 left).
      A forecast that takes the last point is Broken: the bar glows amber and a Broken chip (cracked-shield icon, with the odds: exposed-odds) sits on it.
-     Any forecast reserves a 16 px slot, so spacing is the same with or without the chip. -->
+     Any forecast reserves an 18 px slot (the Broken chip is #AD5F1A, 17 tall, 12 px text), so spacing is the same with or without the chip. -->
 <div style="height: {{slotH}}; display: flex; align-items: center">
 <div style="position: relative; width: 100%">
 <sc-if value="{{broken}}" hint-placeholder-val="{{ false }}"><div data-flash aria-hidden="true" style="position: absolute; inset: -2px; border-radius: 3px; box-shadow: 0 0 0 1px #F0963C, 0 0 8px 1px rgba(240, 150, 60, 0.7); animation: hpflash 1s ease-in-out infinite"></div></sc-if>
 <div role="img" aria-label="{{label}}" title="{{label}}" style="position: relative; width: 100%; height: {{h}}; display: flex; gap: 2px; border-radius: 2px; overflow: hidden">
   <sc-for list="{{segs}}" as="s" hint-placeholder-count="3">
-    <span data-flash="{{s.flash}}" style="flex: 1 1 0; height: {{h}}; background: {{s.bg}}; animation: {{s.anim}}"></span>
+    <span data-flash="{{s.flash}}" style="flex: 1 1 0; height: {{h}}; background: {{s.bg}}; animation: {{s.anim}}; box-shadow: {{s.edge}}"></span>
   </sc-for>
 </div>
-<sc-if value="{{broken}}" hint-placeholder-val="{{ false }}"><span role="status" style="position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: inline-flex; align-items: center; gap: 4px; height: 15px; padding: 0 6px; border-radius: 3px; background: #B5651D; color: #FFFFFF; font-size: 10px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap; box-shadow: 0 0 0 1px #14171C, 0 0 8px rgba(240, 150, 60, 0.5)"><svg width="10" height="10" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 2.5 4 5.5V11c0 4.6 3 8.3 7 10.3l-1-4.5 2-2.8-2.4-3.2 2.2-3.2zM13 2.5l7 3V11c0 4.6-3 8.3-7 10.3l-1.4-4.5 2-2.8-2.4-3.2 2.2-3.2z" fill="#FFFFFF"/></svg>Broken<sc-if value="{{hasOdds}}" hint-placeholder-val="{{ true }}"><span style="font-weight: 700; letter-spacing: 0; opacity: 0.9">· {{exposedOdds}}</span></sc-if></span></sc-if>
+<sc-if value="{{broken}}" hint-placeholder-val="{{ false }}"><span role="status" style="position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: inline-flex; align-items: center; gap: 4px; height: 17px; padding: 0 6px; border-radius: 3px; background: #AD5F1A; color: #FFFFFF; font-size: 12px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap; box-shadow: 0 0 0 1px #14171C, 0 0 8px rgba(240, 150, 60, 0.5)"><svg width="10" height="10" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 2.5 4 5.5V11c0 4.6 3 8.3 7 10.3l-1-4.5 2-2.8-2.4-3.2 2.2-3.2zM13 2.5l7 3V11c0 4.6-3 8.3-7 10.3l-1.4-4.5 2-2.8-2.4-3.2 2.2-3.2z" fill="#FFFFFF"/></svg>Broken<sc-if value="{{hasOdds}}" hint-placeholder-val="{{ true }}"><span style="font-weight: 700; letter-spacing: 0; opacity: 0.9">· {{exposedOdds}}</span></sc-if></span></sc-if>
 </div>
 </div>
 </x-dc>
@@ -35,14 +35,15 @@ class Component extends DCLogic {
   renderVals() {
     const num = (v, d) => (v === undefined || v === null || v === '' || isNaN(Number(v))) ? d : Number(v);
     const max = num(this.props.max, 3), now = num(this.props.now, 2), after = num(this.props.after, now), maybe = num(this.props.maybe, after);
-    const GOLD = '#E3B341', EMPTY = now === 0 ? '#FF6B6B' : '#3A414B';
-    const segs = Array.from({ length: max }, (_, k) => k < Math.min(after, maybe) ? { bg: GOLD, anim: 'none', flash: '' }
+    const GOLD = '#E3B341', EMPTY = now === 0 ? '#FF6B6B' : '#3A414B', OVER = '#FFE08A';
+    // Stance above its maximum (Triage): the bar gets one more segment per extra point, in the overflow colour, past a 2 px gold tick.
+    const segs = Array.from({ length: Math.max(max, now) }, (_, k) => k >= max ? (k < after ? { bg: OVER, anim: 'none', flash: '', over: true, edge: 'inset 2px 0 0 #E3B341' } : { bg: OVER, anim: 'hpflash 1s ease-in-out infinite', flash: 'lost', over: true, edge: 'inset 2px 0 0 #E3B341' }) : k < Math.min(after, maybe) ? { bg: GOLD, anim: 'none', flash: '' }
       : k < after ? { bg: 'rgba(227,179,65,0.55)', anim: 'hpflash 1.6s ease-in-out infinite', flash: 'maybe' }
       : k < now ? { bg: GOLD, anim: 'hpflash 1s ease-in-out infinite', flash: 'lost' }
-      : { bg: EMPTY, anim: 'none', flash: '' });
+      : { bg: EMPTY, anim: 'none', flash: '' }).map((x) => Object.assign({ edge: 'none' }, x));
     return {
-      h: num(this.props.height, 8) + 'px', slotH: (after !== now || maybe !== after) ? Math.max(16, num(this.props.height, 8)) + 'px' : num(this.props.height, 8) + 'px', segs, broken: now > 0 && after === 0, exposedOdds: this.props.exposedOdds ?? '', hasOdds: !!(this.props.exposedOdds ?? ''),
-      label: 'Stance ' + (after !== now ? now + ' → ' + after : now) + ' / ' + max + (now === 0 || after === 0 ? ', Exposed' : '') + (now > 0 && after === 0 ? ' (Broken)' : '')
+      h: num(this.props.height, 8) + 'px', slotH: (after !== now || maybe !== after) ? Math.max(18, num(this.props.height, 8)) + 'px' : num(this.props.height, 8) + 'px', segs, broken: now > 0 && after === 0, exposedOdds: this.props.exposedOdds ?? '', hasOdds: !!(this.props.exposedOdds ?? ''),
+      label: 'Stance ' + (after !== now ? now + ' → ' + after : now) + ' / ' + max + (now > max ? ', ' + (now - max) + ' over its maximum' : '') + (now === 0 || after === 0 ? ', Exposed' : '') + (now > 0 && after === 0 ? ' (Broken)' : '')
     };
   }
 }

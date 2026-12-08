@@ -310,8 +310,61 @@ Build these once and reuse them. Each has a reference board.
 - The Key combat icon is redrawn; swap chips name the player ("Player 3's Fighter").
 - Guildhall shows each trait's effect line (question 78).
 - Armory: items use the 44 px art slot; profile values use the profile icons; the compare table
-  is `WeaponCompare` (also used by `CPouchSwap`, compact, combat gold).
+  is `WeaponCompare` (also used by `CPouchSwap`, compact, combat gold). The compare table shows no +/−
+  amounts: the new value itself is green (#7fbe89, bold) when it is better and red (#f4978e, bold)
+  when it is worse; unchanged values stay plain. The change is in the value's tooltip. Crit is two rows:
+  "Crit chance" ("0%") and "Crit ×" (the multiplier, "×2").
 - `CPouchUse` drops "Afterwards the pouch is empty."
+
+### Reward cards (December 7; `RewardCard`, `RewardCards`, `ItemPick`)
+
+- Every reward pick is one component, `RewardCard`, pulled out of the reward screen for a
+  redesign pass. `ItemPick` now uses it and looks the same.
+- `RewardCards` shows every kind: weapons in each rarity (with focus, "No wielder" and Skip),
+  equipment, trinkets and consumables (with a Rare equipment and a Legendary trinket as clipping
+  checks), heirlooms in each rarity, runes (own row) and units.
+- Rarity shows three ways on each card: the top band, the art frame and the written sub-line
+  ("Rare · axe"). Ladder and kinds: question 86.
+- **Type flavour**, independent of rarity, so kinds read at a glance: the art frame's shape (weapon
+  and unit square, equipment and items soft square, heirloom circle, rune octagon), a large faint glyph of the type behind the card (sword, shield, pouch, crown, bust,
+  rune mark; 7% opacity), and a background tint for heirlooms (warm #2d2a25), units (cool #252c35)
+  and runes (violet #29273a).
+- Heirlooms use the same rarity ladder as everything else ("Rare · heirloom"); there is no separate
+  gold Heirloom tier. Heirloom and rune cards have no footer: lasting the run, and the rune slot,
+  are implied.
+- **Slot.** Weapons show a "Weapon slot" pill (sword icon) under the name, since their footer says
+  who can wield them. Items show the slot in the footer instead of "Can carry it": the slot's
+  icon on the left, then its name ("Equipment" with a shield, "Pouch" with the pouch icon for
+  trinkets and consumables); no "Slot" label. A spare weapon can also go in a Pouch; players know this, so the card doesn't say it.
+- **Unit cards show the whole stat block** in Unit detail's order, two rows of four: HP, Stance,
+  MGT, SPD / DEF, RES, CON, MOV (12 px labels, 17 px values).
+- **Weapon and trait rows** under the stat block, styled like Unit detail's Gear and Trait rows
+  (30 px tall, #1f242b): the weapon's art in a small square, its name, "Weapon" on the right; the
+  trait's icon in a blue circle, its name, "Trait" on the right. The trait's text is on hover.
+- Unit footers are one line in one style: "Army 5 / 8 · joins now", 14 px grey (#a6afb9). When the army is full the footer is a red
+  "Army full" chip (#9e352e, the same as "No wielder") with "Then choose who leaves".
+- **Worst-case fit** (`recruit_legend`, "Vengeful Berserker", Legendary): a two-line name, three
+  changed stats, a Legendary weapon and a trait all fit the 270 × 360 card with the Legendary
+  frame; the footer keeps its 22 px from the bottom.
+- **Prefixed units** (`recruit_prefix`, `recruit_prefix2`): the prefix word leads the name in
+  prefix gold (#ffd45c), e.g. "Mighty Fighter"; there is no separate prefix line. In the
+  stat block each stat the prefix raises shows its total in green (#7fbe89) and each it lowers in red
+  (#f4978e); the amounts are hidden (tooltip only), and so is the prefix tier ("(+1)"). Prefix
+  names and values are examples (questions 1 and 86).
+- **Runes have no rarity**: a neutral slate band and frame (#6b7480), no gem, and the sub-line reads
+  just "Rune".
+- **Fanfare by rarity.** Common stays plain. Uncommon gets a small blue gem on the top edge and a
+  faint glow on the art frame. Rare adds a teal gem on the top edge with a soft glow, an inner hairline frame (6 px
+  in from the edge, corners thickened on the frame itself, a small curl inside each corner; the
+  card content sits 19 px in, so nothing touches the frame), a soft teal glow and a glowing art frame.
+  Legendary adds a gold-set purple gem on the top edge that flares as the light sweep crosses it (no wings), a purple-to-gold band, gold filigree, a
+  purple glow and a light sweep across the card, all on one 3.6 s cycle: the sweep crosses the
+  gem at about 24%, where the gem flares and the glow peaks and six twinkling sparkles
+  round the edge; the name gets a warm glow and the rarity reads in bold. **Art-frame frills:** Rare
+  gets four small teal diamond studs on the frame's edges; Legendary gets gold studs with purple
+  cores and gold corner brackets round the frame (no rays). Reduced motion stops the
+  loops and keeps everything else. Suggested for the build: a short reveal flourish (a flash and a
+  sound) when a Legendary card is first dealt.
 
 ### Not for building (Ideation page)
 
