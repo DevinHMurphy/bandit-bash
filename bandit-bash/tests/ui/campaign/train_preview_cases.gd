@@ -16,7 +16,7 @@ extends RefCounted
 ## the Camp on a real solo run at 1280×720: Train's [UnitPicker] gives each unit that can be
 ## upgraded its line as its row's preview, an upgraded unit greyed with none, the rows inside the
 ## screen; the pad's d-pad stepping row to row, the focused row's line alone shown; B backing out;
-## and a [UnitChoicePanel] given no previews showing none. The Train card keeps its fixed
+## and a [UnitPicker] given entries with no preview showing none. The Train card keeps its fixed
 ## "+1 Stance" line.[br]
 ## Writes save files, so it runs only with a test user folder; it deletes user://saves/ before
 ## and after. It never names an autoload: they are reached as nodes.
@@ -31,7 +31,7 @@ const Fixture = preload("res://tests/campaign/node_fixture.gd")
 const M1Army = preload("res://tests/m1_army.gd")
 
 const CAMP_SCENE: String = "res://ui/campaign/camp_screen.tscn"
-const PANEL_SCENE: PackedScene = preload("res://ui/campaign/unit_choice_panel.tscn")
+const PICKER_SCENE: PackedScene = preload("res://ui/campaign/pickers/unit_picker.tscn")
 
 # The save file the cases write, in the test user folder only (node_screen_cases.gd uses 2).
 const SAVE_NUMBER: int = 3
@@ -192,22 +192,28 @@ func _test_pad_focus(picker: UnitPicker) -> void:
 	), "; ".join(problems))
 
 
-# The starting offer's use: show_units with no previews shows no line.
+# The starting offer's use: entries with no preview show none, the focused row included.
 func _test_without_previews() -> void:
 	var seat_run: SeatRun = _session().run.seat_run(0)
-	var panel: UnitChoicePanel = PANEL_SCENE.instantiate()
-	_root.add_child(panel)
-	var eligible: PackedStringArray = []
+	var picker: UnitPicker = PICKER_SCENE.instantiate()
+	_root.add_child(picker)
+	var entries: Array[UnitPickEntry] = []
 	for unit: UnitInstance in seat_run.army:
-		eligible.append(unit.instance_id)
-	panel.show_units("Upgrade which unit?", seat_run, _catalog, eligible, "Upgrade", "no")
-	var buttons: int = panel.get_choice_buttons().size()
-	var lines: int = panel.get_preview_lines().size()
-	_root.remove_child(panel)
-	panel.free()
-	_check.call("train preview: without previews (the starting offer) the panel shows none", (
-			lines == 0 and buttons == seat_run.army.size() + 1
-	), "%d lines, %d buttons" % [lines, buttons])
+		entries.append(UnitPickEntry.new(
+				unit.instance_id, unit.unit_type_id, RecruitOfferCard.title_of(unit, _catalog)
+		))
+	picker.show_units(entries)
+	picker.focus_first()
+	var rows: int = picker.get_rows().size()
+	var shown: int = _shown_previews(picker).size()
+	var carried: int = 0
+	for row: UnitPickRow in picker.get_rows():
+		carried += 0 if row.entry.preview.is_empty() else 1
+	_root.remove_child(picker)
+	picker.free()
+	_check.call("train preview: without previews (the starting offer) the picker shows none", (
+			shown == 0 and carried == 0 and rows == seat_run.army.size()
+	), "%d shown, %d carried, %d rows" % [shown, carried, rows])
 
 
 # What's wrong with picker's previews against expected: each previewed unit's row carries the

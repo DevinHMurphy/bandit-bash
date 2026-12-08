@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Combat: pouch, swap weapon</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Alegreya:wght@700;800&amp;family=Fira+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="position:relative;width:1280px;height:768px;overflow:hidden;background:#14171C;font-family:'Fira Sans',system-ui,sans-serif;color:#EDEBE6;font-variant-numeric:tabular-nums">
+  <div style="position:absolute;left:0;top:0;width:1280px;height:768px"><dc-import name="HudScreen2" stage="pouchSwap" right-mode="forecast"  hint-size="1280px,768px"></dc-import></div>
+  <div style="position:absolute;left:236px;top:8px;width:698px;height:666px;overflow:hidden;border-radius:8px;background:#4F8E39"><div style="position:absolute;left:0;top:114.9px;width:1160px;height:725px;transform:scale(0.60172);transform-origin:0 0"><dc-import name="MapScene7" hint-size="1160px,725px"></dc-import></div></div>
+  <div aria-label="Selected unit" style="position:absolute;left:494.7px;top:294.4px;width:93.2px;height:93.2px;box-sizing:border-box;border:3px solid #E3B341;border-radius:8px;background:rgba(227,179,65,0.14);box-shadow:0 0 0 1px rgba(20,23,28,0.55)"></div>
+  <svg aria-hidden="true" width="18" height="11" viewBox="0 0 18 11" style="position:absolute;left:532.4px;top:281.4px"><path d="M1.5 1.5h15L9 9.5z" fill="#E3B341" stroke="#14171C" stroke-width="1.5" stroke-linejoin="round"/></svg>
+  <section aria-label="Pouch" style="position:absolute;left:942px;top:8px;width:330px;height:666px;box-sizing:border-box;padding:12px;border-radius:8px;background:#262B33;border:1px solid #3A424D;display:flex;flex-direction:column;gap:10px">
+    <div style="display:flex;justify-content:space-between;align-items:center"><span style="display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:600;letter-spacing:0.12em;text-transform:uppercase;color:#9AA3AE"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#9AA3AE" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 7.5h7M9 7.5C8.4 6 7.4 5 6.5 4.5c1.6-.6 3.6-.1 5.5 1.3 1.9-1.4 3.9-1.9 5.5-1.3-.9.5-1.9 1.5-2.5 3M8.5 7.5c-3 2.4-4.6 5.8-4.1 9.2.4 2.6 2.4 4.3 5 4.3h5.2c2.6 0 4.6-1.7 5-4.3.5-3.4-1.1-6.8-4.1-9.2M10 13.5h4"/></svg>Pouch</span><span style="display:inline-flex;align-items:center;gap:5px;font-size:12px;color:#B4BCC6"><span style="display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:20px;padding:0 5px;box-sizing:border-box;border-radius:4px;background:#3A414B;color:#EDEBE6;font-size:11px;font-weight:700;border-radius:999px">B</span>Back to actions</span></div>
+    <div style="display:flex;flex-direction:column;gap:2px;padding-bottom:10px;border-bottom:1px solid #3A424D"><span style="font-size:15px;font-weight:700;color:#8FC0FF">Serjeant</span><span style="font-size:12px;color:#B4BCC6;line-height:1.4">Holds one item. A weapon swaps in, a usable item is used, a trinket works on its own.</span></div>
+    <div style="display:flex;flex-direction:column;gap:6px"><span style="font-size:11px;font-weight:600;letter-spacing:0.12em;text-transform:uppercase;color:#9AA3AE">In the pouch</span>
+      <div style="display:flex;align-items:center;gap:10px;padding:8px;border-radius:8px;background:#1F242B"><span style="flex:none;width:44px;height:44px;border-radius:6px;background:#14171C;border:1px solid #3A424D;display:inline-flex;align-items:center;justify-content:center"><img src="../assets/0ab5336bccb2f702e6856d3f29f2e7d4.png" alt="" style="width:32px;height:32px;image-rendering:pixelated"></span><span style="display:flex;flex-direction:column;gap:2px;min-width:0"><b style="font-size:14px">Ash Spear</b><span style="font-size:12px;color:#9AA3AE;line-height:1.35">Lance · Dmg 4 · Hit 85 · Crit 0 · Rng 1 · Wt 8</span></span></div></div>
+    <button style="display:flex;align-items:center;gap:10px;min-height:44px;padding:6px 12px;border:none;border-radius:8px;background:#3A414B;outline:2px solid #E3B341;outline-offset:-2px;color:#FFE08A;font:inherit;text-align:left;cursor:pointer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FFE08A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4 3 8l4 4M3 8h13M17 20l4-4-4-4M21 16H8"/></svg><span style="flex:1;display:flex;flex-direction:column"><b style="font-size:14px">Swap weapon</b><span style="font-size:12px;color:#B4BCC6;font-weight:500">Simple Lance goes to the pouch</span></span><span style="display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:20px;padding:0 5px;box-sizing:border-box;border-radius:4px;background:#3A414B;color:#EDEBE6;font-size:11px;font-weight:700;border-radius:999px">A</span></button>
+    <div style="display:flex;align-items:center;gap:7px;margin-top:-4px;font-size:12.5px;color:#E3B341"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#E3B341" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h10M7 21h10M8 3c0 6 8 6 8 9s-8 3-8 9M16 3c0 6-8 6-8 9"/></svg>Swapping ends Serjeant’s turn.</div>
+    <div style="display:flex;flex-direction:column;gap:6px"><span style="font-size:11px;font-weight:600;letter-spacing:0.12em;text-transform:uppercase;color:#9AA3AE">Compare</span>
+      <dc-import name="WeaponCompare" a-name="Simple Lance" b-name="Ash Spear" size="compact" accent="#E3B341" rows="{{rows}}" hint-size="100%,200px"></dc-import>
+    </div>
+    <div style="font-size:12px;color:#B4BCC6;line-height:1.4">Attack Speed doesn’t change: the stowed weapon’s weight counts too. Forecasts and the danger zone show the Ash Spear while this is open.</div>
+    <div style="margin-top:auto;padding:8px 10px;border-radius:6px;border:1px dashed #4A525E;font-size:11.5px;color:#9AA3AE;line-height:1.45"><b style="color:#B4BCC6;font-weight:600">Values to check</b> · the lance’s weight 12 and the spear’s profile “?” are ours; the spear’s other values are <code>ash_spear.tres</code>.</div>
+
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":768}}'>
+class Component extends DCLogic {
+  renderVals() {
+    // Simple Lance against the Ash Spear (ash_spear.tres). The lance's weight 12 and the spear's profile are ours to check.
+    return { rows: [{ k: 'Damage', a: '7', b: '4', d: '−3', good: false }, { k: 'Hit', a: '80', b: '85', d: '+5', good: true }, { k: 'Crit chance', a: '0%', b: '0%', d: '' }, { k: 'Crit ×', a: '×2', b: '×2', d: '' }, { k: 'Range', a: '1', b: '1', d: '' }, { k: 'Weight', a: '12', b: '8', d: '−4', good: true }, { k: 'Profile', a: 'Balance', b: '?', d: '', pa: 'balance' }] };
+  }
+}
+</script>
+</body>
+</html>

@@ -298,15 +298,15 @@ boards are the ones it rebuilds:
 | UR9 | Event, EventOutcome, EventRecruit, CoopEvent | [revision 5](../design/ui-redesign/revision-5.md) (group 4) |
 | UR10 | Treasure, TreasureOpen, Camp, StartingHeirloom | not yet (December 6 touched Camp's bars and run header) |
 | UR11 | Army, CoopSwaps | not yet (December 6 touched the swap chips) |
-| UR12 | Armory, Guildhall | not yet (December 6 touched both; see their entries) |
-| UR13 | ItemPick, Victory | not yet |
+| UR12 | Armory, Guildhall | [revision 6](../design/ui-redesign/revision-6.md) for the Armory's `WeaponCompare`, full size; the rest not yet (December 6 touched both; see their entries) |
+| UR13 | ItemPick, RewardCard, RewardCards, Victory | revision 6 for ItemPick, `RewardCard` and `RewardCards` (the December 7 reward cards); Victory not yet |
 | UR14 | HudScreen2, HudScreen2Deck | [revision 4](../design/ui-redesign/revision-4.md) |
 | UR14b | BarsReference, HpBar, StanceBar, HudScreen2 and its states (TrackText, LogOpen, Runes, Selected, Hover, Tile, Hints, Hold, Coop, PastPar, SaveFailed, Deck), TurnTrack, HudHints, Objective, TerrainCard, TerrainCards, MapUnits7, MapUnits7Stripes, MapScene7, CTileOverlays (its hover row) | revision 5, December 6 update |
 | UR15 | MapScene7, MapUnits7, MapUnits7Detailed, MapUnits7Stripes, CObjectives, CSeize, CDefend, CSurvive, CBoss, CTileOverlays | not redrawn: built from the original boards and the settled rules (user, December 5, 2026). Built; December 6's token changes are UR14b's |
-| UR16 | CIntents, CIntentIcons | not yet (re-rendered on the revised frame only) |
-| UR17 | CActionMenu, CRadialMotion, CPouchSwap, CPouchUse | not yet: revision 6. December 6 touched CRadialMotion, CPouchSwap, CPouchUse |
-| UR18 | CTarget, Panel11, PanelBreakdown11, P11A–E, B11A–D, Other11, O11Ward, O11Shove, O11Rune, ExchangeRow, ExchangeRows, WeaponCompare | December 6 update for the look; the review's points still open (see its entry) |
-| UR19 | CUnitDetail, CUnitDetailBonus, CUnitDetailExtended | not yet: revision 6 |
+| UR16 | CIntents, CIntentIcons | not yet: request 6 Part 3 redraws both to the build, and it isn't in revision 6's first hand-off |
+| UR17 | CActionMenu6 and its states (Greyed, Reasons, Peek, Staff, After), CRadialMotion6, CPouchSwap6, CPouchSwap6Refused, CPouchUse6, CPouchUse6Target, CPouchUse6Spent, CPouchPassive6 | [revision 6](../design/ui-redesign/revision-6.md). CActionMenuRadial is superseded by CActionMenu6; the revision 5 boards stay for comparison |
+| UR18 | CTarget, Panel11, PanelBreakdown11, P11A–E, B11A–D, Other11, O11Ward, O11Shove, O11Rune, ExchangeRow, ExchangeRows, WeaponCompare | December 6 update for the look; revision 6 for `WeaponCompare` and the December 7 target reticle and selected-unit frame; the review's points still open (see its entry) |
+| UR19 | CUnitDetail6, CUnitDetail6Extended, CUnitDetail6Bonus, CUnitDetail6Enemy, CUnitDetail6Clouded, CUnitDetail6States | [revision 6](../design/ui-redesign/revision-6.md); `BarsReference6` for the bars' two new states |
 | UR20 | CHeirloomsKey, CBanners, CPause, CCombatOptions, CCombatOptionsKeys, WeaponTypes, HeirloomBar | December 6 update for CCombatOptions, CCombatOptionsKeys and HeirloomBar; the rest not yet |
 | UR21 | CCoopSwap, CCoopView, CCoopSend, CCoopSendSent, HudScreen2CoopAid, HudScreen2CoopView, HudScreen2CoopRaised | revision 5 (Part 4, the co-op bar) and the December 6 update for CCoopSendSent; the rest not yet |
 | UR22 | Motion, TransitionsPlay | not yet |
@@ -326,6 +326,21 @@ December 6 update, from the user's canvas comments, adds shared components (`HpB
 its own, UR14b, before UR16. The game's answers to the revision's questions are in
 `ui-redesign/decisions.md`, "Settled from the game's code (revision 5)"; the calls are P24 rows
 190 to 217.
+
+Revision 6 (December 7 to 8) answers request 6's Parts 1 and 2: the action menu and the pouch
+(UR17) and unit detail (UR19), as new boards with a `6` in their names on the canvas's Revision 6
+tab, the revision 5 boards left unchanged beside them. It also brings the December 7 reward cards
+(`RewardCard`, `RewardCards`, ItemPick; UR13), `WeaponCompare` in full (Armory, UR12) and compact
+(CPouchSwap6), `BarsReference6` in place of `BarsReference`, and two canvas comments: the target
+reticle and selected-unit frame (UR17 or UR18) and the rarity styling on Unit detail's gear cards
+(UR19). The new tokens: `stance_over` doesn't come in (P24 202 keeps the built #99F2FF), the
+Haunted purple is P24 365, `broken_chip` and `bar_track` are already built (P24 221, 222), and
+`rarity` comes in with the first of UR13 and UR19 (P24 372). **Request 6's Parts 3 to 5 aren't in
+it:** CIntents and CIntentIcons redrawn to the build, the points back on revision 5's questions and
+the screens built since, and the door glyph and empty rune slot. `revision-6.md` says they follow
+in its next update, so the next intake looks for them there. The game's answers to revision 6's
+questions are in `ui-redesign/decisions.md`, "Settled from the game's code (revision 6)"; our notes
+on its boards are `open-questions.md` 117 to 133; the calls are P24 rows 360 to 372.
 
 **Not to build** (the canvas's Ideation page; source kept, no pictures): `HudScreen2Track`
 (squares), `HudScreen2TrackDots`, `HudScreen2Combined`, `CTurnObjective` and `TurnObjective`
@@ -748,11 +763,28 @@ nothing.
 - Captures: `460_treasure_and_camp` (the army shots), `485_coop_screens`, `490_coop_map`,
   `502_default_weapon`.
 - December 6 (boards not yet revised): swap chips name the player ("Player 3's Fighter").
+- Built. `ArmyView` is one page of tabs (`ArmyTabBar`): Gear always; Team (`TeamList`, shared
+  with `TeamPanel`) and Swaps (`SwapPanel`, now a page) in a co-op run on the map, switched by
+  Q / E, LB / RB (wrapping) and the mouse; solo and the Camp's re-gear view show Gear alone. The
+  map's own Team and Swap overlays are gone: U / L3 opens Gear, Tab / X opens Team and closes it
+  from Team. Gear rows carry a sprite, the name, HP text over the shared `HpBar` (no Block) and
+  three `GearSlotButton`s (the `RewardIcon` "?" for trinkets and Pouch items); the convoy is an
+  inset panel of `ConvoyItemRow`s with its count. Re-gearing shows the `CarryingBanner`, outlines
+  from `Regear.move_problem` and each slot's words. Swaps are cards side by side (`SwapRow`): the
+  teammate's name in their colour, a `SwapStateChip`, `SwapUnitChip`s naming each unit's owner,
+  the game's line, and "‹Player› declined your offer." with Propose another, remembered from
+  `SWAP_ENDED` until the pair proposes again. The swap picker is UR9's `UnitPicker`;
+  `UnitChoicePanel` and `UpgradePreviewLine` are removed. No network, save or theme change.
+  Design calls are P24 320 to 333. The boards' states not in the captures above are
+  `499_zzzzzzzzz_army_view`; `499_zzzzz_map_vote_states` moved to the Team tab. Follow-ups:
+  `TeamPanel` stays the overlay of the other screens until their own steps; UR12's list still
+  names `unit_choice_panel.tscn`.
 
 **UR12: Armory and Guildhall.** high · 🟡 · depends on: UR11.
 - Screens: `armory_screen.tscn`, `stock_view.tscn`, `stock_card.tscn`, `purchase_panel.tscn`,
   `item_comparison.tscn`, `guildhall_screen.tscn`, `guildhall_panel.tscn`,
-  `guildhall_stock_view.tscn`, `hand_over_row.tscn`, `unit_choice_panel.tscn`.
+  `guildhall_stock_view.tscn`, `hand_over_row.tscn`. (`unit_choice_panel.tscn` is gone: UR11
+  removed it, and its picker role is UR9's `UnitPicker`.)
 - Feature 9 (Armory); `compare_item`. Review §5: Armory, Guildhall.
 - Captures: `470_armory`, `475_armory_cards`, `480_guildhall`, `487_armory_compare_effects`,
   `488_shop_panel_keywords`, `502_default_weapon`.
@@ -762,6 +794,16 @@ nothing.
   reused by the other. The Guildhall
   shows each trait's effect line: the game's generated texts, not the drafts (`decisions.md`,
   78). Its hint "RS Heirlooms" is R3 out of battle (`open-questions.md` 105).
+- Revision 6 (December 7, [revision-6.md](../design/ui-redesign/revision-6.md) › "Reward cards
+  and the screens they reach"): the Armory's compare is `WeaponCompare` at full size. Fixed: the
+  table shows no +/− column, the new value is green when better and red when worse, the change
+  is in the value's tooltip, and Crit is two rows, chance and multiplier. Not fixed: the Crit
+  row shows the weapon's own Crit as "Crit chance 0%" (P24 368); the Throwing Hatchet's range is
+  1–2 (`open-questions.md` 118). Still open from review §5, untouched by revision 6
+  (`open-questions.md` 132): the Short Quiver greyed as "No bow users" (equipment fits any unit),
+  heirlooms reading "Whole army" (the tier with the price), comparing against a default, the
+  detail panes for equipment, trinkets, consumables and heirlooms, a full convoy, not enough gold,
+  co-op "bought by", and "RS Heirlooms". The Guildhall isn't redrawn.
 
 **UR13: rewards.** high · 🟡 · depends on: UR12.
 - Screens: `combat_results_screen.tscn`, `item_pick_panel.tscn`, `item_offer_card.tscn`,
@@ -773,6 +815,21 @@ nothing.
   `503_key_recruit_pick`.
 - December 6 (boards not yet revised): Victory's HP bars use `HpBar` (UR14b), with no Block
   (settlement 15).
+- Revision 6 (December 7, [revision-6.md](../design/ui-redesign/revision-6.md) › "Reward cards
+  and the screens they reach", and [revision-5.md](../design/ui-redesign/revision-5.md) › "Reward
+  cards"): `RewardCard` (one pick, 270 × 360, any kind, in its rarity), `RewardCards` (every kind
+  and rarity) and ItemPick, now three `RewardCard`s. The colours are `tokens.json` › rarity.
+  Victory isn't redrawn.
+  - Fixed: X Compare is on ItemPick's hint bar (review §5's new feature).
+  - Not fixed (review §5, ItemPick; `open-questions.md` 130): it still offers a Legendary, the
+    Abyss Typhoon, and still reads "Reward 1 of 2"; a reward pick never draws a Legendary and a
+    combat gives one pick, titled "Item pick" (`ui-redesign/decisions.md`, revision 6, rewards).
+    Placement after Take, a full convoy and a non-weapon pick are still missing.
+  - New on the boards: `RewardCards` draws kinds and texts the game doesn't have (131): rune and
+    unit rewards, Legendary heirlooms, items that don't exist, and drafted effects where the game
+    has its own text. What the card covers is P24 370; heirloom tiers P24 364; Basic and Unique
+    P24 362 and 363; the Legendary flourish P24 371; the rarity styling, shared with UR19's gear
+    cards, P24 372.
 
 ### Battle (Lane A)
 
@@ -947,6 +1004,10 @@ URB3 (P24 190 to 209 answered, or built as recommended); UR14 and UR15 are built
   area, and keep clear of the right-hand neighbour's badges and item slots (P24 261). Left open:
   the skull, Blood Scent's wording, per-name glyphs and the legend panel; P24 268 (fast forward
   pressed outside playback) goes to UR17.
+- Revision 6's first hand-off (December 8) doesn't hold request 6 Part 3, CIntents and
+  CIntentIcons redrawn to the build, nor the small-zoom question on a token's marks: `revision-6.md`
+  says Parts 3 to 5 follow in its next update. The intake of that update checks them here. The
+  enemy detail's Intent section (CUnitDetail6Enemy) already draws the description as built.
 
 **UR17: the action menu and the pouch.** high · 🟡 · depends on: UR14, UR4.
 - Files: `ui/battle/menus/action_menu.tscn` replaced by a radial menu (new scenes for the ring and
@@ -960,6 +1021,48 @@ URB3 (P24 190 to 209 answered, or built as recommended); UR14 and UR15 are built
   CPouchUse drops "Afterwards the pouch is empty."; Pouch items take the missing-art placeholder;
   HP bars on the shared `HpBar` (UR14b, so UR17 depends on it). CPouchSwap and CPouchUse still
   read "RS Danger zone", which is R3.
+- Boards: [revision 6](../design/ui-redesign/revision-6.md), on the canvas's Revision 6 tab.
+  CActionMenu6 with CActionMenu6Greyed, CActionMenu6Reasons (the drafted reasons), CActionMenu6Peek,
+  CActionMenu6Staff and CActionMenu6After; CRadialMotion6; CPouchSwap6 with CPouchSwap6Refused;
+  CPouchUse6 with CPouchUse6Target and CPouchUse6Spent; CPouchPassive6. The hint bars are
+  `HudHints`' new stages (`menu`, `menuAfter`, `pouchSwap`, `pouchUse`, `pouchPassive`,
+  `pouchTarget`). The game's answers to its questions are in `ui-redesign/decisions.md`,
+  "Settled from the game's code (revision 6)".
+- Fixed (request 6 Part 1 and review §6, CActionMenu and CRadialMotion, CPouchSwap, CPouchUse):
+  wedge names inside the wedges, no readout; the letter keys beside the wedges, 1 to 8 gone (P24
+  211); a greyed wedge's reason on pointing or on its key, and a reason drafted for every greyed
+  action; Peek on hold RT (F) at 15%; the Staff wedge on A for Block and heal staves; the
+  second-move state (no ring, moves left in blue, A waits or moves, W waits); the Rune wedge's
+  reason after a move and Spark's; the Serjeant's Balance tab; Danger zone on R3. CPouchSwap6:
+  "Swapping ends Serjeant's turn.", both refusals, the Sidearm note, the Ash Spear's values, the
+  compact `WeaponCompare`. CPouchUse6: Heartbeet's text, 5 HP and 85% → 90%, uses left, "Using it
+  ends Serjeant's turn.", the target pick, the spent state, no "Afterwards the pouch is empty.",
+  the sample mark, the shared `HpBar`. CPouchPassive6: a trinket has no action.
+- Not fixed, or new on the boards. The game's facts are in `ui-redesign/decisions.md`, "Settled
+  from the game's code (revision 6)" (questions 108, 109, 111, 113, 114); our notes are
+  `open-questions.md` 117 to 124 and 133; the calls are P24 360, 367 to 369:
+  - The Staff wedge shares Attack's slot; today no unit has both (P24 360).
+  - The reasons sheet misses refusals the game has: Shove on a foe that isn't Exposed, a unit
+    already shoved this phase, an Unshovable one; a staff with no uses left; a Lockpick held by a
+    unit that can't pick locks; a lock with nothing to open it reads "needs a key or a lockpick".
+    A shove into a wall is refused, a shove into a unit bumps (122). The words are the wording
+    pass's.
+  - CActionMenu6Staff tints an ally two tiles away; Shelter's range is 1 (123).
+  - CPouchSwap6: "the stowed weapon's weight counts too" is wrong, as only the held weapon's
+    weight counts (P24 369); "Forecasts and the danger zone show the Ash Spear while this is open"
+    can't hold, since swapping ends the turn; the Ash Spear is Nimble (117).
+  - `WeaponCompare` labels the weapon's own Crit "Crit chance" ("0%") (P24 368).
+  - CPouchUse6Target: the Militia's max HP is 23; "himself" and "him" for a unit (119).
+  - CPouchUse6Spent: the "this run" case can't happen, since a per-run item leaves the Pouch when
+    spent; the Potion is a real per-battle item (120).
+  - CPouchPassive6: the Cleansed Goblet's text; the Key has two uses and the Lockpick is never
+    spent (121).
+  - The missing-art box reads "32²"; the build uses the `RewardIcon` "?" (P24 333).
+  - CActionMenu6After shows Peek with no ring to fade (124).
+  - The frame's Objective panel still reads "Brigand Captain · 1 of 2" (133).
+- Shared with other steps: the target pick's reticle (CPouchUse6Target) and the selected-unit
+  frame are December 7's, built by whichever of UR17 and UR18 comes first (P24 367; see UR18).
+  `WeaponCompare` compact is built by whichever of UR12 and UR17 comes first, as before.
 
 **UR18: targeting and the forecast.** high · 🟡 · depends on: UR17.
 - Files: `ui/battle/forecast/` (every scene), `ui/battle/input/target_picker.tscn`,
@@ -981,6 +1084,23 @@ URB3 (P24 190 to 209 answered, or built as recommended); UR14 and UR15 are built
   CTarget to O11Rune (`open-questions.md` 100). The forecast's Defeated chip carries the game's
   odds, which the forecast already computes ("defeated on hit, N%",
   `ui/battle/forecast/forecast_view_model.gd:64-67`). The chips' text size is P24 201.
+- Revision 6 (December 7, [revision-6.md](../design/ui-redesign/revision-6.md)):
+  - **The target reticle and the selected-unit frame** ("Adjustments from canvas comments"): the
+    target cursor is four gold corner brackets just outside the tile with a tick at each side's
+    middle, no outline; the selected unit has a solid 3 px gold frame, a 14% gold fill and a gold
+    pointer above the tile; both have a thin dark edge. They replace built work: the tile cursor's
+    outlined square in `danger` while a target is picked (UR15:
+    `ui/battle/board/tile_cursor.gd:12-15`), and the current target's stronger outline
+    (`ui/battle/input/target_mark.gd`); nothing marks the selected unit today. Which step builds
+    them and what each replaces is P24 367 (recommended: the first of UR17, for its item pick,
+    and UR18).
+  - **`WeaponCompare` compact** (CPouchSwap6, CPouchSwap6Refused and the revision 5 CPouchSwap, in
+    combat gold): no +/− column, the new value green or red, Crit as two rows. Built by the first
+    of UR12 and UR17, as before. Its Crit row is P24 368.
+  - `HpBar` and `StanceBar` changed in revision 6 (the track `combat_chip`, the chips 17 tall with
+    12 px text, the 18 px slot) match what UR14b built (P24 201, 221, 222); the forecast's bars
+    need nothing new from them.
+  - The review's points above stay open: revision 6 doesn't redraw the forecast boards.
 
 **UR19: unit detail.** medium · 🟢 · depends on: UR14.
 - Files: `ui/battle/unit/unit_detail_panel.tscn` and its rows.
@@ -993,6 +1113,44 @@ URB3 (P24 190 to 209 answered, or built as recommended); UR14 and UR15 are built
   header has a plain bar and Stance as text (`ui/battle/unit/detail/unit_detail_header.tscn:51`,
   `unit_detail_header.gd:55`), so UR19 depends on UR14b. The base stats live here once the panel
   shows the effective grid (P24 195).
+- Boards: [revision 6](../design/ui-redesign/revision-6.md), on the canvas's Revision 6 tab:
+  CUnitDetail6 (Short details), CUnitDetail6Extended, CUnitDetail6Bonus, CUnitDetail6Enemy,
+  CUnitDetail6Clouded, CUnitDetail6States, with `BarsReference6` for the bars' two new states. The
+  hint bar is `HudHints`' `detail` stage: LB / RB (Q / E) for the previous and next unit, A
+  (Enter) to explain a cell.
+- Fixed (request 6 Part 2, review §6 CUnitDetail and CUnitDetailBonus): the base stats in the
+  game's order with growths, HP growth in the header; the effective grid as the HUD panel has it,
+  counted as P24 196, each cell explained on A; Shove 1, carried weight against CON 13; the
+  header on `HpBar` and `StanceBar` with the shield and count; the weapon line with range and the
+  Default tag; the Pouch line marked "Sample"; Short and Extended; the Thief's base values,
+  Opportunist "+15 Crit.", three slots and no Trinket slot, the dagger's Default tag and ×3 crits;
+  the enemy detail with "Prefix: …", the Intent section as built, the signature move and active
+  modifiers with live values; Clouded Sight's "Intent —"; Haunted's "Can't gain Block" and the ban
+  mark; Stance past the maximum, "Stance 3 / 2 · 1 over".
+- New in revision 6: the gear cards take the reward cards' rarity styling (December 7 canvas
+  comment): a 3 px band, the art frame in the rarity colour (square for weapons, rounder for
+  Equipment and Pouch items), the rarity written under the name, a gem from Uncommon, a hairline
+  and glow from Rare, the type's faint glyph. Heirloom cards don't take it yet. Shared with UR13's
+  `RewardCard` (P24 372).
+- Not fixed, or new on the boards. The game's facts are in `ui-redesign/decisions.md`, "Settled
+  from the game's code (revision 6)"; our notes are `open-questions.md` 125 to 129; the calls are
+  P24 361 to 366:
+  - Default weapons are Basic, not Common (P24 362); Unique items have no styling yet (P24 363);
+    heirloom tiers (P24 364).
+  - CUnitDetail6 and Extended: Discipline's text, War Ledger's ×2, Parade-Ground Lungs' tier, and
+    Extended's "12 with the pouch" (125). Extended's rows are drafts for the wording pass.
+  - CUnitDetail6Bonus: the Simple Dagger is Dmg 2, Hit 100, Rng 1–2; Mighty +3 MGT; the Band of
+    Fortune's and the Iron Shield's real effects and weight, so Attack Speed 8; "Can pick locks."
+    needs a Lockpick; the army's heirlooms and curses missing (126).
+  - CUnitDetail6Enemy and Clouded: the Brigand Captain is a mini-boss, not a leader; Simple Axe;
+    Stalwart's values; Bedrock is the Stonelet's (127). Clouded Sight hides the target rule, as
+    built (P24 361).
+  - CUnitDetail6States: the Militia's growths; Triage's source; Haunted's text (128).
+  - The bars' new states (UR14b's `HpBar` and `StanceBar`): Stance past the maximum is already
+    drawn, in #99F2FF, which P24 202 keeps, so the board's pale gold and `stance_over` don't come
+    in. The ban mark beside the HP bar is new on panels; its colour is P24 365, and whether UR19
+    also puts it on the HUD unit panel, built by UR14b with a "Can't gain Block" row and no mark
+    (`ui/battle/unit/unit_panel.gd:50-53`), is P24 366 (recommended: yes).
 
 **UR20: heirloom bar, key, banners, pause and options.** high · 🟡 (settings) · depends on:
 UR14, UR3.

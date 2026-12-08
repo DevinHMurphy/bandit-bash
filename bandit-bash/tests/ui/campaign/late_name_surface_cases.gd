@@ -6,7 +6,7 @@
 # File:     late_name_surface_cases.gd
 # Author:
 # Created:  December 1, 2026
-# Modified: December 1, 2026
+# Modified: December 7, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -158,7 +158,7 @@ func _test_swaps(made: CampaignSession) -> void:
 	var followers: int = _begin()
 	var panel: SwapPanel = _instantiate(SWAP_PANEL_SCENE) as SwapPanel
 	_root.add_child(panel)
-	panel.open(made, 0)
+	panel.show_swaps(made, 0)
 	var rows: Array[SwapRow] = panel.get_rows()
 	if rows.size() != SEAT_COUNT - 1:
 		_check.call("%s: a row per teammate" % [tag], false, str(rows.size()))

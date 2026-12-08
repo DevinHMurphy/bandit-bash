@@ -6,7 +6,7 @@
 # File:     default_weapon_screen_cases.gd
 # Author:
 # Created:  December 2, 2026
-# Modified: December 2, 2026
+# Modified: December 7, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -97,12 +97,12 @@ func _test_regear_by_key() -> void:
 	var camp: Control = _open_camp()
 	var army: ArmyView = _open_army(camp, "key")
 	var row: UnitGearRow = army.get_rows()[0]
-	var slot: Button = row.get_slot_button(Loadout.Slot.WEAPON)
+	var slot: GearSlotButton = row.get_slot_button(Loadout.Slot.WEAPON)
 	var entry: DefaultWeaponEntry = row.get_default_entry()
 	var unit: UnitInstance = _session().run.seat_run(0).army[0]
 	var hints: ScreenHints = camp.get_node(^"%ScreenHints")
 	_check.call("re-gear (keys): an empty Weapon slot shows the default, greyed and tagged", (
-			row.is_showing_default() and slot.text.is_empty()
+			row.is_showing_default() and slot.get_default_entry().visible
 			and entry.get_weapon_name() == unit.default_weapon(_catalog).display_name
 			and entry.is_greyed() and entry.is_tag_shown()
 	), entry.get_text())
@@ -127,7 +127,7 @@ func _test_regear_by_mouse() -> void:
 	var camp: Control = _open_camp()
 	var army: ArmyView = _open_army(camp, "mouse")
 	var row: UnitGearRow = army.get_rows()[0]
-	var slot: Button = row.get_slot_button(Loadout.Slot.WEAPON)
+	var slot: GearSlotButton = row.get_slot_button(Loadout.Slot.WEAPON)
 	var tip: GameTooltip = row.get_default_entry().get_tip()
 	army.get_close_button().grab_focus()
 	_point_at(slot)
@@ -177,9 +177,9 @@ func _test_cover_and_reveal() -> void:
 	_check.call("cover (keys): a weapon put on the default covers it; nothing goes back", (
 			carrying == item_id and unit.weapon_id == item_id
 			and not row.is_showing_default()
-			and row.get_slot_button(Loadout.Slot.WEAPON).text.contains(weapon.display_name)
+			and _weapon_text(row).contains(weapon.display_name)
 			and not seat_run.convoy.has(item_id)
-	), "%s; %s" % [army.get_status_text(), row.get_slot_button(Loadout.Slot.WEAPON).text])
+	), "%s; %s" % [army.get_status_text(), _weapon_text(row)])
 	_click(row.get_slot_button(Loadout.Slot.WEAPON))
 	_click(army.get_convoy_panel().get_to_convoy_button())
 	row = army.get_rows()[0]
@@ -221,7 +221,7 @@ func _test_view_only() -> void:
 	army.open(session, 0, ArmyView.Mode.VIEW)
 	_lay_out(army)
 	var row: UnitGearRow = army.get_rows()[0]
-	var slot: Button = row.get_slot_button(Loadout.Slot.WEAPON)
+	var slot: GearSlotButton = row.get_slot_button(Loadout.Slot.WEAPON)
 	slot.grab_focus()
 	var tip_shown: bool = row.get_default_entry().get_tip().visible
 	_press_key(KEY_ENTER)
@@ -242,7 +242,7 @@ func _test_legacy_item() -> void:
 	var camp: Control = _open_camp()
 	var army: ArmyView = _open_army(camp, "key")
 	var row: UnitGearRow = army.get_rows()[0]
-	var text: String = row.get_slot_button(Loadout.Slot.WEAPON).text
+	var text: String = row.get_slot_button(Loadout.Slot.WEAPON).get_slot_text()
 	_press_key(KEY_ENTER)
 	_check.call("legacy: a real Basic weapon shows as an item, no tag, and can be picked up", (
 			not row.is_showing_default() and text == "Weapon: %s" % [basic.display_name]
@@ -683,3 +683,8 @@ func _press_pad(button: JoyButton) -> void:
 
 func _on_placement_chosen(placement: ItemPlacement) -> void:
 	_placed.append(placement)
+
+
+# The words row's Weapon slot shows.
+func _weapon_text(row: UnitGearRow) -> String:
+	return row.get_slot_button(Loadout.Slot.WEAPON).get_slot_text()

@@ -6,7 +6,7 @@
 # File:     campaign_map_screen.gd
 # Author:
 # Created:  November 14, 2026
-# Modified: December 4, 2026
+# Modified: December 7, 2026
 # ==============================================================================
 
 extends Control
@@ -19,8 +19,8 @@ extends Control
 ## [member draw_moment], then the host routes.[br]
 ## Sends through a [CampaignLink]; once a batch leaves the map with no draw to show, solo and the
 ## host go where the run belongs ([method RunScreen.go]). A refusal shows its reason. Army opens
-## the [ArmyView], Heirlooms the run bar's heirlooms; in co-op Team opens the [TeamPanel] and the
-## army view's Swaps the [SwapPanel]. Shown in a [ScreenHost], under its run bar and hint bar.
+## the [ArmyView] on Gear, Heirlooms the run bar's heirlooms; in co-op Team opens the view on its
+## Team tab, beside Swaps. Shown in a [ScreenHost], under its run bar and hint bar.
 ## Every batch rebuilds the screen; the run's facts play ([CampaignPlayback]) as it opens.
 ##
 ## @tutorial(Campaign and run flow, Co-op): docs/design/campaign-run.md
@@ -39,15 +39,16 @@ extends Control
 #   "ui_cancel"            -> Esc; pad B [Circle]   (the pause menu, which reads it; while the
 #                             heirlooms have focus, read here in _input: back to the map)
 #   "open_menu"            -> no key; pad Menu      (the pause menu, which reads it)
-#   "open_army"            -> U; pad L3              (read in _unhandled_input: opens the army view;
-#                             inside it the view reads ui_cancel, closing it)
+#   "open_army"            -> U; pad L3              (read in _unhandled_input: opens the army view
+#                             on Gear; inside it the view reads ui_cancel, closing it, and
+#                             target_prev / target_next, changing tabs)
 #   "open_heirlooms"       -> H; pad R3              (read in _unhandled_input: focus onto the run
 #                             bar's heirlooms; again, or ui_cancel, back to the map)
 #   "ready_toggle"         -> R; pad Y               (co-op, read in _unhandled_input: presses the
 #                             vote's Ready, or says why it can't be pressed yet)
 #   "team_panel"           -> Tab; pad X             (co-op, read in _input before the GUI, which
-#                             takes Tab for focus: opens the team panel over the map; again closes
-#                             it. Not while the co-op menu is open)
+#                             takes Tab for focus: opens the army view on Team; on Team, closes
+#                             it; on another tab, shows Team. Not while the co-op menu is open)
 #   None is read during the draw or while a panel is open over the map.
 #   Mouse: a click on a reachable stop chooses or votes for it, on Army or Heirlooms opens them, on
 #   Ready presses or takes back the seat's Ready; hovering any stop describes it, a vote badge
@@ -69,8 +70,8 @@ const HINT_DRAWN: StringName = &"DRAWN"
 ## The hint context while the drawn node shows in co-op: the team moves on.
 const HINT_DRAWN_COOP: StringName = &"DRAWN_COOP"
 
-## The hint context while the army view shows.
-const HINT_ARMY: StringName = &"ARMY"
+## The hint context while the army view shows Gear alone; the view sets it and its other tabs'.
+const HINT_ARMY: StringName = ArmyView.HINT_GEAR
 
 ## The input action that opens the army view.
 const ARMY_ACTION: StringName = &"open_army"
@@ -81,7 +82,7 @@ const HEIRLOOMS_ACTION: StringName = &"open_heirlooms"
 ## The input action that presses the vote's Ready.
 const READY_ACTION: StringName = &"ready_toggle"
 
-## The input action that opens and closes the team panel.
+## The input action that opens the army view on Team, and closes it there.
 const TEAM_ACTION: StringName = &"team_panel"
 
 ## The run bar's title while the map shows.
@@ -122,8 +123,6 @@ var _run_heirlooms: HeirloomBar = null
 @onready var _army_button: Button = %ArmyButton
 @onready var _heirlooms_button: Button = %HeirloomsButton
 @onready var _army_view: ArmyView = %ArmyView
-@onready var _team_panel: TeamPanel = %TeamPanel
-@onready var _swap_panel: SwapPanel = %SwapPanel
 @onready var _vote_status: RouteVoteStatus = %RouteVoteStatus
 @onready var _ready_status: TeamReadyStatus = %TeamReadyStatus
 @onready var _swap_status: SwapStatus = %SwapStatus
@@ -154,9 +153,6 @@ func _ready() -> void:
 	_heirlooms_button.pressed.connect(_open_heirlooms)
 	_army_view.command_ready.connect(_on_army_view_command_ready)
 	_army_view.closed.connect(_on_army_view_closed)
-	_army_view.team_requested.connect(_on_army_view_team_requested)
-	_army_view.swaps_requested.connect(_on_army_view_swaps_requested)
-	_swap_panel.command_ready.connect(_on_swap_panel_command_ready)
 	_gate = ScreenGate.new(SceneRouter.Screen.CAMPAIGN_MAP, _ready_status)
 	_gate.released.connect(_on_gate_released)
 	_gate.ready_seats_changed.connect(_on_gate_ready_seats_changed)
@@ -208,12 +204,15 @@ func _input(event: InputEvent) -> void:
 		return
 	if not event.is_action_pressed(TEAM_ACTION) or not _link.is_coop() or _pause_menu.is_open():
 		return
-	if _team_panel.visible:
+	if _army_view.visible:
 		get_viewport().set_input_as_handled()
-		_team_panel.close()
-	elif not _is_drawing and not _is_panel_open():
+		if _army_view.get_current_tab() == ArmyView.Tab.TEAM:
+			_army_view.close()
+		else:
+			_army_view.show_tab(ArmyView.Tab.TEAM)
+	elif not _is_drawing:
 		get_viewport().set_input_as_handled()
-		_open_team()
+		_open_army(ArmyView.Tab.TEAM)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -245,7 +244,7 @@ func get_hint_labels() -> Dictionary[String, String]:
 	return hint_labels
 
 
-## The army view, for tests and captures.
+## The army view, with its Team and Swaps tabs in co-op, for tests and captures.
 func get_army_view() -> ArmyView:
 	return _army_view
 
@@ -287,16 +286,6 @@ func get_stop_cards() -> Array[MapStopCard]:
 		if child is MapStopCard and not child.is_queued_for_deletion():
 			cards.append(child as MapStopCard)
 	return cards
-
-
-## The team panel, for tests and captures.
-func get_team_panel() -> TeamPanel:
-	return _team_panel
-
-
-## The swap panel, for tests and captures.
-func get_swap_panel() -> SwapPanel:
-	return _swap_panel
 
 
 ## The route vote's status, for tests and captures.
@@ -402,9 +391,9 @@ func _map_context() -> StringName:
 	return HINT_VOTE if _link != null and _link.is_coop() else HINT_CONTEXT
 
 
-# Whether a panel shows over the map: the army view, the team panel or the swap panel.
+# Whether a panel shows over the map: the army view, with its Team and Swaps tabs.
 func _is_panel_open() -> bool:
-	return _army_view.visible or _team_panel.visible or _swap_panel.visible
+	return _army_view.visible
 
 
 # The ScreenHost the screen is shown in; null when opened alone (tests).
@@ -445,7 +434,7 @@ func _follow_run_heirlooms(bar: HeirloomBar) -> void:
 		bar.navigation_ended.connect(_on_heirloom_bar_navigation_ended)
 
 
-# Each teammate's vote and swaps, for the team panel's notes.
+# Each teammate's vote and swaps, for the Team tab's notes.
 func _team_notes() -> Dictionary[int, String]:
 	var run: CampaignRunState = _link.session.run
 	var votes: Dictionary[int, int] = run.open_route_votes()
@@ -501,13 +490,14 @@ func _on_link_batch_resolved(batch: CampaignBatch, is_answer: bool) -> void:
 		return
 	if is_answer:
 		_status_label.text = ""
+	_army_view.note_batch(batch, _link.seat)
 	_show_coop()
 	_show_stop_cards()
 	if _army_view.visible and (_link.touches_seat(batch) or _names_seat_in_swap(batch)):
 		_army_view.refresh()
 	if _link.is_coop():
-		_team_panel.refresh(_team_notes())
-	_swap_panel.refresh()
+		_army_view.refresh_team(_team_notes())
+	_army_view.refresh_swaps()
 
 
 # The node batch's route draw entered: its NODE_CHOSEN for no seat. NO_NODE without one.
@@ -538,8 +528,6 @@ func _names_seat_in_swap(batch: CampaignBatch) -> bool:
 func _show_draw(drawn: int, followers: PackedInt32Array) -> void:
 	_is_drawing = true
 	_is_draw_sent = false
-	_swap_panel.close()
-	_team_panel.close()
 	_army_view.close()
 	if is_instance_valid(_run_heirlooms):
 		_run_heirlooms.close_focus()
@@ -634,8 +622,8 @@ func _on_link_refused(reason: String) -> void:
 		_status_label.text = "Can't draw the route: %s." % [reason]
 		_show_coop()
 		return
-	if _swap_panel.visible:
-		_swap_panel.show_refusal(reason)
+	if _army_view.visible and _army_view.get_current_tab() == ArmyView.Tab.SWAPS:
+		_army_view.show_swap_refusal(reason)
 	elif _army_view.visible:
 		_army_view.show_problem("Can't do that: %s." % [reason])
 	else:
@@ -675,13 +663,16 @@ func _on_map_view_node_inspected(node_id: int) -> void:
 		card.set_highlighted(card.node_id == node_id)
 
 
-# Opens the army view to view and scrap, remembering the focus to give back.
-func _open_army() -> void:
+# Opens the army view on tab to view and scrap, remembering the focus to give back; the view sets
+# the hint context of each tab.
+func _open_army(tab: ArmyView.Tab = ArmyView.Tab.GEAR) -> void:
 	if _is_leaving or _is_drawing or _army_view.visible:
 		return
 	_focus_before_army = get_viewport().gui_get_focus_owner()
-	_army_view.open(_link.session, _link.seat, ArmyView.Mode.VIEW)
-	_hints.context = HINT_ARMY
+	var notes: Dictionary[int, String] = {}
+	if _link.is_coop():
+		notes = _team_notes()
+	_army_view.open(_link.session, _link.seat, ArmyView.Mode.VIEW, tab, notes)
 
 
 # Moves focus onto the run bar's heirlooms, or back off them; nothing outside a host or while the
@@ -695,24 +686,7 @@ func _open_heirlooms() -> void:
 		_run_heirlooms.open_focus()
 
 
-# Opens the team panel over the map, with each teammate's vote and swaps.
-func _open_team() -> void:
-	_team_panel.open(_link.session, _link.seat, _team_notes())
-
-
 func _on_army_view_command_ready(command: CampaignCommand) -> void:
-	_link.send(command)
-
-
-func _on_army_view_team_requested() -> void:
-	_open_team()
-
-
-func _on_army_view_swaps_requested() -> void:
-	_swap_panel.open(_link.session, _link.seat)
-
-
-func _on_swap_panel_command_ready(command: CampaignCommand) -> void:
 	_link.send(command)
 
 
@@ -736,13 +710,16 @@ func _on_heirloom_bar_navigation_ended() -> void:
 	_hints.context = _map_context()
 
 
-# Steam reported a name late: the open Team view's notes again, each row redrawn in place so focus
-# on a teammate's heirlooms stays (TeamPanel.refresh() would rebuild the rows and drop it).
+# Steam reported a name late: the open Team tab's notes again, each row redrawn in place so focus
+# on a teammate's heirlooms stays (TeamList.refresh() would rebuild the rows and drop it).
 func _on_steam_network_member_name_changed(_steam_id: int) -> void:
-	if _is_leaving or _link == null or _link.session == null or not _team_panel.visible:
+	var shows_team: bool = (
+			_army_view.visible and _army_view.get_current_tab() == ArmyView.Tab.TEAM
+	)
+	if _is_leaving or _link == null or _link.session == null or not shows_team:
 		return
 	var notes: Dictionary[int, String] = _team_notes()
 	var catalog: EffectCatalog.Index = EffectCatalog.index()
-	for row: TeammateRow in _team_panel.get_rows():
+	for row: TeammateRow in _army_view.get_team_list().get_rows():
 		var note: String = notes.get(row.shown_seat, "")
 		row.show_seat(_link.session.run, row.shown_seat, catalog, note)

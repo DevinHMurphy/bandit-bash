@@ -6,17 +6,18 @@
 # File:     499_zzzzz_map_vote_states.gd
 # Author:
 # Created:  December 4, 2026
-# Modified: December 4, 2026
+# Modified: December 7, 2026
 # ==============================================================================
 
 extends "res://tools/captures/capture_group.gd"
 ## The co-op map's vote states and the quiet road, in the screen host: on a 4-seat run seeded
 ## RUN_SEED standing in for the run in CampaignService (as 490's does; nothing is saved), the host
 ## not yet voted while two teammates have ("Ready (vote first)"), the shares once the host votes,
-## the Team panel opened by Tab, and the draw with a follower's line, its moment held; then the
-## quiet road in co-op and solo, each an Unknown entered on a run built in memory. The run comes
-## back after, on its map, so 500 starts as before. The pause variants are 494_coop_pause_menu's;
-## the menu with no run is 501_solo_pause_options' first shot, after 500 ends the run.[br]
+## the army view's Team tab opened by Tab, and the draw with a follower's line, its moment held;
+## then the quiet road in co-op and solo, each an Unknown entered on a run built in memory. The
+## run comes back after, on its map, so 500 starts as before. The pause variants are
+## 494_coop_pause_menu's; the menu with no run is 501_solo_pause_options' first shot, after 500
+## ends the run.[br]
 ## Needs: the map, as 499_zzzz_rule_keywords leaves it.
 
 const Fixture = preload("res://tests/campaign/node_fixture.gd")
@@ -72,11 +73,11 @@ func _vote_states() -> void:
 	await capture("coop4_vote_host_voted")
 	_press_key(KEY_TAB)
 	await frames(SETTLE_FRAMES)
-	var team: TeamPanel = scene().call(&"get_team_panel")
-	if not team.visible:
-		fail("Tab didn't open the Team panel")
+	var army: ArmyView = scene().call(&"get_army_view")
+	if not army.visible or army.get_current_tab() != ArmyView.Tab.TEAM:
+		fail("Tab didn't open the army view on Team")
 	await capture("coop4_team_panel")
-	team.close()
+	army.close()
 	scene().set(&"draw_moment", HELD_DRAW)
 	var status: RouteVoteStatus = scene().call(&"get_vote_status")
 	status.get_continue_button().pressed.emit()

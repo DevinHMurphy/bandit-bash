@@ -6,18 +6,18 @@
 # File:     map_vote_cases.gd
 # Author:
 # Created:  December 4, 2026
-# Modified: December 4, 2026
+# Modified: December 7, 2026
 # ==============================================================================
 
 extends RefCounted
-## The campaign map's co-op vote, Team panel and the quiet road, for tests/ui/campaign, on 4-seat
+## The campaign map's co-op vote, Team tab and the quiet road, for tests/ui/campaign, on 4-seat
 ## host runs through the real SaveService and CampaignService at 1280×720, the screens in a
 ## [ScreenHost] ([HostedScreen]). The vote's shares and percentages before and after the host
 ## votes (non-voters count toward the host's stop once it has), the seat lines, and after the
 ## draw its result and the followers' lines; the host's "Ready (vote first)", R saying why and
-## working once the host voted; the Team panel by Tab, its teammate rows, sprites and notes; the
-## quiet road titled Unknown solo and in co-op, R pressing its Ready. No press here leaves a
-## screen. Writes save files, so it runs only with a test user folder.
+## working once the host voted; the army view's Team tab by Tab, its teammate rows, sprites and
+## notes; the quiet road titled Unknown solo and in co-op, R pressing its Ready. No press here
+## leaves a screen. Writes save files, so it runs only with a test user folder.
 
 # The suite that runs this file; tests/case_files.gd finds it by this line.
 const SUITE: String = "ui/campaign"
@@ -192,7 +192,7 @@ func _test_ready_vote_first() -> void:
 	HostedScreen.remove(screen)
 
 
-# Tab opens the Team panel over the map: a row per teammate with the game's line, a sprite per
+# Tab opens the army view on its Team tab: a row per teammate with the game's line, a sprite per
 # unit and a note naming the vote; Tab again closes it, the hints given back.
 func _test_team_panel() -> void:
 	var session: CampaignSession = _start(4)
@@ -203,10 +203,11 @@ func _test_team_panel() -> void:
 	_submit(RouteVoteCommand.for_session(session, 1, stops[1]))
 	var screen: Control = _add(MAP_SCENE)
 	var hints: ScreenHints = screen.get_node(^"%ScreenHints")
-	var panel: TeamPanel = screen.call(&"get_team_panel")
+	var army: ArmyView = screen.call(&"get_army_view")
+	var panel: TeamList = army.get_team_list()
 	_press_key(KEY_TAB)
 	var rows: Array[TeammateRow] = panel.get_rows()
-	var opened: bool = panel.visible and hints.context == TeamPanel.HINT_TEAM
+	var opened: bool = panel.is_visible_in_tree() and hints.context == ArmyView.HINT_TEAM
 	var catalog: EffectCatalog.Index = EffectCatalog.index()
 	var wrong: PackedStringArray = []
 	for row: TeammateRow in rows:
@@ -230,7 +231,7 @@ func _test_team_panel() -> void:
 	), "%d rows; %s" % [rows.size(), ", ".join(wrong)])
 	_press_key(KEY_TAB)
 	_check.call("team: Tab again closes it, the map's hints back", (
-			not panel.visible and hints.context == &"VOTE"
+			not army.visible and hints.context == &"VOTE"
 	), "%s" % [hints.context])
 	HostedScreen.remove(screen)
 

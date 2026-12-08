@@ -152,16 +152,17 @@ func _test_map() -> void:
 			and status == "Can't go there: Player 1 hasn't taken its starting heirloom."
 	), "%s; %s" % [status, _batches])
 	host.pending_offers.erase(StartingOffer.OFFER_KEY)
+	var map_context: StringName = (screen.get_node(^"ScreenHints") as ScreenHints).context
 	_press_key(KEY_U)
 	var army: ArmyView = screen.call(&"get_army_view")
 	var rows_own: bool = not army.get_rows().is_empty()
 	for row: UnitGearRow in army.get_rows():
 		rows_own = rows_own and own.unit(row.unit_id) != null
-	var team_button: Button = army.get_team_button()
-	_check.call("map: U opens seat 1's army, with Team in co-op", (
-			army.visible and rows_own and team_button.visible
-	), "rows %d, team %s" % [army.get_rows().size(), team_button.visible])
-	_test_team_panel_by_keys(screen, team_button, &"ARMY")
+	var team_tab: Button = army.get_tab_bar().get_tab_button(ArmyView.Tab.TEAM)
+	_check.call("map: U opens seat 1's army, with a Team tab in co-op", (
+			army.visible and rows_own and team_tab.is_visible_in_tree()
+	), "rows %d, team %s" % [army.get_rows().size(), team_tab.is_visible_in_tree()])
+	_test_team_tab_by_keys(screen, army, map_context)
 	own.gold = OWN_GOLD + 1
 	var beet: String = session.ids.next_item_id("Heartbeet")
 	host.items[beet] = ItemInstance.new(beet, INGREDIENT)
@@ -177,19 +178,19 @@ func _test_map() -> void:
 	host_offer.store(host)
 
 
-# The Team panel over screen, opened from opener by keys: a row per teammate naming them, Enter
-# on it onto their heirlooms, Esc back, Esc again closed with the focus and hints given back.
-func _test_team_panel_by_keys(screen: Control, opener: Button, context: StringName) -> void:
+# The army view's Team tab on screen's map, reached by keys: E onto it, a row per teammate naming
+# them, Enter on it onto their heirlooms, Esc back, Esc again closing the view, the map's hints
+# given back (context).
+func _test_team_tab_by_keys(screen: Control, army: ArmyView, context: StringName) -> void:
 	var hints: ScreenHints = screen.get_node(^"ScreenHints")
-	var panel: TeamPanel = screen.call(&"get_team_panel")
-	opener.grab_focus()
-	_press_key(KEY_ENTER)
+	var panel: TeamList = army.get_team_list()
+	_press_key(KEY_E)
 	var rows: Array[TeammateRow] = panel.get_rows()
 	var name_text: String = rows[0].get_name_button().text if not rows.is_empty() else ""
-	_check.call("team (keys): Enter on Team lists the teammate by name and gold", (
-			panel.visible and rows.size() == 1 and rows[0].shown_seat == 0
+	_check.call("team (keys): E shows Team, listing the teammate by name and gold", (
+			panel.is_visible_in_tree() and rows.size() == 1 and rows[0].shown_seat == 0
 			and name_text.begins_with("Player 1 · Gold %d" % [HOST_GOLD])
-			and hints.context == TeamPanel.HINT_TEAM
+			and hints.context == ArmyView.HINT_TEAM
 			and rows[0].get_name_button().has_focus()
 	), "%s; %s" % [name_text, hints.context])
 	if rows.is_empty():
@@ -199,15 +200,14 @@ func _test_team_panel_by_keys(screen: Control, opener: Button, context: StringNa
 	var icons_context: StringName = hints.context
 	_press_key(KEY_ESCAPE)
 	_check.call("team (keys): Enter reads the teammate's heirlooms; Esc goes back to the row", (
-			on_icons and icons_context == TeamPanel.HINT_HEIRLOOMS
-			and not rows[0].is_reading_heirlooms() and panel.visible
-			and rows[0].get_name_button().has_focus() and hints.context == TeamPanel.HINT_TEAM
+			on_icons and icons_context == ArmyView.HINT_TEAM_HEIRLOOMS
+			and not rows[0].is_reading_heirlooms() and panel.is_visible_in_tree()
+			and rows[0].get_name_button().has_focus() and hints.context == ArmyView.HINT_TEAM
 	), "%s, %s" % [on_icons, icons_context])
 	_press_key(KEY_ESCAPE)
-	_check.call("team (keys): Esc closes it, giving back the focus and the hints", (
-			not panel.visible and opener.has_focus() and hints.context == context
-			and not _root.get_tree().paused
-	), "%s; %s" % [opener.has_focus(), hints.context])
+	_check.call("team (keys): Esc closes the army view, giving back the map's hints", (
+			not army.visible and hints.context == context and not _root.get_tree().paused
+	), str(hints.context))
 
 
 func _test_starting_offer() -> void:

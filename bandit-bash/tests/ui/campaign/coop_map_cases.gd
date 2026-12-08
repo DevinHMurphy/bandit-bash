@@ -6,7 +6,7 @@
 # File:     coop_map_cases.gd
 # Author:
 # Created:  November 23, 2026
-# Modified: December 4, 2026
+# Modified: December 7, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -16,10 +16,11 @@ extends RefCounted
 ## re-vote moving it, the same node sending nothing, no vote drawing (a teammate's last or the
 ## seat's own), then the seat's Ready reached by down and pressed, which with no session lets the
 ## host draw at once: the drawn node and its votes show, no Ready, the run already inside it. The
-## swap flow: a proposal made, declined, withdrawn and accepted, shown on both seats' units until
-## it ends, in the side panel and the Team panel's notes; each refusal named for the teammate,
-## made by staging the run under a panel that still shows what it saw. Solo still chooses with
-## ChooseNodeCommand and shows no co-op part. No press here leaves the map, so nothing changes
+## swap flow on the army view's Swaps tab: a proposal made, declined (the card saying so until
+## proposed again), withdrawn and accepted, shown on both seats' units until it ends, in the side
+## panel and the Team tab's notes; each refusal named for the teammate on its card, made by staging
+## the run under a tab that still shows what it saw. Solo still chooses with ChooseNodeCommand and
+## shows no co-op part, its army view no tabs. No press here leaves the map, so nothing changes
 ## scene. Writes save files, so it runs only with a test user folder; it deletes user://saves/
 ## before and after. It never names an autoload: they are reached as nodes.
 
@@ -149,15 +150,18 @@ func _test_votes(count: int, local: int) -> void:
 	_remove(screen)
 
 
-# The Team panel's notes name each teammate's vote: voted for a node, or not yet.
+# The Team tab's notes name each teammate's vote: voted for a node, or not yet. Tab opens the
+# army view on Team; Tab again closes it.
 func _test_team_votes(screen: Control, run: CampaignRunState, others: PackedInt32Array) -> void:
-	_press_key(KEY_U)
+	_press_key(KEY_TAB)
 	var army: ArmyView = screen.call(&"get_army_view")
-	army.get_team_button().pressed.emit()
-	var panel: TeamPanel = screen.call(&"get_team_panel")
+	var panel: TeamList = army.get_team_list()
 	var votes: Dictionary[int, int] = run.open_route_votes()
 	var notes: PackedStringArray = []
-	var notes_match: bool = panel.visible and panel.get_rows().size() == others.size()
+	var notes_match: bool = (
+			army.visible and army.get_current_tab() == ArmyView.Tab.TEAM
+			and panel.is_visible_in_tree() and panel.get_rows().size() == others.size()
+	)
 	for row: TeammateRow in panel.get_rows():
 		var note: String = row.get_note_text()
 		notes.append(note)
@@ -166,9 +170,9 @@ func _test_team_votes(screen: Control, run: CampaignRunState, others: PackedInt3
 				if votes.has(row.shown_seat) else "Hasn't voted."
 		)
 		notes_match = notes_match and note.contains(expected)
-	_check.call("votes: the Team panel notes each teammate's vote", notes_match, str(notes))
-	panel.close()
-	army.close()
+	_check.call("votes: Tab opens Team, noting each teammate's vote", notes_match, str(notes))
+	_press_key(KEY_TAB)
+	_check.call("votes: Tab on Team closes the army view", not army.visible, "")
 
 
 # The run already inside the node its votes drew: the drawn node and its votes shown, no Ready,
@@ -259,10 +263,10 @@ func _test_swaps(count: int, local: int) -> void:
 	var panel: SwapPanel = _open_swaps(screen)
 	var hints: ScreenHints = screen.get_node(^"ScreenHints")
 	var row: SwapRow = panel.get_row(partner)
-	_check.call("swaps (%s): Army, then Swaps, opens a row per teammate" % [tag], (
-			panel.visible and panel.get_rows().size() == count - 1 and row != null
+	_check.call("swaps (%s): Army, then the Swaps tab, shows a card per teammate" % [tag], (
+			panel.is_visible_in_tree() and panel.get_rows().size() == count - 1 and row != null
 			and row.get_summary() == "No swap with %s." % [CampaignLink.seat_name(partner)]
-			and hints.context == SwapPanel.HINT_SWAPS
+			and hints.context == ArmyView.HINT_SWAPS
 	), "%d rows; %s" % [panel.get_rows().size(), hints.context])
 	if row == null:
 		_remove(screen)
@@ -279,8 +283,8 @@ func _test_swaps(count: int, local: int) -> void:
 				CampaignLink.seat_name(partner),
 			]
 			and commander != null and commander.disabled
-			and commander.text.ends_with("(commander)")
-	), "%s; %s" % [picker.get_prompt(), "none" if commander == null else commander.text])
+			and _pick_text(commander).ends_with(SwapPicker.COMMANDER_REASON)
+	), "%s; %s" % [picker.get_prompt(), _pick_text(commander)])
 	_press_key(KEY_ENTER)
 	_batches.clear()
 	_press_key(KEY_ENTER)
@@ -303,19 +307,25 @@ func _test_swaps(count: int, local: int) -> void:
 		return
 	_submit(AnswerSwapCommand.new(partner, local, false, proposal.unit_a, proposal.unit_b))
 	row = panel.get_row(partner)
-	_check.call("swaps (%s): the teammate's decline ends it; the row offers Propose again" % [
+	_check.call("swaps (%s): the teammate's decline ends it; the card says so, offering another" % [
 		tag,
 	], (
 			row.get_status() == SwapText.PairStatus.NONE and run.swap_proposals.is_empty()
-			and not swap_status.visible
-	), row.get_summary())
+			and not swap_status.visible and row.is_declined()
+			and row.get_chip_state() == SwapStateChip.State.DECLINED
+			and row.get_summary() == "%s declined your offer." % [CampaignLink.seat_name(partner)]
+			and row.get_propose_button().text == "Propose another"
+	), "%s; %s" % [row.get_summary(), row.get_propose_button().text])
 	_click(row.get_propose_button())
 	_click(picker.get_unit_buttons()[_index_of(picker, mine[0])])
 	_batches.clear()
 	_click(picker.get_unit_buttons()[_index_of(picker, theirs[0])])
 	row = panel.get_row(partner)
-	_check.call("swaps (%s): a proposal by mouse names the units clicked" % [tag], (
+	_check.call("swaps (%s): a proposal by mouse names the units clicked, the decline gone" % [
+		tag,
+	], (
 			_only_batch(local, false) and row.get_status() == SwapText.PairStatus.PROPOSED_BY_VIEWER
+			and not row.is_declined()
 			and UnitSwap.between(run, local, partner) != null
 			and UnitSwap.between(run, local, partner).unit_a == mine[0]
 			and UnitSwap.between(run, local, partner).unit_b == theirs[0]
@@ -364,11 +374,12 @@ func _test_swaps(count: int, local: int) -> void:
 				"Swapping with %s." % [name],
 			])
 	), "%s; %s" % [_batches, row.get_summary()])
-	_press_key(KEY_ESCAPE)
 	var army: ArmyView = screen.call(&"get_army_view")
-	_check.call("swaps (%s): Esc closes the panel, back to the army view's Swaps" % [tag], (
-			not panel.visible and army.visible and army.get_swaps_button().has_focus()
-	), "panel %s" % [panel.visible])
+	_press_key(KEY_Q)
+	_press_key(KEY_Q)
+	_check.call("swaps (%s): Q twice steps back through Team to Gear" % [tag], (
+			army.get_current_tab() == ArmyView.Tab.GEAR and not panel.is_visible_in_tree()
+	), str(army.get_current_tab()))
 	var both: String = "Next combat: %s goes to %s's map; their %s comes to yours." % [
 		SwapText.unit_label(run, local, mine[0], local, _catalog), name,
 		SwapText.unit_title(run, partner, theirs[0], _catalog),
@@ -377,17 +388,18 @@ func _test_swaps(count: int, local: int) -> void:
 			_row_text(army, mine[0]).ends_with("\nSwap: to %s's map" % [name])
 			and army.get_swap_note_text() == both
 	), "%s; %s" % [_row_text(army, mine[0]), army.get_swap_note_text()])
-	army.get_team_button().pressed.emit()
-	var team: TeamPanel = screen.call(&"get_team_panel")
+	_press_key(KEY_E)
+	var team: TeamList = army.get_team_list()
 	var note: String = _team_note(team, partner)
-	_check.call("swaps (%s): the Team panel notes the teammate's swap and vote" % [tag], (
-			note == "Hasn't voted. Swapping their %s for %s next combat." % [
+	_check.call("swaps (%s): E shows Team, noting the teammate's swap and vote" % [tag], (
+			army.get_current_tab() == ArmyView.Tab.TEAM
+			and note == "Hasn't voted. Swapping their %s for %s next combat." % [
 				SwapText.unit_title(run, partner, theirs[0], _catalog),
 				SwapText.unit_label(run, local, mine[0], local, _catalog),
 			]
 	), note)
-	team.close()
-	army.close()
+	_press_key(KEY_ESCAPE)
+	_check.call("swaps (%s): Esc closes the army view" % [tag], not army.visible, "")
 	_remove(screen)
 	_service.call(&"set_local_seat", partner)
 	var other_screen: Control = _add(MAP_SCENE)
@@ -583,10 +595,13 @@ func _test_solo() -> void:
 	), "%s; %s" % [screen.call(&"get_info_text"), hints.context])
 	_press_key(KEY_U)
 	var army: ArmyView = screen.call(&"get_army_view")
-	_check.call("solo: the army view offers neither Team nor Swaps", (
-			army.visible and not army.get_team_button().visible
-			and not army.get_swaps_button().visible
-	), "")
+	_press_key(KEY_E)
+	_check.call("solo: the army view shows Gear with no tabs; E stays on Gear", (
+			army.visible and not army.get_tab_bar().visible
+			and army.get_current_tab() == ArmyView.Tab.GEAR
+	), str(army.get_current_tab()))
+	_press_key(KEY_TAB)
+	_check.call("solo: Tab opens no Team", army.get_current_tab() == ArmyView.Tab.GEAR, "")
 	army.close()
 	# Inside a node, so the choice is refused and the screen stays: the command it sent shows.
 	session.run.flow.stage = RunFlow.Stage.NODE
@@ -624,12 +639,12 @@ func _start(count: int, local: int) -> CampaignSession:
 	return session
 
 
-# Opens screen's army view by U, then its Swaps by click: the swap panel.
+# Opens screen's army view by U, then its Swaps tab by click: the Swaps page.
 func _open_swaps(screen: Control) -> SwapPanel:
 	_press_key(KEY_U)
 	var army: ArmyView = screen.call(&"get_army_view")
-	_click(army.get_swaps_button())
-	return screen.call(&"get_swap_panel") as SwapPanel
+	_click(army.get_tab_bar().get_tab_button(ArmyView.Tab.SWAPS))
+	return army.get_swap_panel()
 
 
 func _session() -> CampaignSession:
@@ -706,6 +721,12 @@ func _commander_button(picker: SwapPicker, seat_run: SeatRun) -> Button:
 	return null
 
 
+# A picker row's words as shown; "none" for no row.
+func _pick_text(button: Button) -> String:
+	var row: UnitPickRow = button as UnitPickRow
+	return "none" if row == null else row.get_row_text()
+
+
 func _row_text(army: ArmyView, unit_id: String) -> String:
 	for row: UnitGearRow in army.get_rows():
 		if row.unit_id == unit_id:
@@ -713,7 +734,7 @@ func _row_text(army: ArmyView, unit_id: String) -> String:
 	return ""
 
 
-func _team_note(panel: TeamPanel, seat: int) -> String:
+func _team_note(panel: TeamList, seat: int) -> String:
 	for row: TeammateRow in panel.get_rows():
 		if row.shown_seat == seat:
 			return row.get_note_text()
@@ -752,11 +773,22 @@ func _remove(screen: Control) -> void:
 	HostedScreen.remove(screen)
 
 
-# Sorts the screen's containers twice, parents first, as a frame's deferred sort would.
+# Sorts the screen's containers twice, parents first, wrapped labels measuring their new width
+# and picker rows fitting their content between, as a frame's deferred sort would.
 func _lay_out(screen: Control) -> void:
 	for _pass: int in 2:
 		for node: Node in screen.find_children("*", "Container", true, false):
 			node.notification(Container.NOTIFICATION_SORT_CHILDREN)
+		for node: Node in screen.find_children("*", "Label", true, false):
+			var label: Label = node as Label
+			if label.autowrap_mode == TextServer.AUTOWRAP_OFF or label.text.is_empty():
+				continue
+			var text: String = label.text
+			label.text = ""
+			label.text = text
+		for node: Node in screen.find_children("*", "Button", true, false):
+			if node is UnitPickRow:
+				(node as UnitPickRow).fit_content()
 
 
 # A left click at the middle of control, its screen laid out first.

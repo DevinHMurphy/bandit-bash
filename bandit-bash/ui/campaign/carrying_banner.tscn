@@ -1,0 +1,51 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/campaign/carrying_banner.gd" id="1_banner"]
+[ext_resource type="PackedScene" path="res://ui/campaign/victory/reward_icon.tscn" id="2_icon"]
+
+[node name="CarryingBanner" type="PanelContainer"]
+theme_type_variation = &"InsetPanel"
+script = ExtResource("1_banner")
+
+[node name="Margin" type="MarginContainer" parent="."]
+layout_mode = 2
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_top = 6
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_bottom = 6
+
+[node name="Line" type="HBoxContainer" parent="Margin"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Icon" parent="Margin/Line" instance=ExtResource("2_icon")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(32, 32)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+
+[node name="Words" type="VBoxContainer" parent="Margin/Line"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_override_constants/separation = 0
+
+[node name="Carrying" type="Label" parent="Margin/Line/Words"]
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+text = "Carrying"
+
+[node name="ItemName" type="Label" parent="Margin/Line/Words"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"CardNameLabel"
+text = "Item"
+text_overrun_behavior = 3
+
+[node name="OutlineNote" type="Label" parent="Margin/Line"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+theme_type_variation = &"MutedLabel"
+text = "Gold outlines show where it can go"

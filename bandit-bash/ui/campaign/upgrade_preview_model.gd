@@ -6,14 +6,15 @@
 # File:     upgrade_preview_model.gd
 # Author:
 # Created:  November 30, 2026
-# Modified: November 30, 2026
+# Modified: December 7, 2026
 # ==============================================================================
 
 class_name UpgradePreviewModel
 extends RefCounted
-## What Train's upgrade gives a unit, as one line for the [UnitChoicePanel]: the upgraded name, the
-## "+" trait, each stat gain, the Stance gain, then a big upgrade's new weapon types (with
-## Sidearm) and movement type, such as "Archer+: Volley+, +2 MGT, +1 SPD, +1 Stance"
+## What Train's upgrade gives a unit, as one line: the preview of its row in the Camp's
+## [UnitPicker] ([member UnitPickEntry.preview]). The upgraded name, the "+" trait, each stat gain,
+## the Stance gain, then a big upgrade's new weapon types (with Sidearm) and movement type, such
+## as "Archer+: Volley+, +2 MGT, +1 SPD, +1 Stance"
 ## (unit-roster.md, Upgrades). Every part is read from the type's upgrade fields
 ## ([member UnitTypeDefinition.upgrade_stat_gains],
 ## [member UnitTypeDefinition.upgrade_stance_gain] and the rest), so a retuned type's line follows.

@@ -65,7 +65,7 @@ body{margin:0}
   </sc-for>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"scenario":{"editor":"enum","options":["none","seize","defend","survive","boss"],"default":"none"},"$preview":{"width":1160,"height":725}}'>
+<script type="text/x-dc" data-dc-script data-props='{"scenario":{"editor":"enum","options":["none","seize","defend","survive","boss"],"default":"none"},"layout":{"editor":"enum","options":["default","adjacent"],"default":"default"},"$preview":{"width":1160,"height":725}}'>
 class Component extends DCLogic {
   renderVals() {
     const SJ = '../assets/2406b67cc810a3926623b6caf948bf39.png';
@@ -84,12 +84,15 @@ class Component extends DCLogic {
       { c: 1, r: 0, side: ENEMY, sprite: GO, prof: null, hp: 25, max: 25, st: [3, 3], badges: ['Bedrock'], intent: 3 },
       { c: 4, r: 0, side: ENEMY, sprite: GO, prof: 'power', hp: 26, max: 26, st: [3, 3], badges: ['Bedrock'], leader: true, intent: 2 },
       { c: 6, r: 1, side: ENEMY, sprite: GO, prof: null, hp: 12, max: 19, st: [2, 1], badges: [], intent: 1, block: 6 },
-      { c: 3, r: 2, side: ALLY, sprite: SJ, prof: 'nimble', hp: 40, max: 40, st: [2, 2], badges: [] },
+      { c: 3, r: 2, side: ALLY, sprite: SJ, prof: 'balance', hp: 40, max: 40, st: [3, 3], badges: [] }, // the Serjeant: Simple Lance is a Balance weapon; Stance 3
       { c: 2, r: 3, side: ALLY, sprite: SJ, prof: 'balance', hp: 17, max: 22, st: [2, 1], badges: [], block: 3 },
       { c: 4, r: 4, side: ALLY, sprite: SJ, prof: null, hp: 30, max: 30, st: [2, 2], badges: [], acted: true },
       { c: 5, r: 3, side: ALLY, sprite: SJ, prof: 'power', hp: 9, max: 23, st: [2, 0], badges: [], exposed: true, block: 12 },
       { c: 7, r: 4, side: ENEMY, sprite: GO, prof: 'balance', hp: 18, max: 18, st: [3, 3], badges: [], acted: true }
     ];
+    // layout 'adjacent': the Militia stands next to the Serjeant (the Pouch target pick)
+    const lay = this.props.layout || 'default';
+    if (lay === 'adjacent') { list[4].c = 3; list[4].r = 3; }
     const sc = this.props.scenario ?? 'none';
     const TI = {"seize": "M5 22V3h2.2v1.2H19l-3.6 4.6L19 13.4H7.2V22z", "defend": "M12 2l8.5 3.2v6.3c0 5.3-3.6 8.9-8.5 10.5-4.9-1.6-8.5-5.2-8.5-10.5V5.2zM12 6.6l1.5 3.1 3.4.5-2.5 2.4.6 3.4L12 14.4 9 16l.6-3.4-2.5-2.4 3.4-.5z", "reinforce": "M2 9.5h2.2l9.8-5.6c1.6-.9 3.3-1.4 5-1.4H21v17.3h-2c-1.7 0-3.4-.5-5-1.4l-5-2.9V19a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-4.3H2z", "danger": "M12 2.5L23 21.5H1zM10.8 8.5h2.4l-.4 7h-1.6zM10.8 17h2.4v2.4h-2.4z", "leader": "M3 18h18l-1.5-11-5 5L12 4l-2.5 8-5-5z", "boss": "M2 16.5h20l-1.5-12-5 5L12 1.8 8.5 9.5l-5-5zM3 18.5h18v3H3z"};
     const SL = "M3.5 20.5L20.5 3.5";

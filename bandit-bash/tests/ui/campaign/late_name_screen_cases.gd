@@ -6,7 +6,7 @@
 # File:     late_name_screen_cases.gd
 # Author:
 # Created:  December 2, 2026
-# Modified: December 4, 2026
+# Modified: December 7, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -130,12 +130,11 @@ func _test_map_team() -> void:
 	))
 	var followers: int = _begin()
 	var screen: Control = _add(MAP_SCENE)
-	_press_key(KEY_U)
+	_press_key(KEY_TAB)
 	var army: ArmyView = screen.call(&"get_army_view")
-	army.get_team_button().pressed.emit()
-	var panel: TeamPanel = screen.call(&"get_team_panel")
+	var panel: TeamList = army.get_team_list()
 	var rows: Array[TeammateRow] = panel.get_rows()
-	if not panel.visible or rows.size() != 2:
+	if not panel.is_visible_in_tree() or rows.size() != 2:
 		_check.call("%s: Team opens with a row per teammate" % [tag], false, str(rows.size()))
 		_leave(tag, screen, followers)
 		run.swap_proposals.clear()
@@ -151,7 +150,7 @@ func _test_map_team() -> void:
 			and rows[0].get_name_button().text.begins_with(LATE_NAME + " · Gold ")
 	), "%s -> %s" % [first, late])
 	_check.call("%s: the rows redraw in place, the focus kept" % [tag], (
-			panel.get_rows() == rows and focused.has_focus() and panel.visible
+			panel.get_rows() == rows and focused.has_focus() and panel.is_visible_in_tree()
 	), "focus %s" % [_root.gui_get_focus_owner()])
 	_leave(tag, screen, followers)
 	run.swap_proposals.clear()

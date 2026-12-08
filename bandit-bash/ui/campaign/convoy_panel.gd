@@ -6,15 +6,16 @@
 # File:     convoy_panel.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: November 19, 2026
+# Modified: December 7, 2026
 # ==============================================================================
 
 class_name ConvoyPanel
-extends VBoxContainer
-## The convoy in the [ArmyView]: how full it is, then each item with a Scrap button showing the
-## gold it gives at the seat's rate ([method ItemPlacement.held_scrap_value]; items.md, Scrapping:
-## one step, showing the gold). While re-gearing, each item can be picked up too, and "Put it in
-## the convoy" takes the item being moved.
+extends PanelContainer
+## The convoy in the [ArmyView]'s Gear tab: "Convoy" and how full it is (N / the seat's max army
+## size), then a [ConvoyItemRow] per item with a Scrap button showing the gold it gives at the
+## seat's rate ([method ItemPlacement.held_scrap_value]; items.md, Scrapping: one step, showing
+## the gold). While re-gearing, each item can be picked up too, and "Put it in the convoy" takes
+## the item being moved.
 ##
 ## Presses are reported ([signal item_pressed], [signal scrap_pressed],
 ## [signal to_convoy_pressed]); the view decides what they mean. Every Scrap button is always
@@ -29,11 +30,9 @@ signal scrap_pressed(item_id: String)
 ## "Put it in the convoy" was pressed (re-gearing, while an item is being moved).
 signal to_convoy_pressed()
 
-## Each item button's least width, so an item's name fits at 1280×720.[br]
-## [b]Units:[/b] base units. [b]0:[/b] as wide as its text.
-@export var item_width: float = 200.0
+const ROW_SCENE: PackedScene = preload("res://ui/campaign/convoy_item_row.tscn")
 
-@onready var _title_label: Label = %ConvoyTitle
+@onready var _count_label: Label = %ConvoyCount
 @onready var _to_convoy_button: Button = %ToConvoyButton
 @onready var _rows: VBoxContainer = %Rows
 @onready var _empty_label: Label = %EmptyLabel
@@ -51,61 +50,61 @@ func show_convoy(
 	for child: Node in _rows.get_children():
 		_rows.remove_child(child)
 		child.queue_free()
-	_title_label.text = "Convoy %d / %d" % [
+	_count_label.text = "%d / %d" % [
 		seat_run.convoy.size(), ItemPlacement.convoy_capacity(seat_run, catalog),
 	]
 	_to_convoy_button.visible = can_move and is_carrying
 	_empty_label.visible = seat_run.convoy.is_empty()
 	for item_id: String in seat_run.convoy:
 		var item: ItemInstance = seat_run.items[item_id]
-		var row: HBoxContainer = HBoxContainer.new()
-		row.add_theme_constant_override(&"separation", 8)
-		var item_button: Button = Button.new()
-		item_button.text = CombatResultsModel.item_name(catalog.item(item.definition_id), item_id)
-		item_button.custom_minimum_size = Vector2(item_width, 36.0)
-		item_button.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		item_button.clip_text = true
-		item_button.disabled = not can_move
-		item_button.focus_mode = Control.FOCUS_ALL if can_move else Control.FOCUS_NONE
-		item_button.pressed.connect(_on_item_pressed.bind(item_id))
-		var scrap_button: Button = Button.new()
-		scrap_button.text = "Scrap +%d gold" % [
-			ItemPlacement.held_scrap_value(item, catalog, seat_run),
-		]
-		scrap_button.custom_minimum_size = Vector2(0.0, 36.0)
-		scrap_button.pressed.connect(_on_scrap_pressed.bind(item_id))
-		row.add_child(item_button)
-		row.add_child(scrap_button)
+		var definition: ItemDefinition = catalog.item(item.definition_id)
+		var icon: Texture2D = null if definition == null else definition.icon
+		# Trinkets and Pouch items draw the placeholder mark until the art pass gives them theirs.
+		if definition is TrinketDefinition or definition is ConsumableDefinition:
+			icon = null
+		var row: ConvoyItemRow = ROW_SCENE.instantiate()
 		_rows.add_child(row)
+		row.show_item(
+				item_id, CombatResultsModel.item_name(definition, item_id), icon,
+				ItemPlacement.held_scrap_value(item, catalog, seat_run), can_move
+		)
+		row.item_pressed.connect(_on_item_pressed)
+		row.scrap_pressed.connect(_on_scrap_pressed)
 
 
-## The convoy line as shown, such as [code]Convoy 2 / 4[/code], for tests.
+## The convoy line in words, such as [code]Convoy 2 / 4[/code], for tests.
 func get_title_text() -> String:
-	return _title_label.text
+	return "Convoy %s" % [_count_label.text]
+
+
+## Each item's row, in convoy order.
+func get_rows() -> Array[ConvoyItemRow]:
+	var found: Array[ConvoyItemRow] = []
+	for child: Node in _rows.get_children():
+		if child is ConvoyItemRow and not child.is_queued_for_deletion():
+			found.append(child as ConvoyItemRow)
+	return found
 
 
 ## Each item's button, in convoy order, for the view and tests.
 func get_item_buttons() -> Array[Button]:
-	return _buttons_at(0)
+	var found: Array[Button] = []
+	for row: ConvoyItemRow in get_rows():
+		found.append(row.get_item_button())
+	return found
 
 
 ## Each item's Scrap button, in convoy order, for the view and tests.
 func get_scrap_buttons() -> Array[Button]:
-	return _buttons_at(1)
+	var found: Array[Button] = []
+	for row: ConvoyItemRow in get_rows():
+		found.append(row.get_scrap_button())
+	return found
 
 
 ## "Put it in the convoy", for the view and tests.
 func get_to_convoy_button() -> Button:
 	return _to_convoy_button
-
-
-func _buttons_at(column: int) -> Array[Button]:
-	var found: Array[Button] = []
-	for row: Node in _rows.get_children():
-		if row.is_queued_for_deletion():
-			continue
-		found.append(row.get_child(column) as Button)
-	return found
 
 
 func _on_item_pressed(item_id: String) -> void:
