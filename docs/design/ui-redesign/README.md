@@ -9,6 +9,17 @@ This folder holds the redesign made in Claude Design on December 3, 2026, last u
 hint bar, then the keyboard hint bar under it. `png/deck-1280x800/` holds the revised boards at
 the Steam Deck size.
 
+**Revision 6 (December 7)** is on the canvas's own **Revision 6** tab: new boards named with a `6`
+(`CActionMenu6`, `CPouchSwap6`, `CUnitDetail6`…) beside the unchanged revision 5 boards. Read
+`revision-6.md` first; it lists the shared components it changed (`HpBar`, `StanceBar`,
+`HudScreen2`, `HudHints`, `MapScene7`). `decisions.md` and `open-questions.md` are the copies from
+request 6, with questions 108 onward added at the end.
+
+**Reward cards and rarity.** The rarity card system is `RewardCard` (one component for every
+reward pick) shown in full on `RewardCards`. Its notes are in `revision-5.md` ("Reward cards") and
+`revision-6.md` ("Reward cards and the screens they reach"); its colours are under `rarity` in
+`tokens.json`.
+
 **Start with the pictures.** Each board in `png/` is a 1:1 render of the agreed design at the
 1280×720 base resolution, unless the table below gives another size. When a picture and a written
 note disagree, the picture wins, then `decisions.md`.
@@ -83,6 +94,7 @@ Godot scene is up to Claude Code; folders mentioned in design notes include `ui/
 | Armory | Armory | 117–123, 137, 140–142, 297, 307–308 |
 | Guildhall | Guildhall | 124–129, 138, 143 |
 | ItemPick | Reward: pick a weapon | 062, 069–071, 254–255 |
+| RewardCards, RewardCard | Every combat reward pick, with rarities; the card component ItemPick uses (1920×2980) | 062, 069–071, 254–255 |
 | Victory | Victory and rewards | 057–061, 063–064, 066, 068 |
 | Motion | Motion spec (2640×3140) | — |
 | TransitionsPlay | Transitions prototype, first frame (1280×800). The live version is interactive on the canvas. | — |

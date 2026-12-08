@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Reward card (component)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Alegreya:wght@500;700;800&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+@keyframes rcShimmer { 0% { background-position: 160% 0 } 55%, 100% { background-position: -60% 0 } }
+@keyframes rcPulse { 0%, 55%, 100% { opacity: 0.55 } 24% { opacity: 1 } }
+@keyframes rcGemGlow { 0%, 12%, 42%, 100% { filter: drop-shadow(0 0 3px rgba(217,199,255,0.8)) drop-shadow(0 0 7px rgba(187,165,234,0.55)) } 24% { filter: drop-shadow(0 0 6px rgba(255,248,230,1)) drop-shadow(0 0 16px rgba(187,165,234,1)) } }
+@keyframes rcTwinkle { 0%, 100% { opacity: 0; transform: scale(0.4) rotate(0deg) } 50% { opacity: 1; transform: scale(1) rotate(45deg) } }
+@media (prefers-reduced-motion: reduce) { [data-fx] { animation: none !important } }
+</style>
+</helmet>
+<!-- One reward pick: weapon, equipment, trinket, consumable, heirloom, unit or rune, in its rarity.
+     Rarity is a 6 px band, the art frame and the sub-line, always written out ("Rare · axe"), so colour is never the only signal. -->
+<div role="listitem" aria-label="{{c.aria}}" style="position: relative; width: 270px; height: 360px; transform: {{c.lift}}; font-family: 'Source Sans 3', sans-serif; color: #e8e2d4">
+<!-- Rare and Legendary fanfare: a glow behind the card (Legendary pulses) -->
+<sc-if value="{{c.fx}}" hint-placeholder-val="{{ false }}"><div data-fx aria-hidden="true" style="position: absolute; inset: -6px; border-radius: 12px; box-shadow: 0 0 {{c.glowR}} {{c.glowC}}; animation: {{c.glowAnim}}"></div></sc-if>
+<div style="position: relative; width: 270px; height: 360px; box-sizing: border-box; border-radius: 8px; overflow: hidden; display: flex; flex-direction: column; background: {{c.bg}}; border: {{c.border}}; outline: {{c.outline}}">
+  <span style="flex: none; height: 6px; background: {{c.band}}"></span>
+  <sc-if value="{{c.fx}}" hint-placeholder-val="{{ false }}">
+    <!-- inner hairline frame with corner filigree, drawn in one SVG so the corners sit exactly on the frame -->
+    <svg aria-hidden="true" width="258" height="342" viewBox="0 0 258 342" style="position: absolute; left: 5px; top: 11px; pointer-events: none">
+      <rect x="0.5" y="0.5" width="257" height="341" rx="6" fill="none" stroke="{{c.hair}}" stroke-width="1"/>
+      <g fill="none" stroke="{{c.filigree}}" stroke-width="2" stroke-linecap="round"><path d="M0.5 24V6.5a6 6 0 0 1 6-6H24"/><path d="M257.5 24V6.5a6 6 0 0 0-6-6H234"/><path d="M0.5 318v17.5a6 6 0 0 0 6 6H24"/><path d="M257.5 318v17.5a6 6 0 0 1-6 6H234"/></g>
+      <g fill="none" stroke="{{c.filigree}}" stroke-width="1.3" stroke-linecap="round"><path d="M5 12c0-4 2.5-6.5 7-7"/><path d="M253 12c0-4-2.5-6.5-7-7"/><path d="M5 330c0 4 2.5 6.5 7 7"/><path d="M253 330c0 4-2.5 6.5-7 7"/></g>
+    </svg>
+  </sc-if>
+  <sc-if value="{{c.legend}}" hint-placeholder-val="{{ false }}"><span data-fx aria-hidden="true" style="position: absolute; inset: 0; pointer-events: none; background: linear-gradient(115deg, rgba(255,255,255,0) 42%, rgba(255,240,210,0.16) 50%, rgba(255,255,255,0) 58%); background-size: 260% 100%; animation: rcShimmer 3.6s ease-in-out infinite"></span></sc-if>
+  <!-- type flavour: a large faint glyph for the reward's type, behind the content -->
+  <svg aria-hidden="true" width="150" height="150" viewBox="0 0 24 24" fill="none" stroke="{{c.markC}}" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" style="position: absolute; right: -22px; bottom: 34px; opacity: 0.07; pointer-events: none"><path d="{{c.mark}}"/></svg>
+  <span style="position: relative; flex: 1; padding: {{c.pad}}; display: flex; flex-direction: column; gap: 12px; min-height: 0; box-sizing: border-box">
+    <span style="display: flex; gap: 12px; align-items: center">
+      <span style="position: relative; flex: none; width: 64px; height: 64px">
+      <span style="flex: none; width: 64px; height: 64px; border-radius: {{c.frameR}}; background: {{c.frameOuter}}; border: {{c.frameBorder}}; clip-path: {{c.frameClip}}; padding: {{c.framePad}}; box-shadow: {{c.artGlow}}; box-sizing: border-box; display: flex; align-items: center; justify-content: center; overflow: hidden"><span style="width: 100%; height: 100%; border-radius: {{c.frameR}}; clip-path: {{c.frameClip}}; background: {{c.artBg}}; position: relative; display: flex; align-items: center; justify-content: center">
+        <sc-if value="{{c.hasImg}}" hint-placeholder-val="{{ true }}"><img src="{{c.img}}" alt="" style="max-width: {{c.imgW}}; max-height: {{c.imgW}}; image-rendering: pixelated"></sc-if>
+        <sc-if value="{{c.hasIcon}}" hint-placeholder-val="{{ false }}"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="{{c.rc}}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{c.icon}}"/></svg></sc-if>
+        <sc-if value="{{c.noArt}}" hint-placeholder-val="{{ false }}"><span title="Sprite to come" style="width: 32px; height: 32px; box-sizing: border-box; border: 1px dashed #4a5560; border-radius: 2px"></span></sc-if>
+      </span></span>
+      <!-- frills on the art frame: Rare gets four teal studs; Legendary gets gold studs with purple cores and corner flourishes -->
+      <sc-if value="{{c.fx}}" hint-placeholder-val="{{ false }}"><svg aria-hidden="true" width="80" height="80" viewBox="0 0 80 80" style="position: absolute; left: -8px; top: -8px; pointer-events: none; overflow: visible">
+        <g fill="{{c.studOuter}}" stroke="{{c.studEdge}}" stroke-width="0.8"><path d="M40 1.5l5 5.5-5 5.5-5-5.5z"/><path d="M40 67.5l5 5.5-5 5.5-5-5.5z"/><path d="M1.5 40l5.5-5 5.5 5-5.5 5z"/><path d="M67.5 40l5.5-5 5.5 5-5.5 5z"/></g>
+        <g fill="{{c.studCore}}"><path d="M40 4.5l2.2 2.5-2.2 2.5-2.2-2.5z"/><path d="M40 70.5l2.2 2.5-2.2 2.5-2.2-2.5z"/><path d="M4.5 40l2.5-2.2 2.5 2.2-2.5 2.2z"/><path d="M70.5 40l2.5-2.2 2.5 2.2-2.5 2.2z"/></g>
+        <sc-if value="{{c.legend}}" hint-placeholder-val="{{ false }}"><g fill="none" stroke="#d9b45a" stroke-width="1.6" stroke-linecap="round"><path d="M4 16V8a4 4 0 0 1 4-4h8M76 16V8a4 4 0 0 0-4-4h-8M4 64v8a4 4 0 0 0 4 4h8M76 64v8a4 4 0 0 1-4 4h-8"/><path d="M9 13c0-2.5 1.5-4 4-4M71 13c0-2.5-1.5-4-4-4M9 67c0 2.5 1.5 4 4 4M71 67c0 2.5-1.5 4-4 4" stroke-width="1.1"/></g></sc-if>
+      </svg></sc-if>
+      </span>
+      <span style="display: flex; flex-direction: column; min-width: 0">
+        <span style="font-family: Alegreya, serif; font-weight: 800; font-size: 22px; line-height: 1.15; color: {{c.nameC}}; text-shadow: {{c.nameGlow}}"><sc-if value="{{c.hasPrefix}}" hint-placeholder-val="{{ false }}"><span style="color: #ffd45c">{{c.prefix}} </span></sc-if>{{c.name}}</span>
+        <span style="font-size: 14px; color: {{c.rc}}; font-weight: {{c.subW}}; letter-spacing: {{c.subLs}}">{{c.sub}}</span>
+      </span>
+    </span>
+    <sc-if value="{{c.hasSlot}}" hint-placeholder-val="{{ false }}">
+      <span title="Goes in this slot" style="align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 9px 0 7px; box-sizing: border-box; border-radius: 4px; background: #1c2026; border: 1px solid #4a5560; font-size: 13px; font-weight: 600; color: #d6d0c2"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#d6d0c2" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{c.slotIcon}}"/></svg>{{c.slot}}</span>
+    </sc-if>
+    <sc-if value="{{c.hasStats}}" hint-placeholder-val="{{ true }}">
+      <span style="display: grid; grid-template-columns: repeat({{c.statN}}, minmax(0, 1fr)); row-gap: {{c.rowGap}}; background: #14171c; border-radius: 4px; padding: 8px 0">
+        <sc-for list="{{c.stats}}" as="s" hint-placeholder-count="4"><span style="display: flex; flex-direction: column; align-items: center"><span style="font-size: {{c.labSize}}; color: #a6afb9">{{s.k}}</span><b title="{{s.tip}}" style="font-size: {{c.valSize}}; line-height: 1.2; color: {{s.vc}}; white-space: nowrap">{{s.v}}</b></span></sc-for>
+      </span>
+    </sc-if>
+    <sc-for list="{{c.lines}}" as="l" hint-placeholder-count="1"><span style="font-size: 16px; line-height: 1.35; color: {{l.color}}">{{l.t}}</span></sc-for>
+    <sc-if value="{{c.hasKit}}" hint-placeholder-val="{{ false }}">
+      <!-- weapon and trait, styled like the Gear and Trait rows on Unit detail -->
+      <span style="display: flex; flex-direction: column; gap: 4px">
+        <span style="display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 8px; border-radius: 6px; background: #1f242b"><span style="flex: none; width: 22px; height: 22px; border-radius: 4px; background: #14171c; border: 1px solid #4a5560; box-sizing: border-box; display: flex; align-items: center; justify-content: center"><img src="{{c.kitArt}}" alt="" style="width: 18px; height: 18px; image-rendering: pixelated"></span><b style="flex: 1; min-width: 0; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{c.kitWeapon}}</b><span style="font-size: 11px; color: #9aa3ae">Weapon</span></span>
+        <span title="{{c.kitTraitText}}" style="display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 8px; border-radius: 6px; background: #1f242b"><span style="flex: none; width: 22px; height: 22px; border-radius: 11px; background: #24344a; border: 1px solid #34506e; box-sizing: border-box; display: flex; align-items: center; justify-content: center"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#8fc0ff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{c.kitTraitIcon}}"/></svg></span><b style="flex: 1; min-width: 0; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{c.kitTrait}}</b><span style="font-size: 11px; color: #9aa3ae">Trait</span></span>
+      </span>
+    </sc-if>
+    <span style="flex: 1"></span>
+    <sc-if value="{{c.footWho}}" hint-placeholder-val="{{ true }}">
+      <span style="display: flex; align-items: center; justify-content: space-between; border-top: 1px solid #4a5560; padding-top: 10px"><span style="display: flex; flex-direction: column"><span style="font-size: 14px; color: #a6afb9">{{c.footLabel}}</span><span style="font-size: 16px">{{c.footText}}</span></span><sc-if value="{{c.hasFace}}" hint-placeholder-val="{{ true }}"><img src="{{c.face}}" alt="" style="height: 36px; image-rendering: pixelated"></sc-if></span>
+    </sc-if>
+    <sc-if value="{{c.footInline}}" hint-placeholder-val="{{ false }}">
+      <span style="display: flex; align-items: baseline; gap: 6px; border-top: 1px solid #4a5560; padding-top: 10px; font-size: 14px; color: #a6afb9; white-space: nowrap"><span>{{c.footLabel}}</span><span>{{c.footText}}</span></span>
+    </sc-if>
+    <sc-if value="{{c.footSlot}}" hint-placeholder-val="{{ false }}">
+      <!-- item slot: the slot's icon stands in for a "Slot" label -->
+      <span title="Goes in: {{c.slot}}" style="display: flex; align-items: center; gap: 10px; border-top: 1px solid #4a5560; padding-top: 10px; font-size: 16px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#d6d0c2" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="{{c.slotIcon}}"/></svg>{{c.slotWord}}</span>
+    </sc-if>
+    <sc-if value="{{c.footChip}}" hint-placeholder-val="{{ false }}">
+      <span style="display: flex; align-items: center; gap: 8px; border-top: 1px solid #4a5560; padding-top: 10px; font-size: 14px"><span style="padding: 2px 8px; border-radius: 4px; background: {{c.chipBg}}; color: #e8e2d4; font-weight: 700; white-space: nowrap">{{c.chip}}</span><span style="color: #a6afb9">{{c.chipText}}</span></span>
+    </sc-if>
+  </span>
+</div>
+<!-- the rarity gem on the top edge (Rare and Legendary) -->
+<sc-if value="{{c.gem}}" hint-placeholder-val="{{ false }}"><svg aria-hidden="true" width="{{c.gemS}}" height="{{c.gemS}}" viewBox="0 0 26 26" style="position: absolute; left: {{c.gemX}}; top: {{c.gemY}}; pointer-events: none; overflow: visible; filter: {{c.gemGlow}}"><path d="M13 1L25 13 13 25 1 13z" fill="{{c.setting}}"/><path d="M13 4.5L21.5 13 13 21.5 4.5 13z" fill="{{c.rc}}"/><path d="M13 4.5L21.5 13H13z" fill="#ffffff" fill-opacity="0.45"/><path d="M13 21.5L4.5 13H13z" fill="#000000" fill-opacity="0.22"/></svg></sc-if>
+<!-- Legendary: a glowing gem on the top edge (pulsing), and sparkles that twinkle round the edge -->
+<sc-if value="{{c.legend}}" hint-placeholder-val="{{ false }}">
+  <svg data-fx aria-hidden="true" width="30" height="30" viewBox="0 0 26 26" style="position: absolute; left: 120px; top: -12px; pointer-events: none; overflow: visible; filter: drop-shadow(0 0 4px rgba(217,199,255,0.95)) drop-shadow(0 0 10px rgba(187,165,234,0.8)); animation: rcGemGlow 3.6s ease-in-out infinite"><path d="M13 1L25 13 13 25 1 13z" fill="#d9b45a" stroke="#7a5a1e" stroke-width="1"/><path d="M13 4.5L21.5 13 13 21.5 4.5 13z" fill="#bba5ea"/><path d="M13 4.5L21.5 13H13z" fill="#ffffff" fill-opacity="0.5"/><path d="M13 21.5L4.5 13H13z" fill="#2a1d4a" fill-opacity="0.35"/></svg>
+  <sc-for list="{{c.sparks}}" as="k" hint-placeholder-count="5"><svg data-fx aria-hidden="true" width="{{k.s}}" height="{{k.s}}" viewBox="0 0 12 12" style="position: absolute; left: {{k.x}}; top: {{k.y}}; pointer-events: none; animation: rcTwinkle 2.2s ease-in-out {{k.d}} infinite; opacity: 0"><path d="M6 0l1.2 4.8L12 6 7.2 7.2 6 12 4.8 7.2 0 6l4.8-1.2z" fill="{{k.c}}"/></svg></sc-for>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"preset": {"editor": "enum", "options": ["arming_sword", "abyss_typhoon", "ash_spear", "bearded_axe", "halberd", "iron_shield", "band_of_fortune", "heartbeet", "brawn_prawn", "wardens_plate", "phoenix_feather", "war_ledger", "shoving_pole", "parade_lungs", "merchant_ledger", "recruit_fighter", "recruit_prefix", "recruit_prefix2", "recruit_legend", "recruit_full", "rune_spark"], "default": "arming_sword"}, "rarity": {"editor": "enum", "options": ["", "common", "uncommon", "rare", "legendary", "heirloom", "none"], "default": ""}, "focused": {"editor": "boolean", "default": false}, "$preview": {"width": 270, "height": 360}}'>
+class Component extends DCLogic {
+  renderVals() {
+    // Rarity ladder. Common, Uncommon and Legendary are the colours already on the reward screen;
+    // Rare (teal) is new here (open question 86). Heirlooms use the same ladder; "heirloom" stays as a legacy key only.
+    const R = {
+      common: ['Common', '#a6afb9'], uncommon: ['Uncommon', '#89b4df'], rare: ['Rare', '#6fd6c8'],
+      legendary: ['Legendary', '#bba5ea'], heirloom: ['Heirloom', '#d9b45a'],
+      none: ['', '#6b7480'] // runes have no rarity: a neutral slate band and frame, and no rarity word
+    };
+    const A = {
+      arming: '../assets/4e3757a048af3aa1a90d1fe2d7b33af4.png', typhoon: '../assets/002c9e589ed0fe08e541dfdf62ae01cc.png', ash: '../assets/0ab5336bccb2f702e6856d3f29f2e7d4.png',
+      halberd: '../assets/b847426f1fbc62513aa13f1934113d4c.png', axe: '../assets/4551f32b0b02cd7565469a83ae5a58b4.png',
+      militia: '../assets/61d9e51f8f1b9a486235895663b7732b.png', serjeant: '../assets/d756b0ea6f3bdcae538271fd2e9f0f3d.png', fighter: '../assets/c1c2243cf1686fb43a63c7296d22ff84.png', chopper: '../assets/b1ee1a26eb4f2a1528f85376d8c7724a.png'
+    };
+    const TR = { charge: 'M4 12h12M12 6l6 6-6 6', opportunist: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z', steadfast: 'M2 11h20M12 11l-4.5 8h9z' };
+    const SWORD = '../assets/ad6533cb5b83ce2fff9c188a7071d930.png';
+    const ICON = { ledger: 'M6 4h12v16H6zM9 8h6M9 12h6M9 16h4', pole: 'M4 20L20 4M16 4h4v4', spark: 'M13 2L4 14h7l-1 8 9-12h-7z' };
+    const W = (d, h, c, r) => [{ k: 'Dmg', v: d }, { k: 'Hit', v: h }, { k: 'Crit', v: c }, { k: 'Rng', v: r }];
+    const gold = (t) => ({ t, color: '#d9b45a' }), plain = (t) => ({ t, color: '#e8e2d4' }), grey = (t) => ({ t, color: '#a6afb9' });
+    // kind, rarity, name, kind word, art, stats, lines, footer
+    const P = {
+      arming_sword: { r: 'uncommon', name: 'Arming Sword', kind: 'sword', img: A.arming, stats: W(8, 80, 0, 1), who: ['Can wield it', 'Militia', A.militia] },
+      abyss_typhoon: { r: 'legendary', name: 'Abyss Typhoon', kind: 'dark', img: A.typhoon, stats: W(8, 85, 25, '1–2'), lines: [{ t: '+5 MGT', color: '#d9b45a' }], chip: ['No wielder', 'No unit can wield it yet', '#9e352e'] },
+      ash_spear: { r: 'common', name: 'Ash Spear', kind: 'lance', img: A.ash, stats: W(4, 85, 0, 1), who: ['Can wield it', 'Serjeant', A.serjeant] },
+      bearded_axe: { r: 'rare', name: 'Bearded Axe', kind: 'axe', img: A.axe, stats: W(10, 75, 10, 1), lines: [plain('Breaking a foe’s Stance: +2 damage')], who: ['Can wield it', 'Fighter, Chopper', A.fighter] },
+      halberd: { r: 'uncommon', name: 'Halberd', kind: 'axe', img: A.halberd, stats: W(12, 70, 0, 1), who: ['Can wield it', 'Fighter, Chopper', A.chopper] },
+      iron_shield: { r: 'common', name: 'Iron Shield', kind: 'equipment', slot: 'equipment', noArt: true, stats: [{ k: 'DEF', v: '+2' }, { k: 'Wt', v: 6 }], lines: [plain('Starts each battle with 2 Block.')] },
+      band_of_fortune: { r: 'uncommon', name: 'Band of Fortune', kind: 'trinket', slot: 'pouch', noArt: true, lines: [plain('+10 crit chance while carried.')] },
+      heartbeet: { r: 'common', name: 'Heartbeet', kind: 'consumable', slot: 'pouch', noArt: true, lines: [plain('Restores 10 HP. Raises HP growth by 5%, permanently.')] },
+      brawn_prawn: { r: 'uncommon', name: 'Brawn Prawn', kind: 'consumable', slot: 'pouch', noArt: true, lines: [plain('+2 MGT for the next battle.')] },
+      wardens_plate: { r: 'rare', name: 'Warden’s Plate', kind: 'equipment', slot: 'equipment', noArt: true, stats: [{ k: 'DEF', v: '+4' }, { k: 'RES', v: '+2' }, { k: 'Wt', v: 10 }], lines: [plain('Starts each battle with 4 Block. Allies next to the wearer take 1 less damage.')] },
+      phoenix_feather: { r: 'legendary', name: 'Phoenix Feather', kind: 'trinket', slot: 'pouch', noArt: true, lines: [plain('Once per battle: when the carrier would be defeated, it survives with 1 HP and gains 3 Block.')] },
+      war_ledger: { r: 'common', name: 'War Ledger', kind: 'heirloom', icon: ICON.ledger, lines: [plain('Every 10th time one of your units attacks this run, +2 damage for that attack.')] },
+      shoving_pole: { r: 'uncommon', name: 'Shoving Pole', kind: 'heirloom', icon: ICON.pole, lines: [plain('Every unit can Shove, even without a free hand.')] },
+      parade_lungs: { r: 'rare', name: 'Parade-Ground Lungs', kind: 'heirloom', icon: 'M12 2l2.9 6.3 6.9.7-5.2 4.6 1.5 6.8L12 17l-6.1 3.4 1.5-6.8L2.2 9l6.9-.7z', lines: [plain('After combat: if your unit has 0 Stance, it gains 1 Stance.')] },
+      merchant_ledger: { r: 'legendary', name: 'Merchant’s Ledger', kind: 'heirloom', icon: ICON.ledger, lines: [plain('+25% gold from every battle, and shops always stock one extra item.')] },
+      recruit_fighter: { r: 'uncommon', name: 'Fighter', kind: 'unit · Lv 1', img: A.fighter, imgW: '56px', stats: [{ k: 'HP', v: 25 }, { k: 'Stance', v: 2 }, { k: 'MGT', v: 6 }, { k: 'SPD', v: 5 }, { k: 'DEF', v: 4 }, { k: 'RES', v: 0 }, { k: 'CON', v: 11 }, { k: 'MOV', v: 4 }], kit: ['Iron Axe', A.axe, 'Charge', TR.charge, 'Moves 3 or more tiles before attacking: +3 damage.'], who: ['Army', '4 / 8 · joins now'] },
+      recruit_prefix: { r: 'uncommon', prefix: 'Mighty', name: 'Fighter', kind: 'unit · Lv 1', img: A.fighter, imgW: '56px', stats: [{ k: 'HP', v: 25 }, { k: 'Stance', v: 2 }, { k: 'MGT', v: 7, b: '+1' }, { k: 'SPD', v: 5 }, { k: 'DEF', v: 4 }, { k: 'RES', v: 0 }, { k: 'CON', v: 11 }, { k: 'MOV', v: 4 }], kit: ['Iron Axe', A.axe, 'Charge', TR.charge, 'Moves 3 or more tiles before attacking: +3 damage.'], who: ['Army', '4 / 8 · joins now'] },
+      recruit_prefix2: { r: 'rare', prefix: 'Stalwart', name: 'Militia', kind: 'unit · Lv 2', img: A.militia, imgW: '56px', stats: [{ k: 'HP', v: 26, b: '+3' }, { k: 'Stance', v: 2 }, { k: 'MGT', v: 5 }, { k: 'SPD', v: 4, b: '−1' }, { k: 'DEF', v: 6, b: '+2' }, { k: 'RES', v: 2, b: '+2' }, { k: 'CON', v: 10 }, { k: 'MOV', v: 3 }], kit: ['Simple Sword', SWORD, 'Steadfast', TR.steadfast, 'Loses at most 1 Stance per exchange.'], who: ['Army', '5 / 8 · joins now'] },
+      recruit_legend: { r: 'legendary', prefix: 'Vengeful', name: 'Berserker', kind: 'unit · Lv 3', img: '../assets/d71a991dbd94ac6236d14aac191ca5db.png', imgW: '56px', stats: [{ k: 'HP', v: 34, b: '+4' }, { k: 'Stance', v: 3 }, { k: 'MGT', v: 11, b: '+3' }, { k: 'SPD', v: 8 }, { k: 'DEF', v: 3, b: '−2' }, { k: 'RES', v: 1 }, { k: 'CON', v: 13 }, { k: 'MOV', v: 5 }], kit: ['Abyss Typhoon', A.typhoon, 'Bloodlust', 'M12 3c3 4 6 7 6 11a6 6 0 0 1-12 0c0-4 3-7 6-11z', 'After defeating an enemy: +2 MGT for the rest of the battle.'], who: ['Army', '6 / 8 · joins now'] },
+      recruit_full: { r: 'rare', name: 'Sellsword', kind: 'unit · Lv 2', img: A.chopper, imgW: '56px', stats: [{ k: 'HP', v: 27 }, { k: 'Stance', v: 2 }, { k: 'MGT', v: 7 }, { k: 'SPD', v: 7 }, { k: 'DEF', v: 3 }, { k: 'RES', v: 1 }, { k: 'CON', v: 9 }, { k: 'MOV', v: 5 }], kit: ['Arming Sword', A.arming, 'Opportunist', TR.opportunist, '+15 crit chance. Can pick locks.'], chip: ['Army full', 'Then choose who leaves', '#9e352e'] },
+      rune_spark: { r: 'none', name: 'Spark', kind: 'rune', icon: ICON.spark, lines: [plain('Deals 4 damage to one enemy in range 2. Once per battle.')] }
+    };
+    const p = P[this.props.preset] || P.arming_sword;
+    // Type flavour, independent of rarity: art-frame shape, a faint type glyph behind the content, and a background tint.
+    const type = p.type || (p.stats && p.stats[0] && p.stats[0].k === 'Dmg' ? 'weapon' : p.kind === 'equipment' ? 'equipment' : (p.kind === 'trinket' || p.kind === 'consumable') ? 'item' : p.kind === 'heirloom' ? 'heirloom' : p.kind === 'rune' ? 'rune' : 'unit');
+    const OCT = 'polygon(30% 0, 70% 0, 100% 30%, 100% 70%, 70% 100%, 30% 100%, 0 70%, 0 30%)';
+    const FLAVOUR = {
+      weapon: { r: '6px', tint: '#2a3038', mark: 'M4.5 19.5L17 7l2.5-3.5L16 6 3.5 18.5M7 12.5l4.5 4.5M3 21l2-2' },
+      equipment: { r: '14px', tint: '#2a3038', mark: 'M12 3L19 6V11C19 16 16 19 12 21C8 19 5 16 5 11V6Z' },
+      item: { r: '14px', tint: '#2a3038', mark: 'M8.5 7.5h7M9 7.5C8.4 6 7.4 5 6.5 4.5c1.6-.6 3.6-.1 5.5 1.3 1.9-1.4 3.9-1.9 5.5-1.3-.9.5-1.9 1.5-2.5 3M8.5 7.5c-3 2.4-4.6 5.8-4.1 9.2.4 2.6 2.4 4.3 5 4.3h5.2c2.6 0 4.6-1.7 5-4.3.5-3.4-1.1-6.8-4.1-9.2' },
+      heirloom: { r: '32px', tint: '#2d2a25', mark: 'M3 17.5h18L19.5 7l-4.5 4-3-6-3 6-4.5-4zM4 20.5h16' },
+      unit: { r: '6px', tint: '#252c35', mark: 'M12 11.5a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c.5-4.5 3.8-7 8-7s7.5 2.5 8 7' },
+      rune: { r: '0', tint: '#29273a', mark: 'M12 2v20M12 7l5 5-5 5M12 7L7 12l5 5', clip: OCT }
+    }[type];
+    // Where it goes: weapons the Weapon slot, equipment the Equipment slot, trinkets and consumables the Pouch.
+    // (A spare weapon can also sit in a Pouch; players know that, so the card doesn't say it.)
+    const SLOT = {
+      weapon: ['Weapon slot', 'M5 19L17 7l2-3-3 2L4 18M7 13l4 4'],
+      equipment: ['Equipment slot', 'M12 3L19 6V11C19 16 16 19 12 21C8 19 5 16 5 11V6Z'],
+      pouch: ['Pouch', 'M8.5 7.5h7M9 7.5C8.4 6 7.4 5 6.5 4.5c1.6-.6 3.6-.1 5.5 1.3 1.9-1.4 3.9-1.9 5.5-1.3-.9.5-1.9 1.5-2.5 3M8.5 7.5c-3 2.4-4.6 5.8-4.1 9.2.4 2.6 2.4 4.3 5 4.3h5.2c2.6 0 4.6-1.7 5-4.3.5-3.4-1.1-6.8-4.1-9.2M10 13.5h4']
+    };
+    const slotKey = p.slot || (p.stats && p.stats[0] && p.stats[0].k === 'Dmg' ? 'weapon' : null);
+    const slot = slotKey ? SLOT[slotKey] : null;
+    // Weapons show the slot as a pill under the name (the footer says who can wield it); items show it in the footer.
+    const itemSlot = !!slot && slotKey !== 'weapon';
+
+    const rk = (this.props.rarity && R[this.props.rarity]) ? this.props.rarity : p.r;
+    const [rName, rc] = R[rk];
+    const focused = this.props.focused === true || this.props.focused === 'true';
+    // Prefix bonuses: the stat shows its total in prefix gold, with the bonus under it (gold = prefix, as on Unit detail).
+        // Prefix changes: the stat shows its total, green if the prefix raised it, red if it lowered it. The amount stays hidden (tooltip only).
+    const stats = (p.stats || []).map((x) => Object.assign({ vc: !x.b ? '#e8e2d4' : (x.b.charAt(0) === '+' ? '#7fbe89' : '#f4978e'), tip: x.b ? x.k + ' ' + x.b + (p.prefix ? ' from ' + p.prefix : '') : '' }, x));
+    const full = stats.length > 4; // a unit's whole stat block: two rows of four, in Unit detail's order
+    // Fanfare: Uncommon gets a small gem and a faint art glow; Rare gets a gem, a hairline frame with corner filigree and a soft glow; Legendary adds a gold
+    // gem, a purple-to-gold band, a glow and a light sweep on one shared 3.6 s cycle (the gem flares and the glow peaks as the sweep crosses), and sparkles.
+    const fx = rk === 'rare' || rk === 'legendary', legend = rk === 'legendary';
+    const sp = (x, y, s, d, col) => ({ x: x + 'px', y: y + 'px', s, d: d + 's', c: col });
+    const unc = rk === 'uncommon';
+    const c = {
+      gemGlow: rk === 'rare' ? 'drop-shadow(0 0 5px rgba(111,214,200,0.7))' : 'none',
+      fx, legend, studOuter: legend ? '#d9b45a' : '#3d6f69', studEdge: legend ? '#7a5a1e' : '#6fd6c8', studCore: legend ? '#bba5ea' : '#6fd6c8', gem: fx || unc, gemS: unc ? 18 : 26, gemX: unc ? '126px' : '122px', gemY: unc ? '-6px' : '-10px',
+      pad: fx ? '20px 19px 22px' : '18px',
+      band: legend ? 'linear-gradient(90deg, #bba5ea, #d9b45a 50%, #bba5ea)' : rc,
+      hair: legend ? 'rgba(217,180,90,0.4)' : 'rgba(111,214,200,0.3)', filigree: legend ? '#d9b45a' : '#6fd6c8',
+      setting: legend ? '#d9b45a' : (unc ? '#3e5671' : '#3d6f69'),
+      glowR: legend ? '24px 2px' : '16px 0px', glowC: legend ? 'rgba(187,165,234,0.55)' : 'rgba(111,214,200,0.32)', glowAnim: legend ? 'rcPulse 3.6s ease-in-out infinite' : 'none',
+      artBg: legend ? 'radial-gradient(circle at 50% 45%, #3b2d5c, #14171c 70%)' : (fx ? 'radial-gradient(circle at 50% 45%, #1d3b39, #14171c 70%)' : '#14171c'),
+      artGlow: legend ? '0 0 10px rgba(187,165,234,0.6)' : (fx ? '0 0 8px rgba(111,214,200,0.4)' : (unc ? '0 0 6px rgba(137,180,223,0.35)' : 'none')),
+      nameC: legend ? '#f3e7c6' : '#e8e2d4', nameGlow: legend ? '0 0 10px rgba(217,180,90,0.45)' : 'none',
+      subW: legend ? 700 : 400, subLs: legend ? '0.04em' : '0',
+      sparks: legend ? [sp(-8, 40, 12, 0, '#f3dc9a'), sp(262, 92, 10, 0.7, '#ffffff'), sp(-6, 250, 9, 1.3, '#d9c7ff'), sp(258, 300, 12, 0.4, '#f3dc9a'), sp(196, -14, 9, 1.6, '#ffffff'), sp(44, 352, 10, 1.0, '#d9c7ff')] : [],
+      hasKit: !!p.kit, kitWeapon: p.kit ? p.kit[0] : '', kitArt: p.kit ? p.kit[1] : '', kitTrait: p.kit ? p.kit[2] : '', kitTraitIcon: p.kit ? p.kit[3] : '', kitTraitText: p.kit ? p.kit[2] + ': ' + p.kit[4] : '',
+      hasSlot: !!slot && !itemSlot, footSlot: itemSlot, slotWord: slot ? slot[0].replace(' slot', '') : '', slot: slot ? slot[0] : '', slotIcon: slot ? slot[1] : '',
+      hasPrefix: !!p.prefix, prefix: p.prefix || '', rowGap: full ? '4px' : '0', valSize: full ? '17px' : '20px', labSize: full ? '12px' : '14px',
+      name: p.name, sub: rName ? rName + ' · ' + p.kind : p.kind.charAt(0).toUpperCase() + p.kind.slice(1), rc, aria: (p.prefix ? p.prefix + ' ' : '') + p.name + ', ' + (rName ? rName + ' ' : '') + p.kind,
+      bg: focused ? '#3a434d' : FLAVOUR.tint, mark: FLAVOUR.mark, markC: '#e8e2d4', frameR: FLAVOUR.r,
+      frameClip: FLAVOUR.clip || 'none', frameOuter: FLAVOUR.clip ? rc : 'transparent', frameBorder: FLAVOUR.clip ? 'none' : '2px solid ' + rc, framePad: FLAVOUR.clip ? '2px' : '0', border: focused ? 'none' : '1px solid #4a5560', outline: focused ? '2px solid #d9b45a' : 'none', lift: focused ? 'translateY(-8px)' : 'none',
+      hasImg: !!p.img, img: p.img || '', imgW: p.imgW || '48px', hasIcon: !!p.icon, icon: p.icon || '', noArt: !!p.noArt,
+      hasStats: stats.length > 0, stats, statN: full ? 4 : Math.max(stats.length, 1),
+      lines: p.lines || [],
+      footInline: !!p.who && p.who[0] === 'Army', footWho: !!p.who && p.who[0] !== 'Army', footLabel: p.who ? p.who[0] : '', footText: p.who ? p.who[1] : '', hasFace: !!(p.who && p.who[2]), face: p.who && p.who[2] || '',
+      footChip: !!p.chip, chip: p.chip ? p.chip[0] : '', chipText: p.chip ? p.chip[1] : '', chipBg: p.chip ? p.chip[2] : ''
+    };
+    return { c };
+  }
+}
+</script>
+</body>
+</html>

@@ -23,24 +23,34 @@ body{margin:0}
   </sc-for>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"stage":{"editor":"enum","options":["idle","selected","forecast","playback","swap","waiting"],"default":"idle"},"device":{"editor":"enum","options":["pad","keyboard"],"default":"pad"},"coop":{"editor":"boolean","default":false},"holding":{"editor":"int","default":0},"width":{"editor":"string","default":"1264px"},"$preview":{"width":1264,"height":30}}'>
+<script type="text/x-dc" data-dc-script data-props='{"stage":{"editor":"enum","options":["idle","selected","forecast","playback","swap","waiting","menu","menuAfter","pouchSwap","pouchUse","pouchPassive","pouchTarget","detail"],"default":"idle"},"intent":{"editor":"boolean","default":false},"device":{"editor":"enum","options":["pad","keyboard"],"default":"pad"},"coop":{"editor":"boolean","default":false},"holding":{"editor":"int","default":0},"width":{"editor":"string","default":"1264px"},"$preview":{"width":1264,"height":30}}'>
 class Component extends DCLogic {
   renderVals() {
     const stage = this.props.stage ?? 'idle';
     const kb = (this.props.device ?? 'pad') === 'keyboard';
     const coop = this.props.coop === true || this.props.coop === 'true';
     const holding = Math.max(0, Math.min(100, Number(this.props.holding ?? 0) || 0));
-    // Bindings as built (decisions.md, revision 4 (33)), with the short labels P24 120 settled.
-    // One hint per button: ☰ is "Hold: End turn" in idle and move; B / Esc is Pause.
-    const IDLE_P = [['✥', 'Move'], ['A', 'Select'], ['LB RB', 'Units'], ['☰', 'Hold: End turn', 'end'], ['B', 'Pause'], ['X', 'Runes'], ['L3', 'Info'], ['R3', 'Danger'], ['View', 'Log'], ['RS ←', 'Heirlooms'], ['RS ↕', 'Scroll'], ['Hold RT', 'Fast']];
-    const IDLE_K = [['Arrows', 'Move'], ['Enter', 'Select'], ['Q / E', 'Units'], ['T', 'Hold: End turn', 'end'], ['Esc', 'Pause'], ['V', 'Runes'], ['Ctrl', 'Info'], ['R', 'Danger'], ['L', 'Log'], ['H', 'Heirlooms'], ['PgUp PgDn', 'Scroll'], ['Hold F', 'Fast']];
+    // Bindings as built (request 6): I / RT is Intent in idle and move, shown only when the enemy under the cursor has a chip
+    // (intent="true"); Fast shows only in playback; Find lives on the Objective panel; the danger zone is R3; the keyboard's
+    // End turn is "T End turn" (a tap asks, a hold doesn't). B / Esc is Pause.
+    const intent = this.props.intent === true || this.props.intent === 'true';
+    const IDLE_P = [['✥', 'Move'], ['A', 'Select'], ['LB RB', 'Units'], ['☰', 'Hold: End turn', 'end'], ['B', 'Pause'], ['X', 'Runes'], ['RT', 'Intent', 'intent'], ['L3', 'Info'], ['R3', 'Danger'], ['View', 'Log'], ['RS ←', 'Heirlooms'], ['RS ↕', 'Scroll']];
+    const IDLE_K = [['Arrows', 'Move'], ['Enter', 'Select'], ['Q / E', 'Units'], ['T', 'End turn', 'end'], ['Esc', 'Pause'], ['V', 'Runes'], ['I', 'Intent', 'intent'], ['Ctrl', 'Info'], ['R', 'Danger'], ['L', 'Log'], ['H', 'Heirlooms'], ['PgUp PgDn', 'Scroll']];
     const PAD = {
       idle: IDLE_P,
       selected: IDLE_P.filter(h => h[1] !== 'Units'),
       forecast: [['A', 'Confirm'], ['X', 'Weapon'], ['LB RB', 'Target'], ['B', 'Back']],
       playback: [['LT', 'Skip'], ['Hold RT', 'Fast']],
       swap: [['✥', 'Move'], ['A', 'Select'], ['☰', 'Hold: Start', 'end']],
-      waiting: [['✥', 'Move'], ['A', 'Select'], ['☰', 'Pause']]
+      waiting: [['✥', 'Move'], ['A', 'Select'], ['☰', 'Pause']],
+      // Action menu (group 12)
+      menu: [['LS', 'Point'], ['A', 'Choose'], ['B', 'Cancel move'], ['Hold RT', 'Peek'], ['R3', 'Danger zone']],
+      menuAfter: [['✥', 'Move'], ['A', 'Wait or move here'], ['Hold RT', 'Peek'], ['R3', 'Danger zone']],
+      pouchSwap: [['A', 'Swap weapon'], ['B', 'Back to actions'], ['R3', 'Danger zone']],
+      pouchUse: [['A', 'Use item'], ['B', 'Back to actions'], ['R3', 'Danger zone']],
+      pouchPassive: [['B', 'Back to actions'], ['R3', 'Danger zone']],
+      pouchTarget: [['✥', 'Pick who'], ['A', 'Use on them'], ['B', 'Back to the pouch'], ['R3', 'Danger zone']],
+      detail: [['LS', 'Move'], ['A', 'Explain'], ['LB / RB', 'Prev / next unit'], ['B', 'Close']]
     };
     const KEY = {
       idle: IDLE_K,
@@ -48,16 +58,24 @@ class Component extends DCLogic {
       forecast: [['Enter', 'Confirm'], ['C', 'Weapon'], ['Q / E', 'Target'], ['Esc', 'Back']],
       playback: [['X', 'Skip'], ['Hold F', 'Fast']],
       swap: [['Arrows', 'Move'], ['Enter', 'Select'], ['T', 'Start', 'end']],
-      waiting: [['Arrows', 'Move'], ['Enter', 'Select'], ['Esc', 'Pause']]
+      waiting: [['Arrows', 'Move'], ['Enter', 'Select'], ['Esc', 'Pause']],
+      menu: [['Arrows', 'Point'], ['Enter', 'Choose'], ['Esc', 'Cancel move'], ['Hold F', 'Peek'], ['R', 'Danger zone'], ['A U W V I S D', 'Act at once']],
+      menuAfter: [['Arrows', 'Move'], ['Enter', 'Wait or move here'], ['W', 'Wait'], ['Hold F', 'Peek'], ['R', 'Danger zone']],
+      pouchSwap: [['Enter', 'Swap weapon'], ['Esc', 'Back to actions'], ['R', 'Danger zone']],
+      pouchUse: [['Enter', 'Use item'], ['Esc', 'Back to actions'], ['R', 'Danger zone']],
+      pouchPassive: [['Esc', 'Back to actions'], ['R', 'Danger zone']],
+      pouchTarget: [['Arrows', 'Pick who'], ['Enter', 'Use on them'], ['Esc', 'Back to the pouch'], ['R', 'Danger zone']],
+      detail: [['Arrows', 'Move'], ['Enter', 'Explain'], ['Q / E', 'Prev / next unit'], ['Esc', 'Close']]
     };
     let list = ((kb ? KEY : PAD)[stage] || PAD.idle).slice();
+    if (!intent) list = list.filter(h => h[2] !== 'intent');
     // Ally maps: co-op only, and only with no unit selected. Never in solo.
     if (coop && stage === 'idle') list.push(kb ? ['M', 'Maps'] : ['LT', 'Maps']);
-    // Narrow bars (884 in co-op) leave hints out in a set order. The game's order is in
-    // control_hint_bar.gd:196-206; this order is a stand-in until it is copied (open question).
+    // Narrow bars (884 in co-op) leave hints out in the game's order (control_hint_bar.gd:191, 197-207):
+    // Log scroll, Fast, Heirlooms, Log, Runes, Danger, Info. The gaps narrow first.
     const px = parseInt(this.props.width ?? '1264', 10) || 1264;
     const est = (l) => l.reduce((w, [k, t]) => w + Math.max(22, 10 + k.length * 7.5) + 5 + t.length * 6.4 + 12, 20 + (kb ? 78 : 70));
-    const DROP = ['Scroll', 'Fast', 'Heirlooms', 'Units', 'Select', 'Move'];
+    const DROP = ['Scroll', 'Fast', 'Heirlooms', 'Log', 'Runes', 'Danger', 'Info'];
     for (const d of DROP) { if (est(list) <= px) break; list = list.filter(h => h[1] !== d); }
     const round = (k) => !kb && ['A', 'B', 'X', 'Y', '☰', '✥'].indexOf(k) >= 0;
     const items = list.map(([key, label, id]) => {
@@ -71,7 +89,7 @@ class Component extends DCLogic {
         color: held ? '#FFE08A' : '#B4BCC6'
       };
     });
-    const ctx = { idle: 'Map', selected: 'Unit', forecast: 'Target', playback: 'Playback', swap: 'Swap', waiting: 'Paused' }[stage] || 'Map';
+    const ctx = { idle: 'Map', selected: 'Unit', forecast: 'Target', playback: 'Playback', swap: 'Swap', waiting: 'Paused', menu: 'Actions', menuAfter: 'Actions', pouchSwap: 'Pouch', pouchUse: 'Pouch', pouchPassive: 'Pouch', pouchTarget: 'Use item', detail: 'Unit detail' }[stage] || 'Map';
     return { items, context: kb ? 'Keyboard' : ctx, aria: (kb ? 'Keyboard' : 'Controller') + ' hints, ' + ctx, width: this.props.width ?? '1264px' };
   }
 }

@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Combat: after acting, move or wait</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Alegreya:wght@700;800&amp;family=Fira+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="position:relative;width:1280px;height:768px;overflow:hidden;background:#14171C;font-family:'Fira Sans',system-ui,sans-serif;color:#EDEBE6;font-variant-numeric:tabular-nums">
+  <div style="position:absolute;left:0;top:0;width:1280px;height:768px"><dc-import name="HudScreen2" stage="menuAfter" hint-size="1280px,768px"></dc-import></div>
+  <div style="position:absolute;left:236px;top:8px;width:778px;height:666px;overflow:hidden;border-radius:8px;background:#4F8E39"><div style="position:absolute;left:0;top:90px;width:1160px;height:725px;transform:scale(0.6707);transform-origin:0 0"><dc-import name="MapScene7" hint-size="1160px,725px"></dc-import></div></div>
+  <div aria-hidden="true" style="position:absolute;left:333.25px;top:292.50px;width:97.25px;height:97.25px;background:rgba(106,169,255,0.30);box-sizing:border-box;border:2px solid #8FC0FF"></div>
+  <div aria-hidden="true" style="position:absolute;left:430.50px;top:195.25px;width:97.25px;height:97.25px;background:rgba(106,169,255,0.30);box-sizing:border-box;border:2px solid #8FC0FF"></div>
+  <div aria-hidden="true" style="position:absolute;left:430.50px;top:292.50px;width:97.25px;height:97.25px;background:rgba(106,169,255,0.30);box-sizing:border-box;border:2px solid #8FC0FF"></div>
+  <div aria-hidden="true" style="position:absolute;left:527.75px;top:98.00px;width:97.25px;height:97.25px;background:rgba(106,169,255,0.30);box-sizing:border-box;border:2px solid #8FC0FF"></div>
+  <div aria-hidden="true" style="position:absolute;left:527.75px;top:195.25px;width:97.25px;height:97.25px;background:rgba(106,169,255,0.30);box-sizing:border-box;border:2px solid #8FC0FF"></div>
+  <div aria-hidden="true" style="position:absolute;left:527.75px;top:389.75px;width:97.25px;height:97.25px;background:rgba(106,169,255,0.30);box-sizing:border-box;border:2px solid #8FC0FF"></div>
+  <div aria-hidden="true" style="position:absolute;left:527.75px;top:487.00px;width:97.25px;height:97.25px;background:rgba(106,169,255,0.30);box-sizing:border-box;border:2px solid #8FC0FF"></div>
+  <div aria-hidden="true" style="position:absolute;left:625.00px;top:195.25px;width:97.25px;height:97.25px;background:rgba(106,169,255,0.30);box-sizing:border-box;border:2px solid #8FC0FF"></div>
+  <div aria-hidden="true" style="position:absolute;left:625.00px;top:292.50px;width:97.25px;height:97.25px;background:rgba(106,169,255,0.30);box-sizing:border-box;border:2px solid #8FC0FF"></div>
+  <div aria-hidden="true" style="position:absolute;left:625.00px;top:389.75px;width:97.25px;height:97.25px;background:rgba(106,169,255,0.30);box-sizing:border-box;border:2px solid #8FC0FF"></div>
+  <div aria-hidden="true" style="position:absolute;left:722.25px;top:292.50px;width:97.25px;height:97.25px;background:rgba(106,169,255,0.30);box-sizing:border-box;border:2px solid #8FC0FF"></div>
+  <div style="position:absolute;left:248px;top:20px;display:flex;align-items:center;gap:14px;padding:6px 10px;border-radius:6px;background:rgba(20,23,28,0.82);font-size:12px;color:#D4D9E0"><span style="display:inline-flex;align-items:center;gap:6px"><span style="width:14px;height:14px;background:rgba(106,169,255,0.45);border:2px solid #8FC0FF;border-radius:0px;box-sizing:border-box"></span>Moves left · 2</span><span style="display:inline-flex;align-items:center;gap:6px">No ring: the unit can only wait or move</span></div>
+  <div aria-label="Selected unit" style="position:absolute;left:524.8px;top:289.5px;width:103.2px;height:103.2px;box-sizing:border-box;border:3px solid #E3B341;border-radius:8px;background:rgba(227,179,65,0.14);box-shadow:0 0 0 1px rgba(20,23,28,0.55)"></div>
+  <svg aria-hidden="true" width="18" height="11" viewBox="0 0 18 11" style="position:absolute;left:567.4px;top:276.5px"><path d="M1.5 1.5h15L9 9.5z" fill="#E3B341" stroke="#14171C" stroke-width="1.5" stroke-linejoin="round"/></svg>
+  <div role="status" style="position:absolute;left:248px;top:58px;box-sizing:border-box;padding:7px 11px;border-radius:8px;background:rgba(20,23,28,0.9);border:1px solid #3A424D;display:flex;flex-direction:column;gap:3px;align-items:flex-start;white-space:nowrap"><span style="font-size:13px;font-weight:600;color:#EDEBE6">Acted · can still move</span><span style="font-size:12px;color:#B4BCC6">Bloodhound’s Collar · 2 moves left</span><span style="display:flex;gap:10px;font-size:12px;color:#B4BCC6;margin-top:2px"><span style="display:inline-flex;align-items:center;gap:5px"><span style="display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:20px;padding:0 5px;box-sizing:border-box;border-radius:4px;background:#3A414B;color:#EDEBE6;font-size:11px;font-weight:700;border-radius:999px">A</span>here: Wait</span><span style="display:inline-flex;align-items:center;gap:5px"><span style="display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:20px;padding:0 5px;box-sizing:border-box;border-radius:4px;background:#3A414B;color:#EDEBE6;font-size:11px;font-weight:700;border-radius:999px">A</span>on a blue tile: move, then wait</span></span></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":768}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

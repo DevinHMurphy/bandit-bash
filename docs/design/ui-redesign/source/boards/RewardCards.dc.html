@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Combat rewards: every pick, with rarities</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Alegreya:wght@500;700;800&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 1920px; height: 2980px; box-sizing: border-box; padding: 36px 48px; background: #14171c; font-family: 'Source Sans 3', sans-serif; color: #e8e2d4; display: flex; flex-direction: column; gap: 28px">
+  <div style="display: flex; flex-direction: column; gap: 10px">
+    <div style="display: flex; align-items: baseline; gap: 18px"><h1 style="margin: 0; font-family: Alegreya, serif; font-weight: 800; font-size: 34px; color: #d9b45a">Reward cards</h1><span style="font-size: 16px; color: #a6afb9">Every combat reward pick as one component (RewardCard), pulled out of the reward screen (ItemPick) for redesign. Names, values and effect lines are examples unless the data has them.</span></div>
+    <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap"><span style="font-size: 13px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: #a6afb9; margin-right: 6px">Rarity</span><span style="display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 6px; background: #1c2026; border: 1px solid #2a3038"><span style="width: 14px; height: 14px; border-radius: 3px; background: #a6afb9"></span><b style="font-size: 15px; color: #a6afb9">Common</b><span style="font-size: 13px; color: #a6afb9">#a6afb9</span></span><span style="display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 6px; background: #1c2026; border: 1px solid #2a3038"><span style="width: 14px; height: 14px; border-radius: 3px; background: #89b4df"></span><b style="font-size: 15px; color: #89b4df">Uncommon</b><span style="font-size: 13px; color: #a6afb9">#89b4df</span></span><span style="display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 6px; background: #1c2026; border: 1px solid #2a3038"><span style="width: 14px; height: 14px; border-radius: 3px; background: #6fd6c8"></span><b style="font-size: 15px; color: #6fd6c8">Rare</b><span style="font-size: 13px; color: #a6afb9">#6fd6c8 · new</span></span><span style="display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 6px; background: #1c2026; border: 1px solid #2a3038"><span style="width: 14px; height: 14px; border-radius: 3px; background: #bba5ea"></span><b style="font-size: 15px; color: #bba5ea">Legendary</b><span style="font-size: 13px; color: #a6afb9">#bba5ea</span></span><span style="font-size: 14px; color: #a6afb9; margin-left: 8px">Shown three ways on every card: the top band, the art frame and the written sub-line.</span></div>
+    <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap"><span style="font-size: 13px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: #a6afb9; margin-right: 6px">Type</span><span style="font-size: 14px; color: #a6afb9">Each type has its own art-frame shape and a faint glyph behind the card: weapon and unit square · equipment and items soft square · heirloom circle · rune octagon. Heirlooms are tinted warm, units cool, runes violet.</span></div>
+  </div>
+
+  <section style="display: flex; flex-direction: column; gap: 14px">
+    <div style="display: flex; align-items: baseline; gap: 14px; border-bottom: 1px solid #2a3038; padding-bottom: 8px"><h2 style="margin: 0; font-family: Alegreya, serif; font-weight: 800; font-size: 24px; color: #d9b45a">Weapons</h2><span style="font-size: 15px; color: #a6afb9">Pick a weapon: one of three, or skip. Focused card lifts 8 px with a gold outline.</span></div>
+    <div style="display: flex; gap: 28px; align-items: flex-start">
+      <div style="display: flex; flex-direction: column; gap: 10px; width: 270px">
+        <div style="font-size: 13px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: #a6afb9">Common</div>
+        <div style="padding-top: 18px"><dc-import name="RewardCard" preset="ash_spear" hint-size="270px,360px"></dc-import></div>
+        <div style="font-size: 14px; color: #a6afb9; line-height: 1.4">Who can wield it, with their sprite.</div>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 10px; width: 270px">
+        <div style="font-size: 13px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: #a6afb9">Uncommon · focused</div>
+        <div style="padding-top: 18px"><dc-import name="RewardCard" preset="arming_sword" focused="true" hint-size="270px,360px"></dc-import></div>
+        <div style="font-size: 14px; color: #a6afb9; line-height: 1.4">Uncommon: a small blue gem on the top edge and a faint glow on the art frame. Focus state.</div>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 10px; width: 270px">
+        <div style="font-size: 13px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: #a6afb9">Rare</div>
+        <div style="padding-top: 18px"><dc-import name="RewardCard" preset="bearded_axe" hint-size="270px,360px"></dc-import></div>
+        <div style="font-size: 14px; color: #a6afb9; line-height: 1.4">Rare fanfare: teal gem on the top edge, hairline frame with corner filigree, soft glow.</div>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 10px; width: 270px">
+        <div style="font-size: 13px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: #a6afb9">Legendary · no wielder</div>
+        <div style="padding-top: 18px"><dc-import name="RewardCard" preset="abyss_typhoon" hint-size="270px,360px"></dc-import></div>
+        <div style="font-size: 14px; color: #a6afb9; line-height: 1.4">Legendary fanfare: a glowing gold-set gem, purple-to-gold band, pulsing glow, a light sweep and sparkles. Red chip: nobody can wield it.</div>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 10px; width: 270px">
+        <div style="font-size: 13px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: #a6afb9">Uncommon</div>
+        <div style="padding-top: 18px"><dc-import name="RewardCard" preset="halberd" hint-size="270px,360px"></dc-import></div>
+        <div style="font-size: 14px; color: #a6afb9; line-height: 1.4">Two classes can wield it.</div>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 10px; width: 120px">
+        <div style="font-size: 13px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: #a6afb9">Skip</div>
+        <div style="padding-top: 18px"><div role="listitem" style="width: 120px; height: 360px; box-sizing: border-box; background: #2a3038; border: 1px dashed #4a5560; border-radius: 8px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; color: #a6afb9"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h12M13 6l6 6-6 6"></path></svg><span style="font-size: 18px; color: #e8e2d4">Skip</span><span style="font-size: 14px; text-align: center">Take nothing</span></div></div>
+        <div style="font-size: 14px; color: #a6afb9; line-height: 1.4">Every pick can be skipped; skipped picks are lost.</div>
+      </div>
+    </div>
+  </section>
+
+  <section style="display: flex; flex-direction: column; gap: 14px">
+    <div style="display: flex; align-items: baseline; gap: 14px; border-bottom: 1px solid #2a3038; padding-bottom: 8px"><h2 style="margin: 0; font-family: Alegreya, serif; font-weight: 800; font-size: 24px; color: #d9b45a">Equipment, trinkets and consumables</h2><span style="font-size: 15px; color: #a6afb9">The footer says which slot an item goes in: Equipment slot, or Pouch for trinkets and consumables (weapons show “Weapon slot” under the name). Item art is the missing-art box until sprites exist.</span></div>
+    <div style="display: flex; gap: 28px; align-items: flex-start">
+      <div style="display: flex; flex-direction: column; gap: 10px; width: 270px">
+        <div style="font-size: 13px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: #a6afb9">Equipment · common</div>
+        <div style="padding-top: 18px"><dc-import name="RewardCard" preset="iron_shield" hint-size="270px,360px"></dc-import></div>
+        <div style="font-size: 14px; color: #a6afb9; line-height: 1.4">Slot in the footer: its icon, then its name; stat changes in the grid, the effect under it.</div>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 10px; width: 270px">
+        <div style="font-size: 13px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: #a6afb9">Trinket · uncommon</div>
+        <div style="padding-top: 18px"><dc-import name="RewardCard" preset="band_of_fortune" hint-size="270px,360px"></dc-import></div>
+        <div style="font-size: 14px; color: #a6afb9; line-height: 1.4"></div>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 10px; width: 270px">
+        <div style="font-size: 13px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: #a6afb9">Consumable · common</div>
+        <div style="padding-top: 18px"><dc-import name="RewardCard" preset="heartbeet" hint-size="270px,360px"></dc-import></div>
+        <div style="font-size: 14px; color: #a6afb9; line-height: 1.4">Trinkets and consumables go in the Pouch.</div>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 10px; width: 270px">
+        <div style="font-size: 13px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: #a6afb9">Consumable · uncommon</div>
+        <div style="padding-top: 18px"><dc-import name="RewardCard" preset="brawn_prawn" hint-size="270px,360px"></dc-import></div>
+        <div style="font-size: 14px; color: #a6afb9; line-height: 1.4"></div>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 10px; width: 270px">
+        <div style="font-size: 13px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: #a6afb9">Equipment · rare</div>
+        <div style="padding-top: 18px"><dc-import name="RewardCard" preset="wardens_plate" hint-size="270px,360px"></dc-import></div>
+        <div style="font-size: 14px; color: #a6afb9; line-height: 1.4">Clipping check: Rare frame, three stats and a two-line effect.</div>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 10px; width: 270px">
+        <div style="font-size: 13px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: #a6afb9">Trinket · legendary</div>
+        <div style="padding-top: 18px"><dc-import name="RewardCard" preset="phoenix_feather" hint-size="270px,360px"></dc-import></div>
+        <div style="font-size: 14px; color: #a6afb9; line-height: 1.4">Clipping check: Legendary frame with the longest effect line.</div>
+      </div>
+    </div>
+  </section>
+
+  <section style="display: flex; flex-direction: column; gap: 14px">
+    <div style="display: flex; align-items: baseline; gap: 14px; border-bottom: 1px solid #2a3038; padding-bottom: 8px"><h2 style="margin: 0; font-family: Alegreya, serif; font-weight: 800; font-size: 24px; color: #d9b45a">Heirlooms</h2><span style="font-size: 15px; color: #a6afb9">Heirlooms use the same rarities as everything else; the sub-line says “heirloom”. No footer: lasting the run is implied.</span></div>
+    <div style="display: flex; gap: 28px; align-items: flex-start">
+      <div style="display: flex; flex-direction: column; gap: 10px; width: 270px">
+        <div style="font-size: 13px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: #a6afb9">Heirloom · common</div>
+        <div style="padding-top: 18px"><dc-import name="RewardCard" preset="war_ledger" hint-size="270px,360px"></dc-import></div>
+        <div style="font-size: 14px; color: #a6afb9; line-height: 1.4">Line icon, as on the heirloom bar, in the rarity colour.</div>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 10px; width: 270px">
+        <div style="font-size: 13px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: #a6afb9">Heirloom · uncommon</div>
+        <div style="padding-top: 18px"><dc-import name="RewardCard" preset="shoving_pole" hint-size="270px,360px"></dc-import></div>
+        <div style="font-size: 14px; color: #a6afb9; line-height: 1.4"></div>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 10px; width: 270px">
+        <div style="font-size: 13px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: #a6afb9">Heirloom · rare</div>
+        <div style="padding-top: 18px"><dc-import name="RewardCard" preset="parade_lungs" hint-size="270px,360px"></dc-import></div>
+        <div style="font-size: 14px; color: #a6afb9; line-height: 1.4"></div>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 10px; width: 270px">
+        <div style="font-size: 13px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: #a6afb9">Heirloom · legendary</div>
+        <div style="padding-top: 18px"><dc-import name="RewardCard" preset="merchant_ledger" hint-size="270px,360px"></dc-import></div>
+        <div style="font-size: 14px; color: #a6afb9; line-height: 1.4">Example effect.</div>
+      </div>
+    </div>
+  </section>
+
+  <section style="display: flex; flex-direction: column; gap: 14px">
+    <div style="display: flex; align-items: baseline; gap: 14px; border-bottom: 1px solid #2a3038; padding-bottom: 8px"><h2 style="margin: 0; font-family: Alegreya, serif; font-weight: 800; font-size: 24px; color: #d9b45a">Runes</h2><span style="font-size: 15px; color: #a6afb9">Runes have no rarity. Rune rewards are a proposal: see open question 86.</span></div>
+    <div style="display: flex; gap: 28px; align-items: flex-start">
+      <div style="display: flex; flex-direction: column; gap: 10px; width: 270px">
+        <div style="font-size: 13px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: #a6afb9">Rune · no rarity</div>
+        <div style="padding-top: 18px"><dc-import name="RewardCard" preset="rune_spark" hint-size="270px,360px"></dc-import></div>
+        <div style="font-size: 14px; color: #a6afb9; line-height: 1.4">Slate band and frame, no gem; the sub-line reads just “Rune”. No footer: the rune slot is implied.</div>
+      </div>
+    </div>
+  </section>
+
+  <section style="display: flex; flex-direction: column; gap: 14px">
+    <div style="display: flex; align-items: baseline; gap: 14px; border-bottom: 1px solid #2a3038; padding-bottom: 8px"><h2 style="margin: 0; font-family: Alegreya, serif; font-weight: 800; font-size: 24px; color: #d9b45a">Units</h2><span style="font-size: 15px; color: #a6afb9">Recruits, with and without a prefix. Unit rewards are a proposal: see open question 86.</span></div>
+    <div style="display: flex; gap: 28px; align-items: flex-start">
+      <div style="display: flex; flex-direction: column; gap: 10px; width: 270px">
+        <div style="font-size: 13px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: #a6afb9">Unit · uncommon</div>
+        <div style="padding-top: 18px"><dc-import name="RewardCard" preset="recruit_fighter" hint-size="270px,360px"></dc-import></div>
+        <div style="font-size: 14px; color: #a6afb9; line-height: 1.4">Recruit: the whole stat block in Unit detail’s order (HP, Stance, MGT, SPD / DEF, RES, CON, MOV), then weapon and trait rows styled like Unit detail’s Gear and Trait rows (trait text on hover).</div>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 10px; width: 270px">
+        <div style="font-size: 13px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: #a6afb9">Unit · prefix</div>
+        <div style="padding-top: 18px"><dc-import name="RewardCard" preset="recruit_prefix" hint-size="270px,360px"></dc-import></div>
+        <div style="font-size: 14px; color: #a6afb9; line-height: 1.4">Prefix: its word leads the name in prefix gold; stats it raises are green, stats it lowers red (the amount stays hidden). No prefix line: the name says it.</div>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 10px; width: 270px">
+        <div style="font-size: 13px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: #a6afb9">Unit · rare · prefix</div>
+        <div style="padding-top: 18px"><dc-import name="RewardCard" preset="recruit_prefix2" hint-size="270px,360px"></dc-import></div>
+        <div style="font-size: 14px; color: #a6afb9; line-height: 1.4">A prefix that raises some stats and lowers one (SPD, red).</div>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 10px; width: 270px">
+        <div style="font-size: 13px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: #a6afb9">Unit · rare · army full</div>
+        <div style="padding-top: 18px"><dc-import name="RewardCard" preset="recruit_full" hint-size="270px,360px"></dc-import></div>
+        <div style="font-size: 14px; color: #a6afb9; line-height: 1.4">Taking it opens “who makes room” (EventRecruit).</div>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 10px; width: 270px">
+        <div style="font-size: 13px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: #a6afb9">Unit · legendary · prefix</div>
+        <div style="padding-top: 18px"><dc-import name="RewardCard" preset="recruit_legend" hint-size="270px,360px"></dc-import></div>
+        <div style="font-size: 14px; color: #a6afb9; line-height: 1.4">Worst case for fit: Legendary fanfare, a long prefixed name, three changed stats (one lowered), a Legendary weapon and a trait.</div>
+      </div>
+    </div>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 1920, "height": 2980}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>
