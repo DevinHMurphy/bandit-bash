@@ -13,7 +13,8 @@ extends RefCounted
 ## The menus' look as the boards draw it, for tests/ui/menus/run_all.gd: the short date in this
 ## year and another; Save Select's army strip from the saved type ids, the commander first and
 ## larger, and eight units fitting the narrowest card; the Main Menu's run card with no heirlooms
-## line; the danger menu items' text on every fill they show. Builds what it checks; saves nothing.
+## line; the danger menu items' text on every fill they show; the unreadable card's danger "!" and
+## the too-new card's accent "⇡", each readable on the card. Builds what it checks; saves nothing.
 
 # The suite that runs this file; tests/case_files.gd finds it by this line.
 const SUITE: String = "ui/menus"
@@ -39,6 +40,9 @@ const DANGER_STATES: Dictionary[StringName, StringName] = {
 
 # WCAG AA for body text.
 const MIN_CONTRAST: float = 4.5
+
+# The unopenable cards' glyph size (SaveSelectFirst), in base units.
+const GLYPH_SIZE: int = 28
 
 # The narrowest Save Select card's inside: its least width, 304, less its 20-unit margins.
 const CARD_INSIDE_WIDTH: float = 264.0
@@ -69,6 +73,7 @@ func run() -> void:
 	_test_army_strip()
 	_test_run_card_heirlooms()
 	_test_danger_contrast()
+	_test_card_glyphs()
 
 
 # "Dec 2" in the year of now, "Dec 2, 2025" in another; each date at local noon, so it reads the
@@ -175,6 +180,38 @@ func _test_danger_contrast() -> void:
 	button.free()
 
 
+# An unreadable card's line under a danger_text "!", a too-new card's under an accent "⇡", each
+# at 4.5:1 or more on the card's fill; an empty card shows no glyph.
+func _test_card_glyphs() -> void:
+	var card: SaveCard = _add(SAVE_CARD_SCENE) as SaveCard
+	var glyph: Label = card.get_node(^"%Glyph")
+	var fill: Color = UiTokens.color(UiTokens.PANEL)
+	var expected: Dictionary[SaveFileSummary.State, Array] = {
+		SaveFileSummary.State.UNREADABLE: ["!", UiTokens.DANGER_TEXT],
+		SaveFileSummary.State.TOO_NEW: ["⇡", UiTokens.ACCENT],
+	}
+	for state: SaveFileSummary.State in expected:
+		card.show_summary(_unopenable(state), FLOOR_COUNT)
+		var text: String = expected[state][0]
+		var token: StringName = expected[state][1]
+		var colour: Color = glyph.get_theme_color(&"font_color")
+		var ratio: float = ThemeCases.contrast(colour, fill)
+		_check.call("save card glyphs: %s reads \"%s\" in %s, %.2f:1 on the card" % [
+			SaveFileSummary.State.keys()[state], text, token, ratio,
+		], (
+				glyph.is_visible_in_tree()
+				and glyph.text == text
+				and colour.is_equal_approx(UiTokens.color(token))
+				and glyph.get_theme_font_size(&"font_size") == GLYPH_SIZE
+				and ratio >= MIN_CONTRAST
+		), "%s #%s %d" % [
+			glyph.text, colour.to_html(false), glyph.get_theme_font_size(&"font_size"),
+		])
+	card.show_summary(_unopenable(SaveFileSummary.State.EMPTY), FLOOR_COUNT)
+	_check.call("save card glyphs: an empty card shows none", not glyph.is_visible_in_tree())
+	_remove(card)
+
+
 # Noon on a date in the player's time zone, as UTC seconds.
 func _local_noon(year: int, month: int, day: int) -> int:
 	var bias_seconds: int = (Time.get_time_zone_from_system().get("bias", 0) as int) * 60
@@ -182,6 +219,14 @@ func _local_noon(year: int, month: int, day: int) -> int:
 		"year": year, "month": month, "day": day, "hour": 12, "minute": 0, "second": 0,
 	})
 	return noon - bias_seconds
+
+
+# Save 1 in a state no card opens with a summary: empty, unreadable or too new.
+func _unopenable(state: SaveFileSummary.State) -> SaveFileSummary:
+	var summary: SaveFileSummary = SaveFileSummary.new()
+	summary.save_number = 1
+	summary.state = state
+	return summary
 
 
 # A readable save with a solo run whose summary holds army.

@@ -6,16 +6,16 @@
 # File:     498_warcaller_song.gd
 # Author:
 # Created:  November 29, 2026
-# Modified: November 29, 2026
+# Modified: December 7, 2026
 # ==============================================================================
 
 extends "res://tools/captures/capture_group.gd"
 ## UL15's two follow-ups, each staged on a seeded solo run standing in for the run in
 ## CampaignService, as 497's are, which saves nothing: a Standard combat's first enemy given the
-## Warcaller's coming song, War Song then Blade Ward, hovered (the "Sing" line after its action)
-## and unhovered (the song mark on its intent icon among the others); then a won Key combat's
-## Results at Rewards, its heirloom picker open on the card, the hint bar's up and down moves
-## shot by keyboard and by an Xbox pad. The run comes back after, so the next group starts on
+## Warcaller's coming song, War Song then Blade Ward, its chip pointed at (the description's "Sing"
+## row after its action) and not (the song dot on its chip among the others); then a won Key
+## combat's Results at Rewards, its heirloom picker open on the card, the hint bar's up and down
+## moves shot by keyboard and by an Xbox pad. The run comes back after, so the next group starts on
 ## the map as 497 left it.[br]
 ## Needs: the map, as the hover and key tag shots leave it (497_hover_and_key_tags).
 
@@ -49,8 +49,8 @@ func run() -> bool:
 	return router_screen() == SCREEN_MAP
 
 
-# A solo battle, started: the first enemy's own intent carries each song in turn, hovered, then
-# the board's intents unhovered with its mark.
+# A solo battle, started: the first enemy's own intent carries each song in turn, its chip pointed
+# at, then the board's intents with none pointed at, its chip's song dot showing.
 func _song_shots() -> void:
 	var staged: CampaignSession = _new_solo(RUN_SEED)
 	if staged == null or not _stage_node(staged.run, CampaignGraph.NodeType.STANDARD):
@@ -84,10 +84,10 @@ func _song_shots() -> void:
 		controller.intent_display.show_intents(
 				_sung(session, actor, song), view.tile_to_position
 		)
-		controller.intent_display.set_hovered(actor)
+		controller.intent_display.point_at(actor)
 		await frames(SETTLE_FRAMES)
 		await capture("warcaller_song_%s" % [song.to_snake_case()])
-	controller.intent_display.set_hovered("")
+	controller.intent_display.point_at("")
 	await frames(SETTLE_FRAMES)
 	await capture("warcaller_song_mark")
 	staged.close()
@@ -98,9 +98,7 @@ static func _sung(session: CombatSession, actor: String, song: String) -> Intent
 	var model: IntentViewModel = IntentViewModel.build(session, session.intents, false)
 	var entry: IntentViewModel.Entry = model.entry_of(actor)
 	if entry != null:
-		var lines: PackedStringArray = entry.action_text.split("\n")
-		lines.insert(1, IntentViewModel.SONG_LINE % [song])
-		entry.action_text = "\n".join(lines)
+		entry.song_line = IntentViewModel.SONG_LINE % [song]
 		entry.buff_name = song
 	return model
 

@@ -6,16 +6,16 @@
 # File:     song_intent_cases.gd
 # Author:
 # Created:  November 29, 2026
-# Modified: November 29, 2026
+# Modified: December 7, 2026
 # ==============================================================================
 
 extends RefCounted
 ## The Warcaller's coming song on the [IntentDisplay], for the ui/board suite: on a small battle
 ## with the real catalog's Warcaller and Brute ([code]tests/enemies/ai_world.gd[/code]), the
-## hovered Warcaller's text has "Sing War Song" on odd turns and "Sing Blade Ward" on even ones,
-## the line after its action, by the song's name and never an id, and a move preview's text
-## says it too; its icon carries the song mark. The Brute, which sings nothing, shows no song line
-## and no mark.
+## Warcaller's description, its chip pointed at, has "Sing War Song" on odd turns and "Sing Blade
+## Ward" on even ones, the row after its action, by the song's name and never an id, and a move
+## preview's says it too; its chip carries the song dot. The Brute, which sings nothing, shows no
+## song row and no dot.
 
 # The suite that runs this file; tests/case_files.gd finds it by this line.
 const SUITE: String = "ui/board"
@@ -95,8 +95,8 @@ func run() -> void:
 	display.free()
 
 
-# On model, the Warcaller's hover sings song on the line after its action, its icon marked, and
-# the Brute's has neither; ids are what the text must never show.
+# On model, the Warcaller's description, its chip pointed at, sings song on the row after its
+# action, its chip marked, and the Brute's has neither; ids are what the text must never show.
 func _test_turn(
 		display: IntentDisplay,
 		model: IntentViewModel,
@@ -105,14 +105,14 @@ func _test_turn(
 		ids: PackedStringArray,
 ) -> void:
 	display.show_intents(model, _to_position)
-	display.set_hovered(SINGER_ID)
-	var lines: PackedStringArray = display.get_rule_text().split("\n")
+	display.point_at(SINGER_ID)
+	var lines: PackedStringArray = display.get_tooltip().get_action_text().split("\n")
 	var shown_ids: PackedStringArray = []
 	for id: String in ids:
 		if display.get_rule_text().contains(id):
 			shown_ids.append(id)
 	var singer: IntentIcon = display.icon_of(SINGER_ID)
-	_check.call("songs: %s, the Warcaller's hover says \"Sing %s\" after its action, no id" % [
+	_check.call("songs: %s, the Warcaller's description says \"Sing %s\" after its action" % [
 		label, song,
 	], (
 			lines.size() >= 2
@@ -120,19 +120,21 @@ func _test_turn(
 			and lines.count(IntentViewModel.SONG_LINE % [song]) == 1
 			and shown_ids.is_empty()
 	), "shows '%s'; ids %s" % [" / ".join(lines), shown_ids])
-	_check.call("songs: %s, the Warcaller's icon carries the song mark" % [label], (
-			singer != null and not singer.get_song_mark().is_empty()
-	), "" if singer == null else singer.get_song_mark())
-	display.set_hovered(SILENT_ID)
-	var silent_text: String = display.get_rule_text()
+	_check.call("songs: %s, the Warcaller's chip carries the song dot" % [label], (
+			singer != null and singer.has_song_mark()
+	))
+	display.point_at(SILENT_ID)
+	var silent_text: String = display.get_tooltip().get_action_text()
 	var silent: IntentIcon = display.icon_of(SILENT_ID)
-	_check.call("songs: %s, the Brute's hover has no song line and its icon no mark" % [label], (
+	_check.call("songs: %s, the Brute's description has no song row and its chip no dot" % [
+		label,
+	], (
 			not silent_text.is_empty()
 			and not silent_text.contains(IntentViewModel.SONG_LINE % [""])
 			and silent != null
-			and silent.get_song_mark().is_empty()
+			and not silent.has_song_mark()
 	), "shows '%s'" % [silent_text.replace("\n", " / ")])
-	display.set_hovered("")
+	display.point_at("")
 
 
 # Every id the hover must not show: the units' and the Warcaller's effects' instance and

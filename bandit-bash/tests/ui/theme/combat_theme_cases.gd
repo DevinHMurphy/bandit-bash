@@ -88,6 +88,15 @@ const DECEMBER_6_PAIRS: Array[Array] = [
 	[&"tile_use", &"combat_panel"], [&"combat_text_muted", &"combat_inset"],
 ]
 
+## The intent chips' and description's pairs (CIntents, CIntentIcons), each at 4.5:1 or more:
+## text or ink, then fill. The chip's number on its translucent chip is judged on the screen.
+const INTENT_PAIRS: Array[Array] = [
+	[&"combat_text", &"phase_enemy"], [&"intent_song", &"combat_panel"],
+	[&"intent_signature", &"combat_panel"], [&"combat_dark_text", &"combat_panel"],
+	[&"combat_text", &"combat_screen"], [&"combat_screen", &"intent_chip_changed"],
+	[&"combat_screen", &"intent_song"], [&"combat_enemy_text", &"combat_panel"],
+]
+
 ## The guide's combat sizes, in base units.
 const SIZES: Dictionary[StringName, int] = {
 	&"radius_panel": 8, &"radius_row": 6, &"radius_chip": 4, &"selected_outline_width": 3,
@@ -107,7 +116,8 @@ const TITLE_TYPES: Array[StringName] = [
 	&"TooltipName", &"RibbonLabel", &"KeywordTooltipName", &"EventLogHeaderLabel",
 	&"EventLogDarknessLabel", &"PhaseBannerLabel", &"HudHeadingSeat0", &"HudHeadingSeat1",
 	&"HudHeadingSeat2", &"HudHeadingSeat3", &"CombatPanelTitle", &"CombatBannerTitle",
-	&"UnitName", &"UnitNameAlly",
+	&"UnitName", &"UnitNameAlly", &"DisplayTitleLabel", &"ScreenTitleLabel", &"DialogTitleLabel",
+	&"CardTitleLabel", &"CardNameLabel",
 ]
 
 ## Text types drawn in the icon font.
@@ -120,8 +130,7 @@ const OLD_NEUTRALS: PackedStringArray = ["2a3038", "3a434d", "4a5560", "e8e2d4",
 ## The accent, kept only by glyphs and marks that change in their own screen steps.
 const ACCENT: String = "d9b45a"
 const ACCENT_KEPT: Array[StringName] = [
-	&"IntentAdvanceGlyph", &"IntentOrderLabel", &"ObjectLootGlyph", &"StancePips",
-	&"ModifierGlyph",
+	&"ObjectLootGlyph", &"StancePips", &"ModifierGlyph",
 ]
 
 ## Combat text colours and the fills they sit on.
@@ -472,6 +481,18 @@ func _test_contrast() -> void:
 	_check.call("contrast: the %d December 6 pairs (chips, phase chips, Tile hints) at 4.5:1" % [
 		DECEMBER_6_PAIRS.size(),
 	], new_low.is_empty(), "; ".join(new_low))
+	var intent_low: PackedStringArray = []
+	for pair: Array in INTENT_PAIRS:
+		var text_token: StringName = pair[0]
+		var fill_token: StringName = pair[1]
+		var ratio: float = ThemeCases.contrast(
+				UiTokens.combat_color(text_token), UiTokens.combat_color(fill_token)
+		)
+		if ratio < MIN_CONTRAST:
+			intent_low.append("%s on %s %.2f" % [pair[0], pair[1], ratio])
+	_check.call("contrast: the %d intent chip and description pairs at 4.5:1" % [
+		INTENT_PAIRS.size(),
+	], intent_low.is_empty(), "; ".join(intent_low))
 	var chips: PackedStringArray = []
 	var chip_count: int = 0
 	for type: StringName in _battle.get_type_list():

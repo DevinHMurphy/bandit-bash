@@ -6,7 +6,7 @@
 # File:     bindings_cases.gd
 # Author:
 # Created:  December 4, 2026
-# Modified: December 5, 2026
+# Modified: December 7, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -51,6 +51,7 @@ const BINDINGS: Dictionary[StringName, Array] = {
 	&"ally_maps": [["M"], ["axis:4+"]],
 	&"fast_forward": [["F"], ["axis:5+"]],
 	&"find_objective": [["G"], ["button:3"]],
+	&"intent_info": [["I"], ["axis:5+"]],
 }
 
 # The only battle action on Y, until the forecast's details share it by stage.
@@ -134,6 +135,10 @@ func _test_rows() -> void:
 			wrong.append("%s skip_playback %s" % [context, row.has(&"skip_playback")])
 		if row.has(&"find_objective") != (context in [&"IDLE", &"MOVE"]):
 			wrong.append("%s find_objective %s" % [context, row.has(&"find_objective")])
+		if row.has(&"intent_info") != (context in [&"IDLE", &"MOVE"]):
+			wrong.append("%s intent_info %s" % [context, row.has(&"intent_info")])
+		if row.has(&"intent_info") and row.has(&"fast_forward"):
+			wrong.append("%s has both of RT's actions" % [context])
 		var ends: bool = context in [&"SWAP", &"SWAP_PICKED", &"IDLE", &"MOVE"]
 		if row.has(&"end_turn") != ends:
 			wrong.append("%s end_turn %s" % [context, row.has(&"end_turn")])
@@ -149,7 +154,7 @@ func _test_rows() -> void:
 		bar.label_for(&"PAUSED", &"open_menu"), bar.label_for(&"IDLE", &"ally_maps"),
 	]
 	bar.free()
-	_check.call("bindings: each stage lists only its own action of X, LT and Menu's hold", (
+	_check.call("bindings: each stage lists only its own action of X, LT, RT and Menu's hold", (
 			wrong.is_empty()
 			and str(CoopBattle.MAPS_CONTEXTS) == str([&"SWAP", &"IDLE", &"INACTIVE"])
 	), "; ".join(wrong))

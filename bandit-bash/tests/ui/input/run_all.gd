@@ -6,7 +6,7 @@
 # File:     run_all.gd
 # Author:
 # Created:  November 7, 2026
-# Modified: December 4, 2026
+# Modified: December 7, 2026
 # ==============================================================================
 
 extends "res://tests/ui/ui_suite.gd"
@@ -15,9 +15,9 @@ extends "res://tests/ui/ui_suite.gd"
 ## the device adapter, glyphs, focus navigation, the cursor's repeat, hints that hide when they can
 ## do nothing), unit detail (opened and closed by keys, mouse and pad), in the case files declaring
 ## this suite (run through the base; each one's class doc lists its checks); then the gameplay
-## screen's pause menu, opened by Esc and closed by Esc or Resume, pausing the tree and the board's
-## playback and unpausing both, with the hint bar following over real frames. The shared helpers
-## are [code]tests/ui/ui_suite.gd[/code]'s.
+## screen's intent description fitting its rows, then its pause menu, opened by Esc and closed by
+## Esc or Resume, pausing the tree and the board's playback and unpausing both, with the hint bar
+## following, all over real frames. The shared helpers are [code]tests/ui/ui_suite.gd[/code]'s.
 ##
 ## Run from the repo root:
 ## [code]godot --headless --path bandit-bash --script res://tests/ui/input/run_all.gd[/code].
@@ -31,6 +31,9 @@ const SUITE_DESCRIPTION: String = "Input, targeting, runes, hints, pads, unit de
 
 # Preloaded script used as a type (gdscript.md, Naming): the pause case settles the board with it.
 const BattleViewCases = preload("res://tests/ui/battle/board/battle_view_cases.gd")
+
+# Frames the intent tooltip round leaves for the description's rows to wrap and its panel to refit.
+const TOOLTIP_FRAMES: int = 4
 
 # How long the pause case holds the menu open, checking the board doesn't move meanwhile.
 const PAUSE_HOLD_MSEC: int = 300
@@ -92,6 +95,7 @@ func _run_pause_case() -> void:
 		if controller.swap_window.visible:
 			controller.swap_window.get_start_button().pressed.emit()
 			BattleViewCases.settle(view)
+		await _intent_tooltip_round(controller, view)
 		var units: PackedStringArray = TurnInputModel.acting_units(session, 0)
 		var pause: Node = screen.get_node(^"PauseMenu")
 		var hints: ControlHintBar = screen.get_node(^"%ControlHintBar")
@@ -106,6 +110,31 @@ func _run_pause_case() -> void:
 	# A failed round may leave the menu open, and the tree paused, for the routing case.
 	paused = false
 	_is_pause_done = true
+
+
+# The first enemy's intent description, pointed at over real frames with no settling by hand: its
+# rows, laid out while it was hidden, wrap at the panel's width, and the panel shrinks to them and
+# sits inside the map area.
+func _intent_tooltip_round(controller: BattleController, view: BattleView) -> void:
+	var display: IntentDisplay = controller.intent_display
+	var model: IntentViewModel = display.get_model()
+	if model == null or model.entries.is_empty():
+		_check("intent tooltip: the battle shows an enemy's intent", false)
+		return
+	display.point_at(model.entries[0].enemy_id)
+	for _frame_index: int in TOOLTIP_FRAMES:
+		await process_frame
+	var tip: Control = display.get_tooltip().get_tip()
+	var placed: Transform2D = tip.get_global_transform_with_canvas()
+	var shown: Rect2 = Rect2(placed.origin, tip.size * placed.get_scale())
+	var area: Rect2 = view.map_area.get_global_rect()
+	var fits: bool = (
+			is_equal_approx(tip.size.y, tip.get_combined_minimum_size().y)
+			and area.grow(1.0).encloses(shown)
+	)
+	_check("intent tooltip: the panel fits its rows inside the map area", fits,
+			"panel %s, rows need %s, map area %s" % [shown, tip.get_combined_minimum_size(), area])
+	display.point_at("")
 
 
 # One round of the pause case for unit_id: its walk to its farthest move tile starts, Esc opens the

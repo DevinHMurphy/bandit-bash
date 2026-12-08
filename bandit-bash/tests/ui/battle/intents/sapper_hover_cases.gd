@@ -6,17 +6,18 @@
 # File:     sapper_hover_cases.gd
 # Author:
 # Created:  November 29, 2026
-# Modified: November 29, 2026
+# Modified: December 7, 2026
 # ==============================================================================
 
 extends RefCounted
-## The Sapper's plan on the [IntentDisplay]'s hover, for the ui/board suite: its object use and
-## what it does after ([member EnemyIntent.follow_up]) as one line, by names, never ids. Staged
-## intents on a board with a lever, a lit Brazier, a powder keg and a Passage give every wording:
-## "Pull the lever, then attack Archer", "Douse the brazier, then …", "Set off the powder keg,
-## then …", the keg alone, "Take the passage, then attack Archer" and "… then douse the brazier".
-## The real AI's plans on [code]tests/enemies/ai_world.gd[/code]'s boards (a lever on a Seize map,
-## a Passage past a wall) hover the same; a Brute on the lever board has no follow-up line.
+## The Sapper's plan in the [IntentDisplay]'s description, its chip pointed at, for the ui/board
+## suite: its object use and what it does after ([member EnemyIntent.follow_up]) as one line, by
+## names, never ids. Staged intents on a board with a lever, a lit Brazier, a powder keg and a
+## Passage give every wording: "Pull the lever, then attack Archer", "Douse the brazier, then …",
+## "Set off the powder keg, then …", the keg alone, "Take the passage, then attack Archer" and "…
+## then douse the brazier". The real AI's plans on [code]tests/enemies/ai_world.gd[/code]'s boards
+## (a lever on a Seize map, a Passage past a wall) hover the same; a Brute on the lever board has no
+## follow-up line.
 
 # The suite that runs this file; tests/case_files.gd finds it by this line.
 const SUITE: String = "ui/board"
@@ -157,14 +158,15 @@ func _test_brute_has_none() -> void:
 	), "shows '%s'" % [text.replace("\n", " / ")])
 
 
-# The hover text of unit_id's intent on the display, as the board shows the session's intents.
+# The action rows of unit_id's description, its chip pointed at, as the board shows the
+# session's intents.
 func _hover_text(world: AiWorld, unit_id: String) -> String:
 	var display: IntentDisplay = DISPLAY_SCENE.instantiate()
 	_root.add_child(display)
 	var model: IntentViewModel = IntentViewModel.build(world.session, world.session.intents, false)
 	display.show_intents(model, _to_position)
-	display.set_hovered(unit_id)
-	var text: String = display.get_rule_text()
+	display.point_at(unit_id)
+	var text: String = display.get_tooltip().get_action_text()
 	_root.remove_child(display)
 	display.free()
 	return text

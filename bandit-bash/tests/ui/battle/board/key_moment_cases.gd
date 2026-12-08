@@ -6,7 +6,7 @@
 # File:     key_moment_cases.gd
 # Author:
 # Created:  November 23, 2026
-# Modified: November 23, 2026
+# Modified: December 7, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -153,9 +153,10 @@ func _test_hold_stops() -> void:
 		_fact(DEFEATED, board.player, board.grunt),
 		_fact(ATTACK_MADE, board.grunt, board.other_player),
 	]
+	# Fast forward is read only while playback runs, so each press follows its enqueue.
+	board.session.playback.enqueue(death)
 	_hold(board, true)
 	var held: bool = board.view.is_fast_forward()
-	board.session.playback.enqueue(death)
 	var settled: bool = _settle(board.view)
 	var death_stop: bool = (
 			seen.get(death[0], false) and seen.get(death[1], false)
@@ -165,9 +166,6 @@ func _test_hold_stops() -> void:
 	_check.call("key moments: a solo hold lets go as a player unit's defeat plays, not before", (
 			held and settled and death_stop
 	), "held %s; fast at each: %s" % [held, _speeds(death, seen)])
-	_hold(board, false)
-	_hold(board, true)
-	var again: bool = board.view.is_fast_forward()
 	var boss: Array[CombatFact] = [
 		_fact(BEFORE_COMBAT, board.boss, board.other_player),
 		_fact(BEFORE_COMBAT, board.other_player, board.boss),
@@ -175,6 +173,9 @@ func _test_hold_stops() -> void:
 		_fact(ATTACK_MADE, board.other_player, board.boss),
 	]
 	board.session.playback.enqueue(boss)
+	_hold(board, false)
+	_hold(board, true)
+	var again: bool = board.view.is_fast_forward()
 	settled = _settle(board.view)
 	var boss_stop: bool = (
 			seen.get(boss[0], false) and seen.get(boss[1], false)
@@ -183,12 +184,14 @@ func _test_hold_stops() -> void:
 	_check.call("key moments: a press is fast again; the first attack with the Boss lets it go", (
 			again and settled and boss_stop
 	), "fast again %s; fast at each: %s" % [again, _speeds(boss, seen)])
+	board.session.playback.enqueue([_fact(ATTACK_MADE, board.grunt, board.other_player)])
 	_hold(board, false)
 	_hold(board, true)
 	_check.call("key moments: after the Boss's stop, a press fast-forwards again", (
 			board.view.is_fast_forward()
 	))
 	_hold(board, false)
+	_settle(board.view)
 	board.session.bus.fact_played.disconnect(on_played)
 	_free(board)
 

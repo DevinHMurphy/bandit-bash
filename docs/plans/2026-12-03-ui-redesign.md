@@ -485,6 +485,29 @@ nothing.
   - December 6: the Main run card drops its heirlooms line (`ui/screens/run_card.gd:49, 59`,
     `run_card.tscn:90`; P24 216). A small follow-up, Lane C's slot; the save summary keeps its
     heirloom ids.
+- UR6c (December 7, 2026; P24 251 (a)): the menus' remaining gap to the boards. Built as drawn:
+  - Main: the title 64 in Alegreya 800 in `text`, its line as tall as the type
+    (`DisplayTitleLabel`); the column top-aligned at 96 and the cards 128 down, 440 wide, 96 from
+    the right, on a 720-unit frame centred on taller screens (as `png/deck-1280x800/` draws
+    them); the run card's tiles as `bg` wells (`StatWellPanel`) and its army in 44-unit wells
+    (`SpriteWellPanel`).
+  - Save Select: the title 40 in Alegreya 800 in `text` (`ScreenTitleLabel`); the cards a 960-unit
+    row at 150; the unreadable card's `danger_text` "!" and the too-new card's `accent` "⇡", 28
+    units (`DangerGlyphLabel`, `AccentGlyphLabel`).
+  - The dialogs: the title 24 in `text` (`DialogTitleLabel`, MenuConfirm's too, so the pause
+    menu's Save & Quit and Forfeit questions take it, as `PauseForfeitAsk` draws), 24 padding
+    (`DialogPanel`), 400, 480 and 520 wide (`MenuDialog.NARROW_WIDTH`, `WIDTH`, `WIDE_WIDTH`).
+  - On the same elements, as drawn: the cards' 20 padding at radius 6 (`MenuCardPanel`), the run
+    card's 24 gold title, its commander 18 in `text` (`CardNameLabel`) in a 64-unit bordered well
+    (`PortraitWellPanel`), the hosted card's body line and 40-unit rows, the save cards' titles 24
+    in Alegreya 800 (`CardTitleLabel`), the unopenable cards' title top left, Save Select's title
+    at 44 and Quit at 596, both version lines where drawn, the dialogs' 16-unit gaps.
+  - Each new type is mirrored at the end of `battle_theme.tres` on its existing styles (P24 252
+    (d)); the new title types are on `combat_theme_cases.gd`'s Alegreya list.
+  - Points still open: P24 270 (a run beside a hosted campaign at 1280×720: the cards rise and
+    the version line hides), 271 (the quit question as a title alone), 272 ("⇡" from the system
+    font), 273 (smaller gaps left on these screens), 274 (the run card's stat values, in
+    `StatTile`).
 
 **UR7: co-op front screens.** medium · 🟡 · depends on: UR6.
 - Screens: Lobby (`ui/screens/lobby_screen.tscn`, `friend_lobby_row.tscn`,
@@ -893,6 +916,18 @@ URB3 (P24 190 to 209 answered, or built as recommended); UR14 and UR15 are built
 - Revision 5 re-renders CIntents and CIntentIcons on the frame only; the review's points for them
   stay open. Depends on UR14b too, for the frame it draws on. The intent key I is live only in
   idle and move, so P24 211's I for Item in the action menu doesn't meet it.
+- Built. Chips, lines and icons draw on the December 6 frame and tokens; the icons are vector
+  glyphs on a chip, and the line takes its intent's kind colour, dashed only for a preview
+  (P24 264). The description shows while the mouse is over a chip, or for the enemy under the
+  cursor once `intent_info` (I, RT) opens it; it closes when the cursor reaches another enemy
+  (P24 267). I and RT read `intent_info` in idle and move only, so fast forward isn't read there
+  (P24 260); the hint bar shows "Intent" when the cursor is on an enemy with an intent (P24 266).
+  Feature 19: the name heads the tooltip and the target rule is its last line; the order number,
+  "Has Block N" and the pin are gone (P24 262, 263, 265). Clouded Sight hides every chip, line and
+  tooltip and leaves `intent_info` dead. BUG-106: chips and song dots are clamped into the map
+  area, and keep clear of the right-hand neighbour's badges and item slots (P24 261). Left open:
+  the skull, Blood Scent's wording, per-name glyphs and the legend panel; P24 268 (fast forward
+  pressed outside playback) goes to UR17.
 
 **UR17: the action menu and the pouch.** high · 🟡 · depends on: UR14, UR4.
 - Files: `ui/battle/menus/action_menu.tscn` replaced by a radial menu (new scenes for the ring and

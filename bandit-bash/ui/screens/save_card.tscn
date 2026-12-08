@@ -44,7 +44,7 @@ theme_override_constants/separation = 12
 [node name="Title" type="Label" parent="CardButton/Margin/Column/Heading"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_type_variation = &"HeaderLabel"
+theme_type_variation = &"CardTitleLabel"
 text = "Save 1"
 
 [node name="Player" type="Label" parent="CardButton/Margin/Column/Heading"]
@@ -119,21 +119,36 @@ unique_name_in_owner = true
 visible = false
 custom_minimum_size = Vector2(0, 330)
 layout_mode = 2
-theme_type_variation = &"RowPanel"
+theme_type_variation = &"MenuCardPanel"
 
 [node name="Column" type="VBoxContainer" parent="InfoPanel"]
 layout_mode = 2
-theme_override_constants/separation = 12
-alignment = 1
+theme_override_constants/separation = 10
 
 [node name="InfoTitle" type="Label" parent="InfoPanel/Column"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_type_variation = &"HeaderLabel"
+theme_type_variation = &"CardTitleLabel"
 text = "Save 1"
+
+[node name="InfoBody" type="VBoxContainer" parent="InfoPanel/Column"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 16
+alignment = 1
+
+[node name="Message" type="VBoxContainer" parent="InfoPanel/Column/InfoBody"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Glyph" type="Label" parent="InfoPanel/Column/InfoBody/Message"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_type_variation = &"DangerGlyphLabel"
 horizontal_alignment = 1
 
-[node name="InfoText" type="Label" parent="InfoPanel/Column"]
+[node name="InfoText" type="Label" parent="InfoPanel/Column/InfoBody/Message"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(240, 0)
 layout_mode = 2
@@ -142,7 +157,7 @@ text = "Empty"
 horizontal_alignment = 1
 autowrap_mode = 3
 
-[node name="NewButton" type="Button" parent="InfoPanel/Column"]
+[node name="NewButton" type="Button" parent="InfoPanel/Column/InfoBody"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(140, 44)
 layout_mode = 2

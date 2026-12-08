@@ -6,18 +6,18 @@
 # File:     499_sapper_and_sticks.gd
 # Author:
 # Created:  November 29, 2026
-# Modified: December 4, 2026
+# Modified: December 7, 2026
 # ==============================================================================
 
 extends "res://tools/captures/capture_group.gd"
-## The Sapper on the board and the right stick's hints, on a seeded solo run standing in for the
-## run in CampaignService, as 499_hint_bars' is, which saves nothing. A Standard combat on the
-## Watch Post map with a Sapper added on a lever: its hover with its plan and follow-up as one line
-## (staged as "Pull the lever, then attack <unit>" where the AI's own has none), then the danger
-## zone with the doors its lever moves outlined, a door's tile panel warning. Then the event log
-## opened, its hints (View → Close; Scroll only once the log scrolls) by an Xbox and a PlayStation
-## pad. The run comes back after, so the next group starts on the map as 499_hint_bars left it.
-## Runs after 499_hint_bars by name, before 500.[br]
+## The Sapper on the board and the right stick's hints, on a seeded solo run standing in for the run
+## in CampaignService, as 499_hint_bars' is, which saves nothing. A Standard combat on the Watch
+## Post map with a Sapper added on a lever: its chip pointed at, its description's action row its
+## plan and follow-up as one line (staged as "Pull the lever, then attack <unit>" where the AI's own
+## has none), then the danger zone with the doors its lever moves outlined, a door's tile panel
+## warning. Then the event log opened, its hints (View → Close; Scroll only once the log scrolls) by
+## an Xbox and a PlayStation pad. The run comes back after, so the next group starts on the map as
+## 499_hint_bars left it. Runs after 499_hint_bars by name, before 500.[br]
 ## Needs: the map, as the hint bar shots leave it (499_hint_bars).
 
 const RULES_PATH: String = "res://data/campaign/campaign_map_rules.tres"
@@ -81,7 +81,7 @@ func _sapper_shots() -> void:
 	staged.close()
 
 
-# The Sapper hovered, its first line its plan and what it does after.
+# The Sapper's chip pointed at, its description's action row its plan and what it does after.
 func _hover_shot(session: CombatSession, view: BattleView, controller: BattleController) -> void:
 	var model: IntentViewModel = IntentViewModel.build(session, session.intents, false)
 	var entry: IntentViewModel.Entry = model.entry_of(SAPPER_ID)
@@ -89,16 +89,14 @@ func _hover_shot(session: CombatSession, view: BattleView, controller: BattleCon
 			SAPPER_ID
 	)
 	if entry != null and (intent == null or intent.follow_up == null):
-		var lines: PackedStringArray = entry.action_text.split("\n")
-		lines[0] = IntentViewModel.action_lines(session, _lever_then_attack(session))[0]
-		entry.action_text = "\n".join(lines)
-		note("Sapper hover: its own plan has no follow-up here, so its first line is staged")
+		entry.action_line = IntentViewModel.action_lines(session, _lever_then_attack(session))[0]
+		note("Sapper hover: its own plan has no follow-up here, so its action row is staged")
 	controller.move_cursor(session.state.tile_of(SAPPER_ID))
 	controller.intent_display.show_intents(model, view.tile_to_position)
-	controller.intent_display.set_hovered(SAPPER_ID)
+	controller.intent_display.point_at(SAPPER_ID)
 	await frames(SETTLE_FRAMES)
 	await capture("sapper_hover")
-	controller.intent_display.set_hovered("")
+	controller.intent_display.point_at("")
 
 
 # The danger zone on, its doors outlined: the cursor on the first door so the tile panel warns,

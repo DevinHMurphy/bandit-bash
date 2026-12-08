@@ -6,21 +6,24 @@
 # File:     499_ur6_menus.gd
 # Author:
 # Created:  December 4, 2026
-# Modified: December 4, 2026
+# Modified: December 7, 2026
 # ==============================================================================
 
 extends "res://tools/captures/capture_group.gd"
 ## The menus as the boards draw them, in the screen host with its hint bar: the Main Menu with the
-## run in progress, its abandon question, a hosted campaign beside the run, a failed Continue's
-## line; Save Select with a save open, every card state, the delete and quit questions; New Run
+## run in progress, its abandon question, a four-seat hosted campaign beside the run, a failed
+## Continue's line; Save Select with a save open, every card state, the delete and quit questions
+## (the quit question its title alone, as drawn); New Run
 ## and its error line; Options, its panel checked clear of the hint bar. Runs after
 ## 499_ur5_transition by name; ends on the map again for 499_wall_joins.[br]
 ## Needs: the map with the throwaway run in save 1, as 499_ur5_transition leaves it.
 
 const HOST_ID: String = "76561198000000001"
 # No Steam account's id (below CampaignLink.STEAM_ACCOUNT_ID_MIN), so the seat reads "Player 2"
-# and the shot never shows a real account's name.
+# and the shot never shows a real account's name; the same for the other two seats.
 const GUEST_ID: String = "2"
+const THIRD_ID: String = "3"
+const FOURTH_ID: String = "4"
 # A date shown on the staged cards: any fixed time.
 const STAGED_TIME: int = 1_780_000_000
 const STAGED_PLAY_TIME: int = 3959
@@ -48,14 +51,15 @@ func _main_menu_shots() -> void:
 	await capture("ur6_main_menu_abandon")
 	(dialog.call(&"get_cancel_button") as Button).pressed.emit()
 	var hosted_path: String = _hosted_path()
+	# A full table beside the run: the tallest the right column gets.
 	var hosted: CampaignData = CampaignData.create_multiplayer(
-			RUN_SEED, PackedStringArray([HOST_ID, GUEST_ID]),
-			PackedStringArray(["serjeant", "berserker"])
+			RUN_SEED, PackedStringArray([HOST_ID, GUEST_ID, THIRD_ID, FOURTH_ID]),
+			PackedStringArray(["serjeant", "berserker", "iron_viper", "serjeant"])
 	)
 	if SaveFile.write(hosted_path, hosted.to_save_envelope()) != OK:
 		fail("the staged hosted campaign wasn't written")
 		return
-	note("ur6: a hosted campaign staged beside the run in save %d" % [SAVE_NUMBER])
+	note("ur6: a four-seat hosted campaign staged beside the run in save %d" % [SAVE_NUMBER])
 	await goto(SCREEN_MAIN_MENU, "ur6_main_menu_run_and_hosted")
 	SaveFile.delete(hosted_path)
 	await goto(SCREEN_MAIN_MENU, "ur6_main_menu_again")
@@ -87,7 +91,7 @@ func _save_select_shots() -> void:
 	await frames(SETTLE_FRAMES)
 	await capture("ur6_save_select_delete")
 	(dialog.call(&"get_cancel_button") as Button).pressed.emit()
-	dialog.call(&"ask", "", "Quit the game?", "Cancel", "Quit")
+	dialog.call(&"ask", "Quit the game?", "", "Cancel", "Quit", MenuDialog.NARROW_WIDTH)
 	note("ur6: the quit question staged (B asks it with no save open)")
 	await frames(SETTLE_FRAMES)
 	await capture("ur6_save_select_quit")
