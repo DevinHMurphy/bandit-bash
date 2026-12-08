@@ -6,7 +6,7 @@
 # File:     detail_inset_cases.gd
 # Author:
 # Created:  November 23, 2026
-# Modified: December 2, 2026
+# Modified: December 8, 2026
 # ==============================================================================
 
 extends "res://tests/ui/battle/unit/detail_keywords_cases.gd"
@@ -47,6 +47,8 @@ func _test_focus_rows(rig: Rig) -> void:
 	var problems: PackedStringArray = []
 	var has_gear: bool = false
 	var has_effect: bool = false
+	# The first down lands on the effective grid.
+	_press_pad(PAD_DOWN)
 	for i: int in rows.size():
 		_press_pad(PAD_DOWN)
 		_lay_out(panel)

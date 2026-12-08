@@ -1,0 +1,11 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://ui/campaign/item_art_slot.tscn" id="1_slot"]
+[ext_resource type="Script" path="res://ui/common/rarity/rarity_art_frame.gd" id="2_frame"]
+
+[node name="RarityArtFrame" instance=ExtResource("1_slot")]
+custom_minimum_size = Vector2(40, 40)
+script = ExtResource("2_frame")
+slot_size = 40.0
+art_size = 28.0
+corner_radius = 6

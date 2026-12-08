@@ -6,7 +6,7 @@
 # File:     gear_row_cases.gd
 # Author:
 # Created:  November 20, 2026
-# Modified: December 1, 2026
+# Modified: December 8, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -61,7 +61,7 @@ func _test_weapon(type_id: String, weapon_id: String, strikes: int) -> void:
 	var row: DetailGearRow = panel.get_node(^"%WeaponRow") as DetailGearRow
 	var texts: PackedStringArray = PackedStringArray() if row == null else row.get_texts()
 	var detail: PackedStringArray = []
-	if texts.size() == 3:
+	if texts.size() == 5:
 		detail = texts[2].split("\n")
 	var expected: PackedStringArray = []
 	# A weapon with a profile rule shows it first, under the profile line.
@@ -71,7 +71,7 @@ func _test_weapon(type_id: String, weapon_id: String, strikes: int) -> void:
 	for line: String in weapon.describe():
 		expected.append("%s: %s" % [weapon.display_name, line])
 	_check.call("gear row %s: its name, then its profile with AtkX %d" % [weapon_id, strikes], (
-			texts.size() == 3 and texts[1] == weapon.display_name
+			texts.size() == 5 and texts[1] == weapon.display_name
 			and not detail.is_empty() and detail[0].contains("AtkX %d" % [strikes])
 	), " / ".join(texts))
 	_check.call("gear row %s: its effect lines under the profile" % [weapon_id], (

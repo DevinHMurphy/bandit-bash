@@ -1,14 +1,21 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene format=3]
 
 [ext_resource type="Script" path="res://ui/battle/unit/detail/detail_enemy_section.gd" id="1_section"]
 [ext_resource type="Theme" path="res://ui/theme/battle_theme.tres" id="2_theme"]
 [ext_resource type="PackedScene" path="res://ui/common/text/effect_text.tscn" id="3_text"]
+[ext_resource type="Texture2D" path="res://assets/icons/intents/intent/intent_attack.svg" id="4_attack"]
+[ext_resource type="Texture2D" path="res://assets/icons/intents/intent/intent_heal.svg" id="5_heal"]
+[ext_resource type="Texture2D" path="res://assets/icons/intents/intent/intent_guard.svg" id="6_guard"]
+[ext_resource type="Texture2D" path="res://assets/icons/intents/intent/intent_advance.svg" id="7_advance"]
+[ext_resource type="Texture2D" path="res://assets/icons/intents/intent/intent_object.svg" id="8_object"]
+[ext_resource type="Texture2D" path="res://assets/icons/intents/intent/intent_signature.svg" id="9_signature"]
 
 [node name="DetailEnemySection" type="VBoxContainer"]
 focus_mode = 2
 mouse_filter = 2
 theme = ExtResource("2_theme")
 script = ExtResource("1_section")
+kind_icons = Array[Texture2D]([ExtResource("4_attack"), ExtResource("5_heal"), ExtResource("6_guard"), ExtResource("7_advance"), ExtResource("8_object"), ExtResource("9_signature")])
 
 [node name="Inset" type="MarginContainer" parent="."]
 unique_name_in_owner = true
@@ -18,35 +25,139 @@ mouse_filter = 2
 [node name="Content" type="VBoxContainer" parent="Inset"]
 layout_mode = 2
 mouse_filter = 2
+theme_override_constants/separation = 6
 
-[node name="Heading" type="Label" parent="Inset/Content"]
-layout_mode = 2
-theme_type_variation = &"HudHeading"
-text = "Enemy"
-
-[node name="Intent" type="Label" parent="Inset/Content"]
+[node name="Prefix" type="Label" parent="Inset/Content"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(240, 0)
+visible = false
+custom_minimum_size = Vector2(200, 0)
 layout_mode = 2
-theme_type_variation = &"HudText"
+theme_type_variation = &"DetailBonusGold"
 autowrap_mode = 3
 
-[node name="Rule" type="Label" parent="Inset/Content"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(240, 0)
+[node name="IntentHeading" type="Label" parent="Inset/Content"]
 layout_mode = 2
-theme_type_variation = &"HudNote"
+theme_type_variation = &"DetailHeading"
+text = "Intent"
+uppercase = true
+
+[node name="IntentCard" type="PanelContainer" parent="Inset/Content"]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"DetailCard"
+
+[node name="Lines" type="VBoxContainer" parent="Inset/Content/IntentCard"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 4
+
+[node name="ActionRow" type="HBoxContainer" parent="Inset/Content/IntentCard/Lines"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="ActionIcon" type="TextureRect" parent="Inset/Content/IntentCard/Lines/ActionRow"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(16, 16)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Intent" type="Label" parent="Inset/Content/IntentCard/Lines/ActionRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(180, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"DetailCardName"
 autowrap_mode = 3
 
-[node name="Signature" type="Label" parent="Inset/Content"]
+[node name="Song" type="Label" parent="Inset/Content/IntentCard/Lines"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(240, 0)
+visible = false
+custom_minimum_size = Vector2(180, 0)
 layout_mode = 2
-theme_type_variation = &"HudText"
+theme_type_variation = &"IntentSongText"
 autowrap_mode = 3
 
-[node name="SignatureText" parent="Inset/Content" instance=ExtResource("3_text")]
+[node name="SignatureLine" type="Label" parent="Inset/Content/IntentCard/Lines"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(240, 0)
+visible = false
+custom_minimum_size = Vector2(180, 0)
+layout_mode = 2
+theme_type_variation = &"IntentSignatureText"
+autowrap_mode = 3
+
+[node name="Defeat" type="Label" parent="Inset/Content/IntentCard/Lines"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(180, 0)
+layout_mode = 2
+theme_type_variation = &"IntentDefeatText"
+autowrap_mode = 3
+
+[node name="Clouded" type="Label" parent="Inset/Content/IntentCard/Lines"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(180, 0)
+layout_mode = 2
+theme_type_variation = &"DetailCardNote"
+autowrap_mode = 3
+
+[node name="RuleRow" type="HBoxContainer" parent="Inset/Content/IntentCard/Lines"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+mouse_filter = 2
+
+[node name="RuleIcon" type="TextureRect" parent="Inset/Content/IntentCard/Lines/RuleRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(16, 16)
+layout_mode = 2
+size_flags_vertical = 0
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Rule" type="Label" parent="Inset/Content/IntentCard/Lines/RuleRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(160, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"DetailRuleText"
+autowrap_mode = 3
+
+[node name="SignatureCard" type="VBoxContainer" parent="Inset/Content"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+mouse_filter = 2
+
+[node name="SignatureHeading" type="Label" parent="Inset/Content/SignatureCard"]
+layout_mode = 2
+theme_type_variation = &"DetailHeading"
+text = "Signature move"
+uppercase = true
+
+[node name="Card" type="PanelContainer" parent="Inset/Content/SignatureCard"]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"DetailCard"
+
+[node name="Lines" type="VBoxContainer" parent="Inset/Content/SignatureCard/Card"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Signature" type="Label" parent="Inset/Content/SignatureCard/Card/Lines"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(180, 0)
+layout_mode = 2
+theme_type_variation = &"DetailCardName"
+autowrap_mode = 3
+
+[node name="SignatureText" parent="Inset/Content/SignatureCard/Card/Lines" instance=ExtResource("3_text")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(180, 0)
 layout_mode = 2
 theme_type_variation = &"EffectTextMuted"

@@ -6,37 +6,45 @@
 # File:     detail_effect_row.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: November 23, 2026
+# Modified: December 8, 2026
 # ==============================================================================
 
 class_name DetailEffectRow
 extends HBoxContainer
-## One trait, heirloom or curse in the [UnitDetailPanel]: its name and its effect text, the same
-## generated text as everywhere else ([method EffectDefinition.describe_marked], in an
-## [EffectText]), with its charges left where it has a limit (ui-lift.md, Unit detail pop-up).
+## One prefix, trait, heirloom or curse card in the [UnitDetailPanel] (CUnitDetail6): its name with
+## its kind on the right, its effect text, the same generated text as everywhere else
+## ([method EffectDefinition.describe_marked], in an [EffectText]) with its charges left where it
+## has a limit, and in Extended details its rows. A prefix's card is gold-edged, a trait's blue.
 ## Holds no rules.[br]
 ## It is a focus stop the panel steps keys and pads through (the mouse never focuses it), so key
 ## or pad focus shows its keywords beside it; it draws the theme's focus look
-## ([code]Button[/code]'s [code]focus[/code] style) on its edge while that focus is on it, its
-## contents [member focus_inset] inside.
+## ([code]Button[/code]'s [code]focus[/code] style) on its edge while that focus is on it.
 ##
-## @tutorial(UI lift): docs/design/ui-lift.md
+## @tutorial(UI redesign plan): docs/plans/2026-12-03-ui-redesign.md
 
 ## Added to the text of an effect with limited charges: [code]%d[/code] the charges left.
 @export var charges_format: String = " (%d left)"
 
-## Added to the name of one of the army's effects, so a heirloom reads apart from a trait.[br]
-## [b]Empty:[/b] heirlooms and traits read alike.
-@export var army_suffix: String = " (heirloom)"
+## Added to the name of one of the army's effects.[br]
+## [b]Empty:[/b] the name reads alone; the card's kind ("Heirloom") already sets it apart.
+@export var army_suffix: String = ""
 
-## How far the row's contents sit inside its edge, where the focus outline draws, on every side,
-## so the outline never touches the name; the style guide's row gap.[br]
-## [b]Units:[/b] base units. [b]0.0:[/b] the contents reach the edge, under the outline.
+## The kind written on an army effect's card whose line names none.
+@export var army_kind_text: String = "Heirloom"
+
+## How far the card sits inside the row's edge, where the focus outline draws, on every side, so
+## the outline never touches it; the style guide's row gap.[br]
+## [b]Units:[/b] base units. [b]0.0:[/b] the card reaches the edge, under the outline.
 @export_range(0.0, 16.0, 1.0) var focus_inset: float = 4.0
 
+var _line: UnitDetailViewModel.EffectLine = null
+
 @onready var _inset: MarginContainer = %Inset
+@onready var _card: PanelContainer = %Card
 @onready var _name: Label = %EffectName
+@onready var _kind: Label = %Kind
 @onready var _text: EffectText = %EffectText
+@onready var _extended: DetailExtendedRows = %Extended
 
 
 func _ready() -> void:
@@ -52,15 +60,34 @@ func _draw() -> void:
 
 
 ## Draws [param line], its keywords coloured; [param is_army] when it is one of the army's
-## heirlooms or curses.
-func show_effect(line: UnitDetailViewModel.EffectLine, is_army: bool) -> void:
+## heirlooms or curses; [param is_extended] adds its Extended rows.
+func show_effect(
+		line: UnitDetailViewModel.EffectLine, is_army: bool, is_extended: bool = false
+) -> void:
+	_line = line
 	if line == null:
 		return
 	_name.text = line.label + (army_suffix if is_army else "")
+	_kind.text = line.kind if not line.kind.is_empty() or not is_army else army_kind_text
+	_kind.visible = not _kind.text.is_empty()
+	var is_prefix: bool = line.kind == UnitDetailViewModel.KIND_PREFIX
+	var is_trait: bool = line.kind == UnitDetailViewModel.KIND_TRAIT
+	_card.theme_type_variation = (
+			&"DetailCardGold" if is_prefix else &"DetailCardAlly" if is_trait else &"DetailCard"
+	)
 	var text: String = line.marked_text
 	if line.charges_left >= 0:
 		text += charges_format % [line.charges_left]
 	_text.marked_text = text
+	var rows: Array[UnitDetailViewModel.DetailRow] = []
+	if is_extended:
+		rows = line.extended
+	_extended.show_rows(rows)
+
+
+## The line shown; null before [method show_effect].
+func get_line() -> UnitDetailViewModel.EffectLine:
+	return _line
 
 
 ## The effect text, for tests of its keywords and tooltips.
@@ -68,6 +95,11 @@ func get_effect_text() -> EffectText:
 	return _text
 
 
-## Its lines as shown, for tests: name, text (its words, without keyword tags).
+## The Extended rows, for tests.
+func get_extended_rows() -> DetailExtendedRows:
+	return _extended
+
+
+## Its lines as shown, for tests: name, text (its words, without keyword tags), kind.
 func get_texts() -> PackedStringArray:
-	return PackedStringArray([_name.text, _text.get_plain_text()])
+	return PackedStringArray([_name.text, _text.get_plain_text(), _kind.text])

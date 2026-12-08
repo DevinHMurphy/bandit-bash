@@ -6,7 +6,7 @@
 # File:     rule_keywords_detail_cases.gd
 # Author:
 # Created:  December 1, 2026
-# Modified: December 1, 2026
+# Modified: December 8, 2026
 # ==============================================================================
 
 extends "res://tests/ui/battle/unit/unit_detail_cases.gd"
@@ -70,16 +70,18 @@ func _test_marks(rig: Rig, unit_id: String) -> void:
 	rig.h.controller.step_back()
 
 
-# Down by pad or key focuses the weapon row first, its column holding the rule's keywords.
+# Down by pad or key focuses the weapon row after the grid, its column holding the rule's keywords.
 func _test_focus(rig: Rig, unit_id: String, is_pad: bool) -> void:
 	var tag: String = "rule keywords (detail, %s)" % ["pad" if is_pad else "keyboard"]
 	var panel: UnitDetailPanel = _open(rig, unit_id)
 	if panel == null:
 		return
-	if is_pad:
-		_press_pad(PAD_DOWN)
-	else:
-		_press_key(KEY_DOWN)
+	# The first down lands on the effective grid, the second on the weapon row.
+	for _i: int in 2:
+		if is_pad:
+			_press_pad(PAD_DOWN)
+		else:
+			_press_key(KEY_DOWN)
 	var weapon: Control = panel.get_node(^"%WeaponRow") as Control
 	var focused: Control = _root.get_viewport().gui_get_focus_owner()
 	var text: EffectText = _weapon_text(panel)
