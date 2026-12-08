@@ -1,46 +1,96 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://ui/campaign/swap_row.gd" id="1_row"]
+[ext_resource type="PackedScene" path="res://ui/campaign/swap_state_chip.tscn" id="2_state"]
+[ext_resource type="PackedScene" path="res://ui/campaign/swap_unit_chip.tscn" id="3_unit"]
 
-[node name="SwapRow" type="VBoxContainer"]
-theme_override_constants/separation = 4
+[node name="SwapRow" type="PanelContainer"]
+custom_minimum_size = Vector2(396, 0)
+size_flags_vertical = 0
+theme_type_variation = &"RowPanel"
 script = ExtResource("1_row")
 
-[node name="Summary" type="Label" parent="."]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(640, 0)
+[node name="Margin" type="MarginContainer" parent="."]
 layout_mode = 2
-theme_type_variation = &"BodyLabel"
-text = "No swap with Player 2."
-autowrap_mode = 3
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_top = 12
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_bottom = 12
 
-[node name="Buttons" type="HBoxContainer" parent="."]
+[node name="Column" type="VBoxContainer" parent="Margin"]
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="ProposeButton" type="Button" parent="Buttons"]
+[node name="Heading" type="HBoxContainer" parent="Margin/Column"]
+layout_mode = 2
+
+[node name="SeatName" type="Label" parent="Margin/Column/Heading"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(120, 36)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"CardNameLabel"
+text = "Player 2"
+text_overrun_behavior = 3
+
+[node name="StateChip" parent="Margin/Column/Heading" instance=ExtResource("2_state")]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Units" type="HBoxContainer" parent="Margin/Column"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="OwnChip" parent="Margin/Column/Units" instance=ExtResource("3_unit")]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Between" type="Label" parent="Margin/Column/Units"]
+layout_mode = 2
+size_flags_vertical = 4
+theme_type_variation = &"MutedLabel"
+text = "⇄"
+
+[node name="PartnerChip" parent="Margin/Column/Units" instance=ExtResource("3_unit")]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Summary" type="Label" parent="Margin/Column"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(240, 0)
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+text = "No swap with Player 2."
+autowrap_mode = 3
+
+[node name="Buttons" type="HBoxContainer" parent="Margin/Column"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="ProposeButton" type="Button" parent="Margin/Column/Buttons"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 40)
 layout_mode = 2
 text = "Propose"
 
-[node name="AcceptButton" type="Button" parent="Buttons"]
+[node name="AcceptButton" type="Button" parent="Margin/Column/Buttons"]
 unique_name_in_owner = true
 visible = false
-custom_minimum_size = Vector2(120, 36)
+custom_minimum_size = Vector2(0, 40)
 layout_mode = 2
 text = "Accept"
 
-[node name="DeclineButton" type="Button" parent="Buttons"]
+[node name="DeclineButton" type="Button" parent="Margin/Column/Buttons"]
 unique_name_in_owner = true
 visible = false
-custom_minimum_size = Vector2(120, 36)
+custom_minimum_size = Vector2(0, 40)
 layout_mode = 2
 text = "Decline"
 
-[node name="WithdrawButton" type="Button" parent="Buttons"]
+[node name="WithdrawButton" type="Button" parent="Margin/Column/Buttons"]
 unique_name_in_owner = true
 visible = false
-custom_minimum_size = Vector2(120, 36)
+custom_minimum_size = Vector2(0, 40)
 layout_mode = 2
 text = "Withdraw"

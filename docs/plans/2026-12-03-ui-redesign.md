@@ -748,11 +748,28 @@ nothing.
 - Captures: `460_treasure_and_camp` (the army shots), `485_coop_screens`, `490_coop_map`,
   `502_default_weapon`.
 - December 6 (boards not yet revised): swap chips name the player ("Player 3's Fighter").
+- Built. `ArmyView` is one page of tabs (`ArmyTabBar`): Gear always; Team (`TeamList`, shared
+  with `TeamPanel`) and Swaps (`SwapPanel`, now a page) in a co-op run on the map, switched by
+  Q / E, LB / RB (wrapping) and the mouse; solo and the Camp's re-gear view show Gear alone. The
+  map's own Team and Swap overlays are gone: U / L3 opens Gear, Tab / X opens Team and closes it
+  from Team. Gear rows carry a sprite, the name, HP text over the shared `HpBar` (no Block) and
+  three `GearSlotButton`s (the `RewardIcon` "?" for trinkets and Pouch items); the convoy is an
+  inset panel of `ConvoyItemRow`s with its count. Re-gearing shows the `CarryingBanner`, outlines
+  from `Regear.move_problem` and each slot's words. Swaps are cards side by side (`SwapRow`): the
+  teammate's name in their colour, a `SwapStateChip`, `SwapUnitChip`s naming each unit's owner,
+  the game's line, and "‹Player› declined your offer." with Propose another, remembered from
+  `SWAP_ENDED` until the pair proposes again. The swap picker is UR9's `UnitPicker`;
+  `UnitChoicePanel` and `UpgradePreviewLine` are removed. No network, save or theme change.
+  Design calls are P24 320 to 333. The boards' states not in the captures above are
+  `499_zzzzzzzzz_army_view`; `499_zzzzz_map_vote_states` moved to the Team tab. Follow-ups:
+  `TeamPanel` stays the overlay of the other screens until their own steps; UR12's list still
+  names `unit_choice_panel.tscn`.
 
 **UR12: Armory and Guildhall.** high · 🟡 · depends on: UR11.
 - Screens: `armory_screen.tscn`, `stock_view.tscn`, `stock_card.tscn`, `purchase_panel.tscn`,
   `item_comparison.tscn`, `guildhall_screen.tscn`, `guildhall_panel.tscn`,
-  `guildhall_stock_view.tscn`, `hand_over_row.tscn`, `unit_choice_panel.tscn`.
+  `guildhall_stock_view.tscn`, `hand_over_row.tscn`. (`unit_choice_panel.tscn` is gone: UR11
+  removed it, and its picker role is UR9's `UnitPicker`.)
 - Feature 9 (Armory); `compare_item`. Review §5: Armory, Guildhall.
 - Captures: `470_armory`, `475_armory_cards`, `480_guildhall`, `487_armory_compare_effects`,
   `488_shop_panel_keywords`, `502_default_weapon`.

@@ -1,45 +1,67 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://ui/campaign/unit_gear_row.gd" id="1_row"]
-[ext_resource type="PackedScene" path="res://ui/campaign/default_weapon_entry.tscn" id="2_default"]
+[ext_resource type="Resource" path="res://assets/sprites/units/unit_sprites.tres" id="2_sprites"]
+[ext_resource type="PackedScene" path="res://ui/common/bars/hp_bar.tscn" id="3_hp"]
+[ext_resource type="PackedScene" path="res://ui/campaign/gear_slot_button.tscn" id="4_slot"]
 
 [node name="UnitGearRow" type="HBoxContainer"]
 theme_override_constants/separation = 8
 script = ExtResource("1_row")
+sprites = ExtResource("2_sprites")
 
-[node name="NameLabel" type="Label" parent="."]
+[node name="Sprite" type="TextureRect" parent="."]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(210, 0)
+texture_filter = 1
+custom_minimum_size = Vector2(40, 40)
 layout_mode = 2
-theme_type_variation = &"BodyLabel"
-text = "Unit · HP 20/20"
-clip_text = true
+size_flags_vertical = 4
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
 
-[node name="WeaponSlot" type="Button" parent="."]
+[node name="NameColumn" type="VBoxContainer" parent="."]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(220, 36)
+custom_minimum_size = Vector2(168, 0)
 layout_mode = 2
-text = "Weapon: —"
-alignment = 0
-clip_text = true
+size_flags_vertical = 4
+mouse_filter = 2
+theme_override_constants/separation = 0
 
-[node name="DefaultEntry" parent="WeaponSlot" instance=ExtResource("2_default")]
+[node name="NameLabel" type="Label" parent="NameColumn"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"CardNameLabel"
+text = "Unit"
+text_overrun_behavior = 3
+
+[node name="HpLabel" type="Label" parent="NameColumn"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+text = "HP 20 / 20"
+
+[node name="HpBar" parent="NameColumn" instance=ExtResource("3_hp")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 8)
+layout_mode = 2
+bar_height = 6.0
+
+[node name="SwapNote" type="Label" parent="NameColumn"]
 unique_name_in_owner = true
 visible = false
-layout_mode = 1
-
-[node name="EquipmentSlot" type="Button" parent="."]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(190, 36)
 layout_mode = 2
-text = "Equipment: —"
-alignment = 0
-clip_text = true
+theme_type_variation = &"TagLabel"
+text_overrun_behavior = 3
 
-[node name="PouchSlot" type="Button" parent="."]
+[node name="WeaponSlot" parent="." instance=ExtResource("4_slot")]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(190, 36)
 layout_mode = 2
-text = "Pouch: —"
-alignment = 0
-clip_text = true
+
+[node name="EquipmentSlot" parent="." instance=ExtResource("4_slot")]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="PouchSlot" parent="." instance=ExtResource("4_slot")]
+unique_name_in_owner = true
+layout_mode = 2

@@ -1,0 +1,37 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/campaign/swap_unit_chip.gd" id="1_chip"]
+[ext_resource type="Resource" path="res://assets/sprites/units/unit_sprites.tres" id="2_sprites"]
+
+[node name="SwapUnitChip" type="PanelContainer"]
+custom_minimum_size = Vector2(0, 52)
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_type_variation = &"InsetPanel"
+script = ExtResource("1_chip")
+sprites = ExtResource("2_sprites")
+
+[node name="Line" type="HBoxContainer" parent="."]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="Sprite" type="TextureRect" parent="Line"]
+unique_name_in_owner = true
+texture_filter = 1
+custom_minimum_size = Vector2(32, 32)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Words" type="Label" parent="Line"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(80, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_type_variation = &"SmallLabel"
+text = "Your Fighter"
+autowrap_mode = 3
