@@ -13,7 +13,8 @@ extends "res://tools/captures/capture_group.gd"
 ## UL15's two follow-ups, each staged on a seeded solo run standing in for the run in
 ## CampaignService, as 497's are, which saves nothing: a Standard combat's first enemy given the
 ## Warcaller's coming song, War Song then Blade Ward, its chip pointed at (the description's "Sing"
-## row after its action) and not (the song dot on its chip among the others); then a won Key
+## row after its action) and not (the song dot on its chip among the others), the phase banner
+## hidden, as it covers the top row; then a won Key
 ## combat's Results at Rewards, its heirloom picker open on the card, the hint bar's up and down
 ## moves shot by keyboard and by an Xbox pad. The run comes back after, so the next group starts on
 ## the map as 497 left it.[br]
@@ -74,6 +75,9 @@ func _song_shots() -> void:
 	controller.request_start()
 	settle(view)
 	await frames(SETTLE_FRAMES)
+	# The phase start's banner covers the map's top row, where the enemies' chips stand.
+	(scene().call(&"get_hud") as BattleHud).get_phase_banner().visible = false
+	note("Warcaller song: the phase banner hidden, as it covers the top row")
 	var session: CombatSession = view.get_session()
 	var actor: String = session.state.units_of(ENEMY)[0]
 	note("Warcaller song: %s's own intent staged with each song" % [
