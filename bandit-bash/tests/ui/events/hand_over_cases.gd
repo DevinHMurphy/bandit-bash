@@ -6,13 +6,14 @@
 # File:     hand_over_cases.gd
 # Author:
 # Created:  November 22, 2026
-# Modified: December 7, 2026
+# Modified: December 8, 2026
 # ==============================================================================
 
 extends RefCounted
 ## The event panel's hand-over step over runs in memory, by keyboard, mouse and pad: after the
-## unit that leaves, one row per item opening at the convoy; a lance the archer can't use greyed
-## on Recruit with its reason and out of the focus order; Scrap and Recruit chosen and sent with
+## unit that leaves, one row per item opening at the convoy, in the shared row look (art, kind
+## line); a lance the archer can't use greyed and dashed on Recruit with its reason and out of the
+## focus order; Scrap and Recruit chosen and sent with
 ## the option, the run settled as chosen. A nearly full convoy greys Convoy and holds Confirm with
 ## its reason until an item is scrapped; Best fit, with no key; a revive's Revived place and the
 ## note of the revived unit's own item sent to the convoy; a quit mid-step resumes at the cards,
@@ -87,6 +88,8 @@ func _test_places(device: String) -> void:
 	if not opened:
 		_fx.close_panel(panel)
 		return
+	if device == DEVICES[0]:
+		_test_row_look(rows[0], seat_run.items[lance].definition_id)
 	var scrapped: bool = _choose(device, rows[0].button_for(SCRAP), [])
 	rows = hand_over.get_rows()
 	var onto: bool = scrapped and _choose(
@@ -104,6 +107,20 @@ func _test_places(device: String) -> void:
 			and not seat_run.army.has(leaving) and _fx.base.is_whole(seat_run)
 	), "%s; %s" % [_state(panel), "" if sent == null else str(sent.choice.hand_over)])
 	_fx.close_panel(panel)
+
+
+# row, the lance of definition_id, in the shared row look the Guildhall uses too: the row panel,
+# the item's art, its kind line, and its refused Recruit dashed.
+func _test_row_look(row: HandOverRow, definition_id: String) -> void:
+	var definition: ItemDefinition = EffectCatalog.item(definition_id)
+	var greyed: Button = row.button_for(RECRUIT)
+	_ok("the row is the shared HandOverRow: row panel, art, kind line, refusal dashed", (
+			row.theme_type_variation == &"RowPanel"
+			and row.get_art_slot().get_state() == ItemArtSlot.State.ITEM
+			and _row_text(row).contains(HandOverRow.kind_text(definition))
+			and HandOverRow.kind_text(definition).begins_with("Weapon · ")
+			and greyed.find_children("*", "DashedBorder", false, false).size() == 1
+	), _row_text(row))
 
 
 func _test_convoy_room() -> void:
@@ -358,10 +375,9 @@ func _move(device: String, direction: String) -> void:
 		_fx.press_pad(pads[direction])
 
 
-# The row's name label text: the item, then any greyed place's reason.
+# The row's words: the item, its kind, then any greyed place's reason.
 func _row_text(row: HandOverRow) -> String:
-	var label: Label = row.get_node("%ItemName") as Label
-	return "" if label == null else label.text
+	return row.get_text()
 
 
 func _state(panel: EventPanel) -> String:

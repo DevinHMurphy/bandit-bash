@@ -6,7 +6,7 @@
 # File:     coop_seat_cases.gd
 # Author:
 # Created:  November 21, 2026
-# Modified: December 7, 2026
+# Modified: December 8, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -15,7 +15,8 @@ extends RefCounted
 ## screen shows seat 1's gold, chest, army and choices and sends seat 1's commands; a teammate's
 ## batch rebuilds it (gold, a sold card "bought by Player 1", a Camp choice); a refusal waiting on
 ## the teammate names them. Seat 1's starting heirloom taken while seat 0's is open waits on the
-## screen by name. The Team panel by mouse, keys and pad. Each gated screen's Leave or Continue
+## screen by name. The Team panel by mouse, keys and pad; the Armory's Team tab by pad, keys and
+## mouse. Each gated screen's Leave or Continue
 ## reads Ready, a refusal taking it back (Grade's Continue stays plain), Team usable while Ready;
 ## the starting offer's ready status by seat. No file under ui/ reads seats[0]. No press here
 ## moves the run to another screen, so nothing changes scene.
@@ -41,7 +42,8 @@ const RESULTS_SCENE: String = "res://ui/campaign/combat_results_screen.tscn"
 
 # The screens the cases show in a screen host, as in play; the rest stand alone.
 const HOSTED_SCENES: PackedStringArray = [
-	MAP_SCENE, PLACEHOLDER_SCENE, START_SCENE, TREASURE_SCENE, CAMP_SCENE,
+	MAP_SCENE, PLACEHOLDER_SCENE, START_SCENE, TREASURE_SCENE, CAMP_SCENE, ARMORY_SCENE,
+	GUILDHALL_SCENE,
 ]
 
 # The save file the cases write, in the test user folder only.
@@ -437,7 +439,7 @@ func _test_armory() -> void:
 	_focus_starting(panel.get_choice_buttons(), "Buy for")
 	_press_pad(JOY_BUTTON_A)
 	_check.call("armory (pad): an entry the teammate bought first is refused by name", (
-			_only_batch(1, true) and panel.visible
+			_only_batch(1, true) and panel.is_buying()
 			and _panel_problem(panel) == "Can't do that: bought by Player 1."
 	), _panel_problem(panel))
 	_press_pad(JOY_BUTTON_B)
@@ -446,14 +448,51 @@ func _test_armory() -> void:
 	_press_key(KEY_ENTER)
 	_focus_starting(panel.get_choice_buttons(), "Buy for")
 	_press_key(KEY_ENTER)
-	var header: RunHeader = screen.get_node(^"%RunHeader")
 	var own: SeatRun = session.run.seat_run(1)
+	var gold: String = HostedScreen.run_bar_of(screen).get_texts()[2]
 	_check.call("armory (keys): seat 1 buys for itself; its gold shows", (
 			_only_batch(1, false) and own.heirloom_ids().has(heirlooms[2])
-			and header.get_gold_text() == "Gold %d" % [own.gold] and own.gold < RICH
-	), "%s; %s" % [header.get_gold_text(), _batches])
+			and gold == "Gold %d" % [own.gold] and own.gold < RICH
+	), "%s; %s" % [gold, _batches])
+	_test_armory_team_tab(screen)
 	_remove(screen)
 	_leave_node()
+
+
+# The Armory's pane in co-op: its tabs, Item and Team, by RB and LB, E and Q, and a click; B goes
+# back to the Item tab and the stock.
+func _test_armory_team_tab(screen: Control) -> void:
+	var tabs: PaneTabBar = screen.call(&"get_tab_bar")
+	var team: TeamList = screen.call(&"get_team_list")
+	var view: StockView = screen.call(&"get_stock_view")
+	var card: StockCard = view.first_enabled()
+	if card != null:
+		card.grab_focus()
+	_press_pad(JOY_BUTTON_RIGHT_SHOULDER)
+	var rows: Array[TeammateRow] = team.get_rows()
+	var on_team: bool = (screen.call(&"get_tab") as int) == 1 and team.is_visible_in_tree()
+	_check.call("armory (pad): RB shows the Team tab, the teammate's row focused", (
+			tabs.visible and on_team and rows.size() == 1
+			and rows[0].get_name_button().has_focus()
+			and screen.call(&"get_hint_context") == &"TEAM"
+	), "tab %s, %d rows" % [screen.call(&"get_tab"), rows.size()])
+	_press_pad(JOY_BUTTON_B)
+	_check.call("armory (pad): B goes back to the Item tab, no pause menu", (
+			(screen.call(&"get_tab") as int) == 0 and not team.is_visible_in_tree()
+			and not _root.get_tree().paused
+	))
+	_press_key(KEY_E)
+	var keyed: bool = (screen.call(&"get_tab") as int) == 1
+	_press_key(KEY_Q)
+	_check.call("armory (keys): E shows Team, Q the Item tab again", (
+			keyed and (screen.call(&"get_tab") as int) == 0
+	))
+	_click(tabs.get_tab_buttons()[1])
+	var clicked: bool = (screen.call(&"get_tab") as int) == 1
+	_click(tabs.get_tab_buttons()[0])
+	_check.call("armory (mouse): a click on a tab shows it", (
+			clicked and (screen.call(&"get_tab") as int) == 0
+	))
 
 
 func _test_guildhall() -> void:
@@ -465,15 +504,23 @@ func _test_guildhall() -> void:
 	_check_ready_leave("guildhall", screen, "Leave")
 	var stock: GuildhallStock = GuildhallStock.pending(session.run)
 	var runes: PackedInt32Array = stock.indexes_of(GuildhallStock.CATEGORY_RUNE)
-	var header: RunHeader = screen.get_node(^"%RunHeader")
 	session.run.seat_run(1).gold = RICH - 1
 	_submit(GuildhallPurchaseCommand.new(0, runes[0]))
 	var view: GuildhallStockView = screen.call(&"get_stock_view")
 	var card: StockCard = view.card_for(runes[0]) as StockCard
+	var gold: String = HostedScreen.run_bar_of(screen).get_texts()[2]
 	_check.call("guildhall: the teammate's rune rebuilds its card, bought by them; seat 1's gold", (
 			card != null and card.disabled and card.problem == "bought by Player 1"
-			and header.get_gold_text() == "Gold %d" % [RICH - 1]
-	), "%s; %s" % [card.problem if card != null else "no card", header.get_gold_text()])
+			and gold == "Gold %d" % [RICH - 1]
+	), "%s; %s" % [card.problem if card != null else "no card", gold])
+	var team_panel: TeamPanel = screen.call(&"get_team_panel")
+	_focus_default_card(view)
+	_press_key(KEY_TAB)
+	var opened: bool = team_panel.visible
+	_press_pad(JOY_BUTTON_X)
+	_check.call("guildhall (keys, pad): Tab opens Team over the hosted screen; X closes it", (
+			opened and not team_panel.visible
+	))
 	_remove(screen)
 	_leave_node()
 
@@ -597,6 +644,13 @@ func _check_ready_leave(where: String, screen: Control, solo_text: String) -> vo
 # Whether exactly one batch settled since the last clear, of seat, rejected or not.
 func _only_batch(seat: int, is_rejected: bool) -> bool:
 	return _batches.size() == 1 and _batches[0] == [seat, is_rejected]
+
+
+# Focus on view's first card that can be bought, so the screen's own keys reach it.
+func _focus_default_card(view: GuildhallStockView) -> void:
+	var card: Button = view.first_enabled()
+	if card != null:
+		card.grab_focus()
 
 
 func _panel_problem(panel: Control) -> String:

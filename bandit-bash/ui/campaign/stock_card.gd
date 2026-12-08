@@ -6,16 +6,16 @@
 # File:     stock_card.gd
 # Author:
 # Created:  November 20, 2026
-# Modified: November 22, 2026
+# Modified: December 8, 2026
 # ==============================================================================
 
 class_name StockCard
 extends Button
-## One shop entry: a pressable card with its icon, name, details and price for the seat
-## ([ArmoryModel], [GuildhallModel]; an heirloom's or rune's details are its effect text), and for
-## an item, one line per effect and who can use it
-## ([ItemUsableBy]) at its bottom right, as on an [ItemOfferCard]; an heirloom or rune shows no
-## such row. The row shares the price's line, so the cards stay short.[br]
+## One shop entry: a pressable card with its art in a 44-unit slot ([ItemArtSlot], its placeholder
+## mark where there is none), its name and kind beside it, its details under them (an heirloom's or
+## rune's effect text), for an item one line per effect, and its price for the seat at the bottom
+## right ([ArmoryModel], [GuildhallModel]). An item's bottom left shows who can use it
+## ([ItemUsableBy]), as on an [ItemOfferCard]; an heirloom or rune shows no such row.[br]
 ## An entry the seat can't buy ([method Armory.entry_problem]) says why, its lines muted, and is
 ## disabled and out of the focus order, as [HeirloomOfferCard] treats a refused heirloom.
 ## Pressing it (click, or accept while focused) asks to buy it; its view passes that on. Keyboard
@@ -29,10 +29,10 @@ extends Button
 const _REFUSED_STYLE: StringName = &"MutedLabel"
 const _REFUSED_TEXT_STYLE: StringName = &"EffectTextMuted"
 
-## The card's width and least height: wide enough for a weapon's numbers on one line, narrow
-## enough for four in a row at 1280×720. Taller content makes it taller.[br]
+## The card's width and least height: three in a row beside the Armory's item pane at 1280×720.
+## Taller content makes it taller. Its wrapped lines are set 24 units narrower in the scene.[br]
 ## [b]Units:[/b] base units. [b]0:[/b] sized by its content alone.
-@export var card_size: Vector2 = Vector2(296.0, 72.0):
+@export var card_size: Vector2 = Vector2(240.0, 84.0):
 	set(value):
 		card_size = value
 		if not is_node_ready():
@@ -52,8 +52,9 @@ var problem: String = ""
 var _styles: Dictionary[Control, StringName] = {}
 
 @onready var _content: MarginContainer = %Content
-@onready var _entry_icon: TextureRect = %EntryIcon
+@onready var _art_slot: ItemArtSlot = %ArtSlot
 @onready var _name_label: Label = %EntryName
+@onready var _kind_label: Label = %Kind
 @onready var _details_text: EffectText = %Details
 @onready var _effects_text: EffectText = %Effects
 @onready var _price_label: Label = %Price
@@ -70,16 +71,17 @@ func _ready() -> void:
 	fit_content()
 
 
-## Shows entry [param index] of the stock: [param title], [param details] and [param price] by
-## [param entry_icon], refused for [param refusal] when that isn't empty. Call it once the card
-## is in the tree.
+## Shows entry [param index] of the stock: [param title] and [param kind] (empty: no kind line)
+## beside [param entry_icon] (null: the placeholder mark), [param details] and [param price],
+## refused for [param refusal] when that isn't empty. Call it once the card is in the tree.
 func show_entry(
 		index: int,
 		title: String,
 		details: String,
 		price: String,
 		entry_icon: Texture2D,
-		refusal: String
+		refusal: String,
+		kind: String = "",
 ) -> void:
 	if not is_node_ready():
 		push_error("StockCard: show_entry before the card is in the tree - %s" % [title])
@@ -88,6 +90,8 @@ func show_entry(
 	entry_name = title
 	problem = refusal
 	_name_label.text = title
+	_kind_label.text = kind
+	_kind_label.visible = not kind.is_empty()
 	_details_text.marked_text = details
 	_details_text.visible = not details.is_empty()
 	_effects_text.marked_text = ""
@@ -95,7 +99,7 @@ func show_entry(
 	_price_label.text = price
 	_problem_label.text = "Can't buy: %s." % [refusal]
 	_problem_label.visible = not refusal.is_empty()
-	_entry_icon.texture = entry_icon
+	_art_slot.show_art(entry_icon)
 	disabled = not refusal.is_empty()
 	focus_mode = Control.FOCUS_NONE if disabled else Control.FOCUS_ALL
 	for line: Control in _lines():
@@ -127,8 +131,8 @@ func show_users(
 		_usable_by.show_names_tip()
 
 
-## Its lines as shown, for tests: name, then each line of its details and its effects, its price
-## and why it can't be bought.
+## Its lines as shown, for tests: name, kind, then each line of its details and its effects, its
+## price and why it can't be bought.
 func get_lines() -> PackedStringArray:
 	var lines: PackedStringArray = []
 	for line: Control in _lines():
@@ -140,9 +144,14 @@ func get_lines() -> PackedStringArray:
 	return lines
 
 
-## The icon shown; null for an entry with none.
+## The art shown; null for an entry with none, which shows the placeholder mark.
 func get_entry_icon() -> Texture2D:
-	return _entry_icon.texture
+	return _art_slot.get_art()
+
+
+## The 44-unit art slot.
+func get_art_slot() -> ItemArtSlot:
+	return _art_slot
 
 
 ## Who can use the item, at the card's bottom right; hidden for an heirloom or rune.
@@ -160,7 +169,7 @@ func fit_content() -> void:
 
 
 func _lines() -> Array[Control]:
-	return [_name_label, _details_text, _effects_text, _price_label, _problem_label]
+	return [_name_label, _kind_label, _details_text, _effects_text, _price_label, _problem_label]
 
 
 func _on_focus_entered() -> void:
