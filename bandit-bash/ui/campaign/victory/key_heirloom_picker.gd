@@ -6,12 +6,12 @@
 # File:     key_heirloom_picker.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: December 4, 2026
+# Modified: December 8, 2026
 # ==============================================================================
 
 class_name KeyHeirloomPicker
 extends RewardPicker
-## A Key combat's heirloom in a modal: the heirloom as an [HeirloomOfferCard], which takes it when
+## A Key combat's heirloom in a modal: the heirloom as a [RewardCard], which takes it when
 ## pressed ([KeyHeirloomCommand], through a [CampaignLink]), and Back. Once the take resolves the
 ## offer is settled, so its row leaves the list, and its facts play ([CampaignPlayback]), sounding
 ## the gain. A refusal shows its reason and changes nothing. Back, or ui_cancel, closes it
@@ -44,7 +44,7 @@ var _card_texts: Array[EffectText] = []
 
 @onready var _backdrop: ColorRect = %Backdrop
 @onready var _panel: PanelContainer = $Center/Panel
-@onready var _card: HeirloomOfferCard = %HeirloomCard
+@onready var _card: RewardCard = %HeirloomCard
 @onready var _status_label: Label = %Status
 @onready var _back_button: Button = %BackButton
 
@@ -101,7 +101,7 @@ func open(_reward: VictoryReward, seat: int) -> void:
 		return
 	_card.visible = true
 	_shown_heirloom_id = model.key_heirloom.heirloom_id
-	_card.show_heirloom(model.key_heirloom_definition, _shown_heirloom_id, "")
+	_card.show_heirloom(model.key_heirloom_definition, _shown_heirloom_id)
 	_card.grab_focus()
 	hint_context_changed.emit()
 
@@ -113,7 +113,7 @@ func get_hint_context() -> StringName:
 
 
 ## The heirloom's card, for tests.
-func get_card() -> HeirloomOfferCard:
+func get_card() -> RewardCard:
 	return _card
 
 
@@ -141,7 +141,7 @@ func _on_card_pressed() -> void:
 func _on_take_resolved(_batch: CampaignBatch) -> void:
 	CampaignPlayback.play_pending(CampaignService.session)
 	visible = false
-	resolved.emit("Took %s." % [_card.heirloom_name])
+	resolved.emit("Took %s." % [_card.card_name])
 
 
 func _on_link_refused(reason: String) -> void:

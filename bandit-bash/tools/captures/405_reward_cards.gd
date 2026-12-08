@@ -110,7 +110,7 @@ func _pick(slot: ItemPick.Slot, shot_name: String) -> void:
 
 # The mouse over the first unit icon of the first card that has one, shot as shot_name.
 func _hover_icon(panel: ItemPickPanel, shot_name: String) -> void:
-	for card: ItemOfferCard in panel.get_offer_cards():
+	for card: RewardCard in panel.get_offer_cards():
 		var icons: Array[ItemUserIcon] = card.get_usable_by().get_icons()
 		if icons.is_empty():
 			continue

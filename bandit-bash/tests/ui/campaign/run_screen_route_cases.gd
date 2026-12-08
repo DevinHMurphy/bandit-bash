@@ -6,7 +6,7 @@
 # File:     run_screen_route_cases.gd
 # Author:
 # Created:  November 24, 2026
-# Modified: November 24, 2026
+# Modified: December 8, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -47,8 +47,8 @@ func run() -> void:
 	SaveService.open_save_file(SAVE_NUMBER)
 	_test_coop_landings()
 	_test_solo()
-	SaveService.close_save_file()
 	CampaignService.set_local_seat(CampaignData.HOST_SEAT)
+	SaveService.close_save_file()
 	SaveFile.delete_folder("user://saves/")
 
 

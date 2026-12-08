@@ -93,7 +93,7 @@ func _test_size(screen_size: Vector2i, heirlooms: Array[HeirloomDefinition]) -> 
 func _open_tags(
 		picker: KeyHeirloomPicker, device: String, label: String, problems: PackedStringArray
 ) -> int:
-	var card: HeirloomOfferCard = picker.get_card()
+	var card: RewardCard = picker.get_card()
 	var checked: int = 0
 	if device == "mouse":
 		for text: EffectText in _texts(card):
@@ -177,7 +177,7 @@ func _open() -> KeyHeirloomPicker:
 # heirloom on the card as open() shows it, laid out.
 func _show(picker: KeyHeirloomPicker, heirloom: HeirloomDefinition) -> void:
 	picker.get_card().visible = true
-	picker.get_card().show_heirloom(heirloom, heirloom.id, "")
+	picker.get_card().show_heirloom(heirloom, heirloom.id)
 	_lay_out(picker)
 
 

@@ -859,18 +859,18 @@ func _on_confirm(overlay: Node) -> void:
 # The item picker: its cards with the first focused, then the device's take.
 func _on_picking(overlay: Node) -> void:
 	var picker: Control = overlay.call(&"get_picker") as Control
-	var cards: Array[ItemOfferCard] = (
-			[] as Array[ItemOfferCard] if picker == null
+	var cards: Array[RewardCard] = (
+			[] as Array[RewardCard] if picker == null
 			else _pick_panel(picker).get_offer_cards()
 	)
-	_check("victory %d: the row opens the item picker, its first card focused, PICK hints" % [
+	_check("victory %d: the row opens the item picker, its first card focused, ITEM hints" % [
 		_entered,
 	], (
 			picker != null
 			and cards.size() == _model_of(overlay).pick.offers.size()
 			and not cards.is_empty()
 			and cards[0].has_focus()
-			and _overlay_hints(overlay) == &"PICK"
+			and _overlay_hints(overlay) == &"ITEM"
 	), "%d cards; %s" % [cards.size(), _overlay_hints(overlay)])
 	if picker == null or cards.is_empty():
 		_end()
@@ -885,26 +885,27 @@ func _on_picking(overlay: Node) -> void:
 			_take_by_pad(picker, overlay)
 
 
-# The PICK hints list every move the picker has: left and right along the row, and up and down,
-# as Down from the first card reaches Back and Up comes back to it. Focus ends where it began.
-func _check_pick_moves(picker: Control, overlay: Node, cards: Array[ItemOfferCard]) -> void:
+# The ITEM hints list every move the picker has: left and right along the row, and up and down,
+# as Down from the first card reaches Compare and Up comes back to it; and Compare. Focus ends
+# where it began.
+func _check_pick_moves(picker: Control, overlay: Node, cards: Array[RewardCard]) -> void:
 	var bar: ControlHintBar = overlay.get_node(^"%ControlHintBar")
 	bar.refresh()
 	var shown: Array[StringName] = bar.get_shown_actions()
-	var back: Button = picker.call(&"get_back_button")
+	var compare: Button = picker.call(&"get_compare_button")
 	_press_key(KEY_DOWN)
-	var down_to_back: bool = back.has_focus()
+	var down_to_compare: bool = compare.has_focus()
 	_press_key(KEY_UP)
 	var up_to_row: bool = cards[0].has_focus()
 	cards[0].grab_focus()
-	_check("victory %d: the PICK hints list up, down, left and right, as the picker moves" % [
+	_check("victory %d: the ITEM hints list the moves and Compare, as the picker moves" % [
 		_entered,
 	], (
 			shown.has(&"ui_up") and shown.has(&"ui_down")
-			and shown.has(&"ui_left") and shown.has(&"ui_right")
-			and down_to_back and up_to_row
-	), "shown %s; down to Back %s, up to the row %s; '%s'" % [
-		shown, down_to_back, up_to_row, bar.get_text(),
+			and shown.has(&"ui_left") and shown.has(&"ui_right") and shown.has(&"compare_item")
+			and down_to_compare and up_to_row
+	), "shown %s; down to Compare %s, up to the row %s; '%s'" % [
+		shown, down_to_compare, up_to_row, bar.get_text(),
 	])
 
 
@@ -960,7 +961,7 @@ func _take_by_pad(picker: Control, overlay: Node) -> void:
 	var bar: ControlHintBar = overlay.get_node(^"%ControlHintBar")
 	bar.refresh()
 	var panel: PlacementPanel = (picker.call(&"get_placement_panel") as PlacementPanel)
-	var cards: Array[ItemOfferCard] = _pick_panel(picker).get_offer_cards()
+	var cards: Array[RewardCard] = _pick_panel(picker).get_offer_cards()
 	_check("victory (pad): the hint bar draws pad glyphs", bar.get_markup().contains("[img"))
 	if cards.size() > 1:
 		_press_pad(JOY_BUTTON_DPAD_RIGHT)

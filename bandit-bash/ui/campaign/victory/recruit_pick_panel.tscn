@@ -1,6 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://ui/campaign/victory/recruit_pick_panel.gd" id="1_pick"]
+[ext_resource type="PackedScene" path="res://ui/campaign/reward_skip_card.tscn" id="2_skip"]
 
 [node name="RecruitPickPanel" type="VBoxContainer"]
 mouse_filter = 2
@@ -16,17 +17,16 @@ autowrap_mode = 3
 
 [node name="Row" type="HBoxContainer" parent="."]
 layout_mode = 2
+size_flags_horizontal = 4
 mouse_filter = 2
-theme_override_constants/separation = 8
+theme_override_constants/separation = 16
 
 [node name="Cards" type="HBoxContainer" parent="Row"]
 unique_name_in_owner = true
 layout_mode = 2
 mouse_filter = 2
-theme_override_constants/separation = 8
+theme_override_constants/separation = 16
 
-[node name="SkipButton" type="Button" parent="Row"]
+[node name="SkipButton" parent="Row" instance=ExtResource("2_skip")]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(80, 72)
 layout_mode = 2
-text = "Skip"

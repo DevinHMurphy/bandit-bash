@@ -65,7 +65,7 @@ func run() -> void:
 	picker.visible = true
 	if heirloom != null:
 		picker.get_card().visible = true
-		picker.get_card().show_heirloom(heirloom, heirloom.id, "")
+		picker.get_card().show_heirloom(heirloom, heirloom.id)
 	_check.call("modal hints: the key heirloom picker has its own context, not the item pick's", (
 			picker.get_hint_context() == &"HEIRLOOM" and _actions.has(&"HEIRLOOM")
 	), str(picker.get_hint_context()))

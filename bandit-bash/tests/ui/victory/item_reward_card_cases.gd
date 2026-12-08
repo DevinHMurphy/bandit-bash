@@ -77,7 +77,7 @@ func _test_picker(session: CampaignSession) -> void:
 	picker.size = SCREEN_SIZE
 	picker.call(&"open", ItemPickReward.new(pick), 0)
 	var panel: ItemPickPanel = picker.call(&"get_pick_panel")
-	var cards: Array[ItemOfferCard] = panel.get_offer_cards()
+	var cards: Array[RewardCard] = panel.get_offer_cards()
 	var rows_match: bool = cards.size() == OFFERS
 	var details: PackedStringArray = []
 	for index: int in mini(cards.size(), OFFERS):

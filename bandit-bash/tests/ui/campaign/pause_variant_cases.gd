@@ -68,9 +68,9 @@ func run() -> void:
 	_test_save_errors()
 	_test_no_run()
 	_test_battle_look()
+	_service.call(&"set_local_seat", CampaignData.HOST_SEAT)
 	_saves.call(&"close_save_file")
 	SaveFile.delete_folder("user://saves/")
-	_service.call(&"set_local_seat", CampaignData.HOST_SEAT)
 	_root.get_tree().paused = false
 
 

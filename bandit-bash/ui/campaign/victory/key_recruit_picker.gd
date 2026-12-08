@@ -6,7 +6,7 @@
 # File:     key_recruit_picker.gd
 # Author:
 # Created:  December 2, 2026
-# Modified: December 4, 2026
+# Modified: December 8, 2026
 # ==============================================================================
 
 class_name KeyRecruitPicker
@@ -208,7 +208,7 @@ func _show_cards(focus_index: int) -> void:
 	_show_only(_pick_panel)
 	_pick_panel.show_pick(_pick(), _seat_run(), EffectCatalog.index())
 	_pick_panel.link_below(_back_button)
-	var cards: Array[RecruitOfferCard] = _pick_panel.get_cards()
+	var cards: Array[RewardCard] = _pick_panel.get_cards()
 	var top: Control = _pick_panel.get_skip_button() if cards.is_empty() else cards[0]
 	_back_button.focus_neighbor_top = _back_button.get_path_to(top)
 	if not _pick_panel.focus_card(focus_index):

@@ -6,18 +6,19 @@
 # File:     unit_recap_row.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: November 30, 2026
+# Modified: December 8, 2026
 # ==============================================================================
 
 class_name UnitRecapRow
 extends Button
 ## One unit's row in the victory recap: its name, the Standout or Fallen tag in words, its battle
-## stats, a [RecapHealLine] per heirloom that healed it after the combat, the XP it earned and
-## how, and its [XpBar].
+## stats, its HP now on the shared [HpBar] (HP alone: Block exists only in battle), a
+## [RecapHealLine] per heirloom that healed it after the combat, the XP it earned and how, and its
+## [XpBar].
 ##
 ## A [Button] so it takes focus with the row looks (rest, hover, focus outline) and the recap's
 ## scroll follows a pad's focus; pressing it does nothing. Its height follows its content. A
-## fallen unit has no XP line or bar, and its name is muted. A report saved before battle stats
+## fallen unit has no HP, XP line or bar, and its name is muted. A report saved before battle stats
 ## shows "—" for them.
 ##
 ## @tutorial(UL5 plan): docs/plans/2026-11-19-ul5-victory-sequence.md
@@ -33,6 +34,9 @@ var _line: CombatResultsModel.XpLine = null
 @onready var _name_label: Label = %Name
 @onready var _tag_label: Label = %Tag
 @onready var _stats_label: Label = %Stats
+@onready var _hp_row: HBoxContainer = %HpRow
+@onready var _hp_label: Label = %HpLabel
+@onready var _hp_bar: HpBar = %HpBar
 @onready var _heals: VBoxContainer = %Heals
 @onready var _xp_label: Label = %Xp
 @onready var _xp_bar: XpBar = %XpBar
@@ -52,6 +56,10 @@ func show_line(line: CombatResultsModel.XpLine, per_level: int) -> void:
 	_tag_label.text = "Fallen" if line.is_fallen else ("Standout" if is_standout else "")
 	_tag_label.visible = not _tag_label.text.is_empty()
 	_stats_label.text = stats_text(line.stats)
+	_hp_row.visible = not line.is_fallen and line.max_hp > 0
+	if _hp_row.visible:
+		_hp_label.text = hp_text(line.hp, line.max_hp)
+		_hp_bar.show_hp(line.hp, line.max_hp)
 	_show_heals(line.heals)
 	_xp_label.visible = line.award != null
 	_xp_bar.visible = line.award != null
@@ -73,6 +81,16 @@ func prepare_fill(per_level: int) -> bool:
 func pulse_heals() -> void:
 	for heal: RecapHealLine in get_heal_lines():
 		heal.pulse()
+
+
+## The row's HP bar, hidden for a fallen unit.
+func get_hp_bar() -> HpBar:
+	return _hp_bar
+
+
+## The HP line ("HP 18 / 25"); empty while hidden, for tests.
+func get_hp_text() -> String:
+	return _hp_label.text if _hp_row.visible else ""
 
 
 ## The row's bar.
@@ -138,6 +156,11 @@ static func stats_text(stats: PackedInt32Array) -> String:
 		stats[BattleStats.Stat.KILLS], stats[BattleStats.Stat.DAMAGE_DEALT],
 		stats[BattleStats.Stat.DAMAGE_TAKEN], stats[BattleStats.Stat.HEALED],
 	]
+
+
+## [param hp] of [param max_hp] as the row reads it, as the army view does: [code]HP 18 / 25[/code].
+static func hp_text(hp: int, max_hp: int) -> String:
+	return "HP %d / %d" % [hp, max_hp]
 
 
 ## [param award] as the row reads it: [code]+23 XP: shared 15 · personal 3 · Standout 5[/code],
