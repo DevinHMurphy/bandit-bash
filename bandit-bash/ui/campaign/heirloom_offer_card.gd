@@ -67,9 +67,6 @@ var _styles: Dictionary[Control, StringName] = {}
 
 
 func _ready() -> void:
-	# ASSUMPTION: (P24 283) the name reads in the text token, as the boards draw it, on the title
-	# type's face; no label type carries a light Alegreya name.
-	_name_label.add_theme_color_override(&"font_color", UiTokens.color(UiTokens.TEXT))
 	if is_upright:
 		_stand_upright()
 	for line: Control in _lines():
@@ -104,9 +101,10 @@ func show_heirloom(
 	_heirloom_icon.is_muted = disabled
 	_tag.modulate = UiTokens.with_alpha(UiTokens.TEXT, 0.5) if disabled else Color.WHITE
 	# The name keeps its size refused, only muted, so a refused card reads as the others do.
-	_name_label.add_theme_color_override(&"font_color", UiTokens.color(
-			UiTokens.TEXT_MUTED if disabled else UiTokens.TEXT
-	))
+	if disabled:
+		_name_label.add_theme_color_override(&"font_color", UiTokens.color(UiTokens.TEXT_MUTED))
+	else:
+		_name_label.remove_theme_color_override(&"font_color")
 	for line: Control in _lines():
 		if line == _name_label:
 			continue
@@ -174,7 +172,8 @@ func _stand_upright() -> void:
 	_heirloom_icon.custom_minimum_size = Vector2(_UPRIGHT_EMBLEM, _UPRIGHT_EMBLEM)
 	_heirloom_icon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_text.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_name_label.theme_type_variation = &"TitleLabel"
+	# ASSUMPTION: (P24 283) the card name types, in the text token as the boards draw them.
+	_name_label.theme_type_variation = &"CardTitleLabel"
 	for label: Label in [_kicker_label, _name_label, _problem_label]:
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_effects_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

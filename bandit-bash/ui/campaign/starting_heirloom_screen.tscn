@@ -21,6 +21,8 @@ hint_labels = Dictionary[String, String]({
 "HEIRLOOMS/ui_cancel": "Close",
 "HEIRLOOMS/ui_left": "Choose",
 "HEIRLOOMS/ui_right": "Choose",
+"LIST/ui_accept": "Choose",
+"LIST/ui_cancel": "Back",
 "OFFER/ui_accept": "Take",
 "OFFER/ui_cancel": "Pause",
 "PAUSED/open_menu": "Resume",
@@ -78,6 +80,7 @@ script = ExtResource("4_hints")
 actions = Dictionary[StringName, PackedStringArray]({
 &"CHOOSE": PackedStringArray("ui_left", "ui_right", "ui_up", "ui_down", "ui_accept", "ui_cancel"),
 &"HEIRLOOMS": PackedStringArray("ui_left", "ui_right", "ui_cancel", "open_heirlooms"),
+&"LIST": PackedStringArray("ui_up", "ui_down", "ui_accept", "ui_cancel"),
 &"OFFER": PackedStringArray("ui_left", "ui_right", "ui_accept", "open_heirlooms", "ui_cancel", "open_menu"),
 &"PICK": PackedStringArray("ui_left", "ui_right", "ui_accept", "ui_cancel"),
 &"WAITING": PackedStringArray("open_heirlooms", "ui_cancel", "open_menu")

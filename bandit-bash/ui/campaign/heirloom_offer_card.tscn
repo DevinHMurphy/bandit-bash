@@ -50,7 +50,7 @@ theme_type_variation = &"TagLabel"
 [node name="HeirloomName" type="Label" parent="Content/Layout/Text"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_type_variation = &"HeaderLabel"
+theme_type_variation = &"CardNameLabel"
 text = "Heirloom"
 autowrap_mode = 3
 

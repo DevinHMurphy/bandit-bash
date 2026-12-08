@@ -28,7 +28,8 @@ extends Control
 # lists what it reads):
 #   "ui_left" / "ui_right" -> arrows; d-pad, left stick      (along the cards and Back or Skip;
 #                             between a picker's two columns)
-#   "ui_up" / "ui_down"    -> arrows; d-pad, left stick      (along a picker or a placement)
+#   "ui_up" / "ui_down"    -> arrows; d-pad, left stick      (along a picker or a placement; the
+#                             only moves, hinted alone, in a one-column picker or placement)
 #   "ui_accept"            -> Enter, Space; pad A [Cross]    (take the focused card or row)
 #   "ui_cancel"            -> Esc; pad B [Circle] (Back in a sub-choice, read by the view or the
 #                             placement panel; at the three heirlooms and while waiting the pause
@@ -41,13 +42,14 @@ extends Control
 #   Mouse: a click on a card or row takes it; hovering an heirloom shows its tooltip.
 # ============================================================
 
-## The hint context of each step of the view.
+## The hint context of each step of the view: the unit picker's grid moves four ways, the weapon
+## picker and the placement are one column (LIST), and the recruits one row.
 const HINT_CONTEXTS: Dictionary[StartingOfferView.Step, StringName] = {
 	StartingOfferView.Step.HEIRLOOM: &"OFFER",
 	StartingOfferView.Step.RECRUIT: &"PICK",
-	StartingOfferView.Step.WEAPON: &"CHOOSE",
+	StartingOfferView.Step.WEAPON: &"LIST",
 	StartingOfferView.Step.UNIT: &"CHOOSE",
-	StartingOfferView.Step.PLACEMENT: &"CHOOSE",
+	StartingOfferView.Step.PLACEMENT: &"LIST",
 }
 
 ## The run bar's title while the offer shows.
