@@ -43,6 +43,9 @@ extends RefCounted
 ## the controller's input block names; Godot's other ui_* (Tab's focus moves, text editing) are
 ## GUI navigation the hints don't list. INACTIVE is not reached: a solo battle never settles with
 ## the seat waiting.[br]
+## A fourth battle walks the Pouch's panels (POUCH_USE, POUCH_TARGET, POUCH_SWAP, POUCH_PASSIVE)
+## and a second move (MOVE_AFTER). In the radial menu (ACTION) the arrows point wedges, so each is
+## undone by pointing back; its letters act at once, pressed by action_menu_cases.gd.[br]
 ## The harness is [code]turn_input_cases.gd[/code]'s, with the forecast panel, the hint bar, the
 ## save debug panel (F3) and the pause menu (Esc), the last two loaded at run time as their
 ## scripts name autoloads. The pause menu grabs focus a frame after opening; the walk gives Resume
@@ -75,6 +78,10 @@ const HUD_SCENE: PackedScene = preload("res://ui/battle/hud/battle_hud.tscn")
 const PAD_REPEAT_SCENE: PackedScene = preload("res://ui/battle/input/pad_repeat.tscn")
 const ADAPTER_SCENE: PackedScene = preload("res://ui/battle/input/input_device_adapter.tscn")
 const DETAIL_SCENE: PackedScene = preload("res://ui/battle/unit/unit_detail_panel.tscn")
+const POUCH_USE_SCENE: PackedScene = preload("res://ui/battle/menus/pouch_use_panel.tscn")
+const POUCH_PASSIVE_SCENE: PackedScene = preload("res://ui/battle/menus/pouch_passive_panel.tscn")
+const POUCH_SWAP_SCENE: PackedScene = preload("res://ui/battle/menus/pouch_swap_panel.tscn")
+const ITEM_PICKER_SCENE: PackedScene = preload("res://ui/battle/menus/item_target_picker.tscn")
 const EVENT_LOG_SCENE: PackedScene = preload("res://ui/battle/hud/event_log/event_log.tscn")
 
 # Heirlooms the rigs' armies hold beyond the faction's own, so the heirloom bar has two icons
@@ -135,9 +142,25 @@ const TOGGLES: Array[StringName] = [
 # Actions with no pad binding: the pad walk can't press them, and the bar leaves them out on a pad.
 # The commander carousel's A / D steps are keys only: a pad steps it by the d-pad, the stick and
 # LB / RB, through other actions.
+# The radial menu's letters are keys only too: a pad points at a wedge and chooses it with A.
 const KEYBOARD_ONLY: Array[StringName] = [
 	&"toggle_save_debug", &"carousel_prev", &"carousel_next", &"end_turn", &"all_controls",
+	&"menu_attack", &"menu_use", &"menu_wait", &"menu_rune", &"menu_item", &"menu_shove",
+	&"menu_demolish",
 ]
+
+# The radial menu's letters, each acting at once: action_menu_cases.gd presses every one in ACTION,
+# and second_move_cases.gd W in MOVE_AFTER, so the walk's coverage leaves them out.
+const MENU_LETTERS: Array[StringName] = [
+	&"menu_attack", &"menu_use", &"menu_wait", &"menu_rune", &"menu_item", &"menu_shove",
+	&"menu_demolish",
+]
+
+# The Pouch walk's items, by M1 unit type: a Potion to use, a trinket that does nothing.
+const POUCHES: Dictionary[String, String] = {"archer": "potion", "battle_medic": "family_ring"}
+
+# HP the Pouch walk leaves the Potion's holder, so the Potion has someone to heal.
+const HURT_HP: int = 5
 
 # Actions with no key: the bar leaves them out on keyboard and mouse. The key walk still sends
 # them as actions, so they act there too.
@@ -153,12 +176,18 @@ const NOT_ON_M1: Array[StringName] = [&"find_objective"]
 const NO_INTENTS: Array[StringName] = [&"intent_info"]
 
 # The contexts besides the stages' names (BattleController's state block).
-const EXTRA_CONTEXTS: Array[StringName] = [&"FORECAST", &"PLAYBACK", &"PAUSED", &"BOARD_KEY"]
+# POUCH is no context itself: its panels' contexts stand for it.
+const EXTRA_CONTEXTS: Array[StringName] = [
+	&"FORECAST", &"PLAYBACK", &"PAUSED", &"BOARD_KEY", &"MOVE_AFTER", &"POUCH_USE",
+	&"POUCH_SWAP", &"POUCH_PASSIVE", &"POUCH_TARGET",
+]
 
 const STOWED_ID: String = "test:stowed_sword"
 
 const PLAYER: CombatFact.CombatSide = CombatFact.CombatSide.PLAYER
 const ATTACK: TurnInputModel.ActionKind = TurnInputModel.ActionKind.ATTACK
+const ITEM: TurnInputModel.ActionKind = TurnInputModel.ActionKind.ITEM
+const WAIT: TurnInputModel.ActionKind = TurnInputModel.ActionKind.WAIT
 
 var _check: Callable
 var _root: Node = null
@@ -203,23 +232,26 @@ func run() -> void:
 	_test_swap_window()
 	_test_turn()
 	_test_rune_walk()
+	_test_pouch_walk()
 	_test_coverage()
 	_start_pad_walk()
 	_test_swap_window()
 	_test_turn()
 	_test_rune_walk()
+	_test_pouch_walk()
 	_test_coverage()
 	_end_pad_walk()
 	window.size = old_size
 
 
 ## The walk's rig, for another case file: the M1 battle in its swap window with the hint bar, the
-## event log, the heirloom bar and the pause menu; drawn for keyboard and mouse. Null when the
-## battle didn't begin (reported). [method Rig.close] frees it.
-func rig() -> Rig:
+## event log, the heirloom bar, the Pouch's panels and the pause menu; drawn for keyboard and
+## mouse. [param pouches]: Pouch items by M1 unit type. Null when the battle didn't begin
+## (reported). [method Rig.close] frees it.
+func rig(pouches: Dictionary[String, String] = {}) -> Rig:
 	if _map == null:
 		_map = load(M1_DEFINITION) as CombatMapDefinition
-	return _rig()
+	return _rig(pouches)
 
 
 # The pad walk's setup: presses by joypad binding, a fresh coverage record, and an adapter the
@@ -261,7 +293,8 @@ func _test_table() -> void:
 	var problems: PackedStringArray = []
 	var contexts: Array[StringName] = EXTRA_CONTEXTS.duplicate()
 	for stage_name: String in BattleController.Stage.keys():
-		contexts.append(StringName(stage_name))
+		if stage_name != "POUCH":
+			contexts.append(StringName(stage_name))
 	for context: StringName in contexts:
 		if not BattleController.LIVE_ACTIONS.has(context):
 			problems.append("no row for %s" % [context])
@@ -745,6 +778,137 @@ func _test_rune_walk() -> void:
 	rig.close()
 
 
+# A fourth battle with Pouch items (POUCHES) and the Hakkapel's stowed sword: the Potion's panel
+# (POUCH_USE), its target pick (POUCH_TARGET), used; the trinket's (POUCH_PASSIVE), closed by its
+# Back; the sword's (POUCH_SWAP), swapped; then a second move (MOVE_AFTER), waited where it stands.
+func _test_pouch_walk() -> void:
+	var rig: Rig = _rig(POUCHES)
+	if rig == null:
+		return
+	var h: TurnInputCases.Harness = rig.h
+	h.controller.request_start()
+	BattleViewCases.settle(h.view)
+	var archer: String = _unit_of_type(h.session, "Archer")
+	var medic: String = _unit_of_type(h.session, "Battle Medic")
+	var hakkapel: String = _unit_of_type(h.session, "Hakkapel")
+	if archer.is_empty() or medic.is_empty() or hakkapel.is_empty():
+		_check.call(_tag() + ": the Pouch walk's archer, medic and Hakkapel", false, (
+				"%s, %s, %s" % [archer, medic, hakkapel]
+		))
+		rig.close()
+		return
+	h.session.state.set_hp(archer, HURT_HP)
+	_give_sidearm(h.session, hakkapel)
+	CombatWorld.give_rune(h.session.engine, 0, h.session.ids.next_rune_id("Aegis"), "aegis")
+
+	_open_item(rig, archer)
+	_expect_context(rig, &"POUCH_USE")
+	_expect_acts(rig, &"ui_cancel", &"ACTION")
+	_focus_action(rig, ITEM)
+	_expect_acts(rig, &"ui_accept", &"POUCH_USE")
+	(h.host.top() as BattlePanel).focus_first()
+	_expect_acts(rig, &"ui_accept", &"POUCH_TARGET")
+	_expect_context(rig, &"POUCH_TARGET")
+	_expect_acts(rig, &"ui_cancel", &"POUCH_USE")
+	(h.host.top() as BattlePanel).focus_first()
+	_expect_acts(rig, &"ui_accept", &"POUCH_TARGET")
+	_expect_acts(rig, &"ui_accept", &"PLAYBACK")
+	BattleViewCases.settle(h.view)
+
+	_open_item(rig, medic)
+	_expect_context(rig, &"POUCH_PASSIVE")
+	_expect_acts(rig, &"ui_cancel", &"ACTION")
+	_focus_action(rig, ITEM)
+	_expect_acts(rig, &"ui_accept", &"POUCH_PASSIVE")
+	_expect_acts(rig, &"ui_accept", &"ACTION")
+	_expect_acts(rig, &"ui_cancel", &"MOVE")
+	_expect_acts(rig, &"ui_cancel", &"IDLE")
+
+	_open_item(rig, hakkapel)
+	_expect_context(rig, &"POUCH_SWAP")
+	_expect_acts(rig, &"ui_cancel", &"ACTION")
+	_focus_action(rig, ITEM)
+	_expect_acts(rig, &"ui_accept", &"POUCH_SWAP")
+	(h.host.top() as BattlePanel).focus_first()
+	_expect_acts(rig, &"ui_accept", &"PLAYBACK")
+	BattleViewCases.settle(h.view)
+
+	_walk_second_move(rig, medic)
+	rig.close()
+
+
+# Selects unit_id, opens its menu on its own tile and chooses Item, opening its Pouch panel.
+func _open_item(rig: Rig, unit_id: String) -> void:
+	var h: TurnInputCases.Harness = rig.h
+	h.controller.move_cursor(h.session.state.tile_of(unit_id))
+	_expect_acts(rig, &"ui_accept", &"MOVE")
+	_expect_acts(rig, &"ui_accept", &"ACTION")
+	_focus_action(rig, ITEM)
+	_expect_acts(rig, &"ui_accept", &"")
+
+
+# unit_id given a second move (turn_input_cases.gd's Skirmisher effect) waits a tile away; in
+# MOVE_AFTER the rune bar, unit detail, End Turn's question and cancel each go and come back, and
+# accept on another tile sends the second move there.
+func _walk_second_move(rig: Rig, unit_id: String) -> void:
+	var h: TurnInputCases.Harness = rig.h
+	if not TurnInputModel.can_act(h.session, unit_id):
+		_check.call(_tag() + ": the second move's unit can act", false, unit_id)
+		return
+	var skirmisher: SetPermission = SetPermission.new()
+	skirmisher.permission = CombatValue.Permission.MAY_MOVE_AFTER_ACTING
+	skirmisher.allow = true
+	var definition: EffectDefinition = EffectDefinition.new()
+	definition.trigger = EffectTerms.Trigger.ALWAYS
+	definition.operations.assign([skirmisher])
+	h.session.engine.register(EffectInstance.new(
+			"effect:test_skirmisher", definition, EffectOwner.for_unit(unit_id, 0, PLAYER),
+			Modifier.SourceKind.UNIT_TRAIT, "effect:test_skirmisher"
+	))
+	var step: Vector2i = _nearest_move_tile(h.session, unit_id)
+	h.controller.move_cursor(h.session.state.tile_of(unit_id))
+	_expect_acts(rig, &"ui_accept", &"MOVE")
+	h.controller.move_cursor(step)
+	_expect_acts(rig, &"ui_accept", &"WALK")
+	BattleViewCases.arrive(h.view)
+	_focus_action(rig, WAIT)
+	_expect_acts(rig, &"ui_accept", &"")
+	BattleViewCases.settle(h.view)
+	_expect_context(rig, &"MOVE_AFTER")
+	_expect_acts(rig, &"open_runes", &"RUNE_SLOTS")
+	_expect_acts(rig, &"ui_cancel", &"MOVE_AFTER")
+	_expect_acts(rig, &"unit_detail", &"DETAIL")
+	_expect_acts(rig, &"ui_cancel", &"MOVE_AFTER")
+	_ask_end_turn(rig)
+	_expect_acts(rig, &"ui_cancel", &"MOVE_AFTER")
+	_expect_acts(rig, &"ui_cancel", &"IDLE")
+	h.controller.move_cursor(h.session.state.tile_of(unit_id))
+	_expect_acts(rig, &"ui_accept", &"MOVE_AFTER")
+	var away: Vector2i = _nearest_move_tile(h.session, unit_id)
+	h.controller.move_cursor(away)
+	_expect_acts(rig, &"ui_accept", &"WALK")
+	BattleViewCases.arrive(h.view)
+	BattleViewCases.settle(h.view)
+	_check.call(_tag() + ": accept in MOVE_AFTER sends the second move, with no menu", (
+			h.session.state.tile_of(unit_id) == away
+			and not TurnInputModel.can_act(h.session, unit_id)
+			and h.host.depth() == 0
+	), "%s at %s, not %s" % [unit_id, h.session.state.tile_of(unit_id), away])
+
+
+# The nearest of unit_id's move tiles that isn't its own, so a move is left for a second move.
+static func _nearest_move_tile(session: CombatSession, unit_id: String) -> Vector2i:
+	var own: Vector2i = session.state.tile_of(unit_id)
+	var nearest: Vector2i = own
+	for tile: Vector2i in TurnInputModel.move_tiles(session, unit_id):
+		var distance: int = session.state.grid.distance(tile, own)
+		if distance > 0 and (
+				nearest == own or distance < session.state.grid.distance(nearest, own)
+		):
+			nearest = tile
+	return nearest
+
+
 # Every listed action of every context the walks reached acted there; and every context but
 # INACTIVE was reached.
 func _test_coverage() -> void:
@@ -756,6 +920,7 @@ func _test_coverage() -> void:
 			if (
 					(_pad and KEYBOARD_ONLY.has(action)) or NOT_ON_M1.has(action)
 					or NO_INTENTS.has(action)
+					or MENU_LETTERS.has(action)
 			):
 				continue
 			if not _acted.has("%s/%s" % [context, action]):
@@ -901,16 +1066,21 @@ func _focus_problems(rig: Rig) -> PackedStringArray:
 	var holder: Control = _focus_root(rig)
 	var viewport: Viewport = _root.get_viewport()
 	var start: Control = viewport.gui_get_focus_owner()
-	if start == null or not holder.is_ancestor_of(start):
+	# The radial menu holds focus itself, and the d-pad points its wedges: put back after.
+	var menu: ActionMenu = holder as ActionMenu
+	var pointed: int = -1 if menu == null else menu.get_pointed()
+	if not _holds(holder, start):
 		problems.append("no focus inside before moving: %s" % [start])
 		return problems
 	for move: StringName in FOCUS_MOVES:
 		_hold(move, true)
 		_hold(move, false)
 		var focused: Control = viewport.gui_get_focus_owner()
-		if focused == null or not holder.is_ancestor_of(focused):
+		if not _holds(holder, focused):
 			problems.append("%s left it for %s" % [move, focused])
 			start.grab_focus()
+	if menu != null:
+		menu.point(pointed)
 	viewport.gui_release_focus()
 	var restored: bool = false
 	if _root.get_tree().paused:
@@ -918,7 +1088,7 @@ func _focus_problems(rig: Rig) -> PackedStringArray:
 	else:
 		restored = rig.h.host.keep_focus()
 	var back: Control = viewport.gui_get_focus_owner()
-	if not restored or back == null or not holder.is_ancestor_of(back):
+	if not restored or not _holds(holder, back):
 		problems.append("a released focus didn't come back: %s" % [back])
 	elif rig.h.host.top() is TargetPicker and not _root.get_tree().paused:
 		var picker: TargetPicker = rig.h.host.top() as TargetPicker
@@ -929,6 +1099,11 @@ func _focus_problems(rig: Rig) -> PackedStringArray:
 			])
 	start.grab_focus()
 	return problems
+
+
+# Whether focused is holder or inside it.
+static func _holds(holder: Control, focused: Control) -> bool:
+	return focused != null and (focused == holder or holder.is_ancestor_of(focused))
 
 
 # Presses action, which must act and leave the walk in expected (any, when empty).
@@ -952,10 +1127,20 @@ func _expect_acts(rig: Rig, action: StringName, expected: StringName) -> void:
 	))
 
 
-# Presses action and undoes it (OPPOSITE, TOGGLES, the weapon count); empty when it acted and the
-# snapshot came back, else why not. At an end (a map edge, the first row) the opposite goes first.
+# Presses action and undoes it (OPPOSITE, TOGGLES, the weapon count; in the radial menu, an arrow
+# by pointing back); empty when it acted and the snapshot came back, else why not. At an end (a
+# map edge, the first row) the opposite goes first.
 func _acts_and_undoes(rig: Rig, action: StringName) -> String:
 	var before: String = _snapshot(rig)
+	var menu: ActionMenu = rig.h.host.top() as ActionMenu
+	if menu != null and action in BUILTIN_ACTIONS:
+		var pointed: int = menu.get_pointed()
+		var pointing: PackedStringArray = _probe(rig, action)
+		if pointing[1] == before:
+			return "it pointed at no other wedge"
+		menu.point(pointed)
+		var pointed_back: String = _snapshot(rig)
+		return "" if pointed_back == before else "pointed back, it left %s" % [pointed_back]
 	var after: PackedStringArray = _probe(rig, action)
 	if action == &"fast_forward":
 		if after[0] == before:
@@ -1111,7 +1296,8 @@ func _text_problems(
 	return problems
 
 
-# What a press can change, as one line: the hint context, the stage and selection, the cursor,
+# What a press can change, as one line: the radial menu's pointed wedge and peek, the hint
+# context, the stage and selection, the cursor,
 # the danger zone and toggled ranges, the unit the detail shows, the target and weapon, the panels
 # and focus, playback speed and skip, pause, the save debug panel, and the commands sent.
 func _snapshot(rig: Rig) -> String:
@@ -1120,7 +1306,9 @@ func _snapshot(rig: Rig) -> String:
 	var list: TargetList = c.get_target_list()
 	var focus: Control = _root.get_viewport().gui_get_focus_owner()
 	var detail: UnitDetailPanel = c.get_detail_panel()
+	var menu: ActionMenu = h.host.top() as ActionMenu
 	var parts: PackedStringArray = [
+		"wedge %s" % ["-" if menu == null else "%d %s" % [menu.get_pointed(), menu.is_peeking()]],
 		"detail scroll %s" % ["-" if detail == null else str(detail.get_scroll())],
 		"detail unit %s" % ["-" if detail == null else detail.get_view().unit_id],
 		"context %s" % [c.get_hint_context()],
@@ -1197,18 +1385,32 @@ func _shown_text(rig: Rig) -> String:
 	return rig.bar.get_text()
 
 
-# Focuses the open action menu's row for kind, from its first row, by ui_down.
+# Points the open radial menu at kind's wedge by the arrows, two held together for a diagonal,
+# as the d-pad would.
 func _focus_action(rig: Rig, kind: TurnInputModel.ActionKind) -> void:
 	var menu: ActionMenu = rig.h.host.top() as ActionMenu
-	if menu == null:
+	if menu == null or menu.slot_of(kind) < 0:
 		return
-	menu.focus_first()
-	var options: Array[TurnInputModel.ActionOption] = menu.get_options()
-	for i: int in options.size():
-		if options[i].kind == kind:
-			return
-		_hold(&"ui_down", true)
-		_hold(&"ui_down", false)
+	var wedge: ActionWedge = menu.get_wedges()[menu.slot_of(kind)]
+	var arrows: Array[StringName] = _arrows_of(wedge.get_direction())
+	for arrow: StringName in arrows:
+		_hold(arrow, true)
+	for arrow: StringName in arrows:
+		_hold(arrow, false)
+
+
+# The arrows held together to point along direction: one, or two for a diagonal.
+static func _arrows_of(direction: Vector2) -> Array[StringName]:
+	var arrows: Array[StringName] = []
+	if direction.y < -0.1:
+		arrows.append(&"ui_up")
+	elif direction.y > 0.1:
+		arrows.append(&"ui_down")
+	if direction.x > 0.1:
+		arrows.append(&"ui_right")
+	elif direction.x < -0.1:
+		arrows.append(&"ui_left")
+	return arrows
 
 
 # Focuses the open rune menu's row for rune_id, from its first row, by ui_down.
@@ -1238,13 +1440,14 @@ func _current_target(rig: Rig, target_id: String) -> void:
 # --- Fixtures --------------------------------------------------------------------------------
 
 
-# The M1 battle in its swap window, on turn_input_cases.gd's harness with the forecast panel, a
-# hint bar, a hidden save debug panel and a pause menu.
-func _rig() -> Rig:
+# The M1 battle in its swap window, on turn_input_cases.gd's harness with the forecast panel, the
+# Pouch's panels, a hint bar, a hidden save debug panel and a pause menu; pouches: Pouch items by
+# unit type, as BattleViewCases.begin_m1 takes them.
+func _rig(pouches: Dictionary[String, String] = {}) -> Rig:
 	var rig: Rig = Rig.new()
 	var h: TurnInputCases.Harness = TurnInputCases.Harness.new()
 	h.run = CampaignSession.new(CampaignData.Mode.SOLO, SEED, PackedInt32Array([0]))
-	h.battle = BattleViewCases.begin_m1(_catalog, _map, h.run, HEIRLOOMS)
+	h.battle = BattleViewCases.begin_m1(_catalog, _map, h.run, HEIRLOOMS, pouches)
 	if h.battle == null:
 		_check.call(_tag() + ": the M1 battle begins", false, "begin_battle gave no battle")
 		h.run.close()
@@ -1269,6 +1472,10 @@ func _rig() -> Rig:
 	h.controller.forecast_panel_scene = FORECAST_SCENE
 	h.controller.unit_detail_scene = DETAIL_SCENE
 	h.controller.rune_menu_scene = RUNE_MENU_SCENE
+	h.controller.pouch_use_scene = POUCH_USE_SCENE
+	h.controller.pouch_passive_scene = POUCH_PASSIVE_SCENE
+	h.controller.pouch_swap_scene = POUCH_SWAP_SCENE
+	h.controller.item_target_picker_scene = ITEM_PICKER_SCENE
 	h.controller.view = h.view
 	h.controller.panel_host = h.host
 	h.controller.turn_bar = h.bar

@@ -142,6 +142,8 @@ Not a bug.
 | [BUG-108](#bug-108-a-battle-theme-style-defined-twice) | `battle_theme.tres` defines the sub-resource `StyleBoxFlat_ur14pe` twice (`:983` and `:1101`); `TrackPhaseEnemy` (`:2067`) and `TrackParEdge` (`:2115`) both point at it, so one draws the other's style | P24 (battle theme) | S3 (a wrong style) | Fixed (UR14b merge, December 7, 2026: each StyleBoxFlat has its own id; the enemy phase chip checked) | December 7, 2026, URB3 report | UR14b (Lane A) |
 | [BUG-109](#bug-109-a-focus-ring-drawn-off-any-control-in-the-profile-marks-shot) | In capture `40_battle_profile_marks` a gold focus ring draws at about (955, 260)–(1260, 293), off any control; it should sit on the focused control. Already there before UR14b (capture run mibvQI) | P24 (focus ring in battle) | S3 (a stray ring) | New | December 7, 2026, UR14b report | Lane B's focus-ring step (cause found by UR20, December 8, 2026) |
 | [BUG-110](#bug-110-the-phase-banner-covers-the-top-row-in-496s-intent-hover-shots) | In capture `496_playtest_ui_fixes`, the phase banner covers the top row in the `intent_hover_*` shots (220 to 230), across part of a top-row chip's line | P14 (captures) | S4 | New | December 7, 2026, BF39 report | UR23 (hide the banner as 498 and 499_sapper_and_sticks do) |
+| [BUG-111](#bug-111-capture-459-mints-pouch-item-ids-from-the-definition-id) | Capture `459_event_hand_over`'s `_give_pouch` mints item ids from the definition id, so the battle and screens it stages show "potion" in lower case with no art; the game mints ids from the display name | P14 (captures) | S4 | New | December 8, 2026, UR17 report | UR23 (Lane C's capture group) |
+| [BUG-112](#bug-112-the-potions-text-repeats-its-name) | The Potion's text reads "Potion: Heal the target for 8 HP. Potion: (once per combat). (1 left)", its name given twice (`ItemSlotViewModel.tip_body`) | P24 (wording) | S4 | New | December 8, 2026, UR17 report | The wording pass |
 | [BUG-086](#bug-086-two-capture-groups-fail-on-combat_rework) | On `combat_rework`, capture group 490_coop_map is refused at "skip starting heirloom" ("mercenary_contract can still be taken") and then calls `get_army_button` on the starting heirloom screen; group 496 finds no seed whose starting offer has keywords on its first and middle cards. Likely cause: CR2 removed Tactician's Manual, changing every seed's starting offer | P14 (captures) / P19 | S3 (capture tools only; the game passes every test) | Fixed (BF39 merge, December 7, 2026: 496 takes each tag shot from a seed with War Chest in that place; 490 passes since UR10) | December 1, 2026, CR7 report | BF39 (Lane G) |
 
 ### BUG-001 No Block at the start of combat
@@ -1631,3 +1633,17 @@ question 5; the results and unclaimed-chest cases).
 - **Found** by BF39 (December 7, 2026): in `496_playtest_ui_fixes`, the `intent_hover_*` shots (220
   to 230) still show the phase banner, which covers part of the line from a top-row chip.
 - **Fix:** hide the banner after Start, as 498 and 499_sapper_and_sticks do since BF39. UR23. S4.
+
+### BUG-111 Capture 459 mints Pouch item ids from the definition id
+
+- **Found** by UR17 (December 8, 2026): `tools/captures/459_event_hand_over.gd`'s `_give_pouch` mints
+  each item's id from its definition id. The battle and screens it stages read the lower-case id
+  ("potion") and find no art; the game mints ids from the display name. UR17's own group minted its
+  potion the game's way.
+- **Fix:** mint the ids as the game does. UR23 (Lane C's capture group). S4.
+
+### BUG-112 The Potion's text repeats its name
+
+- **Found** by UR17 (December 8, 2026): the Pouch's Use panel shows "Potion: Heal the target for 8 HP.
+  Potion: (once per combat). (1 left)". The text comes from `ItemSlotViewModel.tip_body`.
+- **Fix:** the wording pass. S4.

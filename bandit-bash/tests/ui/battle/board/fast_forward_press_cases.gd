@@ -6,7 +6,7 @@
 # File:     fast_forward_press_cases.gd
 # Author:
 # Created:  November 23, 2026
-# Modified: December 7, 2026
+# Modified: December 8, 2026
 # ==============================================================================
 
 extends "res://tests/ui/battle/board/key_moment_cases.gd"
@@ -16,7 +16,9 @@ extends "res://tests/ui/battle/board/key_moment_cases.gd"
 ## (RT, axis 5) held past halfway through the stop keeps sending motion events, which turn
 ## nothing back on; dropping under the deadzone and pushing past it again does. The key (F) and a
 ## pad button, bound to the action only for that case and unbound after, the same, solo; the
-## trigger the same on a co-op map whose teammate holds throughout.
+## trigger the same on a co-op map whose teammate holds throughout. On a co-op map whose teammate
+## doesn't hold, F with nothing playing holds nothing, so no notice goes out; during playback it
+## holds and waits on the teammate.
 
 # The trigger's values: past the action's deadzone (0.5) and still past it, a held trigger's
 # stream; under it, a let-go one.
@@ -40,6 +42,7 @@ func run() -> void:
 	_test_key_solo()
 	_test_button_solo()
 	_test_trigger_coop()
+	_test_unread_outside_playback()
 
 
 # RT held through a player unit's defeat: its later motion events leave the hold let go; under
@@ -139,6 +142,42 @@ func _test_trigger_coop() -> void:
 	var release: Callable = _trigger.bind(board, TRIGGER_RELEASED)
 	_check_held_through_stop(board, "the trigger, co-op", press, stream, release)
 	relay.emit_signal(&"notice_received", 1, kind, [map_id, false])
+	_free(board)
+
+
+# Co-op, the teammate not holding: F in IDLE is not read (no hold, so no notice, which is sent only
+# when the hold changes); F during playback holds, waiting on seat 1.
+func _test_unread_outside_playback() -> void:
+	var run: CampaignSession = CampaignSession.new(
+			CampaignData.Mode.MULTIPLAYER, RUN_SEED, PackedInt32Array([0, 1])
+	)
+	var request: CampaignSession.BattleRequest = _request([0, 1])
+	request.armies[0] = _army(run, 2, 1)
+	request.armies[1] = _army(run, 1, -1)
+	var battle: CombatEncounter = run.begin_battle(request)
+	if battle == null:
+		_check.call("fast-forward press: the co-op battle begins", false)
+		run.close()
+		return
+	var board: Board = _board(run, battle, battle.session_of_seat(0), 0, "co-op unread")
+	if board == null:
+		return
+	var idle: bool = board.controller.get_hint_context() == &"IDLE"
+	_key(board, true, false)
+	var waits_idle: PackedInt32Array = board.controller.get_forward_waits()
+	var fast_idle: bool = board.view.is_fast_forward()
+	_key(board, false, false)
+	board.session.playback.enqueue([_fact(ATTACK_MADE, board.grunt, board.other_player)])
+	_key(board, true, false)
+	var waits_playing: PackedInt32Array = board.controller.get_forward_waits()
+	_key(board, false, false)
+	_check.call("fast-forward press: unread outside playback (no hold, no notice), read in it", (
+			idle and waits_idle.is_empty() and not fast_idle
+			and waits_playing == PackedInt32Array([1])
+	), "IDLE %s: waits %s, fast %s; playing: waits %s" % [
+		idle, waits_idle, fast_idle, waits_playing,
+	])
+	_settle(board.view)
 	_free(board)
 
 

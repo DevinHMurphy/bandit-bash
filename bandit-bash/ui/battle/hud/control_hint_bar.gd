@@ -195,6 +195,12 @@ const _PAUSE_MENU_GROUP: StringName = &"pause_menu"
 ## What joins the keys of neighbouring actions that share a label ("Q/E").
 @export var key_joiner: String = "/"
 
+# ASSUMPTION: (P24 436) the letters read "A U W V I S D Act at once", no "·" before the label.
+## The joiner for one label's keys in place of [member key_joiner], by label: the radial menu's
+## letters read "A U W V I S D Act at once".[br]
+## [b]Empty:[/b] every label's keys take [member key_joiner].
+@export var label_key_joiners: Dictionary[String, String] = {"Act at once": " "}
+
 ## The actions a HUD panel shows the key of itself, left off the bar though live: Find, on the
 ## [ObjectivePanel]'s row. Their keys are still drawn for the panel ([method key_markup]).[br]
 ## [b]Empty:[/b] every live action shows on the bar.
@@ -223,6 +229,8 @@ const _PAUSE_MENU_GROUP: StringName = &"pause_menu"
 
 # ASSUMPTION: no design doc words Debug, Move, Select, Back, Units, Choose, Confirm, Pick, Swap,
 # Pick tile, Runes, Discard, Log, Scroll (the log's), Toggle, Heirlooms or co-op panels' Close.
+# ASSUMPTION: (P24 427) the menu's Point, Choose and Peek and the Pouch stages' hints are drafts;
+# Act at once, Wait or move here, Wait and Use on them are the boards'.
 ## What each action does, by action name, or by [code]CONTEXT/action[/code] where a context
 ## ([method HintSource.get_hint_context]) gives it another meaning; the context's key wins.
 ## [b]Missing:[/b] the action's own name shows.
@@ -265,8 +273,30 @@ const _PAUSE_MENU_GROUP: StringName = &"pause_menu"
 	"IDLE/open_menu": "Hold: End turn",
 	"MOVE/ui_accept": "Pick tile",
 	"MOVE/open_menu": "Hold: End turn",
-	"ACTION/ui_up": "Choose",
-	"ACTION/ui_down": "Choose",
+	"ACTION/ui_up": "Point",
+	"ACTION/ui_down": "Point",
+	"ACTION/ui_left": "Point",
+	"ACTION/ui_right": "Point",
+	"ACTION/ui_accept": "Choose",
+	"ACTION/menu_attack": "Act at once",
+	"ACTION/menu_use": "Act at once",
+	"ACTION/menu_wait": "Act at once",
+	"ACTION/menu_rune": "Act at once",
+	"ACTION/menu_item": "Act at once",
+	"ACTION/menu_shove": "Act at once",
+	"ACTION/menu_demolish": "Act at once",
+	"ACTION/fast_forward": "Peek",
+	"MOVE_AFTER/ui_accept": "Wait or move here",
+	"MOVE_AFTER/menu_wait": "Wait",
+	"MOVE_AFTER/open_menu": "Hold: End turn",
+	"POUCH_USE/ui_left": "Choose",
+	"POUCH_USE/ui_right": "Choose",
+	"POUCH_SWAP/ui_left": "Choose",
+	"POUCH_SWAP/ui_right": "Choose",
+	"POUCH_PASSIVE/ui_accept": "Back",
+	"POUCH_TARGET/ui_up": "Choose",
+	"POUCH_TARGET/ui_down": "Choose",
+	"POUCH_TARGET/ui_accept": "Use on them",
 	"RUNE/ui_up": "Choose",
 	"RUNE/ui_down": "Choose",
 	"TARGET/ui_up": "Choose",
@@ -614,13 +644,14 @@ func _markup_of(hints: Array[Hint], gap: String) -> String:
 		for action: StringName in hint.actions:
 			keys.append(key_markup(action))
 		var label: String = _escape(hint.label)
+		var joiner: String = label_key_joiners.get(hint.label, key_joiner)
 		if hint.actions.has(_hold_action) and _hold_filled > 0:
 			label = "[color=#%s]%s[/color]%s" % [
 				key_colour, _escape(hint.label.left(_hold_filled)),
 				_escape(hint.label.substr(_hold_filled)),
 			]
 		parts.append("[color=#%s]%s[/color] %s" % [
-			key_colour, _escape(key_joiner).join(keys), label,
+			key_colour, _escape(joiner).join(keys), label,
 		])
 	return _escape(gap).join(parts)
 

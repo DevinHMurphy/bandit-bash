@@ -6,7 +6,7 @@
 # File:     turn_input_cases.gd
 # Author:
 # Created:  November 4, 2026
-# Modified: November 30, 2026
+# Modified: December 8, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -422,7 +422,7 @@ func _test_playback_blocks_input() -> void:
 
 
 # A unit with a second move pending (a Skirmisher effect, as the combat suite grants it) reopens
-# the flow at its new tile, with only Wait, which sends the second move.
+# the flow at its new tile (MOVE_AFTER), with only Wait, which accept sends with no menu.
 func _test_second_move() -> void:
 	var h: Harness = _harness()
 	if h == null:
@@ -502,8 +502,10 @@ func _test_second_move() -> void:
 			and move.action == UnitTurnCommand.Action.MOVE
 			and move.path[move.path.size() - 1] == away
 	), str(away))
+	# A second move has no menu: accept on the unit's own tile sends its Wait at once.
+	var context: StringName = c.get_hint_context()
 	_press(&"ui_accept")
-	_choose_kind(h, WAIT_ACTION, steps)
+	_expect(steps, "MOVE_AFTER, not %s" % [context], context == &"MOVE_AFTER")
 	BattleViewCases.settle(h.view)
 	var waited: bool = false
 	if h.last_batch() != null:
@@ -1017,21 +1019,17 @@ func _pick(h: Harness, tile: Vector2i) -> void:
 	BattleViewCases.arrive(h.view)
 
 
-# Presses the open action menu's row for kind with ui_down and ui_accept.
+# Chooses the open radial menu's wedge for kind by its letter key, which acts at once.
 func _choose_kind(h: Harness, kind: TurnInputModel.ActionKind, problems: PackedStringArray) -> void:
 	var menu: ActionMenu = h.host.top() as ActionMenu
 	if menu == null:
 		problems.append("no action menu for %s" % [TurnInputModel.ACTION_LABELS[kind]])
 		return
-	var index: int = -1
-	var options: Array[TurnInputModel.ActionOption] = menu.get_options()
-	for i: int in options.size():
-		if options[i].kind == kind:
-			index = i
-	if index < 0:
+	var slot: int = menu.slot_of(kind)
+	if slot < 0 or not menu.is_legal(slot):
 		problems.append("%s not in the menu" % [TurnInputModel.ACTION_LABELS[kind]])
 		return
-	_choose_row(menu.get_rows(), index, problems)
+	_press(ActionMenu.KEY_ACTIONS[slot])
 
 
 # Presses the open target picker's row for target_id with ui_down and ui_accept.

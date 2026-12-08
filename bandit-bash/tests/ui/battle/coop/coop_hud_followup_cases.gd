@@ -6,15 +6,16 @@
 # File:     coop_hud_followup_cases.gd
 # Author:
 # Created:  November 30, 2026
-# Modified: December 1, 2026
+# Modified: December 8, 2026
 # ==============================================================================
 
 extends RefCounted
 ## The co-op battle HUD's second follow-ups for the ui/input suite, on real 2-seat host battles on
 ## the gameplay screen: the seat's own map's event log starts as a teammate's map's does on its
-## first view, with Begin's spawns and then the Turn 1 header; and during the opening swap the
-## [FastForwardWait] line sits clear of the [SwapWindow], back at its own place once the window
-## closes. Autoloads are reached as nodes. Runs only with a test user folder, as it writes saves.
+## first view, with Begin's spawns and then the Turn 1 header; and during the opening swap, with
+## nothing playing, a held fast-forward is not read, so no [FastForwardWait] line shows over the
+## [SwapWindow], and the line keeps its own place once the window closes. Autoloads are reached
+## as nodes. Runs only with a test user folder, as it writes saves.
 
 # The suite that runs this file; tests/case_files.gd finds it by this line.
 const SUITE: String = "ui/input"
@@ -79,9 +80,10 @@ func _test_own_log_start() -> void:
 	_finish()
 
 
-# Seat 0 in its opening swap on its map, which seat 1's swapped unit shares, holds fast-forward:
-# the wait line shows clear of the swap window and inside the screen; once seat 0 presses Start
-# and the window closes, the line is back at the scene's place.
+# Seat 0 in its opening swap on its map, which seat 1's swapped unit shares, holds fast-forward
+# with nothing playing: the press isn't read (fast-forward is read only during playback and a
+# walk), so no wait line shows; once seat 0 presses Start and the window closes, the line is at the
+# scene's place.
 func _test_wait_clear_of_swap() -> void:
 	var tag: String = "coop wait and swap window"
 	var run: CampaignSession = _start(true, true, true)
@@ -98,10 +100,10 @@ func _test_wait_clear_of_swap() -> void:
 	var held: String = _read_wait(hud)
 	var wait_rect: Rect2 = wait.get_global_rect()
 	var swap_rect: Rect2 = swap.get_global_rect()
-	_check.call("%s: the wait line shows clear of the open swap window" % [tag], (
+	_check.call("%s: a hold with nothing playing isn't read, so no wait line shows" % [tag], (
 			swap.is_visible_in_tree()
-			and held == "Fast-forward: waiting for Player 2"
-			and not wait_rect.intersects(swap_rect)
+			and held.is_empty()
+			and (not wait.is_visible_in_tree() or not wait_rect.intersects(swap_rect))
 			and screen_rect.encloses(wait_rect)
 	), "swap %s at %s, wait '%s' at %s" % [swap.visible, swap_rect, held, wait_rect])
 	var start: StartCommand = TurnInputModel.start_command(own, 0)

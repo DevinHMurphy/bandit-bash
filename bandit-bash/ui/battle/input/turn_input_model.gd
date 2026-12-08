@@ -6,7 +6,7 @@
 # File:     turn_input_model.gd
 # Author:
 # Created:  November 4, 2026
-# Modified: November 29, 2026
+# Modified: December 8, 2026
 # ==============================================================================
 
 class_name TurnInputModel
@@ -20,10 +20,10 @@ extends RefCounted
 ## on the session as it stands ([UnitTurnCommand], [CastRuneCommand], [EndTurnCommand]); the
 ## [CommandValidator] phase checks run inside those. So a menu lists only what the session would
 ## accept, and nothing here re-derives a rule. Runes come by kind ([method rune_options]): Recall's
-## first unit holds its partners' commands; the rune bar reads [method held_runes]. Reading only:
+## first unit holds its partners' commands; the rune bar reads [method held_runes];
+## [method refusals_at] gives the game's own reason for each greyed wedge. Reading only:
 ## validation runs on sandbox copies and nothing changes the session. [BattleController] draws it;
-## tests check it without rendering
-## (combat UI plan, question 13). Targets are labelled by name ([method BattleText.name_of]).
+## tests check it without rendering. Targets are labelled by name ([method BattleText.name_of]).
 ##
 ## @tutorial(Combat UI plan): docs/plans/2026-11-04-combat-ui.md
 
@@ -100,6 +100,47 @@ const NO_PARTNER_REASON: String = "can't swap with any of your units"
 # ASSUMPTION: the wording; no design doc words it.
 ## Why the rune bar can't cast a held rune now: nothing on the map is a legal target for it.
 const NO_TARGET_REASON: String = "no target now"
+
+# ASSUMPTION: (P24 421) the board's drafts (CActionMenu6Reasons) where the game refuses every
+# candidate only for being out of reach, or has none; the wording pass words them.
+## Why Attack is greyed when every enemy and breakable is out of reach ([method refusals_at]).
+const NO_ENEMY_REASON: String = "No enemy in reach."
+
+## Why Staff is greyed when every ally is out of the staff's reach.
+const NO_ALLY_REASON: String = "No ally in reach."
+
+## Why Demolish is greyed when no debris or powder keg is in reach.
+const NO_BREAKABLE_REASON: String = "Nothing to break in reach."
+
+## Why Shove is greyed when no unit stands orthogonally next to the unit.
+const NO_SHOVE_REASON: String = "No one next to you."
+
+## Why Use is greyed when no map object is usable from the tile.
+const NO_USE_REASON: String = "Nothing to use here."
+
+## Why Item (the Pouch) is greyed when the Pouch holds nothing.
+const EMPTY_POUCH_REASON: String = "The pouch is empty."
+
+## Why Rune is greyed after a move: [method actions_at] offers it on the unit's own tile only.
+const RUNE_MOVED_REASON: String = "Runes are cast before moving, on the unit's own tile."
+
+## Why Rune is greyed when the seat's slots are empty.
+const NO_RUNE_REASON: String = "No rune to cast."
+
+## Why Rune is greyed when the only runes held are cast on objects: [code]%s[/code] the rune's
+## name, as "Spark is cast from the rune bar."
+const BAR_RUNE_REASON: String = "%s is cast from the rune bar."
+
+## The game's refusals that only say a candidate is out of reach or not the action's kind of
+## target ([method Command.validate] wordings): [method refusals_at] shows one of them only when no
+## candidate gives a reason of its own, and then the action's draft above instead.
+const REACH_REFUSALS: PackedStringArray = [
+	"not on the map", "not a unit", "not a unit on the map", "no such object on the map",
+	"not adjacent", "out of range", "not next to it", "not standing on it", "not an ally",
+	"not an enemy", "an attack needs a target at range 1 or more", "the staff needs a target",
+	"a breakable is attacked, not used", "it takes no item", "only Sappers work objects",
+	"an object can't attack", "not in its Pouch",
+]
 
 
 ## Whether [param unit_id] can still take its turn now: a player unit, in its seat's player phase,
@@ -462,6 +503,58 @@ static func actions_at(
 	return options
 
 
+## Why each action the radial menu shows greyed can't be taken after walking [param path], by
+## [enum ActionKind]: the menu's kinds missing from [param options] ([method actions_at] for the
+## same walk). Each reason is the game's own refusal ([method Command.validate]) of the nearest
+## candidate that gives one, capitalised as a sentence, such as "A foe must be Exposed."; where
+## every candidate is only out of reach ([constant REACH_REFUSALS]) or there is none, the action's
+## draft. Read only: nothing is decided here. Empty when the unit can't act, or acts only by moving.
+## Swap has no wedge (the Pouch shows its refusal), and Wait is never greyed.
+static func refusals_at(
+		session: CombatSession,
+		unit_id: String,
+		path: Array[Vector2i],
+		options: Array[ActionOption]
+) -> Dictionary[ActionKind, String]:
+	var refusals: Dictionary[ActionKind, String] = {}
+	if not can_act(session, unit_id) or is_second_move(session, unit_id):
+		return refusals
+	var shown: Dictionary[ActionKind, bool] = {}
+	for option: ActionOption in options:
+		shown[option.kind] = true
+	var state: CombatState = session.state
+	var unit: CombatUnitState = state.unit(unit_id)
+	var holds_staff: bool = not support_ranges(session, unit_id).is_empty()
+	if holds_staff and not shown.has(ActionKind.STAFF):
+		refusals[ActionKind.STAFF] = _first_reason(
+				session, unit_id, path, UnitTurnCommand.Action.STAFF, state.units_of(PLAYER),
+				NO_ALLY_REASON
+		)
+	elif not holds_staff and not shown.has(ActionKind.ATTACK):
+		refusals[ActionKind.ATTACK] = _first_reason(
+				session, unit_id, path, UnitTurnCommand.Action.ATTACK, state.units_of(ENEMY),
+				NO_ENEMY_REASON
+		)
+	if not shown.has(ActionKind.DEMOLISH):
+		refusals[ActionKind.DEMOLISH] = _first_reason(
+				session, unit_id, path, UnitTurnCommand.Action.ATTACK, _breakables(state),
+				NO_BREAKABLE_REASON
+		)
+	if unit.pouch_item_id.is_empty() and unit.stowed_weapon_id.is_empty():
+		refusals[ActionKind.ITEM] = EMPTY_POUCH_REASON
+	if not shown.has(ActionKind.SHOVE):
+		var others: PackedStringArray = state.unit_ids()
+		others.erase(unit_id)
+		refusals[ActionKind.SHOVE] = _first_reason(
+				session, unit_id, path, UnitTurnCommand.Action.SHOVE, others, NO_SHOVE_REASON
+		)
+	if not shown.has(ActionKind.USE):
+		refusals[ActionKind.USE] = _use_reason(session, unit_id, path)
+	if not shown.has(ActionKind.RUNE):
+		refusals[ActionKind.RUNE] = _rune_reason(session, unit_id, path)
+	return refusals
+
+
 ## Every rune in [param seat]'s slots that can be cast now, in slot order, each with its targets
 ## by its [member RuneDefinition.target_kind]: a unit rune's units, Recall's first units (each
 ## with its [member TargetOption.partners]), Spark's kegs. Each target's command passed
@@ -615,6 +708,111 @@ static func _turn(
 	if action == UnitTurnCommand.Action.ITEM:
 		command.item_id = session.state.unit(unit_id).pouch_item_id
 	return command if command.validate(session).is_empty() else null
+
+
+# Why validate() refuses unit_id's action on target_id after walking path; empty when it accepts.
+static func _reason(
+		session: CombatSession,
+		unit_id: String,
+		action: UnitTurnCommand.Action,
+		target_id: String,
+		path: Array[Vector2i],
+		item_id: String = ""
+) -> String:
+	var command: UnitTurnCommand = UnitTurnCommand.new(
+			session.state.seat_of(unit_id), unit_id, action, target_id, path
+	)
+	command.item_id = item_id
+	return command.validate(session)
+
+
+# The first refusal of action on candidates, nearest the walk's end first, that says more than
+# "out of reach" (REACH_REFUSALS), as a sentence; draft when none does.
+static func _first_reason(
+		session: CombatSession,
+		unit_id: String,
+		path: Array[Vector2i],
+		action: UnitTurnCommand.Action,
+		candidates: PackedStringArray,
+		draft: String
+) -> String:
+	var state: CombatState = session.state
+	var end: Vector2i = state.tile_of(unit_id) if path.is_empty() else path[path.size() - 1]
+	var ordered: Array[String] = []
+	ordered.assign(candidates)
+	ordered.sort_custom(func(a: String, b: String) -> bool:
+		return (
+				state.grid.distance(end, state.tile_of(a))
+				< state.grid.distance(end, state.tile_of(b))
+		)
+	)
+	for target_id: String in ordered:
+		var reason: String = _reason(session, unit_id, action, target_id, path)
+		if not reason.is_empty() and not REACH_REFUSALS.has(reason):
+			return as_sentence(reason)
+	return draft
+
+
+# Use's refusal: the nearest object's, with the Pouch item (a key or lockpick) first when it gives
+# one of its own, else without; NO_USE_REASON when every object is out of reach.
+static func _use_reason(session: CombatSession, unit_id: String, path: Array[Vector2i]) -> String:
+	var state: CombatState = session.state
+	var pouch: String = state.unit(unit_id).pouch_item_id
+	var end: Vector2i = state.tile_of(unit_id) if path.is_empty() else path[path.size() - 1]
+	var objects: Array[MapState.ObjectState] = _standing_objects(state)
+	objects.sort_custom(func(a: MapState.ObjectState, b: MapState.ObjectState) -> bool:
+		return state.grid.distance(end, a.tile) < state.grid.distance(end, b.tile)
+	)
+	for placed: MapState.ObjectState in objects:
+		if not pouch.is_empty():
+			var with_item: String = _reason(
+					session, unit_id, UnitTurnCommand.Action.USE_OBJECT, placed.id, path, pouch
+			)
+			if not with_item.is_empty() and not REACH_REFUSALS.has(with_item):
+				return as_sentence(with_item)
+		var bare: String = _reason(
+				session, unit_id, UnitTurnCommand.Action.USE_OBJECT, placed.id, path
+		)
+		if not bare.is_empty() and not REACH_REFUSALS.has(bare):
+			return as_sentence(bare)
+	return NO_USE_REASON
+
+
+# Rune's refusal: moved, no rune held, a held rune refusing the unit (with why), only object runes
+# (cast from the bar), else what the first unit rune targets.
+static func _rune_reason(session: CombatSession, unit_id: String, path: Array[Vector2i]) -> String:
+	if path.size() > 1:
+		return RUNE_MOVED_REASON
+	var seat: int = session.state.seat_of(unit_id)
+	var bar_rune: String = ""
+	var aimed: String = ""
+	for rune_id: String in session.state.rune_slots.get(seat, PackedStringArray()):
+		var option: RuneOption = _rune_option(session, seat, rune_id)
+		if option == null:
+			continue
+		if option.target_kind == ContentIds.RUNE_OBJECT:
+			if bar_rune.is_empty():
+				bar_rune = option.label
+			continue
+		for refused: TargetOption in option.refused:
+			if refused.target_id == unit_id:
+				return as_sentence("%s: %s %s" % [option.label, refused.label, refused.reason])
+		if aimed.is_empty():
+			aimed = "%s targets %s." % [option.label, option.target_noun]
+	if not aimed.is_empty():
+		return aimed
+	if not bar_rune.is_empty():
+		return BAR_RUNE_REASON % [bar_rune]
+	return NO_RUNE_REASON
+
+
+## [param reason], a [method Command.validate] refusal, as a sentence: its first letter
+## capitalised and a full stop added, as "No uses left."; empty stays empty.
+static func as_sentence(reason: String) -> String:
+	if reason.is_empty():
+		return reason
+	var text: String = reason.left(1).to_upper() + reason.substr(1)
+	return text if text.ends_with(".") or text.ends_with("!") else text + "."
 
 
 # rune_id's option with its targets and refused units by its kind, possibly no target at all; null
