@@ -6,7 +6,7 @@
 # File:     combat_results_model.gd
 # Author:
 # Created:  November 14, 2026
-# Modified: December 2, 2026
+# Modified: December 8, 2026
 # ==============================================================================
 
 class_name CombatResultsModel
@@ -245,7 +245,7 @@ static func gains_text(gains: Dictionary[int, int]) -> String:
 	return "no gains" if parts.is_empty() else ", ".join(parts)
 
 
-# A line for unit_id of seat_run: its name, its level and XP now, and its stats from report.
+# A line for unit_id of seat_run: its name, its level, XP and HP now, and its stats from report.
 static func _line(
 		ids: InstanceIdAllocator,
 		seat_run: SeatRun,
@@ -259,6 +259,9 @@ static func _line(
 	var unit: UnitInstance = seat_run.unit(unit_id)
 	line.level = unit.level if unit != null else 0
 	line.xp = unit.xp if unit != null else 0
+	if unit != null:
+		line.max_hp = unit.stats(catalog).get_int(CombatValue.Key.HP)
+		line.hp = line.max_hp if unit.hp == UnitInstance.FULL_HP else unit.hp
 	line.level_before = line.level
 	line.xp_before = line.xp
 	line.stats = report.stats.get(unit_id, PackedInt32Array())
@@ -322,6 +325,12 @@ class XpLine:
 	var stats: PackedInt32Array = []
 	## Whether it fell this combat.
 	var is_fallen: bool = false
+	## Its HP now, as saved after the combat and its heals; 0 for a fallen unit.[br]
+	## [b]Units:[/b] HP.
+	var hp: int = 0
+	## Its maximum HP now, after any level-ups; 0 for a unit no longer in the run.[br]
+	## [b]Units:[/b] HP.
+	var max_hp: int = 0
 	## What each Combat ended heal gave it after the combat, one per heirloom in the order owned;
 	## empty when none healed it, or the report predates heals.
 	var heals: Array[HealLine] = []

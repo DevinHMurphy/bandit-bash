@@ -6,13 +6,14 @@
 # File:     unit_info.gd
 # Author:
 # Created:  November 6, 2026
-# Modified: December 7, 2026
+# Modified: December 8, 2026
 # ==============================================================================
 
 class_name UnitInfo
 extends Control
 ## One unit's bars, numbers and icons on the screen-space [UnitInfoLayer] (MapUnits7): its
-## [UnitBand] in its seat's or side's colour with the [ProfileMark] in its tab, the HP number and
+## [UnitBand] in its seat's or side's colour with the [ProfileMark]'s tab look in its tab (the
+## circle in the same colour, the held weapon's profile icon on it), the HP number and
 ## the shared [HpBar] (Block after HP) on the band, its [StancePips] under the bar and its
 ## [ModifierRow] below the tile, its [BlockBadge] shield and [BlockBanMark] above the band, the
 ## badge column top left (a marked enemy's crown, an [EliteMark], the objective tile it stands
@@ -44,6 +45,8 @@ extends Control
 @onready var _elite_mark: EliteMark = %EliteMark
 @onready var _objective_badge: BadgeGlyph = %ObjectiveBadge
 @onready var _band: UnitBand = %UnitBand
+# ASSUMPTION: (P24 468) the tab's circle is 10.5 across, MapUnits7's share of its tab (9 of 12) of
+# the tab's 14-unit height; the tab is 16 wide, so it centres with room either side.
 @onready var _profile_mark: ProfileMark = %ProfileMark
 @onready var _keg_tier_mark: KegTierMark = %KegTierMark
 # The slots' size and place have no basis: 12-unit squares 1 apart, x -46 to -34 and
@@ -146,16 +149,16 @@ func show_elite(is_elite: bool) -> void:
 	_elite_mark.show_elite(is_elite)
 
 
-## Shows [param side]'s style on the [ProfileMark] in the band's tab: filled for the player
-## side, hollow for the enemy, nothing for neither. The band takes the side's colour.
+## Shows [param side] with no seat: the band, the tab's circle and the HP fill take the side's
+## colour; a unit on neither side shows no tab icon.
 func show_side(side: CombatFact.CombatSide) -> void:
 	show_owner(side, -1)
 
 
-## Shows [param side] and [param seat]: the [ProfileMark]'s style, and the band's edge and the HP
-## fill in the seat's colour, else the side's ([method UnitBand.show_owner]).
+## Shows [param side] and [param seat]: the band's edge, the tab's circle and the HP fill in the
+## seat's colour, else the side's ([method UnitBand.show_owner], [method ProfileMark.show_owner]).
 func show_owner(side: CombatFact.CombatSide, seat: int) -> void:
-	_profile_mark.show_side(side)
+	_profile_mark.show_owner(side, seat)
 	_band.show_owner(side, seat)
 	if side == CombatFact.CombatSide.ENEMY:
 		_hp_bar.show_fill(UiTokens.combat_color(UiTokens.COMBAT_ENEMY))
@@ -169,9 +172,11 @@ func show_owner(side: CombatFact.CombatSide, seat: int) -> void:
 		_hp_bar.show_fill(UiTokens.combat_color(UiTokens.COMBAT_TEXT_MUTED))
 
 
-## Dims the band's edge while [param is_dimmed]: the unit is spent in its side's phase.
+## Dims the band's edge and the tab's circle to gray while [param is_dimmed]: the unit is spent
+## in its side's phase.
 func set_dimmed(is_dimmed: bool) -> void:
 	_band.set_dimmed(is_dimmed)
+	_profile_mark.set_dimmed(is_dimmed)
 
 
 ## Shows the crown badge while [param is_marked]: the objective's leader or boss, on a boss's dark
@@ -194,8 +199,8 @@ func show_objective_mark(mark: ObjectiveTileMark) -> void:
 	_objective_badge.is_struck = mark.is_struck()
 
 
-## Shows [param profile], the held weapon's, as the [ProfileMark]'s shape; the band has no tab
-## without one.
+## Shows [param profile], the held weapon's, as the [ProfileMark]'s icon; None has no icon, and
+## the band no tab.
 func show_profile(profile: WeaponProfile.Profile) -> void:
 	_profile_mark.show_profile(profile)
 	_band.show_tab(profile != WeaponProfile.Profile.NONE)

@@ -34,6 +34,10 @@ game. Paths are inside the game's folder (`bandit-bash/` in the repository).
 - **The redesign's icons** (`assets/icons/`): enemy intents, object glyphs, signature moves,
   songs, target rules and objective tiles. Made for Bandit Bash in Claude Design (December 2026);
   the game's own art under its MIT License, in `assets/icons/LICENSE.txt`.
+- **The weapon profile icons** (`assets/icons/profiles/`): Power, Balance and Nimble, and their
+  heavier-stroked forms for the map token's tab. Drawn for Bandit Bash in its UI redesign (Claude
+  Design, December 2026, the WeaponTypes board); the game's own art under its MIT License, in
+  `assets/icons/LICENSE.txt`.
 - **The heirloom icons** (`assets/sprites/heirlooms/`), made for Bandit Bash; the game's own art.
 
 ## Art

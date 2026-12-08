@@ -6,14 +6,14 @@
 # File:     recruit_pick_panel.gd
 # Author:
 # Created:  December 2, 2026
-# Modified: December 2, 2026
+# Modified: December 8, 2026
 # ==============================================================================
 
 class_name RecruitPickPanel
 extends VBoxContainer
-## A Key combat's recruit pick: what taking one does, one [RecruitOfferCard] per recruit (as the
-## Guildhall shows them: type, prefix, level, trait, stats and the default it brings), fewer when
-## the pick holds fewer, and Skip.
+## A Key combat's recruit pick: what taking one does, one [RewardCard] per recruit (its name, level,
+## stat block, the weapon it brings, its trait, and whether the army has room), fewer when the pick
+## holds fewer, and a [RewardSkipCard].
 ##
 ## The cards and Skip sit in one row, linked left and right and stopping at its ends; up and down
 ## are the picker's to link ([method link_below]). It only asks: [KeyRecruitPicker] goes on from
@@ -25,7 +25,7 @@ signal recruit_chosen(index: int)
 ## The player chose to skip the pick.
 signal skip_chosen()
 
-const CARD_SCENE: PackedScene = preload("res://ui/campaign/recruit_offer_card.tscn")
+const CARD_SCENE: PackedScene = preload("res://ui/campaign/reward_card.tscn")
 
 ## The line above the cards while the army has room.
 const ROOM_TEXT: String = "One joins your army, free."
@@ -35,7 +35,7 @@ const FULL_FORMAT: String = "One joins your army, free, in a unit's place: it is
 
 @onready var _question_label: Label = %Question
 @onready var _cards: HBoxContainer = %Cards
-@onready var _skip_button: Button = %SkipButton
+@onready var _skip_button: RewardSkipCard = %SkipButton
 
 
 func _ready() -> void:
@@ -54,16 +54,16 @@ func show_pick(pick: KeyRecruit, seat_run: SeatRun, catalog: EffectCatalog.Index
 			else FULL_FORMAT % [seat_run.army.size(), limit]
 	)
 	for index: int in pick.recruits.size():
-		var card: RecruitOfferCard = CARD_SCENE.instantiate()
+		var card: RewardCard = CARD_SCENE.instantiate()
 		_cards.add_child(card)
-		card.show_recruit(pick.recruits[index], catalog)
+		card.show_recruit(pick.recruits[index], seat_run, catalog)
 		card.pressed.connect(_on_card_pressed.bind(index))
 	_link_row()
 
 
 ## Gives focus to the card of recruit [param index], else the first; returns whether one took it.
 func focus_card(index: int = 0) -> bool:
-	var cards: Array[RecruitOfferCard] = get_cards()
+	var cards: Array[RewardCard] = get_cards()
 	if cards.is_empty():
 		return false
 	cards[clampi(index, 0, cards.size() - 1)].grab_focus()
@@ -78,16 +78,16 @@ func link_below(below: Control) -> void:
 
 
 ## The recruit cards shown, in the pick's order, for the picker and tests.
-func get_cards() -> Array[RecruitOfferCard]:
-	var cards: Array[RecruitOfferCard] = []
+func get_cards() -> Array[RewardCard]:
+	var cards: Array[RewardCard] = []
 	for child: Node in _cards.get_children():
-		if child is RecruitOfferCard and not child.is_queued_for_deletion():
-			cards.append(child as RecruitOfferCard)
+		if child is RewardCard and not child.is_queued_for_deletion():
+			cards.append(child as RewardCard)
 	return cards
 
 
-## The Skip button, for the picker and tests.
-func get_skip_button() -> Button:
+## The Skip card, for the picker and tests.
+func get_skip_button() -> RewardSkipCard:
 	return _skip_button
 
 
@@ -99,7 +99,7 @@ func get_question() -> String:
 # The cards then Skip, in order.
 func _row() -> Array[Control]:
 	var row: Array[Control] = []
-	for card: RecruitOfferCard in get_cards():
+	for card: RewardCard in get_cards():
 		row.append(card)
 	row.append(_skip_button)
 	return row

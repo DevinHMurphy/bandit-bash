@@ -328,7 +328,7 @@ func _test_key_heirloom() -> void:
 		var reward: VictoryReward = rewards[rewards.size() - 1] if not rewards.is_empty() else null
 		var picker: KeyHeirloomPicker = _add(PICKER_SCENE) as KeyHeirloomPicker
 		picker.open(reward, 0)
-		var shown: String = picker.get_card().heirloom_name
+		var shown: String = picker.get_card().card_name
 		match device:
 			"keyboard":
 				_press_key(KEY_ENTER)

@@ -542,6 +542,23 @@ nothing.
   - Points still open: P24 344 (which buttons are at radius 6), 345 (the focus ring's radius on a
     radius-6 card). The boards' other dashed edges (the lobby's open seats, empty item and rune
     slots, the recruit's "?" slots) are their own screens' steps.
+- UR6e (December 8, 2026; BUG-109, P24 345 (a)): the focus ring and New Run's last gaps. Built:
+  - BUG-109: `FocusRing` loses a target freed while focused (`is_instance_valid`, never a null
+    test), so no ring is left over no control, in or out of battle.
+  - The ring takes the focused control's own corners: each corner of its first flat `focus`,
+    `normal` or `panel` box (radius-6 save cards get radius-6 rings; the battle's rows and cards
+    their panels'), else its `corner_radius` (P24 490). A focused control can name the control
+    outlined in its place (`FocusRing.OUTLINE_METHOD`); the commander carousel names its selected
+    card, so the gold frame round the carousel is gone, in the lobby's picker too (P24 491).
+  - New Run: the title 28 in Alegreya 800 in `text` (`PageTitleLabel`), the line beside it 16 in
+    `text_muted` (`PageSubtitleLabel`); Start run gold-filled
+    (`AccentFillButton`, 52 tall; the lobby's Choose too; P24 492, 497). Each new type is
+    mirrored at the end of `battle_theme.tres` on existing styles and fonts.
+  - Capture `499_y_route_ready`'s drawn moment shows the host Ready. Captures:
+    `499_zzzzzzzzzz_focus_ring`.
+  - Points still open: New Run's hero column and glow (P24 493), weapon row and starting army
+    (494), the carousel's round arrows and card size (495) and the error line as `MenuAlert` (496),
+    each needing a shared scene or a new token.
 
 **UR7: co-op front screens.** medium · 🟡 · depends on: UR6.
 - Screens: Lobby (`ui/screens/lobby_screen.tscn`, `friend_lobby_row.tscn`,
@@ -851,6 +868,23 @@ nothing.
     has its own text. What the card covers is P24 370; heirloom tiers P24 364; Basic and Unique
     P24 362 and 363; the Legendary flourish P24 371; the rarity styling, shared with UR19's gear
     cards, P24 372.
+- Built (December 8, 2026; P24 440 to 448): `RewardCard` (`ui/campaign/reward_card.tscn`, 270 ×
+  360) for items, heirlooms and recruits, no runes (370), in UR19's shared rarity styling
+  (`RarityStyle`, `RarityCardFrame`, `RarityArtFrame`): Basic its type alone with no band, Unique
+  Common's look written out, heirloom tiers by `RarityStyle.HEIRLOOM_LOOKS`, no Legendary flourish
+  (371); the game's texts throughout. ItemPick: "Item pick" and the slot's line, three
+  `RewardCard`s and a Skip card (`RewardSkipCard`); X / C Compare as a modal
+  (`ItemPickCompare`: `WeaponCompare` for weapons, `ItemComparison` else, X moving the unit), Take
+  going on to `PlacementPanel` (a full convoy asks which item to scrap). The Key combat's heirloom
+  and recruit pickers on `RewardCard`. Victory: HP on the recap rows' shared `HpBar` with no
+  Block; the overlay's and stages' fades, the pickers' rise and fade, the reward rows' stagger
+  through Motion (the sequence and the deal left as they play for UR22). The chest's Legendary
+  trinket and consumable cards draw the missing-art mark. Cases for each part and each victory
+  state under normal, reduced and instant motion; capture group `499_zzzzzzzzzz_rewards`.
+- Left: Treasure's and the co-op starting offer's titles stay on `TitleLabel` (P24 280: neither
+  layout has gained the 22 units `ScreenTitleLabel` needs at 1280×720). Shop, starting and
+  commander heirlooms take the plain border, not 364's slate, which has no token (P24 415). The
+  Legendary reveal (371) and Victory's redraw wait for their boards. P24 440 to 448 are open.
 
 ### Battle (Lane A)
 
@@ -1002,6 +1036,25 @@ URB3 (P24 190 to 209 answered, or built as recommended); UR14 and UR15 are built
 - Built. December 6 reworks its tokens, the Tile panel's objective line and the Objective panel;
   UR14b rebuilds them (P24 197 to 200 and 205 take up 182, 184, 186 and 189). Rows 180, 181, 183,
   185, 187 and 188 stand.
+
+**UR15b: the weapon profile icons.** Lane B's slot · medium · 🔴 (`ProfileMark`'s exports) ·
+depends on: UR15, UR14b, UR19, UR20.
+- Boards: WeaponTypes (taken in from the user's zip, with LiveWeaponTypes), MapUnits7's tab.
+- Built. The three WeaponTypes icons are white SVGs in `assets/icons/profiles/` (24-unit view,
+  stroke 2), with heavier `_tab` forms (stroke 4.5) for the token's tab (P24 461), imported at
+  4× with mipmaps and credited as the redesign's own art. `ProfileMark` draws them in place of
+  RF-039's shapes: its `Look.ICON` beside a weapon's name, its `Look.TAB` the token's tab circle
+  in the seat's or side's colour (gray while spent) with the icon in `combat_screen` (P24 460,
+  468). None shows no icon anywhere, and no tab. The icon leads the weapon's name on the HUD unit
+  panel (from the new `HudViewModel.UnitView.weapon_profile`) and the unit detail's gear cards,
+  in the side's text colour, and WeaponCompare's Profile values in gold (P24 469). The board key
+  is four rows of `ProfileKeyTile`s (40-unit chip tiles, the icon at 26, the name under it; None
+  dashed, reading "none"), without its side rows (P24 462). The game keeps its words, "Weapon
+  profiles" and "None". `ProfileMark`'s six shape-drawing exports are removed; its methods stay
+  (P24 463). Rows 464 to 469 are open, each built as its recommendation; 466 asks whether the
+  token needs a side cue that isn't colour.
+- Captures: `336_battle_profile_marks`, `499_x_token_slots`, new
+  `499_zzzzzzzzzz_profile_icons` (the tabs, the unit panel for each side, the gear cards, the key).
 
 **UR16: intents.** medium · 🟡 · depends on: UR15.
 - Files: `ui/battle/intents/` (`intent_display.tscn`, `intent_icon.tscn` loses its pixel art,

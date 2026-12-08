@@ -1942,6 +1942,14 @@ corner_radius_top_right = 4
 corner_radius_bottom_right = 4
 corner_radius_bottom_left = 4
 
+; UR15b: the board key's profile tile (its types are in the UR15b block at the end).
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_ur15bt"]
+bg_color = Color(0.22745098, 0.25490198, 0.29411766, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_ur18pl"]
 content_margin_left = 5.0
 content_margin_top = 1.0
@@ -3355,3 +3363,40 @@ DetailExplainText/base_type = &"Label"
 DetailExplainText/colors/font_color = Color(0.83137256, 0.8509804, 0.8784314, 1)
 DetailExplainText/font_sizes/font_size = 13
 DetailExplainText/fonts/font = SubResource("FontVariation_vnit4")
+; UR15b: the board key's profile tiles (WeaponTypes): a 40-unit chip tile, None's dashed, each name under it.
+ProfileKeyColumn/base_type = &"VBoxContainer"
+ProfileKeyColumn/constants/separation = 6
+ProfileKeyTile/base_type = &"PanelContainer"
+ProfileKeyTile/styles/panel = SubResource("StyleBoxFlat_ur15bt")
+ProfileKeyTileNone/base_type = &"PanelContainer"
+ProfileKeyTileNone/styles/panel = SubResource("StyleBoxEmpty_ur14em")
+ProfileKeyTileNoneText/base_type = &"Label"
+ProfileKeyTileNoneText/colors/font_color = Color(0.6039216, 0.6392157, 0.68235296, 1)
+ProfileKeyTileNoneText/font_sizes/font_size = 12
+ProfileKeyTileNoneText/fonts/font = SubResource("FontVariation_vnit4")
+ProfileKeyName/base_type = &"Label"
+ProfileKeyName/colors/font_color = Color(0.92941177, 0.92156863, 0.9019608, 1)
+ProfileKeyName/font_sizes/font_size = 13
+ProfileKeyName/fonts/font = SubResource("FontVariation_1ua7y")
+ProfileKeyNameNone/base_type = &"Label"
+ProfileKeyNameNone/colors/font_color = Color(0.7058824, 0.7372549, 0.7764706, 1)
+ProfileKeyNameNone/font_sizes/font_size = 13
+ProfileKeyNameNone/fonts/font = SubResource("FontVariation_1ua7y")
+; UR6e: the game theme's UR6e types, in the battle style, on existing styles and fonts.
+PageTitleLabel/base_type = &"Label"
+PageTitleLabel/colors/font_color = Color(0.92941177, 0.92156863, 0.9019608, 1)
+PageTitleLabel/fonts/font = SubResource("FontVariation_wo6pl")
+PageSubtitleLabel/base_type = &"Label"
+PageSubtitleLabel/colors/font_color = Color(0.7058824, 0.7372549, 0.7764706, 1)
+AccentFillButton/base_type = &"Button"
+AccentFillButton/colors/font_color = Color(0.078431375, 0.09019608, 0.10980392, 1)
+AccentFillButton/colors/font_focus_color = Color(0.078431375, 0.09019608, 0.10980392, 1)
+AccentFillButton/colors/font_hover_color = Color(0.078431375, 0.09019608, 0.10980392, 1)
+AccentFillButton/colors/font_hover_pressed_color = Color(0.078431375, 0.09019608, 0.10980392, 1)
+AccentFillButton/colors/font_pressed_color = Color(0.078431375, 0.09019608, 0.10980392, 1)
+AccentFillButton/fonts/font = SubResource("FontVariation_1ua7y")
+AccentFillButton/styles/disabled = SubResource("StyleBoxFlat_y1duw")
+AccentFillButton/styles/hover = SubResource("StyleBoxFlat_ur14tn")
+AccentFillButton/styles/hover_pressed = SubResource("StyleBoxFlat_ur14tn")
+AccentFillButton/styles/normal = SubResource("StyleBoxFlat_ur14tn")
+AccentFillButton/styles/pressed = SubResource("StyleBoxFlat_ur14tn")

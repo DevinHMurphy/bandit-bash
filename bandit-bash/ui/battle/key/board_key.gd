@@ -11,11 +11,12 @@
 
 class_name BoardKey
 extends VBoxContainer
-## The battle board's key (RF-039; ui-style.md, Profile marks): under "Weapon profiles", a
-## [BoardKeyRow] per [ProfileMark] shape, Power, Balance, Nimble and None, each naming its rule
-## ([method ProfileMark.rule_text]), keywords marked; then the side rule, filled for the
-## player side and hollow for the enemy. Opened from the [PauseMenu] when its
-## [member PauseMenu.board_key_scene] is set (the battle screen's), in the menu column's place.[br]
+## The battle board's key (WeaponTypes; ui-style.md, Profile marks): under "Weapon profiles", a
+## [BoardKeyRow] per profile, Power, Balance, Nimble and None, each its [ProfileKeyTile] (the
+## profile's icon; None's tile dashed) and its rule ([method ProfileMark.rule_text]), keywords
+## marked. The token shows its side by colour alone, so the key has no side rows. Opened from the
+## [PauseMenu] when its [member PauseMenu.board_key_scene] is set (the battle screen's), in the
+## menu column's place.[br]
 ## [b]Focus:[/b] Back takes it on opening. Up and down step through the rows with keywords and
 ## Back, top to bottom, and stop at either end; left and right stay put. A focused row shows its
 ## keywords beside it ([EffectText]). Accept on a row, or pressing Back, asks to go back
@@ -37,7 +38,7 @@ const GROUP: StringName = &"board_key"
 
 const ROW_SCENE: PackedScene = preload("res://ui/battle/key/board_key_row.tscn")
 
-# The shape rows' order: the three profiles with a rule, then None.
+# The rows' order: the three profiles with a rule, then None.
 const _PROFILES: Array[WeaponProfile.Profile] = [
 	WeaponProfile.Profile.POWER,
 	WeaponProfile.Profile.BALANCE,
@@ -54,15 +55,9 @@ const _PROFILES: Array[WeaponProfile.Profile] = [
 ## The None row's text: no profile rule.
 @export var none_text: String = "None · no rule"
 
-## The player side's row, drawn filled.
-@export var filled_text: String = "Filled — your units"
-
-## The enemy side's row, drawn hollow.
-@export var hollow_text: String = "Hollow outline — enemies"
-
-## The side of each row's mark.[br]
-## [b]Units:[/b] pixels at the base size; the board draws its marks at 14.
-@export_range(8.0, 40.0, 1.0) var mark_size: float = 14.0
+## The profile icon's side on each row's tile ([member BoardKeyRow.mark_size]).[br]
+## [b]Units:[/b] base units; WeaponTypes draws 26 on a 40-unit tile.
+@export_range(8.0, 40.0, 1.0) var mark_size: float = 26.0
 
 @onready var _profiles_heading: Label = %ProfilesHeading
 @onready var _rows: VBoxContainer = %Rows
@@ -72,9 +67,7 @@ const _PROFILES: Array[WeaponProfile.Profile] = [
 func _ready() -> void:
 	add_to_group(GROUP)
 	for profile: WeaponProfile.Profile in _PROFILES:
-		_add_row(CombatFact.CombatSide.PLAYER, profile, _marked_row_text(profile))
-	_add_row(CombatFact.CombatSide.PLAYER, WeaponProfile.Profile.BALANCE, filled_text)
-	_add_row(CombatFact.CombatSide.ENEMY, WeaponProfile.Profile.BALANCE, hollow_text)
+		_add_row(profile, _marked_row_text(profile))
 	_back_button.pressed.connect(back_pressed.emit)
 	_link_focus()
 
@@ -127,13 +120,11 @@ func get_back_button() -> Button:
 	return _back_button
 
 
-func _add_row(
-		side: CombatFact.CombatSide, profile: WeaponProfile.Profile, text: String
-) -> void:
+func _add_row(profile: WeaponProfile.Profile, text: String) -> void:
 	var row: BoardKeyRow = ROW_SCENE.instantiate()
 	row.mark_size = mark_size
 	_rows.add_child(row)
-	row.show_row(side, profile, text)
+	row.show_row(profile, text)
 	row.gui_input.connect(_on_row_gui_input)
 
 

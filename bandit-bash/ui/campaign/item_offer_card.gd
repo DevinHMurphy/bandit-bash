@@ -6,13 +6,14 @@
 # File:     item_offer_card.gd
 # Author:
 # Created:  November 14, 2026
-# Modified: November 21, 2026
+# Modified: December 8, 2026
 # ==============================================================================
 
 class_name ItemOfferCard
 extends Button
-## One offer of an item pick, the Treasure chest or the starting offer: a pressable card with the
-## item's icon ([member ItemDefinition.icon]), name, rarity and kind, a weapon's numbers
+## One offer of the Treasure chest or the starting offer: a pressable card with the item's icon
+## ([method RewardCard.item_art]: the [RewardIcon] placeholder mark for a trinket or a consumable,
+## whose sprites are stand-ins), name, rarity and kind, a weapon's numbers
 ## ([method CombatResultsModel.item_details]), one line per effect
 ## ([method EffectCarrierDefinition.describe_marked], keywords coloured and explained by an
 ## [EffectText]) and, at its bottom right, who can use it
@@ -38,7 +39,7 @@ extends Button
 var item_name: String = ""
 
 @onready var _content: MarginContainer = %Content
-@onready var _item_icon: TextureRect = %ItemIcon
+@onready var _item_icon: RewardIcon = %ItemIcon
 @onready var _name_label: Label = %ItemName
 @onready var _details_label: Label = %Details
 @onready var _numbers_label: Label = %Numbers
@@ -80,7 +81,7 @@ func show_item(
 	)
 	_effects_text.marked_text = "\n".join(effects)
 	_effects_text.visible = not effects.is_empty()
-	_item_icon.texture = null if definition == null else definition.icon
+	_item_icon.texture = RewardCard.item_art(definition)
 	_usable_by.show_users(definition, seat_run, catalog, ids)
 	if has_focus():
 		_usable_by.show_names_tip()
@@ -96,7 +97,7 @@ func get_lines() -> PackedStringArray:
 	return lines
 
 
-## The icon shown; null for an item with none.
+## The icon shown; null where the placeholder mark stands in (an item with no art of its own).
 func get_item_icon() -> Texture2D:
 	return _item_icon.texture
 

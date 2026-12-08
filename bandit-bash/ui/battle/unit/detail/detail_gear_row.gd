@@ -12,11 +12,11 @@
 class_name DetailGearRow
 extends HBoxContainer
 ## One gear slot's card in the [UnitDetailPanel] (CUnitDetail6): the slot's name, the item's icon
-## in its [RarityArtFrame], its name (a default weapon's with its [DefaultTag]), its rarity line,
-## then the weapon's profile or the item's effect text, a weapon's led by its [ProfileMark] in its
-## unit's side's style, a consumable's uses, and in Extended details its rows. The card takes the
-## item's rarity look ([RarityStyle], [RarityCardFrame]); an empty slot shows the art slot's dashed
-## edge and [member empty_text]. Holds no rules.[br]
+## in its [RarityArtFrame], its name (a weapon's led by its profile's [ProfileMark] icon in its
+## unit's side's text colour, none for None; a default weapon's with its [DefaultTag]), its rarity
+## line, then the weapon's profile or the item's effect text, a consumable's uses, and in Extended
+## details its rows. The card takes the item's rarity look ([RarityStyle], [RarityCardFrame]); an
+## empty slot shows the art slot's dashed edge and [member empty_text]. Holds no rules.[br]
 ## While it shows text it is a focus stop the panel steps keys and pads through (the mouse never
 ## focuses it), so key or pad focus shows its keywords beside it ([EffectText]); it draws the
 ## theme's focus look ([code]Button[/code]'s [code]focus[/code] style) on its edge while focused.
@@ -42,6 +42,8 @@ var _card: UnitDetailViewModel.GearCard = null
 @onready var _default_tag: DefaultTag = %DefaultTag
 @onready var _rarity: Label = %Rarity
 @onready var _detail: EffectText = %Detail
+# ASSUMPTION: (P24 469) the icon leads the name at 16 in the side's text colour, the size and
+# colour CUnitDetail6 draws it in its rule box.
 @onready var _mark: ProfileMark = %ProfileMark
 @onready var _uses: Label = %Uses
 @onready var _extended: DetailExtendedRows = %Extended
@@ -62,8 +64,8 @@ func _draw() -> void:
 ## Shows [param heading] with [param item_icon], [param item_name] and [param detail] under it,
 ## its keywords coloured ([EffectTerms] markup); an empty name shows the empty slot, a null icon
 ## the placeholder mark, and an empty detail hides its line and makes the row no focus stop. A
-## weapon's [param profile] leads the detail as a [ProfileMark] in [param side]'s style; neither
-## side shows no mark. [param is_default]: the unit's default weapon, so the [DefaultTag] shows.
+## weapon's [param profile] icon leads its name in [param side]'s text colour; None, or neither
+## side, shows none. [param is_default]: the unit's default weapon, so the [DefaultTag] shows.
 ## The card takes no rarity look; [method show_card] gives it one.
 func show_gear(
 		heading: String,
@@ -82,7 +84,7 @@ func show_gear(
 
 
 ## Shows [param card] with [param detail] under its name (its profile or effects, keywords marked),
-## in its rarity's look; a weapon card's profile mark takes [param side]'s style, and
+## in its rarity's look; a weapon card's profile icon takes [param side]'s colour, and
 ## [param is_extended] adds the card's Extended rows.
 func show_card(
 		card: UnitDetailViewModel.GearCard,
@@ -122,7 +124,7 @@ func is_empty_shown() -> bool:
 	return _art.get_state() == ItemArtSlot.State.EMPTY
 
 
-## The profile mark, for tests; shown only on a weapon's card.
+## The profile icon beside the item's name, for tests; shown only on a weapon's card.
 func get_profile_mark() -> ProfileMark:
 	return _mark
 
@@ -191,7 +193,7 @@ func _show(
 	_detail.marked_text = detail
 	_detail.visible = not detail.is_empty()
 	_mark.show_mark(side, profile)
-	_mark.visible = _detail.visible and _mark.is_shown()
+	_mark.visible = not is_empty and _mark.is_shown()
 	_uses.text = card.uses_text()
 	_uses.visible = not _uses.text.is_empty()
 	var rows: Array[UnitDetailViewModel.DetailRow] = []

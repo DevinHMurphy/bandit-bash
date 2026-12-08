@@ -6,33 +6,40 @@
 # File:     item_reward_picker.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: December 4, 2026
+# Modified: December 8, 2026
 # ==============================================================================
 
 class_name ItemRewardPicker
 extends RewardPicker
-## The item pick's picker: the offers and Skip ([ItemPickPanel]) in a modal, then where a taken
-## item goes ([PlacementPanel]). A take with its placement goes as one [ItemPickCommand], Skip as
-## another, through a [CampaignLink]; once either resolves the pick is settled, so its row leaves
-## the list, and its facts play ([CampaignPlayback]), which sound the take and the scrap (GAINED,
-## ITEM_SCRAPPED). A refusal shows its reason and changes nothing. Back, or ui_cancel, closes it
-## untouched.
+## The item pick's picker: the offers and Skip ([ItemPickPanel]) in a modal, Compare
+## ([ItemPickCompare]) on the focused offer, then where a taken item goes ([PlacementPanel]). A
+## take with its placement goes as one [ItemPickCommand], Skip as another, through a
+## [CampaignLink]; once either resolves the pick is settled, so its row leaves the list, and its
+## facts play ([CampaignPlayback]), which sound the take and the scrap (GAINED, ITEM_SCRAPPED). A
+## refusal shows its reason and changes nothing. Back, or ui_cancel, closes it untouched.
 ##
 ## @tutorial(UL5 plan): docs/plans/2026-11-19-ul5-victory-sequence.md
 
 # ============================================================
-# INPUT MAP SETUP (built-in ui_* actions; read through the GUI, except where noted):
-#   "ui_left" / "ui_right" -> Left / Right arrows; d-pad, left stick   (PICK: move along the offers
-#                             and Skip; the ends stop)
-#   "ui_up" / "ui_down"    -> Up / Down arrows; d-pad, left stick      (PICK: between the row and
-#                             Back; PLACE: the panel's column)
+# INPUT MAP SETUP (named actions in project.godot; built-in ui_* actions through the GUI, except
+# where noted):
+#   "ui_left" / "ui_right" -> Left / Right arrows; d-pad, left stick   (ITEM: along the offers
+#                             and Skip, the ends stopping; between Compare and Back)
+#   "ui_up" / "ui_down"    -> Up / Down arrows; d-pad, left stick      (ITEM: between the row and
+#                             the buttons; PLACE: the panel's column)
 #   "ui_accept"            -> Enter, Space; pad A [Cross]              (press the focused choice)
-#   "ui_cancel"            -> Esc; pad B [Circle] (read in _input while shown:
-#                             PICK closes the picker; PLACE: the panel reads it first and steps
-#                             back; taken first, so the pause menu doesn't open over it)
+#   "compare_item"         -> C; pad X [Square]  (read in _input in ITEM: Compare on the focused
+#                             offer, the first with none focused; COMPARE: the pane's own)
+#   "ui_cancel"            -> Esc; pad B [Circle] (read in _input in ITEM: closes the picker;
+#                             PLACE and COMPARE: their panel reads it first and steps back;
+#                             taken first, so the pause menu doesn't open over it)
 #   Mouse: clicks on the same buttons; the backdrop takes clicks outside the panel.
-# Hint contexts: PICK while the offers show, PLACE while the placement panel shows.
+# Hint contexts: ITEM while the offers show (PICK's moves and Compare), COMPARE while Compare
+# shows, PLACE while the placement panel shows.
 # ============================================================
+
+## The action that opens Compare on the focused offer (P24 389).
+const COMPARE_ACTION: StringName = &"compare_item"
 
 ## How dark the backdrop over the Rewards stage is.[br]
 ## [b]0.0:[/b] no dimming; [b]1.0:[/b] the stage hidden. 0.6 matches the [PlacementPanel]'s.
@@ -43,13 +50,16 @@ var _seat: int = 0
 var _model: CombatResultsModel = null
 var _link: CampaignLink = null
 
-# The offer the placement panel is placing; ItemPickCommand.SKIP while it is closed.
+# The offer the placement panel is placing or Compare compares; ItemPickCommand.SKIP while both
+# are closed.
 var _offer_index: int = ItemPickCommand.SKIP
 
 @onready var _backdrop: ColorRect = %Backdrop
 @onready var _pick_panel: ItemPickPanel = %ItemPickPanel
 @onready var _status_label: Label = %Status
+@onready var _compare_button: Button = %CompareButton
 @onready var _back_button: Button = %BackButton
+@onready var _compare: ItemPickCompare = %ItemPickCompare
 @onready var _placement_panel: PlacementPanel = %PlacementPanel
 
 
@@ -57,8 +67,11 @@ func _ready() -> void:
 	_backdrop.color = UiTokens.with_alpha(UiTokens.BG, backdrop_alpha)
 	_pick_panel.offer_chosen.connect(_on_pick_panel_offer_chosen)
 	_pick_panel.skip_chosen.connect(_on_pick_panel_skip_chosen)
+	_compare.take_chosen.connect(_on_compare_take_chosen)
+	_compare.closed.connect(_on_compare_closed)
 	_placement_panel.placement_chosen.connect(_on_placement_panel_placement_chosen)
 	_placement_panel.cancelled.connect(_on_placement_panel_cancelled)
+	_compare_button.pressed.connect(open_compare)
 	_back_button.pressed.connect(_on_back_button_pressed)
 
 
@@ -68,11 +81,14 @@ func _exit_tree() -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if not is_visible_in_tree() or _placement_panel.visible:
+	if not is_visible_in_tree() or _placement_panel.visible or _compare.visible:
 		return
 	if event.is_action_pressed(&"ui_cancel"):
 		get_viewport().set_input_as_handled()
 		_on_back_button_pressed()
+	elif event.is_action_pressed(COMPARE_ACTION):
+		get_viewport().set_input_as_handled()
+		open_compare()
 
 
 func open(reward: VictoryReward, seat: int) -> void:
@@ -88,20 +104,41 @@ func open(reward: VictoryReward, seat: int) -> void:
 	visible = true
 	if _model == null or _model.pick == null:
 		_status_label.text = "This item pick couldn't be read; see the log."
+		_compare_button.disabled = true
 		_back_button.grab_focus()
 		return
 	var session: CampaignSession = CampaignService.session
 	_pick_panel.show_pick(
 			_model, "", session.run.seat_run(seat), EffectCatalog.index(), session.ids
 	)
-	_link_back()
+	_link_buttons()
 	if not _pick_panel.focus_first():
 		_back_button.grab_focus()
 	hint_context_changed.emit()
 
 
 func get_hint_context() -> StringName:
-	return &"PLACE" if _placement_panel.visible else &"PICK"
+	if _placement_panel.visible:
+		return &"PLACE"
+	return &"COMPARE" if _compare.visible else &"ITEM"
+
+
+## Opens Compare on the focused offer, the first when none has focus; nothing while the pick
+## can't be read.
+func open_compare() -> void:
+	if _model == null or _model.pick == null or _model.pick.is_resolved:
+		return
+	# ASSUMPTION: (P24 442) a modal over the cards; Take goes on to the placement.
+	var index: int = maxi(_pick_panel.get_focused_index(), 0)
+	if index >= _model.offers.size():
+		return
+	var session: CampaignSession = CampaignService.session
+	_offer_index = index
+	_compare.open(
+			session.run.seat_run(_seat), _model.offers[index],
+			_model.pick.offers[index].definition_id, EffectCatalog.index(), session.ids
+	)
+	hint_context_changed.emit()
 
 
 ## The offers and Skip, for tests.
@@ -109,9 +146,19 @@ func get_pick_panel() -> ItemPickPanel:
 	return _pick_panel
 
 
+## Compare, for tests.
+func get_compare() -> ItemPickCompare:
+	return _compare
+
+
 ## The placement panel, for tests.
 func get_placement_panel() -> PlacementPanel:
 	return _placement_panel
+
+
+## The Compare button, for tests.
+func get_compare_button() -> Button:
+	return _compare_button
 
 
 ## The Back button, for tests.
@@ -124,19 +171,20 @@ func get_status_text() -> String:
 	return _status_label.text
 
 
-# The offers row and Skip lead down to Back, and Back up to the first offer.
-func _link_back() -> void:
-	var row: Array[Control] = []
-	for card: ItemOfferCard in _pick_panel.get_offer_cards():
-		row.append(card)
-	row.append(_pick_panel.get_skip_button())
-	for control: Control in row:
-		control.focus_neighbor_bottom = control.get_path_to(_back_button)
-	var self_path: NodePath = _back_button.get_path_to(_back_button)
-	_back_button.focus_neighbor_top = _back_button.get_path_to(row[0])
-	_back_button.focus_neighbor_bottom = self_path
-	_back_button.focus_neighbor_left = self_path
-	_back_button.focus_neighbor_right = self_path
+# The offers row and Skip lead down to Compare; Compare and Back are a row, leading up to the
+# first offer.
+func _link_buttons() -> void:
+	var buttons: Array[Control] = [_compare_button, _back_button]
+	for control: Control in _pick_panel.get_row():
+		control.focus_neighbor_bottom = control.get_path_to(_compare_button)
+	var first: Control = _pick_panel.get_row()[0]
+	for i: int in buttons.size():
+		var button: Control = buttons[i]
+		var self_path: NodePath = button.get_path_to(button)
+		button.focus_neighbor_top = button.get_path_to(first)
+		button.focus_neighbor_bottom = self_path
+		button.focus_neighbor_left = button.get_path_to(buttons[maxi(i - 1, 0)])
+		button.focus_neighbor_right = button.get_path_to(buttons[mini(i + 1, buttons.size() - 1)])
 
 
 # Settles the pick: its facts play, the picker closes and reports note.
@@ -148,7 +196,7 @@ func _settle(note: String) -> void:
 
 
 func _on_link_refused(reason: String) -> void:
-	if not visible:
+	if not visible or is_closing():
 		return
 	if _placement_panel.visible:
 		_placement_panel.show_problem("Can't do that: %s." % [reason])
@@ -176,12 +224,14 @@ func _placement_note(index: int, placement: ItemPlacement) -> String:
 	return "%s went to the convoy." % [item]
 
 
+# Closes its panels and hides; the overlay plays the exit.
 func _close() -> void:
 	_placement_panel.close()
+	_compare.visible = false
 	visible = false
 
 
-func _on_pick_panel_offer_chosen(index: int) -> void:
+func _open_placement(index: int) -> void:
 	var session: CampaignSession = CampaignService.session
 	_offer_index = index
 	_placement_panel.open(
@@ -191,11 +241,26 @@ func _on_pick_panel_offer_chosen(index: int) -> void:
 	hint_context_changed.emit()
 
 
+func _on_pick_panel_offer_chosen(index: int) -> void:
+	_open_placement(index)
+
+
 func _on_pick_panel_skip_chosen() -> void:
 	_link.send(
 			ItemPickCommand.new(_seat, ItemPickCommand.SKIP),
 			func(_batch: CampaignBatch) -> void: _settle("Skipped the item pick.")
 	)
+
+
+func _on_compare_take_chosen() -> void:
+	_open_placement(_offer_index)
+
+
+func _on_compare_closed() -> void:
+	var index: int = _offer_index
+	_offer_index = ItemPickCommand.SKIP
+	hint_context_changed.emit()
+	_pick_panel.focus_first(index)
 
 
 func _on_placement_panel_placement_chosen(placement: ItemPlacement) -> void:
@@ -207,9 +272,10 @@ func _on_placement_panel_placement_chosen(placement: ItemPlacement) -> void:
 
 
 func _on_placement_panel_cancelled() -> void:
+	var index: int = _offer_index
 	_offer_index = ItemPickCommand.SKIP
 	hint_context_changed.emit()
-	_pick_panel.focus_first()
+	_pick_panel.focus_first(index)
 
 
 func _on_back_button_pressed() -> void:

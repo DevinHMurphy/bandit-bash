@@ -13,8 +13,9 @@ class_name UnitPanel
 extends PanelContainer
 ## The hovered or selected unit in the battle HUD's right column: sprite and name, "Has acted",
 ## HP on the shared [HpBar] with its [BlockBadge] (banned with no Block: the [BlockBanMark]),
-## Stance on the shared [StanceBar], the effective grid, the weapon (its [DefaultTag], greyed, when
-## a default), Stowed and Pouch, and a "Can't gain Block" row under Haunted's ban. A powder keg
+## Stance on the shared [StanceBar], the effective grid, the weapon (led by its profile's
+## [ProfileMark] icon in the unit's colour, none for None; its [DefaultTag], greyed, when a
+## default), Stowed and Pouch, and a "Can't gain Block" row under Haunted's ban. A powder keg
 ## shows its tier by its name and its blast for the weapon. It draws the [HudViewModel.UnitView]
 ## [BattleHud] builds; no rules; with none it hides. Its side shows as its frame's left edge and
 ## its HP fill (a seat's colour, the enemy's red). Its Details button, with Unit detail's key,
@@ -119,6 +120,9 @@ var _chip_family: int = -2
 @onready var _stance_bar: StanceBar = %StanceBar
 @onready var _stance: Label = %Stance
 @onready var _stats: GridContainer = %Stats
+# ASSUMPTION: (P24 469) the icon leads the weapon's name at the mark's 14 in the seat's or side's
+# text colour, as the gear cards draw theirs; no board draws the panel's.
+@onready var _weapon_mark: ProfileMark = %WeaponMark
 @onready var _weapon: Label = %Weapon
 @onready var _weapon_tag: DefaultTag = %WeaponTag
 @onready var _gear_line: Control = %GearLine
@@ -184,6 +188,9 @@ func show_unit(view: HudViewModel.UnitView) -> void:
 	_stance.text = stance_format % [view.stance, view.stance_max]
 	_show_stats(view)
 	_weapon.text = _weapon_text(view)
+	_weapon_mark.show_owner(view.side, view.seat)
+	_weapon_mark.show_profile(view.weapon_profile)
+	_weapon_mark.visible = _weapon_mark.is_shown() and view.keg_tier <= 0
 	var is_default: bool = view.is_weapon_default and view.keg_tier <= 0
 	_weapon_tag.visible = is_default
 	_weapon.theme_type_variation = &"UnitWeaponTextDefault" if is_default else &"UnitWeaponText"
@@ -210,6 +217,11 @@ func is_mouse_over() -> bool:
 ## Whether the "Enemy" chip shows, for tests.
 func is_enemy_chip_shown() -> bool:
 	return _side_chip.visible
+
+
+## The profile icon before the weapon's name, for tests; hidden for None and a keg.
+func get_weapon_mark() -> ProfileMark:
+	return _weapon_mark
 
 
 ## Whether the [DefaultTag] shows beside the weapon line, for tests.

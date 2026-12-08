@@ -61,11 +61,11 @@ text = "Back"
 
 [node name="ConfirmButton" type="Button" parent="Bottom/Actions/Buttons"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(160, 44)
+custom_minimum_size = Vector2(0, 52)
 layout_mode = 2
 size_flags_vertical = 4
 focus_mode = 0
-theme_type_variation = &"PrimaryButton"
+theme_type_variation = &"AccentFillButton"
 text = "Start run"
 
 [node name="ChosenByChip" parent="." instance=ExtResource("4_chip")]

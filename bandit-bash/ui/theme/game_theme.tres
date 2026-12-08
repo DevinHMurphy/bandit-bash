@@ -605,6 +605,17 @@ corner_radius_top_right = 4
 corner_radius_bottom_right = 4
 corner_radius_bottom_left = 4
 
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_ur6e_accent_fill"]
+content_margin_left = 32.0
+content_margin_top = 8.0
+content_margin_right = 32.0
+content_margin_bottom = 8.0
+bg_color = Color(0.8509804, 0.7058824, 0.3529412, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
 [resource]
 default_font = SubResource("FontVariation_qnfuf")
 default_font_size = 16
@@ -992,3 +1003,40 @@ Palette/colors/rarity_common = Color(0.6509804, 0.6862745, 0.7254902, 1)
 Palette/colors/rarity_uncommon = Color(0.5372549, 0.7058824, 0.8745098, 1)
 Palette/colors/rarity_rare = Color(0.43529412, 0.8392157, 0.78431374, 1)
 Palette/colors/rarity_legendary = Color(0.73333335, 0.64705884, 0.91764706, 1)
+; UR13: the reward cards' rarity lines in the rarity tokens, at the muted line's size; the battle
+; theme's are UR19's.
+RarityLineCommon/base_type = &"Label"
+RarityLineCommon/colors/font_color = Color(0.6509804, 0.6862745, 0.7254902, 1)
+RarityLineCommon/font_sizes/font_size = 14
+RarityLineUncommon/base_type = &"Label"
+RarityLineUncommon/colors/font_color = Color(0.5372549, 0.7058824, 0.8745098, 1)
+RarityLineUncommon/font_sizes/font_size = 14
+RarityLineRare/base_type = &"Label"
+RarityLineRare/colors/font_color = Color(0.43529412, 0.8392157, 0.78431374, 1)
+RarityLineRare/font_sizes/font_size = 14
+RarityLineLegendary/base_type = &"Label"
+RarityLineLegendary/colors/font_color = Color(0.73333335, 0.64705884, 0.91764706, 1)
+RarityLineLegendary/font_sizes/font_size = 14
+; UR6e: New Run's header (the title 28 in Alegreya 800 in text, the line beside it 16 muted) and
+; its gold-filled action (NewRun, LobbyCommander): accent fill, bg-coloured 18 bold text.
+PageTitleLabel/base_type = &"Label"
+PageTitleLabel/colors/font_color = Color(0.9098039, 0.8862745, 0.83137256, 1)
+PageTitleLabel/font_sizes/font_size = 28
+PageTitleLabel/fonts/font = SubResource("FontVariation_alegreya_800")
+PageSubtitleLabel/base_type = &"Label"
+PageSubtitleLabel/colors/font_color = Color(0.6509804, 0.6862745, 0.7254902, 1)
+PageSubtitleLabel/font_sizes/font_size = 16
+AccentFillButton/base_type = &"Button"
+AccentFillButton/colors/font_color = Color(0.078431375, 0.09019608, 0.10980392, 1)
+AccentFillButton/colors/font_focus_color = Color(0.078431375, 0.09019608, 0.10980392, 1)
+AccentFillButton/colors/font_hover_color = Color(0.078431375, 0.09019608, 0.10980392, 1)
+AccentFillButton/colors/font_hover_pressed_color = Color(0.078431375, 0.09019608, 0.10980392, 1)
+AccentFillButton/colors/font_pressed_color = Color(0.078431375, 0.09019608, 0.10980392, 1)
+AccentFillButton/font_sizes/font_size = 18
+AccentFillButton/fonts/font = SubResource("FontVariation_dtkdr")
+AccentFillButton/styles/disabled = SubResource("StyleBoxFlat_btn_disabled")
+; ASSUMPTION: P24 492 - hover and pressed drawn as the rest state; the board draws no other.
+AccentFillButton/styles/hover = SubResource("StyleBoxFlat_ur6e_accent_fill")
+AccentFillButton/styles/hover_pressed = SubResource("StyleBoxFlat_ur6e_accent_fill")
+AccentFillButton/styles/normal = SubResource("StyleBoxFlat_ur6e_accent_fill")
+AccentFillButton/styles/pressed = SubResource("StyleBoxFlat_ur6e_accent_fill")

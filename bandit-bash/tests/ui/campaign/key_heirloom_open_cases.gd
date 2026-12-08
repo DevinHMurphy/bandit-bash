@@ -91,9 +91,9 @@ func _test_size(
 		var picker: KeyHeirloomPicker = _add()
 		picker.open(null, 0)
 		var text: EffectText = _shown_text(picker.get_card())
-		if picker.get_card().heirloom_name != heirloom.display_name or text == null:
+		if picker.get_card().card_name != heirloom.display_name or text == null:
 			problems.append("%s: open() showed %s with no column" % [
-				heirloom.id, picker.get_card().heirloom_name,
+				heirloom.id, picker.get_card().card_name,
 			])
 			_remove(picker)
 			continue

@@ -15,7 +15,8 @@ extends GridContainer
 ## weapon held and the new one under their names, one [WeaponCompareModel.Row] per line, a hairline
 ## between lines. The new value alone carries the change: the better colour when better, the worse
 ## when worse, plain when the same; there is no +/− column, and the change is the value's tooltip.
-## The Profile row draws each profile's [ProfileMark] in the heading colour.[br]
+## The Profile row leads each value with its profile's [ProfileMark] icon in the heading colour;
+## None has none.[br]
 ## [member compact] is the battle side panels' form (the Pouch swap): smaller type, the combat
 ## colours coming from the battle theme's mirror of the same types. Shows only; takes no focus and
 ## reads no input.
@@ -132,7 +133,7 @@ func get_after_label(label: String) -> Label:
 	return null
 
 
-## The profile icons shown, before then after; empty when no row has one.
+## The profile icons shown, before then after; empty when no row has one (None has none).
 func get_marks() -> Array[ProfileMark]:
 	var marks: Array[ProfileMark] = []
 	for cell: Control in _cells():
@@ -172,21 +173,26 @@ func _add_label(text: String, role: StringName, width: float = 0.0) -> Label:
 	return label
 
 
-# A value cell: the value, after its profile's icon when it has one. The tooltip sits on the label,
-# which then takes the pointer.
+# A value cell: the value, after its profile's icon when it has one (None has none). The tooltip
+# sits on the label, which then takes the pointer.
 func _add_value(text: String, role: StringName, profile: int, tooltip: String) -> void:
 	var cell: HBoxContainer = HBoxContainer.new()
 	cell.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	add_child(cell)
 	var size_of_mark: float = compact_mark_size if compact else mark_size
-	if profile != WeaponCompareModel.NO_PROFILE and size_of_mark > 0.0:
+	var has_icon: bool = (
+			profile != WeaponCompareModel.NO_PROFILE
+			and ProfileMark.icon_of(profile as WeaponProfile.Profile) != null
+	)
+	if has_icon and size_of_mark > 0.0:
 		var mark: ProfileMark = _MARK_SCENE.instantiate()
 		mark.mark_size = size_of_mark
 		mark.custom_minimum_size = Vector2(size_of_mark, size_of_mark)
 		mark.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		# The heading's gold, as the boards draw the icon.
-		mark.player_color = (
+		mark.is_side_tinted = false
+		mark.icon_color = (
 				UiTokens.combat_color(UiTokens.COMBAT_GOLD) if compact
 				else UiTokens.color(UiTokens.ACCENT)
 		)

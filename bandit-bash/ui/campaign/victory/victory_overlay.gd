@@ -6,7 +6,7 @@
 # File:     victory_overlay.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: December 4, 2026
+# Modified: December 8, 2026
 # ==============================================================================
 
 class_name VictoryOverlay
@@ -21,6 +21,8 @@ extends CanvasLayer
 ## are open, skips them and is the seat's Ready at the gate ([ScreenGate], [TeamReadyStatus]);
 ## once all are through (solo: at once) [LeaveNodeCommand] goes, or after the Boss (End run) the
 ## run ends as won, for Results. XP fills run on playback time; facts play ([CampaignPlayback]).
+## Its own motion is Motion's: it fades in on open and out on leaving, a stage fades in, a picker
+## rises in and fades out ([method RewardPicker.play_enter]); input is never held back.
 ##
 ## @tutorial(UL5 plan): docs/plans/2026-11-19-ul5-victory-sequence.md
 
@@ -38,9 +40,9 @@ extends CanvasLayer
 #   "fast_forward"         -> F; RT [R2]   (polled each frame in RECAP_FILLING while held: fills
 #                             run fast_forward_speed times faster; inert elsewhere)
 #   Mouse: clicks on the button and rows; the wheel scrolls the recap; the backdrop takes the rest.
-# Hint contexts: GRADE, FILL, RECAP, REWARDS (BOSS after the Boss), the picker's own (PICK and
-# PLACE for the item pick, HEIRLOOM for a Key combat's heirloom, PICK and HEIRLOOM for its
-# recruit pick's cards and unit column), CONFIRM.
+# Hint contexts: GRADE, FILL, RECAP, REWARDS (BOSS after the Boss), the picker's own (ITEM,
+# COMPARE and PLACE for the item pick, HEIRLOOM for a Key combat's heirloom, PICK and HEIRLOOM for
+# its recruit pick's cards and unit column), CONFIRM.
 # ============================================================
 
 # --- Victory stage (meaningful only after open()) -------------------------------------------
@@ -89,10 +91,6 @@ enum Stage {
 
 ## The backdrop's opacity over the scene (ui-style.md: [code]bg[/code] at 85%).
 const BACKDROP_ALPHA: float = 0.85
-
-## Length of a stage change's fade, and of the overlay's own fade-in (ui-style.md, Motion).[br]
-## [b]Units:[/b] seconds, not scaled by playback speed.
-const STAGE_FADE_TIME: float = 0.25
 
 # ASSUMPTION: the failed seat's wordings (P11 question 134); no design doc words them.
 ## The ribbon of a co-op seat whose map was lost ([member CombatResultsModel.is_lost]).
@@ -193,7 +191,7 @@ func open(seat: int, is_resumed: bool) -> void:
 	_gate.released.connect(_on_gate_released)
 	_root.visible = true
 	_root.modulate.a = 0.0
-	create_tween().tween_property(_root, "modulate:a", 1.0, STAGE_FADE_TIME)
+	Motion.fade(_root, 1.0, Motion.Duration.STAGE)
 	_refresh()
 	_lost_map_heals.visible = false
 	if _model == null:
@@ -304,6 +302,7 @@ func _refresh() -> void:
 
 
 func _enter(stage: Stage) -> void:
+	var was_leaving: bool = _stage == Stage.LEAVING
 	_stage = stage
 	match stage:
 		Stage.GRADE:
@@ -334,6 +333,8 @@ func _enter(stage: Stage) -> void:
 			_show_stage(_rewards_stage)
 			_set_primary("End run" if _model.is_boss else "Leave")
 			_rewards_stage.link_focus(_primary_button)
+		Stage.LEAVING when not was_leaving:
+			Motion.fade(_root, 0.0, Motion.Duration.STAGE, Motion.Ease.EXIT)
 	_primary_button.focus_mode = (
 			Control.FOCUS_NONE if stage >= Stage.PICKING else Control.FOCUS_ALL
 	)
@@ -358,7 +359,7 @@ func _show_stage(stage: Control) -> void:
 		other.visible = other == stage
 	_shown_stage = stage
 	stage.modulate.a = 0.0
-	create_tween().tween_property(stage, "modulate:a", 1.0, STAGE_FADE_TIME)
+	Motion.fade(stage, 1.0, Motion.Duration.STAGE)
 
 
 func _update_hints() -> void:
@@ -542,10 +543,13 @@ func _on_link_refused(reason: String) -> void:
 		_gate.set_ready(false)
 
 
+# Takes the open picker out through its exit, freed when the exit ends.
 func _close_picker() -> void:
-	if get_picker() != null:
-		_picker.queue_free()
+	var leaving: RewardPicker = get_picker()
 	_picker = null
+	if leaving == null or leaving.is_closing():
+		return
+	leaving.play_exit().finished.connect(leaving.queue_free)
 
 
 # A press that took Ready back at Rewards does nothing.
@@ -593,6 +597,7 @@ func _on_rewards_stage_reward_chosen(reward: VictoryReward) -> void:
 	_status_label.text = ""
 	_enter(Stage.PICKING)
 	picker.open(reward, _seat)
+	picker.play_enter()
 
 
 func _on_picker_resolved(note: String) -> void:

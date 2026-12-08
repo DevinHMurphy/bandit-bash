@@ -10,6 +10,7 @@
 [ext_resource type="PackedScene" path="res://ui/battle/unit/block_badge.tscn" id="8_block"]
 [ext_resource type="PackedScene" path="res://ui/common/bars/stance_bar.tscn" id="9_stance_bar"]
 [ext_resource type="PackedScene" path="res://ui/battle/unit/block_ban_mark.tscn" id="12_ban"]
+[ext_resource type="PackedScene" path="res://ui/battle/unit/profile_mark.tscn" id="13_mark"]
 
 [node name="UnitPanel" type="PanelContainer"]
 mouse_filter = 2
@@ -183,6 +184,12 @@ theme_type_variation = &"UnitNameColumn"
 layout_mode = 2
 mouse_filter = 2
 theme_type_variation = &"HudRow"
+
+[node name="WeaponMark" parent="Column/WeaponRow/WeaponColumn/WeaponLine" instance=ExtResource("13_mark")]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_vertical = 4
 
 [node name="Weapon" type="Label" parent="Column/WeaponRow/WeaponColumn/WeaponLine"]
 unique_name_in_owner = true

@@ -284,7 +284,7 @@ func _take_recruit() -> void:
 	_root.add_child(picker)
 	picker.open(null, HOST_SEAT)
 	var pick: KeyRecruit = KeyRecruit.pending(_seat_run())
-	var cards: Array[RecruitOfferCard] = picker.get_pick_panel().get_cards()
+	var cards: Array[RewardCard] = picker.get_pick_panel().get_cards()
 	if not cards.is_empty():
 		cards[0].pressed.emit()
 	if picker.visible and picker.get_step() == KeyRecruitPicker.Step.REPLACE:

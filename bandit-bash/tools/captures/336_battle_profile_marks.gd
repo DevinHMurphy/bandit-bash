@@ -6,17 +6,18 @@
 # File:     336_battle_profile_marks.gd
 # Author:
 # Created:  November 23, 2026
-# Modified: December 1, 2026
+# Modified: December 8, 2026
 # ==============================================================================
 
 extends "res://tools/captures/capture_group.gd"
-## The weapon-profile marks (RF-039): the board with every profile on both sides, the tokens'
-## marks given Power, Balance, Nimble and None in turn for the shot (drawing only, said in a NOTE,
-## each token's own profile shown again after; a side with fewer than four units takes the rest
-## in a second shot, "_2"); each board again in greyscale, a full-screen
-## luminance overlay above every layer, so side and profile can be checked without colour; and the
-## pause menu's board key. The unit detail's marks show in 330_battle_details' shots. Nothing in
-## the battle is changed, so it ends idle in the player phase as it began.[br]
+## The weapon profile icons in the tokens' tabs (WeaponTypes, MapUnits7): the board with every
+## profile on both sides, the tokens given Power, Balance, Nimble and None in turn for the shot
+## (drawing only, said in a NOTE, each token's own profile shown again after; a side with fewer
+## than four units takes the rest in a second shot, "_2"); each board again in greyscale, a
+## full-screen luminance overlay above every layer, so each icon can be checked without colour
+## (the side is the tab's colour alone); and the pause menu's board key. The unit detail's icons
+## show in 330_battle_details' shots. Nothing in the battle is changed, so it ends idle in the
+## player phase as it began.[br]
 ## Needs: the battle started (300_battle_start); runs after 335_battle_detail_keywords.
 
 # The profiles handed out to each side's tokens in turn.
