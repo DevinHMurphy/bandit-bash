@@ -6,24 +6,22 @@
 # File:     item_offer_card_cases.gd
 # Author:
 # Created:  November 20, 2026
-# Modified: December 7, 2026
+# Modified: December 8, 2026
 # ==============================================================================
 
 extends RefCounted
 ## The item offer card at 1280×720, over armies built in memory from the real catalog: a pouch
 ## item's effect lines and "Any unit"; a sword's icons for exactly its wielders (an upgraded Thief's
 ## sword included), with their sprites and names; four icons then "+2"; a bow no unit can wield; the
-## names on focus and hover. Then the cards as their screens show them: the item pick's row of
-## equal heights, its text wrapped inside each card, picked and skipped by keyboard, pad and mouse
-## (a click on an icon picks); the chest's Legendary; the starting offer's Ancestral Weapon. The
-## Treasure screen and the victory picker are item_card_screens_cases.gd's and
-## item_reward_card_cases.gd's.
+## names on focus and hover. Then the cards as their screens show them: the chest's Legendary,
+## a weapon with its art and a trinket with the placeholder mark; the starting offer's Ancestral
+## Weapon. The item pick's cards are reward_card_cases.gd's; the Treasure screen and the victory
+## picker are item_card_screens_cases.gd's and item_reward_card_cases.gd's.
 
 # The suite that runs this file; tests/case_files.gd finds it by this line.
 const SUITE: String = "ui/campaign"
 
 const CARD_SCENE: PackedScene = preload("res://ui/campaign/item_offer_card.tscn")
-const PANEL_SCENE: PackedScene = preload("res://ui/campaign/item_pick_panel.tscn")
 const CHEST_SCENE: PackedScene = preload("res://ui/campaign/chest_view.tscn")
 const OFFER_SCENE: PackedScene = preload("res://ui/campaign/starting_offer_view.tscn")
 const SPRITES_PATH: String = "res://assets/sprites/units/unit_sprites.tres"
@@ -32,6 +30,8 @@ const RULES_PATH: String = "res://data/campaign/campaign_map_rules.tres"
 const MERCENARY: String = "mercenary"
 const ANCESTRAL_WEAPON: String = "ancestral_weapon"
 const LUCKY_COIN: String = "lucky_coin"
+# A Legendary trinket, which has a stand-in sprite and no art of its own.
+const RING_OF_FAVOR: String = "ring_of_favor"
 
 # Seeds searched for a starting offer holding Ancestral Weapon.
 const SEEDS: int = 300
@@ -76,11 +76,8 @@ func run() -> void:
 	_test_wielders(sword)
 	_test_more(sword)
 	_test_no_wielder(bow)
-	_test_row_heights(sword, coin)
-	_test_pick_by_keys(sword)
-	_test_pick_by_pad(sword)
-	_test_pick_by_mouse(sword)
 	_test_chest(sword)
+	_test_chest_placeholder()
 	_test_starting_offer()
 
 
@@ -187,95 +184,6 @@ func _test_no_wielder(bow: WeaponDefinition) -> void:
 	_free(card)
 
 
-func _test_row_heights(sword: WeaponDefinition, coin: ItemDefinition) -> void:
-	var longest: ItemDefinition = _longest_pouch_item()
-	var panel: ItemPickPanel = _panel([coin, sword, longest], _army([["drengr", false]]))
-	var cards: Array[ItemOfferCard] = panel.get_offer_cards()
-	var heights: PackedFloat32Array = []
-	var tallest: float = 0.0
-	var shortest: float = INF
-	for card: ItemOfferCard in cards:
-		tallest = maxf(tallest, card.custom_minimum_size.y)
-		shortest = minf(shortest, card.custom_minimum_size.y)
-	var same: bool = cards.size() == 3
-	var fits: bool = cards.size() == 3
-	for card: ItemOfferCard in cards:
-		heights.append(card.size.y)
-		same = same and absf(card.size.y - tallest) <= TOLERANCE
-		fits = fits and _fits_inside(card)
-	_ok("row: cards of unequal content all take the tallest card's height", (
-			same and shortest < tallest and tallest < SCREEN_SIZE.y / 2.0
-	), "%s; content %.0f-%.0f" % [heights, shortest, tallest])
-	_ok("row: long text wraps inside each card, the who-can-use row last and inside", fits, (
-			"" if cards.is_empty() else str(longest.describe())
-	))
-	_free(panel)
-
-
-func _test_pick_by_keys(sword: WeaponDefinition) -> void:
-	var panel: ItemPickPanel = _panel([sword, sword, sword], _army([["drengr", false]]))
-	var chosen: Array[int] = []
-	var skipped: Array[bool] = []
-	panel.offer_chosen.connect(chosen.append)
-	panel.skip_chosen.connect(func() -> void: skipped.append(true))
-	panel.focus_first()
-	_press_key(KEY_RIGHT)
-	var moved: bool = panel.get_offer_cards()[1].has_focus()
-	_press_key(KEY_ENTER)
-	_press_key(KEY_RIGHT)
-	_press_key(KEY_RIGHT)
-	_press_key(KEY_ENTER)
-	_ok("keys: Right along the cards, Enter picks one; Right to Skip, Enter skips", (
-			moved and chosen == [1] and skipped.size() == 1
-	), "%s, %d skips" % [chosen, skipped.size()])
-	_free(panel)
-
-
-func _test_pick_by_pad(sword: WeaponDefinition) -> void:
-	var panel: ItemPickPanel = _panel([sword, sword, sword], _army([["drengr", false]]))
-	var chosen: Array[int] = []
-	var skipped: Array[bool] = []
-	panel.offer_chosen.connect(chosen.append)
-	panel.skip_chosen.connect(func() -> void: skipped.append(true))
-	panel.focus_first()
-	_press_pad(JOY_BUTTON_DPAD_RIGHT)
-	_press_pad(JOY_BUTTON_DPAD_RIGHT)
-	_press_pad(JOY_BUTTON_A)
-	_press_pad(JOY_BUTTON_DPAD_RIGHT)
-	var on_skip: bool = panel.get_skip_button().has_focus()
-	_press_pad(JOY_BUTTON_A)
-	_ok("pad: the d-pad along the cards, A picks the third; on to Skip, A skips", (
-			chosen == [2] and on_skip and skipped.size() == 1
-	), "%s, %d skips" % [chosen, skipped.size()])
-	_free(panel)
-
-
-func _test_pick_by_mouse(sword: WeaponDefinition) -> void:
-	var seat_run: SeatRun = _army([["drengr", false], ["freewing", false]])
-	var panel: ItemPickPanel = _panel([sword, sword, sword], seat_run)
-	var chosen: Array[int] = []
-	var skipped: Array[bool] = []
-	panel.offer_chosen.connect(chosen.append)
-	panel.skip_chosen.connect(func() -> void: skipped.append(true))
-	var cards: Array[ItemOfferCard] = panel.get_offer_cards()
-	_click(cards[0].get_global_rect().get_center())
-	var icons: Array[ItemUserIcon] = cards[2].get_usable_by().get_icons()
-	var where: String = "no icon"
-	if not icons.is_empty():
-		var point: Vector2 = icons[0].get_global_rect().get_center()
-		_click(point)
-		var under: Control = _root.gui_get_hovered_control()
-		where = "icon %s, card %s, under %s" % [
-			icons[0].get_global_rect(), cards[2].get_global_rect(),
-			"none" if under == null else str(under.get_path()),
-		]
-	_click(panel.get_skip_button().get_global_rect().get_center())
-	_ok("mouse: a click on a card picks it, a click on its unit icon too; Skip skips", (
-			chosen == [0, 2] and skipped.size() == 1
-	), "%s, %d skips; %s" % [chosen, skipped.size(), where])
-	_free(panel)
-
-
 func _test_chest(sword: WeaponDefinition) -> void:
 	var seat_run: SeatRun = _army([["drengr", false], ["thief", true], ["archer", false]])
 	var chest: TreasureChest = TreasureChest.new()
@@ -292,6 +200,26 @@ func _test_chest(sword: WeaponDefinition) -> void:
 			and row.get_icon_names() == PackedStringArray(["Ana 1", "Ana 2"])
 			and _fits_inside(card)
 	), ", ".join(row.get_icon_names()))
+	_root.remove_child(view)
+	view.free()
+
+
+# The chest's Legendary trinket draws the placeholder mark, not its stand-in sprite.
+func _test_chest_placeholder() -> void:
+	var ring: ItemDefinition = _catalog.item(RING_OF_FAVOR)
+	var seat_run: SeatRun = _army([["drengr", false]])
+	var chest: TreasureChest = TreasureChest.new()
+	chest.tier = ContentIds.HEIRLOOM_RARE
+	chest.item = ItemPick.Offer.new(RING_OF_FAVOR, "item:chest")
+	var view: ChestView = CHEST_SCENE.instantiate()
+	_root.add_child(view)
+	view.show_chest(chest, _catalog, seat_run, _ids)
+	_settle(view)
+	var card: ItemOfferCard = view.get_item_card()
+	_ok("chest: a Legendary trinket draws the placeholder mark, not its stand-in sprite", (
+			ring != null and ring.rarity == ItemDefinition.Rarity.LEGENDARY and ring.icon != null
+			and card.visible and card.get_item_icon() == null
+	), "icon %s" % [card.get_item_icon()])
 	_root.remove_child(view)
 	view.free()
 
@@ -372,23 +300,6 @@ func _card(definition: ItemDefinition, seat_run: SeatRun) -> ItemOfferCard:
 	card.show_item(definition, definition.id, seat_run, _catalog, _ids)
 	_settle(card)
 	return card
-
-
-# An open pick panel in the root offering definitions for seat_run, laid out.
-func _panel(definitions: Array[ItemDefinition], seat_run: SeatRun) -> ItemPickPanel:
-	var model: CombatResultsModel = CombatResultsModel.new()
-	model.pick = ItemPick.new()
-	for index: int in definitions.size():
-		model.pick.offers.append(
-				ItemPick.Offer.new(definitions[index].id, "item:pick%d" % [index])
-		)
-		model.offers.append(definitions[index])
-	var panel: ItemPickPanel = PANEL_SCENE.instantiate()
-	_root.add_child(panel)
-	panel.position = Vector2.ZERO
-	panel.show_pick(model, "", seat_run, _catalog, _ids)
-	_settle(panel)
-	return panel
 
 
 func _free(control: Control) -> void:
@@ -488,34 +399,6 @@ func _offer_index(session: CampaignSession, heirloom_id: String) -> int:
 		if offer.options[index].heirloom_id == heirloom_id:
 			return index
 	return -1
-
-
-func _click(point: Vector2) -> void:
-	for is_down: bool in [true, false]:
-		var click: InputEventMouseButton = InputEventMouseButton.new()
-		click.position = point
-		click.global_position = point
-		click.button_index = MOUSE_BUTTON_LEFT
-		click.pressed = is_down
-		_root.push_input(click, true)
-
-
-func _press_key(key: Key) -> void:
-	for is_down: bool in [true, false]:
-		var event: InputEventKey = InputEventKey.new()
-		event.physical_keycode = key
-		event.keycode = key
-		event.pressed = is_down
-		_root.push_input(event, true)
-
-
-func _press_pad(button: JoyButton) -> void:
-	for is_down: bool in [true, false]:
-		var event: InputEventJoypadButton = InputEventJoypadButton.new()
-		event.device = 0
-		event.button_index = button
-		event.pressed = is_down
-		_root.push_input(event, true)
 
 
 func _ok(case_name: String, passed: bool, detail: String = "") -> void:

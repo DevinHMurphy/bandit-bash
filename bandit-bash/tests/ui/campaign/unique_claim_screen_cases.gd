@@ -144,7 +144,7 @@ func _test_key_heirloom_picker() -> void:
 		offer.store(seat_run)
 	var picker: KeyHeirloomPicker = _add(PICKER_SCENE) as KeyHeirloomPicker
 	picker.open(null, 1)
-	var shown: String = picker.get_card().heirloom_name
+	var shown: String = picker.get_card().card_name
 	_submit(KeyHeirloomCommand.new(0, true, BROTHERS))
 	_batches.clear()
 	picker.get_card().grab_focus()
@@ -161,7 +161,7 @@ func _test_key_heirloom_picker() -> void:
 	picker.get_card().grab_focus()
 	_press_key(KEY_ENTER)
 	_check.call("key heirloom (keys): opened again, it shows and takes the replacement", (
-			replacement != BROTHERS and picker.get_card().heirloom_name == _name_of(replacement)
+			replacement != BROTHERS and picker.get_card().card_name == _name_of(replacement)
 			and _batches.size() == 1 and not _batches[0][1]
 			and _batches[0][2] == "take key heirloom, expecting %s" % [replacement]
 			and session.run.seat_run(1).heirloom_ids().has(replacement)

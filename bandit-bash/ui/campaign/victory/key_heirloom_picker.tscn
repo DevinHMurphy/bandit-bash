@@ -1,7 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://ui/campaign/victory/key_heirloom_picker.gd" id="1_picker"]
-[ext_resource type="PackedScene" path="res://ui/campaign/heirloom_offer_card.tscn" id="2_card"]
+[ext_resource type="PackedScene" path="res://ui/campaign/reward_card.tscn" id="2_card"]
 
 [node name="KeyHeirloomPicker" type="Control"]
 layout_mode = 3
@@ -36,10 +36,10 @@ theme_type_variation = &"FloatingPanel"
 
 [node name="Margin" type="MarginContainer" parent="Center/Panel"]
 layout_mode = 2
-theme_override_constants/margin_left = 12
-theme_override_constants/margin_top = 12
-theme_override_constants/margin_right = 12
-theme_override_constants/margin_bottom = 12
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_top = 16
+theme_override_constants/margin_right = 16
+theme_override_constants/margin_bottom = 16
 
 [node name="Column" type="VBoxContainer" parent="Center/Panel/Margin"]
 layout_mode = 2

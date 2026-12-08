@@ -6,7 +6,7 @@
 # File:     map_vote_cases.gd
 # Author:
 # Created:  December 4, 2026
-# Modified: December 7, 2026
+# Modified: December 8, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -58,9 +58,9 @@ func run() -> void:
 	_test_team_panel()
 	_test_quiet_road_solo()
 	_test_quiet_road_coop()
+	_service.call(&"set_local_seat", CampaignData.HOST_SEAT)
 	_saves.call(&"close_save_file")
 	SaveFile.delete_folder("user://saves/")
-	_service.call(&"set_local_seat", CampaignData.HOST_SEAT)
 
 
 # Shares before the host votes count only the votes cast; once it votes, every seat with no vote

@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://ui/campaign/victory/unit_recap_row.gd" id="1_row"]
 [ext_resource type="PackedScene" path="res://ui/campaign/victory/xp_bar.tscn" id="2_bar"]
+[ext_resource type="PackedScene" path="res://ui/common/bars/hp_bar.tscn" id="3_hp"]
 
 [node name="UnitRecapRow" type="Button"]
 custom_minimum_size = Vector2(0, 32)
@@ -53,6 +54,27 @@ layout_mode = 2
 theme_type_variation = &"BodyLabel"
 text = "Kills 0 · Damage dealt 0 · Damage taken 0 · Healed 0"
 autowrap_mode = 3
+
+[node name="HpRow" type="HBoxContainer" parent="Content/Column"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="HpLabel" type="Label" parent="Content/Column/HpRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(96, 0)
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+text = "HP 0 / 0"
+
+[node name="HpBar" parent="Content/Column/HpRow" instance=ExtResource("3_hp")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 8)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+bar_height = 6.0
 
 [node name="Heals" type="VBoxContainer" parent="Content/Column"]
 unique_name_in_owner = true

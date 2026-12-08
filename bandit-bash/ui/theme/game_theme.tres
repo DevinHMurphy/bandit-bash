@@ -992,3 +992,17 @@ Palette/colors/rarity_common = Color(0.6509804, 0.6862745, 0.7254902, 1)
 Palette/colors/rarity_uncommon = Color(0.5372549, 0.7058824, 0.8745098, 1)
 Palette/colors/rarity_rare = Color(0.43529412, 0.8392157, 0.78431374, 1)
 Palette/colors/rarity_legendary = Color(0.73333335, 0.64705884, 0.91764706, 1)
+; UR13: the reward cards' rarity lines in the rarity tokens, at the muted line's size; the battle
+; theme's are UR19's.
+RarityLineCommon/base_type = &"Label"
+RarityLineCommon/colors/font_color = Color(0.6509804, 0.6862745, 0.7254902, 1)
+RarityLineCommon/font_sizes/font_size = 14
+RarityLineUncommon/base_type = &"Label"
+RarityLineUncommon/colors/font_color = Color(0.5372549, 0.7058824, 0.8745098, 1)
+RarityLineUncommon/font_sizes/font_size = 14
+RarityLineRare/base_type = &"Label"
+RarityLineRare/colors/font_color = Color(0.43529412, 0.8392157, 0.78431374, 1)
+RarityLineRare/font_sizes/font_size = 14
+RarityLineLegendary/base_type = &"Label"
+RarityLineLegendary/colors/font_color = Color(0.73333335, 0.64705884, 0.91764706, 1)
+RarityLineLegendary/font_sizes/font_size = 14

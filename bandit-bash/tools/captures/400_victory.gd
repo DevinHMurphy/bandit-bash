@@ -98,7 +98,7 @@ func _picker_and_leave(overlay: Node, row: RewardRow) -> void:
 	await frames(SETTLE_FRAMES)
 	await fade_capture("victory_item_picker")
 	var picker: Control = overlay.call(&"get_picker") as Control
-	var cards: Array[ItemOfferCard] = _pick_panel(picker).get_offer_cards()
+	var cards: Array[RewardCard] = _pick_panel(picker).get_offer_cards()
 	if not cards.is_empty():
 		cards[0].pressed.emit()
 		await frames(SETTLE_FRAMES)

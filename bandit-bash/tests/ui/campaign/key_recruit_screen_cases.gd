@@ -160,7 +160,7 @@ func _test_take_by_key() -> void:
 		_check.call("recruit pick (keys): Enter on its row opens the picker", false)
 		_remove(screen)
 		return
-	var cards: Array[RecruitOfferCard] = picker.get_pick_panel().get_cards()
+	var cards: Array[RewardCard] = picker.get_pick_panel().get_cards()
 	_check.call("recruit pick (keys): Enter on its row opens the cards, the first focused", (
 			picker.get_step() == KeyRecruitPicker.Step.CARDS
 			and _card_titles(cards) == PackedStringArray(["Sellsword", "Archer", "Ward"])
@@ -271,7 +271,7 @@ func _test_skip_by_key() -> void:
 	var army: PackedStringArray = _army_ids(seat_run)
 	var picker: KeyRecruitPicker = _open_picker(0)
 	var skip: Button = picker.get_pick_panel().get_skip_button()
-	var first: RecruitOfferCard = picker.get_pick_panel().get_cards()[0]
+	var first: RewardCard = picker.get_pick_panel().get_cards()[0]
 	for _press: int in 4:
 		_press_key(KEY_RIGHT)
 	var at_end: bool = skip.has_focus()
@@ -301,7 +301,7 @@ func _test_one_card_by_mouse() -> void:
 	var seat_run: SeatRun = session.run.seat_run(0)
 	var pick: KeyRecruit = _stage_pick(session, 0, PackedStringArray([ARCHER]))
 	var picker: KeyRecruitPicker = _open_picker(0)
-	var cards: Array[RecruitOfferCard] = picker.get_pick_panel().get_cards()
+	var cards: Array[RewardCard] = picker.get_pick_panel().get_cards()
 	_check.call("recruit pick (mouse): a pick of one shows one card and Skip", (
 			cards.size() == 1 and picker.get_pick_panel().get_skip_button().visible
 	), str(cards.size()))
@@ -604,10 +604,10 @@ func _recruit_row(overlay: VictoryOverlay) -> RewardRow:
 	return null
 
 
-func _card_titles(cards: Array[RecruitOfferCard]) -> PackedStringArray:
+func _card_titles(cards: Array[RewardCard]) -> PackedStringArray:
 	var titles: PackedStringArray = []
-	for card: RecruitOfferCard in cards:
-		titles.append(card.unit_title)
+	for card: RewardCard in cards:
+		titles.append(card.card_name)
 	return titles
 
 
