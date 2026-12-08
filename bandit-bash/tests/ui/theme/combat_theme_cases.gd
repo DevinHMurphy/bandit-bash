@@ -119,7 +119,7 @@ const TITLE_TYPES: Array[StringName] = [
 	&"UnitName", &"UnitNameAlly", &"DisplayTitleLabel", &"ScreenTitleLabel", &"DialogTitleLabel",
 	&"CardTitleLabel", &"CardNameLabel", &"OptionsTitle", &"PhaseBannerTitlePlayer",
 	&"PhaseBannerTitleEnemy", &"PhaseBannerTitleDarkness", &"PhaseBannerTitleVictory",
-	&"PhaseBannerTitleDefeat",
+	&"PhaseBannerTitleDefeat", &"DetailName", &"DetailNameAlly", &"DetailNameEnemy",
 ]
 
 ## Text types drawn in the icon font.
@@ -136,6 +136,12 @@ const OLD_NEUTRALS: PackedStringArray = ["2a3038", "3a434d", "4a5560", "e8e2d4",
 const ACCENT: String = "d9b45a"
 const ACCENT_KEPT: Array[StringName] = [
 	&"ObjectLootGlyph", &"StancePips", &"ModifierGlyph",
+]
+
+## The types drawn in the rarity colours, which the neutrals check leaves to the rarity set.
+const RARITY_TYPES: Array[StringName] = [
+	UiTokens.RARITY_THEME_TYPE, &"RarityLineCommon", &"RarityLineUncommon", &"RarityLineRare",
+	&"RarityLineLegendary",
 ]
 
 ## Combat text colours and the fills they sit on.
@@ -393,6 +399,10 @@ func _test_mirror() -> void:
 func _test_neutrals() -> void:
 	var found: PackedStringArray = []
 	for type: StringName in _battle.get_type_list():
+		# The rarity colours are their own set (UiTokens.rarity_color): Common's grey and
+		# Legendary's gold match the old muted text and the accent by design.
+		if RARITY_TYPES.has(type):
+			continue
 		var colours: Dictionary[String, Color] = {}
 		for name: StringName in _battle.get_color_list(type):
 			colours[String(name)] = _battle.get_color(name, type)

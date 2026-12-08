@@ -6,14 +6,14 @@
 # File:     detail_modifier_row.gd
 # Author:
 # Created:  December 1, 2026
-# Modified: December 1, 2026
+# Modified: December 8, 2026
 # ==============================================================================
 
 class_name DetailModifierRow
 extends HBoxContainer
-## One active modifier in the [UnitDetailPanel] (RF-063): its [ModifierIcon], its source's name,
-## and its effect text in an [EffectText] with what it changes now, so keyboard and pad players
-## read what the board's [ModifierRow] tooltips show. Holds no rules.[br]
+## One active modifier's card in the [UnitDetailPanel] (RF-063): its [ModifierIcon], its
+## source's name, and its effect text in an [EffectText] with what it changes now, so keyboard
+## and pad players read what the board's [ModifierRow] tooltips show. Holds no rules.[br]
 ## Like [DetailEffectRow] it is a focus stop the panel steps keys and pads through (the mouse
 ## never focuses it): key or pad focus shows its keywords beside it, and it draws the theme's
 ## focus look ([code]Button[/code]'s [code]focus[/code] style) on its edge meanwhile.

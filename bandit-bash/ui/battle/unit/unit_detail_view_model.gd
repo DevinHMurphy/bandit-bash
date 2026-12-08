@@ -226,6 +226,9 @@ var stance: int = 0
 var stance_max: int = 0
 ## Block now.
 var block: int = 0
+## Whether it may gain Block; false under Haunted's ban or any other
+## ([constant CombatValue.Permission.CAN_GAIN_BLOCK]), so the ban mark shows by its HP bar.
+var can_gain_block: bool = true
 ## The base stats' short names, in [constant HudViewModel.STAT_ROWS] order.
 var stat_names: PackedStringArray = []
 ## The base stats' values, in the same order.
@@ -360,6 +363,7 @@ static func build(
 	view.stance = unit.stance
 	view.stance_max = sheet.get_int(CombatValue.Key.STANCE_MAX)
 	view.block = unit.block
+	view.can_gain_block = sheet.is_allowed(CombatValue.Permission.CAN_GAIN_BLOCK)
 	var catalog: EffectCatalog.Index = EffectCatalog.index()
 	view.level = unit.level
 	var prefix: UnitPrefixDefinition = (
@@ -396,9 +400,9 @@ static func build(
 	for row: Array in COMBAT_ROWS:
 		view.combat_names.append(row[0] as String)
 		view.combat_values.append(sheet.get_int(row[1] as int))
-		view.combat_rows.append(_value_row(sheet, row[0] as String, row[1] as int))
+		view.combat_rows.append(_value_row(sheet, row[0] as String, row[1] as int, groups))
 	for row: Array in WEAPON_ROWS:
-		view.combat_rows.append(_value_row(sheet, row[0] as String, row[1] as int))
+		view.combat_rows.append(_value_row(sheet, row[0] as String, row[1] as int, groups))
 	view.crit_chance = sheet.get_int(CombatValue.Key.CRIT_CHANCE)
 	view.crit_x = crit_multiplier_of(
 			session.engine, unit_id, state.weapon_type_of(unit.equipped_weapon_id)
@@ -578,7 +582,8 @@ static func _add_grid(
 					if line.applied and line.modifier != null:
 						sum += " " + line.text
 			_:
-				parts = [sheet.explain(GRID_STAT_KEYS.get(cell.label, CombatValue.Key.DEF))]
+				var key: int = GRID_STAT_KEYS.get(cell.label, CombatValue.Key.DEF) as int
+				parts = [sheet.explain(key)]
 				sum = _lines_text(parts[0])
 		cell.bonus = _bonus_of(parts, groups)
 		cell.explanation = EXPLAIN_FORMAT % [cell.label, cell.value, sum] + rule
@@ -1046,6 +1051,14 @@ class GearCard:
 	## Whether the slot holds nothing.
 	func is_empty() -> bool:
 		return name.is_empty()
+
+	## Its uses line ([constant USES_FORMAT]: "2 uses left · this battle"); empty with no uses.
+	func uses_text() -> String:
+		if uses_left < 0:
+			return ""
+		var word: String = "use" if uses_left == 1 else "uses"
+		var lane: String = USES_RUN if uses_lane == EffectTerms.Lane.CAMPAIGN else USES_COMBAT
+		return USES_FORMAT % [uses_left, word, lane]
 
 
 ## One weapon's profile (game-vision.md, Weapons and equipment: the forecast and the weapon card

@@ -1,9 +1,14 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene format=3]
 
 [ext_resource type="Script" path="res://ui/battle/unit/detail/unit_detail_header.gd" id="1_header"]
 [ext_resource type="Theme" path="res://ui/theme/battle_theme.tres" id="2_theme"]
 [ext_resource type="Resource" path="res://assets/sprites/units/unit_sprites.tres" id="3_sprites"]
 [ext_resource type="PackedScene" path="res://ui/battle/unit/detail/detail_progress.tscn" id="4_progress"]
+[ext_resource type="PackedScene" path="res://ui/common/bars/hp_bar.tscn" id="5_hp_bar"]
+[ext_resource type="PackedScene" path="res://ui/common/bars/stance_bar.tscn" id="6_stance_bar"]
+[ext_resource type="PackedScene" path="res://ui/battle/unit/block_badge.tscn" id="7_block"]
+[ext_resource type="PackedScene" path="res://ui/battle/unit/block_ban_mark.tscn" id="8_ban"]
+[ext_resource type="PackedScene" path="res://ui/battle/unit/detail/detail_key_button.tscn" id="9_key"]
 
 [node name="UnitDetailHeader" type="VBoxContainer"]
 mouse_filter = 2
@@ -14,14 +19,20 @@ sprites = ExtResource("3_sprites")
 [node name="Top" type="HBoxContainer" parent="."]
 layout_mode = 2
 mouse_filter = 2
-theme_override_constants/separation = 12
+theme_override_constants/separation = 14
 
-[node name="Sprite" type="TextureRect" parent="Top"]
+[node name="SpriteFrame" type="PanelContainer" parent="Top"]
 unique_name_in_owner = true
-texture_filter = 1
-custom_minimum_size = Vector2(64, 64)
+custom_minimum_size = Vector2(72, 72)
 layout_mode = 2
 size_flags_vertical = 0
+mouse_filter = 2
+theme_type_variation = &"UnitSpriteFrame"
+
+[node name="Sprite" type="TextureRect" parent="Top/SpriteFrame"]
+unique_name_in_owner = true
+texture_filter = 1
+layout_mode = 2
 mouse_filter = 2
 expand_mode = 1
 stretch_mode = 5
@@ -30,34 +41,145 @@ stretch_mode = 5
 layout_mode = 2
 size_flags_horizontal = 3
 mouse_filter = 2
+theme_override_constants/separation = 4
 
-[node name="UnitName" type="Label" parent="Top/Identity"]
+[node name="NameRow" type="HBoxContainer" parent="Top/Identity"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 10
+
+[node name="UnitName" type="Label" parent="Top/Identity/NameRow"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_type_variation = &"HudHeading"
+theme_type_variation = &"DetailNameAlly"
 text = "Unit"
 
-[node name="Summary" type="Label" parent="Top/Identity"]
+[node name="ExtendedChip" type="PanelContainer" parent="Top/Identity/NameRow"]
 unique_name_in_owner = true
+visible = false
 layout_mode = 2
-theme_type_variation = &"HudNote"
-autowrap_mode = 3
-
-[node name="Vitals" type="Label" parent="Top/Identity"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_type_variation = &"HudText"
-
-[node name="HpBar" type="ProgressBar" parent="Top/Identity"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(240, 8)
-layout_mode = 2
-size_flags_horizontal = 0
+size_flags_vertical = 4
 mouse_filter = 2
-step = 1.0
-show_percentage = false
+theme_type_variation = &"KeyChip"
 
-[node name="Progress" parent="Top/Identity" instance=ExtResource("4_progress")]
+[node name="ExtendedText" type="Label" parent="Top/Identity/NameRow/ExtendedChip"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"UnitChipText"
+text = "Extended details"
+
+[node name="PrefixChip" type="PanelContainer" parent="Top/Identity/NameRow"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+theme_type_variation = &"KeyChip"
+
+[node name="PrefixText" type="Label" parent="Top/Identity/NameRow/PrefixChip"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"DetailBonusGold"
+
+[node name="EnemyChip" type="Label" parent="Top/Identity/NameRow"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_vertical = 4
+theme_type_variation = &"EnemyChip"
+text = "Enemy"
+
+[node name="Summary" type="Label" parent="Top/Identity/NameRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_type_variation = &"CombatBody"
+text_overrun_behavior = 3
+
+[node name="HpRow" type="HBoxContainer" parent="Top/Identity"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="HpLabel" type="Label" parent="Top/Identity/HpRow"]
+custom_minimum_size = Vector2(22, 0)
+layout_mode = 2
+theme_type_variation = &"UnitChipText"
+text = "HP"
+
+[node name="HpBar" parent="Top/Identity/HpRow" instance=ExtResource("5_hp_bar")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(360, 8)
+layout_mode = 2
+size_flags_vertical = 4
+
+[node name="MarkSlot" type="Control" parent="Top/Identity/HpRow"]
+custom_minimum_size = Vector2(18, 18)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+
+[node name="BlockBadge" parent="Top/Identity/HpRow/MarkSlot" instance=ExtResource("7_block")]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="BanMark" parent="Top/Identity/HpRow/MarkSlot" instance=ExtResource("8_ban")]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_right = 0.0
+offset_bottom = 0.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Hp" type="Label" parent="Top/Identity/HpRow"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"UnitValue"
+text = "0 / 0"
+
+[node name="HpGrowth" type="Label" parent="Top/Identity/HpRow"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"CombatSmall"
+
+[node name="StanceRow" type="HBoxContainer" parent="Top/Identity"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="StanceLabel" type="Label" parent="Top/Identity/StanceRow"]
+custom_minimum_size = Vector2(22, 0)
+layout_mode = 2
+theme_type_variation = &"UnitChipText"
+text = "St."
+
+[node name="StanceBar" parent="Top/Identity/StanceRow" instance=ExtResource("6_stance_bar")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(360, 8)
+layout_mode = 2
+size_flags_vertical = 4
+
+[node name="StanceSpacer" type="Control" parent="Top/Identity/StanceRow"]
+custom_minimum_size = Vector2(18, 0)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Stance" type="Label" parent="Top/Identity/StanceRow"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"CombatBody"
+text = "Stance 0 / 0"
+
+[node name="Progress" parent="Top/Identity/StanceRow" instance=ExtResource("4_progress")]
 unique_name_in_owner = true
 layout_mode = 2
 
@@ -66,30 +188,35 @@ layout_mode = 2
 size_flags_vertical = 0
 mouse_filter = 2
 
-[node name="PreviousButton" type="Button" parent="Top/Nav"]
+[node name="PreviousButton" parent="Top/Nav" instance=ExtResource("9_key")]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 32)
 layout_mode = 2
-focus_mode = 0
-text = "Previous"
+action = &"target_prev"
+fallback_key = "LB"
 
 [node name="Place" type="Label" parent="Top/Nav"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(64, 0)
+custom_minimum_size = Vector2(56, 0)
 layout_mode = 2
-theme_type_variation = &"HudNote"
+theme_type_variation = &"CombatBody"
 text = "1 of 1"
 horizontal_alignment = 1
 
-[node name="NextButton" type="Button" parent="Top/Nav"]
+[node name="NextButton" parent="Top/Nav" instance=ExtResource("9_key")]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 32)
 layout_mode = 2
-focus_mode = 0
-text = "Next"
+action = &"target_next"
+fallback_key = "RB"
 
-[node name="CloseButton" type="Button" parent="Top/Nav"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 32)
+[node name="NavGap" type="Control" parent="Top/Nav"]
+custom_minimum_size = Vector2(8, 0)
 layout_mode = 2
-text = "Close"
+mouse_filter = 2
+
+[node name="CloseButton" parent="Top/Nav" instance=ExtResource("9_key")]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 2
+action = &"ui_cancel"
+label_text = "Close"
+fallback_key = "B"

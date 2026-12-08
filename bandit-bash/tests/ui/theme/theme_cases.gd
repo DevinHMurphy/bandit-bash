@@ -6,7 +6,7 @@
 # File:     theme_cases.gd
 # Author:
 # Created:  November 18, 2026
-# Modified: December 7, 2026
+# Modified: December 8, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -396,6 +396,9 @@ func _note_colour(
 			return
 	for token: StringName in UiTokens.COMBAT_ALL:
 		if Color(colour, 1.0).is_equal_approx(Color(UiTokens.combat_color(token), 1.0)):
+			return
+	for token: StringName in UiTokens.RARITY_ALL:
+		if Color(colour, 1.0).is_equal_approx(Color(UiTokens.rarity_color(token), 1.0)):
 			return
 	var key: String = "%s:%s/%s" % [file, type, name]
 	if not NOT_TOKENS.has(key):

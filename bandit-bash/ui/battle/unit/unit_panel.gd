@@ -6,16 +6,16 @@
 # File:     unit_panel.gd
 # Author:
 # Created:  November 5, 2026
-# Modified: December 7, 2026
+# Modified: December 8, 2026
 # ==============================================================================
 
 class_name UnitPanel
 extends PanelContainer
 ## The hovered or selected unit in the battle HUD's right column: sprite and name, "Has acted",
-## HP on the shared [HpBar] with its [BlockBadge], Stance on the shared [StanceBar], the effective
-## grid ([constant HudViewModel.EFFECTIVE_NAMES]), the weapon (its [DefaultTag], greyed, when a
-## default), Stowed and Pouch, and a "Can't gain Block" row under Haunted's ban. A powder keg shows
-## its tier by its name and its blast for the weapon. It draws the [HudViewModel.UnitView]
+## HP on the shared [HpBar] with its [BlockBadge] (banned with no Block: the [BlockBanMark]),
+## Stance on the shared [StanceBar], the effective grid, the weapon (its [DefaultTag], greyed, when
+## a default), Stowed and Pouch, and a "Can't gain Block" row under Haunted's ban. A powder keg
+## shows its tier by its name and its blast for the weapon. It draws the [HudViewModel.UnitView]
 ## [BattleHud] builds; no rules; with none it hides. Its side shows as its frame's left edge and
 ## its HP fill (a seat's colour, the enemy's red). Its Details button, with Unit detail's key on it,
 ## is a mouse way to the [UnitDetailPanel] ([signal details_pressed]); it never takes focus. While
@@ -115,6 +115,7 @@ var _chip_family: int = -2
 @onready var _hp_bar: HpBar = %HpBar
 @onready var _hp: Label = %Hp
 @onready var _block_badge: BlockBadge = %BlockBadge
+@onready var _ban_mark: BlockBanMark = %BanMark
 @onready var _stance_bar: StanceBar = %StanceBar
 @onready var _stance: Label = %Stance
 @onready var _stats: GridContainer = %Stats
@@ -197,6 +198,8 @@ func show_unit(view: HudViewModel.UnitView) -> void:
 	_stowed_tag.visible = view.is_stowed_default and not view.stowed_name.is_empty()
 	_ban.text = block_ban_text
 	_ban_row.visible = not view.can_gain_block and not block_ban_text.is_empty()
+	# One slot beside the bar: the shield while there is Block, else the ban's mark.
+	_ban_mark.show_ban(not view.can_gain_block and view.block <= 0)
 
 
 ## Whether the mouse is over the panel while it shows, so [BattleHud] keeps it on its unit.
@@ -257,6 +260,11 @@ func get_stance_bar() -> StanceBar:
 ## The Block shield, for tests.
 func get_block_badge() -> BlockBadge:
 	return _block_badge
+
+
+## The ban's mark beside the HP bar, for tests.
+func get_ban_mark() -> BlockBanMark:
+	return _ban_mark
 
 
 ## The sprite shown; null with none, for tests.
