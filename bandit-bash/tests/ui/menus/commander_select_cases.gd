@@ -6,7 +6,7 @@
 # File:     commander_select_cases.gd
 # Author:
 # Created:  November 30, 2026
-# Modified: December 4, 2026
+# Modified: December 8, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -283,11 +283,11 @@ func _test_new_run_screen() -> void:
 	_root.add_child(screen)
 	var picker: CommanderPicker = screen.call(&"get_picker")
 	var start: Button = picker.get_confirm_button()
-	_check.call("new run: the picker opens on the faction's default; Start run is primary", (
+	_check.call("new run: the picker opens on the faction's default; Start run gold-filled", (
 			picker.get_selected_type_id() == CampaignService.default_commander_type_id()
 			and picker.get_selected_type_id() == SERJEANT
 			and start.text == "Start run"
-			and start.theme_type_variation == &"PrimaryButton"
+			and start.theme_type_variation == &"AccentFillButton"
 			and start.focus_mode == Control.FOCUS_NONE
 			and picker.get_carousel().focus_mode == Control.FOCUS_ALL
 	), picker.get_selected_type_id())
