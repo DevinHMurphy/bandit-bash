@@ -120,6 +120,7 @@ const TITLE_TYPES: Array[StringName] = [
 	&"CardTitleLabel", &"CardNameLabel", &"OptionsTitle", &"PhaseBannerTitlePlayer",
 	&"PhaseBannerTitleEnemy", &"PhaseBannerTitleDarkness", &"PhaseBannerTitleVictory",
 	&"PhaseBannerTitleDefeat", &"DetailName", &"DetailNameAlly", &"DetailNameEnemy",
+	&"PageTitleLabel",
 ]
 
 ## Text types drawn in the icon font.

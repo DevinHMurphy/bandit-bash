@@ -542,6 +542,23 @@ nothing.
   - Points still open: P24 344 (which buttons are at radius 6), 345 (the focus ring's radius on a
     radius-6 card). The boards' other dashed edges (the lobby's open seats, empty item and rune
     slots, the recruit's "?" slots) are their own screens' steps.
+- UR6e (December 8, 2026; BUG-109, P24 345 (a)): the focus ring and New Run's last gaps. Built:
+  - BUG-109: `FocusRing` loses a target freed while focused (`is_instance_valid`, never a null
+    test), so no ring is left over no control, in or out of battle.
+  - The ring takes the focused control's own corners: each corner of its first flat `focus`,
+    `normal` or `panel` box (radius-6 save cards get radius-6 rings; the battle's rows and cards
+    their panels'), else its `corner_radius` (P24 490). A focused control can name the control
+    outlined in its place (`FocusRing.OUTLINE_METHOD`); the commander carousel names its selected
+    card, so the gold frame round the carousel is gone, in the lobby's picker too (P24 491).
+  - New Run: the title 28 in Alegreya 800 in `text` (`PageTitleLabel`), the line beside it 16 in
+    `text_muted` (`PageSubtitleLabel`); Start run gold-filled
+    (`AccentFillButton`, 52 tall; the lobby's Choose too; P24 492, 497). Each new type is
+    mirrored at the end of `battle_theme.tres` on existing styles and fonts.
+  - Capture `499_y_route_ready`'s drawn moment shows the host Ready. Captures:
+    `499_zzzzzzzzzz_focus_ring`.
+  - Points still open: New Run's hero column and glow (P24 493), weapon row and starting army
+    (494), the carousel's round arrows and card size (495) and the error line as `MenuAlert` (496),
+    each needing a shared scene or a new token.
 
 **UR7: co-op front screens.** medium · 🟡 · depends on: UR6.
 - Screens: Lobby (`ui/screens/lobby_screen.tscn`, `friend_lobby_row.tscn`,
