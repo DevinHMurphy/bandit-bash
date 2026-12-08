@@ -6,17 +6,19 @@
 # File:     ingredient_panel.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: December 4, 2026
+# Modified: December 7, 2026
 # ==============================================================================
 
 class_name IngredientPanel
 extends Control
-## The Feast's one question, asked over the Camp screen: which ingredient to cook, from the
-## convoy or a living unit's Pouch ([method Camp.ingredients]), or none. Each choice says where
-## the ingredient is and what every living unit gains ([method cooked_text]); then "Cook nothing"
-## and Back. One column of buttons, so a pad moves up and down within it; the dimmed backdrop takes
-## every click outside the panel. It only asks: [signal ingredient_chosen] and [signal cancelled]
-## go to the Camp screen, which sends the [FeastCommand].
+## The Feast's one question, asked over the Camp screen: which ingredient to cook, from the convoy
+## or a living unit's Pouch ([method Camp.ingredients]), or none. Each ingredient is an item row
+## ([WeaponPickRow]: the missing-art placeholder for its icon; what every living unit gains,
+## [method cooked_text]; where it is, with the holder's sprite; what eating it does as its tooltip,
+## [method eaten_text]); then "Cook nothing" and Back. One column, so a pad moves up and down
+## within it; the dimmed backdrop takes every click outside the panel. It only asks:
+## [signal ingredient_chosen] and [signal cancelled] go to the Camp screen, which sends the
+## [FeastCommand].
 
 # ============================================================
 # INPUT MAP SETUP:
@@ -32,6 +34,10 @@ signal ingredient_chosen(item_id: String)
 
 ## The player pressed Back: no Feast is held.
 signal cancelled()
+
+# ASSUMPTION: (P24 293) an ingredient is an item row, as a weapon is in the pickers.
+## The row each ingredient is shown on.
+const ROW_SCENE: PackedScene = preload("res://ui/campaign/pickers/weapon_pick_row.tscn")
 
 ## How dark the backdrop over the Camp is.[br]
 ## [b]0.0:[/b] no dimming; [b]1.0:[/b] the Camp hidden. 0.6 matches the [PlacementPanel]'s.
@@ -74,12 +80,17 @@ func open(seat_run: SeatRun, catalog: EffectCatalog.Index, ids: InstanceIdAlloca
 		var definition: ConsumableDefinition = (
 				catalog.item(seat_run.items[item_id].definition_id) as ConsumableDefinition
 		)
-		var text: String = "Cook %s (%s): %s" % [
-			CombatResultsModel.item_name(definition, item_id),
-			_place_of(seat_run, item_id, catalog, ids),
-			cooked_text(definition),
-		]
-		_add_choice(text, _on_choice_pressed.bind(item_id))
+		var row: WeaponPickEntry = WeaponPickEntry.new(
+				item_id, "Cook %s" % [CombatResultsModel.item_name(definition, item_id)],
+				cooked_text(definition)
+		)
+		# Pouch items draw the missing-art placeholder, not their stand-in sprites, until the art
+		# pass gives them their own.
+		row.icon = null
+		row.tip_text = eaten_text(definition)
+		row.holder_text = _place_of(seat_run, item_id, catalog, ids)
+		row.holder_type_id = _holder_type_of(seat_run, item_id)
+		_add_row(row, _on_choice_pressed.bind(item_id))
 	_add_choice("Cook nothing", _on_choice_pressed.bind(""))
 	_add_choice("Back", _on_back_pressed)
 	_link_column()
@@ -122,6 +133,19 @@ static func cooked_text(definition: ConsumableDefinition) -> String:
 	return "; ".join(lines) if not lines.is_empty() else "no gain"
 
 
+## What eating [param definition] does, in the game's own generated words
+## ([method ConsumableDefinition.describe_marked], keywords plain), one line each; the ingredient's
+## row shows it as its tooltip. Empty for null.
+static func eaten_text(definition: ConsumableDefinition) -> String:
+	if definition == null:
+		return ""
+	var lines: PackedStringArray = []
+	for line: String in definition.describe_marked():
+		lines.append(EffectTerms.plain_text(line))
+	return "
+".join(lines)
+
+
 # Where item_id sits: the convoy, or the Pouch of the unit holding it.
 func _place_of(
 		seat_run: SeatRun, item_id: String, catalog: EffectCatalog.Index, ids: InstanceIdAllocator
@@ -134,6 +158,22 @@ func _place_of(
 				CombatResultsModel.unit_name(ids, seat_run, unit.instance_id, catalog),
 			]
 	return "?"
+
+
+# The type of the unit whose Pouch holds item_id, for its row's sprite; empty in the convoy.
+func _holder_type_of(seat_run: SeatRun, item_id: String) -> String:
+	for unit: UnitInstance in seat_run.army:
+		if unit.pouch_id == item_id:
+			return unit.unit_type_id
+	return ""
+
+
+func _add_row(entry: WeaponPickEntry, chosen: Callable) -> void:
+	var row: WeaponPickRow = ROW_SCENE.instantiate()
+	row.custom_minimum_size.x = choice_width
+	row.pressed.connect(chosen)
+	_choices.add_child(row)
+	row.show_entry(entry)
 
 
 func _add_choice(text: String, chosen: Callable) -> void:

@@ -136,7 +136,7 @@ func focus_first() -> bool:
 	return false
 
 
-# The picker's entries for units: name, level and HP, the pick's preview, the reason.
+# The picker's entries for units: name, level and HP with its bar, the pick's preview, the reason.
 func _unit_entries(entries: Array[EventScreenModel.Entry]) -> Array[UnitPickEntry]:
 	var shown: Array[UnitPickEntry] = []
 	for entry: EventScreenModel.Entry in entries:
@@ -145,6 +145,8 @@ func _unit_entries(entries: Array[EventScreenModel.Entry]) -> Array[UnitPickEntr
 				entry.id, entry.unit_type_id, title, entry.detail, entry.reason
 		)
 		picked.preview = entry.preview
+		picked.hp = entry.hp
+		picked.max_hp = entry.max_hp
 		shown.append(picked)
 	return shown
 

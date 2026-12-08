@@ -6,63 +6,77 @@
 # File:     starting_heirloom_screen.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: December 4, 2026
+# Modified: December 7, 2026
 # ==============================================================================
 
 extends Control
 ## The run's starting heirloom offer, after New Run and before the first node: the
-## [StartingOfferView] over the run's header and [HeirloomBar] (no faction or commander picker
-## before it while the MVP has one of each).
-##
-## The local seat's offer, sent through a [CampaignLink], which saves; a refusal shows on the
-## view. Once the pick resolves, the run's facts play ([CampaignPlayback]); while a teammate's
-## offer is open, a line naming who the seat waits for replaces the view, redrawn when a Steam
-## name arrives late. The resolved pick is the seat's Ready at the [ScreenGate], shown by the
-## [TeamReadyStatus]; once every seat is through, the host takes the team to the map
-## ([method RunScreen.go]); with no session, the last pick does. A quit Continues here with the
-## same offer; opened at another stage, it sends the run on.
+## [StartingOfferView] in a [ScreenHost], under its run bar and over its hint bar (no faction or
+## commander picker before it while the MVP has one of each).[br]
+## The local seat's offer is sent through a [CampaignLink], which saves; a refusal shows on the
+## view. Once the pick resolves its facts play ([CampaignPlayback]); while a teammate's offer is
+## open, a line naming who the seat waits for replaces the view, redrawn when a Steam name
+## arrives late. The resolved pick is the seat's Ready at the [ScreenGate] ([TeamReadyStatus]);
+## once every seat is through the host takes the team to the map ([method RunScreen.go]); with no
+## session, the last pick does. A quit Continues here with the same offer; opened at another
+## stage, it sends the run on.
 ##
 ## @tutorial(Campaign and run flow): docs/plans/2026-10-24-campaign-run-flow.md
 
 # ============================================================
-# INPUT MAP SETUP (built-in ui_* actions, read through the GUI and the view; the view's own block
+# INPUT MAP SETUP (project.godot [input]; ui_* through the GUI and the view; the view's own block
 # lists what it reads):
-#   "ui_left" / "ui_right" -> arrows; d-pad, left stick      (along the cards and Back or Skip)
-#   "ui_up" / "ui_down"    -> arrows; d-pad, left stick      (along a unit column or a placement)
-#   "ui_accept"            -> Enter, Space; pad A [Cross]    (take the focused card or choice)
-#   "ui_cancel"            -> Esc; pad B [Circle] (Back in a sub-choice, read by
-#                             the view or the placement panel; at the three heirlooms and while
-#                             waiting the pause menu reads it; on the heirloom bar the bar reads
-#                             it, closing itself)
-#   "heirloom_bar_focus"   -> H; RS pushed left [R stick]    (read by the HeirloomBar: focuses it,
-#                             then back; hints HEIRLOOMS meanwhile; works while waiting too)
-#   While waiting for a teammate's pick only the last two act: the cards are hidden.
-#   Mouse: a click on a card or choice takes it; hovering an heirloom shows its tooltip.
+#   "ui_left" / "ui_right" -> arrows; d-pad, left stick      (along the cards and Back or Skip;
+#                             between a picker's two columns)
+#   "ui_up" / "ui_down"    -> arrows; d-pad, left stick      (along a picker or a placement; the
+#                             only moves, hinted alone, in a one-column picker or placement)
+#   "ui_accept"            -> Enter, Space; pad A [Cross]    (take the focused card or row)
+#   "ui_cancel"            -> Esc; pad B [Circle] (Back in a sub-choice, read by the view or the
+#                             placement panel; at the three heirlooms and while waiting the pause
+#                             menu reads it; while the heirlooms have focus, read here in _input:
+#                             back to the offer)
+#   "open_menu"            -> no key; pad Menu    (the pause menu, which reads it)
+#   "open_heirlooms"       -> H; pad R3           (read in _unhandled_input: focus onto the run
+#                             bar's heirlooms; again, or ui_cancel, back; works while waiting too)
+#   While waiting for a teammate's pick only the last three act: the cards are hidden.
+#   Mouse: a click on a card or row takes it; hovering an heirloom shows its tooltip.
 # ============================================================
 
-## The hint context of each step of the view.
+## The hint context of each step of the view: the unit picker's grid moves four ways, the weapon
+## picker and the placement are one column (LIST), and the recruits one row.
 const HINT_CONTEXTS: Dictionary[StartingOfferView.Step, StringName] = {
 	StartingOfferView.Step.HEIRLOOM: &"OFFER",
 	StartingOfferView.Step.RECRUIT: &"PICK",
-	StartingOfferView.Step.WEAPON: &"PICK",
+	StartingOfferView.Step.WEAPON: &"LIST",
 	StartingOfferView.Step.UNIT: &"CHOOSE",
-	StartingOfferView.Step.PLACEMENT: &"CHOOSE",
+	StartingOfferView.Step.PLACEMENT: &"LIST",
 }
+
+## The run bar's title while the offer shows.
+const RUN_BAR_TITLE: String = "Starting heirloom"
+
+## The input action that moves focus onto the run bar's heirlooms.
+const HEIRLOOMS_ACTION: StringName = &"open_heirlooms"
 
 # The hint context while the seat waits for a teammate's pick.
 const _WAITING_CONTEXT: StringName = &"WAITING"
+
+## What the host's hint bar calls each action, by action or [code]CONTEXT/action[/code], as
+## [member ControlHintBar.labels] reads them ([method get_hint_labels]).
+@export var hint_labels: Dictionary[String, String] = {}
 
 var _is_leaving: bool = false
 var _step_context: StringName = &"OFFER"
 var _link: CampaignLink = null
 var _gate: ScreenGate = null
+var _chrome: RunScreenChrome = null
 
-@onready var _header: RunHeader = %RunHeader
-@onready var _heirlooms: HeirloomBar = %HeirloomBar
 @onready var _view: StartingOfferView = %StartingOfferView
 @onready var _waiting_line: Label = %WaitingLine
+# ASSUMPTION: (P24 294) the team's status under the offer, at the screen's foot.
 @onready var _ready_status: TeamReadyStatus = %TeamReadyStatus
 @onready var _hints: ScreenHints = %ScreenHints
+@onready var _pause_menu: PauseMenu = %PauseMenu
 
 
 # Follows late Steam names while in the tree, so a screen taken out of it is never called.
@@ -83,10 +97,10 @@ func _ready() -> void:
 	_link.refused.connect(_on_link_refused)
 	_gate = ScreenGate.new(SceneRouter.Screen.STARTING_HEIRLOOM, _ready_status)
 	_gate.released.connect(_on_gate_released)
-	_show_seat()
-	_header.title = "Starting heirloom"
-	_heirlooms.navigation_started.connect(_on_heirloom_bar_navigation_started)
-	_heirlooms.navigation_ended.connect(_on_heirloom_bar_navigation_ended)
+	# ASSUMPTION: (P24 284) hosted: the host's run bar and hint bar, the heirlooms on its bar.
+	_chrome = RunScreenChrome.new(self)
+	_chrome.heirlooms_opened.connect(_on_chrome_heirlooms_opened)
+	_chrome.heirlooms_closed.connect(_on_chrome_heirlooms_closed)
 	_view.step_changed.connect(_on_view_step_changed)
 	_view.command_ready.connect(_on_view_command_ready)
 	_view.open(session, _link.seat)
@@ -98,10 +112,52 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	CampaignLink.unfollow_names(_on_steam_network_member_name_changed)
+	if _chrome != null:
+		_chrome.release()
 	if _link != null:
 		_link.close()
 	if _gate != null:
 		_gate.close()
+
+
+func _input(event: InputEvent) -> void:
+	if _is_leaving or _chrome == null or not event.is_pressed() or event.is_echo():
+		return
+	if not _chrome.is_on_heirlooms():
+		return
+	if event.is_action_pressed(&"ui_cancel") or event.is_action_pressed(HEIRLOOMS_ACTION):
+		get_viewport().set_input_as_handled()
+		_chrome.close_heirlooms()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if _is_leaving or _chrome == null or event.is_echo() or _pause_menu.is_open():
+		return
+	if _view.get_step() == StartingOfferView.Step.PLACEMENT and _view.visible:
+		return
+	if event.is_action_pressed(HEIRLOOMS_ACTION):
+		get_viewport().set_input_as_handled()
+		_chrome.toggle_heirlooms()
+
+
+## The run bar's title while the offer shows ([ScreenHost]).
+func get_run_bar_title() -> String:
+	return RUN_BAR_TITLE
+
+
+## The hints the host's hint bar draws ([ScreenHost]).
+func get_hint_source() -> HintSource:
+	return _hints
+
+
+## What the host's hint bar calls each action ([member hint_labels]).
+func get_hint_labels() -> Dictionary[String, String]:
+	return hint_labels
+
+
+## The hint context shown, for tests.
+func get_hint_context() -> StringName:
+	return _hints.context
 
 
 ## The offer view, for tests and captures.
@@ -109,9 +165,9 @@ func get_view() -> StartingOfferView:
 	return _view
 
 
-## The heirloom bar, for tests.
+## The run bar's heirlooms the screen moves focus onto, for tests; null outside a [ScreenHost].
 func get_heirloom_bar() -> HeirloomBar:
-	return _heirlooms
+	return _chrome.get_heirlooms() if _chrome != null else null
 
 
 ## The line naming the teammates the seat waits for, shown once its own offer is resolved; for
@@ -125,13 +181,6 @@ func get_ready_status() -> TeamReadyStatus:
 	return _ready_status
 
 
-# The header and heirloom bar for the local seat, as the run saved them.
-func _show_seat() -> void:
-	var run: CampaignRunState = _link.session.run
-	_header.show_run(run, _link.seat)
-	_heirlooms.show_views(HeirloomViewModel.for_run(run.seat_run(_link.seat)))
-
-
 # Once the seat's own offer is resolved: the view gives way to the teammates it waits for, and the
 # hints to what still acts (the heirloom bar and the pause menu).
 func _show_waiting() -> void:
@@ -143,7 +192,7 @@ func _show_waiting() -> void:
 		return
 	_waiting_line.text = _waiting_text()
 	_step_context = _WAITING_CONTEXT
-	if _hints.context != HeirloomBar.HINT_CONTEXT:
+	if not _chrome.is_on_heirlooms():
 		_hints.context = _step_context
 
 
@@ -196,7 +245,6 @@ func _on_link_batch_resolved(batch: CampaignBatch, is_answer: bool) -> void:
 	var follows: bool = _link.moves_with(batch, is_answer)
 	if follows:
 		CampaignPlayback.play_pending(_link.session)
-	_show_seat()
 	if RunScreen.of(_link.session) == SceneRouter.Screen.STARTING_HEIRLOOM:
 		_show_waiting()
 		_show_team()
@@ -222,14 +270,15 @@ func _on_link_refused(reason: String) -> void:
 
 func _on_view_step_changed(step: StartingOfferView.Step) -> void:
 	_step_context = HINT_CONTEXTS.get(step, &"OFFER")
-	_hints.context = _step_context
+	if not _chrome.is_on_heirlooms():
+		_hints.context = _step_context
 
 
-func _on_heirloom_bar_navigation_started() -> void:
+func _on_chrome_heirlooms_opened() -> void:
 	_hints.context = HeirloomBar.HINT_CONTEXT
 
 
-func _on_heirloom_bar_navigation_ended() -> void:
+func _on_chrome_heirlooms_closed() -> void:
 	_hints.context = _step_context
 
 

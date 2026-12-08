@@ -6,7 +6,7 @@
 # File:     basic_unit_screen_cases.gd
 # Author:
 # Created:  December 2, 2026
-# Modified: December 2, 2026
+# Modified: December 7, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -87,42 +87,40 @@ func _test_train(session: CampaignSession) -> void:
 	var screen: Control = _add(CAMP_SCENE)
 	(screen.call(&"get_train_card") as Button).grab_focus()
 	_press_key(KEY_ENTER)
-	var choice: UnitChoicePanel = screen.call(&"get_unit_choice")
-	var buttons: Array[Button] = choice.get_choice_buttons()
+	var picker: UnitPicker = screen.call(&"get_unit_picker")
 	var problems: PackedStringArray = []
+	var fighter: UnitPickRow = null
+	var militia: UnitPickRow = null
+	var basics: int = 0
 	for unit: UnitInstance in seat_run.army:
-		var button: Button = _starting(buttons, "Upgrade %s" % [
-			RecruitOfferCard.title_of(unit, _catalog),
-		])
+		var row: UnitPickRow = picker.row_for(unit.instance_id)
 		var unit_type: UnitTypeDefinition = unit.definition(_catalog)
 		var reason: String = ""
 		if unit_type.is_commander:
 			reason = COMMANDER_REASON
 		elif unit_type.is_basic:
 			reason = BASIC_REASON
-		var shows: bool = button != null and (
-				button.disabled == not reason.is_empty()
-				and (reason.is_empty() or button.text.ends_with("(%s)" % [reason]))
-				and (reason.is_empty() or button.focus_mode == Control.FOCUS_NONE)
+			basics += 1
+			militia = row if militia == null else militia
+		elif fighter == null:
+			fighter = row
+		var shows: bool = row != null and (
+				row.disabled == not reason.is_empty()
+				and row.entry.reason == reason
+				and (reason.is_empty() or row.focus_mode == Control.FOCUS_NONE)
 		)
 		if not shows:
-			problems.append(button.text if button != null else unit.unit_type_id)
-	var fighter: Button = _starting(buttons, "Upgrade Fighter")
-	var basics: int = 0
-	for button: Button in buttons:
-		if button.text.ends_with("(%s)" % [BASIC_REASON]):
-			basics += 1
+			problems.append(row.get_row_text() if row != null else unit.unit_type_id)
 	_check.call("train: each unit that can't be upgraded says why; the basics are never trained", (
 			problems.is_empty() and basics == 2 and fighter != null and fighter.has_focus()
 	), "; ".join(problems))
 	_press_key(KEY_DOWN)
-	var back: Button = buttons[buttons.size() - 1]
+	var back: Button = picker.get_back_button()
 	var keys_skip: bool = back.has_focus()
 	_press_key(KEY_UP)
 	_check.call("train (keys): down from the Fighter skips the basics to Back, up returns", (
-			keys_skip and fighter.has_focus()
+			keys_skip and fighter != null and fighter.has_focus()
 	))
-	var militia: Button = _starting(buttons, "Upgrade Militia")
 	_click(militia)
 	_check.call("train (mouse): a click on a basic does nothing; the choice stays open", (
 			Camp.choice_of(seat_run) == Camp.Choice.NONE
@@ -216,13 +214,6 @@ static func _unit_of_type(session: CombatSession, unit_type: String) -> String:
 		if session.state.unit_type_of(unit_id) == unit_type:
 			return unit_id
 	return ""
-
-
-func _starting(buttons: Array[Button], prefix: String) -> Button:
-	for button: Button in buttons:
-		if button.text.begins_with(prefix):
-			return button
-	return null
 
 
 # scene instanced into the root at SCREEN_SIZE, anchored top-left, laid out.

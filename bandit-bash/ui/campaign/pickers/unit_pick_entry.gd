@@ -12,8 +12,8 @@
 class_name UnitPickEntry
 extends RefCounted
 ## One unit a [UnitPicker] lists: what picking it names, its sprite's unit type, its name and
-## detail lines, an optional preview of what picking it does, and why it can't be picked. Built by
-## the screen that asks; the picker only draws it. Plain data.
+## detail lines, its HP for a bar, an optional preview of what picking it does, and why it can't be
+## picked. Built by the screen that asks; the picker only draws it. Plain data.
 
 ## What picking it names: a unit's instance id.
 var id: String = ""
@@ -34,6 +34,12 @@ var preview: String = ""
 ## Why it can't be picked, under its name. [b]Empty:[/b] it can.
 var reason: String = ""
 
+## Its HP now, for the row's [HpBar] under its detail line. [b]-1:[/b] no bar.
+var hp: int = -1
+
+## Its max HP, for the row's [HpBar]. [b]Below 1:[/b] no bar.
+var max_hp: int = -1
+
 
 func _init(
 		entry_id: String = "",
@@ -52,3 +58,8 @@ func _init(
 ## Whether it can be picked.
 func is_available() -> bool:
 	return reason.is_empty()
+
+
+## Whether its row shows an HP bar.
+func has_hp() -> bool:
+	return hp >= 0 and max_hp >= 1

@@ -706,6 +706,20 @@ nothing.
 - December 6 (boards not yet revised): the Camp's HP bars use `HpBar` (UR14b); every run header
   uses `HeirloomBar`; trinkets and Pouch items take the missing-art placeholder. Heartbeet's text
   is the game's generated one (5 HP, +5% HP growth; `decisions.md`, 77).
+- Built. Treasure, Camp and the starting offer sit in the screen host (its run bar, hint bar and
+  heirlooms, through `RunScreenChrome`). The chest is a panel round an `Emblem` with its cards,
+  gold row and state line; the Camp's two cards sit over the army's HP (`CampArmyPanel`,
+  `CampUnitCard` on the shared `HpBar`, the Feast's heal previewed while its card has focus);
+  Train picks on UR9's `UnitPicker`, the Feast's ingredients are `WeaponPickRow`s, and the
+  starting offer's unit and weapon steps are UR9's `UnitPicker` and `WeaponPicker`. Refused
+  starting cards are muted with their reason, and Skip takes focus when all three are. The
+  placement panel's rows are picker rows (EventPlace), and the event's kicker reads "Unknown ·
+  Event". `EventScreenModel.summary_lines` is gone. Group 485 takes a co-op starting offer
+  (BUG-096). Design calls are P24 280 to 295, built as recommended except 295 (a shut chest's
+  contents), which is a Treasure rule and is not built. The boards' states not in the captures
+  above are `499_zzzzzzzz_treasure_camp`. Follow-ups: `UnitChoicePanel` and
+  `UpgradePreviewLine` are no longer used by any screen; the chest's Legendary `ItemOfferCard`
+  still draws a trinket's or Pouch item's stand-in sprite.
 
 **UR11: the army view and swaps.** high · 🟡 · depends on: UR10.
 - Screens: `army_view.tscn` as a tabbed view (Gear, Team, Swaps), `unit_gear_row.tscn`,

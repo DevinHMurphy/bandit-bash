@@ -3,49 +3,107 @@
 [ext_resource type="Script" path="res://ui/campaign/chest_view.gd" id="1_chest"]
 [ext_resource type="PackedScene" path="res://ui/campaign/heirloom_offer_card.tscn" id="2_heirloom"]
 [ext_resource type="PackedScene" path="res://ui/campaign/item_offer_card.tscn" id="3_item"]
+[ext_resource type="PackedScene" path="res://ui/campaign/emblem.tscn" id="4_emblem"]
 
-[node name="ChestView" type="PanelContainer"]
-custom_minimum_size = Vector2(360, 0)
-theme_type_variation = &"FloatingPanel"
+[node name="ChestView" type="VBoxContainer"]
+theme_override_constants/separation = 4
 script = ExtResource("1_chest")
 
-[node name="Margin" type="MarginContainer" parent="."]
-layout_mode = 2
-theme_override_constants/margin_left = 12
-theme_override_constants/margin_top = 12
-theme_override_constants/margin_right = 12
-theme_override_constants/margin_bottom = 12
-
-[node name="Column" type="VBoxContainer" parent="Margin"]
-layout_mode = 2
-theme_override_constants/separation = 8
-
-[node name="SizeLabel" type="Label" parent="Margin/Column"]
+[node name="Kicker" type="Label" parent="."]
 unique_name_in_owner = true
 layout_mode = 2
-theme_type_variation = &"HeaderLabel"
-text = "Small chest (Common)"
+theme_type_variation = &"EyebrowLabel"
+text = "Common"
+horizontal_alignment = 1
+uppercase = true
+
+[node name="SizeLabel" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"TitleLabel"
+text = "Small chest"
 horizontal_alignment = 1
 
-[node name="HeirloomCard" parent="Margin/Column" instance=ExtResource("2_heirloom")]
+[node name="Gap" type="Control" parent="."]
+custom_minimum_size = Vector2(0, 16)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Panel" type="PanelContainer" parent="."]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(500, 0)
 layout_mode = 2
 size_flags_horizontal = 4
+theme_type_variation = &"FloatingPanel"
 
-[node name="ItemCard" parent="Margin/Column" instance=ExtResource("3_item")]
+[node name="Margin" type="MarginContainer" parent="Panel"]
+layout_mode = 2
+theme_override_constants/margin_left = 24
+theme_override_constants/margin_top = 24
+theme_override_constants/margin_right = 24
+theme_override_constants/margin_bottom = 24
+
+[node name="Column" type="VBoxContainer" parent="Panel/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="ChestEmblem" parent="Panel/Margin/Column" instance=ExtResource("4_emblem")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(140, 140)
+layout_mode = 2
+size_flags_horizontal = 4
+glyph = "F0726"
+icon_share = 0.42
+
+[node name="HeirloomCard" parent="Panel/Margin/Column" instance=ExtResource("2_heirloom")]
+unique_name_in_owner = true
+layout_mode = 2
+card_size = Vector2(0, 0)
+
+[node name="ItemCard" parent="Panel/Margin/Column" instance=ExtResource("3_item")]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
 size_flags_horizontal = 4
 
-[node name="GoldLabel" type="Label" parent="Margin/Column"]
+[node name="GoldRow" type="PanelContainer" parent="Panel/Margin/Column"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_type_variation = &"BodyLabel"
-horizontal_alignment = 1
+theme_type_variation = &"InsetPanel"
 
-[node name="StateLabel" type="Label" parent="Margin/Column"]
+[node name="Margin" type="MarginContainer" parent="Panel/Margin/Column/GoldRow"]
+layout_mode = 2
+theme_override_constants/margin_left = 6
+theme_override_constants/margin_top = 2
+theme_override_constants/margin_right = 6
+theme_override_constants/margin_bottom = 2
+
+[node name="Line" type="HBoxContainer" parent="Panel/Margin/Column/GoldRow/Margin"]
+layout_mode = 2
+
+[node name="GoldName" type="Label" parent="Panel/Margin/Column/GoldRow/Margin/Line"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"BodyLabel"
+text = "Gold"
+vertical_alignment = 1
+
+[node name="GoldAmount" type="Label" parent="Panel/Margin/Column/GoldRow/Margin/Line"]
 unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"TitleLabel"
+text = "+0"
+horizontal_alignment = 2
+vertical_alignment = 1
+
+[node name="StateLabel" type="Label" parent="Panel/Margin/Column"]
+unique_name_in_owner = true
+visible = false
 layout_mode = 2
 theme_type_variation = &"MutedLabel"
 horizontal_alignment = 1
+
+[node name="Foot" type="VBoxContainer" parent="Panel/Margin/Column"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 12

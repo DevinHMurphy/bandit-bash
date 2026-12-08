@@ -1,0 +1,72 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/campaign/camp_unit_card.gd" id="1_card"]
+[ext_resource type="Resource" path="res://assets/sprites/units/unit_sprites.tres" id="2_sprites"]
+[ext_resource type="PackedScene" path="res://ui/common/bars/hp_bar.tscn" id="3_hp"]
+
+[node name="CampUnitCard" type="PanelContainer"]
+custom_minimum_size = Vector2(200, 0)
+mouse_filter = 2
+theme_type_variation = &"InsetPanel"
+script = ExtResource("1_card")
+sprites = ExtResource("2_sprites")
+
+[node name="Margin" type="MarginContainer" parent="."]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 8
+theme_override_constants/margin_top = 6
+theme_override_constants/margin_right = 10
+theme_override_constants/margin_bottom = 6
+
+[node name="Line" type="HBoxContainer" parent="Margin"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="Sprite" type="TextureRect" parent="Margin/Line"]
+unique_name_in_owner = true
+texture_filter = 1
+custom_minimum_size = Vector2(56, 56)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Words" type="VBoxContainer" parent="Margin/Line"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+mouse_filter = 2
+theme_override_constants/separation = 2
+
+[node name="UnitName" type="Label" parent="Margin/Line/Words"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"HeaderLabel"
+text = "Unit"
+text_overrun_behavior = 3
+
+[node name="HpBar" parent="Margin/Line/Words" instance=ExtResource("3_hp")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 8)
+layout_mode = 2
+
+[node name="HpLine" type="HBoxContainer" parent="Margin/Line/Words"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 4
+
+[node name="HpText" type="Label" parent="Margin/Line/Words/HpLine"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+text = "HP 0 / 0"
+
+[node name="Gain" type="Label" parent="Margin/Line/Words/HpLine"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_type_variation = &"TagLabel"
+text = "+0"

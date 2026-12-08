@@ -6,43 +6,51 @@
 # File:     treasure_screen.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: December 4, 2026
+# Modified: December 7, 2026
 # ==============================================================================
 
 extends Control
-## A Treasure node: the local seat's chest ([ChestView]) under the run's header and
-## [HeirloomBar], with Open and Leave, and in co-op Team ([TeamPanel]).
-##
-## On entry, the chests not yet rolled are rolled and saved first ([OpenTreasureCommand]), so a
-## quit and Continue shows the same chest. Open takes it whole ([TreasureCommand]); a Legendary
-## item asks where it goes in the [PlacementPanel] first. Leave ([ReadyToggle], Ready in co-op)
-## with the chest unopened asks first ([LeaveConfirmDialog]) and gives it up; then it is the
-## seat's Ready at the ready gate ([ScreenGate], its state in the [TeamReadyStatus]), and once
-## every seat is through (solo: at once) [LeaveNodeCommand] goes. A refusal or Stay takes Ready
-## back. Commands go through a [CampaignLink], which saves; a refusal shows its reason. Every batch
-## rebuilds the screen; once the Leave resolves the run returns to the map. Facts play
-## ([CampaignPlayback]) after each batch. While Open has focus, the chest names its weapon's
-## wielders. Opened at another stage, it moves on.
+## A Treasure node: the local seat's chest ([ChestView]) in a [ScreenHost], under its run bar and
+## over its hint bar, with Open and Leave in the chest's panel and in co-op Team ([TeamPanel]).[br]
+## On entry the chests not yet rolled are rolled and saved ([OpenTreasureCommand]), so Continue
+## shows the same chest. Open takes it whole ([TreasureCommand]); a Legendary item asks where it
+## goes ([PlacementPanel]) first. Leave ([ReadyToggle], Ready in co-op) on an unopened chest asks
+## first ([LeaveConfirmDialog]) and gives it up; then it is the seat's Ready at the [ScreenGate]
+## ([TeamReadyStatus]), and once every seat is through (solo: at once) [LeaveNodeCommand] goes. A
+## refusal or Stay takes Ready back. Commands go through a [CampaignLink], which saves; a refusal
+## shows its reason. Each batch rebuilds the screen and plays its facts ([CampaignPlayback]); the
+## resolved Leave returns to the map. Opened at another stage, it moves on.
 ##
 ## @tutorial(Campaign and run flow): docs/plans/2026-10-24-campaign-run-flow.md
 
 # ============================================================
-# INPUT MAP SETUP (built-in ui_* actions, read through the GUI; the panel, dialog and team panel
+# INPUT MAP SETUP (project.godot [input]; ui_* through the GUI; the panel, dialog and team panel
 # read their own ui_cancel first):
 #   "ui_left" / "ui_right" -> arrows; d-pad, left stick      (between Open, Leave and, in co-op,
 #                             Team; the dialog's Stay and Leave)
-#   "ui_up" / "ui_down"    -> arrows; d-pad, left stick      (the placement panel's column; the
+#   "ui_up" / "ui_down"    -> arrows; d-pad, left stick      (the placement panel's rows; the
 #                             team panel's rows)
 #   "ui_accept"            -> Enter, Space; pad A [Cross]    (press the focused button)
-#   "ui_cancel"            -> Esc; pad B [Circle] (the pause menu reads it; in the
-#                             placement panel, back a step; in the dialog, Stay)
-#   "heirloom_bar_focus"   -> H; RS pushed left [R stick]    (read by the HeirloomBar: focuses
-#                             it, then back; hints HEIRLOOMS meanwhile)
-#   Mouse: clicks on the buttons and choices; hovering an heirloom shows its tooltip.
+#   "ui_cancel"            -> Esc; pad B [Circle] (the pause menu reads it; in the placement
+#                             panel, back a step; in the dialog, Stay; while the heirlooms have
+#                             focus, read here in _input: back to the chest)
+#   "open_menu"            -> no key; pad Menu    (the pause menu, which reads it)
+#   "open_heirlooms"       -> H; pad R3           (read in _unhandled_input: focus onto the run
+#                             bar's heirlooms; again, or ui_cancel, back to the chest)
+#   "ready_toggle"         -> R; pad Y            (co-op, read in _unhandled_input: presses Leave,
+#                             the seat's Ready, or takes Ready back)
+#   "team_panel"           -> Tab; pad X          (co-op, read in _input before the GUI, which
+#                             takes Tab for focus: opens the team panel; again closes it. Not
+#                             while the pause menu is open)
+#   Mouse: clicks on the buttons and choices; hovering an heirloom shows its tooltip; while Open
+#   has focus, the chest names its weapon's wielders.
 # ============================================================
 
 ## The hint context while the chest shows.
 const HINT_CHEST: StringName = &"CHEST"
+
+## The chest's hint context in co-op, where Ready and Team have their own buttons.
+const HINT_CHEST_COOP: StringName = &"CHEST_COOP"
 
 ## The hint context while the placement panel asks where the Legendary item goes.
 const HINT_PLACE: StringName = &"PLACE"
@@ -50,14 +58,29 @@ const HINT_PLACE: StringName = &"PLACE"
 ## The hint context while the leave dialog asks.
 const HINT_CONFIRM: StringName = &"CONFIRM"
 
+## The run bar's title while the chest shows.
+const RUN_BAR_TITLE: String = "Treasure"
+
+## The input action that moves focus onto the run bar's heirlooms.
+const HEIRLOOMS_ACTION: StringName = &"open_heirlooms"
+
+## The input action that presses Leave, the seat's Ready, in co-op.
+const READY_ACTION: StringName = &"ready_toggle"
+
+## The input action that opens and closes the team panel, in co-op.
+const TEAM_ACTION: StringName = &"team_panel"
+
+## What the host's hint bar calls each action, by action or [code]CONTEXT/action[/code], as
+## [member ControlHintBar.labels] reads them ([method get_hint_labels]).
+@export var hint_labels: Dictionary[String, String] = {}
+
 var _is_leaving: bool = false
 var _seat: int = 0
 var _context: StringName = HINT_CHEST
 var _link: CampaignLink = null
 var _gate: ScreenGate = null
+var _chrome: RunScreenChrome = null
 
-@onready var _header: RunHeader = %RunHeader
-@onready var _heirlooms: HeirloomBar = %HeirloomBar
 @onready var _chest_view: ChestView = %ChestView
 @onready var _status_label: Label = %Status
 @onready var _open_button: Button = %OpenButton
@@ -68,7 +91,7 @@ var _gate: ScreenGate = null
 @onready var _confirm: LeaveConfirmDialog = %LeaveConfirmDialog
 @onready var _team_panel: TeamPanel = %TeamPanel
 @onready var _hints: ScreenHints = %ScreenHints
-@onready var _hint_bar: ControlHintBar = %ControlHintBar
+@onready var _pause_menu: PauseMenu = %PauseMenu
 
 
 func _ready() -> void:
@@ -81,20 +104,22 @@ func _ready() -> void:
 	_link = CampaignLink.new(session, _seat, CampaignService.submit_command)
 	_link.batch_resolved.connect(_on_link_batch_resolved)
 	_link.refused.connect(_on_link_refused)
-	_header.title = "Treasure"
-	_heirlooms.navigation_started.connect(_on_heirloom_bar_navigation_started)
-	_heirlooms.navigation_ended.connect(_on_heirloom_bar_navigation_ended)
+	# ASSUMPTION: (P24 284) hosted: the host's run bar and hint bar, the heirlooms on its bar.
+	_chrome = RunScreenChrome.new(self)
+	_chrome.heirlooms_opened.connect(_on_chrome_heirlooms_opened)
+	_chrome.heirlooms_closed.connect(_on_chrome_heirlooms_closed)
 	_open_button.pressed.connect(_on_open_button_pressed)
 	_open_button.focus_entered.connect(_chest_view.show_names_tip)
 	_open_button.focus_exited.connect(_chest_view.hide_names_tip)
 	_gate = ScreenGate.new(SceneRouter.Screen.TREASURE, _ready_status)
 	_gate.released.connect(_on_gate_released)
 	_leave_button.is_coop = _link.is_coop()
-	_leave_button.hint_bar = _hint_bar
+	_leave_button.hint_bar = _chrome.get_hint_bar()
 	_leave_button.pressed.connect(_on_leave_button_pressed)
 	_leave_button.ready_changed.connect(_on_leave_button_ready_changed)
 	_team_button.visible = _link.is_coop()
 	_team_button.pressed.connect(_on_team_button_pressed)
+	_team_panel.closed.connect(_on_team_panel_closed)
 	_placement_panel.placement_chosen.connect(_on_placement_panel_placement_chosen)
 	_placement_panel.cancelled.connect(_on_placement_panel_cancelled)
 	_confirm.confirmed.connect(_on_confirm_confirmed)
@@ -111,10 +136,59 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	if _chrome != null:
+		_chrome.release()
 	if _link != null:
 		_link.close()
 	if _gate != null:
 		_gate.close()
+
+
+func _input(event: InputEvent) -> void:
+	if _is_leaving or _link == null or not event.is_pressed() or event.is_echo():
+		return
+	if _chrome.is_on_heirlooms():
+		if event.is_action_pressed(&"ui_cancel") or event.is_action_pressed(HEIRLOOMS_ACTION):
+			get_viewport().set_input_as_handled()
+			_chrome.close_heirlooms()
+		return
+	if not event.is_action_pressed(TEAM_ACTION) or not _link.is_coop() or _pause_menu.is_open():
+		return
+	if _team_panel.visible:
+		get_viewport().set_input_as_handled()
+		_team_panel.close()
+	elif _team_button.is_visible_in_tree() and not _is_modal_open():
+		get_viewport().set_input_as_handled()
+		_on_team_button_pressed()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if _is_leaving or _link == null or _team_panel.visible or event.is_echo():
+		return
+	if _is_modal_open():
+		return
+	if event.is_action_pressed(HEIRLOOMS_ACTION):
+		get_viewport().set_input_as_handled()
+		_chrome.toggle_heirlooms()
+		return
+	if event.is_action_pressed(READY_ACTION) and _link.is_coop():
+		get_viewport().set_input_as_handled()
+		_leave_button.press()
+
+
+## The run bar's title while the chest shows ([ScreenHost]).
+func get_run_bar_title() -> String:
+	return RUN_BAR_TITLE
+
+
+## The hints the host's hint bar draws ([ScreenHost]).
+func get_hint_source() -> HintSource:
+	return _hints
+
+
+## What the host's hint bar calls each action ([member hint_labels]).
+func get_hint_labels() -> Dictionary[String, String]:
+	return hint_labels
 
 
 ## The chest shown, for tests and captures.
@@ -158,21 +232,29 @@ func get_team_panel() -> TeamPanel:
 	return _team_panel
 
 
+## The run bar's heirlooms the screen moves focus onto, for tests; null outside a [ScreenHost].
+func get_heirloom_bar() -> HeirloomBar:
+	return _chrome.get_heirlooms() if _chrome != null else null
+
+
 ## The status line's text, for tests.
 func get_status_text() -> String:
 	return _status_label.text
+
+
+## The hint context shown, for tests.
+func get_hint_context() -> StringName:
+	return _hints.context
 
 
 func _chest() -> TreasureChest:
 	return TreasureChest.pending(CampaignService.session.run.seat_run(_seat))
 
 
-# Shows the run as saved: the header, the bar and the chest; Open while it is open, Leave styled
-# as the way on once it is settled.
+# Shows the run as saved: the chest, Open while it is shut, Leave styled as the way on once it is
+# settled.
 func _refresh() -> void:
 	var run: CampaignRunState = CampaignService.session.run
-	_header.show_run(run, _seat)
-	_heirlooms.show_views(HeirloomViewModel.for_run(run.seat_run(_seat)))
 	var chest: TreasureChest = _chest()
 	_chest_view.show_chest(
 			chest, EffectCatalog.index(), run.seat_run(_seat), CampaignService.session.ids
@@ -182,6 +264,7 @@ func _refresh() -> void:
 	_open_button.text = "Open the chest"
 	_leave_button.solo_text = "Leave" if is_open else "Continue"
 	_leave_button.theme_type_variation = &"" if is_open else &"PrimaryButton"
+	_status_label.visible = not _status_label.text.is_empty()
 	_link_buttons()
 
 
@@ -209,7 +292,15 @@ func _focus_default() -> void:
 
 func _set_context(context: StringName) -> void:
 	_context = context
-	_hints.context = context
+	if context == HINT_CHEST and _link != null and _link.is_coop():
+		_context = HINT_CHEST_COOP
+	if not _chrome.is_on_heirlooms() and not _team_panel.visible:
+		_hints.context = _context
+
+
+# Whether the placement panel or the leave dialog holds the screen.
+func _is_modal_open() -> bool:
+	return _placement_panel.visible or _confirm.visible or _pause_menu.is_open()
 
 
 # Takes the chest as shown: the take names its heirloom, so a teammate's first claim of a unique
@@ -229,7 +320,7 @@ func _after_take(chest: TreasureChest) -> void:
 		return
 	_placement_panel.close()
 	_set_context(HINT_CHEST)
-	_status_label.text = _taken_note(chest)
+	_show_status(_taken_note(chest))
 	_leave_button.grab_focus()
 
 
@@ -246,7 +337,13 @@ func _taken_note(chest: TreasureChest) -> String:
 		parts.append(CombatResultsModel.item_name(
 				catalog.item(chest.item.definition_id), chest.item.definition_id
 		))
+	# ASSUMPTION: (P24 282) the game's line on what was taken, not the board's note line.
 	return "The chest was empty." if parts.is_empty() else "Took %s." % [", ".join(parts)]
+
+
+func _show_status(text: String) -> void:
+	_status_label.text = text
+	_status_label.visible = not text.is_empty()
 
 
 # The seat's chest is settled: it is Ready, and the team leaves once every seat is.
@@ -265,7 +362,7 @@ func _on_gate_released() -> void:
 
 # Any seat's batch: one the screen follows plays its facts and, once the run left the node, moves
 # the team on (the host and solo; a client waits for the route); while the run is still here the
-# screen shows it again.
+# screen shows it again. The run bar follows the session itself.
 func _on_link_batch_resolved(batch: CampaignBatch, is_answer: bool) -> void:
 	if _is_leaving:
 		return
@@ -289,11 +386,11 @@ func _on_link_refused(reason: String) -> void:
 	if not _gate.hand_off_refused() and _gate.is_ready():
 		_gate.set_ready(false)
 	if _chest() == null:
-		_status_label.text = "The chest couldn't be opened: %s." % [reason]
+		_show_status("The chest couldn't be opened: %s." % [reason])
 	elif _placement_panel.visible:
 		_placement_panel.show_problem("Can't do that: %s." % [reason])
 	else:
-		_status_label.text = "Can't do that: %s." % [reason]
+		_show_status("Can't do that: %s." % [reason])
 
 
 func _on_open_button_pressed() -> void:
@@ -341,6 +438,10 @@ func _on_team_button_pressed() -> void:
 	_team_panel.open(_link.session, _seat)
 
 
+func _on_team_panel_closed() -> void:
+	_hints.context = _context
+
+
 func _on_placement_panel_placement_chosen(placement: ItemPlacement) -> void:
 	_take(placement)
 
@@ -363,9 +464,9 @@ func _on_confirm_cancelled() -> void:
 	_leave_button.grab_focus()
 
 
-func _on_heirloom_bar_navigation_started() -> void:
+func _on_chrome_heirlooms_opened() -> void:
 	_hints.context = HeirloomBar.HINT_CONTEXT
 
 
-func _on_heirloom_bar_navigation_ended() -> void:
+func _on_chrome_heirlooms_closed() -> void:
 	_hints.context = _context

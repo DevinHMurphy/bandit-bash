@@ -1,11 +1,66 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://ui/campaign/camp_choice_card.gd" id="1_card"]
+[ext_resource type="PackedScene" path="res://ui/campaign/emblem.tscn" id="2_emblem"]
 
 [node name="CampChoiceCard" type="Button"]
-custom_minimum_size = Vector2(300, 150)
-text = "Feast
-What it does"
-alignment = 0
-autowrap_mode = 3
+custom_minimum_size = Vector2(420, 176)
 script = ExtResource("1_card")
+
+[node name="Content" type="MarginContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 20
+theme_override_constants/margin_top = 18
+theme_override_constants/margin_right = 20
+theme_override_constants/margin_bottom = 18
+
+[node name="Column" type="VBoxContainer" parent="Content"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 10
+
+[node name="Head" type="HBoxContainer" parent="Content/Column"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 12
+
+[node name="Emblem" parent="Content/Column/Head" instance=ExtResource("2_emblem")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(44, 44)
+layout_mode = 2
+size_flags_vertical = 4
+icon_share = 0.5
+
+[node name="ChoiceTitle" type="Label" parent="Content/Column/Head"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+theme_type_variation = &"TitleLabel"
+text = "Feast"
+
+[node name="Body" type="Label" parent="Content/Column"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"BodyLabel"
+text = "What it does"
+autowrap_mode = 3
+
+[node name="Refusal" type="PanelContainer" parent="Content/Column"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"RowPanel"
+
+[node name="RefusalText" type="Label" parent="Content/Column/Refusal"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"BodyLabel"
+autowrap_mode = 3

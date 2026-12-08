@@ -12,17 +12,17 @@
 class_name EventPanel
 extends Control
 ## The event open at the run's node, asked over its steps ([enum Step]) for one seat: the
-## [EventStory] on the left; on the right its options ([EventOptionCard], a column) under the
-## team's [EventVoteStatus], then whatever the option chosen needs (the unit, fallen unit or
-## weapon, then the unit that leaves a full army, each from an [EventChooser], and where its items
-## go from the [EventHandOverPanel]; where each new item goes from the inline [PlacementPanel]; a
-## rune to discard), and last the [EventOutcomeSummary]; under them each teammate's part
-## ([EventTeamStatus]) and Leave or Fight (a [ReadyToggle], Ready in co-op, taken back by a problem
-## shown) beside Team in co-op ([member offers_team]) and the [TeamReadyStatus]. Leave, Fight or
-## Team with key or pad focus shows the summary's keywords as tooltips. Each step comes from the
-## saved [EventView] ([method refresh]); unsaved picks start over. Commands built with [EventNode]
-## go out by [signal command_ready]; the screen sends them and calls [method refresh],
-## [method refresh_team] or [method show_problem].
+## [EventStory] on the left; on the right its options ([EventOptionCard], a column, under the
+## node's kicker and the team's [EventVoteStatus]), then whatever the option chosen needs (the
+## unit, fallen unit or weapon, then the unit that leaves a full army, each from an [EventChooser],
+## and where its items go from the [EventHandOverPanel]; where each new item goes from the inline
+## [PlacementPanel]; a rune to discard), and last the [EventOutcomeSummary]; under them each
+## teammate's part ([EventTeamStatus]) and Leave or Fight (a [ReadyToggle], Ready in co-op, taken
+## back by a problem shown) beside Team in co-op ([member offers_team]) and the [TeamReadyStatus].
+## Leave, Fight or Team with key or pad focus shows the summary's keywords as tooltips. Each step
+## comes from the saved [EventView] ([method refresh]); unsaved picks start over. Commands built
+## with [EventNode] go out by [signal command_ready]; the screen sends them and calls
+## [method refresh], [method refresh_team] or [method show_problem].
 ## @tutorial(Events and curses plan): docs/plans/2026-11-12-events-and-curses.md
 
 # ============================================================
@@ -142,6 +142,7 @@ var _column_ids: PackedStringArray = []
 @onready var _votes: EventVoteStatus = %EventVoteStatus
 @onready var _team: EventTeamStatus = %EventTeamStatus
 @onready var _ready_status: TeamReadyStatus = %TeamReadyStatus
+@onready var _kicker: Label = %Kicker
 @onready var _cards: VBoxContainer = %Cards
 @onready var _chooser: EventChooser = %EventChooser
 @onready var _summary: EventOutcomeSummary = %EventOutcomeSummary
@@ -169,6 +170,8 @@ func _ready() -> void:
 	_team_button.pressed.connect(_on_team_button_pressed)
 	get_viewport().gui_focus_changed.connect(_on_viewport_gui_focus_changed)
 	# Focus released to nothing changes no focus owner, so the buttons report leaving too.
+	# ASSUMPTION: (P24 289) the kicker reads in the muted text token, as the Event board draws it.
+	_kicker.add_theme_color_override(&"font_color", UiTokens.color(UiTokens.TEXT_MUTED))
 	# A problem reads in the danger text token, as the boards draw refusals.
 	_status_label.add_theme_color_override(&"font_color", UiTokens.color(UiTokens.DANGER_TEXT))
 	_leave_button.focus_exited.connect(_refresh_keywords)
@@ -605,6 +608,7 @@ func _enter(step: Step) -> void:
 	_status_label.text = ""
 	var is_cards: bool = step == Step.OPTIONS or step == Step.VOTE or step == Step.DRAWN
 	_cards.visible = is_cards
+	_kicker.visible = is_cards
 	_chooser.visible = step == Step.CHOOSER or step == Step.LEAVING or step == Step.RUNE
 	_hand_over.visible = step == Step.HAND_OVER
 	_summary.visible = step == Step.OUTCOME

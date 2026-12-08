@@ -6,7 +6,7 @@
 # File:     starting_tags_cases.gd
 # Author:
 # Created:  November 29, 2026
-# Modified: November 29, 2026
+# Modified: December 7, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -14,7 +14,8 @@ extends RefCounted
 ## offers, at each window size the style guide shows, every card's tooltip column, opened by
 ## keyboard focus (the arrows along the row), pad focus (the d-pad) and a mouse hover on each of
 ## its keywords, covers no other card and neither Back nor Skip, and stays on screen; mouse focus
-## opens none. The heirloom row and Ancestral Weapon's weapon row are both checked.
+## opens none. Ancestral Weapon's weapons, a [WeaponPicker], show each row's tooltip on screen
+## by key, pad and pointer.
 
 # The suite that runs this file; tests/case_files.gd finds it by this line.
 const SUITE: String = "ui/campaign"
@@ -103,7 +104,7 @@ func _test_heirloom_rows(screen_size: Vector2i) -> void:
 	))
 
 
-# Ancestral Weapon's weapons, a row of item cards, by key, pad and mouse.
+# Ancestral Weapon's weapons, a column of picker rows, by key, pad and pointer.
 func _test_weapon_row(screen_size: Vector2i) -> void:
 	var tag: String = "%dx%d" % [screen_size.x, screen_size.y]
 	var session: CampaignSession = null
@@ -121,19 +122,60 @@ func _test_weapon_row(screen_size: Vector2i) -> void:
 	_press_key(KEY_ENTER)
 	_lay_out(view)
 	var problems: PackedStringArray = []
-	var columns: int = 0
+	var shown: int = 0
+	var with_tips: int = 0
 	var is_weapons: bool = view.get_step() == StartingOfferView.Step.WEAPON
-	var keyworded: Array[int] = _keyworded_places(view)
+	var picker: WeaponPicker = view.get_weapon_picker()
 	if is_weapons:
+		for row: WeaponPickRow in picker.get_rows():
+			with_tips += 0 if row.entry.tip_text.is_empty() else 1
 		for device: String in ["keyboard", "pad", "mouse"]:
-			columns += _walk_row(view, device, "weapons", problems)
-	# The weapons on offer may carry no keyword: then no column opens and there is nothing to cover.
-	_ok("tags: %s, no weapon card's tags cover another choice or Back" % [tag], (
-			is_weapons and problems.is_empty() and (columns > 0 or keyworded.is_empty())
-	), "step %d, keywords at %s, %d columns; %s" % [
-		view.get_step(), keyworded, columns, "; ".join(problems),
+			shown += _walk_weapons(picker, device, problems)
+	# The weapons on offer may carry no effect: then no row has a tooltip to show.
+	_ok("tags: %s, each weapon row's tooltip shows on screen, by key, pad and pointer" % [tag], (
+			is_weapons and problems.is_empty() and shown == with_tips * 3
+	), "step %d, %d tooltips of %d; %s" % [
+		view.get_step(), shown, with_tips * 3, "; ".join(problems),
 	])
 	_close(view)
+
+
+# Shows each weapon row's tooltip in turn by device, top to bottom: keyboard and pad move by their
+# down arrow from the first; the pointer enters each row. Adds a line to problems for each row
+# whose tooltip doesn't show or leaves the screen; returns how many showed.
+func _walk_weapons(picker: WeaponPicker, device: String, problems: PackedStringArray) -> int:
+	var rows: Array[WeaponPickRow] = picker.get_rows()
+	var screen: Rect2 = _root.get_visible_rect()
+	var shown: int = 0
+	if device != "mouse":
+		picker.focus_first()
+	for i: int in rows.size():
+		var row: WeaponPickRow = rows[i]
+		if device == "mouse":
+			row.mouse_entered.emit()
+		elif i > 0 and device == "pad":
+			_press_pad(JOY_BUTTON_DPAD_DOWN)
+		elif i > 0:
+			_press_key(KEY_DOWN)
+		if device != "mouse" and not row.has_focus():
+			problems.append("weapons %s: row %d never took focus" % [device, i])
+			continue
+		var tip: GameTooltip = row.get_tip()
+		if not row.entry.tip_text.is_empty():
+			_settle_tip(row, device)
+			if not tip.visible:
+				problems.append("weapons %s: row %d shows no tooltip" % [device, i])
+			elif not screen.grow(TOUCH).encloses(tip.get_global_rect()):
+				problems.append("weapons %s: row %d's tooltip %s leaves the screen %s" % [
+					device, i, tip.get_global_rect(), screen,
+				])
+			else:
+				shown += 1
+		if device == "mouse":
+			row.mouse_exited.emit()
+	if not rows.is_empty():
+		rows[rows.size() - 1].release_focus()
+	return shown
 
 
 # Opens each card's tags in turn by device, left to right: keyboard and pad focus each card by
@@ -293,6 +335,24 @@ func _lay_out(view: Control) -> void:
 			var card: HeirloomOfferCard = node as HeirloomOfferCard
 			if card != null:
 				card.fit_content()
+
+
+# A weapon row's tooltip refit to its wrapped text and placed again, as its deferred refit and
+# placement do a frame later.
+func _settle_tip(row: WeaponPickRow, device: String) -> void:
+	var tip: GameTooltip = row.get_tip()
+	for _pass: int in LAYOUT_PASSES:
+		for type: String in ["Label", "RichTextLabel"]:
+			for node: Node in tip.find_children("*", type, true, false):
+				(node as Control).update_minimum_size()
+		for node: Node in tip.find_children("*", "Container", true, false):
+			node.notification(Container.NOTIFICATION_SORT_CHILDREN)
+		tip.notification(Container.NOTIFICATION_SORT_CHILDREN)
+		tip.reset_size()
+	if device == "mouse":
+		row.mouse_entered.emit()
+	else:
+		row.focus_entered.emit()
 
 
 # The tooltips' deferred refit and placement, done now.

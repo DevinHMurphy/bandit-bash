@@ -6,7 +6,7 @@
 # File:     coop_seat_cases.gd
 # Author:
 # Created:  November 21, 2026
-# Modified: December 4, 2026
+# Modified: December 7, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -38,6 +38,11 @@ const ARMORY_SCENE: String = "res://ui/campaign/armory_screen.tscn"
 const GUILDHALL_SCENE: String = "res://ui/campaign/guildhall_screen.tscn"
 const PLACEHOLDER_SCENE: String = "res://ui/campaign/node_placeholder_screen.tscn"
 const RESULTS_SCENE: String = "res://ui/campaign/combat_results_screen.tscn"
+
+# The screens the cases show in a screen host, as in play; the rest stand alone.
+const HOSTED_SCENES: PackedStringArray = [
+	MAP_SCENE, PLACEHOLDER_SCENE, START_SCENE, TREASURE_SCENE, CAMP_SCENE,
+]
 
 # The save file the cases write, in the test user folder only.
 const SAVE_NUMBER: int = 3
@@ -218,11 +223,16 @@ func _test_starting_offer() -> void:
 	for option: StartingOffer.Option in StartingOffer.pending(own).options:
 		var definition: HeirloomDefinition = StartingOffer.definition_of(option, _catalog)
 		offered.append(definition.display_name if definition != null else option.heirloom_id)
-	var header: RunHeader = screen.get_node(^"%RunHeader")
+	var bar_texts: PackedStringArray = HostedScreen.run_bar_of(screen).get_texts()
 	_check.call("starting offer: seat 1's offer and gold show", (
 			not shown.is_empty() and shown == offered
-			and header.get_gold_text() == "Gold %d" % [own.gold]
-	), "%s vs %s" % [shown, offered])
+			and bar_texts[2] == "Gold %d" % [own.gold]
+	), "%s vs %s; %s" % [shown, offered, bar_texts[2]])
+	_check.call("starting offer (co-op): the host's run bar titles it; its hints are the offer's", (
+			bar_texts[0] == "Starting heirloom"
+			and screen.call(&"get_hint_context") == &"OFFER"
+			and HostedScreen.hint_bar_of(screen) != null
+	), "'%s'; %s" % [bar_texts[0], screen.call(&"get_hint_context")])
 	_batches.clear()
 	view.command_ready.emit(StartingHeirloomCommand.new(1, 99))
 	_check.call("starting offer: the view's command goes out as seat 1's; its refusal shows", (
@@ -599,9 +609,10 @@ func _on_session_campaign_batch_resolved(batch: CampaignBatch) -> void:
 
 
 # scene instanced into the root at SCREEN_SIZE, anchored top-left, laid out.
-# The campaign map and the quiet road in a screen host, as in play; any other screen alone.
+# The run screens the host shows in play (the map, the quiet road, the starting heirloom, the
+# treasure and the Camp) in a screen host; any other screen alone.
 func _add(path: String) -> Control:
-	if path == MAP_SCENE or path == PLACEHOLDER_SCENE:
+	if path in HOSTED_SCENES:
 		var hosted: Control = HostedScreen.add(_root, path, SCREEN_SIZE)
 		_lay_out(HostedScreen.host_of(hosted))
 		return hosted

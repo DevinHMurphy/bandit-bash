@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://ui/campaign/heirloom_offer_card.gd" id="1_card"]
 [ext_resource type="PackedScene" path="res://ui/common/text/effect_text.tscn" id="2_text"]
+[ext_resource type="PackedScene" path="res://ui/campaign/emblem.tscn" id="3_emblem"]
 
 [node name="HeirloomOfferCard" type="Button"]
 custom_minimum_size = Vector2(300, 200)
@@ -16,34 +17,40 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-theme_override_constants/margin_left = 12
-theme_override_constants/margin_top = 8
-theme_override_constants/margin_right = 12
-theme_override_constants/margin_bottom = 8
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_top = 16
+theme_override_constants/margin_right = 16
+theme_override_constants/margin_bottom = 16
 
-[node name="Layout" type="HBoxContainer" parent="Content"]
+[node name="Layout" type="BoxContainer" parent="Content"]
+unique_name_in_owner = true
 layout_mode = 2
 mouse_filter = 2
-theme_override_constants/separation = 12
+theme_override_constants/separation = 16
 
-[node name="HeirloomIcon" type="TextureRect" parent="Content/Layout"]
+[node name="HeirloomIcon" parent="Content/Layout" instance=ExtResource("3_emblem")]
 unique_name_in_owner = true
-visible = false
-texture_filter = 1
 layout_mode = 2
 size_flags_vertical = 0
-mouse_filter = 2
+icon_share = 0.55
 
 [node name="Text" type="VBoxContainer" parent="Content/Layout"]
+unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 mouse_filter = 2
 theme_override_constants/separation = 4
 
+[node name="Kicker" type="Label" parent="Content/Layout/Text"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_type_variation = &"TagLabel"
+
 [node name="HeirloomName" type="Label" parent="Content/Layout/Text"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_type_variation = &"BodyLabel"
+theme_type_variation = &"CardNameLabel"
 text = "Heirloom"
 autowrap_mode = 3
 
@@ -58,3 +65,16 @@ visible = false
 layout_mode = 2
 theme_type_variation = &"BodyLabel"
 autowrap_mode = 3
+
+[node name="Tag" type="PanelContainer" parent="Content/Layout/Text"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_horizontal = 0
+mouse_filter = 2
+theme_type_variation = &"RowPanel"
+
+[node name="TagText" type="Label" parent="Content/Layout/Text/Tag"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"MutedLabel"

@@ -59,6 +59,13 @@ size_flags_vertical = 0
 mouse_filter = 2
 theme_override_constants/separation = 10
 
+[node name="Kicker" type="Label" parent="Scroll/Margin/Columns/Right"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"EyebrowLabel"
+text = "Unknown · Event"
+uppercase = true
+
 [node name="EventVoteStatus" parent="Scroll/Margin/Columns/Right" instance=ExtResource("3_votes")]
 unique_name_in_owner = true
 layout_mode = 2
@@ -84,6 +91,7 @@ size_flags_horizontal = 0
 unique_name_in_owner = true
 layout_mode = 2
 is_inline = true
+shows_rows = true
 
 [node name="EventOutcomeSummary" parent="Scroll/Margin/Columns/Right" instance=ExtResource("5_summary")]
 unique_name_in_owner = true

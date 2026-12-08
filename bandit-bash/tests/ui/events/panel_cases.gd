@@ -244,7 +244,7 @@ func _test_summary() -> void:
 	var panel: EventPanel = _fx.open_panel(made)
 	panel.get_cards()[Fixture.PRIZE].pressed.emit()
 	Fixture.button_starting(
-			panel.get_placement_panel().get_choice_buttons(), "Send it to the convoy"
+			panel.get_placement_panel().get_choice_buttons(), PlacementPanel.CONVOY_ROW
 	).pressed.emit()
 	var lines: String = panel.get_summary().get_lines()
 	var weapon: ItemDefinition = _fx.base.catalog.item(rolls.pick(0))

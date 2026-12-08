@@ -6,7 +6,7 @@
 # File:     node_screen_cases.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: December 4, 2026
+# Modified: December 7, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -99,7 +99,7 @@ func _test_treasure_by_key() -> void:
 	var panel: PlacementPanel = screen.call(&"get_placement_panel")
 	if panel.visible:
 		_press_key(KEY_DOWN)
-		_focus_starting(panel.get_choice_buttons(), "Send it to the convoy")
+		_focus_starting(panel.get_choice_buttons(), PlacementPanel.CONVOY_ROW)
 		_press_key(KEY_ENTER)
 	var taken: TreasureChest = TreasureChest.pending(seat_run)
 	var leave: Button = screen.call(&"get_leave_button")
@@ -133,7 +133,7 @@ func _test_treasure_by_mouse() -> void:
 	_click(screen.call(&"get_open_button") as Button)
 	var panel: PlacementPanel = screen.call(&"get_placement_panel")
 	var opened: bool = panel.visible
-	var convoy: Button = _starting(panel.get_choice_buttons(), "Send it to the convoy")
+	var convoy: Button = _starting(panel.get_choice_buttons(), PlacementPanel.CONVOY_ROW)
 	if convoy != null:
 		_click(convoy)
 	_check.call("treasure (mouse): Open asks where the Legendary goes; the convoy takes it", (
@@ -165,7 +165,7 @@ func _test_treasure_by_pad() -> void:
 	_check.call("treasure (pad): Leave with the chest closed asks first; B stays, no pause menu", (
 			asked and not dialog.visible and not _root.get_tree().paused
 			and TreasureChest.is_open(seat_run)
-			and view.get_gold_text() == "+25 gold"
+			and view.get_gold_text() == "+25"
 	), "asked %s, paused %s" % [asked, _root.get_tree().paused])
 	(screen.call(&"get_open_button") as Button).grab_focus()
 	_press_pad(JOY_BUTTON_A)
@@ -197,7 +197,8 @@ func _test_camp_by_key() -> void:
 	var panel: IngredientPanel = screen.call(&"get_ingredient_panel")
 	var choices: Array[Button] = panel.get_choice_buttons()
 	var shown: bool = (
-			panel.visible and choices.size() == 3 and choices[0].text.contains("Heartbeet")
+			panel.visible and choices.size() == 3
+			and EventChooser.text_of(choices[0]).contains("Heartbeet")
 	)
 	_press_key(KEY_ENTER)
 	_check.call("camp (keys): Feast asks for an ingredient; Enter cooks the Heartbeet", (
@@ -208,7 +209,9 @@ func _test_camp_by_key() -> void:
 			and archer.pending_gains.size() == 1
 			and not panel.visible
 			and _saved_has(Camp.OFFER_KEY)
-	), "%s; hp %d" % [choices[0].text if not choices.is_empty() else "none", archer.hp])
+	), "%s; hp %d" % [
+		EventChooser.text_of(choices[0]) if not choices.is_empty() else "none", archer.hp,
+	])
 	var feast: CampChoiceCard = screen.call(&"get_feast_card")
 	var train: CampChoiceCard = screen.call(&"get_train_card")
 	_check.call("camp (keys): both cards now say the choice is made; Leave opens up", (
@@ -225,18 +228,18 @@ func _test_camp_by_mouse() -> void:
 	seat_run.pending_offers.erase(Camp.OFFER_KEY)
 	var screen: Control = _add(CAMP_SCENE)
 	_click(screen.call(&"get_train_card") as Button)
-	var choice: UnitChoicePanel = screen.call(&"get_unit_choice")
-	var buttons: Array[Button] = choice.get_choice_buttons()
-	var commander_refused: bool = buttons.size() > 0 and buttons[0].disabled
-	var archer_button: Button = _starting(buttons, "Upgrade Archer")
-	if archer_button != null:
-		_click(archer_button)
+	var picker: UnitPicker = screen.call(&"get_unit_picker")
+	var rows: Array[UnitPickRow] = picker.get_rows()
+	var commander_refused: bool = rows.size() > 0 and rows[0].disabled
+	var archer_row: UnitPickRow = picker.row_for(seat_run.army[ARCHER].instance_id)
+	if archer_row != null:
+		_click(archer_row)
 	_check.call("camp (mouse): Train asks which unit (the commander greyed out); a click trains", (
-			commander_refused and archer_button != null
+			commander_refused and archer_row != null
 			and seat_run.army[ARCHER].is_upgraded
 			and Camp.choice_of(seat_run) == Camp.Choice.TRAIN
 			and not screen.call(&"is_unit_choice_shown")
-	), str(buttons.map(func(b: Button) -> String: return b.text)))
+	), str(rows.map(func(row: UnitPickRow) -> String: return row.get_row_text())))
 	_remove(screen)
 
 
@@ -296,9 +299,9 @@ func _test_camp_refused() -> void:
 	var feast: CampChoiceCard = screen.call(&"get_feast_card")
 	_check.call("camp: with no unit to upgrade, Train is greyed out saying why; Feast stays", (
 			train.disabled and train.focus_mode == Control.FOCUS_NONE
-			and train.text.contains("Can't choose it")
+			and train.get_card_text().contains("Can't choose it")
 			and not feast.disabled
-	), train.text)
+	), train.get_card_text())
 	_remove(screen)
 	session.submit(FeastCommand.new(0))
 	_leave_node(session)
@@ -455,9 +458,9 @@ func _saved_has(key: String) -> bool:
 
 
 # scene instanced into the root at SCREEN_SIZE, anchored top-left, laid out.
-# The campaign map in a screen host, as in play; any other screen alone.
+# The campaign map, the treasure and the Camp in a screen host, as in play; any other screen alone.
 func _add(path: String) -> Control:
-	if path == MAP_SCENE:
+	if path in [MAP_SCENE, TREASURE_SCENE, CAMP_SCENE]:
 		var hosted: Control = HostedScreen.add(_root, path, SCREEN_SIZE)
 		_lay_out(HostedScreen.host_of(hosted))
 		return hosted
@@ -483,7 +486,7 @@ func _row_of(army: ArmyView, unit_id: String) -> UnitGearRow:
 
 func _starting(buttons: Array[Button], prefix: String) -> Button:
 	for button: Button in buttons:
-		if button.text.begins_with(prefix) and not button.disabled:
+		if EventChooser.text_of(button).begins_with(prefix) and not button.disabled:
 			return button
 	return null
 

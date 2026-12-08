@@ -6,7 +6,7 @@
 # File:     run_all.gd
 # Author:
 # Created:  November 15, 2026
-# Modified: December 4, 2026
+# Modified: December 7, 2026
 # ==============================================================================
 
 extends "res://tests/ui/ui_suite.gd"
@@ -1077,7 +1077,7 @@ func _on_treasure(scene: Node) -> void:
 		_:
 			_press_key(KEY_ENTER)
 	if panel.visible:
-		var convoy: int = _enabled_index(panel, "Send it to the convoy")
+		var convoy: int = _enabled_index(panel, PlacementPanel.CONVOY_ROW)
 		_enabled(panel)[maxi(convoy, 0)].grab_focus()
 		_press_key(KEY_ENTER)
 	var gains: Array[CampaignFact] = _played(CampaignFact.Kind.GAINED).slice(gains_before)
@@ -1199,7 +1199,7 @@ func _press_pad(button: JoyButton) -> void:
 func _enabled_index(panel: PlacementPanel, prefix: String) -> int:
 	var choices: Array[Button] = _enabled(panel)
 	for i: int in choices.size():
-		if choices[i].text.begins_with(prefix):
+		if PlacementPanel.choice_text(choices[i]).begins_with(prefix):
 			return i
 	return -1
 

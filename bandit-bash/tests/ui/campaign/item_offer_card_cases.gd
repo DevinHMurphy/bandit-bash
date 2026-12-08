@@ -6,7 +6,7 @@
 # File:     item_offer_card_cases.gd
 # Author:
 # Created:  November 20, 2026
-# Modified: November 20, 2026
+# Modified: December 7, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -318,25 +318,29 @@ func _test_starting_offer() -> void:
 	_settle(view, false)
 	var seat_run: SeatRun = session.run.seat_run(0)
 	var weapons: Array[ItemPick.Offer] = StartingOffer.pending(seat_run).options[index].weapons
-	var cards: Array[Button] = view.get_cards()
-	var same_rows: bool = not cards.is_empty() and cards.size() == weapons.size()
-	for card_index: int in mini(cards.size(), weapons.size()):
-		var card: ItemOfferCard = cards[card_index] as ItemOfferCard
-		var definition: ItemDefinition = _catalog.item(weapons[card_index].definition_id)
-		var expected: PackedStringArray = []
+	var rows: Array[WeaponPickRow] = view.get_weapon_picker().get_rows()
+	var same_rows: bool = not rows.is_empty() and rows.size() == weapons.size()
+	for row_index: int in mini(rows.size(), weapons.size()):
+		var row: WeaponPickRow = rows[row_index]
+		var definition: ItemDefinition = _catalog.item(weapons[row_index].definition_id)
+		var names: PackedStringArray = []
 		for unit: UnitInstance in ItemUsableBy.wielders(definition, seat_run, _catalog):
-			expected.append(unit.instance_id)
-		var shown: PackedStringArray = []
-		if card != null:
-			for icon: ItemUserIcon in card.get_usable_by().get_icons():
-				shown.append(icon.unit_id)
+			names.append(CombatResultsModel.unit_name(
+					session.ids, seat_run, unit.instance_id, _catalog
+			))
+		var footer: String = ""
+		if not names.is_empty():
+			footer = StartingOfferView.WIELDERS_FORMAT % [", ".join(names)]
 		same_rows = (
-				same_rows and card != null and definition != null
-				and shown == expected.slice(0, 4) and _fits_inside(card)
+				same_rows and definition != null and row.entry != null
+				and row.entry.detail == EventScreenModel.weapon_profile(
+					definition as WeaponDefinition
+				)
+				and row.entry.tip_footer == footer
 		)
-	_ok("starting offer: each Ancestral Weapon card shows its numbers and who can wield it", (
+	_ok("starting offer: each Ancestral Weapon row shows its numbers and who can wield it", (
 			view.get_step() == StartingOfferView.Step.WEAPON and same_rows
-	), str(view.get_step()))
+	), "%s; %d rows" % [view.get_step(), rows.size()])
 	_root.remove_child(view)
 	view.free()
 

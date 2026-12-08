@@ -115,7 +115,8 @@ func _full_pouch() -> void:
 	await capture("event_place_full_pouch")
 	var replacing: Button = null
 	for button: Button in panel.get_placement_panel().get_choice_buttons():
-		if button.text.contains(", replacing ") and not button.disabled:
+		var row: UnitPickRow = button as UnitPickRow
+		if row != null and row.entry.preview.begins_with("Replaces ") and not button.disabled:
 			replacing = button
 			break
 	if replacing == null:
