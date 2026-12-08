@@ -6,7 +6,7 @@
 # File:     pad_cases.gd
 # Author:
 # Created:  November 7, 2026
-# Modified: December 4, 2026
+# Modified: December 8, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -16,7 +16,8 @@ extends RefCounted
 ## switching family on a key, then a pad button, then a mouse move, through the Input Helper
 ## addon; the addon's device names mapped to families; the [ControlHintBar] drawing each family's
 ## glyph or label for every listed action (Menu on a pad only) and redrawing on a switch; and the
-## [PadRepeat]'s one step on a press, its repeat while a stick is held, and none once it is let go. hint_bar_cases.gd walks every context by pad.[br]
+## [PadRepeat]'s one step on a press, its repeat while a stick is held, and none once it is let
+## go. hint_bar_cases.gd walks every context by pad.[br]
 ## [b]The addon[/b] waits a second of drawn frames between two device changes, and a headless run
 ## draws none, so before each event the cases move the addon's last change far into the past (its
 ## public [code]device_last_changed_at[/code]), as a second of play would. Headless runs have no
@@ -48,9 +49,13 @@ const XBOX: InputDeviceAdapter.Family = InputDeviceAdapter.Family.XBOX
 const PLAYSTATION: InputDeviceAdapter.Family = InputDeviceAdapter.Family.PLAYSTATION
 const OTHER_PAD: InputDeviceAdapter.Family = InputDeviceAdapter.Family.OTHER_PAD
 
-# Listed actions with no pad binding: the save debug panel (a developer tool) and End Turn, which a
-# pad reaches by holding Menu.
-const KEYBOARD_ONLY: Array[StringName] = [&"toggle_save_debug", &"end_turn"]
+# Listed actions with no pad binding: the save debug panel (a developer tool), End Turn, which a
+# pad reaches by holding Menu, and the radial menu's letters, whose wedges a pad points at and
+# chooses with A.
+const KEYBOARD_ONLY: Array[StringName] = [
+	&"toggle_save_debug", &"end_turn", &"menu_attack", &"menu_use", &"menu_wait", &"menu_rune",
+	&"menu_item", &"menu_shove", &"menu_demolish",
+]
 
 # Listed actions with no key: Menu, whose keyboard stand-in is Esc.
 const PAD_ONLY: Array[StringName] = [&"open_menu"]

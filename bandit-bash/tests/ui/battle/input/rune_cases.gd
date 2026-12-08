@@ -6,7 +6,7 @@
 # File:     rune_cases.gd
 # Author:
 # Created:  November 16, 2026
-# Modified: November 19, 2026
+# Modified: December 8, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -554,14 +554,9 @@ func _open_rune_menu(h: TurnInputCases.Harness, device: Device, caster: String) 
 		c.move_cursor(tile)
 		_press(device, &"ui_accept")
 		_press(device, &"ui_accept")
-	var menu: ActionMenu = h.host.top() as ActionMenu
-	if c.get_stage() != ACTION or menu == null:
+	if c.get_stage() != ACTION or not h.host.top() is ActionMenu:
 		return false
-	var options: Array[TurnInputModel.ActionOption] = menu.get_options()
-	for i: int in options.size():
-		if options[i].kind == RUNE_KIND:
-			_pick_row(h, device, menu.get_rows(), i)
-			break
+	_pick_wedge(h, device, RUNE_KIND)
 	return c.get_stage() == RUNE_STAGE and h.host.top() is RuneMenu
 
 
@@ -591,6 +586,40 @@ func _pick_target(h: TurnInputCases.Harness, device: Device, target_id: String) 
 	if h.controller.get_stage() == before:
 		return "picking %s did nothing" % [target_id]
 	return ""
+
+
+# Chooses the open radial menu's wedge for kind by device: a click inside the wedge, its letter
+# key, or the left stick pushed toward it and accept, then the stick let back. Whether the wedge
+# is legal.
+func _pick_wedge(
+		h: TurnInputCases.Harness, device: Device, kind: TurnInputModel.ActionKind
+) -> bool:
+	var menu: ActionMenu = h.host.top() as ActionMenu
+	var slot: int = -1 if menu == null else menu.slot_of(kind)
+	if slot < 0 or not menu.is_legal(slot):
+		return false
+	var wedge: ActionWedge = menu.get_wedges()[slot]
+	match device:
+		Device.MOUSE:
+			var middle: float = (wedge.inner_radius + wedge.outer_radius) * 0.5
+			var local: Vector2 = wedge.get_centre() + wedge.get_direction() * middle
+			_click_at(wedge.get_global_transform() * local)
+		Device.KEYS:
+			_press(device, ActionMenu.KEY_ACTIONS[slot])
+		Device.PAD:
+			_push_stick(wedge.get_direction())
+			_press(device, &"ui_accept")
+			_push_stick(Vector2.ZERO)
+	return true
+
+
+# The left stick pushed to value, one axis event each.
+func _push_stick(value: Vector2) -> void:
+	for axis: JoyAxis in [JOY_AXIS_LEFT_X, JOY_AXIS_LEFT_Y]:
+		var push: InputEventJoypadMotion = InputEventJoypadMotion.new()
+		push.axis = axis
+		push.axis_value = value.x if axis == JOY_AXIS_LEFT_X else value.y
+		_root.get_viewport().push_input(push, true)
 
 
 # Focuses row index of a panel's rows by device and presses it.

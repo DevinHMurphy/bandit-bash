@@ -6,7 +6,7 @@
 # File:     bindings_cases.gd
 # Author:
 # Created:  December 4, 2026
-# Modified: December 7, 2026
+# Modified: December 8, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -16,10 +16,11 @@ extends RefCounted
 ## held for Motion's Reveal length, an early release cancelling (a tap: the pause menu, End Turn's
 ## question), the hold acting once, its hint filling; Menu held in the swap window starting the
 ## battle; X opening the runes in IDLE and MOVE, LT skipping only during playback and doing nothing
-## in a solo IDLE, Y (Find, alone on it) inert in every stage of M1, a Rout map; R3 the danger zone, View the log, RS ← the heirloom bar
-## and RS → nothing; the rows and labels per stage; Motion.speed following the fast-forward during
-## playback only. X as the next weapon in the forecast is the hint walk's (hint_bar_cases.gd); the
-## co-op ally maps on LT are coop_screen_cases.gd's.[br]
+## in a solo IDLE, Y (Find, alone on it) inert in every stage of M1, a Rout map; R3 the danger
+## zone, View the log, RS ← the heirloom bar and RS → nothing; the rows and labels per stage;
+## Motion.speed following the fast-forward during playback only. X as the next weapon in the
+## forecast is the hint walk's (hint_bar_cases.gd); the co-op ally maps on LT are
+## coop_screen_cases.gd's.[br]
 ## Holds are stepped by [method BattleController.advance_hold] and Motion.speed read after a
 ## process notification, standing for frames: the cases run inside one.
 
@@ -133,13 +134,13 @@ func _test_rows() -> void:
 			wrong.append("%s has both of X's actions" % [context])
 		if row.has(&"skip_playback") != (context == &"PLAYBACK"):
 			wrong.append("%s skip_playback %s" % [context, row.has(&"skip_playback")])
-		if row.has(&"find_objective") != (context in [&"IDLE", &"MOVE"]):
+		if row.has(&"find_objective") != (context in [&"IDLE", &"MOVE", &"MOVE_AFTER"]):
 			wrong.append("%s find_objective %s" % [context, row.has(&"find_objective")])
-		if row.has(&"intent_info") != (context in [&"IDLE", &"MOVE"]):
+		if row.has(&"intent_info") != (context in [&"IDLE", &"MOVE", &"MOVE_AFTER"]):
 			wrong.append("%s intent_info %s" % [context, row.has(&"intent_info")])
 		if row.has(&"intent_info") and row.has(&"fast_forward"):
 			wrong.append("%s has both of RT's actions" % [context])
-		var ends: bool = context in [&"SWAP", &"SWAP_PICKED", &"IDLE", &"MOVE"]
+		var ends: bool = context in [&"SWAP", &"SWAP_PICKED", &"IDLE", &"MOVE", &"MOVE_AFTER"]
 		if row.has(&"end_turn") != ends:
 			wrong.append("%s end_turn %s" % [context, row.has(&"end_turn")])
 		if row.has(&"ally_maps"):
@@ -158,9 +159,12 @@ func _test_rows() -> void:
 			wrong.is_empty()
 			and str(CoopBattle.MAPS_CONTEXTS) == str([&"SWAP", &"IDLE", &"INACTIVE"])
 	), "; ".join(wrong))
-	_check.call("bindings: Menu's hint reads its hold where it has one", labels == PackedStringArray([
+	var expected_labels: PackedStringArray = PackedStringArray([
 		"Hold: End turn", "Hold: End turn", "Hold: Start", "Pause", "Resume", "Maps",
-	]), " | ".join(labels))
+	])
+	_check.call("bindings: Menu's hint reads its hold where it has one", (
+			labels == expected_labels
+	), " | ".join(labels))
 
 
 # In IDLE a Menu tap opens the pause menu and another closes it; B still opens and closes it.
