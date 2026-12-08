@@ -6,7 +6,7 @@
 # File:     coop_pause_menu_cases.gd
 # Author:
 # Created:  November 23, 2026
-# Modified: December 4, 2026
+# Modified: December 8, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -381,7 +381,9 @@ func _test_battle() -> void:
 	bar.refresh()
 	_press_key(KEY_T)
 	_check.call("battle host: Board Key among the buttons; the board goes on but takes no key", (
-			_shown_buttons(menu) == ["Resume", "Board Key", "Options", "Save & Quit"]
+			_shown_buttons(menu) == [
+				"Resume", "Board Key", "Combat options", "Controls", "Options", "Save & Quit",
+			]
 			and not _root.get_tree().paused and screen.get_view().can_process()
 			and controller.get_hint_context() == context_before
 			and bar.get_context() == PauseMenu.HINT_MENU
@@ -410,11 +412,19 @@ func _test_battle() -> void:
 	_click(_button(menu, &"ForfeitButton"))
 	var confirm: MenuConfirm = menu.get_forfeit_confirm()
 	var asks: bool = confirm.visible
+	# The question wraps to the battle's 520 once shown: lay it out before clicking its button.
+	_lay_out(screen)
 	_click(confirm.get_cancel_button())
 	_check.call("battle client (mouse): Forfeit asks first; Stay declines", (
 			asks and not confirm.visible and menu.is_open()
-			and _shown_buttons(menu) == ["Resume", "Board Key", "Options", "Leave Match", "Forfeit"]
-	), "asks %s; %s" % [asks, _shown_buttons(menu)])
+			and _shown_buttons(menu) == [
+				"Resume", "Board Key", "Combat options", "Controls", "Options", "Leave Match",
+				"Forfeit",
+			]
+	), "asks %s; still asking %s; open %s; %s; Stay at %s" % [
+		asks, confirm.visible, menu.is_open(), _shown_buttons(menu),
+		confirm.get_cancel_button().get_global_rect(),
+	])
 	menu.close()
 	screen.free()
 
@@ -499,8 +509,12 @@ func _remove(screen: Node) -> void:
 
 
 # Sorts the containers under node twice, parents first, as a frame's deferred sort would.
+# Sorts every container twice, refreshing least sizes between passes as a frame would: a wrapped
+# label measures its height at the width the first pass gives it.
 func _lay_out(node: Node) -> void:
 	for _pass: int in 2:
+		for found: Node in node.find_children("*", "Control", true, false):
+			(found as Control).update_minimum_size()
 		for found: Node in node.find_children("*", "Container", true, false):
 			found.notification(Container.NOTIFICATION_SORT_CHILDREN)
 

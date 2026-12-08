@@ -6,7 +6,7 @@
 # File:     combat_theme_cases.gd
 # Author:
 # Created:  December 3, 2026
-# Modified: December 7, 2026
+# Modified: December 8, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -117,11 +117,16 @@ const TITLE_TYPES: Array[StringName] = [
 	&"EventLogDarknessLabel", &"PhaseBannerLabel", &"HudHeadingSeat0", &"HudHeadingSeat1",
 	&"HudHeadingSeat2", &"HudHeadingSeat3", &"CombatPanelTitle", &"CombatBannerTitle",
 	&"UnitName", &"UnitNameAlly", &"DisplayTitleLabel", &"ScreenTitleLabel", &"DialogTitleLabel",
-	&"CardTitleLabel", &"CardNameLabel",
+	&"CardTitleLabel", &"CardNameLabel", &"OptionsTitle", &"PhaseBannerTitlePlayer",
+	&"PhaseBannerTitleEnemy", &"PhaseBannerTitleDarkness", &"PhaseBannerTitleVictory",
+	&"PhaseBannerTitleDefeat",
 ]
 
 ## Text types drawn in the icon font.
-const ICON_TYPES: Array[StringName] = [&"ModifierGlyph"]
+const ICON_TYPES: Array[StringName] = [
+	&"ModifierGlyph", &"PhaseBannerIconPlayer", &"PhaseBannerIconEnemy", &"PhaseBannerIconDarkness",
+	&"PhaseBannerIconVictory", &"PhaseBannerIconDefeat",
+]
 
 ## The out-of-battle neutrals the battle theme no longer draws: panel, raised panel, border,
 ## text, muted text.

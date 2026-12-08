@@ -1,4 +1,4 @@
-[gd_scene load_steps=25 format=3]
+[gd_scene load_steps=27 format=3]
 
 [ext_resource type="Script" path="res://ui/common/nav_button.gd" id="1_nav"]
 [ext_resource type="PackedScene" path="res://ui/debug/save_debug_panel.tscn" id="2_save_debug"]
@@ -24,6 +24,8 @@
 [ext_resource type="PackedScene" path="res://ui/battle/key/board_key.tscn" id="26_board_key"]
 [ext_resource type="PackedScene" path="res://ui/battle/coop/coop_battle.tscn" id="27_coop"]
 [ext_resource type="PackedScene" path="res://ui/common/focus_ring.tscn" id="28_focus_ring"]
+[ext_resource type="PackedScene" path="res://ui/battle/options/combat_options.tscn" id="29_combat_options"]
+[ext_resource type="PackedScene" path="res://ui/battle/controls/all_controls.tscn" id="30_all_controls"]
 
 [node name="Gameplay" type="Node2D"]
 script = ExtResource("5_screen")
@@ -143,8 +145,13 @@ heirloom_bar = NodePath("../Hud/BattleHud/HeirloomBar")
 [node name="PadRepeat" parent="BattleController" instance=ExtResource("22_pad_repeat")]
 unique_name_in_owner = true
 
-[node name="PauseMenu" parent="." instance=ExtResource("3_pause_menu")]
+[node name="PauseMenu" parent="." node_paths=PackedStringArray("all_controls") instance=ExtResource("3_pause_menu")]
 board_key_scene = ExtResource("26_board_key")
+combat_options_scene = ExtResource("29_combat_options")
+all_controls = NodePath("../AllControls")
+
+[node name="AllControls" parent="." node_paths=PackedStringArray("hints") instance=ExtResource("30_all_controls")]
+hints = NodePath("../Hud/ControlHintBar")
 
 [node name="FocusOverlay" type="CanvasLayer" parent="."]
 layer = 11

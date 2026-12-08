@@ -87,8 +87,8 @@ func _test_switch() -> void:
 	log.bind(a)
 	_fill(a, FILL)
 	_fill(b, FILL)
-	log.get_filter_row().set_group_shown(EVENTS, false)
-	var mask: int = log.get_filter_row().get_shown_mask()
+	log.set_group_shown(EVENTS, false)
+	var mask: int = log.get_shown_mask()
 	_lay_out(log)
 	log.scroll_to_end()
 	_lay_out(log)
@@ -124,7 +124,7 @@ func _test_switch() -> void:
 	), "%d nodes, then %d" % [ids_a.size(), ids_a_back.size()])
 	_check.call("log switch: the filters and open state carry from map to map", (
 			b_filtered
-			and log.get_filter_row().get_shown_mask() == mask
+			and log.get_shown_mask() == mask
 			and a_closed
 	), "b filtered %s, mask %d, a closed %s" % [b_filtered, mask, a_closed])
 	# The facts played on the hidden map that the filter shows: the waits hidden count for none.
@@ -137,7 +137,7 @@ func _test_switch() -> void:
 			and shown_new > 0
 			and jump_text == log.jump_format % [shown_new]
 	), "a %d of %d, jump '%s' of %d" % [log.get_scroll(), scroll_a, jump_text, shown_new])
-	log.get_filter_row().set_group_shown(EVENTS, true)
+	log.set_group_shown(EVENTS, true)
 	log.bind(b)
 	_lay_out(log)
 	_check.call("log switch: the other map back at its own scroll", (

@@ -6,7 +6,7 @@
 # File:     pause_variant_cases.gd
 # Author:
 # Created:  December 4, 2026
-# Modified: December 4, 2026
+# Modified: December 8, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -26,6 +26,7 @@ const NEEDS_TEST_USER_FOLDER: bool = true
 
 const MENU_SCENE: String = "res://ui/common/pause_menu.tscn"
 const BOARD_KEY_SCENE: String = "res://ui/battle/key/board_key.tscn"
+const BATTLE_THEME_PATH: String = "res://ui/theme/battle_theme.tres"
 
 const SAVE_NUMBER: int = 3
 const STEAM_IDS: Array[int] = [0x6111, 0x6222]
@@ -202,20 +203,22 @@ func _test_no_run() -> void:
 	_remove(menu)
 
 
-# With a board key (the battle's), the menu keeps its centred look: Options and the questions in
-# the panel, each question's heading folded into it.
+# With a board key (the battle's), the menu takes the battle's look: the battle theme on its
+# buttons, the options beside them, each question a dialog over them with its own heading.
 func _test_battle_look() -> void:
 	var menu: PauseMenu = (load(MENU_SCENE) as PackedScene).instantiate() as PauseMenu
 	menu.board_key_scene = load(BOARD_KEY_SCENE) as PackedScene
 	_root.add_child(menu)
-	var panel: Node = menu.get_node(^"%Panel")
+	var panel: Control = menu.get_node(^"%Panel") as Control
+	var dialog_panel: Node = menu.get_node(^"%DialogPanel")
 	var confirm: MenuConfirm = menu.get_save_quit_confirm()
-	_check.call("pause (battle): the centred look, Options and questions in the panel", (
+	_check.call("pause (battle): the battle theme, Options beside, questions a dialog", (
 			menu.is_battle_look()
-			and menu.get_options_panel().get_parent() == panel
-			and confirm.get_parent() == panel
-			and confirm.get_title_text().is_empty()
-			and confirm.get_question_text() == "%s %s" % [SAVE_TITLE, SAVE_QUESTION]
+			and panel.theme == load(BATTLE_THEME_PATH)
+			and not panel.is_ancestor_of(menu.get_options_panel())
+			and confirm.get_parent() == dialog_panel
+			and confirm.get_title_text() == SAVE_TITLE
+			and confirm.get_question_text() == SAVE_QUESTION
 	), "%s" % [confirm.get_question_text()])
 	_remove(menu)
 

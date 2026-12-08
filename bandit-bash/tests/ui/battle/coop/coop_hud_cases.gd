@@ -91,7 +91,7 @@ func _test_log_per_map() -> void:
 			and event_log.is_tracking(own)
 			and event_log.is_tracking(mate)
 	), "own %s, after %s" % [own_texts, own_after_mate])
-	var filters: EventLogFilterRow = event_log.get_filter_row()
+	var filters: EventLog = event_log
 	filters.set_group_shown(EventLogWriter.Group.COMBAT, false)
 	var mask: int = filters.get_shown_mask()
 	var moved: bool = _screen.view_map(mate.session_id)

@@ -6,16 +6,16 @@
 # File:     reduced_motion_cases.gd
 # Author:
 # Created:  December 3, 2026
-# Modified: December 3, 2026
+# Modified: December 7, 2026
 # ==============================================================================
 
 extends "res://tests/save/save_case_base.gd"
-## The reduced motion setting's [SettingsData] cases for tests/save/run_all.gd: off by default at
-## schema 4, written under its key, on surviving a file and a copy; a schema 3 file migrates to 4
-## with it off and its other values kept, and a hand-written value is kept for the load; a value
-## that isn't a JSON bool is repaired to off; a schema 4 file is refused by a schema 3 reader (an
-## older build), as any newer file is, and leaves its settings unchanged. Whether the host ever
-## hears it is checked in tests/motion, where the NetRelay autoload exists.
+## The reduced motion setting's [SettingsData] cases for tests/save/run_all.gd: off by default,
+## written under its key, on surviving a file and a copy; a schema 3 file migrates to the current
+## schema with it off and its other values kept, and a hand-written value is kept for the load; a
+## value that isn't a JSON bool is repaired to off; this build's file is refused by a schema 3
+## reader (an older build), as any newer file is, and leaves its settings unchanged. Whether the
+## host ever hears it is checked in tests/motion, where the NetRelay autoload exists.
 
 # The suite that runs this file; tests/case_files.gd finds it by this line.
 const SUITE: String = "save"
@@ -34,8 +34,8 @@ func run() -> void:
 func _test_round_trip() -> void:
 	_clear_test_dir()
 	_check(
-			"settings reduced motion: off by default, at schema 4",
-			not SettingsData.new().is_reduced_motion_on and SettingsData.SCHEMA_VERSION == 4
+			"settings reduced motion: off by default, at schema 4 or later",
+			not SettingsData.new().is_reduced_motion_on and SettingsData.SCHEMA_VERSION >= 4
 	)
 	var settings: SettingsData = SettingsData.new()
 	settings.is_reduced_motion_on = true
@@ -57,8 +57,8 @@ func _test_round_trip() -> void:
 	)
 
 
-# A schema 3 file (from before the setting) migrates to 4 with it off and its other values kept;
-# one already carrying a hand-written true keeps it.
+# A schema 3 file (from before the setting) migrates to the current schema with it off and its
+# other values kept; one already carrying a hand-written true keeps it.
 func _test_migration() -> void:
 	var old: Dictionary = SaveFile.make_envelope(OLDER_SCHEMA, {
 		SettingsData.OPENING_SWAP_KEY: false,
@@ -71,13 +71,13 @@ func _test_migration() -> void:
 	var old_core: Dictionary = old[SaveFile.KEY_CORE]
 	var old_version: int = old[SaveFile.KEY_SCHEMA_VERSION]
 	_check(
-			"settings reduced motion: a schema 3 file migrates to 4 with it off",
+			"settings reduced motion: a schema 3 file migrates to the current schema with it off",
 			err == OK
 			and not migrated.is_reduced_motion_on
 			and not migrated.is_opening_swap_on
 			and migrated.is_unit_inventory_shown
 			and migrated.music_volume == 3
-			and old_version == 4
+			and old_version == SettingsData.SCHEMA_VERSION
 			and is_same(old_core.get(SettingsData.REDUCED_MOTION_KEY), false),
 			"%s, %s" % [error_string(err), old_core]
 	)
@@ -99,7 +99,9 @@ func _test_repairs() -> void:
 		var settings: SettingsData = SettingsData.new()
 		settings.is_reduced_motion_on = true
 		var core: Dictionary = {SettingsData.REDUCED_MOTION_KEY: bad, "sfx_volume": 8}
-		var bad_err: Error = settings.load_envelope(SaveFile.make_envelope(4, core))
+		var bad_err: Error = settings.load_envelope(
+				SaveFile.make_envelope(SettingsData.SCHEMA_VERSION, core)
+		)
 		if bad_err != OK or settings.is_reduced_motion_on or settings.sfx_volume != 8:
 			wrong.append("%s: %s, on %s" % [
 				var_to_str(bad), error_string(bad_err), settings.is_reduced_motion_on,
@@ -122,8 +124,9 @@ func _test_older_reader_refuses() -> void:
 	var err: Error = SaveMigrations.run(envelope, OLDER_SCHEMA, older_steps)
 	var version: int = envelope[SaveFile.KEY_SCHEMA_VERSION]
 	_check(
-			"settings reduced motion: a schema 3 reader refuses this build's schema 4 file",
-			err == ERR_FILE_UNRECOGNIZED and version == 4, error_string(err)
+			"settings reduced motion: a schema 3 reader refuses this build's newer file",
+			err == ERR_FILE_UNRECOGNIZED and version == SettingsData.SCHEMA_VERSION,
+			error_string(err)
 	)
 	var current: SettingsData = SettingsData.new()
 	current.is_opening_swap_on = false
