@@ -16,8 +16,9 @@ extends "res://tools/captures/capture_group.gd"
 ## plan and follow-up as one line (staged as "Pull the lever, then attack <unit>" where the AI's own
 ## has none), then the danger zone with the doors its lever moves outlined, a door's tile panel
 ## warning. Then the event log opened, its hints (View → Close; Scroll only once the log scrolls) by
-## an Xbox and a PlayStation pad. The run comes back after, so the next group starts on the map as
-## 499_hint_bars left it. Runs after 499_hint_bars by name, before 500.[br]
+## an Xbox and a PlayStation pad. The phase banner is hidden, as it covers the top row. The run
+## comes back after, so the next group starts on the map as 499_hint_bars left it. Runs after
+## 499_hint_bars by name, before 500.[br]
 ## Needs: the map, as the hint bar shots leave it (499_hint_bars).
 
 const RULES_PATH: String = "res://data/campaign/campaign_map_rules.tres"
@@ -74,6 +75,9 @@ func _sapper_shots() -> void:
 	controller.request_start()
 	settle(view)
 	await frames(SETTLE_FRAMES)
+	# The phase start's banner covers the map's top row, where the enemies' chips stand.
+	(scene().call(&"get_hud") as BattleHud).get_phase_banner().visible = false
+	note("Sapper shots: the phase banner hidden, as it covers the top row")
 	var session: CombatSession = view.get_session()
 	await _hover_shot(session, view, controller)
 	await _door_shot(session, controller)
