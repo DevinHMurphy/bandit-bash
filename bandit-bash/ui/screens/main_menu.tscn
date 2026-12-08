@@ -9,6 +9,7 @@
 [ext_resource type="PackedScene" path="res://ui/screens/version_label.tscn" id="7_version"]
 [ext_resource type="PackedScene" path="res://ui/screens/menu_dialog.tscn" id="8_dialog"]
 [ext_resource type="PackedScene" path="res://ui/screens/title_ornament.tscn" id="9_ornament"]
+[ext_resource type="PackedScene" path="res://ui/screens/menu_alert.tscn" id="10_alert"]
 
 [sub_resource type="InputEventAction" id="InputEventAction_back"]
 action = &"ui_cancel"
@@ -66,7 +67,7 @@ theme_override_constants/separation = 8
 [node name="Eyebrow" type="Label" parent="Margin/Body/Left/Header"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_type_variation = &"MutedLabel"
+theme_type_variation = &"MutedEyebrowLabel"
 uppercase = true
 
 [node name="Title" type="Label" parent="Margin/Body/Left/Header"]
@@ -203,13 +204,9 @@ layout_mode = 2
 theme_type_variation = &"MutedLabel"
 autowrap_mode = 3
 
-[node name="Error" type="Label" parent="Margin/Body/Left"]
+[node name="Error" parent="Margin/Body/Left" instance=ExtResource("10_alert")]
 unique_name_in_owner = true
-visible = false
-custom_minimum_size = Vector2(340, 0)
 layout_mode = 2
-theme_type_variation = &"HudWarning"
-autowrap_mode = 3
 
 [node name="Right" type="VBoxContainer" parent="Margin/Body"]
 unique_name_in_owner = true

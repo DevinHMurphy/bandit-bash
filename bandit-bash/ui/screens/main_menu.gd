@@ -16,8 +16,8 @@ extends Control
 ## [b]Multiplayer:[/b] Multiplayer opens the lobby. Resume Campaign, tagged with its floor, and
 ## Abandon Multiplayer Campaign, with the [HostedCampaignCard], while the save file hosts a
 ## campaign; a save may hold both. Both abandons read in the danger colour and ask first
-## ([MenuDialog]), then archive the run as lost. A failed load shows on the error line and leaves
-## Continue pressable, focus on it, since a retry can work.[br]
+## ([MenuDialog]), then archive the run as lost. A failed load shows in the [MenuAlert] under the
+## list and leaves Continue pressable, focus on it, since a retry can work.[br]
 ## A menu list, Change save (and B: Save Select) and Quit muted under a divider; hints in the
 ## [ScreenHost]'s bar, no run bar. On a 720-unit frame, centred on taller screens: the cards sit a
 ## step below the column's top, rising when a run and a campaign need it; the version line hides
@@ -78,7 +78,7 @@ var _card_drop: float = 0.0
 @onready var _change_save_button: Button = %ChangeSaveButton
 @onready var _quit_button: Button = %QuitButton
 @onready var _notice_label: Label = %Notice
-@onready var _error_label: Label = %Error
+@onready var _error_alert: MenuAlert = %Error
 @onready var _run_card: RunCard = %RunCard
 @onready var _hosted_card: HostedCampaignCard = %HostedCampaignCard
 @onready var _dialog: MenuDialog = %AbandonDialog
@@ -102,7 +102,7 @@ func _ready() -> void:
 	_dialog.cancelled.connect(_on_abandon_dialog_cancelled)
 	_card_drop = _top_gap.custom_minimum_size.y
 	_show_line(_notice_label, "")
-	_show_line(_error_label, "")
+	_error_alert.text = ""
 	_refresh()
 	_first_button().grab_focus.call_deferred()
 
@@ -122,9 +122,9 @@ func get_dialog() -> MenuDialog:
 	return _dialog
 
 
-## The error line's text; empty while hidden.
+## The alert's text; empty while hidden.
 func get_error_text() -> String:
-	return _error_label.text if _error_label.visible else ""
+	return _error_alert.text if _error_alert.visible else ""
 
 
 ## The notice line's text (an abandon's outcome); empty while hidden.
@@ -241,10 +241,9 @@ func _on_continue_button_pressed() -> void:
 	var err: Error = SaveService.continue_solo_run()
 	if err != OK:
 		_show_line(_notice_label, "")
-		_show_line(
-				_error_label,
-				"Couldn't load the run (%s). You can abandon it." % [error_string(err)]
-		)
+		_error_alert.text = "Couldn't load the run (%s). You can abandon it." % [
+			error_string(err),
+		]
 		return
 	SceneRouter.goto_screen(SceneRouter.Screen.LOADING)
 
@@ -257,10 +256,9 @@ func _on_resume_multi_button_pressed() -> void:
 	var err: Error = SaveService.load_multiplayer_campaign()
 	if err != OK:
 		_show_line(_notice_label, "")
-		_show_line(
-				_error_label,
-				"Couldn't load the campaign (%s). You can abandon it." % [error_string(err)]
-		)
+		_error_alert.text = "Couldn't load the campaign (%s). You can abandon it." % [
+			error_string(err),
+		]
 		return
 	SceneRouter.goto_screen(SceneRouter.Screen.LOBBY)
 
@@ -298,12 +296,12 @@ func _on_abandon_dialog_confirmed() -> void:
 	_hints.context = &"MENU"
 	var err: Error = SaveService.abandon_run(_pending_abandon)
 	var what: String = "Run" if _pending_abandon == CampaignData.Mode.SOLO else "Campaign"
-	_show_line(_error_label, "")
+	_error_alert.text = ""
 	_show_line(_notice_label, "")
 	if err != OK:
-		_show_line(_error_label, "Couldn't abandon it (%s)." % [error_string(err)])
+		_error_alert.text = "Couldn't abandon it (%s)." % [error_string(err)]
 	elif SaveService.last_archive_error != OK:
-		_show_line(_error_label, "%s abandoned. It couldn't be saved to the archive." % [what])
+		_error_alert.text = "%s abandoned. It couldn't be saved to the archive." % [what]
 	else:
 		_show_line(_notice_label, "%s abandoned and saved to the archive." % [what])
 	_refresh()

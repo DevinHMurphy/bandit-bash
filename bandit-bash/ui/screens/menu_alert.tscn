@@ -1,0 +1,28 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/screens/menu_alert.gd" id="1_alert"]
+
+[node name="MenuAlert" type="PanelContainer"]
+visible = false
+mouse_filter = 2
+theme_type_variation = &"AlertPanel"
+script = ExtResource("1_alert")
+
+[node name="Row" type="HBoxContainer" parent="."]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 10
+
+[node name="Glyph" type="Label" parent="Row"]
+layout_mode = 2
+size_flags_vertical = 0
+theme_type_variation = &"AlertGlyphLabel"
+text = "!"
+
+[node name="Text" type="Label" parent="Row"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(120, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"BodyLabel"
+autowrap_mode = 3

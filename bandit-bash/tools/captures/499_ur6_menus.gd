@@ -64,9 +64,8 @@ func _main_menu_shots() -> void:
 	SaveFile.delete(hosted_path)
 	await goto(SCREEN_MAIN_MENU, "ur6_main_menu_again")
 	main = scene()
-	var error: Label = main.get_node(^"%Error")
-	error.text = "Couldn't load the run (File corrupt). You can abandon it."
-	error.visible = true
+	var alert: Control = main.get_node(^"%Error")
+	alert.set(&"text", "Couldn't load the run (File corrupt). You can abandon it.")
 	note("ur6: the failed Continue's line staged (its text as the screen writes it)")
 	await capture("ur6_main_menu_continue_failed")
 
