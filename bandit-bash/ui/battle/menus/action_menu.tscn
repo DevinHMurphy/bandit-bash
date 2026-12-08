@@ -1,14 +1,18 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://ui/battle/menus/action_menu.gd" id="1_menu"]
 [ext_resource type="Theme" path="res://ui/theme/battle_theme.tres" id="2_theme"]
-[ext_resource type="PackedScene" path="res://ui/battle/menus/menu_row.tscn" id="3_row"]
+[ext_resource type="PackedScene" path="res://ui/battle/menus/action_ring.tscn" id="3_ring"]
+[ext_resource type="Resource" path="res://ui/battle/menus/action_glyphs.tres" id="4_glyphs"]
 
 [node name="ActionMenu" type="PanelContainer"]
+focus_mode = 2
+mouse_filter = 2
 theme = ExtResource("2_theme")
+theme_type_variation = &"ModalHostPanel"
 script = ExtResource("1_menu")
-row_scene = ExtResource("3_row")
+glyphs = ExtResource("4_glyphs")
 
-[node name="Rows" type="VBoxContainer" parent="."]
+[node name="Ring" parent="." instance=ExtResource("3_ring")]
 unique_name_in_owner = true
 layout_mode = 2

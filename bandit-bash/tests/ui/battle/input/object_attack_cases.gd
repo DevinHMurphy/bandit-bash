@@ -6,7 +6,7 @@
 # File:     object_attack_cases.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: November 19, 2026
+# Modified: December 8, 2026
 # ==============================================================================
 
 extends "res://tests/ui/battle/input/rune_cases.gd"
@@ -305,8 +305,8 @@ func _attack_object(
 
 
 # Selects unit_id on its own tile and picks Demolish in its menu by device: a click on the tile
-# twice and on the row, or accept twice and up / down to the row (the keys when the tile is
-# covered, for the mouse). Returns whether TARGET opened on Demolish.
+# twice and on the wedge, or accept twice and the wedge's letter or stick and accept (the keys
+# when the tile is covered, for the mouse). Returns whether TARGET opened on Demolish.
 func _open_demolish(h: TurnInputCases.Harness, device: Device, unit_id: String) -> bool:
 	var c: BattleController = h.controller
 	var tile: Vector2i = h.session.state.tile_of(unit_id)
@@ -318,14 +318,9 @@ func _open_demolish(h: TurnInputCases.Harness, device: Device, unit_id: String) 
 		var keys: Device = Device.KEYS if device == Device.MOUSE else device
 		_press(keys, &"ui_accept")
 		_press(keys, &"ui_accept")
-	var menu: ActionMenu = h.host.top() as ActionMenu
-	if c.get_stage() != ACTION or menu == null:
+	if c.get_stage() != ACTION or not h.host.top() is ActionMenu:
 		return false
-	var options: Array[TurnInputModel.ActionOption] = menu.get_options()
-	for i: int in options.size():
-		if options[i].kind == DEMOLISH_KIND:
-			_pick_row(h, device, menu.get_rows(), i)
-			break
+	_pick_wedge(h, device, DEMOLISH_KIND)
 	return c.get_stage() == TARGET
 
 
