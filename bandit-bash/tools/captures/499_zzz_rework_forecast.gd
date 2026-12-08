@@ -6,15 +6,15 @@
 # File:     499_zzz_rework_forecast.gd
 # Author:
 # Created:  December 1, 2026
-# Modified: December 7, 2026
+# Modified: December 8, 2026
 # ==============================================================================
 
 extends "res://tools/captures/capture_group.gd"
 ## The combat rework's battle UI (profiles-and-defense.md) on a seeded solo run standing in for the
 ## run in CampaignService, which saves nothing, as 499_x_token_slots' does. In its Standard combat a
 ## melee player unit is stood beside an enemy in the state (said in a NOTE; the tokens stay), and
-## its weapon and the enemy's Stance, Block and DEF set per shot: forecasts with a Smash and a
-## counter at risk, a Slip into armor, and a counter cancelled for certain with the crit line; the
+## its weapon and the enemy's Stance, Block and DEF set per shot: forecasts, picked as the player
+## picks them so targeting docks, with a Smash and a counter at risk, a Slip into armor, and a counter cancelled for certain with the crit line; the
 ## unit detail; an enemy's profile mark tooltip; the tile info as a Camp's; the board key; the
 ## Off-balance beat from played facts; and the Armory compare of a dagger and a sword. The run comes
 ## back after, so the next group starts on the map. Runs after 499_zz_rework_keywords by name.[br]
@@ -111,7 +111,8 @@ func _forecast_shots(
 	session.state.set_stance(target, stance_max)
 
 
-# Opens the forecast of actor's attack on target in the panel host and shoots it.
+# Opens the forecast of actor's attack on target as the player does (the unit selected where it
+# stands, Attack, the target made current and accepted), so targeting docks; shoots it, backs out.
 func _forecast(
 		controller: BattleController,
 		session: CombatSession,
@@ -119,17 +120,29 @@ func _forecast(
 		target: String,
 		shot_name: String
 ) -> void:
-	var command: UnitTurnCommand = UnitTurnCommand.new(
-			0, actor, UnitTurnCommand.Action.ATTACK, target
-	)
-	var model: ForecastViewModel = ForecastViewModel.build(session, command)
-	if model.forecast == null or not model.forecast.is_legal:
-		fail("rework: %s's forecast isn't legal (%s)" % [shot_name, model.notes])
-		return
-	controller.panel_host.open(controller.forecast_panel_scene, model)
-	await frames(SETTLE_FRAMES)
-	await capture(shot_name)
-	controller.panel_host.back()
+	var tile: Vector2i = session.state.tile_of(actor)
+	controller.move_cursor(tile)
+	controller.confirm_tile(tile)
+	controller.confirm_tile(tile)
+	var menu: ActionMenu = controller.panel_host.top() as ActionMenu
+	if menu != null and menu.is_legal(ActionMenu.Slot.ATTACK):
+		menu.choose(ActionMenu.Slot.ATTACK)
+		await frames(SETTLE_FRAMES)
+	var list: TargetList = controller.get_target_list()
+	var at: Vector2i = session.state.tile_of(target)
+	if list != null:
+		for _i: int in list.size():
+			if list.current().tile == at:
+				break
+			controller.cycle_target(true)
+		controller.confirm_tile(at)
+		await frames(SETTLE_FRAMES)
+	if controller.get_stage() == BattleController.Stage.CONFIRM:
+		await capture(shot_name)
+	else:
+		fail("rework: %s's forecast didn't open" % [shot_name])
+	while controller.step_back():
+		pass
 	await frames(SETTLE_FRAMES)
 
 

@@ -456,7 +456,6 @@ func _fill_sides(session: CombatSession) -> void:
 	var exchange: CombatForecast.ExchangeForecast = forecast as CombatForecast.ExchangeForecast
 	if exchange == null:
 		return
-	var crit_cells: Array[String] = [row("Crit").actor, row("Crit").target]
 	var crit_lines: Array[String] = [NONE_TEXT, NONE_TEXT]
 	if row(CRIT_LINE_LABEL) != null:
 		crit_lines = [row(CRIT_LINE_LABEL).actor, row(CRIT_LINE_LABEL).target]
@@ -466,12 +465,13 @@ func _fill_sides(session: CombatSession) -> void:
 		var shown: SideView = sides[i]
 		var can_crit: bool = crit_lines[i] != NONE_TEXT
 		# ASSUMPTION: (P24 475) the actor's crit line always shows, as the board's "Crit 0%"; the
-		# target's only when its counter can crit.
+		# target's only when its counter can crit. Strikes with different chances show the best.
 		if i == 0 or can_crit:
-			var cell: String = crit_cells[i]
-			if cell == NONE_TEXT and reads[i].crit_chance >= 0:
-				cell = "%d%%" % [reads[i].crit_chance]
-			shown.crit_line = CRIT_SHORT_FORMAT % [cell]
+			var best: int = reads[i].crit_chance
+			for attack: CombatForecast.AttackForecast in exchange.attacks:
+				if attack.attacker_id == shown.unit_id:
+					best = maxi(best, attack.crit_chance)
+			shown.crit_line = CRIT_SHORT_FORMAT % ["%d%%" % [best] if best >= 0 else NONE_TEXT]
 			if can_crit:
 				shown.crit_line += CRIT_DAMAGE_FORMAT % [_crit_damage(crit_lines[i])]
 		shown.defeat_odds = _defeat_odds(exchange, _side_outcome(exchange, reads[i]))
