@@ -1,20 +1,54 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://ui/campaign/hand_over_row.gd" id="1_row"]
+[ext_resource type="PackedScene" path="res://ui/campaign/item_art_slot.tscn" id="2_art"]
 
-[node name="HandOverRow" type="HBoxContainer"]
-theme_override_constants/separation = 8
+[node name="HandOverRow" type="PanelContainer"]
+theme_type_variation = &"RowPanel"
 script = ExtResource("1_row")
 
-[node name="ItemName" type="Label" parent="."]
+[node name="Line" type="HBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="ArtSlot" parent="Line" instance=ExtResource("2_art")]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+slot_size = 40.0
+art_size = 32.0
+
+[node name="Words" type="VBoxContainer" parent="Line"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(300, 0)
 layout_mode = 2
+size_flags_horizontal = 3
 size_flags_vertical = 4
+theme_override_constants/separation = 0
+
+[node name="ItemName" type="Label" parent="Line/Words"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"BodyLabel"
 text = "Item (unit's)"
 autowrap_mode = 3
 
-[node name="Places" type="HBoxContainer" parent="."]
+[node name="Kind" type="Label" parent="Line/Words"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+autowrap_mode = 3
+
+[node name="Problem" type="Label" parent="Line/Words"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_type_variation = &"ErrorLabel"
+autowrap_mode = 3
+
+[node name="Places" type="HBoxContainer" parent="Line"]
 unique_name_in_owner = true
 layout_mode = 2
+size_flags_vertical = 4
 theme_override_constants/separation = 6

@@ -1,0 +1,28 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/campaign/item_art_slot.gd" id="1_slot"]
+[ext_resource type="PackedScene" path="res://ui/common/dashed_border.tscn" id="2_border"]
+[ext_resource type="PackedScene" path="res://ui/campaign/victory/reward_icon.tscn" id="3_icon"]
+
+[node name="ItemArtSlot" type="Control"]
+custom_minimum_size = Vector2(44, 44)
+layout_mode = 3
+anchors_preset = 0
+size_flags_horizontal = 0
+size_flags_vertical = 0
+mouse_filter = 2
+script = ExtResource("1_slot")
+
+[node name="DashedBorder" parent="." instance=ExtResource("2_border")]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+corner_radius = 4
+
+[node name="Art" parent="." instance=ExtResource("3_icon")]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 6.0
+offset_top = 6.0
+offset_right = 38.0
+offset_bottom = 38.0

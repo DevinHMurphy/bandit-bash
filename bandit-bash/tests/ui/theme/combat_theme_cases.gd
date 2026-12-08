@@ -138,10 +138,9 @@ const ACCENT_KEPT: Array[StringName] = [
 	&"ObjectLootGlyph", &"StancePips", &"ModifierGlyph",
 ]
 
-## The types drawn in the rarity colours, which the neutrals check leaves to the rarity set.
+## The types drawn in the rarity tokens, which the neutrals check leaves to the rarity set.
 const RARITY_TYPES: Array[StringName] = [
-	UiTokens.RARITY_THEME_TYPE, &"RarityLineCommon", &"RarityLineUncommon", &"RarityLineRare",
-	&"RarityLineLegendary",
+	&"RarityLineCommon", &"RarityLineUncommon", &"RarityLineRare", &"RarityLineLegendary",
 ]
 
 ## Combat text colours and the fills they sit on.
@@ -399,8 +398,7 @@ func _test_mirror() -> void:
 func _test_neutrals() -> void:
 	var found: PackedStringArray = []
 	for type: StringName in _battle.get_type_list():
-		# The rarity colours are their own set (UiTokens.rarity_color): Common's grey and
-		# Legendary's gold match the old muted text and the accent by design.
+		# The rarity tokens are their own set: Common's grey matches the old muted text by design.
 		if RARITY_TYPES.has(type):
 			continue
 		var colours: Dictionary[String, Color] = {}

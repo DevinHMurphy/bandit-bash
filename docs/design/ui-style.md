@@ -142,6 +142,10 @@ Every colour comes from a token. Names are the theme's: the colours of the `Pale
 | `seat_0_text` | `#8fb0ff` | `seat_0`'s hue as text on panels: the HUD's headers on the host's map |
 | `seat_2_text` | `#eb9cf7` | `seat_2`'s hue as text on panels |
 | `fire` | `#d98c3c` | The camp's background glow; never text |
+| `rarity_common` | `#a6afb9` | A Common item: its art frame, and its rarity as text on panels |
+| `rarity_uncommon` | `#89b4df` | An Uncommon item, likewise |
+| `rarity_rare` | `#6fd6c8` | A Rare item, likewise |
+| `rarity_legendary` | `#bba5ea` | A Legendary item, likewise |
 
 - **Contrast:** `text` and `text_muted` on `panel` and `panel_raised` meet WCAG AA (4.5:1):
   `text` 10.30:1 on `panel` and 7.78:1 on `panel_raised`, `text_muted` 5.99:1 and 4.52:1
@@ -169,6 +173,9 @@ Every colour comes from a token. Names are the theme's: the colours of the `Pale
   carry them: `seat_0_text` 6.22:1 on `panel` and 4.70:1 on `panel_raised`, `seat_2_text`
   6.74:1 and 5.09:1; `seat_1` (7.96:1, 6.01:1) and `seat_3` (11.36:1, 8.58:1) pass as they
   are. `tests/ui/theme/` measures each.
+- **Rarity** (the boards' `rarity` colours, P24 372, a draft for the user to confirm): Common to
+  Legendary each have a token; a Basic or Unique item and an heirloom take `border`. Each passes
+  as text on `panel` and `panel_raised` (`tests/ui/theme/` measures them).
 - **Keyword tooltip:** a tooltip panel, the keyword's name in Alegreya in its colour
   (`KeywordTooltipName`), its explanation below in body text; several stack in a column beside
   the card, 4 units apart; under it (else over it) for a card in a row of choices.

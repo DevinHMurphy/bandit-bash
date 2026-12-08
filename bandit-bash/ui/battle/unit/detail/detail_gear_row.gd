@@ -15,8 +15,8 @@ extends HBoxContainer
 ## in its [RarityArtFrame], its name (a default weapon's with its [DefaultTag]), its rarity line,
 ## then the weapon's profile or the item's effect text, a weapon's led by its [ProfileMark] in its
 ## unit's side's style, a consumable's uses, and in Extended details its rows. The card takes the
-## item's rarity look ([RarityStyle], [RarityCardFrame]); an empty slot shows a dashed square and
-## [member empty_text] ([DashedBorder]). Holds no rules.[br]
+## item's rarity look ([RarityStyle], [RarityCardFrame]); an empty slot shows the art slot's dashed
+## edge and [member empty_text]. Holds no rules.[br]
 ## While it shows text it is a focus stop the panel steps keys and pads through (the mouse never
 ## focuses it), so key or pad focus shows its keywords beside it ([EffectText]); it draws the
 ## theme's focus look ([code]Button[/code]'s [code]focus[/code] style) on its edge while focused.
@@ -38,8 +38,6 @@ var _card: UnitDetailViewModel.GearCard = null
 @onready var _frame: RarityCardFrame = %Frame
 @onready var _heading: Label = %Heading
 @onready var _art: RarityArtFrame = %Art
-@onready var _icon: RewardIcon = %Icon
-@onready var _empty_art: Control = %EmptyArt
 @onready var _item: Label = %Item
 @onready var _default_tag: DefaultTag = %DefaultTag
 @onready var _rarity: Label = %Rarity
@@ -119,9 +117,9 @@ func get_art_frame() -> RarityArtFrame:
 	return _art
 
 
-## Whether the empty slot's dashed square shows, for tests.
+## Whether the empty slot's dashed edge shows, for tests.
 func is_empty_shown() -> bool:
-	return _empty_art.visible
+	return _art.get_state() == ItemArtSlot.State.EMPTY
 
 
 ## The profile mark, for tests; shown only on a weapon's card.
@@ -136,7 +134,7 @@ func is_default_tag_shown() -> bool:
 
 ## The icon shown, for tests; null while hidden or the placeholder.
 func get_icon() -> Texture2D:
-	return _icon.texture if _art.visible else null
+	return _art.get_art()
 
 
 ## The detail text, for tests of its keywords and tooltips.
@@ -174,14 +172,17 @@ func _show(
 		look = RarityStyle.look_of(card.rarity)
 	_panel.theme_type_variation = &"DetailCardEmpty" if is_empty else &"DetailCard"
 	_frame.look = look
+	# ASSUMPTION: the item's icon stands in for its type's glyph until type glyphs are drawn.
+	_frame.glyph = null if is_empty or not has_look else card.icon
 	_heading.text = card.slot
 	_item.text = empty_text if is_empty else card.name
 	_item.theme_type_variation = &"DetailCardNote" if is_empty else &"DetailCardName"
-	_art.visible = not is_empty
-	_art.look = look if look != RarityStyle.Look.NONE else RarityStyle.Look.NEUTRAL
+	_art.look = look
 	_art.is_rounded = card.weapon == null
-	_icon.texture = card.icon
-	_empty_art.visible = is_empty
+	if is_empty:
+		_art.show_empty()
+	else:
+		_art.show_art(card.icon)
 	_default_tag.visible = is_default and not is_empty
 	_rarity.text = RarityStyle.line_text(card.rarity, card.kind) if has_look and not is_empty else ""
 	_rarity.theme_type_variation = RarityStyle.line_type(look)

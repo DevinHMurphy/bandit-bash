@@ -6,7 +6,7 @@
 # File:     guildhall_panel.gd
 # Author:
 # Created:  November 20, 2026
-# Modified: December 4, 2026
+# Modified: December 8, 2026
 # ==============================================================================
 
 class_name GuildhallPanel
@@ -325,7 +325,8 @@ func _show_hand_over() -> void:
 						item_id, seat_run, _joining, owner_name, _catalog
 				),
 				place,
-				refusals
+				refusals,
+				_definition_of(item_id)
 		)
 		row.place_chosen.connect(choose_place)
 	_add_choice("Best fit", true, choose_replaced.bind(_replaced_id))
@@ -450,6 +451,14 @@ func _place_of(item_id: String) -> int:
 
 
 # Whether the recruit can use the leaving unit's item item_id: a weapon of a type it wields.
+# The definition of item_id, held by the seat or brought by the recruit; null when unknown.
+func _definition_of(item_id: String) -> ItemDefinition:
+	var item: ItemInstance = _run.seat_run(_seat).items.get(item_id, null)
+	if item == null:
+		item = _joining.items.get(item_id, null)
+	return null if item == null else _catalog.item(item.definition_id)
+
+
 func _recruit_can_use(item_id: String) -> bool:
 	var item: ItemInstance = _run.seat_run(_seat).items.get(item_id, null)
 	var definition: ItemDefinition = null if item == null else _catalog.item(item.definition_id)

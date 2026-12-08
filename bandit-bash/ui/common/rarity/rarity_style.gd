@@ -13,13 +13,13 @@ class_name RarityStyle
 extends RefCounted
 ## How a card shows its item's rarity, three ways at once: a 3 px band on top, the art frame in the
 ## rarity colour, and the rarity written under the name (revision 6, "Reward cards";
-## [code]tokens.json[/code] → rarity). Unit detail's gear cards and UR13's reward cards share it,
-## through [RarityCardFrame] and [RarityArtFrame]. Static; never instanced.[br]
-## Looks: Basic shows the item's type alone, with no band, gem or glow, and a slate frame. Common
-## and Unique take Common's look, Unique written out. Uncommon adds a gem; Rare a hairline and a
-## soft glow; Legendary a purple-to-gold band and a gold gem. Heirloom tiers map in
-## [constant HEIRLOOM_LOOKS] (common, uncommon and rare to those looks, the rest to the slate).
-## [method line_type] names battle-theme label types; a screen out of battle mirrors them.
+## [code]tokens.json[/code] → rarity), in the rarity tokens ([constant UiTokens.RARITY_COMMON]
+## and on). Unit detail's gear cards and UR13's reward cards share it, through [RarityCardFrame]
+## and [RarityArtFrame]. Static; never instanced.[br]
+## Looks: Basic shows the item's type alone, with no band, gem or glow, on the plain border.
+## Common and Unique take Common's look, Unique written out. Uncommon adds a gem; Rare a hairline
+## and a soft glow; Legendary a purple-to-gold band and a gold gem. Heirloom tiers map in
+## [constant HEIRLOOM_LOOKS]. [method line_type] names battle-theme types; out of battle, mirror.
 ##
 ## @tutorial(Revision 6): docs/design/ui-redesign/revision-6.md
 
@@ -27,7 +27,7 @@ extends RefCounted
 enum Look {
 	## Off the loot ladder with no band: Basic items (starting gear).
 	NONE = 0,
-	## The slate band and frame of a card off the ladder that names its tier (heirlooms).
+	## The plain band and frame of a card off the ladder that names its tier (heirlooms).
 	NEUTRAL = 1,
 	## Common, and Unique until it has a look of its own.
 	COMMON = 2,
@@ -37,7 +37,7 @@ enum Look {
 }
 
 ## The look of each heirloom tier ([constant ContentIds.HEIRLOOM_TIERS]), for the reward cards:
-## the pool's tiers read like loot, Shop, starting and Commander heirlooms take the slate. Unit
+## the pool's tiers read like loot, Shop, starting and Commander heirlooms the plain look. Unit
 ## detail's heirloom cards don't use it yet.
 const HEIRLOOM_LOOKS: Dictionary[String, Look] = {
 	ContentIds.HEIRLOOM_COMMON: Look.COMMON,
@@ -71,8 +71,8 @@ static func look_of(rarity: ItemDefinition.Rarity) -> Look:
 	return Look.NONE
 
 
-## The look of a heirloom of [param tier] ([constant HEIRLOOM_LOOKS]); the slate for an unknown
-## tier.
+## The look of a heirloom of [param tier] ([constant HEIRLOOM_LOOKS]); the plain one for an
+## unknown tier.
 static func heirloom_look(tier: String) -> Look:
 	return HEIRLOOM_LOOKS.get(tier, Look.NEUTRAL)
 
@@ -85,18 +85,24 @@ static func line_text(rarity: ItemDefinition.Rarity, kind: String) -> String:
 	return LINE_FORMAT % [RARITY_NAMES[rarity], kind]
 
 
-## [param look]'s colour: its band, frame, hairline and written line.
-static func color_of(look: Look) -> Color:
+## [param look]'s [UiTokens] colour token: its rarity's from Common to Legendary, else the plain
+## [constant UiTokens.BORDER], as [method ItemArtSlot.rarity_token] frames Basic items.
+static func token_of(look: Look) -> StringName:
 	match look:
 		Look.COMMON:
-			return UiTokens.rarity_color(UiTokens.RARITY_COMMON)
+			return UiTokens.RARITY_COMMON
 		Look.UNCOMMON:
-			return UiTokens.rarity_color(UiTokens.RARITY_UNCOMMON)
+			return UiTokens.RARITY_UNCOMMON
 		Look.RARE:
-			return UiTokens.rarity_color(UiTokens.RARITY_RARE)
+			return UiTokens.RARITY_RARE
 		Look.LEGENDARY:
-			return UiTokens.rarity_color(UiTokens.RARITY_LEGENDARY)
-	return UiTokens.rarity_color(UiTokens.RARITY_NEUTRAL)
+			return UiTokens.RARITY_LEGENDARY
+	return UiTokens.BORDER
+
+
+## [param look]'s colour ([method token_of]): its band, frame, hairline and written line.
+static func color_of(look: Look) -> Color:
+	return UiTokens.color(token_of(look))
 
 
 ## The written line's battle-theme label type for [param look]; muted for none and the slate.
@@ -128,18 +134,17 @@ static func has_glow(look: Look) -> bool:
 	return look >= Look.RARE
 
 
-## The gem's colour for [param look]: Legendary's gold, else the rarity's.
+# ASSUMPTION: Legendary's gold is the accent token, tokens.json's legendary gold (#d9b45a).
+## The gem's colour for [param look]: Legendary's gold ([constant UiTokens.ACCENT]), else the
+## rarity's. Also the gold Legendary's band runs to.
 static func gem_color(look: Look) -> Color:
 	if look == Look.LEGENDARY:
-		return UiTokens.rarity_color(UiTokens.RARITY_LEGENDARY_GOLD)
+		return UiTokens.color(UiTokens.ACCENT)
 	return color_of(look)
 
 
-## The setting behind [param look]'s gem.
-static func gem_setting_color(look: Look) -> Color:
-	match look:
-		Look.UNCOMMON:
-			return UiTokens.rarity_color(UiTokens.RARITY_GEM_UNCOMMON)
-		Look.RARE:
-			return UiTokens.rarity_color(UiTokens.RARITY_GEM_RARE)
-	return UiTokens.rarity_color(UiTokens.RARITY_LEGENDARY_GOLD)
+# ASSUMPTION: the gem's setting is the art well's dark ground, not tokens.json's per-rarity
+# settings, which have no token.
+## The rim around [param look]'s gem: the art well's ground ([constant UiTokens.BG]).
+static func gem_setting_color(_look: Look) -> Color:
+	return UiTokens.color(UiTokens.BG)

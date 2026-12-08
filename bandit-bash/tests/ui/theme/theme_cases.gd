@@ -12,11 +12,11 @@
 extends RefCounted
 ## The out-of-battle theme against the UI style guide (docs/design/ui-style.md), for the ui/theme
 ## suite: [code]game_theme.tres[/code]'s Palette tokens, read alike through [UiTokens]; the
-## contrast of text, keyword and seat colours on panels and chips; every colour in both themes a
-## token of either set at some alpha, white, clear or a listed placeholder; no font size under 14
-## in the project theme or under 12 in the battle theme but the listed icon glyphs; the type
-## scale's fonts with each font folder's licence; the row looks; each seat's event log frame; the
-## modifier icon types. The combat set is [code]combat_theme_cases.gd[/code]'s. No autoload is
+## contrast of text, keyword, seat and rarity colours on panels and chips; every colour in both
+## themes a token of either set at some alpha, white, clear or a listed placeholder; no font size
+## under 14 in the project theme or under 12 in the battle theme but the listed icon glyphs; the
+## type scale's fonts with each font folder's licence; the row looks; each seat's event log frame;
+## the modifier icon types. The combat set is [code]combat_theme_cases.gd[/code]'s. No autoload is
 ## named or needed.
 
 # The suite that runs this file; tests/case_files.gd finds it by this line.
@@ -35,7 +35,8 @@ const GUIDE: Dictionary[StringName, String] = {
 	&"darkness": "6b4fa0", &"danger_text": "f4978e", &"heal_text": "7fbe89",
 	&"block_text": "89b4df", &"darkness_text": "bba5ea", &"seat_0": "1f5ae0", &"seat_1": "4be37a",
 	&"seat_2": "e486f5", &"seat_3": "fff06a", &"seat_0_text": "8fb0ff", &"seat_2_text": "eb9cf7",
-	&"fire": "d98c3c",
+	&"fire": "d98c3c", &"rarity_common": "a6afb9", &"rarity_uncommon": "89b4df",
+	&"rarity_rare": "6fd6c8", &"rarity_legendary": "bba5ea",
 }
 
 ## The chip fills text sits on: warnings and the enemy side, the darkness banner and log rows.
@@ -151,7 +152,7 @@ func _test_tokens() -> void:
 	), project.resource_path if project != null else "none")
 
 
-# Text and muted text on panel and raised panel, by WCAG relative luminance.
+# Text, muted, seat, rarity and keyword text on panel and raised panel, by WCAG luminance.
 func _test_contrast() -> void:
 	for text: StringName in [UiTokens.TEXT, UiTokens.TEXT_MUTED]:
 		for back: StringName in [UiTokens.PANEL, UiTokens.PANEL_RAISED]:
@@ -170,6 +171,15 @@ func _test_contrast() -> void:
 			_check.call("contrast: seat %d's text colour %s on %s is %.2f:1 (at least %.1f)" % [
 				seat, UiTokens.SEAT_TEXTS[seat], back, as_text, MIN_CONTRAST,
 			], as_text >= MIN_CONTRAST)
+	for rarity: StringName in [
+		UiTokens.RARITY_COMMON, UiTokens.RARITY_UNCOMMON, UiTokens.RARITY_RARE,
+		UiTokens.RARITY_LEGENDARY,
+	]:
+		for back: StringName in [UiTokens.PANEL, UiTokens.PANEL_RAISED]:
+			var as_rarity: float = contrast(UiTokens.color(rarity), UiTokens.color(back))
+			_check.call("contrast: rarity text %s on %s is %.2f:1 (at least %.1f)" % [
+				rarity, back, as_rarity, MIN_CONTRAST,
+			], as_rarity >= MIN_CONTRAST)
 	var groups: int = 0
 	for group: int in KeywordEntry.ColourGroup.values():
 		var item: StringName = KeywordEntry.colour_item(group)
@@ -396,9 +406,6 @@ func _note_colour(
 			return
 	for token: StringName in UiTokens.COMBAT_ALL:
 		if Color(colour, 1.0).is_equal_approx(Color(UiTokens.combat_color(token), 1.0)):
-			return
-	for token: StringName in UiTokens.RARITY_ALL:
-		if Color(colour, 1.0).is_equal_approx(Color(UiTokens.rarity_color(token), 1.0)):
 			return
 	var key: String = "%s:%s/%s" % [file, type, name]
 	if not NOT_TOKENS.has(key):

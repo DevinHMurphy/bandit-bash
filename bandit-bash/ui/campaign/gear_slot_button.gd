@@ -6,7 +6,7 @@
 # File:     gear_slot_button.gd
 # Author:
 # Created:  December 7, 2026
-# Modified: December 7, 2026
+# Modified: December 8, 2026
 # ==============================================================================
 
 class_name GearSlotButton
@@ -15,7 +15,8 @@ extends Button
 ## [RewardIcon], whose placeholder mark stands in for missing art), "—" when empty, or the unit's
 ## default ([DefaultWeaponEntry], greyed and tagged). While an item is carried
 ## ([method set_target]), the slot it came from is outlined solid and the slots it can go to
-## dashed, both in the [code]accent[/code] token, with words saying what a press does there.
+## dashed ([DashedBorder]), both in the [code]accent[/code] token, with words saying what a press
+## does there.
 ## Pressing it is reported as [signal Button.pressed]; the row passes it on. Reads no input action.
 
 ## What a carried item can do with the slot, as [method set_target] marks it.
@@ -41,7 +42,7 @@ enum Target {
 ## [b]Units:[/b] base units. [b]0.0:[/b] no outline.
 @export_range(0.0, 4.0, 0.5) var outline_width: float = 2.0
 
-## The dashes' length in the dashed outline.[br]
+## The dashes' length in the dashed outline, and the gap between them.[br]
 ## [b]Units:[/b] base units. Below 1 draws it solid.
 @export_range(0.0, 16.0, 1.0) var dash_length: float = 6.0
 
@@ -52,6 +53,7 @@ var _is_default: bool = false
 var _has_item: bool = false
 
 @onready var _content: MarginContainer = %Content
+@onready var _dashes: DashedBorder = %DashedBorder
 @onready var _icon: RewardIcon = %Icon
 @onready var _slot_label: Label = %SlotName
 @onready var _item_label: Label = %ItemName
@@ -64,22 +66,14 @@ func _ready() -> void:
 	fit_content()
 
 
+# The solid outline: the slot an item came from, or a dashed one drawn solid (dash_length under 1).
+# The dashed outline is the DashedBorder child's (_show_outline).
 func _draw() -> void:
-	if _target == Target.NONE or outline_width <= 0.0:
+	if outline_width <= 0.0 or not _is_solid_outline():
 		return
-	var color: Color = UiTokens.color(UiTokens.ACCENT)
 	var inset: float = outline_width * 0.5
 	var rect: Rect2 = Rect2(Vector2(inset, inset), size - Vector2(outline_width, outline_width))
-	if _target == Target.ORIGIN or dash_length < 1.0:
-		draw_rect(rect, color, false, outline_width)
-		return
-	var corners: PackedVector2Array = [
-		rect.position, Vector2(rect.end.x, rect.position.y), rect.end,
-		Vector2(rect.position.x, rect.end.y),
-	]
-	for i: int in corners.size():
-		draw_dashed_line(corners[i], corners[(i + 1) % corners.size()], color, outline_width,
-				dash_length)
+	draw_rect(rect, UiTokens.color(UiTokens.ACCENT), false, outline_width)
 
 
 ## Shows the slot [param slot_name] holding [param item_name] with [param item_icon] (null: the
@@ -95,7 +89,7 @@ func show_item(slot_name: String, item_name: String, item_icon: Texture2D) -> vo
 	_icon.visible = icon_size > 0.0 and _has_item
 	_default_entry.visible = false
 	_target = Target.NONE
-	queue_redraw()
+	_show_outline()
 	fit_content()
 
 
@@ -110,7 +104,7 @@ func show_default(slot_name: String, weapon: WeaponDefinition) -> void:
 	_default_entry.visible = true
 	_default_entry.show_weapon(weapon)
 	_target = Target.NONE
-	queue_redraw()
+	_show_outline()
 	fit_content()
 
 
@@ -124,7 +118,7 @@ func set_target(target: Target, words: String = "") -> void:
 	_item_label.visible = shows_words or not _is_default
 	_default_entry.visible = _is_default and not shows_words
 	_icon.visible = icon_size > 0.0 and _has_item and not shows_words
-	queue_redraw()
+	_show_outline()
 	fit_content()
 
 
@@ -156,6 +150,28 @@ func get_icon() -> RewardIcon:
 	return _icon
 
 
+## The dashed outline, shown while a carried item can go here, for tests.
+func get_dashed_border() -> DashedBorder:
+	return _dashes
+
+
 ## Sets the button's least height to its content's now, as [method UnitPickRow.fit_content] does.
 func fit_content() -> void:
 	custom_minimum_size.y = _content.get_combined_minimum_size().y
+
+
+# Whether the mark is drawn as one solid line: the origin, or dashes too short to draw.
+func _is_solid_outline() -> bool:
+	if _target == Target.ORIGIN:
+		return true
+	return _target == Target.CAN_GO and dash_length < 1.0
+
+
+# The dashed outline on the DashedBorder (dashes and gaps of dash_length, as before), the solid one
+# drawn here.
+func _show_outline() -> void:
+	_dashes.line_width = outline_width
+	_dashes.dash = dash_length
+	_dashes.gap = dash_length
+	_dashes.visible = _target == Target.CAN_GO and not _is_solid_outline() and outline_width > 0.0
+	queue_redraw()

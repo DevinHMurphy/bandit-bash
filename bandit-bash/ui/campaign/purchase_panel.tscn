@@ -1,92 +1,110 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://ui/campaign/purchase_panel.gd" id="1_panel"]
-[ext_resource type="PackedScene" path="res://ui/campaign/victory/reward_icon.tscn" id="2_icon"]
+[ext_resource type="PackedScene" path="res://ui/campaign/item_art_slot.tscn" id="2_art"]
 [ext_resource type="PackedScene" path="res://ui/campaign/item_comparison.tscn" id="3_compare"]
 [ext_resource type="PackedScene" path="res://ui/common/text/effect_text.tscn" id="4_text"]
+[ext_resource type="PackedScene" path="res://ui/common/compare/weapon_compare.tscn" id="5_weapon"]
+[ext_resource type="PackedScene" path="res://ui/campaign/item_usable_by.tscn" id="6_usable"]
 
-[node name="PurchasePanel" type="Control"]
-layout_mode = 3
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
+[node name="PurchasePanel" type="VBoxContainer"]
+custom_minimum_size = Vector2(384, 0)
+theme_override_constants/separation = 12
 script = ExtResource("1_panel")
 
-[node name="Backdrop" type="ColorRect" parent="."]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-color = Color(0, 0, 0, 0.6)
-
-[node name="Center" type="CenterContainer" parent="."]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 2
-
-[node name="Panel" type="PanelContainer" parent="Center"]
-custom_minimum_size = Vector2(560, 0)
-layout_mode = 2
-
-[node name="Margin" type="MarginContainer" parent="Center/Panel"]
-layout_mode = 2
-theme_override_constants/margin_left = 16
-theme_override_constants/margin_top = 12
-theme_override_constants/margin_right = 16
-theme_override_constants/margin_bottom = 12
-
-[node name="Column" type="VBoxContainer" parent="Center/Panel/Margin"]
-layout_mode = 2
-theme_override_constants/separation = 8
-
-[node name="Header" type="HBoxContainer" parent="Center/Panel/Margin/Column"]
-layout_mode = 2
-theme_override_constants/separation = 8
-
-[node name="Icon" parent="Center/Panel/Margin/Column/Header" instance=ExtResource("2_icon")]
+[node name="Eyebrow" type="Label" parent="."]
 unique_name_in_owner = true
 layout_mode = 2
+theme_type_variation = &"MutedLabel"
+text = "Common weapon · axe"
 
-[node name="Title" type="Label" parent="Center/Panel/Margin/Column/Header"]
+[node name="Header" type="HBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="ArtSlot" parent="Header" instance=ExtResource("2_art")]
+unique_name_in_owner = true
+layout_mode = 2
+slot_size = 76.0
+art_size = 64.0
+corner_radius = 6
+
+[node name="Title" type="Label" parent="Header"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 4
-theme_type_variation = &"HeaderLabel"
-text = "Buy item"
+theme_type_variation = &"CardTitleLabel"
+text = "Item"
+autowrap_mode = 3
 
-[node name="Details" parent="Center/Panel/Margin/Column" instance=ExtResource("4_text")]
+[node name="Details" parent="." instance=ExtResource("4_text")]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(528, 0)
+custom_minimum_size = Vector2(384, 0)
 layout_mode = 2
 marked_text = "Common weapon"
 
-[node name="ItemComparison" parent="Center/Panel/Margin/Column" instance=ExtResource("3_compare")]
+[node name="CompareRow" type="HBoxContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="CompareTitle" type="Label" parent="CompareRow"]
+layout_mode = 2
+size_flags_vertical = 4
+theme_type_variation = &"MutedLabel"
+text = "Compare with"
+
+[node name="Chips" type="HFlowContainer" parent="CompareRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 8
+
+[node name="WeaponCompare" parent="." instance=ExtResource("5_weapon")]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
 
-[node name="Question" type="Label" parent="Center/Panel/Margin/Column"]
+[node name="ItemComparison" parent="." instance=ExtResource("3_compare")]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(528, 0)
+visible = false
 layout_mode = 2
-text = "Onto which unit?"
+value_width = 144.0
+
+[node name="UsableRow" type="HBoxContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="UsableTitle" type="Label" parent="UsableRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+theme_type_variation = &"MutedLabel"
+text = "Can wield it"
+
+[node name="UsableBy" parent="UsableRow" instance=ExtResource("6_usable")]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+
+[node name="Question" type="Label" parent="."]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(384, 0)
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
 autowrap_mode = 3
 
-[node name="Choices" type="VBoxContainer" parent="Center/Panel/Margin/Column"]
+[node name="Choices" type="VBoxContainer" parent="."]
 unique_name_in_owner = true
 layout_mode = 2
+theme_override_constants/separation = 8
 
-[node name="Problem" type="Label" parent="Center/Panel/Margin/Column"]
+[node name="Problem" type="Label" parent="."]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(528, 0)
+custom_minimum_size = Vector2(384, 0)
 layout_mode = 2
+theme_type_variation = &"ErrorLabel"
 autowrap_mode = 3

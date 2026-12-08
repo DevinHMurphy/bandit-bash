@@ -6,12 +6,13 @@
 # File:     shop_panel_keywords_cases.gd
 # Author:
 # Created:  November 22, 2026
-# Modified: December 1, 2026
+# Modified: December 8, 2026
 # ==============================================================================
 
 extends RefCounted
 ## Keyword tooltips in the shop panels by keyboard and pad, for the ui/campaign suite. In the
-## [PurchasePanel]'s deal (the Iron Shield held, the Knight Shield offered), pad focus on a choice
+## [PurchasePanel]'s deal (the Iron Shield held, the Knight Shield offered; the pane in a panel at
+## the window's right edge, as the Armory holds it), pad focus on a choice
 ## shows the Details' and the comparison's keywords in one column on the Details text, each once;
 ## moving between choices keeps it; a hovered keyword adds none; focus leaving the panel, or the
 ## panel closing, hides it; mouse focus shows none while hovering still shows a keyword's own. The
@@ -28,13 +29,20 @@ const GUILDHALL_SCENE: PackedScene = preload("res://ui/campaign/guildhall_panel.
 
 const RUN_SEED: int = 0xBF9
 
+# The Armory's pane width, as armory_screen.tscn sets it. Units: base units.
+const PANE_WIDTH: float = 432.0
+
 # The equipment compared: Iron Shield (DEF, armor) held; Knight Shield (DEF, RES, armor) offered.
 const HELD_ID: String = "iron_shield"
 const OFFERED_ID: String = "knight_shield"
 const DEAL_IDS: PackedStringArray = ["def", "armor", "res"]
 
-# Details text staged on the deal, as an item's own details carry no keyword: HP is new, DEF is
-# the comparison's too.
+# The deal's column as it opens: the Knight Shield's own effect lines (the Details), then the
+# comparison's keywords not already in them.
+const OPENED_IDS: PackedStringArray = ["def", "res", "armor"]
+
+# Details text staged on the deal in place of the item's effect lines: HP is new, DEF is the
+# comparison's too.
 const STAGED_DETAILS: String = "+4 [kw=hp]HP[/kw] and +1 [kw=def]DEF[/kw]."
 const STAGED_IDS: PackedStringArray = ["hp", "def", "armor", "res"]
 
@@ -87,10 +95,10 @@ func _test_purchase_by_pad() -> void:
 	var details: EffectText = panel.get_node(^"%Details")
 	var buttons: Array[Button] = panel.get_choice_buttons()
 	_ok("purchase: the deal opens with its first choice under key or pad focus", (
-			buttons.size() == 3 and buttons[0].has_focus(true)
+			buttons.size() == 2 and buttons[0].has_focus(true)
 	), "%d choices" % [buttons.size()])
-	_ok("purchase: pad focus shows the comparison's keywords, each once, beside the panel", (
-			_shown_ids(details) == DEAL_IDS
+	_ok("purchase: pad focus shows the item's and comparison's keywords once, beside the pane", (
+			_shown_ids(details) == OPENED_IDS
 	), str(_shown_ids(details)))
 	details.marked_text = STAGED_DETAILS
 	_press_pad(JOY_BUTTON_DPAD_DOWN)
@@ -131,7 +139,7 @@ func _test_purchase_by_pad() -> void:
 			str(_shown_ids(details))
 	))
 	_free(outside)
-	_free(panel)
+	_free_pane(panel)
 
 
 func _test_purchase_by_mouse() -> void:
@@ -153,7 +161,7 @@ func _test_purchase_by_mouse() -> void:
 	var after: EffectText = null if cells.is_empty() else cells[cells.size() - 1]
 	if after == null:
 		_ok("purchase: the comparison has effect cells", false, "")
-		_free(panel)
+		_free_pane(panel)
 		return
 	after.meta_hover_started.emit(DEAL_IDS[2])
 	var hovered: Array[KeywordTooltip] = after.get_shown_tooltips()
@@ -165,7 +173,7 @@ func _test_purchase_by_mouse() -> void:
 	_ok("purchase: and leaving it hides it, no column after", (
 			after.get_shown_tooltips().is_empty() and details.get_shown_tooltips().is_empty()
 	), "")
-	_free(panel)
+	_free_pane(panel)
 
 
 func _test_guildhall() -> void:
@@ -227,7 +235,7 @@ func _test_on_screen() -> void:
 			details.marked_text = STAGED_DETAILS
 			purchase.get_choice_buttons()[1].grab_focus()
 			_check_on_screen("purchase", purchase, details, STAGED_IDS, screen_size)
-			_free(purchase)
+			_free_pane(purchase)
 		var guildhall: GuildhallPanel = _open_rune()
 		if guildhall != null:
 			var rune_details: EffectText = guildhall.get_node(^"%Details")
@@ -264,8 +272,8 @@ func _check_on_screen(
 	), "%s; column %s, panel %s, window %s" % [", ".join(outside), column, box, screen])
 
 
-# The purchase panel at the deal of the Knight Shield onto the unit holding the Iron Shield;
-# null, failing, when it can't open there.
+# The purchase panel at the deal of the Knight Shield onto the unit holding the Iron Shield, in a
+# panel at the window's right edge as the Armory's pane; null, failing, when it can't open there.
 func _open_deal() -> PurchasePanel:
 	if not Fixture.enter(_session.run, CampaignGraph.NodeType.ARMORY):
 		_ok("purchase: the map has an Armory", false, "seed %d" % [RUN_SEED])
@@ -275,17 +283,26 @@ func _open_deal() -> PurchasePanel:
 			ArmoryStock.CATEGORY_EQUIPMENT, OFFERED_ID, _session.ids.next_item_id(OFFERED_ID), false
 	))
 	stock.store(_session.run)
+	var pane: PanelContainer = PanelContainer.new()
+	_root.add_child(pane)
+	pane.set_anchors_and_offsets_preset(Control.PRESET_RIGHT_WIDE)
+	pane.offset_left = -PANE_WIDTH
 	var panel: PurchasePanel = PURCHASE_SCENE.instantiate()
-	_root.add_child(panel)
+	pane.add_child(panel)
 	panel.open(_session.run, 0, 0, _catalog, _session.ids)
 	panel.choose_unit(_unit_id)
-	if panel.get_step() != PurchasePanel.Step.DEAL or panel.get_choice_buttons().size() != 3:
-		_ok("purchase: the deal opens with trade-in, convoy and Back", false, (
+	if panel.get_step() != PurchasePanel.Step.DEAL or panel.get_choice_buttons().size() != 2:
+		_ok("purchase: the deal opens with trade-in and convoy", false, (
 				"%d choices" % [panel.get_choice_buttons().size()]
 		))
-		_free(panel)
+		_free_pane(panel)
 		return null
 	return panel
+
+
+# Frees panel and the panel holding it.
+func _free_pane(panel: PurchasePanel) -> void:
+	_free(panel.get_parent())
 
 
 # The Guildhall panel at a stocked rune, with a slot free; null, failing, when it can't open there.

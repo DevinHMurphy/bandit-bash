@@ -13,14 +13,14 @@ class_name RarityCardFrame
 extends Control
 ## A card's rarity marks around its parent Control's whole rect ([RarityStyle]): the band across
 ## the top ([member band_height]; Legendary's runs purple to gold and back), and from Rare up a
-## hairline on the edge with a soft glow outside it. It draws itself, as [DashedBorder] does, so
-## any card (a Unit detail gear card, a reward card) takes it by holding one as its first child;
-## the card's content draws over it. Ignores the mouse and focus. Redraws only when its look or
-## size changes.
+## hairline on the edge with a soft glow outside it, and behind all a large faint [member glyph]
+## at the card's right. It draws itself, as [DashedBorder] does, so any card (a Unit detail gear
+## card, a reward card) takes it by holding one as its first child; the card's content draws over
+## it. Ignores the mouse and focus. Redraws only when its look, glyph or size changes.
 ##
 ## @tutorial(Revision 6): docs/design/ui-redesign/revision-6.md
 
-## The look drawn ([method RarityStyle.look_of]). [b]None:[/b] nothing is drawn.
+## The look drawn ([method RarityStyle.look_of]). [b]None:[/b] no band, hairline or glow.
 @export var look: RarityStyle.Look = RarityStyle.Look.NONE:
 	set(value):
 		look = value
@@ -64,6 +64,24 @@ extends Control
 			return
 		queue_redraw()
 
+# ASSUMPTION: no type glyphs (sword, shield, pouch) exist yet; a card passes its item's icon.
+## The type's glyph drawn large and faint behind the card's right side, as tall as the card.[br]
+## [b]Unset:[/b] no glyph.
+@export var glyph: Texture2D = null:
+	set(value):
+		glyph = value
+		if not is_node_ready():
+			return
+		queue_redraw()
+
+## The glyph's opacity (tokens.json → rarity.glyph_opacity). [b]0.0:[/b] no glyph.
+@export_range(0.0, 1.0, 0.01) var glyph_opacity: float = 0.07:
+	set(value):
+		glyph_opacity = value
+		if not is_node_ready():
+			return
+		queue_redraw()
+
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -76,6 +94,11 @@ func _draw() -> void:
 	var card: Rect2 = get_card_rect()
 	if card.size.x <= 0.0 or card.size.y <= 0.0:
 		return
+	if glyph != null and glyph_opacity > 0.0:
+		var side: float = card.size.y
+		var at: Vector2 = Vector2(card.end.x - side, card.position.y)
+		var tint: Color = Color(Color.WHITE, glyph_opacity)
+		draw_texture_rect(glyph, Rect2(at, Vector2(side, side)), false, tint)
 	var colour: Color = RarityStyle.color_of(look)
 	if RarityStyle.has_glow(look):
 		for ring: int in glow_size:
@@ -104,7 +127,7 @@ func _draw_band(band: Rect2, colour: Color) -> void:
 		top.corner_radius_top_right = top.corner_radius_top_left
 		draw_style_box(top, band)
 		return
-	var gold: Color = UiTokens.rarity_color(UiTokens.RARITY_LEGENDARY_GOLD)
+	var gold: Color = RarityStyle.gem_color(look)
 	var middle: float = band.position.x + band.size.x * 0.5
 	var halves: Array[Array] = [
 		[band.position.x, middle, colour, gold], [middle, band.end.x, gold, colour],

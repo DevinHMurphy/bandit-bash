@@ -85,12 +85,22 @@ const SEAT_0_TEXT: StringName = &"seat_0_text"
 const SEAT_2_TEXT: StringName = &"seat_2_text"
 ## The camp fire's background glow ([BackgroundGlow]); not a text colour.
 const FIRE: StringName = &"fire"
+# ASSUMPTION: (P24 372) the boards' rarity colours become tokens, read by the Armory's art frame.
+## A Common item's colour: its art frame, and its rarity written out as text on panels.
+const RARITY_COMMON: StringName = &"rarity_common"
+## An Uncommon item's colour, as [constant RARITY_COMMON].
+const RARITY_UNCOMMON: StringName = &"rarity_uncommon"
+## A Rare item's colour, as [constant RARITY_COMMON].
+const RARITY_RARE: StringName = &"rarity_rare"
+## A Legendary item's colour, as [constant RARITY_COMMON].
+const RARITY_LEGENDARY: StringName = &"rarity_legendary"
 
 ## Every token, in the style guide's order.
 const ALL: Array[StringName] = [
 	BG, PANEL, PANEL_RAISED, BORDER, TEXT, TEXT_MUTED, ACCENT, PARCHMENT, DANGER, DANGER_FILL,
 	HEAL, BLOCK, DARKNESS, DANGER_TEXT, HEAL_TEXT, BLOCK_TEXT, DARKNESS_TEXT,
 	SEAT_0, SEAT_1, SEAT_2, SEAT_3, SEAT_0_TEXT, SEAT_2_TEXT, FIRE,
+	RARITY_COMMON, RARITY_UNCOMMON, RARITY_RARE, RARITY_LEGENDARY,
 ]
 
 ## Each seat's colour, by seat (join order: the host is seat 0) ([method seat_color]).
@@ -331,34 +341,6 @@ const COMBAT_SIZES: Array[StringName] = [
 	COMBAT_SELECTED_OUTLINE_RADIUS,
 ]
 
-# The rarity colours (tokens.json → rarity): reward cards and Unit detail's gear cards, in battle
-# and out of it, read them through rarity_color(), from one home in the battle theme.
-
-## The battle theme's type holding the rarity colours ([method rarity_color]).
-const RARITY_THEME_TYPE: StringName = &"RarityPalette"
-## Common items (and Unique ones, which take Common's look): band, art frame and written line.
-const RARITY_COMMON: StringName = &"rarity_common"
-## Uncommon items.
-const RARITY_UNCOMMON: StringName = &"rarity_uncommon"
-## Rare items.
-const RARITY_RARE: StringName = &"rarity_rare"
-## Legendary items; their band runs to [constant RARITY_LEGENDARY_GOLD] and back.
-const RARITY_LEGENDARY: StringName = &"rarity_legendary"
-## The gold in the Legendary band, and the Legendary gem.
-const RARITY_LEGENDARY_GOLD: StringName = &"rarity_legendary_gold"
-## The setting behind an Uncommon gem; never text.
-const RARITY_GEM_UNCOMMON: StringName = &"rarity_gem_uncommon"
-## The setting behind a Rare gem; never text.
-const RARITY_GEM_RARE: StringName = &"rarity_gem_rare"
-## The slate of a card off the loot ladder (shop, starting and commander heirlooms).
-const RARITY_NEUTRAL: StringName = &"rarity_neutral"
-
-## Every rarity colour token.
-const RARITY_ALL: Array[StringName] = [
-	RARITY_COMMON, RARITY_UNCOMMON, RARITY_RARE, RARITY_LEGENDARY, RARITY_LEGENDARY_GOLD,
-	RARITY_GEM_UNCOMMON, RARITY_GEM_RARE, RARITY_NEUTRAL,
-]
-
 # What an unknown token reads as, so the mistake shows on screen.
 const _UNKNOWN: Color = Color(1.0, 0.0, 1.0, 1.0)
 
@@ -442,16 +424,6 @@ static func combat_size(token: StringName) -> int:
 		push_error("UiTokens: no combat size token - %s" % [token])
 		return 0
 	return theme.get_constant(token, COMBAT_THEME_TYPE)
-
-
-## The colour of the rarity token [param token] ([constant RARITY_ALL]), in battle or out of it.
-## An unknown name logs an error and reads magenta.
-static func rarity_color(token: StringName) -> Color:
-	var theme: Theme = _combat_theme()
-	if theme == null or not theme.has_color(token, RARITY_THEME_TYPE):
-		push_error("UiTokens: no rarity colour token - %s" % [token])
-		return _UNKNOWN
-	return theme.get_color(token, RARITY_THEME_TYPE)
 
 
 ## The theme the tokens are read from: the project theme, else [constant THEME_PATH].

@@ -87,13 +87,13 @@ func _test_ally() -> void:
 			slots == PackedStringArray(["Weapon", "Equipment", "Pouch"])
 	), str(slots))
 	var equipment: DetailGearRow = panel.get_gear_rows()[1]
-	var dashes: Node = equipment.get_node_or_null(^"Inset/Card/Content/EmptyArt/Dashes")
+	var dashes: DashedBorder = equipment.get_art_frame().get_dashed_border()
 	_check.call("detail (ally): an empty slot shows a dashed square and Empty", (
 			view.equipment_name.is_empty()
-			and equipment.is_empty_shown() and dashes is DashedBorder
+			and equipment.is_empty_shown() and dashes.visible
 			and equipment.get_texts()[1] == equipment.empty_text
 			and equipment.get_look() == RarityStyle.Look.NONE
-	), "%s, %s" % [equipment.get_texts(), dashes])
+	), "%s, dashes %s" % [equipment.get_texts(), dashes.visible])
 	var buttons: Array[Button] = panel.get_header().get_step_buttons()
 	var keys: PackedStringArray = []
 	for button: Button in buttons:
