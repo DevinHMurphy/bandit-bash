@@ -44,6 +44,8 @@ const GLOWS: Dictionary[RarityStyle.Look, Vector2] = {
 ## [b]Units:[/b] base units. [b]0:[/b] sharp corners.
 @export_range(0, 20, 1) var square_radius: int = 6
 
+# ASSUMPTION: (P24 411) tokens.json's 14, not the board's drawn 12; the frame's edge is the
+# Armory's 1 unit, not the board's 2.
 ## An Equipment or Pouch item's corner radius (tokens.json → rarity.frame_radius.item).[br]
 ## [b]Units:[/b] base units.
 @export_range(0, 20, 1) var round_radius: int = 14

@@ -12,8 +12,8 @@
 extends RefCounted
 ## The unit detail on revision 6, for the ui/board suite: each board state (an ally, an enemy,
 ## Clouded Sight, Haunted, Stance past its maximum, the Thief's three slots); the effective grid's
-## numbers against the HUD's formulas, a staff's and an empty hand's dashes; A, a click and left and
-## right on the grid explaining a cell; Short and Extended details, and the setting they follow;
+## numbers against the HUD's formulas, a staff's and an empty hand's dashes; A, a click and
+## left and right on the grid explaining a cell; Short and Extended details, and the setting they follow;
 ## the rarity look of a card for each rarity, a Basic default weapon and a Unique item; the ban
 ## mark beside the HP bar on the detail and on the HUD unit panel; Previous and Next naming their
 ## keys; and an empty slot's dashed square.
@@ -418,7 +418,11 @@ func _battle() -> CombatSession:
 # empty with a failed case.
 func _place(session: CombatSession, type_id: String, side: CombatFact.CombatSide) -> String:
 	var ids: InstanceIdAllocator = session.ids
-	var unit_id: String = ids.next_enemy_id(type_id) if side == ENEMY else ids.next_unit_id(type_id)
+	var unit_id: String = ""
+	if side == ENEMY:
+		unit_id = ids.next_enemy_id(type_id)
+	else:
+		unit_id = ids.next_unit_id(type_id)
 	var unit: UnitInstance = UnitInstance.new(unit_id, type_id)
 	var seat: int = -1 if side == ENEMY else 0
 	var items: Dictionary[String, ItemInstance] = {}

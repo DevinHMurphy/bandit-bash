@@ -172,7 +172,7 @@ func _show(
 		look = RarityStyle.look_of(card.rarity)
 	_panel.theme_type_variation = &"DetailCardEmpty" if is_empty else &"DetailCard"
 	_frame.look = look
-	# ASSUMPTION: the item's icon stands in for its type's glyph until type glyphs are drawn.
+	# ASSUMPTION: (P24 409) the item's icon stands in for its type's glyph.
 	_frame.glyph = null if is_empty or not has_look else card.icon
 	_heading.text = card.slot
 	_item.text = empty_text if is_empty else card.name
@@ -184,7 +184,8 @@ func _show(
 	else:
 		_art.show_art(card.icon)
 	_default_tag.visible = is_default and not is_empty
-	_rarity.text = RarityStyle.line_text(card.rarity, card.kind) if has_look and not is_empty else ""
+	var is_written: bool = has_look and not is_empty
+	_rarity.text = RarityStyle.line_text(card.rarity, card.kind) if is_written else ""
 	_rarity.theme_type_variation = RarityStyle.line_type(look)
 	_rarity.visible = not _rarity.text.is_empty()
 	_detail.marked_text = detail

@@ -64,7 +64,7 @@ extends Control
 			return
 		queue_redraw()
 
-# ASSUMPTION: no type glyphs (sword, shield, pouch) exist yet; a card passes its item's icon.
+# ASSUMPTION: (P24 409) no type glyphs exist yet; a card passes its item's icon.
 ## The type's glyph drawn large and faint behind the card's right side, as tall as the card.[br]
 ## [b]Unset:[/b] no glyph.
 @export var glyph: Texture2D = null:

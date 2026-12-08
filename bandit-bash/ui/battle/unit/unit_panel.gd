@@ -17,7 +17,7 @@ extends PanelContainer
 ## a default), Stowed and Pouch, and a "Can't gain Block" row under Haunted's ban. A powder keg
 ## shows its tier by its name and its blast for the weapon. It draws the [HudViewModel.UnitView]
 ## [BattleHud] builds; no rules; with none it hides. Its side shows as its frame's left edge and
-## its HP fill (a seat's colour, the enemy's red). Its Details button, with Unit detail's key on it,
+## its HP fill (a seat's colour, the enemy's red). Its Details button, with Unit detail's key,
 ## is a mouse way to the [UnitDetailPanel] ([signal details_pressed]); it never takes focus. While
 ## the mouse is over it ([method is_mouse_over]) [BattleHud] keeps it on its unit. In co-op a
 ## player unit's owner shows under its name, beside its [SeatSwatch].

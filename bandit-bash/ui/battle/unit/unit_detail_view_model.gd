@@ -53,7 +53,7 @@ const SLOT_POUCH: String = "Pouch"
 ## the sum it is made of.
 const EXPLAIN_FORMAT: String = "%s %d = %s."
 
-# ASSUMPTION: the explanations' wording is a draft for the wording pass (P24 404); every number in
+# ASSUMPTION: (P24 404) the explanations' wording is a draft for the wording pass; every number in
 # them is the session's breakdown.
 ## DMG's sum: the Attack breakdown ("7 Simple Lance"), then MGT and its value.
 const EXPLAIN_DAMAGE: String = "%s + MGT %d"
@@ -86,7 +86,7 @@ const USES_RUN: String = "this run"
 ## The prefix card's text: [code]%s[/code] its stat changes ("+3 MGT").
 const PREFIX_TEXT_FORMAT: String = "%s."
 
-# ASSUMPTION: the Guildhall's re-roll is the game's (decisions.md, the boards' content); the line's
+# ASSUMPTION: (P24 408) the Guildhall's re-roll is the game's (decisions.md); the line's
 # words are the board's, a draft for the wording pass.
 ## Added to a player unit's prefix text: a Guildhall re-rolls it.
 const PREFIX_REROLL_TEXT: String = " Re-rolled at a Guildhall."
@@ -459,7 +459,9 @@ static func effect_rows(instance: EffectInstance) -> Array[DetailRow]:
 		]))
 	for condition: EffectCondition in effect.conditions:
 		var counter: CounterCondition = condition as CounterCondition
-		if counter == null or counter.mode != CounterCondition.Mode.EVERY_NTH or counter.count <= 0:
+		if counter == null or counter.count <= 0:
+			continue
+		if counter.mode != CounterCondition.Mode.EVERY_NTH:
 			continue
 		var count: int = instance.get_counter(counter.lane)
 		rows.append(DetailRow.of(ROW_COUNT, COUNT_ROW_FORMAT % [
@@ -596,6 +598,7 @@ static func _add_grid(
 # The gear cards, from the slots _add_gear read: each item's rarity and kind from the catalog item
 # of its name (combat keeps no content id for an item; item names are unique), and its Extended
 # rows.
+# ASSUMPTION: (P24 407) a stowed weapon's card takes the Pouch slot, so every unit shows three.
 static func _add_cards(view: UnitDetailViewModel) -> void:
 	view.gear.append(_weapon_card(SLOT_WEAPON, view.weapon, view, true))
 	view.gear.append(_item_card(
@@ -717,6 +720,7 @@ static func _has_modifier(breakdown: ValueBreakdown) -> bool:
 
 # Where breakdowns' changes come from: PREFIX if the prefix changes any, else GEAR if any other
 # effect does, else BASE.
+# ASSUMPTION: (P24 401) a cell both change takes the prefix's gold.
 static func _bonus_of(
 		breakdowns: Array[ValueBreakdown], groups: Dictionary[String, Bonus]
 ) -> Bonus:

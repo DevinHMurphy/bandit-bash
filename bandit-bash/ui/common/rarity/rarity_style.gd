@@ -39,6 +39,8 @@ enum Look {
 ## The look of each heirloom tier ([constant ContentIds.HEIRLOOM_TIERS]), for the reward cards:
 ## the pool's tiers read like loot, Shop, starting and Commander heirlooms the plain look. Unit
 ## detail's heirloom cards don't use it yet.
+# ASSUMPTION: (P24 415) shop, starting and commander heirlooms take the plain border: 364's
+# slate has no token.
 const HEIRLOOM_LOOKS: Dictionary[String, Look] = {
 	ContentIds.HEIRLOOM_COMMON: Look.COMMON,
 	ContentIds.HEIRLOOM_UNCOMMON: Look.UNCOMMON,
@@ -58,6 +60,8 @@ const RARITY_NAMES: PackedStringArray = [
 
 
 ## The look of an item of [param rarity] ([enum ItemDefinition.Rarity]).
+# ASSUMPTION: (P24 400) Unique takes Common's look (363), where the Armory's frame takes the
+# plain border (393).
 static func look_of(rarity: ItemDefinition.Rarity) -> Look:
 	match rarity:
 		ItemDefinition.Rarity.COMMON, ItemDefinition.Rarity.UNIQUE:
@@ -134,7 +138,7 @@ static func has_glow(look: Look) -> bool:
 	return look >= Look.RARE
 
 
-# ASSUMPTION: Legendary's gold is the accent token, tokens.json's legendary gold (#d9b45a).
+# ASSUMPTION: (P24 410) Legendary's gold is the accent token, tokens.json's gold (#d9b45a).
 ## The gem's colour for [param look]: Legendary's gold ([constant UiTokens.ACCENT]), else the
 ## rarity's. Also the gold Legendary's band runs to.
 static func gem_color(look: Look) -> Color:
@@ -143,7 +147,7 @@ static func gem_color(look: Look) -> Color:
 	return color_of(look)
 
 
-# ASSUMPTION: the gem's setting is the art well's dark ground, not tokens.json's per-rarity
+# ASSUMPTION: (P24 410) the gem's setting is the art well's dark ground, not tokens.json's
 # settings, which have no token.
 ## The rim around [param look]'s gem: the art well's ground ([constant UiTokens.BG]).
 static func gem_setting_color(_look: Look) -> Color:

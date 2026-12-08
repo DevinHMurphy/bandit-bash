@@ -15,8 +15,8 @@ extends BattlePanel
 ## its states): the [UnitDetailHeader], then three columns: the base stats ([DetailStatRow]), the
 ## effective grid ([DetailGridCell]) with the box A fills with a cell's sum, and the unit's
 ## facts; the gear cards ([DetailGearRow]) and active modifiers ([DetailModifierRow]); an enemy's
-## intent and signature move ([DetailEnemySection]), and the prefix, trait, heirloom and curse cards
-## ([DetailEffectRow]). [member detail_level] adds the cards' Extended rows.[br]
+## intent and signature move ([DetailEnemySection]), and the prefix, trait, heirloom and curse
+## cards ([DetailEffectRow]). [member detail_level] adds the cards' Extended rows.[br]
 ## Opened on [PanelHost] by [BattleController] with a [UnitDetailViewModel], on its own canvas
 ## layer so it centres over the screen; it holds no rules. Up and down step focus from Close
 ## through the grid and the cards ([method get_focus_rows]), each card showing its keywords on key
@@ -114,10 +114,12 @@ const _SAVE_SERVICE_PATH: NodePath = ^"/root/SaveService"
 ## Added to an effect line with limited charges: [code]%d[/code] the charges left.
 @export var charges_format: String = " (%d left)"
 
+# ASSUMPTION: (P24 413) the prompt's words; the boards show a cell already explained.
 ## The explanation box's text before A explains a cell.[br]
 ## [b]Empty:[/b] the box hides until then.
 @export var explain_prompt_text: String = "Choose a value to see how it is made."
 
+# ASSUMPTION: (P24 403) Avoid and AtkX, which the board's facts line lacks, stay with it.
 ## The facts line under the grid: [code]%d[/code] Avoid, attacks per turn, Shove, carried weight
 ## and CON.
 @export var facts_format: String = "Avoid %d · AtkX %d · Shove %d · Carried weight %d of CON %d"
@@ -373,6 +375,7 @@ func _draw_view(view: UnitDetailViewModel) -> void:
 	_header.show_header(view, is_extended)
 	var rows: Array[UnitDetailViewModel.ValueRow] = []
 	# HP is the header's, with its growth; the rest are the table's, Stance with its sources.
+	# ASSUMPTION: (P24 402) the table drops HP and keeps Stance.
 	for row: UnitDetailViewModel.ValueRow in view.stat_rows:
 		if row.key != CombatValue.Key.HP:
 			rows.append(row)
@@ -445,6 +448,7 @@ func _step_focus(step: int) -> bool:
 
 
 # The stops up and down walk: the grid's remembered cell, then the focus rows.
+# ASSUMPTION: (P24 405) the grid is one stop after Close; left and right move inside it.
 func _focus_stops() -> Array[Control]:
 	var stops: Array[Control] = []
 	var cells: Array[DetailGridCell] = get_grid_cells()

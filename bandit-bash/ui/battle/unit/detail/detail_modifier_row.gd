@@ -20,6 +20,7 @@ extends HBoxContainer
 ##
 ## @tutorial(RF-063): docs/design/rebalance-and-features.md
 
+# ASSUMPTION: (P24 414) the live change stays its own "Now:" line under the text.
 ## Added under the effect text when the modifier's change now is known: [code]%s[/code] the
 ## change, such as "+3 Attack".[br]
 ## [b]Empty:[/b] the change isn't shown.

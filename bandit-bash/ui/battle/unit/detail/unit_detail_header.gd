@@ -15,9 +15,9 @@ extends VBoxContainer
 ## side's colour with its chips (Extended details, the prefix, Enemy) and summary (type, side, in
 ## co-op the owner, commander, level, acted); HP on the shared [HpBar] with the Block shield and
 ## count beside it, or the ban mark ([BlockBanMark]) and its words while the unit can't gain
-## Block, in one fixed slot so the numbers line up; HP growth; Stance on the shared [StanceBar] ("Stance 3 / 2 ·
-## 1 over" past its maximum); a player unit's XP ([DetailProgress]); then Previous (LB, Q), its
-## place, Next (RB, E) and Close (B, Esc), each naming its key ([DetailKeyButton]).[br]
+## Block, in one fixed slot so the numbers line up; HP growth; Stance on the shared [StanceBar]
+## ("Stance 3 / 2 · 1 over" past its maximum); a player unit's XP ([DetailProgress]); then
+## Previous (LB, Q), its place, Next (RB, E) and Close (B, Esc), each naming its key.[br]
 ## It only reports presses ([signal step_pressed], [signal close_pressed]). Previous and Next
 ## never take focus; keys and pads step with target_prev and target_next, which [BattleController]
 ## reads. Holds no rules.
@@ -138,6 +138,7 @@ func show_header(view: UnitDetailViewModel, is_extended: bool = false) -> void:
 	_name.theme_type_variation = (
 			&"DetailNameAlly" if is_player else &"DetailNameEnemy" if is_enemy else &"DetailName"
 	)
+	# ASSUMPTION: (P24 412) no Leader chip: the game marks a commander in the summary line.
 	_extended_chip.visible = is_extended and not extended_chip_text.is_empty()
 	_prefix_text.text = view.prefix_name
 	_prefix_chip.visible = not view.prefix_name.is_empty()
@@ -205,7 +206,8 @@ func _summary_of(view: UnitDetailViewModel) -> String:
 		view.type_name, (CombatFact.CombatSide.find_key(view.side) as String).capitalize(),
 	]
 	if view.side == CombatFact.CombatSide.PLAYER:
-		var owner_line: String = CoopViewModel.owner_text(view.seat, CampaignLink.local_coop_seat())
+		var seat: int = CampaignLink.local_coop_seat()
+		var owner_line: String = CoopViewModel.owner_text(view.seat, seat)
 		if not owner_line.is_empty():
 			summary += " · " + owner_line
 	if view.is_commander and not commander_text.is_empty():
