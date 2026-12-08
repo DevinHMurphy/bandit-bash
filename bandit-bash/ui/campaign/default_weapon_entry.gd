@@ -6,15 +6,16 @@
 # File:     default_weapon_entry.gd
 # Author:
 # Created:  December 2, 2026
-# Modified: December 2, 2026
+# Modified: December 7, 2026
 # ==============================================================================
 
 class_name DefaultWeaponEntry
 extends HBoxContainer
 ## A unit's default weapon as campaign screens show it ([method UnitInstance.default_weapon]): its
 ## icon and name greyed (the theme's disabled icon alpha, [code]MutedLabel[/code]) with the
-## [DefaultTag], then any trailing words. It lies over the [Button] that owns it, inside the
-## button's margins, and grows the button to fit; the button gives it focus and presses. While the
+## [DefaultTag], then any trailing words. A child of a [Button] lies over it, inside the button's
+## margins, and grows it to fit; deeper inside a button's own content, that content lays it out.
+## The nearest button above it gives it focus and presses. While the
 ## button is pointed at, or holds key or pad focus, its [GameTooltip] says what a default is. It
 ## never takes the mouse or focus itself and offers no item action: no price, no scrap.
 ##
@@ -121,16 +122,19 @@ func get_text() -> String:
 	return " ".join(parts)
 
 
-# The button it lies over; null when its parent is none.
+# The button that owns it: the nearest Button above it; null when none is.
 func _owner_button() -> Button:
-	return get_parent() as Button
+	var node: Node = get_parent()
+	while node != null and not node is Button:
+		node = node.get_parent()
+	return node as Button
 
 
 # Lies over the owning button inside its margins, the button's text cleared, and grows the button
-# to hold it.
+# to hold it. Inside the button's own content (a GearSlotButton's), that content lays it out.
 func _fit_owner() -> void:
 	var button: Button = _owner_button()
-	if button == null or not is_node_ready():
+	if button == null or button != get_parent() or not is_node_ready():
 		return
 	var box: StyleBox = button.get_theme_stylebox(&"normal")
 	var left: float = box.get_margin(SIDE_LEFT)

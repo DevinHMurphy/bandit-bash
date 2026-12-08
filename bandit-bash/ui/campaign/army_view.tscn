@@ -2,6 +2,10 @@
 
 [ext_resource type="Script" path="res://ui/campaign/army_view.gd" id="1_view"]
 [ext_resource type="PackedScene" path="res://ui/campaign/convoy_panel.tscn" id="2_convoy"]
+[ext_resource type="PackedScene" path="res://ui/campaign/army_tab_bar.tscn" id="3_tabs"]
+[ext_resource type="PackedScene" path="res://ui/campaign/carrying_banner.tscn" id="4_banner"]
+[ext_resource type="PackedScene" path="res://ui/campaign/team_list.tscn" id="5_team"]
+[ext_resource type="PackedScene" path="res://ui/campaign/swap_panel.tscn" id="6_swaps"]
 
 [node name="ArmyView" type="Control"]
 layout_mode = 3
@@ -21,7 +25,7 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="Center" type="CenterContainer" parent="."]
+[node name="Layout" type="MarginContainer" parent="."]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -29,107 +33,133 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
+theme_override_constants/margin_left = 24
+theme_override_constants/margin_top = 64
+theme_override_constants/margin_right = 24
+theme_override_constants/margin_bottom = 68
 
-[node name="Panel" type="PanelContainer" parent="Center"]
+[node name="Column" type="VBoxContainer" parent="Layout"]
 layout_mode = 2
-theme_type_variation = &"FloatingPanel"
+mouse_filter = 2
+theme_override_constants/separation = 12
 
-[node name="Margin" type="MarginContainer" parent="Center/Panel"]
-layout_mode = 2
-theme_override_constants/margin_left = 12
-theme_override_constants/margin_top = 12
-theme_override_constants/margin_right = 12
-theme_override_constants/margin_bottom = 12
-
-[node name="Column" type="VBoxContainer" parent="Center/Panel/Margin"]
-layout_mode = 2
-theme_override_constants/separation = 8
-
-[node name="Title" type="Label" parent="Center/Panel/Margin/Column"]
+[node name="ArmyTabBar" parent="Layout/Column" instance=ExtResource("3_tabs")]
 unique_name_in_owner = true
 layout_mode = 2
-theme_type_variation = &"HeaderLabel"
-text = "Army"
 
-[node name="ArmySize" type="Label" parent="Center/Panel/Margin/Column"]
+[node name="GearHeader" type="HBoxContainer" parent="Layout/Column"]
 unique_name_in_owner = true
-layout_mode = 2
-theme_type_variation = &"BodyLabel"
-text = "Army 4 / 4"
-
-[node name="Note" type="Label" parent="Center/Panel/Margin/Column"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_type_variation = &"MutedLabel"
-text = "Gear changes at a Camp."
-
-[node name="SwapNote" type="Label" parent="Center/Panel/Margin/Column"]
-unique_name_in_owner = true
-visible = false
-custom_minimum_size = Vector2(1180, 0)
-layout_mode = 2
-theme_type_variation = &"BodyLabel"
-autowrap_mode = 3
-
-[node name="TeamButtons" type="HBoxContainer" parent="Center/Panel/Margin/Column"]
-unique_name_in_owner = true
-visible = false
-layout_mode = 2
-theme_override_constants/separation = 8
-
-[node name="TeamButton" type="Button" parent="Center/Panel/Margin/Column/TeamButtons"]
-unique_name_in_owner = true
-visible = false
-custom_minimum_size = Vector2(120, 36)
-layout_mode = 2
-size_flags_horizontal = 0
-text = "Team"
-
-[node name="SwapsButton" type="Button" parent="Center/Panel/Margin/Column/TeamButtons"]
-unique_name_in_owner = true
-visible = false
-custom_minimum_size = Vector2(120, 36)
-layout_mode = 2
-size_flags_horizontal = 0
-text = "Swaps"
-
-[node name="Body" type="HBoxContainer" parent="Center/Panel/Margin/Column"]
 layout_mode = 2
 theme_override_constants/separation = 16
 
-[node name="UnitScroll" type="ScrollContainer" parent="Center/Panel/Margin/Column/Body"]
-custom_minimum_size = Vector2(850, 300)
+[node name="Title" type="Label" parent="Layout/Column/GearHeader"]
+unique_name_in_owner = true
 layout_mode = 2
-horizontal_scroll_mode = 0
-follow_focus = true
+theme_type_variation = &"CardTitleLabel"
+text = "Army"
 
-[node name="Rows" type="VBoxContainer" parent="Center/Panel/Margin/Column/Body/UnitScroll"]
+[node name="Note" type="Label" parent="Layout/Column/GearHeader"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_constants/separation = 4
+size_flags_vertical = 8
+theme_type_variation = &"MutedLabel"
+text = "Gear changes at a Camp."
+text_overrun_behavior = 3
 
-[node name="ConvoyScroll" type="ScrollContainer" parent="Center/Panel/Margin/Column/Body"]
-custom_minimum_size = Vector2(330, 300)
+[node name="ArmySize" type="Label" parent="Layout/Column/GearHeader"]
+unique_name_in_owner = true
 layout_mode = 2
-horizontal_scroll_mode = 0
-follow_focus = true
+size_flags_vertical = 8
+theme_type_variation = &"MutedLabel"
+text = "Army 4 / 4"
 
-[node name="ConvoyPanel" parent="Center/Panel/Margin/Column/Body/ConvoyScroll" instance=ExtResource("2_convoy")]
+[node name="CarryingBanner" parent="Layout/Column" instance=ExtResource("4_banner")]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+
+[node name="SwapNote" type="Label" parent="Layout/Column"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_type_variation = &"BodyLabel"
+autowrap_mode = 3
+
+[node name="GearPage" type="HBoxContainer" parent="Layout/Column"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 16
+
+[node name="UnitScroll" type="ScrollContainer" parent="Layout/Column/GearPage"]
+layout_mode = 2
+size_flags_horizontal = 3
+follow_focus = true
+horizontal_scroll_mode = 0
+
+[node name="Rows" type="VBoxContainer" parent="Layout/Column/GearPage/UnitScroll"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 6
+
+[node name="ConvoyScroll" type="ScrollContainer" parent="Layout/Column/GearPage"]
+custom_minimum_size = Vector2(360, 0)
+layout_mode = 2
+follow_focus = true
+horizontal_scroll_mode = 0
+
+[node name="ConvoyPanel" parent="Layout/Column/GearPage/ConvoyScroll" instance=ExtResource("2_convoy")]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="Status" type="Label" parent="Center/Panel/Margin/Column"]
+[node name="TeamPage" type="ScrollContainer" parent="Layout/Column"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(1180, 0)
+visible = false
+layout_mode = 2
+size_flags_vertical = 3
+follow_focus = true
+horizontal_scroll_mode = 0
+
+[node name="TeamList" parent="Layout/Column/TeamPage" instance=ExtResource("5_team")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(716, 0)
+layout_mode = 2
+
+[node name="SwapsPage" type="ScrollContainer" parent="Layout/Column"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_vertical = 3
+follow_focus = true
+horizontal_scroll_mode = 0
+
+[node name="SwapPanel" parent="Layout/Column/SwapsPage" instance=ExtResource("6_swaps")]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Status" type="Label" parent="Layout/Column"]
+unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"MutedLabel"
 autowrap_mode = 3
 
-[node name="CloseButton" type="Button" parent="Center/Panel/Margin/Column"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(120, 36)
+[node name="Footer" type="HBoxContainer" parent="Layout/Column"]
 layout_mode = 2
-size_flags_horizontal = 0
+theme_override_constants/separation = 8
+
+[node name="CancelMoveButton" type="Button" parent="Layout/Column/Footer"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(120, 40)
+layout_mode = 2
+text = "Cancel move"
+
+[node name="CloseButton" type="Button" parent="Layout/Column/Footer"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(120, 40)
+layout_mode = 2
 text = "Close"

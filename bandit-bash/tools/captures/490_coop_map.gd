@@ -6,14 +6,14 @@
 # File:     490_coop_map.gd
 # Author:
 # Created:  November 23, 2026
-# Modified: December 1, 2026
+# Modified: December 7, 2026
 # ==============================================================================
 
 extends "res://tools/captures/capture_group.gd"
 ## The co-op campaign map for the host's seat, in a 2-seat and a 4-seat run: the route vote open,
-## teammates' votes, the host's vote and re-vote; the army view's Swaps, the swap panel with no
+## teammates' votes, the host's vote and re-vote; the army view's Gear, its Swaps tab with no
 ## swap, each picker step, a proposal made, one made to the host, an accepted swap, a refusal
-## naming the teammate; the army view and Team panel showing the swap, the side panel's status;
+## naming the teammate; Gear and the Team tab showing the swap, the side panel's status;
 ## then the host's draw after the last vote, its moment held for the shot.[br]
 ## A seeded session per seat count stands in for the solo run in CampaignService, as 485's does;
 ## every vote and swap is staged on it directly, which saves nothing, and only refused presses go
@@ -86,7 +86,7 @@ func _shoot(count: int) -> void:
 	await capture(prefix + "draw")
 
 
-# The swap panel's states, then the swap on the army view, the Team panel and the side panel.
+# The Swaps tab's states, then the swap on Gear, the Team tab and the side panel.
 func _swaps(prefix: String, count: int) -> void:
 	var host: int = CampaignData.HOST_SEAT
 	var mine: PackedStringArray = _swappable(host)
@@ -98,10 +98,10 @@ func _swaps(prefix: String, count: int) -> void:
 	await frames(SETTLE_FRAMES)
 	await capture(prefix + "army_swaps")
 	var army: ArmyView = scene().call(&"get_army_view")
-	army.get_swaps_button().pressed.emit()
+	army.get_tab_bar().get_tab_button(ArmyView.Tab.SWAPS).pressed.emit()
 	await frames(SETTLE_FRAMES)
 	await capture(prefix + "swaps_none")
-	var panel: SwapPanel = scene().call(&"get_swap_panel")
+	var panel: SwapPanel = army.get_swap_panel()
 	panel.get_row(1).get_propose_button().pressed.emit()
 	await frames(SETTLE_FRAMES)
 	await capture(prefix + "swap_pick_own")
@@ -127,13 +127,12 @@ func _swaps(prefix: String, count: int) -> void:
 	await frames(SETTLE_FRAMES)
 	await capture(prefix + "swap_accepted")
 	await _refusal(prefix, panel, count)
-	panel.close()
+	army.show_tab(ArmyView.Tab.GEAR)
 	await frames(SETTLE_FRAMES)
 	await capture(prefix + "army_swapped")
-	army.get_team_button().pressed.emit()
+	army.show_tab(ArmyView.Tab.TEAM)
 	await frames(SETTLE_FRAMES)
 	await capture(prefix + "team_notes")
-	(scene().call(&"get_team_panel") as TeamPanel).close()
 	army.close()
 	await frames(SETTLE_FRAMES)
 	await capture(prefix + "map_status")

@@ -11,7 +11,7 @@
 
 extends "res://tools/captures/capture_group.gd"
 ## The campaign screens in a 2-seat host run, for the host's seat: the starting offer, the map, its
-## army view's Team button and the Team panel, a Treasure and a Camp each waiting on the teammate
+## army view's Gear and Team tabs, a Treasure and a Camp each waiting on the teammate
 ## (Leave refused by name, the Camp's teammate line), an Armory and a Guildhall card bought by the
 ## teammate, and the placeholder with Team.[br]
 ## A seeded 2-seat session stands in for the solo run's in CampaignService while the shots are
@@ -95,17 +95,16 @@ func _starting_offer() -> void:
 		_take_starting_offer(seat)
 
 
-# The map, its army view with Team, and the Team panel over it.
+# The map, its army view on Gear beside the Team tab, then on Team.
 func _map() -> void:
 	await goto(SCREEN_MAP, "coop_map")
 	(scene().call(&"get_army_button") as Button).pressed.emit()
 	await frames(SETTLE_FRAMES)
 	await capture("coop_map_army_team")
 	var army: ArmyView = scene().call(&"get_army_view")
-	army.get_team_button().pressed.emit()
+	army.show_tab(ArmyView.Tab.TEAM)
 	await frames(SETTLE_FRAMES)
 	await capture("coop_team_panel")
-	(scene().call(&"get_team_panel") as TeamPanel).close()
 	army.close()
 	await frames(SETTLE_FRAMES)
 
