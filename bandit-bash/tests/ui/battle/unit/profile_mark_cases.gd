@@ -10,12 +10,13 @@
 # ==============================================================================
 
 extends RefCounted
-## The weapon-profile marks' cases for the ui/board suite (RF-039, ui-lift.md UL11): each profile's
-## shape on each side, filled for the player and hollow for the enemy, and nothing on neither
-## side; every M1 token's mark showing its held weapon's profile and its side; a Sidearm swap and
-## a paid swap back changing a token's mark only as each WEAPON_SWAPPED plays, from the fact's
-## weapon while the state is already past it; and the unit detail's Weapon and Pouch rows leading
-## with the same mark, the other gear rows with none. No autoload is named or needed.
+## The weapon-profile marks' cases for the ui/board suite (WeaponTypes): each profile's icon on
+## either side, None's none and nothing on neither side, a new side keeping the icon and a new
+## profile the side; every M1 token's mark showing its held weapon's profile and its side; a
+## Sidearm swap and a paid swap back changing a token's mark only as each WEAPON_SWAPPED plays,
+## from the fact's weapon while the state is already past it; and the unit detail's Weapon and
+## Pouch cards showing the weapon's icon (none for None), the other cards none. No autoload is
+## named or needed.
 
 # The suite that runs this file; tests/case_files.gd finds it by this line.
 const SUITE: String = "ui/board"
@@ -36,12 +37,12 @@ const PLAYER: CombatFact.CombatSide = CombatFact.CombatSide.PLAYER
 const ENEMY: CombatFact.CombatSide = CombatFact.CombatSide.ENEMY
 const NEITHER: CombatFact.CombatSide = CombatFact.CombatSide.NONE
 
-# Each profile and the shape the style guide gives it.
-const SHAPES: Dictionary[WeaponProfile.Profile, ProfileMark.Shape] = {
-	WeaponProfile.Profile.POWER: ProfileMark.Shape.SQUARE,
-	WeaponProfile.Profile.BALANCE: ProfileMark.Shape.CIRCLE,
-	WeaponProfile.Profile.NIMBLE: ProfileMark.Shape.TRIANGLE,
-	WeaponProfile.Profile.NONE: ProfileMark.Shape.BAR,
+# Each profile and its icon's file; None has none.
+const ICON_FILES: Dictionary[WeaponProfile.Profile, String] = {
+	WeaponProfile.Profile.POWER: "res://assets/icons/profiles/power.svg",
+	WeaponProfile.Profile.BALANCE: "res://assets/icons/profiles/balance.svg",
+	WeaponProfile.Profile.NIMBLE: "res://assets/icons/profiles/nimble.svg",
+	WeaponProfile.Profile.NONE: "",
 }
 
 var _check: Callable
@@ -60,7 +61,7 @@ func _init(check: Callable, root: Node) -> void:
 
 ## Runs every case.
 func run() -> void:
-	_test_shapes_and_sides()
+	_test_icons_and_sides()
 	_map = load(M1_DEFINITION) as CombatMapDefinition
 	if _map == null:
 		_check.call("profile marks: the M1 map definition loads", false, M1_DEFINITION)
@@ -70,42 +71,42 @@ func run() -> void:
 	_test_detail_rows()
 
 
-# Each profile on the player side is its shape, filled; on the enemy side the same shape, hollow;
-# on neither side nothing at all.
-func _test_shapes_and_sides() -> void:
+# Each profile on either side shows its own icon; None shows none; on neither side nothing.
+func _test_icons_and_sides() -> void:
 	var mark: ProfileMark = MARK_SCENE.instantiate()
 	_root.add_child(mark)
 	var wrong: PackedStringArray = []
-	for profile: WeaponProfile.Profile in SHAPES:
+	for profile: WeaponProfile.Profile in ICON_FILES:
 		var profile_name: String = WeaponProfile.Profile.find_key(profile) as String
+		var file: String = ICON_FILES[profile]
 		for side: CombatFact.CombatSide in [PLAYER, ENEMY]:
 			mark.show_mark(side, profile)
-			var is_player: bool = side == PLAYER
-			if (
-					not mark.is_shown() or mark.is_filled() != is_player
-					or mark.get_shape() != SHAPES[profile]
-					or ProfileMark.shape_of(profile) != SHAPES[profile]
-			):
-				wrong.append("%s on side %d: shown %s, filled %s, shape %d" % [
-					profile_name, side, mark.is_shown(), mark.is_filled(), mark.get_shape(),
+			var icon: Texture2D = mark.get_icon()
+			var path: String = "" if icon == null else icon.resource_path
+			if path != file or mark.is_shown() == file.is_empty():
+				wrong.append("%s on side %d: shown %s, icon '%s'" % [
+					profile_name, side, mark.is_shown(), path,
 				])
-	_check.call("marks: Power square, Balance circle, Nimble triangle, None bar; filled for the "
-			+ "player, hollow for the enemy", wrong.is_empty(), "; ".join(wrong))
+	_check.call("marks: Power, Balance and Nimble each their own icon on either side; None none", (
+			wrong.is_empty()
+	), "; ".join(wrong))
 	var shown_on_neither: PackedStringArray = []
-	for profile: WeaponProfile.Profile in SHAPES:
+	for profile: WeaponProfile.Profile in ICON_FILES:
 		mark.show_mark(NEITHER, profile)
-		if mark.is_shown():
+		if mark.is_shown() or mark.get_icon() != null:
 			shown_on_neither.append(WeaponProfile.Profile.find_key(profile) as String)
 	_check.call("marks: a unit on neither side shows no mark, whatever its profile", (
 			shown_on_neither.is_empty()
 	), ", ".join(shown_on_neither))
 	mark.show_mark(PLAYER, WeaponProfile.Profile.POWER)
 	mark.show_side(ENEMY)
-	var kept_shape: bool = mark.get_shape() == ProfileMark.Shape.SQUARE and not mark.is_filled()
+	var power: Texture2D = ProfileMark.icon_of(WeaponProfile.Profile.POWER)
+	var kept_icon: bool = mark.get_icon() == power and mark.side == ENEMY
 	mark.show_profile(WeaponProfile.Profile.NIMBLE)
-	var kept_side: bool = mark.side == ENEMY and mark.get_shape() == ProfileMark.Shape.TRIANGLE
-	_check.call("marks: a new side keeps the shape, a new profile keeps the side", (
-			kept_shape and kept_side
+	var nimble: Texture2D = ProfileMark.icon_of(WeaponProfile.Profile.NIMBLE)
+	var kept_side: bool = mark.side == ENEMY and mark.get_icon() == nimble
+	_check.call("marks: a new side keeps the icon, a new profile keeps the side", (
+			kept_icon and kept_side
 	))
 	mark.free()
 
@@ -184,13 +185,14 @@ func _test_swaps() -> void:
 	session.playback.enqueue(back_facts)
 	BattleViewCases.settle(board.view)
 	_check.call("swaps: the paid swap back's fact brings the first profile back", (
-			mark.profile == first and mark.side == PLAYER and mark.is_filled()
+			mark.profile == first and mark.side == PLAYER
 	), "shows %d, expected %d" % [mark.profile, first])
 	board.close()
 
 
 # The unit detail of a player unit with a stowed weapon and of an enemy: the Weapon and Stowed
-# rows show each weapon's mark in the unit's style; Equipment and Pouch show none.
+# cards show each weapon's mark for the unit's side, its icon unless None; Equipment and Pouch
+# show none.
 func _test_detail_rows() -> void:
 	var board: BattleViewCases.Board = _board("detail rows: the M1 battle begins")
 	if board == null:
@@ -233,7 +235,7 @@ func _test_detail_rows() -> void:
 			var none: ProfileMark = _row_mark(panel, path)
 			if none == null or none.visible:
 				problems.append("%s: %s" % [path, _describe(none)])
-		_check.call("detail rows (%s): each weapon row leads with its mark, other rows none" % [
+		_check.call("detail rows (%s): each weapon card shows its icon, other cards none" % [
 			"player" if side == PLAYER else "enemy",
 		], problems.is_empty(), "; ".join(problems))
 		panel.free()
@@ -312,9 +314,10 @@ static func _row_mark(panel: UnitDetailPanel, path: NodePath) -> ProfileMark:
 static func _shows(
 		mark: ProfileMark, side: CombatFact.CombatSide, profile: WeaponProfile.Profile
 ) -> bool:
+	var has_icon: bool = ProfileMark.icon_of(profile) != null
 	return (
-			mark != null and mark.visible and mark.side == side and mark.profile == profile
-			and mark.is_filled() == (side == PLAYER)
+			mark != null and mark.visible == has_icon and mark.side == side
+			and mark.profile == profile
 	)
 
 

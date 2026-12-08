@@ -6,7 +6,7 @@
 # File:     hud_view_model.gd
 # Author:
 # Created:  November 5, 2026
-# Modified: December 7, 2026
+# Modified: December 8, 2026
 # ==============================================================================
 
 class_name HudViewModel
@@ -135,6 +135,7 @@ static func unit_view(session: CombatSession, unit_id: String) -> UnitView:
 	if held != null:
 		view.weapon_name = BattleText.name_of(session, held.id)
 		view.is_weapon_default = held.id == InstanceIdAllocator.default_weapon_id(unit_id)
+		view.weapon_profile = held.profile
 		view.is_staff = held.is_staff()
 		view.weapon_damage = held.damage
 		view.weapon_hit = sheet.get_int(CombatValue.Key.HIT)
@@ -434,6 +435,9 @@ class UnitView:
 	## Whether the weapon in hand is the unit's default
 	## ([method InstanceIdAllocator.default_weapon_id]), which [UnitPanel] tags.
 	var is_weapon_default: bool = false
+	## The weapon in hand's profile, whose icon [UnitPanel] shows beside its name; None when it
+	## holds none.
+	var weapon_profile: WeaponProfile.Profile = WeaponProfile.Profile.NONE
 	## Whether that is a staff, which never counters.
 	var is_staff: bool = false
 	## The weapon's damage, before Might.

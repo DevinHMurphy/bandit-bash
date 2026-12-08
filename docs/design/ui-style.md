@@ -445,35 +445,42 @@ alone can't recolour.
 
 ### Profile marks
 
-Every unit's HP bar ends in a `ProfileMark` (RF-039; P15 UL11 decisions, questions 29 to 35). Its
-shape gives the held weapon's profile (and so its profile rule: Smash, Slip or Steadfast), and its
-style gives the unit's side, so both read in greyscale and for a colour-blind player. It replaces
-UL6's side shape (a circle for the player side, a diamond for the enemy).
+The held weapon's profile shows as its line icon (WeaponTypes; P24 460 to 469), drawn by
+`ProfileMark` from the white SVGs in `assets/icons/profiles/` (24-unit view, round strokes) and
+tinted as it draws. Power, Balance and Nimble each have an icon; **None (bows, gauntlets, the
+Shieldmace) has none, anywhere**. The profile gives the profile rule: Smash, Slip or Steadfast.
 
-| Profile | Shape |
-|---------|-------|
-| Power | a square |
-| Balance | a circle |
-| Nimble | an upward triangle |
-| None (bows, gauntlets, the Shieldmace) | a short horizontal bar, half as tall as it is wide |
+| Profile | Icon |
+|---------|------|
+| Power | a hammer: a tilted square head on a handle |
+| Balance | a seesaw: a level beam on a triangle |
+| Nimble | a feather: a curved quill with two barbs |
+| None | no icon |
 
-- **The side rule:** the player side's mark is filled in `block`; the enemy's is a 2-unit hollow
-  outline in `danger` (brighter than `danger_fill`, so a thin line reads on dark tiles). Both
-  carry a 1-unit `bg` edge just outside the shape, so they read on any tile. A unit on neither
-  side (a map object standing as a unit) shows no mark.
-- **Size:** 14 units, the bar 14 × 7, left of the HP bar with the edge clear of it.
+- **On the map token:** the tab rising from the band's left (MapUnits7) holds a 10.5-unit circle
+  in the unit's seat's colour, else its side's (`combat_ally`, `combat_enemy`), gray
+  (`combat_label`) with the band's edge while the unit is spent, and on it the icon in
+  `combat_screen`, at 0.54 of the circle and drawn from the heavier `_tab` SVGs (stroke 4.5 in
+  24). A None weapon has no tab. A unit on neither side (a map object standing as a unit) shows
+  nothing.
+- **The side reads by colour alone** on the token (band edge, HP fill, tab circle), with each
+  side's sprites, enemies' intent chips and the unit panel's Enemy chip; RF-039's filled and
+  hollow marks are gone (P24 466 asks whether the token needs a cue that isn't colour).
+- **Beside a weapon's name:** the HUD unit panel's weapon line (14 units) and the unit detail's
+  gear cards (16) lead the name with the icon in the seat's or side's text colour;
+  `WeaponCompare`'s Profile values lead with it in the heading's gold.
 - **It follows the weapon in hand:** it changes as each `WEAPON_SWAPPED` plays (the only fact that
   changes a held weapon in battle), from that fact's weapon.
-- **Elsewhere:** the unit detail's Weapon and Stowed rows lead their profile line with the same
-  mark, in the unit's side's style. The board key (the pause menu's Board Key, on the battle
-  screen only) has a row per shape, naming the profile and its rule ("Power · Smash: …"; None "no
-  rule"), then the side rule.
-- **Its tooltip:** the mouse over a mark on the board shows the profile and its rule ("Power:
-  Smash"), with the footer "The weapon in hand's rule". The pad reaches each rule through the unit
-  detail's weapon row and the board key; the board adds no key for it (P19 question 66).
+- **The board key** (the pause menu's Board Key, on the battle screen only) has a row per profile:
+  a 40-unit tile on `combat_chip`, radius 8, the icon at 26 in `combat_text` with the name under
+  it at 13; None's tile dashed, reading "none". Each row then names the profile and its rule
+  ("Power · Smash: …"; None "no rule"). The key has no side rows.
+- **Its tooltip:** the mouse over a token's tab shows the profile and its rule ("Power: Smash"),
+  with the footer "The weapon in hand's rule"; None has no tab and so no tooltip. The pad reaches
+  each rule through the unit detail's weapon card and the board key; the board adds no key for it
+  (P19 question 66).
+- **Sharpness:** the SVGs import at 4× (96 pixels), lossless with mipmaps, and the mark samples
+  them with mipmaps, so the key's 26-unit icon stays sharp up to a 3840×2160 window.
 - **The greyscale check:** capture group `336_battle_profile_marks` shoots the board with every
-  profile on both sides, then the same board through a luminance overlay. In greyscale every
-  shape keeps its silhouette from the dark edge, and a player mark reads as a lighter solid fill.
-  `danger` is close to the grass tiles' brightness, so on grass an enemy mark reads as a dark
-  outline with the tile showing through: it differs from a filled mark by its open middle, not
-  by the shade of its band.
+  profile on both sides, then the same board through a luminance overlay, so each icon can be
+  checked without colour.

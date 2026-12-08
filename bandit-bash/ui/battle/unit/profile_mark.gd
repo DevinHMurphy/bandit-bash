@@ -6,34 +6,58 @@
 # File:     profile_mark.gd
 # Author:
 # Created:  November 23, 2026
-# Modified: December 1, 2026
+# Modified: December 8, 2026
 # ==============================================================================
 
 class_name ProfileMark
 extends Control
-## A unit's held weapon's profile by its shape, and the unit's side by its style, so both read
-## without colour (RF-039; ui-style.md, Profile marks): Power a square, Balance a circle, Nimble an
-## upward triangle, None a short bar; the player side's filled in its colour, the enemy's a thick
-## hollow outline in its colour, each edged in [member edge_color] so it reads on any tile. A unit
-## on neither side shows nothing. It sits at the end of each [UnitInfo]'s HP bar, in the unit
-## detail's weapon rows and in the [BoardKey]. Drawn in a [member mark_size] square centred in its
-## rect, its edge just outside that, so a hollow keeps all its room; no rules.[br]
+## A held weapon's profile as its line icon (WeaponTypes): Power, Balance and Nimble each have one;
+## None, or a unit on neither side, shows nothing. In [member look] [constant Look.ICON] it sits
+## beside a weapon's name, in its unit's side's text colour or [member icon_color]; in
+## [constant Look.TAB] it is the map token's tab (MapUnits7): a circle in the unit's seat's or
+## side's colour, gray while dimmed, under a heavier icon. The icons are white SVGs tinted as they
+## draw, in a [member mark_size] square centred in the rect. It sits in each [UnitInfo]'s tab, the
+## [UnitPanel]'s weapon line, the unit detail's gear cards, [WeaponCompare] and the [BoardKey].[br]
 ## [method rule_name] and [method rule_text] hold each profile's rule as players read it
 ## (profiles-and-defense.md, Weapon profiles), [method marked_rule_text] with its keywords marked:
-## the mark's tooltip, the key, the unit detail and the Armory read them from here.
+## the tab's tooltip, the key, the unit detail and the Armory read them from here. No rules.
 ##
 ## @tutorial(Profiles and defense): docs/design/profiles-and-defense.md
 
-## The shape drawn for a profile ([method shape_of]).
+## How the mark draws its icon.
+enum Look {
+	## The icon alone, beside a weapon's name.
+	ICON = 0,
+	## The map token's tab: a circle in the unit's colour, the heavier icon on it.
+	TAB = 1,
+}
+
+## A shape per profile ([method shape_of]), for callers that key on one; nothing draws it.
 enum Shape {
-	## A square: Power.
+	## Power.
 	SQUARE = 0,
-	## A circle: Balance.
+	## Balance.
 	CIRCLE = 1,
-	## An upward triangle: Nimble.
+	## Nimble.
 	TRIANGLE = 2,
-	## A short horizontal bar: None, a profile with no rule.
+	## None, a profile with no rule.
 	BAR = 3,
+}
+
+## Each profile's icon in [constant Look.ICON], by [enum WeaponProfile.Profile] value, drawn as
+## WeaponTypes draws them (24-unit view, 2-unit round strokes); None has none.
+const ICONS: Dictionary[int, Texture2D] = {
+	WeaponProfile.Profile.POWER: preload("res://assets/icons/profiles/power.svg"),
+	WeaponProfile.Profile.BALANCE: preload("res://assets/icons/profiles/balance.svg"),
+	WeaponProfile.Profile.NIMBLE: preload("res://assets/icons/profiles/nimble.svg"),
+}
+
+## The same icons for [constant Look.TAB], at MapUnits7's tab stroke (4.5 in the 24-unit view), so
+## they read at the tab's size.
+const TAB_ICONS: Dictionary[int, Texture2D] = {
+	WeaponProfile.Profile.POWER: preload("res://assets/icons/profiles/power_tab.svg"),
+	WeaponProfile.Profile.BALANCE: preload("res://assets/icons/profiles/balance_tab.svg"),
+	WeaponProfile.Profile.NIMBLE: preload("res://assets/icons/profiles/nimble_tab.svg"),
 }
 
 ## Each profile's rule name, by [enum WeaponProfile.Profile] value; None has none.
@@ -65,13 +89,16 @@ const RULE_TEXTS: Dictionary[int, String] = {
 ## The rule text of None (bows, gauntlets, staves).
 const NO_RULE_TEXT: String = "No rule."
 
-# Points in a drawn circle: smooth at any mark size.
-const _CIRCLE_POINTS: int = 32
+## The icon alone or the token's tab ([enum Look]).
+@export var look: Look = Look.ICON:
+	set(value):
+		look = value
+		queue_redraw()
 
-## The side of the square the shape is drawn in, centred in the mark's rect; the mark asks for at
-## least this much room.[br]
+## The side of the square the icon fills ([constant Look.ICON]), or the circle's diameter
+## ([constant Look.TAB]), centred in the mark's rect; the mark asks for at least this much room.[br]
 ## [b]Units:[/b] screen pixels at info scale 1.0 (base units in a panel).
-@export_range(6.0, 48.0, 1.0) var mark_size: float = 14.0:
+@export_range(6.0, 48.0, 0.5) var mark_size: float = 14.0:
 	set(value):
 		mark_size = value
 		if not is_node_ready():
@@ -79,54 +106,54 @@ const _CIRCLE_POINTS: int = 32
 		custom_minimum_size = Vector2(mark_size, mark_size)
 		queue_redraw()
 
-## The None bar's height; it is [member mark_size] wide.[br]
-## [b]Units:[/b] as [member mark_size]. At or above [member mark_size] the bar is a square.
-@export_range(2.0, 48.0, 0.5) var bar_height: float = 7.0:
+## In [constant Look.TAB], the icon's side as a share of the circle's diameter: MapUnits7 draws a
+## 4.86-unit icon in a 9-unit circle.[br]
+## [b]1.0:[/b] the icon's square spans the circle. [b]0.1:[/b] a speck.
+@export_range(0.1, 1.0, 0.01) var tab_icon_scale: float = 0.54:
 	set(value):
-		bar_height = value
+		tab_icon_scale = value
 		queue_redraw()
 
-## The enemy side's hollow outline, from the shape's own edge inward.[br]
-## [b]Units:[/b] as [member mark_size]. [b]0.0:[/b] an enemy's mark is the edge alone. An
-## outline that leaves no hollow (the bar, at small sizes) fills the shape.
-@export_range(0.0, 8.0, 0.5) var outline_width: float = 2.0:
+## In [constant Look.ICON], whether the icon takes the unit's seat's text colour, else its side's
+## ([constant UiTokens.COMBAT_ALLY_TEXT], [constant UiTokens.COMBAT_ENEMY_TEXT]).[br]
+## [b]Off:[/b] [member icon_color], for places that name no unit (the key, WeaponCompare).
+@export var is_side_tinted: bool = true:
 	set(value):
-		outline_width = value
+		is_side_tinted = value
 		queue_redraw()
 
-## The [member edge_color] edge round either style, drawn outside the shape, past
-## [member mark_size] on each side, so leave that much room beside the mark.[br]
-## [b]Units:[/b] as [member mark_size]. [b]0.0:[/b] no edge.
-@export_range(0.0, 4.0, 0.5) var edge_width: float = 1.0:
+## The icon's colour in [constant Look.ICON] while [member is_side_tinted] is off. Defaults to the
+## [code]combat_text[/code] token, as the key's tiles draw it.
+@export var icon_color: Color = UiTokens.combat_color(UiTokens.COMBAT_TEXT):
 	set(value):
-		edge_width = value
+		icon_color = value
 		queue_redraw()
 
-## The player side's fill. Defaults to the [code]block[/code] token, the player side's colour.
-@export var player_color: Color = UiTokens.color(UiTokens.BLOCK):
+## The icon's colour token on the tab ([method UiTokens.combat_color]): MapUnits7's #14171C.
+@export var tab_icon_token: StringName = UiTokens.COMBAT_SCREEN:
 	set(value):
-		player_color = value
+		tab_icon_token = value
 		queue_redraw()
 
-## The enemy side's outline. Defaults to the [code]danger[/code] token: brighter than
-## [code]danger_fill[/code], so a thin line still reads on dark tiles.
-@export var enemy_color: Color = UiTokens.color(UiTokens.DANGER):
+## The tab's circle colour token while dimmed, in place of the unit's colour: [UnitBand]'s dimmed
+## edge, so the tab and its band turn gray together.
+@export var dimmed_token: StringName = UiTokens.COMBAT_LABEL:
 	set(value):
-		enemy_color = value
+		dimmed_token = value
 		queue_redraw()
 
-## The edge round either style, so it reads on any tile. Defaults to the [code]bg[/code] token.
-@export var edge_color: Color = UiTokens.color(UiTokens.BG):
-	set(value):
-		edge_color = value
-		queue_redraw()
-
-## The side shown, set by [method show_mark] or [method show_side]: the player side filled, the
-## enemy hollow, any other side nothing.
+## The side shown, set by [method show_mark], [method show_side] or [method show_owner]; any side
+## but the player's or the enemy's shows nothing.
 var side: CombatFact.CombatSide = CombatFact.CombatSide.NONE
 
-## The profile shown, set by [method show_mark] or [method show_profile]; picks the shape.
+## The profile shown, set by [method show_mark] or [method show_profile]; picks the icon.
 var profile: WeaponProfile.Profile = WeaponProfile.Profile.NONE
+
+## The seat that owns the unit, set by [method show_owner]: its colour tints the player side's
+## mark. -1: none, the player side's own colour.
+var seat: int = -1
+
+var _is_dimmed: bool = false
 
 
 func _ready() -> void:
@@ -134,152 +161,129 @@ func _ready() -> void:
 
 
 func _draw() -> void:
-	if not is_shown():
+	var icon: Texture2D = get_icon()
+	if icon == null:
 		return
-	var shape: Shape = shape_of(profile)
 	var centre: Vector2 = size * 0.5
-	var half: float = mark_size * 0.5
-	var hollow_depth: float = -1.0 if is_filled() else outline_width
-	var side_color: Color = player_color if is_filled() else enemy_color
-	if shape == Shape.CIRCLE:
-		_draw_circle_mark(centre, half, side_color, hollow_depth)
-		return
-	var outline: PackedVector2Array = _outline_of(shape, centre, half)
-	if edge_width > 0.0:
-		_draw_ring(_inset(outline, -edge_width), outline, edge_color)
-	if hollow_depth < 0.0 or hollow_depth >= _depth_limit(shape, half):
-		draw_colored_polygon(outline, side_color)
-		return
-	_draw_ring(outline, _inset(outline, hollow_depth), side_color)
+	var icon_side: float = mark_size
+	if look == Look.TAB:
+		draw_circle(centre, mark_size * 0.5, drawn_circle_color(), true, -1.0, true)
+		icon_side = mark_size * tab_icon_scale
+	var half: Vector2 = Vector2(icon_side, icon_side) * 0.5
+	draw_texture_rect(icon, Rect2(centre - half, half * 2.0), false, drawn_color())
 
 
-## Shows [param of_side]'s style and [param of_profile]'s shape.
+## Shows [param of_side] and [param of_profile]'s icon, keeping the seat.
 func show_mark(of_side: CombatFact.CombatSide, of_profile: WeaponProfile.Profile) -> void:
 	side = of_side
 	profile = of_profile
 	queue_redraw()
 
 
-## Shows [param of_side]'s style, keeping the shape.
+## Shows [param of_side], keeping the icon and the seat.
 func show_side(of_side: CombatFact.CombatSide) -> void:
 	show_mark(of_side, profile)
 
 
-## Shows [param of_profile]'s shape, keeping the style.
+## Shows [param of_profile]'s icon, keeping the side.
 func show_profile(of_profile: WeaponProfile.Profile) -> void:
 	show_mark(side, of_profile)
 
 
-## Whether anything is drawn: the unit is on the player or the enemy side.
+## Shows [param of_side] and [param of_seat] (-1: none), keeping the icon: a player unit's colour
+## is its seat's, else the ally hue, as [method UnitBand.show_owner] colours the band.
+func show_owner(of_side: CombatFact.CombatSide, of_seat: int) -> void:
+	seat = of_seat
+	show_mark(of_side, profile)
+
+
+## Grays the tab's circle while [param is_dimmed]: the unit is spent in its side's phase.
+func set_dimmed(is_dimmed: bool) -> void:
+	_is_dimmed = is_dimmed
+	queue_redraw()
+
+
+## Whether the tab's circle is grayed.
+func is_dimmed() -> bool:
+	return _is_dimmed
+
+
+## Whether anything is drawn: the unit is on the player or the enemy side and its profile has an
+## icon (None has none).
 func is_shown() -> bool:
-	return side == CombatFact.CombatSide.PLAYER or side == CombatFact.CombatSide.ENEMY
+	var has_side: bool = (
+			side == CombatFact.CombatSide.PLAYER or side == CombatFact.CombatSide.ENEMY
+	)
+	return has_side and ICONS.has(profile)
 
 
-## Whether the mark is drawn filled (the player side); an enemy's is hollow.
+## Whether the player side is shown.
 func is_filled() -> bool:
 	return side == CombatFact.CombatSide.PLAYER
 
 
-## The shape drawn now ([method shape_of] the profile shown).
+## The shape of the profile shown ([method shape_of]).
 func get_shape() -> Shape:
 	return shape_of(profile)
 
 
-# A circle of radius half, its edge outside it: filled, or a hollow_depth-wide ring.
-func _draw_circle_mark(
-		centre: Vector2, half: float, side_color: Color, hollow_depth: float
-) -> void:
-	if hollow_depth < 0.0 or hollow_depth >= half:
-		if edge_width > 0.0:
-			draw_circle(centre, half + edge_width, edge_color)
-		draw_circle(centre, half, side_color)
-		return
-	if edge_width > 0.0:
-		draw_arc(centre, half + edge_width * 0.5, 0.0, TAU, _CIRCLE_POINTS, edge_color,
-				edge_width, true)
-	if hollow_depth > 0.0:
-		draw_arc(centre, half - hollow_depth * 0.5, 0.0, TAU, _CIRCLE_POINTS, side_color,
-				hollow_depth, true)
+## The icon drawn now: [constant TAB_ICONS]' in [constant Look.TAB], else [constant ICONS]'; null
+## while nothing is shown.
+func get_icon() -> Texture2D:
+	if not is_shown():
+		return null
+	return tab_icon_of(profile) if look == Look.TAB else icon_of(profile)
 
 
-# The outer corners of shape in the mark_size square around centre, clockwise on screen.
-func _outline_of(shape: Shape, centre: Vector2, half: float) -> PackedVector2Array:
-	match shape:
-		Shape.SQUARE:
-			return PackedVector2Array([
-				centre + Vector2(-half, -half), centre + Vector2(half, -half),
-				centre + Vector2(half, half), centre + Vector2(-half, half),
-			])
-		Shape.TRIANGLE:
-			return PackedVector2Array([
-				centre + Vector2(0.0, -half), centre + Vector2(half, half),
-				centre + Vector2(-half, half),
-			])
-	var bar_half: float = minf(bar_height, mark_size) * 0.5
-	return PackedVector2Array([
-		centre + Vector2(-half, -bar_half), centre + Vector2(half, -bar_half),
-		centre + Vector2(half, bar_half), centre + Vector2(-half, bar_half),
-	])
+## The icon's colour as drawn: [member tab_icon_token]'s on the tab; else the side's text colour
+## while [member is_side_tinted], or [member icon_color].
+func drawn_color() -> Color:
+	if look == Look.TAB:
+		return UiTokens.combat_color(tab_icon_token)
+	return _side_color(true) if is_side_tinted else icon_color
 
 
-# How deep an inset of shape may go and still leave a hollow.
-func _depth_limit(shape: Shape, half: float) -> float:
-	match shape:
-		Shape.BAR:
-			return minf(bar_height, mark_size) * 0.5
-		Shape.TRIANGLE:
-			# The inradius of the triangle _outline_of() gives (base and height 2 × half): its
-			# area, 2 × half², over half its perimeter, half + slant.
-			var slant: float = half * sqrt(5.0)
-			return 2.0 * half * half / (half + slant)
-	return half
+## The tab's circle colour as drawn: [member dimmed_token]'s while dimmed, else the seat's or
+## side's; transparent in [constant Look.ICON].
+func drawn_circle_color() -> Color:
+	if look != Look.TAB:
+		return Color.TRANSPARENT
+	return UiTokens.combat_color(dimmed_token) if _is_dimmed else _side_color(false)
 
 
-# The band between the convex outlines outer and inner (inner inside outer, corner for corner).
-func _draw_ring(outer: PackedVector2Array, inner: PackedVector2Array, color: Color) -> void:
-	var count: int = outer.size()
-	for index: int in count:
-		var next: int = (index + 1) % count
-		draw_colored_polygon(PackedVector2Array([
-			outer[index], outer[next], inner[next], inner[index],
-		]), color)
+# The seat's colour for a player unit with one, else the side's hue; as_text picks the text tint.
+func _side_color(as_text: bool) -> Color:
+	match side:
+		CombatFact.CombatSide.PLAYER:
+			if seat >= 0:
+				return (
+						UiTokens.combat_seat_text_color(seat) if as_text
+						else UiTokens.combat_seat_color(seat)
+				)
+			return UiTokens.combat_color(
+					UiTokens.COMBAT_ALLY_TEXT if as_text else UiTokens.COMBAT_ALLY
+			)
+		CombatFact.CombatSide.ENEMY:
+			return UiTokens.combat_color(
+					UiTokens.COMBAT_ENEMY_TEXT if as_text else UiTokens.COMBAT_ENEMY
+			)
+	return UiTokens.combat_color(UiTokens.COMBAT_LABEL)
 
 
-# The convex outline points moved depth inward (outward when negative), each edge kept parallel
-# (mitred corners).
-static func _inset(points: PackedVector2Array, depth: float) -> PackedVector2Array:
-	if is_zero_approx(depth):
-		return points.duplicate()
-	var middle: Vector2 = Vector2.ZERO
-	for point: Vector2 in points:
-		middle += point
-	middle /= float(points.size())
-	var count: int = points.size()
-	var normals: PackedVector2Array = []
-	for index: int in count:
-		var along: Vector2 = (points[(index + 1) % count] - points[index]).normalized()
-		var normal: Vector2 = Vector2(-along.y, along.x)
-		if normal.dot(middle - points[index]) < 0.0:
-			normal = -normal
-		normals.append(normal)
-	var inset: PackedVector2Array = []
-	for index: int in count:
-		var before: int = (index + count - 1) % count
-		var from_before: Vector2 = points[before] + normals[before] * depth
-		var from_here: Vector2 = points[index] + normals[index] * depth
-		var meet: Variant = Geometry2D.line_intersects_line(
-				from_before, points[index] - points[before],
-				from_here, points[(index + 1) % count] - points[index],
-		)
-		var corner: Vector2 = from_here
-		if meet is Vector2:
-			corner = meet
-		inset.append(corner)
-	return inset
+## [param of_profile]'s icon in [constant Look.ICON]; null for None (or any other value).
+static func icon_of(of_profile: WeaponProfile.Profile) -> Texture2D:
+	var icon: Texture2D = ICONS.get(of_profile, null)
+	return icon
 
 
-## The shape [param of_profile] is drawn with: Power a square, Balance a circle, Nimble an upward
-## triangle, None (or any other value) a bar.
+## [param of_profile]'s icon on the token's tab; null for None (or any other value).
+static func tab_icon_of(of_profile: WeaponProfile.Profile) -> Texture2D:
+	var icon: Texture2D = TAB_ICONS.get(of_profile, null)
+	return icon
+
+
+## [param of_profile]'s shape: Power a square, Balance a circle, Nimble a triangle, None (or any
+## other value) a bar.
 static func shape_of(of_profile: WeaponProfile.Profile) -> Shape:
 	match of_profile:
 		WeaponProfile.Profile.POWER:

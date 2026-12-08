@@ -142,6 +142,8 @@ offset_left = -31.0
 offset_top = 1.0
 offset_right = -17.0
 offset_bottom = 15.0
+look = 1
+mark_size = 10.5
 
 [node name="KegTierMark" parent="." instance=ExtResource("10_tier")]
 unique_name_in_owner = true
