@@ -1,0 +1,48 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/battle/unit/detail/detail_key_button.gd" id="1_button"]
+[ext_resource type="Theme" path="res://ui/theme/battle_theme.tres" id="2_theme"]
+
+[node name="DetailKeyButton" type="Button"]
+custom_minimum_size = Vector2(0, 32)
+focus_mode = 0
+theme = ExtResource("2_theme")
+theme_type_variation = &"UnitDetailsButton"
+script = ExtResource("1_button")
+
+[node name="Content" type="HBoxContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_type_variation = &"UnitHeader"
+alignment = 1
+
+[node name="KeyChip" type="PanelContainer" parent="Content"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+theme_type_variation = &"KeyChip"
+
+[node name="Key" type="RichTextLabel" parent="Content/KeyChip"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"KeyChipText"
+bbcode_enabled = true
+fit_content = true
+scroll_active = false
+autowrap_mode = 0
+
+[node name="Words" type="Label" parent="Content"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_vertical = 4
+theme_type_variation = &"UnitValue"

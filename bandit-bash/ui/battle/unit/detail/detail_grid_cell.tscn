@@ -1,0 +1,31 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/battle/unit/detail/detail_grid_cell.gd" id="1_cell"]
+[ext_resource type="Theme" path="res://ui/theme/battle_theme.tres" id="2_theme"]
+
+[node name="DetailGridCell" type="PanelContainer"]
+custom_minimum_size = Vector2(56, 0)
+focus_mode = 2
+mouse_default_cursor_shape = 2
+theme = ExtResource("2_theme")
+theme_type_variation = &"DetailStatCell"
+script = ExtResource("1_cell")
+
+[node name="Lines" type="VBoxContainer" parent="."]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 0
+
+[node name="Label" type="Label" parent="Lines"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"DetailHeading"
+text = "DMG"
+horizontal_alignment = 1
+
+[node name="Value" type="Label" parent="Lines"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"DetailValue"
+text = "0"
+horizontal_alignment = 1

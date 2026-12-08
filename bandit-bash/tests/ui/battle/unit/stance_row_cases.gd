@@ -6,7 +6,7 @@
 # File:     stance_row_cases.gd
 # Author:
 # Created:  November 30, 2026
-# Modified: December 1, 2026
+# Modified: December 8, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -157,7 +157,7 @@ func _test_panel(session: CombatSession, unit_id: String) -> void:
 			cells = drawn.get_texts()
 	var row: UnitDetailViewModel.ValueRow = _stance_row(session, unit_id)
 	_check.call("stance row: the panel draws it with its sources", (
-			row != null and cells.size() == 4
+			row != null and cells.size() == 5
 			and cells[0] == UnitDetailViewModel.STANCE_LABEL
 			and cells[1] == "%d" % [row.value]
 			and cells[2] == " ".join(row.sources)
