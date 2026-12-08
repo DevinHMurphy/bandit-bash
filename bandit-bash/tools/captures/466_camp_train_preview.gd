@@ -6,16 +6,17 @@
 # File:     466_camp_train_preview.gd
 # Author:
 # Created:  November 30, 2026
-# Modified: November 30, 2026
+# Modified: December 7, 2026
 # ==============================================================================
 
 extends "res://tools/captures/capture_group.gd"
-## A Camp's Train choice open, each unit that can be upgraded with what its upgrade gives under its
-## button ("Archer+: Volley+, +2 MGT, +1 SPD, +1 Stance"), on a seeded solo run standing in for the
-## run in CampaignService (the shot run's army is thin by now), which saves nothing, as the 499
-## groups' are. One unit is staged as upgraded already, so it shows greyed with no line; the
-## second unit that can be upgraded is focused by an Xbox pad, its line lit, the hints in glyphs.
-## Nothing is chosen. The run comes back after, so 470 starts on the map as 465 left it.[br]
+## A Camp's Train picker open, each unit that can be upgraded with what its upgrade gives at its
+## row's right while focused ("Archer+: Volley+, +2 MGT, +1 SPD, +1 Stance"), on a seeded solo run
+## standing in for the run in CampaignService (the shot run's army is thin by now), which saves
+## nothing, as the 499 groups' are. One unit is staged as upgraded already, so it shows greyed with
+## no line; the second unit that can be upgraded is focused by an Xbox pad, its line lit, the hints
+## in glyphs. Nothing is chosen. The run comes back after, so 470 starts on the map as 465 left
+## it.[br]
 ## Needs: the map, as the camp Train card shot leaves it (465_camp_train_stance).
 
 # SceneRouter.Screen.CAMP (the script can't name the autoload; see the base).
@@ -60,13 +61,16 @@ func _preview_shot() -> void:
 		return
 	train.pressed.emit()
 	await frames(SETTLE_FRAMES)
-	var panel: UnitChoicePanel = scene().call(&"get_unit_choice")
-	var enabled: Array[Button] = []
-	for button: Button in panel.get_choice_buttons():
-		if not button.disabled:
-			enabled.append(button)
-	if panel.get_preview_lines().size() < 2:
-		note("the Train choice shows %d preview lines" % [panel.get_preview_lines().size()])
+	var picker: UnitPicker = scene().call(&"get_unit_picker")
+	var enabled: Array[UnitPickRow] = []
+	var previews: int = 0
+	for row: UnitPickRow in picker.get_rows():
+		if not row.disabled:
+			enabled.append(row)
+		if not row.entry.preview.is_empty():
+			previews += 1
+	if previews < 2:
+		note("the Train picker carries %d previews" % [previews])
 	_set_family("xbox")
 	if enabled.size() > 2:
 		enabled[1].grab_focus()

@@ -11,7 +11,8 @@
 
 class_name UnitPickRow
 extends Button
-## One unit in a [UnitPicker]: its sprite, its name over a detail line, and at the right the
+## One unit in a [UnitPicker]: its sprite, its name over a detail line and its [HpBar] (when the
+## entry carries HP), and at the right the
 ## entry's preview of what picking it does, shown only while the row holds focus or the pointer.
 ## A unit that can't be picked is greyed, says why under its name, and leaves the focus order.
 ## Pressing it (click, or accept while focused) is the pick; the picker passes it on. Reads no
@@ -36,6 +37,7 @@ var entry: UnitPickEntry = null
 @onready var _sprite: TextureRect = %Sprite
 @onready var _title_label: Label = %Title
 @onready var _detail_label: Label = %Detail
+@onready var _hp_bar: HpBar = %HpBar
 @onready var _reason_label: Label = %Reason
 @onready var _preview_label: Label = %Preview
 
@@ -68,6 +70,9 @@ func show_entry(shown: UnitPickEntry) -> void:
 	_title_label.text = shown.title
 	_detail_label.text = shown.detail
 	_detail_label.visible = not shown.detail.is_empty()
+	_hp_bar.visible = shown.has_hp()
+	if shown.has_hp():
+		_hp_bar.show_hp(shown.hp, shown.max_hp)
 	_reason_label.text = shown.reason
 	_reason_label.visible = not shown.reason.is_empty()
 	_preview_label.text = shown.preview
@@ -87,6 +92,11 @@ func get_row_text() -> String:
 	if not _preview_label.text.is_empty():
 		lines.append(_preview_label.text)
 	return "\n".join(lines)
+
+
+## The row's HP bar, for tests; hidden when the entry carries no HP.
+func get_hp_bar() -> HpBar:
+	return _hp_bar
 
 
 ## Whether the preview shows now, for tests.

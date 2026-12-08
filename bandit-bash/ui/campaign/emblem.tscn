@@ -1,0 +1,12 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/campaign/emblem.gd" id="1_emblem"]
+
+[node name="Emblem" type="Control"]
+custom_minimum_size = Vector2(56, 56)
+layout_mode = 3
+anchors_preset = 0
+offset_right = 56.0
+offset_bottom = 56.0
+mouse_filter = 2
+script = ExtResource("1_emblem")

@@ -6,7 +6,7 @@
 # File:     485_coop_screens.gd
 # Author:
 # Created:  November 21, 2026
-# Modified: November 21, 2026
+# Modified: December 7, 2026
 # ==============================================================================
 
 extends "res://tools/captures/capture_group.gd"
@@ -184,17 +184,63 @@ func _placeholder() -> void:
 	_coop.submit(LeaveNodeCommand.new(CampaignData.HOST_SEAT))
 
 
-# Takes seat's starting offer with its first option that needs no choice, on the session alone.
+# Takes seat's starting offer on the session alone: the first option, in offer order, whose whole
+# choice passes (its recruit, its weapon sent to the convoy, the unit it upgrades or that leaves),
+# as a player picking through the screen would. A skip is refused while any option can be taken,
+# so it is the last resort only.
 func _take_starting_offer(seat: int) -> void:
 	var offer: StartingOffer = StartingOffer.pending(_coop.run.seat_run(seat))
 	if offer == null:
 		return
+	var catalog: EffectCatalog.Index = EffectCatalog.index()
 	for option: int in offer.options.size():
-		var command: StartingHeirloomCommand = StartingHeirloomCommand.new(seat, option)
-		if command.validate(_coop.run).is_empty():
-			_coop.submit(command)
-			return
+		for command: StartingHeirloomCommand in _offer_commands(seat, offer, option, catalog):
+			if command.validate(_coop.run).is_empty():
+				_coop.submit(command)
+				return
 	_coop.submit(StartingHeirloomCommand.new(seat))
+
+
+# Every whole choice option offers: each recruit, each weapon (to the convoy) and each unit the
+# rules let it upgrade or replace, as its bonus asks; one command when it asks nothing.
+func _offer_commands(
+		seat: int, offer: StartingOffer, option: int, catalog: EffectCatalog.Index
+) -> Array[StartingHeirloomCommand]:
+	var shown: StartingOffer.Option = offer.options[option]
+	var definition: StartingHeirloomDefinition = StartingOffer.definition_of(shown, catalog)
+	var bonus: StartingHeirloomDefinition.Bonus = (
+			StartingHeirloomDefinition.Bonus.NONE if definition == null else definition.bonus
+	)
+	var recruits: PackedInt32Array = _indices_or_none(shown.recruits.size())
+	var weapons: PackedInt32Array = _indices_or_none(shown.weapons.size())
+	var units: PackedStringArray = [""]
+	if bonus == StartingHeirloomDefinition.Bonus.UPGRADE:
+		units = StartingOffer.eligible_units(_coop.run, seat, catalog, false)
+	elif bonus == StartingHeirloomDefinition.Bonus.REPLACE:
+		units = StartingOffer.eligible_units(_coop.run, seat, catalog, true)
+	var commands: Array[StartingHeirloomCommand] = []
+	for recruit: int in recruits:
+		for weapon: int in weapons:
+			for unit_id: String in units:
+				var command: StartingHeirloomCommand = StartingHeirloomCommand.new(seat, option)
+				command.recruit = recruit
+				command.weapon = weapon
+				command.unit_id = unit_id
+				command.catalog = catalog
+				if weapon != StartingHeirloomCommand.NO_CHOICE:
+					command.placement = ItemPlacement.new(ItemPlacement.Destination.CONVOY)
+				commands.append(command)
+	return commands
+
+
+# 0 to count - 1, or NO_CHOICE alone for none.
+func _indices_or_none(count: int) -> PackedInt32Array:
+	var found: PackedInt32Array = []
+	for index: int in count:
+		found.append(index)
+	if found.is_empty():
+		found.append(StartingHeirloomCommand.NO_CHOICE)
+	return found
 
 
 # Puts the 2-seat run inside the first node of type reached from its map's floor 1, one node per

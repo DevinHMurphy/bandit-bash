@@ -6,18 +6,18 @@
 # File:     starting_offer_view.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: December 4, 2026
+# Modified: December 7, 2026
 # ==============================================================================
 
 class_name StartingOfferView
 extends Control
-## The starting heirloom offer, asked over its steps ([enum Step]): the three heirlooms
-## ([HeirloomOfferCard]), then whatever the one chosen needs: a recruit ([RecruitOfferCard]), the
-## unit it replaces or the unit to upgrade ([UnitChoicePanel]), or a weapon ([ItemOfferCard]) and
-## where it goes ([PlacementPanel]). It builds one [StartingHeirloomCommand] by the offer's own
-## rules and emits [signal command_ready]; the screen sends it, which checks it again, and shows a
-## rejection here ([method show_problem]). Nothing is taken until then, so Back from any sub-choice
-## returns to the three.[br]
+## The starting heirloom offer, asked over its steps ([enum Step]): the three heirlooms (upright
+## [HeirloomOfferCard]s, each tagged with what it asks next), then whatever the one chosen needs: a
+## recruit ([RecruitOfferCard]), the unit it replaces or the unit to upgrade ([UnitPicker]), or a
+## weapon ([WeaponPicker]) and where it goes ([PlacementPanel]). It builds one
+## [StartingHeirloomCommand] by the offer's own rules and emits [signal command_ready]; the screen
+## sends it, which checks it again, and shows a rejection here ([method show_problem]). Nothing is
+## taken until then, so Back from any sub-choice returns to the three.[br]
 ## Each row of cards links left and right with its Back or Skip and stops at its ends. Names no
 ## autoload, so a suite can drive it.
 ##
@@ -42,7 +42,40 @@ signal step_changed(step: Step)
 
 const HEIRLOOM_CARD_SCENE: PackedScene = preload("res://ui/campaign/heirloom_offer_card.tscn")
 const RECRUIT_CARD_SCENE: PackedScene = preload("res://ui/campaign/recruit_offer_card.tscn")
-const ITEM_CARD_SCENE: PackedScene = preload("res://ui/campaign/item_offer_card.tscn")
+
+## Each heirloom card's size upright, as the StartingHeirloom board draws three in a row.[br]
+## [b]Units:[/b] base units.
+const HEIRLOOM_CARD_SIZE: Vector2 = Vector2(300.0, 360.0)
+
+# ASSUMPTION: (P24 286) the cards' tags, from the StartingHeirloom board, by what the heirloom
+# asks next; a bonus that asks nothing, or a refused card, has none.
+## The tag under an upgrade's heirloom card.
+const UPGRADE_TAG: String = "Then pick a unit"
+
+## The tag under a weapon's heirloom card: how many weapons.
+const WEAPON_TAG: String = "Then pick 1 of %d weapons"
+
+## The tag under a recruit's heirloom card: how many recruits.
+const RECRUIT_TAG: String = "Then pick 1 of %d recruits"
+
+## The tag under a replacement's heirloom card: how many recruits.
+const REPLACE_TAG: String = "Then pick 1 of %d recruits, then who leaves"
+
+## The unit step's question for an upgrade.
+const UPGRADE_QUESTION: String = "Which unit is upgraded?"
+
+## The unit step's question for a replacement: the recruit, its weapon.
+const REPLACE_QUESTION: String = "Which unit does %s, with %s, replace? Its items go to the convoy."
+
+## Why a unit can't be upgraded, under its row.
+const CANT_UPGRADE: String = "can't be upgraded"
+
+## Why a unit can't make way for the recruit, under its row.
+const CANT_LEAVE: String = "can't leave"
+
+# ASSUMPTION: (P24 287) the weapon step is a WeaponPicker; who wields each in its tooltip.
+## The weapon rows' tip footer: who in the army can wield it, by name.
+const WIELDERS_FORMAT: String = "Usable by %s"
 
 # --- Offer step (meaningful only after open()) ---------------------------------------------
 # HEIRLOOM:  the three heirlooms; a refused one can't be pressed. Skip shows only when all three
@@ -87,16 +120,23 @@ var _weapon: int = StartingHeirloomCommand.NO_CHOICE
 @onready var _cards: HBoxContainer = %Cards
 @onready var _back_button: Button = %BackButton
 @onready var _skip_button: Button = %SkipButton
-@onready var _units: UnitChoicePanel = %UnitChoicePanel
+@onready var _unit_step: VBoxContainer = %UnitStep
+@onready var _unit_question: Label = %UnitQuestion
+@onready var _units: UnitPicker = %UnitPicker
+@onready var _weapons: WeaponPicker = %WeaponPicker
 @onready var _status_label: Label = %Status
 @onready var _placement: PlacementPanel = %PlacementPanel
 
 
 func _ready() -> void:
+	# ASSUMPTION: (P24 280) the title reads in the text token, as the board's does.
+	_title_label.add_theme_color_override(&"font_color", UiTokens.color(UiTokens.TEXT))
 	_back_button.pressed.connect(step_back)
 	_skip_button.pressed.connect(_on_skip_button_pressed)
-	_units.unit_chosen.connect(_on_unit_choice_panel_unit_chosen)
+	_units.unit_picked.connect(_on_unit_picker_unit_picked)
 	_units.cancelled.connect(step_back)
+	_weapons.weapon_picked.connect(_on_weapon_picker_weapon_picked)
+	_weapons.cancelled.connect(step_back)
 	_placement.placement_chosen.connect(_on_placement_panel_placement_chosen)
 	_placement.cancelled.connect(_on_placement_panel_cancelled)
 
@@ -171,9 +211,19 @@ func get_skip_button() -> Button:
 	return _skip_button
 
 
-## The unit choice, for tests.
-func get_unit_panel() -> UnitChoicePanel:
+## The unit picker, for tests; shown in the UNIT step.
+func get_unit_picker() -> UnitPicker:
 	return _units
+
+
+## The unit picker's question, such as "Which unit is upgraded?", for tests.
+func get_unit_question() -> String:
+	return _unit_question.text
+
+
+## The weapon picker, for tests; shown in the WEAPON step.
+func get_weapon_picker() -> WeaponPicker:
+	return _weapons
 
 
 ## The placement panel, for tests.
@@ -186,17 +236,20 @@ func get_status_text() -> String:
 	return _status_label.text
 
 
-## Focuses the first card or choice the step offers; returns whether one took it.
+## Focuses the first card or choice the step offers, or Skip when every card is refused; returns
+## whether one took it.
 func focus_first() -> bool:
 	for card: Button in get_cards():
 		if not card.disabled:
 			card.grab_focus()
 			return true
-	if _units.visible:
-		for button: Button in _units.get_choice_buttons():
-			if not button.disabled:
-				button.grab_focus()
-				return true
+	if _skip_button.is_visible_in_tree():
+		_skip_button.grab_focus()
+		return true
+	if _unit_step.visible:
+		return _units.focus_first()
+	if _weapons.visible:
+		return _weapons.focus_first()
 	return false
 
 
@@ -216,10 +269,13 @@ func _show_heirlooms() -> void:
 		var problem: String = StartingOffer.option_problem(_session.run, _seat, option, _catalog)
 		every_refused = every_refused and not problem.is_empty()
 		var card: HeirloomOfferCard = HEIRLOOM_CARD_SCENE.instantiate()
+		card.is_upright = true
+		card.card_size = HEIRLOOM_CARD_SIZE
 		_cards.add_child(card)
-		card.show_heirloom(
-				StartingOffer.definition_of(option, _catalog), option.heirloom_id, problem
-		)
+		var definition: StartingHeirloomDefinition = StartingOffer.definition_of(option, _catalog)
+		card.show_heirloom(definition, option.heirloom_id, problem)
+		# A refused card asks nothing next, so it has no tag; its reason says why.
+		card.show_tag(_tag_of(option, definition) if problem.is_empty() else "")
 		card.pressed.connect(_on_heirloom_card_pressed.bind(index))
 		_open_tags_below(card)
 	_skip_button.visible = every_refused and not options.is_empty()
@@ -252,17 +308,22 @@ func _show_weapons() -> void:
 	_title_label.text = _heirloom_name()
 	_question_label.text = "Choose the weapon, then where it goes."
 	_clear_cards()
+	var seat_run: SeatRun = _session.run.seat_run(_seat)
+	var entries: Array[WeaponPickEntry] = []
 	for index: int in option.weapons.size():
 		var weapon: ItemPick.Offer = option.weapons[index]
-		var card: ItemOfferCard = ITEM_CARD_SCENE.instantiate()
-		_cards.add_child(card)
-		card.show_item(
-				_catalog.item(weapon.definition_id), weapon.definition_id,
-				_session.run.seat_run(_seat), _catalog, _session.ids
+		var definition: ItemDefinition = _catalog.item(weapon.definition_id)
+		var entry: WeaponPickEntry = WeaponPickEntry.new(
+				str(index), CombatResultsModel.item_name(definition, weapon.definition_id),
+				EventScreenModel.weapon_profile(definition as WeaponDefinition)
 		)
-		card.pressed.connect(_on_weapon_card_pressed.bind(index))
-		_open_tags_below(card)
-	_enter(Step.WEAPON, true)
+		entry.icon = null if definition == null else definition.icon
+		entry.tip_text = _effect_text(definition)
+		entry.tip_footer = _wielders_text(definition, seat_run)
+		entries.append(entry)
+	_enter(Step.WEAPON, false)
+	_weapons.show_weapons(entries)
+	_weapons.focus_first()
 
 
 func _show_units() -> void:
@@ -277,18 +338,31 @@ func _show_units() -> void:
 	_enter(Step.UNIT, false)
 	if is_replacing:
 		var recruit: RecruitOffer = _offer.options[_option].recruits[_recruit]
-		_units.show_units(
-				"Which unit does %s, with %s, replace? Its items go to the convoy." % [
-					RecruitOfferCard.title_of(recruit.unit, _catalog),
-					GuildhallModel.brought_weapon(recruit, _catalog),
-				],
-				seat_run, _catalog, eligible, "Replace", "can't leave"
-		)
+		_unit_question.text = REPLACE_QUESTION % [
+			RecruitOfferCard.title_of(recruit.unit, _catalog),
+			GuildhallModel.brought_weapon(recruit, _catalog),
+		]
 	else:
-		_units.show_units(
-				"Which unit is upgraded?", seat_run, _catalog, eligible, "Upgrade",
-				"can't be upgraded"
+		_unit_question.text = UPGRADE_QUESTION
+	var previews: Dictionary[String, String] = {}
+	if not is_replacing:
+		previews = UpgradePreviewModel.lines_for(seat_run, _catalog, eligible)
+	var entries: Array[UnitPickEntry] = []
+	for unit: UnitInstance in seat_run.army:
+		var refusal: String = CANT_LEAVE if is_replacing else CANT_UPGRADE
+		var entry: UnitPickEntry = UnitPickEntry.new(
+				unit.instance_id, unit.unit_type_id,
+				CombatResultsModel.unit_name(_session.ids, seat_run, unit.instance_id, _catalog),
+				EventScreenModel.unit_detail(unit, seat_run, _catalog),
+				"" if eligible.has(unit.instance_id) else refusal
 		)
+		entry.max_hp = EventOutcome.max_hp(unit, _catalog)
+		entry.hp = EventOutcome.current_hp(unit, entry.max_hp)
+		var preview: String = previews.get(unit.instance_id, "")
+		entry.preview = preview
+		entries.append(entry)
+	_units.show_units(entries)
+	_units.focus_first()
 
 
 # Shows step: the card row with Back when has_back (else Skip only as _show_heirlooms set it), or
@@ -296,12 +370,13 @@ func _show_units() -> void:
 func _enter(step: Step, has_back: bool) -> void:
 	_step = step
 	_status_label.text = ""
-	var is_row: bool = step != Step.UNIT and step != Step.PLACEMENT
+	var is_row: bool = step == Step.HEIRLOOM or step == Step.RECRUIT
 	_cards.visible = is_row
 	_back_button.visible = is_row and has_back
 	if step != Step.HEIRLOOM:
 		_skip_button.visible = false
-	_units.visible = step == Step.UNIT
+	_unit_step.visible = step == Step.UNIT
+	_weapons.visible = step == Step.WEAPON
 	if is_row:
 		_link_row()
 		_avoid_other_choices()
@@ -383,6 +458,43 @@ func _space_for_tags(cards: Array[Button]) -> void:
 		_cards.add_theme_constant_override(&"separation", needed)
 
 
+# The tag under option's card: what taking it asks next, by its bonus. Empty for none, and for an
+# offer of no weapons or recruits, which its refusal explains.
+func _tag_of(option: StartingOffer.Option, definition: StartingHeirloomDefinition) -> String:
+	if definition == null:
+		return ""
+	match definition.bonus:
+		StartingHeirloomDefinition.Bonus.UPGRADE:
+			return UPGRADE_TAG
+		StartingHeirloomDefinition.Bonus.WEAPON:
+			return "" if option.weapons.is_empty() else WEAPON_TAG % [option.weapons.size()]
+		StartingHeirloomDefinition.Bonus.RECRUIT:
+			return "" if option.recruits.is_empty() else RECRUIT_TAG % [option.recruits.size()]
+		StartingHeirloomDefinition.Bonus.REPLACE:
+			return "" if option.recruits.is_empty() else REPLACE_TAG % [option.recruits.size()]
+	return ""
+
+
+# definition's effect lines, keywords plain, for a weapon row's tip.
+func _effect_text(definition: ItemDefinition) -> String:
+	if definition == null:
+		return ""
+	var lines: PackedStringArray = []
+	for line: String in definition.describe_marked():
+		lines.append(EffectTerms.plain_text(line))
+	return "\n".join(lines)
+
+
+# Who in seat_run's army can wield definition, by name, for a weapon row's tip footer.
+func _wielders_text(definition: ItemDefinition, seat_run: SeatRun) -> String:
+	var names: PackedStringArray = []
+	for unit: UnitInstance in ItemUsableBy.wielders(definition, seat_run, _catalog):
+		names.append(
+				CombatResultsModel.unit_name(_session.ids, seat_run, unit.instance_id, _catalog)
+		)
+	return "" if names.is_empty() else WIELDERS_FORMAT % [", ".join(names)]
+
+
 func _clear_cards() -> void:
 	for child: Node in _cards.get_children():
 		_cards.remove_child(child)
@@ -435,7 +547,8 @@ func _on_recruit_card_pressed(index: int) -> void:
 	_emit()
 
 
-func _on_weapon_card_pressed(index: int) -> void:
+func _on_weapon_picker_weapon_picked(weapon_id: String) -> void:
+	var index: int = weapon_id.to_int()
 	_weapon = index
 	var weapon: ItemPick.Offer = _offer.options[_option].weapons[index]
 	_enter(Step.PLACEMENT, false)
@@ -445,7 +558,7 @@ func _on_weapon_card_pressed(index: int) -> void:
 	)
 
 
-func _on_unit_choice_panel_unit_chosen(unit_id: String) -> void:
+func _on_unit_picker_unit_picked(unit_id: String) -> void:
 	_emit(unit_id)
 
 

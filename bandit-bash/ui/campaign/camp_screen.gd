@@ -6,43 +6,53 @@
 # File:     camp_screen.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: December 4, 2026
+# Modified: December 7, 2026
 # ==============================================================================
 
 extends Control
-## A Camp for the local seat: choose one of Feast or Train ([CampChoiceCard]s), re-gear freely
-## alongside ([ArmyView] in its re-gear mode), then Leave ([ReadyToggle]: Ready in co-op, taken
-## back by a refusal), under the run's header and [HeirloomBar]. In co-op, each teammate's choice
-## shows ([CampTeamStatus]) above the ready gate's [TeamReadyStatus], and Team opens the
-## [TeamPanel].[br]
-## Feast asks which ingredient to cook ([IngredientPanel]) and sends [FeastCommand]; Train asks
-## which unit ([UnitChoicePanel], each with what its upgrade gives, [UpgradePreviewModel]) and
-## sends [TrainCommand]. Once one is made, Leave opens up: the
-## seat's Ready at the gate ([ScreenGate]); once every seat is through (solo: at once)
-## [LeaveNodeCommand] goes and the run returns to the map. Every command goes through a
-## [CampaignLink], which saves; a refusal shows its reason. Every batch rebuilds the screen; the
-## run's facts play ([CampaignPlayback]) after each. Opened at another stage, it sends the run on.
+## A Camp for the local seat in a [ScreenHost], under its run bar and over its hint bar: choose
+## Feast or Train ([CampChoiceCard]s) over the army's HP ([CampArmyPanel], showing what the Feast
+## heals while its card is weighed), re-gear freely ([ArmyView]), then Leave ([ReadyToggle], Ready
+## in co-op). In co-op the teammates' choices ([CampTeamStatus]) sit above the [TeamReadyStatus];
+## Team opens the [TeamPanel].[br]
+## Feast asks for an ingredient ([IngredientPanel]) and sends [FeastCommand]; Train asks for a unit
+## ([UnitPicker], rows from [UpgradePreviewModel]) and sends [TrainCommand]. Then Leave is the
+## seat's Ready at the [ScreenGate]; once every seat is through (solo: at once) [LeaveNodeCommand]
+## goes. Commands go through a [CampaignLink], which saves; a refusal shows its reason. Each batch
+## rebuilds the screen and plays its facts ([CampaignPlayback]). Opened at another stage, it moves
+## the run on.
 ##
 ## @tutorial(Campaign and run flow): docs/plans/2026-10-24-campaign-run-flow.md
 
 # ============================================================
-# INPUT MAP SETUP (built-in ui_* actions, read through the GUI; the panels read their own
+# INPUT MAP SETUP (project.godot [input]; ui_* through the GUI; the panels read their own
 # ui_cancel first):
 #   "ui_left" / "ui_right" -> arrows; d-pad, left stick      (between the cards; the buttons, Team
-#                             among them in co-op)
+#                             among them in co-op; the Train picker's two columns)
 #   "ui_up" / "ui_down"    -> arrows; d-pad, left stick      (cards to buttons; a panel's column;
-#                             the army view's rows; the team panel's rows)
-#   "ui_accept"            -> Enter, Space; pad A [Cross]    (press the focused card or button)
-#   "ui_cancel"            -> Esc; pad B [Circle] (the pause menu reads it; read
-#                             here in _input while the unit choice shows: Back; the ingredient
-#                             panel, army view and team panel read their own)
-#   "heirloom_bar_focus"   -> H; RS pushed left [R stick]    (read by the HeirloomBar: focuses
-#                             it, then back; hints HEIRLOOMS meanwhile)
-#   Mouse: clicks on the cards, buttons and choices; hovering an heirloom shows its tooltip.
+#                             the Train picker's rows; the army view's and team panel's rows)
+#   "ui_accept"            -> Enter, Space; pad A [Cross]    (press the focused card, row or button)
+#   "ui_cancel"            -> Esc; pad B [Circle] (the pause menu reads it; read here in _input
+#                             while the Train picker shows: Back, and while the heirlooms have
+#                             focus: back to the Camp; the ingredient panel, army view and team
+#                             panel read their own)
+#   "open_menu"            -> no key; pad Menu    (the pause menu, which reads it)
+#   "open_heirlooms"       -> H; pad R3           (read in _unhandled_input: focus onto the run
+#                             bar's heirlooms; again, or ui_cancel, back to the Camp)
+#   "ready_toggle"         -> R; pad Y            (co-op, read in _unhandled_input while Leave is
+#                             open: presses it, the seat's Ready, or takes Ready back)
+#   "team_panel"           -> Tab; pad X          (co-op, read in _input before the GUI, which
+#                             takes Tab for focus: opens the team panel; again closes it. Not
+#                             while the pause menu is open)
+#   Mouse: clicks on the cards, rows, buttons and choices; hovering the Feast card shows its heal;
+#   hovering an heirloom shows its tooltip.
 # ============================================================
 
 ## The hint context while the choices show.
 const HINT_CHOOSE: StringName = &"CHOOSE"
+
+## The choices' hint context in co-op, where Ready and Team have their own buttons.
+const HINT_CHOOSE_COOP: StringName = &"CHOOSE_COOP"
 
 ## The hint context while a panel asks (an ingredient, a unit).
 const HINT_ASK: StringName = &"ASK"
@@ -50,20 +60,39 @@ const HINT_ASK: StringName = &"ASK"
 ## The hint context while the army view shows.
 const HINT_ARMY: StringName = &"ARMY"
 
+## The run bar's title while the Camp shows.
+const RUN_BAR_TITLE: String = "Camp"
+
+## The input action that moves focus onto the run bar's heirlooms.
+const HEIRLOOMS_ACTION: StringName = &"open_heirlooms"
+
+## The input action that presses Leave, the seat's Ready, in co-op.
+const READY_ACTION: StringName = &"ready_toggle"
+
+## The input action that opens and closes the team panel, in co-op.
+const TEAM_ACTION: StringName = &"team_panel"
+
+## Train's question over its picker.
+const TRAIN_QUESTION: String = "Upgrade which unit?"
+
 ## The name each choice is shown by.
 const CHOICE_NAMES: Dictionary[Camp.Choice, String] = {
 	Camp.Choice.FEAST: "Feast",
 	Camp.Choice.TRAIN: "Train",
 }
 
+## What the host's hint bar calls each action, by action or [code]CONTEXT/action[/code], as
+## [member ControlHintBar.labels] reads them ([method get_hint_labels]).
+@export var hint_labels: Dictionary[String, String] = {}
+
 var _is_leaving: bool = false
 var _seat: int = 0
 var _context: StringName = HINT_CHOOSE
 var _link: CampaignLink = null
 var _gate: ScreenGate = null
+var _chrome: RunScreenChrome = null
 
-@onready var _header: RunHeader = %RunHeader
-@onready var _heirlooms: HeirloomBar = %HeirloomBar
+@onready var _title_label: Label = %Title
 @onready var _feast_card: CampChoiceCard = %FeastCard
 @onready var _train_card: CampChoiceCard = %TrainCard
 @onready var _team_status: CampTeamStatus = %CampTeamStatus
@@ -75,11 +104,13 @@ var _gate: ScreenGate = null
 @onready var _ingredients: IngredientPanel = %IngredientPanel
 @onready var _train_overlay: Control = %TrainOverlay
 @onready var _train_backdrop: ColorRect = %TrainBackdrop
-@onready var _unit_choice: UnitChoicePanel = %UnitChoicePanel
+@onready var _train_question: Label = %TrainQuestion
+@onready var _unit_picker: UnitPicker = %UnitPicker
+@onready var _army_panel: CampArmyPanel = %CampArmyPanel
 @onready var _army_view: ArmyView = %ArmyView
 @onready var _team_panel: TeamPanel = %TeamPanel
 @onready var _hints: ScreenHints = %ScreenHints
-@onready var _hint_bar: ControlHintBar = %ControlHintBar
+@onready var _pause_menu: PauseMenu = %PauseMenu
 
 
 # Follows late Steam names while in the tree, so a screen taken out of it is never called.
@@ -97,26 +128,36 @@ func _ready() -> void:
 	_link = CampaignLink.new(session, _seat, CampaignService.submit_command)
 	_link.batch_resolved.connect(_on_link_batch_resolved)
 	_link.refused.connect(_on_link_refused)
-	_header.title = "Camp"
+	# ASSUMPTION: (P24 280) the title reads in the text token, as the board's does.
+	_title_label.add_theme_color_override(&"font_color", UiTokens.color(UiTokens.TEXT))
+	# ASSUMPTION: (P24 284) hosted: the host's run bar and hint bar, the heirlooms on its bar.
+	_chrome = RunScreenChrome.new(self)
+	_chrome.heirlooms_opened.connect(_on_chrome_heirlooms_opened)
+	_chrome.heirlooms_closed.connect(_on_chrome_heirlooms_closed)
 	_train_overlay.visible = false
 	_train_backdrop.color = UiTokens.with_alpha(UiTokens.BG, _ingredients.backdrop_alpha)
-	_heirlooms.navigation_started.connect(_on_heirloom_bar_navigation_started)
-	_heirlooms.navigation_ended.connect(_on_heirloom_bar_navigation_ended)
+	_train_question.text = TRAIN_QUESTION
 	_feast_card.pressed.connect(_on_feast_card_pressed)
+	for weighed: Signal in [
+		_feast_card.focus_entered, _feast_card.focus_exited, _feast_card.mouse_entered,
+		_feast_card.mouse_exited,
+	]:
+		weighed.connect(_refresh_feast_preview)
 	_train_card.pressed.connect(_on_train_card_pressed)
 	_army_button.pressed.connect(_on_army_button_pressed)
 	_gate = ScreenGate.new(SceneRouter.Screen.CAMP, _ready_status)
 	_gate.released.connect(_on_gate_released)
 	_leave_button.is_coop = _link.is_coop()
-	_leave_button.hint_bar = _hint_bar
+	_leave_button.hint_bar = _chrome.get_hint_bar()
 	_leave_button.pressed.connect(_on_leave_button_pressed)
 	_leave_button.ready_changed.connect(_on_leave_button_ready_changed)
 	_team_button.visible = _link.is_coop()
 	_team_button.pressed.connect(_on_team_button_pressed)
 	_ingredients.ingredient_chosen.connect(_on_ingredients_ingredient_chosen)
 	_ingredients.cancelled.connect(_on_panel_cancelled)
-	_unit_choice.unit_chosen.connect(_on_unit_choice_unit_chosen)
-	_unit_choice.cancelled.connect(_on_panel_cancelled)
+	_unit_picker.unit_picked.connect(_on_unit_picker_unit_picked)
+	_unit_picker.cancelled.connect(_on_panel_cancelled)
+	_team_panel.closed.connect(_on_team_panel_closed)
 	_army_view.command_ready.connect(_on_army_view_command_ready)
 	_army_view.closed.connect(_on_army_view_closed)
 	_refresh()
@@ -127,6 +168,8 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	CampaignLink.unfollow_names(_on_steam_network_member_name_changed)
+	if _chrome != null:
+		_chrome.release()
 	if _link != null:
 		_link.close()
 	if _gate != null:
@@ -134,10 +177,54 @@ func _exit_tree() -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if not _train_overlay.visible or not event.is_action_pressed(&"ui_cancel"):
+	if _is_leaving or _link == null or not event.is_pressed() or event.is_echo():
 		return
-	get_viewport().set_input_as_handled()
-	_on_panel_cancelled()
+	if _chrome.is_on_heirlooms():
+		if event.is_action_pressed(&"ui_cancel") or event.is_action_pressed(HEIRLOOMS_ACTION):
+			get_viewport().set_input_as_handled()
+			_chrome.close_heirlooms()
+		return
+	if _train_overlay.visible and event.is_action_pressed(&"ui_cancel"):
+		get_viewport().set_input_as_handled()
+		_unit_picker.cancel()
+		return
+	if not event.is_action_pressed(TEAM_ACTION) or not _link.is_coop() or _pause_menu.is_open():
+		return
+	if _team_panel.visible:
+		get_viewport().set_input_as_handled()
+		_team_panel.close()
+	elif _team_button.is_visible_in_tree() and not _is_panel_open():
+		get_viewport().set_input_as_handled()
+		_on_team_button_pressed()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if _is_leaving or _link == null or _team_panel.visible or event.is_echo():
+		return
+	if _is_panel_open():
+		return
+	if event.is_action_pressed(HEIRLOOMS_ACTION):
+		get_viewport().set_input_as_handled()
+		_chrome.toggle_heirlooms()
+		return
+	if event.is_action_pressed(READY_ACTION) and _link.is_coop() and not _leave_button.disabled:
+		get_viewport().set_input_as_handled()
+		_leave_button.press()
+
+
+## The run bar's title while the Camp shows ([ScreenHost]).
+func get_run_bar_title() -> String:
+	return RUN_BAR_TITLE
+
+
+## The hints the host's hint bar draws ([ScreenHost]).
+func get_hint_source() -> HintSource:
+	return _hints
+
+
+## What the host's hint bar calls each action ([member hint_labels]).
+func get_hint_labels() -> Dictionary[String, String]:
+	return hint_labels
 
 
 ## The Feast card, for tests and captures.
@@ -181,9 +268,24 @@ func get_ingredient_panel() -> IngredientPanel:
 	return _ingredients
 
 
-## The unit choice for Train, for tests; shown while its overlay is.
-func get_unit_choice() -> UnitChoicePanel:
-	return _unit_choice
+## Train's unit picker, for tests and captures; shown while its overlay is.
+func get_unit_picker() -> UnitPicker:
+	return _unit_picker
+
+
+## The army's HP panel, for tests and captures.
+func get_army_panel() -> CampArmyPanel:
+	return _army_panel
+
+
+## The run bar's heirlooms the screen moves focus onto, for tests; null outside a [ScreenHost].
+func get_heirloom_bar() -> HeirloomBar:
+	return _chrome.get_heirlooms() if _chrome != null else null
+
+
+## The hint context shown, for tests.
+func get_hint_context() -> StringName:
+	return _hints.context
 
 
 ## Whether Train's unit choice shows, for tests.
@@ -206,15 +308,14 @@ func get_status_text() -> String:
 	return _status_label.text
 
 
-# Shows the run as saved: the header, the bar, the two cards, the teammates' choices and whether
-# Leave can go.
+# Shows the run as saved: the two cards, the army's HP, the teammates' choices and whether Leave
+# can go.
 func _refresh() -> void:
 	var session: CampaignSession = CampaignService.session
 	var run: CampaignRunState = session.run
 	var catalog: EffectCatalog.Index = EffectCatalog.index()
 	var seat_run: SeatRun = run.seat_run(_seat)
-	_header.show_run(run, _seat)
-	_heirlooms.show_views(HeirloomViewModel.for_run(seat_run))
+	_army_panel.show_army(seat_run, catalog, session.ids)
 	var chosen: Camp.Choice = Camp.choice_of(seat_run)
 	var made: String = (
 			"" if chosen == Camp.Choice.NONE
@@ -240,6 +341,15 @@ func _refresh() -> void:
 	_leave_button.disabled = not can_leave
 	_leave_button.focus_mode = Control.FOCUS_ALL if can_leave else Control.FOCUS_NONE
 	_leave_button.detail = "" if can_leave else "choose Feast or Train first"
+	_status_label.visible = not _status_label.text.is_empty()
+	_refresh_feast_preview()
+
+
+# The army panel shows the Feast's heal while its card, open to choose, holds focus or the
+# pointer.
+func _refresh_feast_preview() -> void:
+	var is_weighed: bool = _feast_card.has_focus() or _feast_card.is_hovered()
+	_army_panel.show_feast_preview(is_weighed and not _feast_card.disabled)
 
 
 # The first card that can be chosen, else Leave. Deferred from _ready, so the screen may be gone.
@@ -254,7 +364,18 @@ func _focus_default() -> void:
 
 func _set_context(context: StringName) -> void:
 	_context = context
-	_hints.context = context
+	if context == HINT_CHOOSE and _link != null and _link.is_coop():
+		_context = HINT_CHOOSE_COOP
+	if not _chrome.is_on_heirlooms() and not _team_panel.visible:
+		_hints.context = _context
+
+
+# Whether a panel over the Camp holds it: the ingredients, Train's picker, the army view.
+func _is_panel_open() -> bool:
+	return (
+			_ingredients.visible or _train_overlay.visible or _army_view.visible
+			or _pause_menu.is_open()
+	)
 
 
 # Back to the cards after a panel, focusing Leave once the choice is made.
@@ -293,11 +414,26 @@ func _on_train_card_pressed() -> void:
 			refusals[unit.instance_id] = RunOperations.upgrade_problem(
 					run, _seat, unit.instance_id, catalog
 			)
-	_train_overlay.visible = true
-	_unit_choice.show_units(
-			"Upgrade which unit?", seat_run, catalog, eligible, "Upgrade", "can't be upgraded",
-			UpgradePreviewModel.lines_for(seat_run, catalog, eligible), refusals
+	var previews: Dictionary[String, String] = UpgradePreviewModel.lines_for(
+			seat_run, catalog, eligible
 	)
+	var ids: InstanceIdAllocator = CampaignService.session.ids
+	var entries: Array[UnitPickEntry] = []
+	for unit: UnitInstance in seat_run.army:
+		var refusal: String = refusals.get(unit.instance_id, "")
+		var preview: String = previews.get(unit.instance_id, "")
+		var entry: UnitPickEntry = UnitPickEntry.new(
+				unit.instance_id, unit.unit_type_id,
+				CombatResultsModel.unit_name(ids, seat_run, unit.instance_id, catalog),
+				EventScreenModel.unit_detail(unit, seat_run, catalog), refusal
+		)
+		entry.max_hp = EventOutcome.max_hp(unit, catalog)
+		entry.hp = EventOutcome.current_hp(unit, entry.max_hp)
+		entry.preview = preview
+		entries.append(entry)
+	_train_overlay.visible = true
+	_unit_picker.show_units(entries)
+	_unit_picker.focus_first()
 	_set_context(HINT_ASK)
 
 
@@ -343,7 +479,7 @@ func _on_feast_resolved(_batch: CampaignBatch, item_id: String) -> void:
 	_back_to_choices()
 
 
-func _on_unit_choice_unit_chosen(unit_id: String) -> void:
+func _on_unit_picker_unit_picked(unit_id: String) -> void:
 	_link.send(TrainCommand.new(_seat, unit_id), _on_train_resolved.bind(unit_id))
 
 
@@ -382,7 +518,6 @@ func _on_link_batch_resolved(batch: CampaignBatch, is_answer: bool) -> void:
 				RunScreen.go()
 		return
 	if _army_view.visible:
-		_header.show_run(_link.session.run, _seat)
 		_team_status.show_choices(_link.session.run, _link.teammates())
 		if _link.touches_seat(batch):
 			_army_view.refresh()
@@ -404,6 +539,7 @@ func _on_link_refused(reason: String) -> void:
 		_army_view.show_problem(shown)
 	else:
 		_status_label.text = shown
+		_status_label.visible = true
 
 
 func _on_army_view_closed() -> void:
@@ -412,12 +548,17 @@ func _on_army_view_closed() -> void:
 	_army_button.grab_focus()
 
 
-func _on_heirloom_bar_navigation_started() -> void:
+func _on_team_panel_closed() -> void:
+	_hints.context = _context
+
+
+func _on_chrome_heirlooms_opened() -> void:
 	_hints.context = HeirloomBar.HINT_CONTEXT
 
 
-func _on_heirloom_bar_navigation_ended() -> void:
+func _on_chrome_heirlooms_closed() -> void:
 	_hints.context = _context
+
 
 # Steam reported a name late: the open Team view's notes again, each row redrawn in place so focus
 # on a teammate's heirlooms stays (TeamPanel.refresh() would rebuild the rows and drop it).

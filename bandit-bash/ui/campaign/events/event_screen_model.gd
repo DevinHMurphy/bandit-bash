@@ -208,6 +208,7 @@ static func chooser_entries(
 				))
 				_describe_unit(entry, unit, seat_run, catalog)
 				if is_fallen:
+					entry.hp = -1
 					var unit_max: int = EventOutcome.max_hp(unit, catalog)
 					entry.detail = FALLEN_DETAIL_FORMAT % [
 						unit.level, revive_hp(option, unit_max), unit_max,
@@ -406,30 +407,6 @@ static func rune_entries(seat_run: SeatRun, catalog: EffectCatalog.Index) -> Arr
 		var rune_name: String = _carrier_name(catalog.rune(slot.definition_id), slot.definition_id)
 		entries.append(Entry.new(str(index), "Discard %s" % [rune_name], ""))
 	return entries
-
-
-## The summary of [param view]'s chosen option for its seat: its text, what it gave by name (its
-## curse with tier and effect, keywords marked), the team's draw, a surprise combat, or the seats
-## still choosing by name ([method seat_names], escaped, so a Steam name shows as written). Empty
-## with none chosen.
-static func summary_lines(
-		view: EventView, seat_run: SeatRun, catalog: EffectCatalog.Index
-) -> PackedStringArray:
-	var lines: PackedStringArray = []
-	if not view.is_open() or view.chosen == EventRunState.NO_OPTION:
-		return lines
-	var shown: EventView.OptionView = view.options[view.chosen]
-	if not shown.option.text.is_empty():
-		lines.append(shown.option.text)
-	lines.append_array(option_lines(shown, seat_run, catalog, true))
-	if view.is_team_vote:
-		lines.append(outcome_kicker(view))
-	var notice: String = outcome_notice(view)
-	if not notice.is_empty():
-		lines.append(notice)
-	elif not view.is_finished:
-		lines.append(waiting_line(view, true))
-	return lines
 
 
 ## The line over the chosen option's title on the outcome: in a team vote
@@ -664,13 +641,15 @@ static func _own_item_name(
 	return own_id if item == null else held_item_name(item, catalog)
 
 
-# Fills entry's picker parts for unit: its sprite's type, name and level-and-HP line.
+# Fills entry's picker parts for unit: its sprite's type, name, level-and-HP line and its HP.
 static func _describe_unit(
 		entry: Entry, unit: UnitInstance, seat_run: SeatRun, catalog: EffectCatalog.Index
 ) -> void:
 	entry.unit_type_id = unit.unit_type_id
 	entry.title = title_of(unit, catalog)
 	entry.detail = unit_detail(unit, seat_run, catalog)
+	entry.max_hp = EventOutcome.max_hp(unit, catalog)
+	entry.hp = EventOutcome.current_hp(unit, entry.max_hp)
 
 
 # Fills entry's picker parts for the weapon item_id: its icon, name, profile and holder; a showing
@@ -759,6 +738,11 @@ class Entry:
 	var preview: String = ""
 	## A unit's type, for the row's sprite; empty for a weapon or a rune slot.
 	var unit_type_id: String = ""
+	## A unit's HP now, for the row's bar; -1 for no bar (a weapon, a rune slot, or a fallen unit,
+	## whose detail line says what it returns with).
+	var hp: int = -1
+	## A unit's max HP, for the row's bar; -1 for no bar.
+	var max_hp: int = -1
 	## A weapon's holder's type, for the row's holder sprite; empty in the convoy.
 	var holder_type_id: String = ""
 	## A weapon's holder by name, or [constant CONVOY_HOLDER], at the row's right.

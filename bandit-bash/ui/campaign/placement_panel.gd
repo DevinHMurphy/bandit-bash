@@ -21,7 +21,8 @@ extends Control
 ## its choices as one column of buttons, so a pad moves up and down within it; as a modal, its
 ## dimmed backdrop takes every click outside it ([member is_inline]). Each choice shows the unit's
 ## item in that slot and the scrap gold, with the icon of any held item it names; there is no stat
-## comparison.
+## comparison. With [member shows_rows] the first step's choices are picker rows ([UnitPickRow]):
+## each unit's sprite and slot, then the convoy and scrap; the choices keep their order.
 
 # ============================================================
 # INPUT MAP SETUP:
@@ -60,6 +61,47 @@ enum Step {
 	CONVOY_SCRAP = 2,
 }
 
+## The picker row each choice is with [member shows_rows].
+const ROW_SCENE: PackedScene = preload("res://ui/campaign/pickers/unit_pick_row.tscn")
+
+## A row's least width, so a unit's name, slot line and preview fit on one line.[br]
+## [b]Units:[/b] base units.
+const ROW_WIDTH: float = 460.0
+
+## Why a unit can't take the item: under its name on a row, in brackets on a line.
+const CANT_USE: String = "can't use it"
+
+# ASSUMPTION: (P24 288) the rows' words, from the EventPlace board where it has them.
+## A unit row's line: its slot ("Pouch"), then what it holds or [constant EMPTY_SLOT].
+const SLOT_LINE: String = "%s: %s"
+
+## What an empty slot holds on a unit row.
+const EMPTY_SLOT: String = "empty"
+
+## A unit's showing default weapon on its row's line.
+const DEFAULT_SLOT: String = "%s (default)"
+
+## A unit row's preview of what equipping replaces, shown while it holds focus.
+const REPLACES_PREVIEW: String = "Replaces %s"
+
+## A unit row's preview when the item covers its default, shown while it holds focus.
+const COVERS_PREVIEW: String = "Covers its default %s"
+
+## The convoy row's name.
+const CONVOY_ROW: String = "Convoy"
+
+## The convoy row's line with room left: count, capacity, room.
+const CONVOY_ROOM: String = "%d / %d · room for %d more"
+
+## The convoy row's line when full: count, capacity.
+const CONVOY_FULL: String = "%d / %d · full"
+
+## The scrap row's name.
+const SCRAP_ROW: String = "Scrap it"
+
+## The scrap row's line: the gold it pays.
+const SCRAP_DETAIL: String = "For %d gold"
+
 ## Whether the panel sits in its parent's layout, as the event's right column places it: no
 ## backdrop, drawn at its least size from its top left corner, which a container lays out.
 ## [b]Off:[/b] a modal over the screen, its backdrop taking every click outside it.
@@ -69,6 +111,11 @@ enum Step {
 		if not is_node_ready():
 			return
 		_apply_inline()
+
+## Whether the first step lists its choices as picker rows (the EventPlace board): each unit's
+## sprite, name and what its slot holds, the convoy's room, the scrap gold. [b]Off:[/b] one line
+## of text each, as the victory screens' item picker shows them. Read at each [method open].
+@export var shows_rows: bool = false
 
 var _step: Step = Step.DESTINATION
 var _seat_run: SeatRun = null
@@ -122,6 +169,10 @@ func open(
 	_ids = ids
 	_placement = null
 	_icon.texture = null if definition == null else definition.icon
+	# Trinkets and Pouch items draw the missing-art placeholder until the art pass gives them
+	# their own.
+	if definition is TrinketDefinition or definition is ConsumableDefinition:
+		_icon.texture = null
 	_title_label.text = "Place %s" % [CombatResultsModel.item_name(definition, definition_id)]
 	_details_label.text = CombatResultsModel.item_details(definition)
 	visible = true
@@ -134,14 +185,25 @@ func close() -> void:
 	_placement = null
 
 
-## Shows [param problem] under the choices, such as the reason a command was rejected.
+## Shows [param problem] under the choices, such as the reason a command was rejected; an empty
+## one hides the line, so it takes no room.
 func show_problem(problem: String) -> void:
 	_problem_label.text = problem
+	_problem_label.visible = not problem.is_empty()
 
 
 ## The step shown.
 func get_step() -> Step:
 	return _step
+
+
+## The words of [param choice], one of [method get_choice_buttons]: a plain choice's text, or a
+## row's lines ([method UnitPickRow.get_row_text]) joined by " · ".
+static func choice_text(choice: Button) -> String:
+	var row: UnitPickRow = choice as UnitPickRow
+	if row == null:
+		return choice.text
+	return " · ".join(row.get_row_text().split("\n"))
 
 
 ## The choices of the step shown, in order, Back last.
@@ -185,24 +247,40 @@ func _show_destination() -> void:
 		var covered: WeaponDefinition = ArmoryModel.covered_default(
 				_seat_run, unit.instance_id, _definition, _catalog
 		)
+		var slot_name: String = (Loadout.Slot.find_key(slot) as String).to_lower()
+		if shows_rows:
+			var row: UnitPickEntry = UnitPickEntry.new(
+					unit.instance_id, unit.unit_type_id, unit_name,
+					_slot_line(slot_name, held, covered), CANT_USE if not problem.is_empty() else ""
+			)
+			if problem.is_empty() and covered != null and held.is_empty():
+				row.preview = COVERS_PREVIEW % [covered.display_name]
+			elif problem.is_empty() and not held.is_empty():
+				row.preview = REPLACES_PREVIEW % [_held_name(held)]
+			_add_row(row, _on_equip_chosen.bind(unit.instance_id))
+			continue
 		var text: String = "Equip on %s" % [unit_name]
 		if not problem.is_empty():
-			text += " (can't use it)"
+			text += " (%s)" % [CANT_USE]
 		elif held.is_empty() and covered != null:
 			text += ", covering its default %s" % [covered.display_name]
 		elif held.is_empty():
-			text += " (%s slot empty)" % [(Loadout.Slot.find_key(slot) as String).to_lower()]
+			text += " (%s slot empty)" % [slot_name]
 		else:
 			text += ", replacing %s" % [_held_name(held)]
 		_add_choice(text, problem.is_empty(), _on_equip_chosen.bind(unit.instance_id))
+	var scrap_gold: int = ItemPlacement.scrap_value(_definition, _seat_run, _catalog)
+	if shows_rows:
+		_add_row(UnitPickEntry.new("", "", CONVOY_ROW, _convoy_room_text()), _on_convoy_chosen)
+		_add_row(
+				UnitPickEntry.new("", "", SCRAP_ROW, SCRAP_DETAIL % [scrap_gold]), _on_scrap_chosen
+		)
+		_finish_column()
+		return
 	_add_choice(
 			"Send it to the convoy (%s)" % [_convoy_text()], true, _on_convoy_chosen
 	)
-	_add_choice(
-			"Scrap it for %d gold" % [ItemPlacement.scrap_value(_definition, _seat_run, _catalog)],
-			true,
-			_on_scrap_chosen
-	)
+	_add_choice("Scrap it for %d gold" % [scrap_gold], true, _on_scrap_chosen)
 	_finish_column()
 
 
@@ -254,7 +332,7 @@ func _settle() -> void:
 
 
 func _clear_choices() -> void:
-	_problem_label.text = ""
+	show_problem("")
 	for child: Node in _choices.get_children():
 		_choices.remove_child(child)
 		child.queue_free()
@@ -272,6 +350,34 @@ func _add_choice(
 	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	button.pressed.connect(chosen)
 	_choices.add_child(button)
+
+
+# A picker row for entry, pressed to choose it; greyed with its reason when it can't be.
+func _add_row(entry: UnitPickEntry, chosen: Callable) -> void:
+	var row: UnitPickRow = ROW_SCENE.instantiate()
+	row.custom_minimum_size.x = ROW_WIDTH
+	row.pressed.connect(chosen)
+	_choices.add_child(row)
+	row.show_entry(entry)
+
+
+# A unit row's line: what its slot holds, as the EventPlace board words it.
+func _slot_line(slot_name: String, held: String, covered: WeaponDefinition) -> String:
+	var shown: String = EMPTY_SLOT
+	if not held.is_empty():
+		shown = _held_name(held)
+	elif covered != null:
+		shown = DEFAULT_SLOT % [covered.display_name]
+	return SLOT_LINE % [slot_name.capitalize(), shown]
+
+
+# The convoy row's line: its count and the room left, or full.
+func _convoy_room_text() -> String:
+	var capacity: int = ItemPlacement.convoy_capacity(_seat_run, _catalog)
+	var count: int = _seat_run.convoy.size()
+	if ItemPlacement.is_convoy_full(_seat_run, _catalog):
+		return CONVOY_FULL % [count, capacity]
+	return CONVOY_ROOM % [count, capacity, capacity - count]
 
 
 # Adds Back, links the enabled choices as one column that stops at its ends, and focuses the

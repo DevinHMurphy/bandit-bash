@@ -128,7 +128,7 @@ func _test_placement(device: String) -> void:
 	var pressed: bool = _press_card(panel, device, Fixture.PRIZE)
 	var placing: bool = panel.get_step() == EventPanel.Step.PLACEMENT
 	var convoy: Button = Fixture.button_starting(
-			panel.get_placement_panel().get_choice_buttons(), "Send it to the convoy"
+			panel.get_placement_panel().get_choice_buttons(), PlacementPanel.CONVOY_ROW
 	)
 	var chose: bool = convoy != null and _fx.press(device, convoy, "down")
 	_ok("%s: Take the Prize names its weapon and curse, asks where it goes; the convoy takes it" % [
@@ -156,13 +156,17 @@ func _test_full_pouch(device: String) -> void:
 	var panel: EventPanel = _fx.open_panel(made)
 	var pressed: bool = holder != null and _press_card(panel, device, 0)
 	var placement: PlacementPanel = panel.get_placement_panel()
+	var holder_name: String = "" if holder == null else CombatResultsModel.unit_name(
+			made.ids, seat_run, holder.instance_id, _fx.base.catalog
+	)
 	var onto: Button = null if holder == null else Fixture.button_starting(
-			placement.get_choice_buttons(), "Equip on %s, replacing " % [
-				CombatResultsModel.unit_name(made.ids, seat_run, holder.instance_id, _fx.base.catalog),
-			]
+			placement.get_choice_buttons(), holder_name
+	)
+	var replaces: bool = onto is UnitPickRow and (
+			(onto as UnitPickRow).entry.preview.begins_with("Replaces ")
 	)
 	var open: bool = (
-			pressed and panel.get_step() == EventPanel.Step.PLACEMENT and onto != null
+			pressed and panel.get_step() == EventPanel.Step.PLACEMENT and replaces
 			and not onto.disabled and onto.focus_mode == Control.FOCUS_ALL
 	)
 	var replacing: bool = open and _fx.press(device, onto, "down") and (
@@ -176,7 +180,7 @@ func _test_full_pouch(device: String) -> void:
 			sent and _is_done(panel, 0) and not held.is_empty()
 			and holder.pouch_id != held and seat_run.items.has(holder.pouch_id)
 			and seat_run.convoy.has(held) and _fx.base.is_whole(seat_run)
-	), "%s; %s" % [_state(panel), "" if onto == null else onto.text])
+	), "%s; %s" % [_state(panel), "" if onto == null else EventChooser.text_of(onto)])
 	_fx.close_panel(panel)
 
 

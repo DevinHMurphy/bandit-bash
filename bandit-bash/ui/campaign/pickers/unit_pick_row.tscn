@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://ui/campaign/pickers/unit_pick_row.gd" id="1_row"]
 [ext_resource type="Resource" path="res://assets/sprites/units/unit_sprites.tres" id="2_sprites"]
+[ext_resource type="PackedScene" path="res://ui/common/bars/hp_bar.tscn" id="3_hp"]
 
 [node name="UnitPickRow" type="Button"]
 custom_minimum_size = Vector2(0, 56)
@@ -59,6 +60,13 @@ theme_type_variation = &"MutedLabel"
 text = "Lv 1 · HP 20 / 20"
 text_overrun_behavior = 3
 
+[node name="HpBar" parent="Content/Line/Words" instance=ExtResource("3_hp")]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(0, 10)
+layout_mode = 2
+bar_height = 6.0
+
 [node name="Reason" type="Label" parent="Content/Line/Words"]
 unique_name_in_owner = true
 visible = false
@@ -70,6 +78,8 @@ autowrap_mode = 3
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
+size_flags_horizontal = 3
 size_flags_vertical = 4
 theme_type_variation = &"MutedLabel"
 horizontal_alignment = 2
+autowrap_mode = 3

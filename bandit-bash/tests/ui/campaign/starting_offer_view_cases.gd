@@ -6,7 +6,7 @@
 # File:     starting_offer_view_cases.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: December 2, 2026
+# Modified: December 7, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -121,12 +121,12 @@ func _test_pad() -> void:
 	_press_pad(JOY_BUTTON_A)
 	view.focus_first()
 	_press_pad(JOY_BUTTON_A)
-	var buttons: Array[Button] = view.get_unit_panel().get_choice_buttons()
-	var commander_button: Button = buttons[0] if not buttons.is_empty() else null
+	var rows: Array[UnitPickRow] = view.get_unit_picker().get_rows()
+	var commander_button: UnitPickRow = rows[0] if not rows.is_empty() else null
 	var recruit: RecruitOffer = (
 			StartingOffer.pending(session.run.seat_run(0)).options[index].recruits[0]
 	)
-	var question: String = (view.get_unit_panel().get_node(^"%Question") as Label).text
+	var question: String = view.get_unit_question()
 	_ok("pad: Mercenary Contract's line names the recruit's default", question.contains(
 			"%s, with %s, replace?" % [
 				RecruitOfferCard.title_of(recruit.unit, _catalog),
@@ -138,7 +138,7 @@ func _test_pad() -> void:
 			and view.get_step() == StartingOfferView.Step.UNIT
 			and commander_button != null and commander_button.disabled
 			and commander_button.focus_mode == Control.FOCUS_NONE
-	), "" if commander_button == null else commander_button.text)
+	), "" if commander_button == null else commander_button.get_row_text())
 	_press_pad(JOY_BUTTON_B)
 	var back_to_recruits: bool = view.get_step() == StartingOfferView.Step.RECRUIT
 	view.focus_first()
@@ -159,7 +159,7 @@ func _test_weapon_by_key() -> void:
 	view.get_cards()[_index_of(session, "ancestral_weapon")].grab_focus()
 	_press_key(KEY_ENTER)
 	view.focus_first()
-	var weapons: int = view.get_cards().size()
+	var weapons: int = view.get_weapon_picker().get_rows().size()
 	_press_key(KEY_ENTER)
 	var placement: PlacementPanel = view.get_placement_panel()
 	var is_placing: bool = view.get_step() == StartingOfferView.Step.PLACEMENT and placement.visible
@@ -169,7 +169,7 @@ func _test_weapon_by_key() -> void:
 	_press_key(KEY_ENTER)
 	var convoy: Button = null
 	for button: Button in placement.get_choice_buttons():
-		if button.text.begins_with("Send it to the convoy"):
+		if PlacementPanel.choice_text(button).begins_with(PlacementPanel.CONVOY_ROW):
 			convoy = button
 	if convoy != null:
 		convoy.grab_focus()
@@ -183,7 +183,9 @@ func _test_weapon_by_key() -> void:
 	_close(view)
 
 
-# On the M1 army, whose three units can each be upgraded; a basic never can.
+# On the M1 army, whose three units can each be upgraded; a basic never can. The picker's two
+# columns put the commander and the first unit side by side: focus starts on that unit, and Down
+# reaches the unit under it.
 func _test_upgrade_column() -> void:
 	var session: CampaignSession = _session_offering("veteran_company")
 	var problem: String = M1Army.swap_in_run(session)
@@ -192,17 +194,19 @@ func _test_upgrade_column() -> void:
 	var view: StartingOfferView = _open(session)
 	view.get_cards()[_index_of(session, "veteran_company")].grab_focus()
 	_press_key(KEY_ENTER)
-	var buttons: Array[Button] = view.get_unit_panel().get_choice_buttons()
+	var rows: Array[UnitPickRow] = view.get_unit_picker().get_rows()
 	var enabled: int = 0
-	for button: Button in buttons:
-		enabled += 0 if button.disabled else 1
+	for row: UnitPickRow in rows:
+		enabled += 0 if row.disabled else 1
+	var first_focused: bool = rows.size() > 1 and rows[1].has_focus()
+	var below: String = rows[3].entry.id if rows.size() > 3 else ""
 	_press_key(KEY_DOWN)
 	_press_key(KEY_ENTER)
-	var eligible: PackedStringArray = StartingOffer.eligible_units(session.run, 0, _catalog, false)
-	_ok("key: Veteran Company's column: three units and Back, the commander greyed; Down, Enter", (
+	_ok("key: Veteran Company's grid: four units, the commander greyed; Down, Enter", (
 			view.get_step() == StartingOfferView.Step.UNIT
-			and buttons.size() == 5 and enabled == 4 and buttons[0].disabled
-			and _commands.size() == 1 and _commands[0].unit_id == eligible[1]
+			and view.get_unit_question() == StartingOfferView.UPGRADE_QUESTION
+			and rows.size() == 4 and enabled == 3 and rows[0].disabled and first_focused
+			and _commands.size() == 1 and _commands[0].unit_id == below
 			and _commands[0].validate(session.run).is_empty()
 	), _last_problem(session))
 	_close(view)

@@ -6,7 +6,7 @@
 # File:     460_treasure_and_camp.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: December 2, 2026
+# Modified: December 7, 2026
 # ==============================================================================
 
 extends "res://tools/captures/capture_group.gd"
@@ -78,7 +78,7 @@ func _camp() -> void:
 	(scene().call(&"get_train_card") as Button).pressed.emit()
 	await frames(SETTLE_FRAMES)
 	await capture("camp_train")
-	(scene().call(&"get_unit_choice") as UnitChoicePanel).cancelled.emit()
+	(scene().call(&"get_unit_picker") as UnitPicker).cancel()
 	await frames(SETTLE_FRAMES)
 	# Units start on their defaults, so the first is given a real weapon to pick up; the other
 	# rows show their defaults beside it.
