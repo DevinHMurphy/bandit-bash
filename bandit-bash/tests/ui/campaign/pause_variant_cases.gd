@@ -68,7 +68,9 @@ func run() -> void:
 	_test_save_errors()
 	_test_no_run()
 	_test_battle_look()
-	_service.call(&"set_local_seat", CampaignData.HOST_SEAT)
+	# The no-run case closed the run; a run still open goes back to the host seat before closing.
+	if _service.get(&"session") != null:
+		_service.call(&"set_local_seat", CampaignData.HOST_SEAT)
 	_saves.call(&"close_save_file")
 	SaveFile.delete_folder("user://saves/")
 	_root.get_tree().paused = false
