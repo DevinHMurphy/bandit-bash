@@ -211,8 +211,9 @@ func _chest_placeholder() -> void:
 		return
 	var seat_run: SeatRun = run_state.seat_run(0)
 	var trinket: ItemDefinition = null
-	for item: ItemDefinition in TreasureChest.usable_legendaries(seat_run, EffectCatalog.index()):
-		if item is TrinketDefinition:
+	var kinds: Array[EffectCatalog.Kind] = [EffectCatalog.Kind.TRINKET]
+	for item: ItemDefinition in ItemPools.items_of(EffectCatalog.index(), kinds):
+		if item.rarity == ItemDefinition.Rarity.LEGENDARY:
 			trinket = item
 			break
 	if trinket == null:
