@@ -1,0 +1,13 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/battle/unit/detail/detail_extended_rows.gd" id="1_rows"]
+[ext_resource type="Theme" path="res://ui/theme/battle_theme.tres" id="2_theme"]
+
+[node name="DetailExtendedRows" type="GridContainer"]
+visible = false
+mouse_filter = 2
+theme = ExtResource("2_theme")
+theme_override_constants/h_separation = 10
+theme_override_constants/v_separation = 2
+columns = 2
+script = ExtResource("1_rows")

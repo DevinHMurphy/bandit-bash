@@ -1172,6 +1172,19 @@ URB3 (P24 190 to 209 answered, or built as recommended); UR14 and UR15 are built
     in. The ban mark beside the HP bar is new on panels; its colour is P24 365, and whether UR19
     also puts it on the HUD unit panel, built by UR14b with a "Can't gain Block" row and no mark
     (`ui/battle/unit/unit_panel.gd:50-53`), is P24 366 (recommended: yes).
+- Built (December 8, 2026; P24 400 to 415): the detail on revision 6 in three columns (base stats
+  with growths and gold or blue bonus chips, the effective grid with A explaining each cell, the
+  facts line; the three gear cards and active modifiers; the enemy's Intent, target rule and
+  signature move, then the prefix, trait and heirloom cards); the header on `HpBar` and
+  `StanceBar` with HP growth and the ban mark's words; Previous and Next naming LB / RB and Q / E;
+  Short and Extended, following Item and trait details unless set; the ban mark on the HUD unit
+  panel too (366). The shared rarity piece is `ui/common/rarity/`: `RarityStyle` (looks on UR12's
+  tokens), `RarityCardFrame` (the band, the Legendary gradient, the hairline, glow and faint
+  glyph) and `RarityArtFrame`, which extends UR12's `ItemArtSlot` with the gem and glow; UR13's
+  `RewardCard` reuses all three. Capture group `499_zzzzzzzzzz_unit_detail`.
+- Points still open: Unique's look, 363 against 393 (P24 400); no type glyph art, so the item's
+  icon stands in (409); the hint bar's detail labels are proposed, not built (406); heirloom cards
+  take no look yet (415).
 
 **UR20: heirloom bar, key, banners, pause and options.** high · 🟡 (settings) · depends on:
 UR14, UR3.

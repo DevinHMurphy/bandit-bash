@@ -6,7 +6,7 @@
 # File:     default_weapon_ui_cases.gd
 # Author:
 # Created:  December 2, 2026
-# Modified: December 2, 2026
+# Modified: December 8, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -276,7 +276,8 @@ func _shown(session: CombatSession, unit_id: String) -> String:
 	var detail: UnitDetailPanel = DETAIL_SCENE.instantiate()
 	_root.add_child(detail)
 	detail.show_detail(UnitDetailViewModel.build(session, unit_id))
-	for path: NodePath in [^"%WeaponRow", ^"%StowedRow"]:
+	# A stowed weapon is the Pouch card's.
+	for path: NodePath in [^"%WeaponRow", ^"%PouchRow"]:
 		var row: DetailGearRow = detail.get_node(path) as DetailGearRow
 		var label: String = "row %s" % ["W" if path == ^"%WeaponRow" else "S"]
 		if row == null or not row.visible or row.get_texts()[1] == row.empty_text:

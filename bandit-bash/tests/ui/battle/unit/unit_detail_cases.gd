@@ -6,7 +6,7 @@
 # File:     unit_detail_cases.gd
 # Author:
 # Created:  November 7, 2026
-# Modified: December 2, 2026
+# Modified: December 8, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -286,9 +286,11 @@ func _test_sources(rig: Rig) -> void:
 	var player_view: UnitDetailViewModel = UnitDetailViewModel.build(session, serjeant)
 	panel.open_with(player_view)
 	var drawn: Array[DetailStatRow] = panel.get_value_rows()
-	var expected: Array[UnitDetailViewModel.ValueRow] = (
-			player_view.stat_rows + player_view.combat_rows
-	)
+	# The table draws every stat but HP, which the header draws with its growth.
+	var expected: Array[UnitDetailViewModel.ValueRow] = []
+	for row: UnitDetailViewModel.ValueRow in player_view.stat_rows:
+		if row.key != CombatValue.Key.HP:
+			expected.append(row)
 	if drawn.size() != expected.size():
 		problems.append("%d rows drawn for %d values" % [drawn.size(), expected.size()])
 	else:
@@ -365,10 +367,10 @@ func _test_run_record(rig: Rig) -> void:
 			and rules != null
 			and view.xp_per_level == rules.xp_per_level
 			and growths.is_empty()
-			and with_record[3] == "Lv 3"
-			and with_record[4] == "XP 40 / %d" % [view.xp_per_level]
+			and with_record[6] == "Lv 3"
+			and with_record[7] == "XP 40 / %d" % [view.xp_per_level]
 			and plain.xp == -1
-			and without[3].is_empty()
+			and without[6].is_empty()
 			and through_controller
 	), "level %d, xp %d / %d, growths off %s, header %s / %s, controller %s" % [
 		view.level, view.xp, view.xp_per_level, growths, with_record, without, through_controller,
@@ -402,7 +404,10 @@ func _test_enemy_section(rig: Rig) -> void:
 			and hidden.intent_text.is_empty()
 			and hidden.target_rule_text.is_empty()
 			and enemy_visible
-			and shown[0] == "Intent: %s" % [view.intent_text]
+			and shown[0].begins_with(
+					view.intent.action_line if view.intent != null
+					else "Intent: %s" % [view.intent_text]
+			)
 			and player_hidden
 	), "intent '%s' (expected '%s…'), hidden '%s', section %s / %s, lines %s" % [
 		view.intent_text, expected, hidden.intent_text, enemy_visible, player_hidden, shown,

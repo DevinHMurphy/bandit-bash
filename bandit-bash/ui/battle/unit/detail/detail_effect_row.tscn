@@ -1,8 +1,9 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene format=3]
 
 [ext_resource type="Script" path="res://ui/battle/unit/detail/detail_effect_row.gd" id="1_row"]
 [ext_resource type="Theme" path="res://ui/theme/battle_theme.tres" id="2_theme"]
 [ext_resource type="PackedScene" path="res://ui/common/text/effect_text.tscn" id="3_text"]
+[ext_resource type="PackedScene" path="res://ui/battle/unit/detail/detail_extended_rows.tscn" id="4_rows"]
 
 [node name="DetailEffectRow" type="HBoxContainer"]
 focus_mode = 2
@@ -16,21 +17,42 @@ layout_mode = 2
 size_flags_horizontal = 3
 mouse_filter = 2
 
-[node name="Content" type="HBoxContainer" parent="Inset"]
+[node name="Card" type="PanelContainer" parent="Inset"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"DetailCard"
+
+[node name="Lines" type="VBoxContainer" parent="Inset/Card"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 2
+
+[node name="NameLine" type="HBoxContainer" parent="Inset/Card/Lines"]
 layout_mode = 2
 mouse_filter = 2
 
-[node name="EffectName" type="Label" parent="Inset/Content"]
+[node name="EffectName" type="Label" parent="Inset/Card/Lines/NameLine"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(128, 0)
-layout_mode = 2
-size_flags_vertical = 0
-theme_type_variation = &"HudText"
-autowrap_mode = 3
-
-[node name="EffectText" parent="Inset/Content" instance=ExtResource("3_text")]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(200, 0)
+custom_minimum_size = Vector2(100, 0)
 layout_mode = 2
 size_flags_horizontal = 3
+theme_type_variation = &"DetailCardName"
+autowrap_mode = 3
+
+[node name="Kind" type="Label" parent="Inset/Card/Lines/NameLine"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_vertical = 0
+theme_type_variation = &"DetailCardNote"
+
+[node name="EffectText" parent="Inset/Card/Lines" instance=ExtResource("3_text")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(160, 0)
+layout_mode = 2
 theme_type_variation = &"EffectTextMuted"
+
+[node name="Extended" parent="Inset/Card/Lines" instance=ExtResource("4_rows")]
+unique_name_in_owner = true
+layout_mode = 2

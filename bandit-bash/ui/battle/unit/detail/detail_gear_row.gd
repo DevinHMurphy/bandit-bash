@@ -6,37 +6,45 @@
 # File:     detail_gear_row.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: December 2, 2026
+# Modified: December 8, 2026
 # ==============================================================================
 
 class_name DetailGearRow
 extends HBoxContainer
-## One slot in the [UnitDetailPanel]'s gear: its heading (Weapon, Stowed, Equipment, Pouch), the
-## item's 24-unit icon and name (a default weapon's at full colour with its [DefaultTag]), and
-## under it the weapon's profile or the item's effect text (ui-lift.md, Unit detail pop-up), a
-## weapon's led by its [ProfileMark] in its unit's side's style (RF-039). Holds no rules.[br]
+## One gear slot's card in the [UnitDetailPanel] (CUnitDetail6): the slot's name, the item's icon
+## in its [RarityArtFrame], its name (a default weapon's with its [DefaultTag]), its rarity line,
+## then the weapon's profile or the item's effect text, a weapon's led by its [ProfileMark] in its
+## unit's side's style, a consumable's uses, and in Extended details its rows. The card takes the
+## item's rarity look ([RarityStyle], [RarityCardFrame]); an empty slot shows the art slot's dashed
+## edge and [member empty_text]. Holds no rules.[br]
 ## While it shows text it is a focus stop the panel steps keys and pads through (the mouse never
 ## focuses it), so key or pad focus shows its keywords beside it ([EffectText]); it draws the
-## theme's focus look ([code]Button[/code]'s [code]focus[/code] style) on its edge while that focus
-## is on it, its contents [member focus_inset] inside.
+## theme's focus look ([code]Button[/code]'s [code]focus[/code] style) on its edge while focused.
 ##
-## @tutorial(UI lift): docs/design/ui-lift.md
+## @tutorial(UI redesign plan): docs/plans/2026-12-03-ui-redesign.md
 
 ## The name shown when the slot holds nothing.
-@export var empty_text: String = "—"
+@export var empty_text: String = "Empty"
 
-## How far the row's contents sit inside its edge, where the focus outline draws, on every side,
-## so the outline never touches the text; the style guide's row gap.[br]
-## [b]Units:[/b] base units. [b]0.0:[/b] the contents reach the edge, under the outline.
+## How far the card sits inside the row's edge, where the focus outline draws, on every side, so
+## the outline never touches the card; the style guide's row gap.[br]
+## [b]Units:[/b] base units. [b]0.0:[/b] the card reaches the edge, under the outline.
 @export_range(0.0, 16.0, 1.0) var focus_inset: float = 4.0
 
+var _card: UnitDetailViewModel.GearCard = null
+
 @onready var _inset: MarginContainer = %Inset
+@onready var _panel: PanelContainer = %Card
+@onready var _frame: RarityCardFrame = %Frame
 @onready var _heading: Label = %Heading
-@onready var _icon: RewardIcon = %Icon
+@onready var _art: RarityArtFrame = %Art
 @onready var _item: Label = %Item
 @onready var _default_tag: DefaultTag = %DefaultTag
+@onready var _rarity: Label = %Rarity
 @onready var _detail: EffectText = %Detail
 @onready var _mark: ProfileMark = %ProfileMark
+@onready var _uses: Label = %Uses
+@onready var _extended: DetailExtendedRows = %Extended
 
 
 func _ready() -> void:
@@ -52,12 +60,11 @@ func _draw() -> void:
 
 
 ## Shows [param heading] with [param item_icon], [param item_name] and [param detail] under it,
-## its keywords coloured ([EffectTerms] markup; plain text shows as written); an empty name shows
-## [member empty_text] and no icon, a null icon the placeholder mark, and an empty detail hides
-## its line and makes the row no focus stop. A weapon's [param profile] leads the detail as a
-## [ProfileMark] in [param side]'s style; neither side (the default) shows no mark.
-## [param is_default]: the item is its unit's default weapon, so the [DefaultTag] shows by the
-## name.
+## its keywords coloured ([EffectTerms] markup); an empty name shows the empty slot, a null icon
+## the placeholder mark, and an empty detail hides its line and makes the row no focus stop. A
+## weapon's [param profile] leads the detail as a [ProfileMark] in [param side]'s style; neither
+## side shows no mark. [param is_default]: the unit's default weapon, so the [DefaultTag] shows.
+## The card takes no rarity look; [method show_card] gives it one.
 func show_gear(
 		heading: String,
 		item_name: String,
@@ -67,19 +74,55 @@ func show_gear(
 		profile: WeaponProfile.Profile = WeaponProfile.Profile.NONE,
 		is_default: bool = false,
 ) -> void:
-	_heading.text = heading
-	_item.text = item_name if not item_name.is_empty() else empty_text
-	_icon.texture = item_icon
-	_icon.visible = not item_name.is_empty()
-	_default_tag.visible = is_default and not item_name.is_empty()
-	_detail.marked_text = detail
-	_detail.visible = not detail.is_empty()
-	_mark.show_mark(side, profile)
-	_mark.visible = _detail.visible and _mark.is_shown()
-	focus_mode = Control.FOCUS_ALL if _detail.visible else Control.FOCUS_NONE
+	var card: UnitDetailViewModel.GearCard = UnitDetailViewModel.GearCard.new()
+	card.slot = heading
+	card.name = item_name
+	card.icon = item_icon
+	_show(card, detail, side, profile, is_default, false, false)
 
 
-## The profile mark, for tests; shown only on a weapon's row.
+## Shows [param card] with [param detail] under its name (its profile or effects, keywords marked),
+## in its rarity's look; a weapon card's profile mark takes [param side]'s style, and
+## [param is_extended] adds the card's Extended rows.
+func show_card(
+		card: UnitDetailViewModel.GearCard,
+		detail: String,
+		side: CombatFact.CombatSide,
+		is_extended: bool,
+) -> void:
+	var line: UnitDetailViewModel.WeaponLine = card.weapon
+	var profile: WeaponProfile.Profile = WeaponProfile.Profile.NONE
+	if line != null:
+		profile = line.triangle_profile
+	_show(card, detail, side, profile, line != null and line.is_default, is_extended, true)
+
+
+## The card shown; null before a show.
+func get_card() -> UnitDetailViewModel.GearCard:
+	return _card
+
+
+## The rarity look the card shows ([enum RarityStyle.Look]).
+func get_look() -> RarityStyle.Look:
+	return _frame.look
+
+
+## The card's band and glow, for tests.
+func get_card_frame() -> RarityCardFrame:
+	return _frame
+
+
+## The icon's frame, for tests of its corners and gem.
+func get_art_frame() -> RarityArtFrame:
+	return _art
+
+
+## Whether the empty slot's dashed edge shows, for tests.
+func is_empty_shown() -> bool:
+	return _art.get_state() == ItemArtSlot.State.EMPTY
+
+
+## The profile mark, for tests; shown only on a weapon's card.
 func get_profile_mark() -> ProfileMark:
 	return _mark
 
@@ -91,7 +134,7 @@ func is_default_tag_shown() -> bool:
 
 ## The icon shown, for tests; null while hidden or the placeholder.
 func get_icon() -> Texture2D:
-	return _icon.texture if _icon.visible else null
+	return _art.get_art()
 
 
 ## The detail text, for tests of its keywords and tooltips.
@@ -99,6 +142,60 @@ func get_effect_text() -> EffectText:
 	return _detail
 
 
-## Its lines as shown, for tests: heading, item, detail (its words, without keyword tags).
+## The Extended rows, for tests.
+func get_extended_rows() -> DetailExtendedRows:
+	return _extended
+
+
+## Its lines as shown, for tests: heading, item, detail (its words, without keyword tags), rarity
+## line, uses line.
 func get_texts() -> PackedStringArray:
-	return PackedStringArray([_heading.text, _item.text, _detail.get_plain_text()])
+	return PackedStringArray([
+		_heading.text, _item.text, _detail.get_plain_text(), _rarity.text, _uses.text,
+	])
+
+
+# Draws card; has_look gives it its rarity's look and line, else the plain card.
+func _show(
+		card: UnitDetailViewModel.GearCard,
+		detail: String,
+		side: CombatFact.CombatSide,
+		profile: WeaponProfile.Profile,
+		is_default: bool,
+		is_extended: bool,
+		has_look: bool,
+) -> void:
+	_card = card
+	var is_empty: bool = card.is_empty()
+	var look: RarityStyle.Look = RarityStyle.Look.NONE
+	if has_look and not is_empty:
+		look = RarityStyle.look_of(card.rarity)
+	_panel.theme_type_variation = &"DetailCardEmpty" if is_empty else &"DetailCard"
+	_frame.look = look
+	# ASSUMPTION: (P24 409) the item's icon stands in for its type's glyph.
+	_frame.glyph = null if is_empty or not has_look else card.icon
+	_heading.text = card.slot
+	_item.text = empty_text if is_empty else card.name
+	_item.theme_type_variation = &"DetailCardNote" if is_empty else &"DetailCardName"
+	_art.look = look
+	_art.is_rounded = card.weapon == null
+	if is_empty:
+		_art.show_empty()
+	else:
+		_art.show_art(card.icon)
+	_default_tag.visible = is_default and not is_empty
+	var is_written: bool = has_look and not is_empty
+	_rarity.text = RarityStyle.line_text(card.rarity, card.kind) if is_written else ""
+	_rarity.theme_type_variation = RarityStyle.line_type(look)
+	_rarity.visible = not _rarity.text.is_empty()
+	_detail.marked_text = detail
+	_detail.visible = not detail.is_empty()
+	_mark.show_mark(side, profile)
+	_mark.visible = _detail.visible and _mark.is_shown()
+	_uses.text = card.uses_text()
+	_uses.visible = not _uses.text.is_empty()
+	var rows: Array[UnitDetailViewModel.DetailRow] = []
+	if is_extended:
+		rows = card.extended
+	_extended.show_rows(rows)
+	focus_mode = Control.FOCUS_ALL if _detail.visible else Control.FOCUS_NONE

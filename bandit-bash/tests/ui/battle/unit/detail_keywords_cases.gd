@@ -6,13 +6,13 @@
 # File:     detail_keywords_cases.gd
 # Author:
 # Created:  November 22, 2026
-# Modified: December 2, 2026
+# Modified: December 8, 2026
 # ==============================================================================
 
 extends "res://tests/ui/battle/unit/unit_detail_cases.gd"
 ## Keyword tooltips in unit detail by keyboard and pad, for the ui/input suite (docs/design/
 ## keywords.md): the Serjeant's detail opened with Close focused; the d-pad's down stepping focus
-## through every row with text (gear first, then traits and heirlooms), each showing its own
+## past the effective grid through every row with text (gear, then cards), each showing its own
 ## keywords' column and no other row any, up stepping back to Close with none and the body at its
 ## top; the arrow keys doing the same; up and down listed in DETAIL; the pad's A on a row closing
 ## the detail as Close does; stepping to another unit putting focus back on Close; mouse focus on a
@@ -68,6 +68,10 @@ func _test_pad_reach(rig: Rig) -> void:
 	), "%d rows, %d effect rows of %d" % [rows.size(), counted, effect_rows])
 	var problems: PackedStringArray = []
 	var keyworded: int = 0
+	# The first down lands on the effective grid, which has no keywords.
+	_press_pad(PAD_DOWN)
+	if not _root.get_viewport().gui_get_focus_owner() is DetailGridCell:
+		problems.append("down 0 focused %s" % [_root.get_viewport().gui_get_focus_owner()])
 	for i: int in rows.size():
 		_press_pad(PAD_DOWN)
 		var focused: Control = _root.get_viewport().gui_get_focus_owner()
@@ -87,7 +91,7 @@ func _test_pad_reach(rig: Rig) -> void:
 	_check.call("detail keywords (pad): down focuses each row with text, showing its keywords", (
 			problems.is_empty() and keyworded > 0
 	), "%s; %d rows with keywords" % ["; ".join(problems), keyworded])
-	for _i: int in rows.size():
+	for _i: int in rows.size() + 1:
 		_press_pad(PAD_UP)
 	var back: Control = _root.get_viewport().gui_get_focus_owner()
 	_check.call("detail keywords (pad): up steps back to Close, no tooltip, the body at its top", (
@@ -98,7 +102,7 @@ func _test_pad_reach(rig: Rig) -> void:
 	rig.h.controller.step_back()
 
 
-# The arrow keys step the same rows; DETAIL lists up and down while the detail has focus rows.
+# The arrow keys step the same rows, the grid first; DETAIL lists up and down while the detail has focus rows.
 func _test_keys_and_hints(rig: Rig) -> void:
 	var panel: UnitDetailPanel = _open_serjeant(rig)
 	if panel == null:
@@ -106,8 +110,10 @@ func _test_keys_and_hints(rig: Rig) -> void:
 	var rows: Array[Control] = panel.get_focus_rows()
 	var live: Array[StringName] = rig.h.controller.get_live_actions()
 	_press_key(KEY_DOWN)
+	_press_key(KEY_DOWN)
 	var first: Control = _root.get_viewport().gui_get_focus_owner()
 	var shown: PackedStringArray = _shown_ids(_text_of(rows[0])) if not rows.is_empty() else []
+	_press_key(KEY_UP)
 	_press_key(KEY_UP)
 	var back: Control = _root.get_viewport().gui_get_focus_owner()
 	_check.call("detail keywords (keys): Down focuses the first row with its keywords, Up Close", (
@@ -143,6 +149,7 @@ func _test_accept_and_stepping(rig: Rig) -> void:
 			and focus == stepped.get_close_button()
 			and leftover.is_empty()
 	), "focus %s, showing %s" % [focus, leftover])
+	_press_pad(PAD_DOWN)
 	_press_pad(PAD_DOWN)
 	var on_row: bool = stepped != null and stepped.get_focus_rows().has(
 			_root.get_viewport().gui_get_focus_owner()

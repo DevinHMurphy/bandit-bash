@@ -1,11 +1,13 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene format=3]
 
 [ext_resource type="Script" path="res://ui/battle/unit/detail/detail_gear_row.gd" id="1_row"]
 [ext_resource type="Theme" path="res://ui/theme/battle_theme.tres" id="2_theme"]
-[ext_resource type="PackedScene" path="res://ui/campaign/victory/reward_icon.tscn" id="3_icon"]
 [ext_resource type="PackedScene" path="res://ui/common/text/effect_text.tscn" id="4_text"]
 [ext_resource type="PackedScene" path="res://ui/battle/unit/profile_mark.tscn" id="5_mark"]
 [ext_resource type="PackedScene" path="res://ui/common/default_tag.tscn" id="6_tag"]
+[ext_resource type="PackedScene" path="res://ui/common/rarity/rarity_card_frame.tscn" id="7_frame"]
+[ext_resource type="PackedScene" path="res://ui/common/rarity/rarity_art_frame.tscn" id="8_art"]
+[ext_resource type="PackedScene" path="res://ui/battle/unit/detail/detail_extended_rows.tscn" id="10_rows"]
 
 [node name="DetailGearRow" type="HBoxContainer"]
 focus_mode = 2
@@ -19,59 +21,84 @@ layout_mode = 2
 size_flags_horizontal = 3
 mouse_filter = 2
 
-[node name="Content" type="HBoxContainer" parent="Inset"]
+[node name="Card" type="PanelContainer" parent="Inset"]
+unique_name_in_owner = true
 layout_mode = 2
 mouse_filter = 2
+theme_type_variation = &"DetailCard"
 
-[node name="Heading" type="Label" parent="Inset/Content"]
+[node name="Frame" parent="Inset/Card" instance=ExtResource("7_frame")]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(84, 0)
 layout_mode = 2
-size_flags_vertical = 0
-theme_type_variation = &"HudNote"
+
+[node name="Content" type="HBoxContainer" parent="Inset/Card"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 10
+
+[node name="Art" parent="Inset/Card/Content" instance=ExtResource("8_art")]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Lines" type="VBoxContainer" parent="Inset/Card/Content"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_constants/separation = 2
+
+[node name="Heading" type="Label" parent="Inset/Card/Content/Lines"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"DetailHeading"
 text = "Weapon"
+uppercase = true
 
-[node name="Icon" parent="Inset/Content" instance=ExtResource("3_icon")]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(24, 24)
-layout_mode = 2
-size_flags_vertical = 0
-
-[node name="Lines" type="VBoxContainer" parent="Inset/Content"]
-layout_mode = 2
-size_flags_horizontal = 3
-mouse_filter = 2
-
-[node name="NameLine" type="HBoxContainer" parent="Inset/Content/Lines"]
+[node name="NameLine" type="HBoxContainer" parent="Inset/Card/Content/Lines"]
 layout_mode = 2
 mouse_filter = 2
 
-[node name="Item" type="Label" parent="Inset/Content/Lines/NameLine"]
+[node name="Item" type="Label" parent="Inset/Card/Content/Lines/NameLine"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(160, 0)
+custom_minimum_size = Vector2(120, 0)
 layout_mode = 2
 size_flags_horizontal = 3
-theme_type_variation = &"HudText"
+theme_type_variation = &"DetailCardName"
 autowrap_mode = 3
 
-[node name="DefaultTag" parent="Inset/Content/Lines/NameLine" instance=ExtResource("6_tag")]
+[node name="DefaultTag" parent="Inset/Card/Content/Lines/NameLine" instance=ExtResource("6_tag")]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
 
-[node name="DetailLine" type="HBoxContainer" parent="Inset/Content/Lines"]
+[node name="Rarity" type="Label" parent="Inset/Card/Content/Lines"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_type_variation = &"DetailCardNote"
+
+[node name="DetailLine" type="HBoxContainer" parent="Inset/Card/Content/Lines"]
 layout_mode = 2
 mouse_filter = 2
 
-[node name="ProfileMark" parent="Inset/Content/Lines/DetailLine" instance=ExtResource("5_mark")]
+[node name="ProfileMark" parent="Inset/Card/Content/Lines/DetailLine" instance=ExtResource("5_mark")]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
 size_flags_vertical = 0
 
-[node name="Detail" parent="Inset/Content/Lines/DetailLine" instance=ExtResource("4_text")]
+[node name="Detail" parent="Inset/Card/Content/Lines/DetailLine" instance=ExtResource("4_text")]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(160, 0)
+custom_minimum_size = Vector2(120, 0)
 layout_mode = 2
 size_flags_horizontal = 3
 theme_type_variation = &"EffectTextMuted"
+
+[node name="Uses" type="Label" parent="Inset/Card/Content/Lines"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_type_variation = &"DetailCardNote"
+
+[node name="Extended" parent="Inset/Card/Content/Lines" instance=ExtResource("10_rows")]
+unique_name_in_owner = true
+layout_mode = 2

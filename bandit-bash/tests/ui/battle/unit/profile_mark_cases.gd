@@ -6,7 +6,7 @@
 # File:     profile_mark_cases.gd
 # Author:
 # Created:  November 23, 2026
-# Modified: December 1, 2026
+# Modified: December 8, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -14,7 +14,7 @@ extends RefCounted
 ## shape on each side, filled for the player and hollow for the enemy, and nothing on neither
 ## side; every M1 token's mark showing its held weapon's profile and its side; a Sidearm swap and
 ## a paid swap back changing a token's mark only as each WEAPON_SWAPPED plays, from the fact's
-## weapon while the state is already past it; and the unit detail's Weapon and Stowed rows leading
+## weapon while the state is already past it; and the unit detail's Weapon and Pouch rows leading
 ## with the same mark, the other gear rows with none. No autoload is named or needed.
 
 # The suite that runs this file; tests/case_files.gd finds it by this line.
@@ -220,12 +220,16 @@ func _test_detail_rows() -> void:
 		var weapon_mark: ProfileMark = _row_mark(panel, ^"%WeaponRow")
 		if not _shows(weapon_mark, side, weapon_profile):
 			problems.append("Weapon row: %s" % [_describe(weapon_mark)])
-		var stowed_mark: ProfileMark = _row_mark(panel, ^"%StowedRow")
+		# A stowed weapon is the Pouch card's; without one the Pouch card shows no mark.
+		var stowed_mark: ProfileMark = _row_mark(panel, ^"%PouchRow")
 		if stowed_profile >= 0 and not _shows(
 				stowed_mark, side, stowed_profile as WeaponProfile.Profile
 		):
 			problems.append("Stowed row: %s" % [_describe(stowed_mark)])
-		for path: NodePath in [^"%EquipmentRow", ^"%PouchRow"]:
+		var markless: Array[NodePath] = [^"%EquipmentRow"]
+		if stowed_profile < 0:
+			markless.append(^"%PouchRow")
+		for path: NodePath in markless:
 			var none: ProfileMark = _row_mark(panel, path)
 			if none == null or none.visible:
 				problems.append("%s: %s" % [path, _describe(none)])
