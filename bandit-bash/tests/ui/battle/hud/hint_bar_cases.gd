@@ -136,7 +136,7 @@ const OPPOSITE: Dictionary[StringName, StringName] = {
 # Actions a second press undoes.
 const TOGGLES: Array[StringName] = [
 	&"toggle_danger_zone", &"toggle_save_debug", &"event_log_focus", &"heirloom_bar_focus",
-	&"open_menu",
+	&"open_menu", &"forecast_details",
 ]
 
 # Actions with no pad binding: the pad walk can't press them, and the bar leaves them out on a pad.
@@ -178,8 +178,8 @@ const NO_INTENTS: Array[StringName] = [&"intent_info"]
 # The contexts besides the stages' names (BattleController's state block).
 # POUCH is no context itself: its panels' contexts stand for it.
 const EXTRA_CONTEXTS: Array[StringName] = [
-	&"FORECAST", &"PLAYBACK", &"PAUSED", &"BOARD_KEY", &"MOVE_AFTER", &"POUCH_USE",
-	&"POUCH_SWAP", &"POUCH_PASSIVE", &"POUCH_TARGET",
+	&"FORECAST", &"FORECAST_DETAILS", &"PLAYBACK", &"PAUSED", &"BOARD_KEY", &"MOVE_AFTER",
+	&"POUCH_USE", &"POUCH_SWAP", &"POUCH_PASSIVE", &"POUCH_TARGET",
 ]
 
 const STOWED_ID: String = "test:stowed_sword"
@@ -704,6 +704,15 @@ func _test_turn() -> void:
 	_expect_acts(rig, &"ui_accept", &"FORECAST")
 
 	_expect_context(rig, &"FORECAST")
+	# The breakdown: forecast_details opens it (FORECAST_DETAILS) with a step focused; cancel, and
+	# accept on its Forecast button (where the button row's actions are listed), show the forecast.
+	_expect_acts(rig, &"forecast_details", &"FORECAST_DETAILS")
+	_expect_context(rig, &"FORECAST_DETAILS")
+	_expect_acts(rig, &"ui_cancel", &"FORECAST")
+	_expect_acts(rig, &"forecast_details", &"FORECAST_DETAILS")
+	(h.host.top() as ForecastPanel).get_details_button().grab_focus()
+	_expect_context(rig, &"FORECAST_DETAILS")
+	_expect_acts(rig, &"ui_accept", &"FORECAST")
 	_expect_acts(rig, &"ui_cancel", &"TARGET")
 	_expect_acts(rig, &"ui_accept", &"FORECAST")
 	(h.host.top() as BattlePanel).focus_first()

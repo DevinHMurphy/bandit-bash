@@ -6,7 +6,7 @@
 # File:     run_all.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: December 7, 2026
+# Modified: December 8, 2026
 # ==============================================================================
 
 extends "res://tests/ui/ui_suite.gd"
@@ -55,10 +55,14 @@ const HELPER_PATH: NodePath = ^"/root/InputHelper"
 const TITLE_TYPE: StringName = &"TitleLabel"
 const PRIMARY_TYPE: StringName = &"PrimaryButton"
 
-# The screens whose title the boards draw larger, by the walk's name for them: Main's 64-unit
-# title and Save Select's 40.
+# New Run's Start run, which the boards draw gold-filled.
+const START_TYPE: StringName = &"AccentFillButton"
+
+# The screens whose title the boards draw in another type, by the walk's name for them: Main's
+# 64-unit title, Save Select's 40 and New Run's 28, each in text.
 const TITLE_TYPES: Dictionary[String, StringName] = {
 	"main menu": &"DisplayTitleLabel", "save select": &"ScreenTitleLabel",
+	"new run": &"PageTitleLabel",
 }
 
 # The screens whose main action the boards draw in another style, by the walk's name for them:
@@ -243,13 +247,13 @@ func _walk_new_run(device: String) -> void:
 	var carousel: Control = picker.call(&"get_carousel")
 	var start: Button = picker.call(&"get_confirm_button")
 	var opened: String = picker.call(&"get_selected_type_id")
-	_check("new run (%s): title styled, carousel focused on the Serjeant, Start run primary" % [
+	_check("new run (%s): title styled, carousel focused on the Serjeant, Start run gold" % [
 		device,
 	], (
-			_is_title(scene)
+			_is_title(scene, "new run")
 			and carousel.has_focus()
 			and opened == "serjeant"
-			and start.theme_type_variation == PRIMARY_TYPE
+			and start.theme_type_variation == START_TYPE
 			and _hint_context(scene) == &"MENU"
 			and (device != "pad" or _has_glyphs(scene))
 	), "focus %s; opened %s" % [scene.get_viewport().gui_get_focus_owner(), opened])
@@ -274,6 +278,15 @@ func _walk_new_run(device: String) -> void:
 	_check("new run (%s): the device changes the commander" % [device], picked == expected, (
 			picked
 	))
+	# A click hides the focus state, so only keys and pads show the ring. The host and its ring
+	# are named by call: their scripts use autoloads (see the base).
+	if device != "mouse":
+		var ring: Control = current_scene.call(&"get_focus_ring")
+		var card: Control = carousel.call(&"get_focus_outline_control")
+		var ring_target: Control = ring.call(&"get_target")
+		_check("new run (%s): the ring outlines the selected card, not the carousel" % [device], (
+				ring.visible and card != null and ring_target == card
+		), "ring on %s, shown %s" % [ring_target, ring.visible])
 	match device:
 		"mouse":
 			_click(start.get_global_rect().get_center())

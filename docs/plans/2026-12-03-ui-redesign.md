@@ -542,6 +542,23 @@ nothing.
   - Points still open: P24 344 (which buttons are at radius 6), 345 (the focus ring's radius on a
     radius-6 card). The boards' other dashed edges (the lobby's open seats, empty item and rune
     slots, the recruit's "?" slots) are their own screens' steps.
+- UR6e (December 8, 2026; BUG-109, P24 345 (a)): the focus ring and New Run's last gaps. Built:
+  - BUG-109: `FocusRing` loses a target freed while focused (`is_instance_valid`, never a null
+    test), so no ring is left over no control, in or out of battle.
+  - The ring takes the focused control's own corners: each corner of its first flat `focus`,
+    `normal` or `panel` box (radius-6 save cards get radius-6 rings; the battle's rows and cards
+    their panels'), else its `corner_radius` (P24 490). A focused control can name the control
+    outlined in its place (`FocusRing.OUTLINE_METHOD`); the commander carousel names its selected
+    card, so the gold frame round the carousel is gone, in the lobby's picker too (P24 491).
+  - New Run: the title 28 in Alegreya 800 in `text` (`PageTitleLabel`), the line beside it 16 in
+    `text_muted` (`PageSubtitleLabel`); Start run gold-filled
+    (`AccentFillButton`, 52 tall; the lobby's Choose too; P24 492, 497). Each new type is
+    mirrored at the end of `battle_theme.tres` on existing styles and fonts.
+  - Capture `499_y_route_ready`'s drawn moment shows the host Ready. Captures:
+    `499_zzzzzzzzzz_focus_ring`.
+  - Points still open: New Run's hero column and glow (P24 493), weapon row and starting army
+    (494), the carousel's round arrows and card size (495) and the error line as `MenuAlert` (496),
+    each needing a shared scene or a new token.
 
 **UR7: co-op front screens.** medium · 🟡 · depends on: UR6.
 - Screens: Lobby (`ui/screens/lobby_screen.tscn`, `friend_lobby_row.tscn`,
@@ -1184,6 +1201,26 @@ depends on: UR15, UR14b, UR19, UR20.
     12 px text, the 18 px slot) match what UR14b built (P24 201, 221, 222); the forecast's bars
     need nothing new from them.
   - The review's points above stay open: revision 6 doesn't redraw the forecast boards.
+- Built. Targeting docks: while a target is picked and on its forecast the HUD's right column
+  hides and the map narrows to 698 at 1280 (`BattleHud.set_docked`), the panel host's 330
+  column in its place. `ForecastPanel` is two `ForecastSide` columns (name, weapon with its
+  `ProfileMark`, the crit line "Crit N% · N dmg", HP as HP + Block with the Block on the shield,
+  Stance, each on the shared bars; the Defeated chip with the game's odds), then `ExchangeRows`:
+  every row an `ExchangeRow` (Strike, Counter, Bonus turn; the value dealt before armor at the
+  tip), 1 px dividers named "Counter" for screen readers, the dashed "can't counter" row with its
+  reason, no counter row for a structure, and the heal, ward, neutral and harm rows for staffs,
+  Shove and runes, with every unit a shove or rune touches in a `ForecastUnitRow` list. No Armor
+  row, defeat banner or counter heading. Details (a button, and the new `forecast_details` on
+  Tab and Y) swaps in `ForecastBreakdown`: a `BreakdownStep` per strike ("Turn N · strike N",
+  its stage groups, the HP it takes), each a focus stop so a pad walks a breakdown taller than
+  the column, and the target's `HpBar`; stepping through strikes is gone. The hint bar has a
+  FORECAST_DETAILS stage, and DETAIL reads Move · Explain · Prev / next unit (P24 406 (a)).
+  Every pick (attack, staff, ward, shove, rune, object, item) shows UR17's `TargetReticle` on
+  the current target through `TileCursor`, the `SelectedFrame` stays until the unit acts, and
+  the outlines are one strength. No rules, save, network or snapshot change. Design calls are
+  P24 470 to 481. Captures: `499_zzzzzzzzzz_forecast` (reticle, attack, breakdown, can't
+  counter, heal, ward); `340_battle_attack` reads the strikes. Left: P24 470 to 481 answered;
+  the drafted words for the wording pass; `forecast_row.*` is unused.
 
 **UR19: unit detail.** medium · 🟢 · depends on: UR14.
 - Files: `ui/battle/unit/unit_detail_panel.tscn` and its rows.

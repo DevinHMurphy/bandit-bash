@@ -6,7 +6,7 @@
 # File:     commander_carousel.gd
 # Author:
 # Created:  November 30, 2026
-# Modified: December 4, 2026
+# Modified: December 8, 2026
 # ==============================================================================
 
 class_name CommanderCarousel
@@ -16,7 +16,8 @@ extends HBoxContainer
 ## Selection wraps both ways.
 ##
 ## [b]Focus[/b] stays here: the carousel takes keyboard and pad focus, the cards and arrows never
-## do, and up, down and Tab are held so focus can't leave it. Enter / A and Esc / B are reported
+## do, and up, down and Tab are held so focus can't leave it; the [FocusRing] outlines the selected
+## card, not the row ([method get_focus_outline_control]). Enter / A and Esc / B are reported
 ## ([signal accepted], [signal cancelled]) for the [CommanderPicker] to act on. A click on an
 ## arrow or a side card steps the selection. It reports each change ([signal selection_changed])
 ## and holds no rules. In a lobby its cards carry who chose each commander ([method show_choosers]).
@@ -140,6 +141,16 @@ func get_selected_type_id() -> String:
 ## The cards in the row, left to right.
 func get_cards() -> Array[CommanderCard]:
 	return _cards.duplicate()
+
+
+## The control the [FocusRing] outlines while the carousel has focus: the selected card, as the
+## boards draw it; null with no commanders, and the ring outlines the carousel itself.
+func get_focus_outline_control() -> Control:
+	# ASSUMPTION: P24 491 - the ring on the selected card, not a gold edge the card draws itself.
+	for i: int in _cards.size():
+		if _offsets[i] == 0:
+			return _cards[i]
+	return null
 
 
 func get_previous_button() -> Button:

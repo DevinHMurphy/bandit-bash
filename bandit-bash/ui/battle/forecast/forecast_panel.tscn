@@ -1,53 +1,69 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://ui/battle/forecast/forecast_panel.gd" id="1_panel"]
 [ext_resource type="Theme" path="res://ui/theme/battle_theme.tres" id="2_theme"]
-[ext_resource type="PackedScene" path="res://ui/battle/forecast/forecast_row.tscn" id="3_row"]
+[ext_resource type="PackedScene" path="res://ui/battle/forecast/forecast_unit_row.tscn" id="3_unit_row"]
 [ext_resource type="PackedScene" path="res://ui/battle/forecast/forecast_breakdown.tscn" id="4_breakdown"]
+[ext_resource type="PackedScene" path="res://ui/battle/forecast/forecast_side.tscn" id="5_side"]
+[ext_resource type="PackedScene" path="res://ui/battle/forecast/exchange_rows.tscn" id="6_rows"]
 
 [node name="ForecastPanel" type="PanelContainer"]
+custom_minimum_size = Vector2(330, 0)
 theme = ExtResource("2_theme")
 script = ExtResource("1_panel")
-row_scene = ExtResource("3_row")
+unit_row_scene = ExtResource("3_unit_row")
 
 [node name="Column" type="VBoxContainer" parent="."]
 layout_mode = 2
+theme_type_variation = &"ForecastColumn"
 
 [node name="Title" type="Label" parent="Column"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_type_variation = &"ForecastHeading"
+theme_type_variation = &"CombatPanelTitle"
 text = "Attack"
+text_overrun_behavior = 3
 
-[node name="Headings" type="HBoxContainer" parent="Column"]
-layout_mode = 2
-
-[node name="ActorHeading" type="Label" parent="Column/Headings"]
+[node name="Forecast" type="VBoxContainer" parent="Column"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(100, 0)
 layout_mode = 2
-theme_type_variation = &"ForecastCell"
-text = "You"
-horizontal_alignment = 2
-autowrap_mode = 3
+theme_type_variation = &"ForecastColumn"
 
-[node name="Gap" type="Control" parent="Column/Headings"]
-custom_minimum_size = Vector2(52, 0)
+[node name="Sides" type="HBoxContainer" parent="Column/Forecast"]
 layout_mode = 2
+theme_type_variation = &"ForecastSides"
 
-[node name="TargetHeading" type="Label" parent="Column/Headings"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(100, 0)
-layout_mode = 2
-theme_type_variation = &"ForecastCell"
-text = "Target"
-autowrap_mode = 3
-
-[node name="Rows" type="VBoxContainer" parent="Column"]
+[node name="ActorSide" parent="Column/Forecast/Sides" instance=ExtResource("5_side")]
 unique_name_in_owner = true
 layout_mode = 2
 
-[node name="Notes" type="Label" parent="Column"]
+[node name="TargetSide" parent="Column/Forecast/Sides" instance=ExtResource("5_side")]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="ExchangeRows" parent="Column/Forecast" instance=ExtResource("6_rows")]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Touched" type="VBoxContainer" parent="Column/Forecast"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_type_variation = &"ForecastSection"
+
+[node name="TouchedHeading" type="Label" parent="Column/Forecast/Touched"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"ForecastSectionHeading"
+text = "Units affected"
+uppercase = true
+
+[node name="TouchedList" type="VBoxContainer" parent="Column/Forecast/Touched"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"ExchangeStack"
+
+[node name="Notes" type="Label" parent="Column/Forecast"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(260, 0)
 layout_mode = 2
@@ -62,12 +78,11 @@ layout_mode = 2
 [node name="Toggles" type="HBoxContainer" parent="Column"]
 layout_mode = 2
 
-[node name="BreakdownButton" type="Button" parent="Column/Toggles"]
+[node name="DetailsButton" type="Button" parent="Column/Toggles"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
-toggle_mode = true
-text = "Breakdown"
+text = "Details"
 
 [node name="CycleButton" type="Button" parent="Column/Toggles"]
 unique_name_in_owner = true

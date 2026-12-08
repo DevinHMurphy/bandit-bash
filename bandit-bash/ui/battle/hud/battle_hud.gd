@@ -6,7 +6,7 @@
 # File:     battle_hud.gd
 # Author:
 # Created:  November 5, 2026
-# Modified: December 7, 2026
+# Modified: December 8, 2026
 # ==============================================================================
 
 class_name BattleHud
@@ -17,7 +17,8 @@ extends Control
 ## [code]%MapArea[/code] for the camera to frame the map in ([member BattleView.map_area]), the
 ## only part that grows with the screen. Over the map's corners float the [HeirloomBar] and the
 ## [SavedChip], under it the [ViewingLabel]; the [PhaseBanner] and co-op [FastForwardWait] at its
-## top. The right column's terrain card gives way while the column can't hold it.[br]
+## top. The right column's terrain card gives way while the column can't hold it, and the whole
+## column while targeting docks, the map narrowed beside the panels ([method set_docked]).[br]
 ## [b]Reading only:[/b] [HudViewModel] views; it never changes combat state or input. Widgets
 ## redraw when the board settles ([signal BattleView.settled]), never during playback; the tile
 ## info and unit panel follow the cursor and selection. Phase Start facts move the banner, turn and
@@ -43,6 +44,14 @@ const _SWAP_GAP: float = 4.0
 ## [b]Unset:[/b] neither shows a key chip.
 @export var hint_bar: ControlHintBar = null
 
+# ASSUMPTION: (P24 479) the docked map's right edge: the 330 targeting column, its 8 px screen
+# margin and the 8 px gap the map keeps from a column, so the map is 698 wide at 1280.
+## The map area's right offset while targeting docks ([method BattleController.is_docked]): the
+## right column hides and the [PanelHost]'s 330 column stands in its place beside the map.[br]
+## [b]Units:[/b] pixels from the HUD's right edge, negative. The scene's own offset applies
+## otherwise.
+@export_range(-600.0, 0.0, 1.0) var docked_map_right: float = -346.0
+
 var _session: CombatSession = null
 var _controller: BattleController = null
 var _view: BattleView = null
@@ -61,6 +70,12 @@ var _wait_top: float = 0.0
 
 # The viewing chip's top as the scene places it, in HUD units, likewise.
 var _viewing_top: float = 0.0
+
+# The map area's right offset as the scene places it, given back when targeting undocks.
+var _map_right: float = 0.0
+
+# Whether targeting is docked now: the map narrowed and the right column hidden.
+var _is_docked: bool = false
 
 # The seat whose map the player views, when a teammate's: the HUD shows its colours; -1 on the
 # player's own map, in solo and while unbound.
@@ -91,6 +106,7 @@ var _accent_headings: Array[Label] = []
 func _ready() -> void:
 	_wait_top = _fast_forward_wait.offset_top
 	_viewing_top = _viewing.offset_top
+	_map_right = _map_area.offset_right
 	_right_column.sort_children.connect(_on_right_column_sort_children)
 	_turn_bar.hints = hint_bar
 	_unit_panel.hints = hint_bar
@@ -121,6 +137,7 @@ func _process(_delta: float) -> void:
 	_place_under_swap(_viewing, _viewing_top)
 	# The banner's fades keep the board's pace: the game speed, and held fast-forward.
 	_banner.set_speed_scale(_view.time_scale())
+	set_docked(is_instance_valid(_controller) and _controller.is_docked())
 	if not _view.is_settled():
 		return
 	# The unit panel holds its unit while the mouse is over it, so its Details button is reachable.
@@ -197,6 +214,26 @@ func unbind() -> void:
 	_show_heirlooms()
 	_show_owner(-1)
 	_show_widgets(false)
+	set_docked(false)
+
+
+## Docks targeting while [param is_docked]: the map area narrows to [member docked_map_right] and
+## the right column hides, the [PanelHost]'s column standing in its place; undocked, both come
+## back. The camera reframes as the area resizes ([member BattleView.map_area]). [method _process]
+## follows [method BattleController.is_docked]; tests call it to stand for a frame.
+func set_docked(is_docked: bool) -> void:
+	if _is_docked == is_docked:
+		return
+	_is_docked = is_docked
+	_map_area.offset_right = docked_map_right if is_docked else _map_right
+	_right_column.visible = not is_docked
+	if not is_docked:
+		_right_column.queue_sort()
+
+
+## Whether targeting is docked now ([method set_docked]).
+func is_docked() -> bool:
+	return _is_docked
 
 
 ## Redraws every widget from the session as it stands. [signal BattleView.settled] calls it; tests

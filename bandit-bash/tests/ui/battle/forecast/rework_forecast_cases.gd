@@ -6,7 +6,7 @@
 # File:     rework_forecast_cases.gd
 # Author:
 # Created:  December 1, 2026
-# Modified: December 1, 2026
+# Modified: December 8, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -67,9 +67,9 @@ const BASES: Dictionary = {
 	CombatValue.Key.CON: 20.0,
 }
 
-# The forecast panel's column at the 1280×720 base size: panel_host.tscn's Scroll, 308 to 8 from
-# the right and 112 from the top to 72 from the bottom.
-const PANEL_AREA: Vector2 = Vector2(300.0, 536.0)
+# The forecast panel's column at the 1280×720 base size: panel_host.tscn's Scroll, 338 to 8 from
+# the right and 8 from the top to 98 from the bottom, where targeting docks.
+const PANEL_AREA: Vector2 = Vector2(330.0, 614.0)
 
 const PLAYER: CombatFact.CombatSide = CombatFact.CombatSide.PLAYER
 const ENEMY: CombatFact.CombatSide = CombatFact.CombatSide.ENEMY

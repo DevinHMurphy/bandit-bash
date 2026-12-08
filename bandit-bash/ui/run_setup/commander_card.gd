@@ -6,7 +6,7 @@
 # File:     commander_card.gd
 # Author:
 # Created:  November 30, 2026
-# Modified: December 5, 2026
+# Modified: December 8, 2026
 # ==============================================================================
 
 class_name CommanderCard
@@ -18,8 +18,9 @@ extends Button
 ## [b]States:[/b] at rest the theme's Button look; [b]selected[/b] the pressed look (its sprite
 ## larger only if [member selected_sprite_scale] is); [b]focused[/b] (selected while the carousel
 ## has focus) it adds the theme's Button focus fill, since the card itself never takes focus: keys
-## and pads stay on the carousel, which the focus ring outlines. A click reports through
-## [signal BaseButton.pressed], which the carousel turns into a selection. Reads no input action.
+## and pads stay on the carousel, which has the focus ring outline this card. A click reports
+## through [signal BaseButton.pressed], which the carousel turns into a selection. Reads no input
+## action.
 
 # The edge of the map sprites, 32 × 32, so a card with no sprite keeps its size.
 const _SPRITE_SIDE: float = 32.0

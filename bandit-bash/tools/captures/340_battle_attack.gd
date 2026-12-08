@@ -6,7 +6,7 @@
 # File:     340_battle_attack.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: November 19, 2026
+# Modified: December 8, 2026
 # ==============================================================================
 
 extends "res://tools/captures/capture_group.gd"
@@ -78,8 +78,8 @@ func _attack_with(
 	settle(view)
 
 
-# The forecast open in CONFIRM, shot again as a multi-hit attack: as it is when it already lists
-# its hits, else with the attacker's weapon at AtkX 2 in this throwaway run (said in a NOTE), the
+# The forecast open in CONFIRM, shot again as a multi-hit attack: as it is when the attacker
+# already strikes twice or more (a row each), else with the attacker's weapon at AtkX 2 in this throwaway run (said in a NOTE), the
 # forecast reopened on the same target.
 func _multi_hit_forecast(
 		controller: BattleController, session: CombatSession, unit_id: String, tile: Vector2i
@@ -88,7 +88,7 @@ func _multi_hit_forecast(
 	var panel: ForecastPanel = host.top() as ForecastPanel
 	if panel == null:
 		return
-	if panel.get_model().row(ForecastViewModel.HITS_LABEL) == null:
+	if panel.get_model().strikes_by(unit_id).size() < 2:
 		var held: CombatState.WeaponStats = session.state.equipped_weapon(unit_id)
 		if held == null:
 			return
