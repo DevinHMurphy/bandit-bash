@@ -75,6 +75,7 @@ size_flags_horizontal = 3
 theme_type_variation = &"StatWellPanel"
 label_text = "Floor"
 is_centred = false
+value_type = &"BigNumberLabel"
 
 [node name="GoldTile" parent="Column/Tiles" instance=ExtResource("3_tile")]
 unique_name_in_owner = true
@@ -83,6 +84,7 @@ size_flags_horizontal = 3
 theme_type_variation = &"StatWellPanel"
 label_text = "Gold"
 is_centred = false
+value_type = &"BigNumberAccentLabel"
 
 [node name="ArmyTile" parent="Column/Tiles" instance=ExtResource("3_tile")]
 unique_name_in_owner = true
@@ -91,6 +93,7 @@ size_flags_horizontal = 3
 theme_type_variation = &"StatWellPanel"
 label_text = "Army"
 is_centred = false
+value_type = &"BigNumberLabel"
 
 [node name="ArmySprites" type="HBoxContainer" parent="Column"]
 unique_name_in_owner = true

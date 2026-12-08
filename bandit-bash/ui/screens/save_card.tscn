@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://ui/screens/save_card.gd" id="1_card"]
 [ext_resource type="Resource" path="res://assets/sprites/units/unit_sprites.tres" id="2_sprites"]
 [ext_resource type="PackedScene" path="res://ui/screens/army_strip.tscn" id="3_strip"]
+[ext_resource type="PackedScene" path="res://ui/common/dashed_border.tscn" id="4_dashes"]
 
 [node name="SaveCard" type="VBoxContainer"]
 custom_minimum_size = Vector2(304, 0)
@@ -16,6 +17,7 @@ sprites = ExtResource("2_sprites")
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 330)
 layout_mode = 2
+theme_type_variation = &"MenuCardButton"
 
 [node name="Margin" type="MarginContainer" parent="CardButton"]
 unique_name_in_owner = true
@@ -120,6 +122,11 @@ visible = false
 custom_minimum_size = Vector2(0, 330)
 layout_mode = 2
 theme_type_variation = &"MenuCardPanel"
+
+[node name="Dashes" parent="InfoPanel" instance=ExtResource("4_dashes")]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
 
 [node name="Column" type="VBoxContainer" parent="InfoPanel"]
 layout_mode = 2

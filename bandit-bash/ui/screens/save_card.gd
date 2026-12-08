@@ -16,8 +16,9 @@ extends VBoxContainer
 ## [ArmyStrip], "Run in progress", commander, floor and gold, the date; the floor alone before a
 ## summary), the hosted campaign (a [HostedPlayerRow] per seat, "Hosted campaign", its line) and
 ## the play time. A part the file lacks isn't shown; a file with neither says so. An empty file is
-## a panel reading "Empty" with New; one that can't be read says so under a danger "!", one a
-## newer version made under an accent "⇡", each with only Delete. Every card of a row is
+## a borderless panel in a [DashedBorder] reading "Empty" (18, muted) with New; one that can't be
+## read says so under a danger "!", one a newer version made under an accent "⇡", each on a solid
+## card with only Delete. Cards are drawn at radius 6 (MenuCardButton). Every card of a row is
 ## [member card_height] tall, so their Deletes line up until an error line pushes one down. Holds
 ## no save data: the screen fills it ([method show_summary]), shows its errors
 ## ([method show_error]) and acts on its signals.
@@ -58,6 +59,13 @@ const _GLYPH_TYPES: Dictionary[SaveFileSummary.State, StringName] = {
 	SaveFileSummary.State.UNREADABLE: &"DangerGlyphLabel",
 	SaveFileSummary.State.TOO_NEW: &"AccentGlyphLabel",
 }
+
+# The unopenable card's panel and line types: the empty card's borderless panel (its edge is the
+# DashedBorder) and 18-unit muted "Empty", else the solid card and its body-text line.
+const _EMPTY_PANEL_TYPE: StringName = &"EmptyCardPanel"
+const _CARD_PANEL_TYPE: StringName = &"MenuCardPanel"
+const _EMPTY_LINE_TYPE: StringName = &"EmptyCardLabel"
+const _REASON_LINE_TYPE: StringName = &"BodyLabel"
 
 ## Each unit type's map sprite, for the solo run's army and the hosted seats' commanders.[br]
 ## [b]Unset:[/b] no sprite shows.
@@ -101,6 +109,7 @@ var _state: SaveFileSummary.State = SaveFileSummary.State.EMPTY
 @onready var _hosted_label: Label = %HostedLine
 @onready var _play_time_label: Label = %PlayTime
 @onready var _info_panel: PanelContainer = %InfoPanel
+@onready var _dashes: DashedBorder = %Dashes
 @onready var _info_title_label: Label = %InfoTitle
 @onready var _glyph_label: Label = %Glyph
 @onready var _info_label: Label = %InfoText
@@ -295,10 +304,14 @@ func _is_empty(state: SaveFileSummary.State) -> bool:
 	return state == SaveFileSummary.State.EMPTY
 
 
-# An empty file's muted "Empty"; an unreadable or too-new file's line in body text under its glyph.
+# An empty file's muted "Empty" in a dashed edge; an unreadable or too-new file's line in body text
+# under its glyph, on the solid card.
 func _show_unopenable(state: SaveFileSummary.State) -> void:
+	var is_empty: bool = _is_empty(state)
+	_info_panel.theme_type_variation = _EMPTY_PANEL_TYPE if is_empty else _CARD_PANEL_TYPE
+	_dashes.visible = is_empty
 	_info_label.text = _describe_unopenable(state)
-	_info_label.theme_type_variation = &"MutedLabel" if _is_empty(state) else &"BodyLabel"
+	_info_label.theme_type_variation = _EMPTY_LINE_TYPE if is_empty else _REASON_LINE_TYPE
 	_glyph_label.visible = _GLYPHS.has(state)
 	if not _glyph_label.visible:
 		return

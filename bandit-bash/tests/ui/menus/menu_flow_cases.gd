@@ -352,7 +352,8 @@ func _test_abandon_questions() -> void:
 	), "notice '%s', error '%s'" % [notice, error])
 
 
-# A run that won't load: the error line says why, and Continue stays pressable with focus.
+# A run that won't load: the alert says why, and Continue stays pressable with focus; a fresh Main
+# starts with the alert hidden.
 func _test_continue_failure() -> void:
 	GroupClock.lap("menu flows: continue failure")
 	SaveService.clear_campaign()
@@ -370,6 +371,14 @@ func _test_continue_failure() -> void:
 			and SceneRouter.current_screen == SceneRouter.Screen.MAIN_MENU
 			and not (main.call(&"get_run_card") as Control).visible
 	), error)
+	var alert: MenuAlert = main.get_node(^"%Error") as MenuAlert
+	var was_shown: bool = alert != null and alert.is_visible_in_tree() and alert.text == error
+	main = await _goto(SceneRouter.Screen.MAIN_MENU)
+	alert = main.get_node(^"%Error") as MenuAlert
+	_check.call("main menu: the error shows in the alert, which a fresh Main hides", (
+			was_shown and alert != null and not alert.visible
+			and (main.call(&"get_error_text") as String).is_empty()
+	))
 
 
 # Save Select: a save restored from its backup says so on the notice line; one that breaks before

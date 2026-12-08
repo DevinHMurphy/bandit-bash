@@ -508,6 +508,25 @@ nothing.
     the version line hides), 271 (the quit question as a title alone), 272 ("⇡" from the system
     font), 273 (smaller gaps left on these screens), 274 (the run card's stat values, in
     `StatTile`).
+- UR6d (December 7, 2026; P24 273 and 274 (a)): the menus' last gaps and `StatTile`. Built as
+  drawn:
+  - Save Select: the card's own button at radius 6 in every state (`MenuCardButton`; Delete, New
+    and Quit stay at 4, P24 344); the empty card a borderless panel (`EmptyCardPanel`) in a dashed
+    `border` edge, its "Empty" 18 in `text_muted` (`EmptyCardLabel`).
+  - `DashedBorder` (`ui/common/dashed_border.tscn`): a reusable dashed outline round its parent's
+    whole rect, in a container too; its token colour, dash (3), gap (2), width (1) and radius (6)
+    are exports, the corners solid arcs (P24 343).
+  - Main: the error line a danger-edged alert (`MenuAlert`, `ui/screens/menu_alert.tscn`;
+    `AlertPanel`, a 3-unit `danger` edge on `danger` at 12%, P24 342; a `danger_text` "!"); the
+    eyebrow spaced and muted (`MutedEyebrowLabel`, on the eyebrow's 2-unit spaced font, P24 341).
+  - `StatTile` as each board draws it (P24 340): New Run's values 24 bold in `text`
+    (`StatValueLabel`) on the bordered panel; Main's 28, Gold's in the accent
+    (`BigNumberAccentLabel`), each suffix 16 in `text_muted` (`StatSuffixLabel`), on `bg` wells.
+  - Each new type is mirrored at the end of `battle_theme.tres` on existing styles and fonts (P24
+    252 (d)). Captures: `499_zzzzzzzzz_menu_gaps`.
+  - Points still open: P24 344 (which buttons are at radius 6), 345 (the focus ring's radius on a
+    radius-6 card). The boards' other dashed edges (the lobby's open seats, empty item and rune
+    slots, the recruit's "?" slots) are their own screens' steps.
 
 **UR7: co-op front screens.** medium · 🟡 · depends on: UR6.
 - Screens: Lobby (`ui/screens/lobby_screen.tscn`, `friend_lobby_row.tscn`,
