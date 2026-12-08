@@ -6,15 +6,15 @@
 # File:     icon_licence_cases.gd
 # Author:
 # Created:  December 3, 2026
-# Modified: December 7, 2026
+# Modified: December 8, 2026
 # ==============================================================================
 
 extends RefCounted
 ## The redesign's icons and the shipped licences, for the content suite: every SVG under
 ## [code]assets/icons/[/code] is imported with the one shared setting (scale 2, mipmaps) and loads
 ## as a 48-pixel texture (the Block shield 48 by 54), folder by folder as the hand-off laid them
-## out; every font folder and the icon folder has a licence file beside it, the icon font its
-## Apache 2.0 text too;
+## out, save the folders in [constant OWN_IMPORT_FOLDERS]; every font folder and the icon folder
+## has a licence file beside it, the icon font its Apache 2.0 text too;
 ## [code]CREDITS.md[/code] names each of them and its licence file; the game's own
 ## [code]LICENSE[/code] is the MIT text naming Derc Development, credited as the game's; and every
 ## export preset's include filter ships each licence and [code]CREDITS.md[/code].
@@ -49,9 +49,16 @@ const ICON_COUNTS: Dictionary[String, int] = {
 	"intents/signature": 5,
 	"intents/song": 3,
 	"objectives": 7,
+	"profiles": 6,
 }
 
-# The import settings every icon shares, as lines of its .import file.
+# Folders whose icons import at their own setting, checked by their own cases: the profile icons
+# draw up to 26 units across and import at scale 4 to stay sharp at a 4K window
+# (tests/ui/battle/unit/profile_icon_cases.gd).
+# ASSUMPTION: (no P24 row; 460 to 469 are full) the profile icons keep scale 4, not the shared 2.
+const OWN_IMPORT_FOLDERS: PackedStringArray = ["profiles"]
+
+# The import settings every other icon shares, as lines of its .import file.
 const IMPORT_LINES: PackedStringArray = ["svg/scale=2.0", "mipmaps/generate=true"]
 
 # The size every icon imports at: the 24-unit art at scale 2.
@@ -122,6 +129,8 @@ func _test_icons_load() -> void:
 	var total: int = 0
 	var expected: int = 0
 	for folder: String in ICON_COUNTS:
+		if folder in OWN_IMPORT_FOLDERS:
+			continue
 		expected += ICON_COUNTS[folder]
 		for path: String in _svgs_in(ICONS_DIR + folder):
 			total += 1
