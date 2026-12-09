@@ -6,14 +6,14 @@
 # File:     coop_view_model.gd
 # Author:
 # Created:  November 23, 2026
-# Modified: November 30, 2026
+# Modified: December 9, 2026
 # ==============================================================================
 
 class_name CoopViewModel
 extends RefCounted
 ## What a co-op battle's panels show one seat, read from the [CombatEncounter] as it stands: each
-## map's status ([MapStatus]), the units the seat could send ([SendableUnit]), whether it may send
-## now and where, and when a send would land.
+## map's status ([MapStatus]), the units the seat could send ([SendableUnit]) and those it already
+## sent ([SentUnit]), whether it may send now and where, and when a send would land.
 ##
 ## Reading only, and static: it never submits or changes state. The send rules here follow
 ## [SendUnitsCommand]'s, so the panel offers only what the encounter would accept; the encounter
@@ -166,8 +166,52 @@ static func sendable(encounter: CombatEncounter, seat: int) -> Array[SendableUni
 			shown.name = unit.name
 			shown.hp = unit.hp
 			shown.max_hp = unit.max_hp
+			shown.unit_type = unit.unit_type
+			shown.seat = seat
 			shown.source_session_id = source.session_id
 			found.append(shown)
+	return found
+
+
+## Every unit of [param seat] already sent and away from its own map: a unit with a UNIT_SENT fact
+## on the encounter's log that it can't send now ([method sendable]), still alive, on its way or
+## standing on a teammate's map. A unit sent back home or fallen isn't listed. By the order sent.
+static func sent(encounter: CombatEncounter, seat: int) -> Array[SentUnit]:
+	var found: Array[SentUnit] = []
+	if encounter == null:
+		return found
+	var sendable_ids: PackedStringArray = []
+	for unit: SendableUnit in sendable(encounter, seat):
+		sendable_ids.append(unit.unit_id)
+	var travelling: PackedStringArray = encounter.units_in_transit()
+	var own: CombatSession = encounter.session_of_seat(seat)
+	var listed: PackedStringArray = []
+	for fact: CombatFact in encounter.fact_log:
+		var unit_id: String = fact.actor_id
+		if fact.kind != CombatFact.Kind.UNIT_SENT or listed.has(unit_id):
+			continue
+		if sendable_ids.has(unit_id):
+			continue
+		var session: CombatSession = encounter.session_of_unit(unit_id)
+		if session == null or session.state.seat_of(unit_id) != seat:
+			continue
+		var is_travelling: bool = travelling.has(unit_id)
+		if not is_travelling and (
+				session == own or not session.state.units_of(PLAYER).has(unit_id)
+		):
+			continue
+		var unit: HudViewModel.UnitView = HudViewModel.unit_view(session, unit_id)
+		var shown: SentUnit = SentUnit.new()
+		shown.unit_id = unit_id
+		shown.name = unit.name
+		shown.hp = unit.hp
+		shown.max_hp = unit.max_hp
+		shown.unit_type = unit.unit_type
+		shown.seat = seat
+		shown.is_travelling = is_travelling
+		shown.session_id = _target_of(encounter, unit_id) if is_travelling else session.session_id
+		listed.append(unit_id)
+		found.append(shown)
 	return found
 
 
@@ -291,5 +335,30 @@ class SendableUnit:
 	## Its HP now and its max HP.
 	var hp: int = 0
 	var max_hp: int = 0
+	## Its unit type's content id, for its sprite ([UnitSpriteTable]).
+	var unit_type: String = ""
+	## The seat it belongs to.
+	var seat: int = -1
 	## The won map it would go from.
 	var source_session_id: int = -1
+
+
+## One unit a seat has already sent ([method CoopViewModel.sent]).
+class SentUnit:
+	extends RefCounted
+
+	## The unit's instance id.
+	var unit_id: String = ""
+	## Its name ([method BattleText.name_of]).
+	var name: String = ""
+	## Its HP now and its max HP.
+	var hp: int = 0
+	var max_hp: int = 0
+	## Its unit type's content id, for its sprite ([UnitSpriteTable]).
+	var unit_type: String = ""
+	## The seat it belongs to.
+	var seat: int = -1
+	## The map it stands on, or is on its way to while [member is_travelling]; -1 if unknown.
+	var session_id: int = -1
+	## Whether it is still on its way.
+	var is_travelling: bool = false

@@ -6,7 +6,7 @@
 # File:     panel_host.gd
 # Author:
 # Created:  November 4, 2026
-# Modified: December 4, 2026
+# Modified: December 9, 2026
 # ==============================================================================
 
 class_name PanelHost
@@ -20,9 +20,9 @@ extends Control
 ## [code]%Slot[/code] node, inside the [code]%Scroll[/code] area whose place on screen is set in
 ## the scene: 330 wide, the forecast's width, above the turn bar, over the HUD's right column and
 ## the map area's right edge ([BattleHud]). A panel taller than the area (the forecast with its
-## breakdown open) scrolls, following focus, instead of growing over the turn bar. The host and
-## the area let the mouse
-## through, so clicks off a panel reach the board.[br]
+## breakdown open) scrolls, following focus and the mouse wheel, instead of growing over the turn
+## bar; the bar's room is kept in the screen margin, so a panel keeps its 330 when the bar shows.
+## The host and the area let clicks through, so clicks off a panel reach the board.[br]
 ## [b]Focus:[/b] while a panel is open some control inside it always has focus, so a pad or the
 ## keyboard can always move: each frame ([method keep_focus]) a top panel that lost focus to a
 ## click elsewhere gets it back ([method BattlePanel.restore_focus]). The host pauses with the
@@ -30,16 +30,66 @@ extends Control
 ##
 ## @tutorial(Combat UI plan): docs/plans/2026-11-04-combat-ui.md
 
-var _stack: Array[BattlePanel] = []
+# ============================================================
+# INPUT MAP SETUP:
+#   Mouse wheel up / down   (read in _input while a panel taller than the area shows and the
+#                            pointer is over it: scrolls the area. The panels stop mouse events,
+#                            so the wheel never reaches the scroll through the GUI)
+# ============================================================
 
-# ASSUMPTION: the scene's %Scroll area is the board's 330 targeting column, laid over the map's
-# right edge, until targeting docks in the right column and the map narrows to make room.
+# ASSUMPTION: P24 532, a notch scrolls an eighth of the area's height.
+## How far one wheel notch scrolls, as a share of the area's visible height.[br]
+## [b]0.0:[/b] the wheel never scrolls. [b]1.0:[/b] a whole area per notch.
+@export_range(0.0, 1.0, 0.025) var wheel_share: float = 0.125
+
+var _stack: Array[BattlePanel] = []
+# The scrollbar's room the area keeps at its right, in base units.
+var _bar_room: float = 0.0
+
 @onready var _slot: Control = %Slot
 @onready var _scroll: ScrollContainer = %Scroll
 
 
+func _ready() -> void:
+	_reserve_bar_room()
+
+
 func _process(_delta: float) -> void:
 	keep_focus()
+
+
+func _input(event: InputEvent) -> void:
+	var button: InputEventMouseButton = event as InputEventMouseButton
+	if button == null or not button.pressed:
+		return
+	var direction: float = 0.0
+	if button.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+		direction = 1.0
+	elif button.button_index == MOUSE_BUTTON_WHEEL_UP:
+		direction = -1.0
+	if direction == 0.0 or not scroll_by_wheel(button.global_position, direction * button.factor):
+		return
+	get_viewport().set_input_as_handled()
+
+
+## Scrolls the area by [param notches] wheel notches (down positive) when the top panel is taller
+## than the area and [param at], a screen position, is over the panel's shown part. Returns
+## whether it scrolled. [method _input] calls it for the wheel; tests call it to stand for one.
+func scroll_by_wheel(at: Vector2, notches: float) -> bool:
+	var panel: BattlePanel = top()
+	if panel == null or not panel.is_visible_in_tree() or not is_overflowing():
+		return false
+	var shown: Rect2 = panel.get_global_rect().intersection(get_area_rect())
+	if not shown.has_point(at):
+		return false
+	var before: int = _scroll.scroll_vertical
+	_scroll.scroll_vertical = before + roundi(notches * wheel_share * _scroll.size.y)
+	return _scroll.scroll_vertical != before
+
+
+## Whether the open panels are taller than the area, so it scrolls.
+func is_overflowing() -> bool:
+	return _slot.get_combined_minimum_size().y > _scroll.size.y
 
 
 ## Opens an instance of [param scene] (a [BattlePanel] scene) on top with [param payload], and
@@ -100,9 +150,29 @@ func keep_focus() -> bool:
 	return true
 
 
-## The area panels show in, on screen; a panel's part outside it is clipped and scrolls into view.
+## The area panels show in, on screen, the scrollbar's room beside it left out; a panel's part
+## outside it is clipped and scrolls into view.
 func get_area_rect() -> Rect2:
-	return _scroll.get_global_rect()
+	var area: Rect2 = _scroll.get_global_rect()
+	area.size.x -= _bar_room * get_global_transform().get_scale().x
+	return area
+
+
+## The width panels lay out in, the area less the scrollbar's reserved room.
+func get_column_width() -> float:
+	return _slot.size.x
+
+
+# The area reserves the bar's room ([constant ScrollContainer.SCROLL_MODE_RESERVE]), so a panel
+# keeps the column's width when the bar shows, and widens right by that room into the screen
+# margin; a bar wider than the margin takes the rest from the left.
+func _reserve_bar_room() -> void:
+	var bar: float = _scroll.get_v_scroll_bar().get_combined_minimum_size().x
+	var margin: float = maxf(-_scroll.offset_right, 0.0)
+	var into_margin: float = minf(bar, margin)
+	_scroll.offset_right += into_margin
+	_scroll.offset_left -= bar - into_margin
+	_bar_room = bar
 
 
 func _show_top() -> void:

@@ -1,8 +1,9 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://ui/battle/coop/coop_bar.gd" id="1_bar"]
 [ext_resource type="Theme" path="res://ui/theme/battle_theme.tres" id="2_theme"]
 [ext_resource type="PackedScene" path="res://ui/battle/coop/aid_button.tscn" id="3_aid"]
+[ext_resource type="PackedScene" path="res://ui/common/seat_swatch.tscn" id="4_swatch"]
 
 [node name="CoopBar" type="PanelContainer"]
 anchors_preset = 3
@@ -26,13 +27,64 @@ theme_type_variation = &"HudRow"
 
 [node name="MapsButton" type="Button" parent="Row"]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 22)
 layout_mode = 2
 size_flags_horizontal = 3
 focus_mode = 0
 theme_type_variation = &"CoopBarButton"
+clip_contents = true
+
+[node name="Content" type="HBoxContainer" parent="Row/MapsButton"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 6.0
+offset_right = -6.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_type_variation = &"HudRow"
+
+[node name="KeyChip" type="PanelContainer" parent="Row/MapsButton/Content"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+theme_type_variation = &"KeyChip"
+
+[node name="Key" type="RichTextLabel" parent="Row/MapsButton/Content/KeyChip"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"KeyChipText"
+bbcode_enabled = true
+fit_content = true
+scroll_active = false
+autowrap_mode = 0
+
+[node name="Swatch" parent="Row/MapsButton/Content" instance=ExtResource("4_swatch")]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="MapsLabel" type="Label" parent="Row/MapsButton/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+theme_type_variation = &"CoopBarText"
 text = "Maps · Yours"
 text_overrun_behavior = 3
 clip_text = true
+
+[node name="AidMark" type="Label" parent="Row/MapsButton/Content"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_vertical = 4
+theme_type_variation = &"CoopAidMark"
+text = " · Aid called"
 
 [node name="AidButton" parent="Row" instance=ExtResource("3_aid")]
 unique_name_in_owner = true
@@ -40,3 +92,4 @@ custom_minimum_size = Vector2(140, 22)
 layout_mode = 2
 focus_mode = 0
 theme_type_variation = &"CoopBarButton"
+raised_type_variation = &"CoopAidRaised"

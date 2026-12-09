@@ -6,7 +6,7 @@
 # File:     battle_hud.gd
 # Author:
 # Created:  November 5, 2026
-# Modified: December 8, 2026
+# Modified: December 9, 2026
 # ==============================================================================
 
 class_name BattleHud
@@ -35,6 +35,8 @@ const HEADING_SEAT_TYPE: String = "HudHeadingSeat"
 
 # The headings' own type, which a heading takes back on the player's own map.
 const _HEADING_TYPE: StringName = &"HudHeading"
+
+const MotionScript = preload("res://scripts/autoload/motion.gd")
 
 # The space between the swap window's foot and the wait line moved below it: the scene's gap
 # between the wait line and the phase banner.
@@ -76,6 +78,9 @@ var _map_right: float = 0.0
 
 # Whether targeting is docked now: the map narrowed and the right column hidden.
 var _is_docked: bool = false
+
+# The tween easing a dock or undock; null when none plays.
+var _dock_tween: Tween = null
 
 # The seat whose map the player views, when a teammate's: the HUD shows its colours; -1 on the
 # player's own map, in solo and while unbound.
@@ -218,22 +223,70 @@ func unbind() -> void:
 
 
 ## Docks targeting while [param is_docked]: the map area narrows to [member docked_map_right] and
-## the right column hides, the [PanelHost]'s column standing in its place; undocked, both come
-## back. The camera reframes as the area resizes ([member BattleView.map_area]). [method _process]
-## follows [method BattleController.is_docked]; tests call it to stand for a frame.
+## the right column fades out, the [PanelHost]'s column fading in in its place; undocked, both
+## come back. The edge eases over Motion's Panel token with the Move ease, both columns fading
+## with it; under reduced motion the edge moves at once and only the fades play; while instant (or
+## with no Motion) all of it happens here. The camera reframes as the area resizes. [method
+## _process] follows [method BattleController.is_docked]; tests call it to stand for a frame.
 func set_docked(is_docked: bool) -> void:
 	if _is_docked == is_docked:
 		return
 	_is_docked = is_docked
-	_map_area.offset_right = docked_map_right if is_docked else _map_right
-	_right_column.visible = not is_docked
+	if _dock_tween != null and _dock_tween.is_valid():
+		_dock_tween.kill()
+	_dock_tween = null
+	var edge: float = docked_map_right if is_docked else _map_right
+	var host: Control = _panel_host()
+	var motion: Node = get_node_or_null(^"/root/Motion") if is_inside_tree() else null
+	if motion == null or motion.get(&"instant") == true:
+		_map_area.offset_right = edge
+		_end_dock(is_docked, host)
+		return
+	# ASSUMPTION: P24 531, the map's edge eases with the columns rather than the map keeping its
+	# width fixed while docked.
+	var is_reduced: bool = motion.get(&"reduced") == true
+	var duration: MotionScript.Duration = (
+			MotionScript.REDUCED_DURATION if is_reduced else MotionScript.Duration.PANEL
+	)
+	var length: float = motion.call(&"seconds", duration)
+	_right_column.visible = true
 	if not is_docked:
-		_right_column.queue_sort()
+		_right_column.modulate.a = 0.0
+	_dock_tween = motion.call(&"tween", self) as Tween
+	_dock_tween.set_parallel(true)
+	if is_reduced:
+		_map_area.offset_right = edge
+	else:
+		motion.call(&"apply_ease", _dock_tween.tween_property(
+				_map_area, ^"offset_right", edge, length
+		), MotionScript.Ease.MOVE)
+	motion.call(&"apply_ease", _dock_tween.tween_property(
+			_right_column, ^"modulate:a", 0.0 if is_docked else 1.0, length
+	), MotionScript.Ease.MOVE)
+	if host != null:
+		if is_docked:
+			host.modulate.a = 0.0
+		motion.call(&"apply_ease", _dock_tween.tween_property(
+				host, ^"modulate:a", 1.0 if is_docked else 0.0, length
+		), MotionScript.Ease.MOVE)
+	_dock_tween.chain().tween_callback(_end_dock.bind(is_docked, host))
 
 
 ## Whether targeting is docked now ([method set_docked]).
 func is_docked() -> bool:
 	return _is_docked
+
+
+## The tween easing the dock or undock now; null when none plays. For tests.
+func get_dock_tween() -> Tween:
+	if _dock_tween != null and not _dock_tween.is_valid():
+		_dock_tween = null
+	return _dock_tween
+
+
+## The right column, which fades as targeting docks, for tests.
+func get_right_column() -> Control:
+	return _right_column
 
 
 ## Redraws every widget from the session as it stands. [signal BattleView.settled] calls it; tests
@@ -333,6 +386,25 @@ func get_viewing_label() -> ViewingLabel:
 ## player's own map, in solo and while unbound.
 func get_owner_seat() -> int:
 	return _owner_seat
+
+
+# The dock's end state: the right column hidden while docked, both columns fully shown.
+func _end_dock(is_docked: bool, host: Control) -> void:
+	_dock_tween = null
+	_right_column.visible = not is_docked
+	_right_column.modulate.a = 1.0
+	if is_instance_valid(host):
+		host.modulate.a = 1.0
+	if not is_docked:
+		_right_column.queue_sort()
+
+
+# The controller's panel host, whose column stands in for the right column while docked; null
+# while unbound or with none set.
+func _panel_host() -> Control:
+	if not is_instance_valid(_controller):
+		return null
+	return _controller.panel_host
 
 
 # The bar from the battle's live effects, once bind_heirlooms() named the run; empty otherwise.

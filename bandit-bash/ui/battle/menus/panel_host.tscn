@@ -30,6 +30,7 @@ grow_vertical = 2
 mouse_filter = 2
 follow_focus = true
 horizontal_scroll_mode = 0
+vertical_scroll_mode = 4
 
 [node name="Slot" type="VBoxContainer" parent="Scroll"]
 unique_name_in_owner = true
