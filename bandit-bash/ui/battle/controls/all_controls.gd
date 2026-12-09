@@ -6,7 +6,7 @@
 # File:     all_controls.gd
 # Author:
 # Created:  December 8, 2026
-# Modified: December 8, 2026
+# Modified: December 9, 2026
 # ==============================================================================
 
 class_name AllControls
@@ -23,7 +23,8 @@ extends CanvasLayer
 
 # ============================================================
 # INPUT MAP SETUP:
-#   "all_controls" -> F1; no pad button      (_input: opens the overlay; while open closes it)
+#   "all_controls" -> F1; no pad button      (_input: opens the overlay, unless a Key mapping row
+#                                             listens for a new key; while open closes it)
 #   "ui_cancel"    -> Escape; pad B [Circle] (_input while open: closes it)
 #   "open_menu"    -> no key; Menu [Options] (_input while open: a tap closes it)
 #   "ui_up" / "ui_down"                      (_input while open: scroll the list)
@@ -94,7 +95,7 @@ func _exit_tree() -> void:
 
 func _input(event: InputEvent) -> void:
 	if not _root.visible:
-		if event.is_action_pressed(ACTION):
+		if event.is_action_pressed(ACTION) and not _is_key_listening():
 			get_viewport().set_input_as_handled()
 			open()
 		return
@@ -220,3 +221,8 @@ func _is_coop() -> bool:
 	if network == null:
 		return false
 	return network.call(&"is_reconnecting") == true or network.call(&"has_active_session") == true
+
+
+# Whether a Key mapping row listens: the press is its new key, not a call for the overlay.
+func _is_key_listening() -> bool:
+	return is_inside_tree() and get_tree().has_group(KeyMappingPage.LISTENING_GROUP)

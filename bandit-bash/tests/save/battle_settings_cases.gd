@@ -6,13 +6,13 @@
 # File:     battle_settings_cases.gd
 # Author:
 # Created:  December 7, 2026
-# Modified: December 7, 2026
+# Modified: December 9, 2026
 # ==============================================================================
 
 extends "res://tests/save/save_case_base.gd"
 ## The battle settings' [SettingsData] cases (Combat options' saved rows): their defaults, each
-## written under its key and surviving a file and a copy; a schema 4 file migrates to 5 with every
-## default and its other values kept, hand-written values kept for the load; bad values repaired
+## written under its key and surviving a file and a copy; a schema 4 file migrates to the current
+## schema with every default and its other values kept, hand-written values kept for the load; bad values repaired
 ## to the default with the rest of the file still loading; the log filters keeping known kinds
 ## once each in the log's order; and a schema 4 reader refusing this build's file.
 
@@ -35,8 +35,8 @@ func run() -> void:
 func _test_defaults() -> void:
 	var settings: SettingsData = SettingsData.new()
 	_check(
-			"battle settings: schema 5, every log kind, log closed, normal, hints on, short",
-			SettingsData.SCHEMA_VERSION == 5
+			"battle settings: schema 5 or later, every log kind, log closed, normal, hints on, short",
+			SettingsData.SCHEMA_VERSION >= 5
 			and settings.log_filters == SettingsData.LOG_KINDS
 			and not settings.is_log_open_at_start
 			and settings.playback_mode == SettingsData.PlaybackMode.NORMAL
@@ -100,9 +100,9 @@ func _test_migration() -> void:
 	var core: Dictionary = old[SaveFile.KEY_CORE]
 	var version: int = old[SaveFile.KEY_SCHEMA_VERSION]
 	_check(
-			"battle settings: a schema 4 file migrates to 5 with the defaults, its values kept",
+			"battle settings: a schema 4 file migrates to the current one with the defaults, kept",
 			err == OK
-			and version == 5
+			and version == SettingsData.SCHEMA_VERSION
 			and _is_written(core, SettingsData.LOG_FILTERS_KEY, Array(SettingsData.LOG_KINDS))
 			and is_same(core.get(SettingsData.LOG_OPEN_AT_START_KEY), false)
 			and _is_written(core, SettingsData.PLAYBACK_MODE_KEY, "normal")
@@ -214,8 +214,9 @@ func _test_older_reader_refuses() -> void:
 	var err: Error = SaveMigrations.run(envelope, OLDER_SCHEMA, older_steps)
 	var version: int = envelope[SaveFile.KEY_SCHEMA_VERSION]
 	_check(
-			"battle settings: a schema 4 reader refuses this build's schema 5 file",
-			err == ERR_FILE_UNRECOGNIZED and version == 5, error_string(err)
+			"battle settings: a schema 4 reader refuses this build's file",
+			err == ERR_FILE_UNRECOGNIZED and version == SettingsData.SCHEMA_VERSION,
+			error_string(err)
 	)
 
 

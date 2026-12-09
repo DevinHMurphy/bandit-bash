@@ -6,7 +6,7 @@
 # File:     pause_menu.gd
 # Author:
 # Created:  October 14, 2026
-# Modified: December 8, 2026
+# Modified: December 9, 2026
 # ==============================================================================
 
 class_name PauseMenu
@@ -78,6 +78,8 @@ const HINT_BOARD_KEY: StringName = &"COOP_BOARD_KEY"
 const HINT_OPTIONS: StringName = &"COOP_OPTIONS"
 const HINT_CONFIRM: StringName = &"COOP_CONFIRM"
 const HINT_COMBAT_OPTIONS: StringName = &"COMBAT_OPTIONS"
+const HINT_COMBAT_OPTIONS_KEYS: StringName = &"COMBAT_OPTIONS_KEYS"
+const HINT_COMBAT_OPTIONS_LISTEN: StringName = &"COMBAT_OPTIONS_LISTEN"
 
 ## The actions live in each co-op hint context, in the order the hint bar shows them.
 const LIVE_ACTIONS: Dictionary[StringName, Array] = {
@@ -91,6 +93,10 @@ const LIVE_ACTIONS: Dictionary[StringName, Array] = {
 	HINT_COMBAT_OPTIONS: [
 		&"ui_up", &"ui_down", &"ui_left", &"ui_right", &"ui_accept", &"open_menu", &"ui_cancel",
 	],
+	HINT_COMBAT_OPTIONS_KEYS: [
+		&"ui_up", &"ui_down", &"ui_left", &"ui_right", &"ui_accept", &"open_menu", &"ui_cancel",
+	],
+	HINT_COMBAT_OPTIONS_LISTEN: [&"ui_cancel"],
 }
 
 # The title by role: solo pauses; in co-op the game goes on, so it isn't "Paused".
@@ -492,14 +498,15 @@ func get_seed_text() -> String:
 
 
 ## The hint context while open, a key of [constant LIVE_ACTIONS], by the part shown: in co-op every
-## part's, in solo only the options' ([constant HINT_OPTIONS]), as the screen's PAUSED set names Esc
-## Resume and has no volume step. Empty while closed, or in solo elsewhere, where the screen's own
-## hints show (PAUSED with the tree paused).
+## part's, in solo only the options' ([constant HINT_OPTIONS]) and Combat options' (its tab's, a
+## key's listen or its Reset question, [method CombatOptions.get_hint_context]), as the screen's
+## PAUSED set names Esc Resume and has no volume step. Empty while closed, or in solo elsewhere,
+## where the screen's own hints show (PAUSED with the tree paused).
 func get_hint_context() -> StringName:
 	if not _root.visible:
 		return &""
 	if is_combat_options_open():
-		return HINT_COMBAT_OPTIONS
+		return _combat_options.get_hint_context()
 	if _role == Role.SOLO:
 		return HINT_OPTIONS if _options.visible else &""
 	if _save_quit_confirm.visible or _forfeit_confirm.visible:

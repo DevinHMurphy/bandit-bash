@@ -1,0 +1,68 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://ui/battle/options/key_mapping_page.gd" id="1_page"]
+[ext_resource type="PackedScene" path="res://ui/battle/options/option_choice.tscn" id="2_choice"]
+[ext_resource type="PackedScene" path="res://ui/screens/menu_dialog.tscn" id="3_dialog"]
+[ext_resource type="PackedScene" path="res://ui/battle/input/input_device_adapter.tscn" id="4_device"]
+[ext_resource type="Resource" path="res://assets/sprites/controls/control_glyphs.tres" id="5_glyphs"]
+
+[node name="KeyMappingPage" type="VBoxContainer"]
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+script = ExtResource("1_page")
+glyphs = ExtResource("5_glyphs")
+
+[node name="Top" type="HBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="DeviceChoice" parent="Top" instance=ExtResource("2_choice")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(220, 0)
+layout_mode = 2
+choices = PackedStringArray("Keyboard", "Controller")
+
+[node name="Hint" type="Label" parent="Top"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"CombatSmall"
+text = "Select a row, then press the new key"
+horizontal_alignment = 2
+text_overrun_behavior = 3
+
+[node name="Columns" type="HBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Left" type="VBoxContainer" parent="Columns"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 10
+
+[node name="Right" type="VBoxContainer" parent="Columns"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 10
+
+[node name="Note" type="PanelContainer" parent="Columns/Right"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"OptionKeyNote"
+
+[node name="NoteText" type="Label" parent="Columns/Right/Note"]
+custom_minimum_size = Vector2(120, 0)
+layout_mode = 2
+theme_type_variation = &"CombatSmall"
+text = "Clashes swap. A key already used on the same screen moves to the action you took it from, and both rows flash. Menu keys only work while the menu is open."
+autowrap_mode = 3
+
+[node name="ResetDialog" parent="." instance=ExtResource("3_dialog")]
+unique_name_in_owner = true
+top_level = true
+z_index = 10
+
+[node name="InputDeviceAdapter" parent="." instance=ExtResource("4_device")]
+unique_name_in_owner = true

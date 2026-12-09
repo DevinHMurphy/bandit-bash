@@ -6,7 +6,7 @@
 # File:     action_key_chip.gd
 # Author:
 # Created:  December 8, 2026
-# Modified: December 8, 2026
+# Modified: December 9, 2026
 # ==============================================================================
 
 class_name ActionKeyChip
@@ -16,8 +16,10 @@ extends PanelContainer
 ## stick's label in [member glyphs], a stick push's arrow after it ("RS ←").
 ##
 ## Follows its own [InputDeviceAdapter] unless [member shown_family] fixes a family, as the
-## all-controls overlay's columns do. Hides while the family shown has no binding. Text only, so
-## it reads the same in and out of battle: the heirloom bar, the options' tab keys, the overlay.
+## all-controls overlay's columns do, and the bindings: a rebinding ([method KeyBindings.revision],
+## polled each frame) redraws it. Hides while the family shown has no binding. Text only, so it
+## reads the same in and out of battle: the heirloom bar, the options' tab keys, the overlay, the
+## action menu's wedges.
 
 ## Which family the chip names a binding for.
 enum Shown {
@@ -73,6 +75,9 @@ const _STICK_ARROWS: Dictionary[String, String] = {
 ## [b]Unset:[/b] a pad binding shows its table id ("button:8").
 @export var glyphs: ControlGlyphTable = null
 
+# KeyBindings.revision() when last drawn; -1 before the first draw.
+var _bindings_seen: int = -1
+
 @onready var _text: Label = %Text
 @onready var _device: InputDeviceAdapter = %InputDeviceAdapter
 
@@ -82,9 +87,15 @@ func _ready() -> void:
 	refresh()
 
 
+func _process(_delta: float) -> void:
+	if KeyBindings.revision() != _bindings_seen:
+		refresh()
+
+
 ## Reads the binding again and shows it, or hides with none or while not [member is_wanted]; the
 ## device changing and the exports call it, and a screen whose bindings change at runtime can.
 func refresh() -> void:
+	_bindings_seen = KeyBindings.revision()
 	var text: String = get_key_text()
 	_text.text = text
 	visible = is_wanted and not text.is_empty()

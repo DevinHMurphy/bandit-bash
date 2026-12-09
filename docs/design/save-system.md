@@ -182,14 +182,16 @@ refused and the defaults apply (with a warning). Options edits a copy; only Appl
 | `playback_mode` | `"normal"`, `"fast"` or `"skip"` (anything else is repaired) | `"normal"` | `BattleController`, at each enemy or Darkness phase: Fast holds fast forward, Skip skips the playback. In co-op Fast counts as the seat holding fast forward (P24 31) |
 | `tile_hints` | bool (anything else is repaired) | `true` | The battle's `TerrainCard`, at once on each Apply: its objective and danger hint lines |
 | `detail_level` | `"short"` or `"extended"` (anything else is repaired) | `"short"` | Exposed on `SettingsData` only: item and trait descriptions will read it |
+| `key_bindings` | `{"keyboard": {action: id}, "controller": {action: id}}`, ids as `key:T`, `button:3`, `axis:5+` (P24 210). Repaired on load by `KeyBindings.repaired()`: an action Key mapping doesn't offer, an id that names no input or the other family's, a key with modifiers, a non-string and a default are dropped; while two actions sharing a context share an input, the later in `KeyBindings.REBINDABLE` reverts to its default; anything not a dictionary is empty | `{}` per family (every action on its `project.godot` binding) | `SettingsData.apply()` → `KeyBindings.apply()`, at once on each Apply, when a save file's settings load and at startup: the `InputMap`, each override replacing its family's binding. Hint bars, key chips, the menu wedges' letters and the all-controls overlay redraw on `KeyBindings.revision()` |
 
-- **Schema version 5.** Step 1 → 2 adds `opening_swap: true`; step 2 → 3 adds
+- **Schema version 6.** Step 1 → 2 adds `opening_swap: true`; step 2 → 3 adds
   `unit_inventory_shown: false`; step 3 → 4 adds `reduced_motion: false`; step 4 → 5 adds the
-  battle rows above at their defaults (Combat options, P24 208–209). Each keeps a hand-written
-  value for the load to read or repair. A build before schema 5 refuses this build's file, as any
-  newer file, and uses its defaults.
+  battle rows above at their defaults (Combat options, P24 208–209); step 5 → 6 adds
+  `key_bindings` with both families empty (Key mapping, P24 210). Each keeps a hand-written value
+  for the load to read or repair. A build before schema 6 refuses this build's file, as any newer
+  file, and uses its defaults.
 - Every key but `opening_swap` is local to the machine: never sent to the host, never in a run
-  save. `playback_mode` reaches other seats only through the fast-forward notice a held key
+  save. `key_bindings` too: each machine's own keys, never sent and never in an RPC. `playback_mode` reaches other seats only through the fast-forward notice a held key
   already sends.
 - **Co-op (P11 CO15):** each machine's own setting decides its seat's opening swap. A client sends
   `{"opening_swap": bool}` to the host (`NetRelay._seat_settings()`) when its run starts and on

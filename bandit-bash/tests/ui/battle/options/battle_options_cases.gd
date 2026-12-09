@@ -6,7 +6,7 @@
 # File:     battle_options_cases.gd
 # Author:
 # Created:  December 8, 2026
-# Modified: December 8, 2026
+# Modified: December 9, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -103,7 +103,7 @@ func run() -> void:
 
 # Keys: Enter flips the focused card, down moves on, Apply (Enter on it) writes, Esc goes back.
 # Pad: A flips, the d-pad moves, ☰ applies, B goes back. Mouse: a segment and a row clicked, then
-# Apply. Q / E stay on the one General tab, their chips hidden. Nothing is written before Apply.
+# Apply. E steps to Key mapping and Q back, their chips shown. Nothing is written before Apply.
 func _test_combat_options() -> void:
 	var frame: Control = _frame()
 	var options: CombatOptions = COMBAT_OPTIONS_SCENE.instantiate()
@@ -151,10 +151,11 @@ func _test_combat_options() -> void:
 	])
 	var strip: OptionsTabStrip = options.get_tab_strip()
 	_press_key(KEY_E)
+	var stepped: int = strip.get_tab()
 	_press_key(KEY_Q)
-	_check.call("combat options (tabs): the one General tab; Q / E stay on it, chips hidden", (
-			strip.get_tab() == 0 and not strip.are_keys_shown()
-	), "tab %d, keys %s" % [strip.get_tab(), strip.are_keys_shown()])
+	_check.call("combat options (tabs): E steps to Key mapping, Q back to General, chips shown", (
+			stepped == CombatOptions.TAB_KEYS and strip.get_tab() == 0 and strip.are_keys_shown()
+	), "stepped %d, tab %d, keys %s" % [stepped, strip.get_tab(), strip.are_keys_shown()])
 	options.reload()
 	_lay_out(frame)
 	var hints_row: OptionToggleRow = page.get_tile_hints_row()

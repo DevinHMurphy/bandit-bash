@@ -381,7 +381,7 @@ card's wording) folds into the step that rebuilds that screen.
 | Settings (`SettingsData`) | `core.reduced_motion` (bool, default false) | schema 3 → 4 | UR3 | No; local to the machine | Step 3 → 4 adds `false`; a bad value is repaired |
 | Settings | `core.log_filters` (array of log kinds), `core.log_open_at_start` (bool), `core.playback_mode` (`normal`, `fast`, `skip`) | schema 4 → 5 | UR20 | No; local | Step 4 → 5 adds every log kind, `false`, `normal` |
 | Settings (proposed, P24 208 and 209) | `core.tile_hints` (bool, default true), `core.detail_level` (`short`, `extended`) | in the same 4 → 5 | UR20 | No; local | Step 4 → 5 adds `true`, `short` |
-| Settings (proposed, P24 210) | the key mapping's input overrides | a later bump | its own step after UR20 | No; local | Defined by that step |
+| Settings (P24 210) | `core.key_bindings` (`{"keyboard": {action: id}, "controller": {action: id}}`) | schema 5 → 6 | UR25 | No; local | Step 5 → 6 adds both families empty |
 | Campaign (`CampaignData`) | `core.summary` (commander id, level, gold, army count and size, heirloom ids, where saved) | schema 2 → 3 | UR6 | No (solo and the hosted campaign) | Step 2 → 3 adds an empty summary; Save Select shows the floor alone until the next save |
 
 Nothing in the combat or profile blocks changes. The build of UR6 checks whether the campaign
@@ -1338,6 +1338,31 @@ UR14, UR3.
   X Send and "Help Player 2" are not built (524); the arrival banner, feature 16, is left for a
   follow-up (533); BUG-099 wants a live two-machine check before it closes (530); the Send panel
   covers the Victory banner's foot at 720p (534).
+
+**UR25: Key mapping in Combat options.** high · 🔴 (save format) · depends on: UR20.
+- Files: `scripts/input/key_bindings.gd`, `scripts/save/settings_data.gd`, `ui/battle/options/`
+  (the Key mapping tab and its parts), the readers of a binding (hint bars, key chips).
+- P24 210. Review §6: CCombatOptionsKeys.
+- Built (December 9, 2026; P24 540 to 555): the Key mapping tab in Combat options, its own scroll
+  beside General's, Q / E between them; a Keyboard / Controller switch over the Action menu,
+  Forecast and Map groups, one `KeyRebindRow` per action with its `KeyCap`, the protected rows
+  muted, a `KeyGroupHeading` per group and the note on clashes; Accept on a row shows its
+  `KeyListenPrompt`, the next key or button (by the tab) rebinds it, Esc or B or a click cancels;
+  Reset to defaults at the footer's left asks first through a `MenuDialog` and clears the tab's
+  family. `KeyBindings` holds the offered actions, the clash check and the repair: contexts are
+  read at runtime from `BattleController.LIVE_ACTIONS`, `CoopBattle`'s rows and an out-of-battle
+  set (540, 543); a clash within a context swaps the two rows, which flash; a protected action's
+  input, or a swap that would clash elsewhere, is refused with a reason (549). Settings schema 6
+  saves `key_bindings` per family (save-system.md, Settings), repaired on load and applied to the
+  `InputMap` on load, at startup and on Apply; nothing is sent over the network. Hint bars, every
+  `ActionKeyChip` (the wedges' letters, the heirloom chip, the options' tab keys) and the
+  turn bar, unit panel, objective panel and co-op bar chips redraw on `KeyBindings.revision()`;
+  the all-controls overlay reads the map as it opens. No gameplay default changed. Cases
+  `key_mapping_cases.gd` (ui/input); capture group `499_zzzzzzzzzz_key_mapping`.
+- Points still open after the build: every row from 540 to 555 waits on the user; the pad has no
+  binding for the menu letters, End Turn or F1, so the Controller tab leaves them out (544); P24
+  308 (the run header's chip on an Xbox pad) is untouched; the old options screen (Sound and
+  display) has no Key mapping of its own.
 
 ### Finish
 
