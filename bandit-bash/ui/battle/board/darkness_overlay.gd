@@ -6,7 +6,7 @@
 # File:     darkness_overlay.gd
 # Author:
 # Created:  November 4, 2026
-# Modified: November 19, 2026
+# Modified: December 9, 2026
 # ==============================================================================
 
 class_name DarknessOverlay
@@ -73,9 +73,11 @@ func _draw() -> void:
 		draw_rect(rect, color_of(_layers[tile]))
 
 
-## Draws [param layers] (tile to [enum WhileLayerCondition.Layer]) in place of what was drawn.
+## Draws [param layers] (tile to [enum WhileLayerCondition.Layer]) in place of what was drawn. It
+## redraws even when [param layers] is empty, so a dry map viewed after a flooded one shows dry.
 func show_layers(layers: Dictionary[Vector2i, int]) -> void:
 	_layers.clear()
+	queue_redraw()
 	for tile: Vector2i in layers:
 		show_layer(tile, layers[tile])
 
