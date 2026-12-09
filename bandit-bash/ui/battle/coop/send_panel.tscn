@@ -6,133 +6,211 @@
 [ext_resource type="PackedScene" path="res://ui/common/seat_swatch.tscn" id="4_swatch"]
 
 [node name="SendPanel" type="PanelContainer"]
+custom_minimum_size = Vector2(620, 0)
 anchors_preset = 8
 anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -240.0
-offset_top = -60.0
-offset_right = 240.0
-offset_bottom = 60.0
+offset_left = -325.0
+offset_top = -200.0
+offset_right = 295.0
+offset_bottom = 200.0
 grow_horizontal = 2
 grow_vertical = 2
 theme = ExtResource("2_theme")
 theme_type_variation = &"FloatingPanel"
 script = ExtResource("1_panel")
 
+[node name="Dim" type="ColorRect" parent="."]
+unique_name_in_owner = true
+show_behind_parent = true
+top_level = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_bottom = -38.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
 [node name="Column" type="VBoxContainer" parent="."]
 layout_mode = 2
-theme_override_constants/separation = 8
+theme_override_constants/separation = 12
 
-[node name="Title" type="Label" parent="Column"]
+[node name="Head" type="HBoxContainer" parent="Column"]
 layout_mode = 2
-theme_type_variation = &"HudHeading"
+theme_override_constants/separation = 12
+
+[node name="Title" type="Label" parent="Column/Head"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"CoopPanelTitle"
 text = "Send units"
+
+[node name="Status" type="Label" parent="Column/Head"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(200, 0)
+layout_mode = 2
+size_flags_vertical = 4
+theme_type_variation = &"CoopCardLine"
+text = "Pick units, then one map"
+horizontal_alignment = 2
+autowrap_mode = 3
 
 [node name="Rule" parent="Column" instance=ExtResource("3_rule")]
 unique_name_in_owner = true
 visible = false
+custom_minimum_size = Vector2(0, 0)
 layout_mode = 2
+is_inline = true
 
 [node name="PickPage" type="VBoxContainer" parent="Column"]
 unique_name_in_owner = true
 layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Columns" type="HBoxContainer" parent="Column/PickPage"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Left" type="VBoxContainer" parent="Column/PickPage/Columns"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 4
+
+[node name="UnitsHeading" type="HBoxContainer" parent="Column/PickPage/Columns/Left"]
+layout_mode = 2
 theme_override_constants/separation = 6
 
-[node name="UnitsHeading" type="HBoxContainer" parent="Column/PickPage"]
+[node name="UnitsSwatch" parent="Column/PickPage/Columns/Left/UnitsHeading" instance=ExtResource("4_swatch")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(8, 8)
 layout_mode = 2
+swatch_size = Vector2(8, 8)
 
-[node name="UnitsSwatch" parent="Column/PickPage/UnitsHeading" instance=ExtResource("4_swatch")]
+[node name="UnitsLabel" type="Label" parent="Column/PickPage/Columns/Left/UnitsHeading"]
 unique_name_in_owner = true
 layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"CoopCaption"
+text = "Your units · 0 picked · 0 away"
+text_overrun_behavior = 3
+clip_text = true
+uppercase = true
 
-[node name="UnitsLabel" type="Label" parent="Column/PickPage/UnitsHeading"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_type_variation = &"HudText"
-text = "Your units"
-
-[node name="UnitScroll" type="ScrollContainer" parent="Column/PickPage"]
+[node name="UnitScroll" type="ScrollContainer" parent="Column/PickPage/Columns/Left"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 120)
 layout_mode = 2
 follow_focus = true
 horizontal_scroll_mode = 0
 
-[node name="UnitRows" type="VBoxContainer" parent="Column/PickPage/UnitScroll"]
+[node name="List" type="VBoxContainer" parent="Column/PickPage/Columns/Left/UnitScroll"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 4
 
-[node name="MapsLabel" type="Label" parent="Column/PickPage"]
+[node name="UnitRows" type="VBoxContainer" parent="Column/PickPage/Columns/Left/UnitScroll/List"]
+unique_name_in_owner = true
 layout_mode = 2
-theme_type_variation = &"HudText"
+theme_override_constants/separation = 4
+
+[node name="SentLabel" type="Label" parent="Column/PickPage/Columns/Left/UnitScroll/List"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(0, 22)
+layout_mode = 2
+theme_type_variation = &"CoopCaption"
+text = "Already sent"
+vertical_alignment = 2
+uppercase = true
+
+[node name="SentRows" type="VBoxContainer" parent="Column/PickPage/Columns/Left/UnitScroll/List"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="Right" type="VBoxContainer" parent="Column/PickPage/Columns"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 4
+
+[node name="MapsLabel" type="Label" parent="Column/PickPage/Columns/Right"]
+layout_mode = 2
+theme_type_variation = &"CoopCaption"
 text = "To"
+uppercase = true
 
-[node name="MapRows" type="VBoxContainer" parent="Column/PickPage"]
+[node name="MapRows" type="VBoxContainer" parent="Column/PickPage/Columns/Right"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_constants/separation = 6
+theme_override_constants/separation = 4
 
-[node name="Status" type="Label" parent="Column/PickPage"]
+[node name="RuleNote" type="Label" parent="Column/PickPage/Columns/Right"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(440, 0)
+custom_minimum_size = Vector2(200, 0)
 layout_mode = 2
-theme_type_variation = &"MutedLabel"
-text = "Pick units, then one map to send them to."
+theme_type_variation = &"CoopCardLine"
+text = "Any map still being fought can take units. You send once."
 autowrap_mode = 3
 
 [node name="Buttons" type="HBoxContainer" parent="Column/PickPage"]
 layout_mode = 2
 theme_override_constants/separation = 8
-
-[node name="SendButton" type="Button" parent="Column/PickPage/Buttons"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(120, 32)
-layout_mode = 2
-disabled = true
-text = "Send"
-
-[node name="SendNoneButton" type="Button" parent="Column/PickPage/Buttons"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(120, 32)
-layout_mode = 2
-text = "Send none"
+alignment = 2
 
 [node name="CloseButton" type="Button" parent="Column/PickPage/Buttons"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(100, 32)
+custom_minimum_size = Vector2(100, 40)
 layout_mode = 2
 text = "Close"
+
+[node name="SendNoneButton" type="Button" parent="Column/PickPage/Buttons"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(120, 40)
+layout_mode = 2
+text = "Send none"
+
+[node name="SendButton" type="Button" parent="Column/PickPage/Buttons"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(140, 40)
+layout_mode = 2
+disabled = true
+theme_type_variation = &"AccentFillButton"
+text = "Send"
 
 [node name="ConfirmPage" type="VBoxContainer" parent="Column"]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
-theme_override_constants/separation = 8
+theme_override_constants/separation = 12
 
 [node name="Question" type="Label" parent="Column/ConfirmPage"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(440, 0)
 layout_mode = 2
-theme_type_variation = &"HudText"
+theme_type_variation = &"CoopFrozenLine"
 text = "Send Archer to Player 2's map? It arrives at the start of its turn 3."
 autowrap_mode = 3
 
 [node name="ConfirmButtons" type="HBoxContainer" parent="Column/ConfirmPage"]
 layout_mode = 2
 theme_override_constants/separation = 8
-
-[node name="ConfirmButton" type="Button" parent="Column/ConfirmPage/ConfirmButtons"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(120, 32)
-layout_mode = 2
-text = "Confirm"
+alignment = 2
 
 [node name="BackButton" type="Button" parent="Column/ConfirmPage/ConfirmButtons"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(100, 32)
+custom_minimum_size = Vector2(100, 40)
 layout_mode = 2
 text = "Back"
+
+[node name="ConfirmButton" type="Button" parent="Column/ConfirmPage/ConfirmButtons"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(120, 40)
+layout_mode = 2
+theme_type_variation = &"AccentFillButton"
+text = "Confirm"

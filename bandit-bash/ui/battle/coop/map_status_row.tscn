@@ -1,30 +1,95 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://ui/battle/coop/map_status_row.gd" id="1_row"]
+[ext_resource type="Theme" path="res://ui/theme/battle_theme.tres" id="2_theme"]
+[ext_resource type="PackedScene" path="res://ui/common/seat_swatch.tscn" id="3_swatch"]
 
 [node name="MapStatusRow" type="VBoxContainer"]
-theme_override_constants/separation = 2
+theme = ExtResource("2_theme")
+theme_override_constants/separation = 0
 script = ExtResource("1_row")
 
-[node name="MapButton" type="Button" parent="."]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(440, 36)
+[node name="Card" type="MarginContainer" parent="."]
 layout_mode = 2
-text = "Player 2's map · Turn 1 · 4 units · 5 enemies"
-alignment = 0
+size_flags_vertical = 3
+mouse_filter = 2
+clip_contents = true
+theme_override_constants/margin_left = 0
+theme_override_constants/margin_top = 0
+theme_override_constants/margin_right = 0
+theme_override_constants/margin_bottom = 0
 
-[node name="Warning" type="Label" parent="."]
+[node name="MapButton" type="Button" parent="Card"]
 unique_name_in_owner = true
-visible = false
-custom_minimum_size = Vector2(440, 0)
+custom_minimum_size = Vector2(160, 52)
 layout_mode = 2
-theme_type_variation = &"HudWarning"
+theme_type_variation = &"CoopMapCard"
+
+[node name="Pad" type="MarginContainer" parent="Card"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 10
+theme_override_constants/margin_top = 6
+theme_override_constants/margin_right = 10
+theme_override_constants/margin_bottom = 6
+
+[node name="Content" type="HBoxContainer" parent="Card/Pad"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="SeatBar" parent="Card/Pad/Content" instance=ExtResource("3_swatch")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(4, 22)
+layout_mode = 2
+size_flags_vertical = 1
+swatch_size = Vector2(4, 22)
+
+[node name="Lines" type="VBoxContainer" parent="Card/Pad/Content"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_constants/separation = 2
+
+[node name="Title" type="Label" parent="Card/Pad/Content/Lines"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"CoopSeatName0"
+text = "Your map"
+text_overrun_behavior = 3
+clip_text = true
+
+[node name="Meta" type="HBoxContainer" parent="Card/Pad/Content/Lines"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 6
+
+[node name="Pill" type="Label" parent="Card/Pad/Content/Lines/Meta"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 0
+theme_type_variation = &"CoopStatePill"
+text = "Fighting"
+
+[node name="Summary" type="Label" parent="Card/Pad/Content/Lines/Meta"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"CoopCardLine"
+text = "Turn 1 · 4 units · 5 enemies"
 autowrap_mode = 3
 
-[node name="Note" type="Label" parent="."]
+[node name="Note" type="Label" parent="Card/Pad/Content/Lines"]
 unique_name_in_owner = true
 visible = false
-custom_minimum_size = Vector2(440, 0)
 layout_mode = 2
-theme_type_variation = &"MutedLabel"
+theme_type_variation = &"CoopCardLine"
 autowrap_mode = 3
+
+[node name="Aid" type="Label" parent="Card/Pad/Content/Lines"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_type_variation = &"CoopCardAid"
+text = "Calls for aid"

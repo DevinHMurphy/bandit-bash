@@ -5,17 +5,16 @@
 [ext_resource type="PackedScene" path="res://ui/battle/coop/aid_button.tscn" id="3_aid"]
 
 [node name="MapsPanel" type="PanelContainer"]
-anchors_preset = 8
-anchor_left = 0.5
-anchor_top = 0.5
-anchor_right = 0.5
-anchor_bottom = 0.5
-offset_left = -240.0
-offset_top = -60.0
-offset_right = 240.0
-offset_bottom = 60.0
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 248.0
+offset_top = -54.0
+offset_right = -278.0
+offset_bottom = -54.0
 grow_horizontal = 2
-grow_vertical = 2
+grow_vertical = 0
 theme = ExtResource("2_theme")
 theme_type_variation = &"FloatingPanel"
 script = ExtResource("1_panel")
@@ -24,23 +23,32 @@ script = ExtResource("1_panel")
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="Title" type="Label" parent="Column"]
+[node name="Strip" type="HBoxContainer" parent="Column"]
 layout_mode = 2
-theme_type_variation = &"HudHeading"
-text = "Maps"
+theme_override_constants/separation = 10
 
-[node name="Rows" type="VBoxContainer" parent="Column"]
+[node name="Caption" type="Label" parent="Column/Strip"]
+layout_mode = 2
+size_flags_vertical = 4
+theme_type_variation = &"CoopCaption"
+text = "Maps"
+uppercase = true
+
+[node name="Rows" type="HBoxContainer" parent="Column/Strip"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_constants/separation = 6
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
 
 [node name="Buttons" type="HBoxContainer" parent="Column"]
 layout_mode = 2
 theme_override_constants/separation = 8
+alignment = 2
 
 [node name="AidButton" parent="Column/Buttons" instance=ExtResource("3_aid")]
 unique_name_in_owner = true
 layout_mode = 2
+raised_type_variation = &"CoopAidRaised"
 
 [node name="SendButton" type="Button" parent="Column/Buttons"]
 unique_name_in_owner = true

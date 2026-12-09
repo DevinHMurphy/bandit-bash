@@ -1322,6 +1322,22 @@ UR14, UR3.
   reinforcements line on the turn panel is UR14b's (P24 194).
 - Points still open: CCoopSend and CCoopSendSent still read "Only a frozen map can take units."
   (any map still fought can; review §6) and draw Y Send, which isn't built.
+- Built (December 9, 2026; P24 520 to 534): the co-op bar as revision 5 draws it (the key chip,
+  the owner's swatch, "Maps · Yours", "Maps · Player 2", the orange "· Aid called", "Lower the
+  call" in the aid colours); the Maps panel as a strip of cards at the map's foot, each card's
+  captions inside it (BUG-100); the Send panel in two columns, units with portraits and check
+  boxes, "Your units · N picked · N away", units already sent under "Already sent", dashed and
+  greyed, "On Player 2's map" in that seat's colour (`SentUnitRow`, `CoopViewModel.sent`), and the
+  rule in the game's words; the opening swap window in the December 6 frame (`SwapIcon`); the
+  wheel scrolling a tall panel and the scrollbar's room kept out of the 330 column (BUG-113,
+  BUG-114); the dock and undock eased through Motion (BUG-115). `forecast_row.*` is deleted.
+  BUG-099: the darkness overlay now redraws when it is given no layers, so a dry map viewed after
+  a flooded one no longer keeps the old darkness on screen (P24 530). Cases `coop_frame_cases.gd` and `panel_frame_cases.gd`; capture group
+  `499_zzzzzzzzzz_coop_battle`.
+- Points still open after the build: Y Send is not built (P24 528, recommended not to); LB / RB,
+  X Send and "Help Player 2" are not built (524); the arrival banner, feature 16, is left for a
+  follow-up (533); BUG-099 wants a live two-machine check before it closes (530); the Send panel
+  covers the Victory banner's foot at 720p (534).
 
 ### Finish
 

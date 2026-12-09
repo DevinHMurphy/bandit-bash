@@ -6,29 +6,33 @@
 # File:     send_panel.gd
 # Author:
 # Created:  November 23, 2026
-# Modified: December 4, 2026
+# Modified: December 9, 2026
 # ==============================================================================
 
 class_name SendPanel
 extends PanelContainer
-## A co-op winner's send ([SendUnitsCommand]): the units it could send ([SendUnitRow]s, none
-## picked at first, under "Your units" in the seat's colour), every map with its status
-## ([MapStatusRow]s, one picked as the target), and
-## Send, Send none and Close. While any map is frozen its [FrozenBanner] states the rule, Send none
-## hides and only frozen maps can be picked. Send and Send none each ask first, since both are
-## final, naming the units, the map and the turn they land at ([method CoopViewModel.arrival_turn]).
-## [CoopBattle] opens it, holds turn input off, and sends what it confirms; the encounter checks it
-## again when it resolves. Units on another won map than the seat's own go from there, so picking
-## one drops picks from any other map.
+## A co-op winner's send ([SendUnitsCommand]), as the CCoopSend boards lay it out over a dimmed
+## screen: on the left the units it could send ([SendUnitRow]s, none picked at first) under "Your
+## units · N picked · N away", and the units it already sent ([SentUnitRow]s) under "Already sent";
+## on the right every other map ([MapStatusRow]s, one picked as the target) and the game's rule for
+## where units may go; Close, Send none and Send. While any map is frozen its [FrozenBanner] states
+## the rule, Send none hides and only frozen maps can be picked. Send and Send none each ask first,
+## since both are final ([method CoopViewModel.arrival_turn]). [CoopBattle] opens it and sends what
+## it confirms; the encounter checks it again. Picking a unit on another won map drops picks from
+## any other map.
 ##
-## @tutorial(Co-op combat plan): docs/plans/2026-11-20-coop-combat.md
+## @tutorial(UI redesign plan): docs/plans/2026-12-03-ui-redesign.md
 
 # ============================================================
 # INPUT MAP SETUP (built-in ui_* actions, read through the GUI unless noted):
-#   "ui_up" / "ui_down" /   -> arrows; d-pad, left  (focus between the rows and buttons; the
-#   "ui_left" / "ui_right"     stick                   buttons sit side by side)
-#   "ui_accept"             -> Enter, Space; pad A   (a unit row: pick or drop it; a map row: pick
-#                              [Cross]                 it; a button: press it)
+#   "ui_up" / "ui_down"     -> arrows; d-pad, left  (focus down the left column: units, then the
+#                              stick                   units already sent, then the buttons; and
+#                                                      down the right column: the maps, then the
+#                                                      buttons)
+#   "ui_left" / "ui_right"  -> arrows; d-pad, left  (across the columns, a row to the row level
+#                              stick                   with it; along the buttons)
+#   "ui_accept"             -> Enter, Space; pad A   (a unit row: pick or drop it; a map: pick it;
+#                              [Cross]                 a button: press it; a sent row: nothing)
 #   "ui_cancel"             -> Esc; pad B [Circle]   (read in _input while shown, before the pause
 #                                                      menu: from the question, back to the picks;
 #                                                      from the picks, close, as Close does)
@@ -44,25 +48,36 @@ signal send_confirmed(unit_ids: PackedStringArray, source_id: int, target_id: in
 signal closed()
 
 # ASSUMPTION: the panel's wordings; no design doc words them.
-const _PICK_HINT: String = "Pick units, then one map to send them to."
+const _PICK_HINT: String = "Pick units, then one map"
 const _NONE_QUESTION: String = "Send no units? You can't send later, unless a map freezes."
 const _SENDING: String = "Sending…"
+# ASSUMPTION: P24 527, the rule note in the game's words, never the board's "Only a frozen map".
+const _RULE_OPEN: String = "Any map still being fought can take units. You send once."
+const _RULE_FROZEN: String = "While a map is frozen, only a frozen map can take units."
+# ASSUMPTION: P24 525, the heading and the primary button's words.
+const _UNITS_HEADING: String = "Your units · %d picked · %d away"
+const _SEND_TEXT: String = "Send %s to %s"
+const _SEND_IDLE: String = "Send"
 
 ## The unit row scene ([SendUnitRow]).[br]
 ## [b]Unset:[/b] no unit rows show and an error is reported.
 @export var unit_row_scene: PackedScene = preload("res://ui/battle/coop/send_unit_row.tscn")
 
+## The row scene of a unit already sent ([SentUnitRow]).[br]
+## [b]Unset:[/b] no sent rows show and an error is reported.
+@export var sent_row_scene: PackedScene = preload("res://ui/battle/coop/sent_unit_row.tscn")
+
 ## The map row scene ([MapStatusRow]).[br]
 ## [b]Unset:[/b] no map rows show and an error is reported.
 @export var map_row_scene: PackedScene = preload("res://ui/battle/coop/map_status_row.tscn")
 
-## The tallest the unit list grows before it scrolls, so the panel fits at 1280×720.[br]
+## The tallest the left column's list grows before it scrolls, so the panel fits at 1280×720.[br]
 ## [b]Units:[/b] base units. [b]0:[/b] the list never shows a row.
-@export_range(0.0, 600.0, 1.0) var max_unit_list_height: float = 160.0
+@export_range(0.0, 600.0, 1.0) var max_unit_list_height: float = 330.0
 
-## One unit row's height in the list, for its size.[br]
-## [b]Units:[/b] base units.
-@export_range(16.0, 80.0, 1.0) var unit_row_height: float = 40.0
+## How opaque the dim laid over the screen under the panel is, the bottom row left clear.[br]
+## [b]0.0:[/b] no dim. [b]1.0:[/b] the battle screen's colour, opaque.
+@export_range(0.0, 1.0, 0.05) var dim_alpha: float = UiTokens.DIM_PAUSE_ALPHA
 
 var _encounter: CombatEncounter = null
 var _seat: int = -1
@@ -74,14 +89,20 @@ var _asked_units: PackedStringArray = []
 var _asked_source: int = -1
 var _asked_target: int = SendUnitsCommand.NO_TARGET
 var _is_sending: bool = false
+var _away: int = 0
 
+@onready var _dim: ColorRect = %Dim
 @onready var _rule: FrozenBanner = %Rule
 @onready var _pick_page: Control = %PickPage
 @onready var _units_swatch: SeatSwatch = %UnitsSwatch
 @onready var _units_label: Label = %UnitsLabel
 @onready var _unit_scroll: ScrollContainer = %UnitScroll
+@onready var _list: VBoxContainer = %List
 @onready var _unit_rows: VBoxContainer = %UnitRows
+@onready var _sent_label: Label = %SentLabel
+@onready var _sent_rows: VBoxContainer = %SentRows
 @onready var _map_rows: VBoxContainer = %MapRows
+@onready var _rule_note: Label = %RuleNote
 @onready var _status: Label = %Status
 @onready var _send_button: Button = %SendButton
 @onready var _none_button: Button = %SendNoneButton
@@ -94,11 +115,13 @@ var _is_sending: bool = false
 
 func _ready() -> void:
 	visible = false
+	_dim.color = UiTokens.combat_with_alpha(UiTokens.COMBAT_SCREEN, dim_alpha)
 	_send_button.pressed.connect(_on_send_button_pressed)
 	_none_button.pressed.connect(_on_send_none_button_pressed)
 	_close_button.pressed.connect(_on_close_button_pressed)
 	_confirm_button.pressed.connect(_on_confirm_button_pressed)
 	_back_button.pressed.connect(_on_back_button_pressed)
+	_list.resized.connect(_fit_list)
 
 
 func _input(event: InputEvent) -> void:
@@ -141,15 +164,25 @@ func refresh() -> void:
 	if not CoopViewModel.target_reason(_encounter, _target_id, _source_id).is_empty():
 		_target_id = SendUnitsCommand.NO_TARGET
 	_show_units(units)
+	_show_sent(CoopViewModel.sent(_encounter, _seat))
 	_show_maps()
-	var is_frozen: bool = CoopViewModel.is_any_frozen(_encounter)
-	_rule.visible = is_frozen
-	if is_frozen:
-		_rule.show_rule()
+	_units_label.text = _UNITS_HEADING % [_picked.size(), _away]
+	var frozen: Array[CombatSession] = []
+	for map: CombatSession in _encounter.get_sessions():
+		if _encounter.is_frozen(map.session_id):
+			frozen.append(map)
+	_rule.visible = not frozen.is_empty()
+	if not frozen.is_empty():
+		_rule.show_rule(
+				CoopViewModel.map_title(frozen[0], _seat) if frozen.size() == 1 else ""
+		)
+	_rule_note.text = _RULE_OPEN if frozen.is_empty() else _RULE_FROZEN
 	_none_button.visible = CoopViewModel.can_send_none(_encounter, _seat)
 	_none_button.disabled = _is_sending
 	_send_button.disabled = _is_sending or _picked.is_empty() or _target_id < 0
+	_send_button.text = _send_text()
 	_link_focus()
+	_fit_list()
 
 
 ## Shows [param reason], a refusal of the send, and lets the seat pick again.
@@ -184,12 +217,26 @@ func get_target() -> int:
 	return _target_id
 
 
+## How many of the seat's units are away, as the heading counts them.
+func get_away_count() -> int:
+	return _away
+
+
 ## Every unit row, for tests.
 func get_unit_rows() -> Array[SendUnitRow]:
 	var found: Array[SendUnitRow] = []
 	for child: Node in _unit_rows.get_children():
 		if child is SendUnitRow and not child.is_queued_for_deletion():
 			found.append(child as SendUnitRow)
+	return found
+
+
+## Every row of a unit already sent, for tests.
+func get_sent_rows() -> Array[SentUnitRow]:
+	var found: Array[SentUnitRow] = []
+	for child: Node in _sent_rows.get_children():
+		if child is SentUnitRow and not child.is_queued_for_deletion():
+			found.append(child as SentUnitRow)
 	return found
 
 
@@ -232,7 +279,7 @@ func get_status_text() -> String:
 	return _status.text
 
 
-## The unit list's heading ("Your units"), for tests.
+## The unit list's heading ("Your units · 1 picked · 2 away"), for tests.
 func get_units_heading() -> Label:
 	return _units_label
 
@@ -240,6 +287,16 @@ func get_units_heading() -> Label:
 ## The unit list heading's swatch, for tests.
 func get_units_swatch() -> SeatSwatch:
 	return _units_swatch
+
+
+## The "Already sent" heading, for tests.
+func get_sent_heading() -> Label:
+	return _sent_label
+
+
+## The rule under the maps, for tests.
+func get_rule_note() -> String:
+	return _rule_note.text
 
 
 ## The question, for tests.
@@ -267,11 +324,15 @@ static func question_for(
 	var when: String = "at once" if turn == CoopViewModel.AT_ONCE else (
 			"at the start of its turn %d" % [turn]
 	)
-	var who: String = ", ".join(names)
-	if names.size() > 1:
-		who = "%s and %s" % [", ".join(names.slice(0, names.size() - 1)), names[names.size() - 1]]
 	var they: String = "They arrive" if names.size() > 1 else "It arrives"
-	return "Send %s to %s? %s %s." % [who, title, they, when]
+	return "Send %s to %s? %s %s." % [list_names(names), title, they, when]
+
+
+## [param names] as a sentence lists them: "Serjeant", "Serjeant and Chopper", "A, B and C".
+static func list_names(names: PackedStringArray) -> String:
+	if names.size() <= 1:
+		return ", ".join(names)
+	return "%s and %s" % [", ".join(names.slice(0, names.size() - 1)), names[names.size() - 1]]
 
 
 func _show_units(units: Array[CoopViewModel.SendableUnit]) -> void:
@@ -291,9 +352,9 @@ func _show_units(units: Array[CoopViewModel.SendableUnit]) -> void:
 			_unit_rows.add_child(row)
 			row.picked.connect(_on_unit_row_picked)
 	rows = get_unit_rows()
+	var own: CombatSession = _encounter.session_of_seat(_seat)
 	for i: int in units.size():
 		var source_title: String = ""
-		var own: CombatSession = _encounter.session_of_seat(_seat)
 		if own == null or units[i].source_session_id != own.session_id:
 			source_title = CoopViewModel.map_title(
 					_encounter.get_session(units[i].source_session_id), _seat
@@ -301,9 +362,29 @@ func _show_units(units: Array[CoopViewModel.SendableUnit]) -> void:
 		rows[i].show_unit(units[i], source_title, _seat)
 		rows[i].set_picked(_picked.has(units[i].unit_id))
 		rows[i].disabled = _is_sending
-	_unit_scroll.custom_minimum_size.y = minf(
-			max_unit_list_height, unit_row_height * float(units.size())
-	)
+	_unit_rows.visible = not units.is_empty()
+
+
+# The units already sent, under their heading; both hide when there are none.
+func _show_sent(units: Array[CoopViewModel.SentUnit]) -> void:
+	_away = units.size()
+	if sent_row_scene == null:
+		push_error("SendPanel: no sent row scene")
+		return
+	while _sent_rows.get_child_count() > units.size():
+		var last: Node = _sent_rows.get_child(_sent_rows.get_child_count() - 1)
+		_sent_rows.remove_child(last)
+		last.queue_free()
+	while _sent_rows.get_child_count() < units.size():
+		_sent_rows.add_child(sent_row_scene.instantiate())
+	var rows: Array[SentUnitRow] = get_sent_rows()
+	for i: int in units.size():
+		var map: CombatSession = _encounter.get_session(units[i].session_id)
+		var title: String = CoopViewModel.map_title(map, _seat) if map != null else "?"
+		var map_seat: int = CoopViewModel.owner_of(map) if map != null else -1
+		rows[i].show_unit(units[i], title, map_seat)
+	_sent_label.visible = not units.is_empty()
+	_sent_rows.visible = not units.is_empty()
 
 
 func _show_maps() -> void:
@@ -324,43 +405,63 @@ func _show_maps() -> void:
 		_map_rows.add_child(row)
 		row.pressed.connect(_on_map_row_pressed)
 	var rows: Array[MapStatusRow] = get_map_rows()
-	# While a map is frozen the rule's banner says why the others can't be picked.
-	var shows_refusals: bool = not CoopViewModel.is_any_frozen(_encounter)
+	# The rule note under the maps says why the others can't be picked.
 	for i: int in maps.size():
 		var reason: String = CoopViewModel.target_reason(
 				_encounter, maps[i].session_id, _source_id
 		)
+		var is_rule: bool = CoopViewModel.is_any_frozen(_encounter) and not maps[i].is_frozen
 		rows[i].show_status(
-				maps[i], false, reason, maps[i].session_id == _target_id, shows_refusals
+				maps[i], false, reason, maps[i].session_id == _target_id, not is_rule
 		)
 		if _is_sending:
 			rows[i].get_button().disabled = true
 
 
-# Links focus in a fixed order, past anything disabled: down the unit rows, then the map rows,
-# then to the first button shown, which sit side by side; up from a button to the last row.
-# Geometry alone could skip one. Close is always shown and enabled, so a button is always there.
+# The primary button names the send: "Send Serjeant to Player 3's map"; "Send" until both a unit
+# and a map are picked.
+func _send_text() -> String:
+	var target: CombatSession = _encounter.get_session(_target_id)
+	if _picked.is_empty() or target == null:
+		return _SEND_IDLE
+	var names: PackedStringArray = []
+	for unit_id: String in _picked:
+		names.append(_name_of(unit_id))
+	return _SEND_TEXT % [list_names(names), CoopViewModel.map_title(target, _seat)]
+
+
+# The left column's list is as tall as its rows, up to max_unit_list_height, then scrolls.
+func _fit_list() -> void:
+	var tall: float = _list.get_combined_minimum_size().y
+	_unit_scroll.custom_minimum_size.y = minf(max_unit_list_height, tall)
+
+
+# Links focus in a fixed order, past anything disabled. The left column runs down the unit rows
+# and the sent rows, the right column down the map cards; both end at the buttons, which sit side
+# by side. Left and right cross to the row at the same place in the other column. Geometry alone
+# could skip one. Close is always shown and enabled, so a button is always there.
 func _link_focus() -> void:
-	var column: Array[Control] = []
+	var left: Array[Control] = []
 	for row: SendUnitRow in get_unit_rows():
 		if not row.disabled:
-			column.append(row)
+			left.append(row)
+	for row: SentUnitRow in get_sent_rows():
+		left.append(row)
+	var right: Array[Control] = []
 	for row: MapStatusRow in get_map_rows():
 		if not row.get_button().disabled:
-			column.append(row.get_button())
+			right.append(row.get_button())
 	var buttons: Array[Button] = []
-	for button: Button in [_send_button, _none_button, _close_button]:
+	for button: Button in [_close_button, _none_button, _send_button]:
 		if button.visible and not button.disabled:
 			buttons.append(button)
-	for i: int in column.size():
-		var control: Control = column[i]
-		var below: Control = column[i + 1] if i + 1 < column.size() else buttons[0]
-		var above: Control = column[i - 1] if i > 0 else control
-		control.focus_neighbor_bottom = control.get_path_to(below)
-		control.focus_neighbor_top = control.get_path_to(above)
-		control.focus_neighbor_left = control.get_path_to(control)
-		control.focus_neighbor_right = control.get_path_to(control)
-	var last: Control = column[column.size() - 1] if not column.is_empty() else null
+	_link_column(left, right, buttons[buttons.size() - 1])
+	_link_column(right, left, buttons[buttons.size() - 1])
+	var last: Control = null
+	if not right.is_empty():
+		last = right[right.size() - 1]
+	elif not left.is_empty():
+		last = left[left.size() - 1]
 	for i: int in buttons.size():
 		var button: Button = buttons[i]
 		button.focus_neighbor_left = button.get_path_to(buttons[i - 1] if i > 0 else button)
@@ -369,6 +470,26 @@ func _link_focus() -> void:
 		)
 		button.focus_neighbor_bottom = button.get_path_to(button)
 		button.focus_neighbor_top = button.get_path_to(last if last != null else button)
+		button.focus_previous = button.focus_neighbor_left
+		button.focus_next = button.focus_neighbor_right
+
+
+# Links one column down to below, and across to the other column's row at the same index (its
+# last when shorter; none: stays put).
+func _link_column(column: Array[Control], other: Array[Control], below: Control) -> void:
+	for i: int in column.size():
+		var control: Control = column[i]
+		var down: Control = column[i + 1] if i + 1 < column.size() else below
+		var up: Control = column[i - 1] if i > 0 else control
+		var across: Control = control
+		if not other.is_empty():
+			across = other[mini(i, other.size() - 1)]
+		control.focus_neighbor_bottom = control.get_path_to(down)
+		control.focus_neighbor_top = control.get_path_to(up)
+		control.focus_neighbor_left = control.get_path_to(across)
+		control.focus_neighbor_right = control.get_path_to(across)
+		control.focus_next = control.focus_neighbor_bottom
+		control.focus_previous = control.focus_neighbor_top
 
 
 func _show_picks() -> void:
@@ -402,9 +523,9 @@ func _ask(question: String, units: PackedStringArray, source_id: int, target_id:
 
 
 func _name_of(unit_id: String) -> String:
-	for unit: CoopViewModel.SendableUnit in CoopViewModel.sendable(_encounter, _seat):
-		if unit.unit_id == unit_id:
-			return unit.name
+	for row: SendUnitRow in get_unit_rows():
+		if row.unit_id == unit_id:
+			return row.get_unit_name()
 	return unit_id
 
 

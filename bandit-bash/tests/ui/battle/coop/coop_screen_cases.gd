@@ -6,7 +6,7 @@
 # File:     coop_screen_cases.gd
 # Author:
 # Created:  November 23, 2026
-# Modified: December 4, 2026
+# Modified: December 9, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -147,7 +147,8 @@ func _test_send(seat_count: int, device: StringName) -> void:
 			_click(panel.get_send_button())
 		_:
 			_press(device, &"ui_accept")
-			for _i: int in rows.size() + panel.get_map_rows().find(map_row):
+			_press(device, &"ui_right")
+			for _i: int in _enabled_index(panel, map_row):
 				_press(device, &"ui_down")
 			_press(device, &"ui_accept")
 			_press(device, &"ui_accept")
@@ -185,7 +186,7 @@ func _test_send_none() -> void:
 	BattleViewCases.settle(_screen.get_view())
 	coop.refresh()
 	var panel: SendPanel = coop.get_send_panel()
-	for _i: int in panel.get_unit_rows().size() + panel.get_map_rows().size():
+	for _i: int in panel.get_unit_rows().size():
 		_press_key(KEY_DOWN)
 	var is_on_none: bool = _focus() == panel.get_send_none_button()
 	_press_key(KEY_ENTER)
@@ -222,7 +223,7 @@ func _test_frozen_rule() -> void:
 	_press_key(KEY_M)
 	var maps: MapsPanel = coop.get_maps_panel()
 	var is_maps: bool = maps.visible and coop.get_hint_context() == &"MAPS"
-	_press_key(KEY_DOWN)
+	_press_key(KEY_RIGHT)
 	_press_key(KEY_ENTER)
 	coop.refresh()
 	var banner: FrozenBanner = coop.get_frozen_banner()
@@ -256,6 +257,10 @@ func _test_frozen_rule() -> void:
 	), "panel %s, rule %s, none %s" % [
 		panel.visible, panel.get_rule().visible, panel.get_send_none_button().visible,
 	])
+	if panel.get_unit_rows().is_empty():
+		_check.call("%s: the send panel lists the seat's units" % [tag], false)
+		_finish()
+		return
 	var unit_id: String = panel.get_unit_rows()[0].unit_id
 	var elsewhere: int = battle.session_of_seat(2).session_id
 	coop.send(PackedStringArray([unit_id]), battle.session_of_seat(0).session_id, elsewhere)
@@ -265,8 +270,7 @@ func _test_frozen_rule() -> void:
 			and battle.units_in_transit().is_empty()
 	), panel.get_status_text())
 	_press_key(KEY_ENTER)
-	for _i: int in panel.get_unit_rows().size():
-		_press_key(KEY_DOWN)
+	_press_key(KEY_RIGHT)
 	_press_key(KEY_ENTER)
 	_press_key(KEY_ENTER)
 	_press_key(KEY_ENTER)
@@ -280,7 +284,7 @@ func _test_frozen_rule() -> void:
 	])
 	coop.open_maps()
 	var row_note: String = _map_row_of(maps, frozen.session_id).get_note()
-	_press_key(KEY_DOWN)
+	_press_key(KEY_RIGHT)
 	_press_key(KEY_ENTER)
 	BattleViewCases.settle(_screen.get_view())
 	_check.call("%s: on the teammate's map the seat plays its sent unit" % [tag], (
@@ -307,7 +311,6 @@ func _test_aid() -> void:
 	var own_id: int = battle.session_of_seat(0).session_id
 	_press_key(KEY_M)
 	_press_key(KEY_DOWN)
-	_press_key(KEY_DOWN)
 	var on_aid: bool = _focus() == coop.get_maps_panel().get_aid_button()
 	_press_key(KEY_ENTER)
 	var row: MapStatusRow = (load(ROW_SCENE) as PackedScene).instantiate()
@@ -327,7 +330,6 @@ func _test_aid() -> void:
 	_click(coop.get_bar().get_aid_button())
 	var lowered: bool = not battle.is_aid_called(own_id)
 	_press_left_trigger()
-	_press_pad(JOY_BUTTON_DPAD_DOWN)
 	_press_pad(JOY_BUTTON_DPAD_DOWN)
 	_press_pad(JOY_BUTTON_A)
 	_check.call("%s: Esc closes; lowered by the mouse, raised again by pad" % [tag], (
@@ -352,7 +354,7 @@ func _test_spectate() -> void:
 	_click(coop.get_bar().get_maps_button())
 	_click(_map_row_of(coop.get_maps_panel(), other.session_id).get_button())
 	coop.refresh()
-	var bar_text: String = coop.get_bar().get_maps_button().text
+	var bar_text: String = coop.get_bar().get_maps_text()
 	_check.call("%s: by the mouse, the teammate's map shows read-only" % [tag], (
 			_screen.get_view().get_session() == other
 			and coop.get_viewed() == other.session_id
@@ -364,7 +366,7 @@ func _test_spectate() -> void:
 		coop.get_viewed(), bar_text, controller.get_live_actions(),
 	])
 	_press_left_trigger()
-	_press_pad(JOY_BUTTON_DPAD_UP)
+	_press_pad(JOY_BUTTON_DPAD_LEFT)
 	_press_pad(JOY_BUTTON_A)
 	_check.call("%s: back to its own map by pad, played again" % [tag], (
 			_screen.get_view().get_session() == battle.session_of_seat(0)
@@ -498,7 +500,7 @@ func _test_visitor_move() -> void:
 	var controller: BattleController = _screen.get_controller()
 	BattleViewCases.settle(_screen.get_view())
 	_press_key(KEY_M)
-	_press_key(KEY_DOWN)
+	_press_key(KEY_RIGHT)
 	_press_key(KEY_ENTER)
 	BattleViewCases.settle(_screen.get_view())
 	var hint: String = controller.swap_window.get_hint()
@@ -565,7 +567,7 @@ func _test_client_view() -> void:
 	_open_screen()
 	var coop: CoopBattle = _screen.get_coop()
 	coop.refresh()
-	var bar_text: String = coop.get_bar().get_maps_button().text
+	var bar_text: String = coop.get_bar().get_maps_text()
 	coop.open_maps()
 	var rows: Array[MapStatusRow] = coop.get_maps_panel().get_rows()
 	var host_note: String = rows[1].get_note() if rows.size() == 2 else ""
@@ -585,7 +587,7 @@ func _test_client_view() -> void:
 	coop.refresh()
 	coop.open_maps()
 	rows = coop.get_maps_panel().get_rows()
-	var host_row: String = rows[1].get_button().text if rows.size() == 2 else ""
+	var host_row: String = rows[1].get_state_text() if rows.size() == 2 else ""
 	_check.call("%s: and the host's map won, through the mirror" % [tag], (
 			host_row.contains("Won") and copy.encounter.session_of_seat(0).is_finished
 	), host_row)
@@ -824,6 +826,17 @@ func _map_row(panel: SendPanel, session_id: int) -> MapStatusRow:
 	return null
 
 
+# map_row's place among the send panel's map cards that can be picked, as focus walks them.
+func _enabled_index(panel: SendPanel, map_row: MapStatusRow) -> int:
+	var index: int = 0
+	for row: MapStatusRow in panel.get_map_rows():
+		if row == map_row:
+			return index
+		if not row.get_button().disabled:
+			index += 1
+	return index
+
+
 func _map_row_of(panel: MapsPanel, session_id: int) -> MapStatusRow:
 	for row: MapStatusRow in panel.get_rows():
 		if row.session_id == session_id:
@@ -837,9 +850,12 @@ func _focus() -> Control:
 
 # Presses action on device: keys (its key) or pad (its button).
 func _press(device: StringName, action: StringName) -> void:
-	var keys: Dictionary[StringName, Key] = {&"ui_accept": KEY_ENTER, &"ui_down": KEY_DOWN}
+	var keys: Dictionary[StringName, Key] = {
+		&"ui_accept": KEY_ENTER, &"ui_down": KEY_DOWN, &"ui_right": KEY_RIGHT,
+	}
 	var pads: Dictionary[StringName, JoyButton] = {
 		&"ui_accept": JOY_BUTTON_A, &"ui_down": JOY_BUTTON_DPAD_DOWN,
+		&"ui_right": JOY_BUTTON_DPAD_RIGHT,
 	}
 	if device == &"pad":
 		_press_pad(pads[action])
@@ -847,9 +863,12 @@ func _press(device: StringName, action: StringName) -> void:
 		_press_key(keys[action])
 
 
-# Sorts the containers under node twice, parents first, as a frame's deferred sort would.
+# Sorts the containers under node three times, parents first, as a frame's deferred sort would;
+# each pass first measures every label, as drawing would, so wrapped text fits its new width.
 func _lay_out(node: Node) -> void:
-	for _pass: int in 2:
+	for _pass: int in 3:
+		for label: Node in node.find_children("*", "Label", true, false):
+			(label as Label).get_minimum_size()
 		for found: Node in node.find_children("*", "Container", true, false):
 			found.notification(Container.NOTIFICATION_SORT_CHILDREN)
 

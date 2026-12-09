@@ -6,7 +6,7 @@
 # File:     coop_battle.gd
 # Author:
 # Created:  November 23, 2026
-# Modified: December 4, 2026
+# Modified: December 9, 2026
 # ==============================================================================
 
 class_name CoopBattle
@@ -75,8 +75,9 @@ const MAPS_CONTEXTS: Array[StringName] = [&"SWAP", &"IDLE", &"INACTIVE"]
 @export var controller: BattleController = null
 
 ## The hint bar, which reads this node in co-op and gives the [CoopBar] room
-## ([member hint_bar_right_margin]); given back as it was on [method unbind].[br]
-## [b]Unset:[/b] the hints stay the controller's, and the panels show none.
+## ([member hint_bar_right_margin]); given back as it was on [method unbind]. The bar's Maps key
+## chip draws its key as this bar does.[br]
+## [b]Unset:[/b] the hints stay the controller's, the panels show none, Maps shows no key chip.
 @export var hint_bar: ControlHintBar = null
 
 ## Where a refused send or call for aid shows its reason.[br]
@@ -129,6 +130,7 @@ func _enter_tree() -> void:
 
 func _ready() -> void:
 	_show_parts(false)
+	_bar.hints = hint_bar
 	_bar.maps_pressed.connect(_on_coop_bar_maps_pressed)
 	_bar.aid_requested.connect(_on_aid_requested)
 	_maps_panel.view_requested.connect(_on_maps_panel_view_requested)
@@ -570,6 +572,7 @@ func _campaign_service() -> Node:
 func _show_parts(is_shown: bool) -> void:
 	_bar.visible = is_shown
 	_banners.visible = is_shown
+	# The frozen banner sits over the board's middle, apart from the banners at its foot.
 	if not is_shown:
 		_frozen.visible = false
 		_waiting.visible = false

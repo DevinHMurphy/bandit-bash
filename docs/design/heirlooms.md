@@ -74,6 +74,7 @@ playtesting.
 | Burglar's Roll | Economy | Once per combat, Your Unit can open a chest or door without a Key or Lockpick (still its action) |
 | Veteran's Medal | Economy | Your Units earn +20% shared XP from combat |
 | Brothers in Arms | Behavior | *Unique, co-op.* Phase Start: Any Ally Unit adjacent to a unit of another player gains 2 Block |
+| Communal Cauldron | Behavior | *Unique, co-op.* Your Feasts heal every player's units. *Planned (RF-085), not built; the tier count above includes it once it is* |
 | Bowyer's String | Profile | Your Units' bows reach at least 3 (a bow at 2 reaches 2–3; the Long Bow stays 2–3, the Short Bow becomes 1–3, the Dragonslayer Bow stays 3–5) |
 
 ## Rare (7)

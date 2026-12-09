@@ -130,8 +130,8 @@ Not a bug.
 | [BUG-096](#bug-096-capture-group-485-cant-skip-a-co-op-starting-offer) | Capture group 485_coop_screens can't skip a co-op starting offer ("veteran_company can still be taken, so the offer can't be skipped"), then calls `get_army_button` on the starting heirloom screen (`tools/captures/485_coop_screens.gd:101`); also on plain dev | P14 (captures) | S4 | Fixed (UR10 merge, December 7, 2026: group 485 takes a co-op starting offer and runs to its end) | December 2, 2026, DW3 report | UR10 (Lane C; folded December 7, 2026: UR10 rebuilds the starting heirloom screen and captures 485) |
 | [BUG-097](#bug-097-capture-group-499-looks-for-units-the-new-armies-dont-hold) | Capture group 499_worst_case_hud looks for a Hakkapel or Drengr on `maps/key/gatehouse.tres` and `hall.tres`, which SA1's starting armies no longer hold | P14 (captures) | S4 | Fixed (UR14 merge, December 4, 2026: the group shoots the unit with the longest weapon name and another that can move, whatever the army holds) | December 2, 2026, DW3 report | The capture-fix step, with BUG-086 and BUG-096 (Lane G) |
 | [BUG-098](#bug-098-capture-group-150-names-its-first-shot-for-the-drengr) | Capture group 150_commander_select names its first shot `new_run_commander_drengr`, but since SA1 it shows the Serjeant (`tools/captures/150_commander_select.gd`) | P14 (captures) | S4 | Fixed (UR7 merge, December 6, 2026: the shot is `new_run_commander_serjeant`; 150's "equal" shot now sets the host's pick, so the picks are equal) | December 2, 2026, SA3 report | UR7 (Lane C) |
-| [BUG-099](#bug-099-the-darkness-shows-on-an-allys-map-as-if-it-were-your-own) | In co-op, viewing an ally's map shows darkness as if it were your own: it appeared on the ally's board where it shouldn't be present | P10 / P11 (co-op battle) / P07 (board) | S3 | Assigned (UR21) | December 2, 2026, user playtest at ca2f6f0c | UR21 (co-op battle; the user, December 4, 2026: UI first) |
-| [BUG-100](#bug-100-the-maps-panels-captions-read-as-headings-for-the-row-below) | In the co-op Maps panel, the status captions ("Your units can act", "Viewing") sit under the row they describe, so they read as headings for the next row (`ui/battle/coop/maps_panel.tscn`) | P11 (co-op battle) | S4 | Assigned (UR21) | November 30, 2026, UL22 captures (orchestrator) | UR21 (rebuilds `ui/battle/coop/`) |
+| [BUG-099](#bug-099-the-darkness-shows-on-an-allys-map-as-if-it-were-your-own) | In co-op, viewing an ally's map shows darkness as if it were your own: it appeared on the ally's board where it shouldn't be present | P10 / P11 (co-op battle) / P07 (board) | S3 | Fixed, to confirm live (UR21 merge, December 9, 2026: `DarknessOverlay.show_layers` always redraws, so a dry map viewed after a flooded one clears; close after a live two-machine check, P24 530) | December 2, 2026, user playtest at ca2f6f0c | UR21 (co-op battle; the user, December 4, 2026: UI first) |
+| [BUG-100](#bug-100-the-maps-panels-captions-read-as-headings-for-the-row-below) | In the co-op Maps panel, the status captions ("Your units can act", "Viewing") sit under the row they describe, so they read as headings for the next row (`ui/battle/coop/maps_panel.tscn`) | P11 (co-op battle) | S4 | Fixed (UR21 merge, December 9, 2026: each Maps card holds its own captions) | November 30, 2026, UL22 captures (orchestrator) | UR21 (rebuilds `ui/battle/coop/`) |
 | [BUG-101](#bug-101-a-leader-map-whose-pack-fields-no-leader-can-never-be-won) | A Defeat the leader map whose pack fields no leader at that step leaves the leader slot empty, and the map can then never be won (`enemy_setup.gd:145-148`, `objectives.gd:157-162`); not yet shown that any pack draws that way | P05 (enemy packs) / P04 (objectives) | S1 if reachable | New | December 3, 2026, design review (orchestrator) | Lane D check, after the playtest |
 | [BUG-102](#bug-102-the-hint-fit-cases-miss-the-co-op-bars-width) | The hint fit cases check the co-op rows at the default 316 px right margin, but the gameplay screen's co-op hint bar is narrower beside the CoopBar, so an overflow reaches the captures before a test fails (`tests/ui/battle/hud/hint_fit_cases.gd`) | P24 / P11 (co-op HUD), tests | S4 | Fixed (UR14 merge, December 4, 2026: `hint_fit_cases.gd` fits the co-op rows at gameplay's 884) | December 4, 2026, UR4 report | UR14 (the HUD frame) |
 | [BUG-103](#bug-103-the-battles-pause-and-options-lose-their-focus-outline) | Since UR6 cleared `game_theme.tres`'s focus-box borders (the FocusRing draws the outline out of battle), the battle's pause menu and its Options show only the fill on focus, and an HSlider or LineEdit there shows nothing | P24 (focus ring) | S3 (a pad player can lose focus in the battle's pause) | Fixed (UR14 merge, December 4, 2026: a gold FocusRing on layer 11 in `gameplay.tscn`, above the pause menu, running while paused) | December 4, 2026, UR6 report | UR14 (the focus ring in battle) |
@@ -144,8 +144,11 @@ Not a bug.
 | [BUG-110](#bug-110-the-phase-banner-covers-the-top-row-in-496s-intent-hover-shots) | In capture `496_playtest_ui_fixes`, the phase banner covers the top row in the `intent_hover_*` shots (220 to 230), across part of a top-row chip's line | P14 (captures) | S4 | New | December 7, 2026, BF39 report | UR23 (hide the banner as 498 and 499_sapper_and_sticks do) |
 | [BUG-111](#bug-111-capture-459-mints-pouch-item-ids-from-the-definition-id) | Capture `459_event_hand_over`'s `_give_pouch` mints item ids from the definition id, so the battle and screens it stages show "potion" in lower case with no art; the game mints ids from the display name | P14 (captures) | S4 | New | December 8, 2026, UR17 report | UR23 (Lane C's capture group) |
 | [BUG-112](#bug-112-the-potions-text-repeats-its-name) | The Potion's text reads "Potion: Heal the target for 8 HP. Potion: (once per combat). (1 left)", its name given twice (`ItemSlotViewModel.tip_body`) | P24 (wording) | S4 | New | December 8, 2026, UR17 report | The wording pass |
-| [BUG-113](#bug-113-the-panel-hosts-scroll-ignores-the-mouse-wheel) | The battle panel host's `%Scroll` has `mouse_filter = 2` and the panels stop the wheel, so a forecast breakdown taller than the column can't be wheel-scrolled (the pad reaches every step through focus) | P24 (battle panels) | S3 | New | December 8, 2026, UR18 report | UR21 (Lane A) |
-| [BUG-114](#bug-114-the-battle-panel-shifts-8-px-left-when-the-hosts-scrollbar-shows) | The panel host's `%Scroll` is 330 wide; a 330-minimum panel plus a vertical bar widens it leftward, so the breakdown at 720p touches the map's edge | P24 (battle panels) | S4 | New | December 8, 2026, UR18 report | UR21 (Lane A) |
+| [BUG-113](#bug-113-the-panel-hosts-scroll-ignores-the-mouse-wheel) | The battle panel host's `%Scroll` has `mouse_filter = 2` and the panels stop the wheel, so a forecast breakdown taller than the column can't be wheel-scrolled (the pad reaches every step through focus) | P24 (battle panels) | S3 | Fixed (UR21 merge, December 9, 2026: the wheel scrolls an overflowing panel, an eighth of the area per notch) | December 8, 2026, UR18 report | UR21 (Lane A) |
+| [BUG-114](#bug-114-the-battle-panel-shifts-8-px-left-when-the-hosts-scrollbar-shows) | The panel host's `%Scroll` is 330 wide; a 330-minimum panel plus a vertical bar widens it leftward, so the breakdown at 720p touches the map's edge | P24 (battle panels) | S4 | Fixed (UR21 merge, December 9, 2026: the bar's room is reserved in the screen margin; panels stay 330 wide) | December 8, 2026, UR18 report | UR21 (Lane A) |
+| [BUG-115](#bug-115-the-battle-view-snaps-when-the-forecast-docks) | Starting an attack (or any target pick) snaps the view: the docked forecast column (330) is wider than the map view's right column (250), and `BattleHud.set_docked` moves the map's right edge to -346 and swaps the columns in one frame, with no motion; undocking snaps back | P24 (battle panels; UR18) | S3 (a jarring jump on every attack) | Fixed (UR21 merge, December 9, 2026: the map's edge and both columns ease over Panel with the Move ease; reduced fades, instant snaps; P24 531) | December 9, 2026, user | UR21 (Lane A) |
+| [BUG-116](#bug-116-a-teammates-map-reads-turn-0-none-phase-before-it-starts) | On a teammate's map that hasn't started, the turn bar reads "Turn 0 · none phase" instead of the preparing state's line (capture 465, `coop_bar_teammate_aid`; the turn bar is UR14b's) | P24 (turn bar, co-op) | S4 | New | December 9, 2026, UR21 report | [a Lane A co-op follow-up step, with P24 533 and 534] |
+| [BUG-117](#bug-117-the-log-reads-victory-on-turn-0) | The log reads "Victory on turn 0" for a map ended before its first turn (staged shots 472 to 474); may be the staging only, since the shot ends the map before a turn is played | P24 (event log) | S4 | New | December 9, 2026, UR21 report | [a Lane A co-op follow-up step: first check whether a real map can end on turn 0] |
 | [BUG-086](#bug-086-two-capture-groups-fail-on-combat_rework) | On `combat_rework`, capture group 490_coop_map is refused at "skip starting heirloom" ("mercenary_contract can still be taken") and then calls `get_army_button` on the starting heirloom screen; group 496 finds no seed whose starting offer has keywords on its first and middle cards. Likely cause: CR2 removed Tactician's Manual, changing every seed's starting offer | P14 (captures) / P19 | S3 (capture tools only; the game passes every test) | Fixed (BF39 merge, December 7, 2026: 496 takes each tag shot from a seed with War Chest in that place; 490 passes since UR10) | December 1, 2026, CR7 report | BF39 (Lane G) |
 
 ### BUG-001 No Block at the start of combat
@@ -1506,6 +1509,10 @@ question 5; the results and unclaimed-chest cases).
   redrawn from the viewed map's model on the switch.
 - **Fix:** UR21 (co-op battle), which rebuilds the map switching: redraw the darkness layers from
   the viewed session's model on every switch, on the client too. S3.
+- **Fixed** by UR21 (December 9, 2026), to confirm live: `DarknessOverlay.show_layers` returned
+  early when given no layers, so a dry map viewed after a flooded one kept the old darkness on
+  screen while the data was right (which is why tests reading the data missed it). It now always
+  redraws; UR21's shots show the switch fixed. Close after a live two-machine check (P24 530).
 
 ### BUG-100 The Maps panel's captions read as headings for the row below
 
@@ -1514,6 +1521,8 @@ question 5; the results and unclaimed-chest cases).
   so "Viewing" seems to label the next player's map.
 - **Fix:** UR21, which rebuilds every scene in `ui/battle/coop/` (user, December 4, 2026). The
   caption belongs on, or beside, its own row. S4.
+- **Fixed** by UR21 (December 9, 2026): the Maps panel is a strip of cards, each with its title, a
+  state pill, its turn line and its own captions inside it (P24 523).
 
 ### BUG-101 A leader map whose pack fields no leader can never be won
 
@@ -1658,6 +1667,8 @@ question 5; the results and unclaimed-chest cases).
   `mouse_filter = 2`, and the panels stop the wheel. A mouse user can't wheel-scroll a forecast
   breakdown taller than the column (at 720p); the pad still reaches every step through focus.
 - **Fix:** let the wheel reach the scroll. UR21. S3.
+- **Fixed** by UR21 (December 9, 2026): the wheel over a panel taller than its area scrolls it, an
+  eighth of the area per notch (P24 532).
 
 ### BUG-114 The battle panel shifts 8 px left when the host's scrollbar shows
 
@@ -1665,3 +1676,37 @@ question 5; the results and unclaimed-chest cases).
   330 minimum plus a vertical bar widens it leftward, so the breakdown at 720p touches the map's
   edge.
 - **Fix:** keep room for the bar inside the column. UR21. S4.
+- **Fixed** by UR21 (December 9, 2026): the bar's room is reserved and taken from the screen margin,
+  so panels stay 330 wide (P24 532).
+
+### BUG-115 The battle view snaps when the forecast docks
+
+- **Found** by the user (December 9, 2026): initiating combat snaps the view, because the combat
+  preview (the docked forecast) is wider than the basic map view's right column.
+- **Cause:** UR18's docking (P24 132, 479). `BattleHud.set_docked`
+  (`ui/battle/hud/battle_hud.gd:224`) sets `_map_area.offset_right` to `docked_map_right` (-346)
+  and hides the 250 right column for the panel host's 330 column in one frame, with no `Motion`;
+  undocking snaps back the same way.
+- **Fix:** ease the dock and undock through `Motion` (the map's edge and the two columns together,
+  motion.md's Panel token and Move ease; a fade under reduced, at once under instant), or keep the
+  map's width fixed across the dock. Which one is a row for the fixing step; easing keeps P24
+  132's 698. UR21. S3.
+- **Fixed** by UR21 (December 9, 2026): `set_docked` eases the map's edge, the right column and the
+  panel column together over Panel with the Move ease; under reduced motion the edge moves at once
+  and only the fades play, under instant everything happens at once; undocking fades the right
+  column back in. Eased, not a fixed map width (P24 531).
+
+### BUG-116 A teammate's map reads "Turn 0 · none phase" before it starts
+
+- **Found** by UR21 (December 9, 2026): in capture 465 (`coop_bar_teammate_aid`), viewing a
+  teammate's map that hasn't started, the turn bar reads "Turn 0 · none phase". It should show the
+  preparing state's line. The turn bar is UR14b's code.
+- **Fix:** a Lane A co-op follow-up step, with P24 533 and 534. S4.
+
+### BUG-117 The log reads "Victory on turn 0"
+
+- **Found** by UR21 (December 9, 2026): in the staged shots 472 to 474, the log reads "Victory on
+  turn 0" for a map ended before its first turn. It may be the staging only: the shot ends the map
+  before a turn is played.
+- **Fix:** first check whether a real map can end on turn 0 (a map won during placement or by a
+  send); if not, close it as staging. The Lane A co-op follow-up step. S4.

@@ -6,7 +6,7 @@
 # File:     seat_colour_cases.gd
 # Author:
 # Created:  November 30, 2026
-# Modified: December 7, 2026
+# Modified: December 9, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -202,10 +202,10 @@ func _test_sent_unit() -> void:
 	var heading_seat: int = panel.get_units_swatch().seat
 	var row_seats: PackedInt32Array = []
 	for row: SendUnitRow in panel.get_unit_rows():
-		row_seats.append(SeatSwatch.seat_of_icon(row.icon))
+		row_seats.append(row.get_seat())
 	_check.call("%s: the send panel's units show the seat's colour under Your units" % [tag], (
 			panel.visible
-			and heading == "Your units"
+			and heading.begins_with("Your units")
 			and heading_seat == 0
 			and not row_seats.is_empty()
 			and not row_seats.has(-1)
@@ -241,17 +241,17 @@ func _test_rows_named() -> void:
 	var unnamed: PackedStringArray = []
 	var seats_shown: PackedInt32Array = []
 	for row: MapStatusRow in coop.get_maps_panel().get_rows():
-		var seat: int = SeatSwatch.seat_of_icon(row.get_button().icon)
+		var seat: int = row.get_seat()
 		seats_shown.append(seat)
 		var map: CombatSession = battle.get_session(row.session_id)
 		var name: String = "Your map" if map.seats.has(0) else CampaignLink.seat_name(seat)
-		if seat != CoopViewModel.owner_of(map) or not row.get_button().text.contains(name):
-			unnamed.append("%d: %s (%d)" % [row.session_id, row.get_button().text, seat])
+		if seat != CoopViewModel.owner_of(map) or not row.get_title().contains(name):
+			unnamed.append("%d: %s (%d)" % [row.session_id, row.get_title(), seat])
 	coop.close_panels()
 	_screen.view_map(battle.session_of_seat(2).session_id)
 	coop.refresh()
-	var bar: Button = coop.get_bar().get_maps_button()
-	var bar_seat: int = SeatSwatch.seat_of_icon(bar.icon)
+	var bar_text: String = coop.get_bar().get_maps_text()
+	var bar_seat: int = coop.get_bar().get_maps_seat()
 	var chip: String = _screen.get_hud().get_viewing_label().get_text()
 	CampaignLink.staged_names.clear()
 	seats_shown.sort()
@@ -262,9 +262,9 @@ func _test_rows_named() -> void:
 		tag,
 	], (
 			bar_seat == 2
-			and bar.text.contains("Rook")
+			and bar_text.contains("Rook")
 			and chip == "Viewing Rook's map"
-	), "'%s' (%d), '%s'" % [bar.text, bar_seat, chip])
+	), "'%s' (%d), '%s'" % [bar_text, bar_seat, chip])
 	_finish()
 
 
@@ -326,7 +326,7 @@ func _named_texts(
 	var row_title: String = "?"
 	for row: MapStatusRow in coop.get_maps_panel().get_rows():
 		if row.session_id == mate.session_id:
-			row_title = row.get_button().text.get_slice(" · ", 0)
+			row_title = row.get_title()
 	var summary: String = header.get_texts()[1]
 	var owner: String = "?"
 	for part: String in summary.split(" · "):
@@ -334,7 +334,7 @@ func _named_texts(
 			owner = part
 	return PackedStringArray([
 		row_title,
-		coop.get_bar().get_maps_button().text,
+		coop.get_bar().get_maps_text(),
 		hud.get_viewing_label().get_text(),
 		hud.get_unit_panel().get_owner_text(),
 		owner,
