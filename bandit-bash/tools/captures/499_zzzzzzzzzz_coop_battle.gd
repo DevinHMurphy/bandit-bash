@@ -15,9 +15,11 @@ extends "res://tools/captures/capture_group.gd"
 ## swap window; the co-op bar on the host's map, on a teammate's map whose call for aid is up, and
 ## with the host's own call raised (Lower the call); a teammate's map with staged darkness; an
 ## attack's dock mid-ease, docked, and its undock mid-ease (Motion.instant off for those three);
-## the Maps strip with each card's captions; and the Send panel with units under Already sent, one
-## on its way and one landed. Staged states are noted. Runs after 499_zzzzzzzzzz_armory_guildhall
-## by name; the solo session comes back after and it ends on the map.[br]
+## the Maps strip with each card's captions; the Send panel over the won map, its Victory banner
+## hidden, with units under Already sent, one on its way and one landed; and the arrival banner
+## as a unit lands on a frozen map viewed (Motion.instant off). Staged states are noted. Runs after
+## 499_zzzzzzzzzz_armory_guildhall by name; the solo session comes back after and it ends on the
+## map.[br]
 ## Needs: the map with the throwaway run, as 499_zzzzzzzzzz_armory_guildhall leaves it.
 
 const RULES_PATH: String = "res://data/campaign/campaign_map_rules.tres"
@@ -28,6 +30,10 @@ const LONG_HOLD: float = 600.0
 
 # Frames into a dock's 150 ms ease before its mid-ease shot: about 50 ms at 60 frames a second.
 const EASE_FRAMES: int = 3
+
+# Frames into the arrival banner before its shot: about 400 ms at 60 frames a second, past its
+# 250 ms rise and inside its 900 ms hold.
+const ARRIVAL_FRAMES: int = 24
 
 # The staged darkness on a teammate's map: a band of tiles from its top left, deepening.
 const DARK_ROWS: int = 3
@@ -82,6 +88,9 @@ func _bar_shots() -> void:
 	settle(battle_view())
 	parts.refresh()
 	await frames(SETTLE_FRAMES)
+	note("coop_bar_teammate_aid: Player 2's map is in its opening swap, turn %d" % [
+		mate.state.turn,
+	])
 	await capture("coop_bar_teammate_aid")
 	screen.call(&"view_map", battle.session_of_seat(0).session_id)
 	settle(battle_view())
@@ -177,6 +186,10 @@ func _maps_and_send_shots() -> void:
 	if not rows.is_empty():
 		rows[0].button_pressed = true
 	await frames(SETTLE_FRAMES)
+	var banner: PhaseBanner = (screen.call(&"get_hud") as BattleHud).get_phase_banner()
+	note("coop_send_already_sent: over the won map, the Victory banner %s" % [
+		"covered" if banner.is_covered() and not banner.visible else "showing",
+	])
 	await capture("coop_send_already_sent")
 	if not rows.is_empty():
 		parts.send(PackedStringArray([rows[0].unit_id]), own.session_id, frozen.session_id)
@@ -193,7 +206,44 @@ func _maps_and_send_shots() -> void:
 		parts.close_panels()
 	else:
 		note("coop_maps_strip_after_sends: the Maps panel wouldn't open once the host's map won")
+	await _arrival_shot(battle, own, calling)
 	coop.close()
+
+
+# A unit of the host's sent from its won map own to target, frozen, while the host views target:
+# the Player Phase banner as the map resumes, skipped as a press would, then the arrival's, shot
+# inside its hold with Motion.instant off.
+func _arrival_shot(battle: CombatEncounter, own: CombatSession, target: CombatSession) -> void:
+	var screen: Node = scene()
+	var parts: CoopBattle = screen.call(&"get_coop") as CoopBattle
+	var units: Array[CoopViewModel.SendableUnit] = CoopViewModel.sendable(battle, 0)
+	if units.is_empty():
+		note("coop_arrival_banner: the host has no unit left to send; the shot is skipped")
+		return
+	screen.call(&"view_map", target.session_id)
+	settle(battle_view())
+	parts.refresh()
+	await frames(SETTLE_FRAMES)
+	var motion: Node = node(^"Motion")
+	motion.set(&"instant", false)
+	parts.send(PackedStringArray([units[0].unit_id]), own.session_id, target.session_id)
+	settle(battle_view())
+	parts.refresh()
+	var banner: PhaseBanner = (screen.call(&"get_hud") as BattleHud).get_phase_banner()
+	banner.skip()
+	await frames(ARRIVAL_FRAMES)
+	if banner.visible and banner.get_kind() == PhaseBanner.Kind.ARRIVAL:
+		note("coop_arrival_banner: %s landed on Player 3's frozen map; %d frames in" % [
+			units[0].name, ARRIVAL_FRAMES,
+		])
+		await capture("coop_arrival_banner")
+	else:
+		fail("coop_arrival_banner: no arrival banner after the landing (kind %s, shown %s)" % [
+			PhaseBanner.Kind.find_key(banner.get_kind()), banner.visible,
+		])
+	motion.set(&"instant", true)
+	banner.skip()
+	await frames(SETTLE_FRAMES)
 
 
 # A band of darkness on map's state, deepening down its rows, as the darkness's waves leave it.
@@ -295,10 +345,12 @@ func _enter_standard(run: CampaignRunState) -> bool:
 	return false
 
 
-# Ends map's combat with winner, sent as its own batch, as the objectives check would.
+# Ends map's combat with winner on its turn now, sent as its own batch, as the objectives check
+# would: that check never runs before turn 1, so a map ends on turn 1 at the earliest.
 func _end(map: CombatSession, winner: CombatFact.CombatSide) -> void:
 	var ended: CombatFact = CombatFact.new(CombatFact.Kind.COMBAT_ENDED)
 	ended.side = winner
+	ended.amount = map.state.turn
 	map.engine.record(ended)
 	map.flush("capture end")
 

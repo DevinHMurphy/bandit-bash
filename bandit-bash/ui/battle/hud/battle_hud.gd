@@ -14,15 +14,14 @@ extends Control
 ## The battle screen's HUD frame (Godot_FE FR-UI-3 minus XP; HudScreen2): [TurnTrack] and
 ## [ObjectivePanel] down the left, the [EventLog]'s bar at its foot over the hidden debug [FactLog];
 ## the [RuneBar] row, [UnitPanel], [TerrainCard] and [TurnBar] down the right; between them
-## [code]%MapArea[/code] for the camera to frame the map in ([member BattleView.map_area]), the
-## only part that grows with the screen. Over the map's corners float the [HeirloomBar] and the
-## [SavedChip], under it the [ViewingLabel]; the [PhaseBanner] and co-op [FastForwardWait] at its
-## top. The right column's terrain card gives way while the column can't hold it, and the whole
-## column while targeting docks, the map narrowed beside the panels ([method set_docked]).[br]
+## [code]%MapArea[/code], the camera's frame ([member BattleView.map_area]), the only part that
+## grows. Over the map float the [HeirloomBar], [SavedChip], [ViewingLabel], [PhaseBanner] and
+## co-op [FastForwardWait]. The terrain card gives way while the right column can't hold it, and
+## the column while targeting docks, the map narrowed beside the panels ([method set_docked]).[br]
 ## [b]Reading only:[/b] [HudViewModel] views; it never changes combat state or input. Widgets
-## redraw when the board settles ([signal BattleView.settled]), never during playback; the tile
-## info and unit panel follow the cursor and selection. Phase Start facts move the banner, turn and
-## phase as they play. On a teammate's co-op map the panels take its owner's colour.
+## redraw as the board settles ([signal BattleView.settled]); the tile info and unit panel follow
+## the cursor and selection. Phase Start facts move the banner, turn and phase as they play; units
+## landing from teammates get their own banner after. Teammates' maps take their owner's colour.
 ## @tutorial(Battle HUD): docs/design/ui-redesign/decisions.md
 
 ## The panels' theme type on a teammate's map, then the owner's seat (0 to 3): the
@@ -90,6 +89,10 @@ var _owner_seat: int = -1
 # type, given back on the player's own map.
 var _accent_panels: Dictionary[Control, StringName] = {}
 var _accent_headings: Array[Label] = []
+
+# Teammates' units that landed on the bound map since the last arrival banner, by sending seat,
+# in the order they landed. They land in the ARRIVALS hook, before the Phase Start fact.
+var _arrivals: Dictionary[int, PackedStringArray] = {}
 
 @onready var _right_column: VBoxContainer = $RightColumn
 @onready var _turn_track: TurnTrack = %TurnTrack
@@ -166,6 +169,7 @@ func bind(session: CombatSession, controller: BattleController, view: BattleView
 	_turn_bar.hold_source = controller
 	_session.batch_resolved.connect(_on_session_batch_resolved)
 	_session.bus.flow.phase_started.connect(_on_flow_phase_started)
+	_session.bus.unit.spawned.connect(_on_unit_spawned)
 	if is_instance_valid(_view):
 		_view.settled.connect(_on_view_settled)
 		_view.darkness_phase_started.connect(_on_view_darkness_phase_started)
@@ -198,6 +202,9 @@ func unbind() -> void:
 		_session.batch_resolved.disconnect(_on_session_batch_resolved)
 	if _session.bus.flow.phase_started.is_connected(_on_flow_phase_started):
 		_session.bus.flow.phase_started.disconnect(_on_flow_phase_started)
+	if _session.bus.unit.spawned.is_connected(_on_unit_spawned):
+		_session.bus.unit.spawned.disconnect(_on_unit_spawned)
+	_arrivals.clear()
 	if is_instance_valid(_view) and _view.settled.is_connected(_on_view_settled):
 		_view.settled.disconnect(_on_view_settled)
 	if (
@@ -558,14 +565,35 @@ func _show_widgets(is_shown: bool) -> void:
 	for widget: Control in widgets:
 		widget.visible = is_shown
 	if not is_shown:
-		_banner.visible = false
+		# Arrivals waiting belong to the map unbound.
+		_banner.clear()
 		_fact_log.visible = false
 		_fast_forward_wait.show_waits(PackedInt32Array())
 		_viewing.show_owner(-1)
 
 
+# Arrivals with no Phase Start after them (a tool's delivery) show once the board settles.
 func _on_view_settled() -> void:
 	refresh()
+	_show_arrivals()
+
+
+# Shows the arrival banner for each seat whose units landed since the last, lowest seat first,
+# each after the banner before it ([method PhaseBanner.show_arrival]).
+func _show_arrivals() -> void:
+	if _arrivals.is_empty():
+		return
+	var senders: Array[int] = []
+	for seat: int in _arrivals:
+		senders.append(seat)
+	senders.sort()
+	var viewer: int = CampaignLink.local_coop_seat()
+	for seat: int in senders:
+		var texts: PackedStringArray = CoopViewModel.arrival_texts(
+				_session, seat, _arrivals[seat], viewer
+		)
+		_banner.show_arrival(seat, texts[0], texts[1])
+	_arrivals.clear()
 
 
 # A redraw, a panel's new height or a resize: the fit's measures are fresh only now.
@@ -588,9 +616,24 @@ func _on_flow_phase_started(fact: CombatFact) -> void:
 	# Enemy Phase), as Godot_FE's turn banners; the vision's per-unit and per-combat windows (Unit
 	# Turn Start, Before Combat, ...) get none, as a banner would flash over every exchange.
 	_banner.show_phase(fact.side, fact.amount)
+	# Units landed in this Phase Start's ARRIVALS hook: their banner waits for the phase's.
+	_show_arrivals()
 	_turn_track.show_track(_track_at(fact.amount))
 	_turn_track.show_phase(_phase_of(fact.side))
 	_apply_owner_colours()
+
+
+# ASSUMPTION: (P24 561) a landing is the receiving map's UNIT_SPAWNED of a teammate's unit, as it
+# plays on the viewed map; one banner per sending seat, queued after the phase banner, never
+# stacked over it.
+func _on_unit_spawned(fact: CombatFact) -> void:
+	if not CoopViewModel.is_landing(_session, fact.actor_id):
+		return
+	var seat: int = _session.state.seat_of(fact.actor_id)
+	# Read, append and store: a packed array read from a dictionary is a copy.
+	var landed: PackedStringArray = _arrivals.get(seat, PackedStringArray())
+	landed.append(fact.actor_id)
+	_arrivals[seat] = landed
 
 
 # The track as it stood at turn, while playback lags the state: its counters move back by the

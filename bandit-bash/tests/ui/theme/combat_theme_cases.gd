@@ -121,12 +121,15 @@ const TITLE_TYPES: Array[StringName] = [
 	&"PhaseBannerTitleEnemy", &"PhaseBannerTitleDarkness", &"PhaseBannerTitleVictory",
 	&"PhaseBannerTitleDefeat", &"DetailName", &"DetailNameAlly", &"DetailNameEnemy",
 	&"PageTitleLabel", &"CoopPanelTitle", &"CoopFrozenTitle", &"SwapWindowTitle",
+	&"PhaseBannerTitleArrival0", &"PhaseBannerTitleArrival1", &"PhaseBannerTitleArrival2",
+	&"PhaseBannerTitleArrival3",
 ]
 
 ## Text types drawn in the icon font.
 const ICON_TYPES: Array[StringName] = [
 	&"ModifierGlyph", &"PhaseBannerIconPlayer", &"PhaseBannerIconEnemy", &"PhaseBannerIconDarkness",
-	&"PhaseBannerIconVictory", &"PhaseBannerIconDefeat",
+	&"PhaseBannerIconVictory", &"PhaseBannerIconDefeat", &"PhaseBannerIconArrival0",
+	&"PhaseBannerIconArrival1", &"PhaseBannerIconArrival2", &"PhaseBannerIconArrival3",
 ]
 
 ## The out-of-battle neutrals the battle theme no longer draws: panel, raised panel, border,

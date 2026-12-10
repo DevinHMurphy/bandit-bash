@@ -6,7 +6,7 @@
 # File:     battle_controller.gd
 # Author:
 # Created:  November 4, 2026
-# Modified: December 8, 2026
+# Modified: December 9, 2026
 # ==============================================================================
 
 class_name BattleController
@@ -3344,8 +3344,12 @@ func _refresh_widgets() -> void:
 
 
 # The turn bar's status: the opening swap, the battle's end, the phase playing, else state's phase.
+# Before turn 1 a map is in its opening swap whether or not this seat swaps there: a teammate's
+# map in its window, or a seat that has started while others haven't, has no phase to name.
 func _status_text() -> String:
-	if TurnInputModel.is_swapping(_session, _seat):
+	# ASSUMPTION: (P24 562) "Opening swap" on any map before turn 1, a teammate's included, as
+	# the turn panel reads "Preparing" there.
+	if _session.state.turn < 1 and not _session.is_finished:
 		return "Opening swap"
 	if _session.is_finished:
 		return "Won" if _session.is_won else "Lost"
