@@ -731,6 +731,14 @@ corner_radius_top_right = 4
 corner_radius_bottom_right = 4
 corner_radius_bottom_left = 4
 
+[sub_resource type="FontVariation" id="FontVariation_ur6g_commander_name"]
+base_font = ExtResource("2_dtkdr")
+variation_opentype = {
+2003265652: 800
+}
+spacing_top = -7
+spacing_bottom = -8
+
 [resource]
 default_font = SubResource("FontVariation_qnfuf")
 default_font_size = 16
@@ -1182,3 +1190,14 @@ AccentFillButton/styles/hover = SubResource("StyleBoxFlat_ur6e_accent_fill")
 AccentFillButton/styles/hover_pressed = SubResource("StyleBoxFlat_ur6e_accent_fill")
 AccentFillButton/styles/normal = SubResource("StyleBoxFlat_ur6e_accent_fill")
 AccentFillButton/styles/pressed = SubResource("StyleBoxFlat_ur6e_accent_fill")
+; UR6g: New Run's commander name at line height 1 (Alegreya 800 40, its 55-unit line trimmed to
+; 40), and the carousel cards' chooser marks 14 semibold (NewRun, LobbyCommander).
+; ASSUMPTION: P24 646 - the board's line-height 1, the half-leading trimmed off top and bottom.
+CommanderNameLabel/base_type = &"Label"
+CommanderNameLabel/colors/font_color = Color(0.9098039, 0.8862745, 0.83137256, 1)
+CommanderNameLabel/font_sizes/font_size = 40
+CommanderNameLabel/fonts/font = SubResource("FontVariation_ur6g_commander_name")
+SmallSemiboldLabel/base_type = &"Label"
+SmallSemiboldLabel/colors/font_color = Color(0.9098039, 0.8862745, 0.83137256, 1)
+SmallSemiboldLabel/font_sizes/font_size = 14
+SmallSemiboldLabel/fonts/font = SubResource("FontVariation_ur6f_semibold")

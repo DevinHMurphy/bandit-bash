@@ -47,8 +47,8 @@ const FACTION_SIZE: int = 14
 const FACTION_SPACING: int = 2
 const GLOW_SIZE: Vector2 = Vector2(520.0, 620.0)
 const GLOW_ALPHA: float = 0.13
-# How far the glow starts left of the hero column: the screens' 48 margin, to the window's edge.
-const GLOW_LEAD: float = 48.0
+# Where the glow starts in the window, as the boards draw it.
+const GLOW_AT: Vector2 = Vector2(40.0, 40.0)
 const WELL_SIDE: float = 44.0
 const ICON_SIDE: float = 32.0
 const WEAPON_NAME_SIZE: int = 16
@@ -135,18 +135,16 @@ func _test_hero(screen: Control, picker: CommanderPicker) -> void:
 			and faction.text.contains("Mercenary")
 	), faction.text)
 	var glow: BackgroundGlow = detail.get_glow()
-	var frame: Rect2 = (detail.get_node(^"HeroFrame") as Control).get_global_rect()
 	var drawn: Rect2 = glow.get_global_rect()
-	_check.call("commander board: the accent glow at 13%, 520 by 620, behind the column", (
+	_check.call("commander board: the accent glow at 13%, 520 by 620 at (40, 40), behind it", (
 			glow.preset == BackgroundGlow.Preset.COMMANDER
 			and glow.colour == UiTokens.color(UiTokens.ACCENT)
 			and is_equal_approx(glow.alpha, GLOW_ALPHA)
 			and glow.size.is_equal_approx(GLOW_SIZE)
-			and absf(drawn.get_center().y - frame.get_center().y) < NEAR
-			and absf(drawn.position.x - (frame.position.x - GLOW_LEAD)) < NEAR
+			and drawn.position.distance_to(GLOW_AT) < NEAR
 			and portrait.is_greater_than(glow)
 			and glow.mouse_filter == Control.MOUSE_FILTER_IGNORE
-	), "%s; hero column %s" % [drawn, frame])
+	), str(drawn))
 	_check.call("commander board: the glow inside the window", (
 			Rect2(Vector2.ZERO, BASE_SIZE).grow(NEAR).encloses(drawn)
 	), str(drawn))

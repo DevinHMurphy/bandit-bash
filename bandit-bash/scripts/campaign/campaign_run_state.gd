@@ -6,7 +6,7 @@
 # File:     campaign_run_state.gd
 # Author:
 # Created:  November 13, 2026
-# Modified: December 2, 2026
+# Modified: December 10, 2026
 # ==============================================================================
 
 class_name CampaignRunState
@@ -297,11 +297,12 @@ func battle_request(
 ## saves, and keeps this one if the save fails. Seats that left the battle go
 ## ([method ForfeitCommand.drop_seat]); each unit's HP, deltas, growth and fall (a fallen commander
 ## stays at critical HP), heirloom lanes, runes spent and grants (ids from [param ids]) apply. The
-## node's finished battle then uses its map, records each seat's [code]COMBAT_ENDED[/code], runs
-## its heirlooms' Combat ended effects, ends every swap, pays each won map by [param rules] from
-## [param rolls] with its loot, and reaches the results unless the run is lost. Each seat's heals
-## are saved for its results: in its combat report, else under [constant LOST_MAP_HEALS_KEY].
-## Null for a null result, missing rules or rolls, or a failed copy. [param catalog] null: loaded.
+## node's finished battle then uses its map, records each seat's [code]COMBAT_ENDED[/code], hands
+## its fallen units' items to the convoy, runs its heirlooms' Combat ended effects, ends every
+## swap, pays each won map by [param rules] from [param rolls] with its loot, and reaches the
+## results unless the run is lost. Each seat's heals are saved for its results: in its combat
+## report, else under [constant LOST_MAP_HEALS_KEY]. Null for a null result, missing rules or
+## rolls, or a failed copy. [param catalog] null: loaded.
 func apply_battle(
 		result: CampaignSession.BattleResult,
 		ids: InstanceIdAllocator,
@@ -342,6 +343,7 @@ func apply_battle(
 		# no field for it.
 		ended.amount = 1 if _is_map_won(result, seat) else 0
 		next.record(ended)
+		_hand_over_fallen(next, next.seat_run(seat))
 	var contents: EffectCatalog.Index = catalog if catalog != null else EffectCatalog.index()
 	var heals: Dictionary[int, Dictionary] = {}
 	for seat: int in next.seat_numbers():
@@ -759,8 +761,9 @@ static func _apply_loot(
 
 
 # Each of the seat's units in result, in roster order: its HP, the battle's permanent deltas and
-# growth changes, and a fall to the fallen list, its items kept (permadeath). A fallen commander
-# instead stays in the army with rules' share of its battle max HP, halves up, at least 1.
+# growth changes, and a fall to the fallen list (permadeath; its items leave at the combat's end,
+# _hand_over_fallen). A fallen commander instead stays in the army with rules' share of its
+# battle max HP, halves up, at least 1.
 static func _apply_units(
 		seat_run: SeatRun, result: CampaignSession.BattleResult, rules: CombatRewardRules
 ) -> void:
@@ -793,6 +796,26 @@ static func _apply_units(
 	for unit: UnitInstance in fell:
 		seat_run.army.erase(unit)
 		seat_run.fallen.append(unit)
+
+
+# At a combat's end every item a fallen unit of seat_run holds goes to the convoy, unit by unit in
+# fallen order, Weapon, Equipment then Pouch, as a dismissal hands them over; an ITEM_EQUIPPED with
+# no unit each. A default stays behind, being no item. Every fallen unit is swept, so items an
+# older save left on one arrive too. The convoy takes them past its capacity: nothing is lost, and
+# an over-full convoy takes a new item only for one scrapped (ItemPlacement.is_convoy_full).
+static func _hand_over_fallen(run: CampaignRunState, seat_run: SeatRun) -> void:
+	for unit: UnitInstance in seat_run.fallen:
+		for slot: Loadout.Slot in [Loadout.Slot.WEAPON, Loadout.Slot.EQUIPMENT, Loadout.Slot.POUCH]:
+			var item_id: String = ItemPlacement.item_in(unit, slot)
+			if item_id.is_empty() or not seat_run.items.has(item_id):
+				continue
+			ItemPlacement.put_item(unit, slot, "")
+			seat_run.convoy.append(item_id)
+			var moved: CampaignFact = CampaignFact.new(
+					CampaignFact.Kind.ITEM_EQUIPPED, seat_run.seat, item_id
+			)
+			moved.definition_id = seat_run.items[item_id].definition_id
+			run.record(moved)
 
 
 # Each of the seat's heirloom copies in result gets its campaign lane: the k-th copy of an id is

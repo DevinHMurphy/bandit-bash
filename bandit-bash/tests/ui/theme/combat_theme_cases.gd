@@ -6,7 +6,7 @@
 # File:     combat_theme_cases.gd
 # Author:
 # Created:  December 3, 2026
-# Modified: December 9, 2026
+# Modified: December 10, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -122,7 +122,7 @@ const TITLE_TYPES: Array[StringName] = [
 	&"PhaseBannerTitleDefeat", &"DetailName", &"DetailNameAlly", &"DetailNameEnemy",
 	&"PageTitleLabel", &"CoopPanelTitle", &"CoopFrozenTitle", &"SwapWindowTitle",
 	&"PhaseBannerTitleArrival0", &"PhaseBannerTitleArrival1", &"PhaseBannerTitleArrival2",
-	&"PhaseBannerTitleArrival3", &"MutedHeaderLabel",
+	&"PhaseBannerTitleArrival3", &"MutedHeaderLabel", &"CommanderNameLabel",
 ]
 
 ## Text types drawn in the icon font.

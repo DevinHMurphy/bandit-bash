@@ -6,16 +6,17 @@
 # File:     camp_unit_card.gd
 # Author:
 # Created:  December 7, 2026
-# Modified: December 8, 2026
+# Modified: December 10, 2026
 # ==============================================================================
 
 class_name CampUnitCard
 extends PanelContainer
-## One unit in the Camp's army panel ([CampArmyPanel]), as the Camp board draws it: its sprite,
-## its name, its HP on the shared [HpBar] filled in the heal token, and its HP in words. While the
-## Feast is weighed ([method show_gain]) the bar pulses the HP the Feast would heal and the words
-## add it in the heal text token, such as [code]HP 19 / 27 +8[/code]. After a Feast the bar and
-## words fill up to the new HP ([method play_fill]). Shows only; takes no focus and reads no input.
+## One unit in the Camp's army panel ([CampArmyPanel]): its sprite, its name, its HP on the shared
+## [HpBar] in the battle's fill ([member HpBar.fill_token]), not the board's heal green, so HP
+## reads alike on every screen; and its HP in words. While the Feast is weighed
+## ([method show_gain]) the bar pulses the HP the Feast would heal and the words add it in the heal
+## text token, such as [code]HP 19 / 27 +8[/code]. After a Feast the bar and words fill up to the
+## new HP ([method play_fill]). Shows only; takes no focus and reads no input.
 
 ## The HP line: HP now, max HP.
 const HP_FORMAT: String = "HP %d / %d"
@@ -41,8 +42,6 @@ var _gain: int = 0
 
 
 func _ready() -> void:
-	# ASSUMPTION: (P24 285) the Camp's bars fill in the heal token, as the Camp board draws them.
-	_hp_bar.show_fill(UiTokens.color(UiTokens.HEAL))
 	_gain_label.add_theme_color_override(&"font_color", UiTokens.color(UiTokens.HEAL_TEXT))
 	_name_label.add_theme_color_override(&"font_color", UiTokens.color(UiTokens.TEXT))
 

@@ -10,39 +10,40 @@
 [ext_resource type="PackedScene" path="res://ui/common/background_glow.tscn" id="8_glow"]
 
 [node name="CommanderDetail" type="HBoxContainer"]
-theme_override_constants/separation = 32
+theme_override_constants/separation = 64
 script = ExtResource("1_detail")
 sprites = ExtResource("2_sprites")
 portraits = ExtResource("3_portraits")
 fallback_scale = 7.5
 
 [node name="HeroFrame" type="MarginContainer" parent="."]
-custom_minimum_size = Vector2(360, 0)
 layout_mode = 2
 mouse_filter = 2
+theme_override_constants/margin_left = 48
+theme_override_constants/margin_top = 27
 
 [node name="GlowAnchor" type="Control" parent="HeroFrame"]
+custom_minimum_size = Vector2(400, 420)
 layout_mode = 2
+size_flags_vertical = 0
 mouse_filter = 2
 
 [node name="Glow" parent="HeroFrame/GlowAnchor" instance=ExtResource("8_glow")]
 unique_name_in_owner = true
-layout_mode = 1
-anchors_preset = 4
-anchor_top = 0.5
-anchor_bottom = 0.5
-offset_left = -48.0
-offset_top = -310.0
-offset_right = 472.0
-offset_bottom = 310.0
-grow_vertical = 2
+layout_mode = 0
+offset_left = -56.0
+offset_top = -70.0
+offset_right = 464.0
+offset_bottom = 550.0
 preset = 6
 
 [node name="Hero" type="VBoxContainer" parent="HeroFrame"]
+custom_minimum_size = Vector2(400, 420)
 layout_mode = 2
+size_flags_vertical = 0
 mouse_filter = 2
 theme_override_constants/separation = 16
-alignment = 1
+alignment = 2
 
 [node name="Portrait" type="TextureRect" parent="HeroFrame/Hero"]
 unique_name_in_owner = true
@@ -62,7 +63,7 @@ theme_override_constants/separation = 2
 [node name="NameLabel" type="Label" parent="HeroFrame/Hero/NameBlock"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_type_variation = &"ScreenTitleLabel"
+theme_type_variation = &"CommanderNameLabel"
 text = "Commander"
 horizontal_alignment = 1
 
@@ -73,11 +74,18 @@ theme_type_variation = &"EyebrowLabel"
 horizontal_alignment = 1
 uppercase = true
 
+[node name="ChipSpot" type="MarginContainer" parent="HeroFrame/Hero/NameBlock"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/margin_top = 8
+
 [node name="Info" type="VBoxContainer" parent="."]
-custom_minimum_size = Vector2(560, 0)
+custom_minimum_size = Vector2(672, 0)
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_constants/separation = 8
+theme_override_constants/separation = 12
 
 [node name="StatLine" parent="Info" instance=ExtResource("5_stats")]
 unique_name_in_owner = true

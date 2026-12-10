@@ -6,7 +6,7 @@
 # File:     battle_bridge_cases.gd
 # Author:
 # Created:  November 13, 2026
-# Modified: December 2, 2026
+# Modified: December 10, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -210,15 +210,19 @@ func _test_apply() -> void:
 			and is_equal_approx(grown_after.growth_deltas[0].amount, 5.0)
 			and grown_after.growth_deltas[0].source_id.is_empty()
 	))
-	_check("apply: the fallen unit is in the fallen list with its items (permadeath)", (
+	var fallen_items: PackedStringArray = faller.item_ids()
+	var in_convoy: bool = not fallen_items.is_empty()
+	for item_id: String in fallen_items:
+		in_convoy = in_convoy and after.convoy.has(item_id) and after.items.has(item_id)
+	_check("apply: the fallen unit is in the fallen list, its items in the convoy (permadeath)", (
 			after.army.size() == 3
 			and not after.army.has(fallen_after)
 			and after.fallen == [fallen_after]
 			and fallen_after.hp == 0
-			and not fallen_after.item_ids().is_empty()
-			and after.items.has(fallen_after.weapon_id)
+			and fallen_after.item_ids().is_empty()
+			and in_convoy
 			and SeatRun.new(0).restore_roster(after.capture_roster()) == OK
-	))
+	), "%s; convoy %s" % [fallen_items, after.convoy])
 	_check("apply: the heirloom copy's campaign lane is saved on its entry", (
 			(after.heirlooms[0].counters.get("stance_after_combat", 0) as int) == 3
 	))
@@ -233,12 +237,15 @@ func _test_apply() -> void:
 	var kinds: PackedStringArray = []
 	for fact: CampaignFact in next.fact_log.slice(run.fact_log.size()):
 		kinds.append("%s %d" % [CampaignFact.Kind.find_key(fact.kind), fact.amount])
-	_check("apply: a won node battle uses its map and moves to the node's results", (
+	var expected: PackedStringArray = ["GAINED 0", "GAINED 0", "COMBAT_ENDED 1"]
+	for item_id: String in fallen_items:
+		expected.append("ITEM_EQUIPPED 0")
+	_check("apply: a won node battle uses its map, hands over the fallen's items, reaches results", (
 			next.flow.used_maps == PackedStringArray([M1_ID])
 			and next.flow.stage == RunFlow.Stage.RESULTS
 			and not next.is_on_map()
 			and next.node == run.node
-			and kinds == PackedStringArray(["GAINED 0", "GAINED 0", "COMBAT_ENDED 1"])
+			and kinds == expected
 	), str(kinds))
 
 	# The second battle on the one-map pool refills it: M1 is used once, not twice.
@@ -374,11 +381,13 @@ func _test_real_battle_carries_over() -> void:
 	var unit_ids: PackedStringArray = []
 	for unit: UnitInstance in second.armies[0].unit_instances:
 		unit_ids.append(unit.instance_id)
-	_check("battle: the fallen unit is absent from the next request, its items kept", (
+	var fall_weapon: String = seat_run.unit(fall_id).weapon_id
+	_check("battle: the fallen unit is absent from the next request, its weapon in the convoy", (
 			not unit_ids.has(fall_id)
 			and unit_ids.size() == 3
 			and after.fallen.size() == 1
-			and after.items.has(after.fallen[0].weapon_id)
+			and after.fallen[0].item_ids().is_empty()
+			and (fall_weapon.is_empty() or after.convoy.has(fall_weapon))
 	), str(unit_ids))
 	_check("battle: HP carries into the next battle", (
 			second_map != null

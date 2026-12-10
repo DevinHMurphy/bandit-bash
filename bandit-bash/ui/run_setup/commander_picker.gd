@@ -6,7 +6,7 @@
 # File:     commander_picker.gd
 # Author:
 # Created:  November 30, 2026
-# Modified: December 9, 2026
+# Modified: December 10, 2026
 # ==============================================================================
 
 class_name CommanderPicker
@@ -19,10 +19,10 @@ extends VBoxContainer
 ##
 ## The carousel keeps keyboard and pad focus ([method focus_carousel]); Back and confirm never
 ## take it and are reached by mouse, or by Esc / B and Enter / A on the carousel, which press them
-## so each sounds as a press does. It reports the pick ([signal confirmed]) or leaving
-## ([signal back_requested]) and never starts a run or sends a pick itself. Holds no rules.
-## In a lobby ([method show_choosers]) the cards mark who chose each commander and a
-## [ChosenByChip] under the portrait names the others who chose the one shown; never a block.
+## so each sounds as a press does. Reports the pick ([signal confirmed]) or leaving
+## ([signal back_requested]); never starts a run or sends a pick. Holds no rules. In a lobby
+## ([method show_choosers]) the cards mark who chose each commander and a [ChosenByChip], 10 under
+## the faction line, names the others who chose the one shown; never a block.
 ##
 ## @tutorial(Commanders plan): docs/plans/2026-11-30-commanders.md
 
@@ -68,9 +68,9 @@ func _ready() -> void:
 	_carousel.cancelled.connect(_on_commander_carousel_cancelled)
 	_confirm_button.pressed.connect(_on_confirm_button_pressed)
 	_back_button.pressed.connect(_on_back_button_pressed)
-	# Under the portrait, name and weapons, in the detail's hero column: the detail stays the
-	# New Run screen's as it is, and the picker, still its ancestor, keeps it as its own.
-	_chosen_by.reparent(_detail.get_portrait_rect().get_parent(), false)
+	# 10 under the faction line, in the detail's chip spot: the detail stays the New Run screen's
+	# as it is, and the picker, still its ancestor, keeps the chip as its own.
+	_chosen_by.reparent(_detail.get_chip_spot(), false)
 
 
 ## Shows [param model]'s commanders with [param selected_type_id] selected; the faction's first
@@ -82,7 +82,7 @@ func show_model(model: CommanderSelectModel, selected_type_id: String = "") -> v
 	_carousel.show_commanders(model.type_ids(), model.names(), selected)
 	_detail.show_entry(model.entry_at(selected))
 	_confirm_button.disabled = model.entries.is_empty()
-	_chosen_by.show_choosers(_choosers, get_selected_type_id())
+	_show_chosen_by()
 
 
 ## Marks who of [param choosers] chose each commander, on the cards and under the portrait; null
@@ -90,7 +90,7 @@ func show_model(model: CommanderSelectModel, selected_type_id: String = "") -> v
 func show_choosers(choosers: CommanderChoosers) -> void:
 	_choosers = choosers
 	_carousel.show_choosers(choosers)
-	_chosen_by.show_choosers(choosers, get_selected_type_id())
+	_show_chosen_by()
 
 
 ## The chip under the portrait, for tests and captures.
@@ -146,10 +146,17 @@ func get_faction_name() -> String:
 	return _model.faction_name if _model != null else ""
 
 
+# The chip for the commander shown, and its spot only while it shows, so an empty spot leaves the
+# hero column's content where it is.
+func _show_chosen_by() -> void:
+	_chosen_by.show_choosers(_choosers, get_selected_type_id())
+	_detail.get_chip_spot().visible = _chosen_by.visible
+
+
 func _on_commander_carousel_selection_changed(index: int) -> void:
 	if _model != null:
 		_detail.show_entry(_model.entry_at(index))
-	_chosen_by.show_choosers(_choosers, get_selected_type_id())
+	_show_chosen_by()
 
 
 ## Presses the confirm button as Enter or A on the carousel does, so it sounds and acts as a

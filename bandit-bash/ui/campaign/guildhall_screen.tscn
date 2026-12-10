@@ -8,6 +8,7 @@
 [ext_resource type="PackedScene" path="res://ui/campaign/team_panel.tscn" id="10_team"]
 [ext_resource type="PackedScene" path="res://ui/common/ready_toggle.tscn" id="11_toggle"]
 [ext_resource type="PackedScene" path="res://ui/common/team_ready_status.tscn" id="12_ready_status"]
+[ext_resource type="PackedScene" path="res://ui/campaign/army_view.tscn" id="13_army"]
 
 [node name="GuildhallScreen" type="Control"]
 layout_mode = 3
@@ -18,6 +19,15 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_screen")
 hint_labels = Dictionary[String, String]({
+"ARMY/compare_item": "Compare",
+"ARMY/ui_accept": "Scrap",
+"ARMY/ui_cancel": "Close",
+"ARMY/unit_detail": "Details",
+"ARMY_COMPARE/compare_item": "Close",
+"ARMY_COMPARE/ui_cancel": "Close",
+"ARMY_DETAIL/target_next": "Unit",
+"ARMY_DETAIL/target_prev": "Unit",
+"ARMY_DETAIL/ui_cancel": "Close",
 "BUY/ui_accept": "Choose",
 "BUY/ui_cancel": "Back",
 "HEIRLOOMS/open_heirlooms": "Close",
@@ -37,6 +47,7 @@ hint_labels = Dictionary[String, String]({
 "TEAM/ui_cancel": "Close",
 "TEAM_HEIRLOOMS/ui_left": "Choose",
 "TEAM_HEIRLOOMS/ui_right": "Choose",
+"open_army": "Army",
 "open_heirlooms": "Heirlooms",
 "open_menu": "Pause",
 "ready_toggle": "Ready",
@@ -95,6 +106,12 @@ custom_minimum_size = Vector2(0, 40)
 layout_mode = 2
 text = "Re-roll a prefix"
 
+[node name="ArmyButton" type="Button" parent="Layout/Scroll/Center/Box/Footer"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(88, 40)
+layout_mode = 2
+text = "Army"
+
 [node name="LeaveButton" parent="Layout/Scroll/Center/Box/Footer" instance=ExtResource("11_toggle")]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(88, 40)
@@ -131,14 +148,22 @@ unique_name_in_owner = true
 layout_mode = 1
 hints = NodePath("../ScreenHints")
 
+[node name="ArmyView" parent="." node_paths=PackedStringArray("hints") instance=ExtResource("13_army")]
+unique_name_in_owner = true
+layout_mode = 1
+hints = NodePath("../ScreenHints")
+
 [node name="ScreenHints" type="Node" parent="."]
 unique_name_in_owner = true
 script = ExtResource("4_hints")
 actions = Dictionary[StringName, PackedStringArray]({
+&"ARMY": PackedStringArray("ui_up", "ui_down", "ui_accept", "compare_item", "unit_detail", "ui_cancel"),
+&"ARMY_COMPARE": PackedStringArray("compare_item", "ui_cancel"),
+&"ARMY_DETAIL": PackedStringArray("ui_up", "ui_down", "target_prev", "target_next", "ui_cancel"),
 &"BUY": PackedStringArray("ui_left", "ui_right", "ui_up", "ui_down", "ui_accept", "ui_cancel"),
 &"HEIRLOOMS": PackedStringArray("ui_left", "ui_right", "ui_cancel", "open_heirlooms"),
-&"STOCK": PackedStringArray("ui_left", "ui_right", "ui_up", "ui_down", "ui_accept", "open_heirlooms", "ui_cancel", "open_menu"),
-&"STOCK_COOP": PackedStringArray("ui_left", "ui_right", "ui_up", "ui_down", "ui_accept", "ready_toggle", "team_panel", "open_heirlooms", "ui_cancel", "open_menu"),
+&"STOCK": PackedStringArray("ui_left", "ui_right", "ui_up", "ui_down", "ui_accept", "open_army", "open_heirlooms", "ui_cancel", "open_menu"),
+&"STOCK_COOP": PackedStringArray("ui_left", "ui_right", "ui_up", "ui_down", "ui_accept", "ready_toggle", "team_panel", "open_army", "open_heirlooms", "ui_cancel", "open_menu"),
 &"TEAM": PackedStringArray("ui_up", "ui_down", "ui_accept", "ui_cancel", "team_panel"),
 &"TEAM_HEIRLOOMS": PackedStringArray("ui_left", "ui_right", "ui_cancel")
 })
