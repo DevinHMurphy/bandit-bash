@@ -3347,8 +3347,8 @@ func _refresh_widgets() -> void:
 # Before turn 1 a map is in its opening swap whether or not this seat swaps there: a teammate's
 # map in its window, or a seat that has started while others haven't, has no phase to name.
 func _status_text() -> String:
-	# ASSUMPTION: (P24 562) "Opening swap" on any map before turn 1, a teammate's included, as
-	# the turn panel reads "Preparing" there.
+	# "Opening swap" on any map before turn 1, a teammate's included, as the turn panel reads
+	# "Preparing" there.
 	if _session.state.turn < 1 and not _session.is_finished:
 		return "Opening swap"
 	if _session.is_finished:

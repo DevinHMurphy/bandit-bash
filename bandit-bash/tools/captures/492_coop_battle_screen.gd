@@ -6,7 +6,7 @@
 # File:     492_coop_battle_screen.gd
 # Author:
 # Created:  November 23, 2026
-# Modified: November 23, 2026
+# Modified: December 9, 2026
 # ==============================================================================
 
 extends "res://tools/captures/capture_group.gd"
@@ -296,10 +296,12 @@ func _enter_standard(run: CampaignRunState) -> bool:
 	return false
 
 
-# Ends map's combat with winner, sent as its own batch, as the objectives check would.
+# Ends map's combat with winner on its turn now, sent as its own batch, as the objectives check
+# would.
 func _end(map: CombatSession, winner: CombatFact.CombatSide) -> void:
 	var ended: CombatFact = CombatFact.new(CombatFact.Kind.COMBAT_ENDED)
 	ended.side = winner
+	ended.amount = map.state.turn
 	map.engine.record(ended)
 	map.flush("capture end")
 

@@ -6,7 +6,7 @@
 # File:     swap_battle_cases.gd
 # Author:
 # Created:  November 22, 2026
-# Modified: December 2, 2026
+# Modified: December 9, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -14,11 +14,11 @@ extends RefCounted
 ## and the real catalog: the battle request listing each visitor last in its partner's army with
 ## its items, still its seat's; the visitor deployed by role on the partner's map, every map
 ## keeping its unit count; its owner controlling it there and ending its turn, the map's player
-## phase waiting for both; the opening swap window by each seat's own setting, where the visitor's
-## owner moves it onto a free deployment tile and nothing else; the swap kept across a non-combat
-## node and applied to a surprise combat; the swap and the open proposals ending when the combat
-## ends, the visitor's HP back on its owner's roster; and a map that received a sent unit losing
-## its speed bonus (BUG-037).
+## phase waiting for both; the opening swap window by the host's setting, which every seat takes,
+## where the visitor's owner moves it onto a free deployment tile and nothing else; the swap kept
+## across a non-combat node and applied to a surprise combat; the swap and the open proposals
+## ending when the combat ends, the visitor's HP back on its owner's roster; and a map that
+## received a sent unit losing its speed bonus (BUG-037).
 
 # The suite that runs this file; tests/case_files.gd finds it by this line.
 const SUITE: String = "campaign"
@@ -188,10 +188,10 @@ func _test_control(seat_count: int) -> void:
 	made.close()
 
 
-# With both settings on, the partner's map waits for both seats' Start; the visitor's owner moves
-# it onto a free deployment tile, the map's own seat can't move a unit so, and no seat swaps a
-# visitor with a host unit. With seat 0's setting off, each map waits for seat 1 only: its own map,
-# and seat 0's map, where seat 1's visitor stands.
+# With the host's setting on, which every seat takes, the partner's map waits for both seats'
+# Start; the visitor's owner moves it onto a free deployment tile, the map's own seat can't move a
+# unit so, and no seat swaps a visitor with a host unit. With the host's off, every seat's entry
+# off as CampaignService gives it, no map waits, the visitor's owner's included.
 func _test_opening_window(seat_count: int) -> void:
 	var made: CampaignSession = _swapped(seat_count)
 	var run: CampaignRunState = made.run
@@ -228,12 +228,18 @@ func _test_opening_window(seat_count: int) -> void:
 
 	var off: CampaignSession = _swapped(seat_count)
 	var off_request: CampaignSession.BattleRequest = _enter_combat(off)
-	off_request.opening_swap = {0: false}
+	for seat: int in off.seats:
+		off_request.opening_swap[seat] = false
 	var off_battle: CombatEncounter = off.begin_battle(off_request)
-	_check("%s: seat 0's setting off, only seat 1 waits on its map and as a visitor" % [label], (
-			off_battle != null
-			and off_battle.session_of_seat(1).state.seats_to_start == PackedInt32Array([1])
-			and off_battle.session_of_seat(0).state.seats_to_start == PackedInt32Array([1])
+	var is_none_waiting: bool = off_battle != null
+	for seat: int in off.seats:
+		is_none_waiting = (
+				is_none_waiting
+				and off_battle.session_of_seat(seat).state.seats_to_start.is_empty()
+				and not off_battle.session_of_seat(seat).state.map.opening_swap_open
+		)
+	_check("%s: the host's setting off, no map waits, the visitor's owner's included" % [label], (
+			is_none_waiting
 	))
 	off.close()
 

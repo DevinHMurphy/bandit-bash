@@ -13,14 +13,14 @@ class_name CoopBattle
 extends HintSource
 ## The battle screen's co-op parts, for one seat ([BattleScreen] binds it in a battle of more than
 ## one map): the [CoopBar], the [MapsPanel] that views any map, the [SendPanel], the frozen map's
-## [FrozenBanner] and the [WaitingBanner]. It sends the seat's [SendUnitsCommand]s and
-## [CallForAidCommand]s, never other commands, and asks the screen to view a map
-## ([signal view_requested]); turn input on that map is [BattleController]'s, held off while a panel
-## here takes the keys ([method BattleController.set_held]). The send panel opens by itself once the
-## seat's own map is won and its end banner has shown ([member send_offer_delay]) whenever it can
-## send, and again when a map freezes. [signal run_lost] fires once the run can't be saved. It reads
-## the encounter each frame, so it works the same on a host and on a client's mirror. In co-op it is
-## the hint bar's source, passing the controller's contexts through.
+## [FrozenBanner] and the [WaitingBanner] (not where the seat still plays). It sends the seat's
+## [SendUnitsCommand]s and [CallForAidCommand]s, never other commands, and asks the screen to view
+## a map ([signal view_requested]); turn input on that map is [BattleController]'s, held off while
+## a panel here takes the keys ([method BattleController.set_held]). The send panel opens by
+## itself once the seat's own map is won and its end banner has shown ([member send_offer_delay])
+## whenever it can send, and again when a map freezes. [signal run_lost] fires once the run can't
+## be saved. It reads the encounter each frame, so it works the same on a host and on a client's
+## mirror. In co-op it is the hint bar's source, passing the controller's contexts through.
 ##
 ## @tutorial(Co-op combat plan): docs/plans/2026-11-20-coop-combat.md
 
@@ -460,14 +460,18 @@ func _state_key() -> String:
 	return ",".join(parts)
 
 
+# The wait shows once the seat's own map has ended, but not on a viewed map that waits on the seat.
 func _draw_banners(own: CombatSession, viewed: CombatSession) -> void:
 	var is_frozen: bool = viewed != null and _encounter.is_frozen(viewed.session_id)
 	_frozen.visible = is_frozen and not _is_run_lost
 	if _frozen.visible:
 		_frozen.show_map(CoopViewModel.map_title(viewed, _seat), viewed.seats.has(_seat))
+	# ASSUMPTION: (P24 581) no wait while the seat has its part of the viewed map's turn to play:
+	# a sent unit that can act, or its End Turn there still owed (BUG-120).
+	var has_part: bool = viewed != null and CoopViewModel.can_act_on(viewed, _seat)
 	if _is_run_lost:
 		_waiting.show_run_lost()
-	elif own != null and own.is_finished and not _encounter.is_finished():
+	elif own != null and own.is_finished and not _encounter.is_finished() and not has_part:
 		_waiting.show_waiting(CoopViewModel.maps_left(_encounter))
 	else:
 		_waiting.visible = false

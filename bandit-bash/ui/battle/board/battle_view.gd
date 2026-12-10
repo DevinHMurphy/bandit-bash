@@ -6,7 +6,7 @@
 # File:     battle_view.gd
 # Author:
 # Created:  November 4, 2026
-# Modified: December 7, 2026
+# Modified: December 9, 2026
 # ==============================================================================
 
 class_name BattleView
@@ -833,12 +833,12 @@ func map_rect() -> Rect2:
 
 ## How the board differs from the session's state, one line per difference: a unit with no token
 ## or a token with no unit, a token on the wrong tile or position, or showing the wrong HP, Stance,
-## Block, held weapon's profile, turn or phase, or its info drawing other HP, Stance or profile mark
-## than the token holds; a drawn map object with no mark, or a mark off its tile or showing another
-## state; joined walls joining other doors and breakables than stand closed ([JoinedTerrain]).
-## Empty when they agree. A staged walk's token ([method stage_walk]) is placed right on its
-## staged tile once there, anywhere while it walks; its tile must still be the unit's. For tests
-## and debugging; meaningful once [method is_settled].
+## Block, held weapon's profile, turn or phase, or its info drawing other HP, Stance or profile
+## mark than the token holds; a drawn map object with no mark, or a mark off its tile or showing
+## another state; joined walls joining other doors and breakables than stand closed
+## ([JoinedTerrain]). Empty when they agree. A staged walk's token ([method stage_walk]) is placed
+## right on its staged tile once there, anywhere while it walks; its tile must still be the unit's.
+## For tests and debugging; meaningful once [method is_settled].
 func mismatches() -> PackedStringArray:
 	var found: PackedStringArray = []
 	if _session == null:
@@ -1348,9 +1348,9 @@ func _max_hp_of(unit_id: String, fallback: int) -> int:
 	return _session.stats(unit_id).get_int(CombatValue.Key.HP)
 
 
-# A staged walk to the move's tile already walked it (question 34 (3)): the token takes its new tile
-# where it stands, with no second walk and no wait. Any other move of a staged unit snaps it back
-# first, so the walk starts from its tile.
+# A staged walk to the move's tile already walked it: the token takes its new tile where it stands,
+# with no second walk and no wait. Any other move of a staged unit snaps it back first, so the
+# walk starts from its tile.
 func _on_unit_moved(fact: CombatFact) -> void:
 	var token: UnitToken = token_of(fact.actor_id)
 	if token == null or fact.tile == CombatFact.NO_TILE:

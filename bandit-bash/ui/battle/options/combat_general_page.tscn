@@ -94,7 +94,7 @@ uppercase = true
 unique_name_in_owner = true
 layout_mode = 2
 title_text = "Opening swap"
-note_text = "Each battle opens with a window to trade your units' tiles before turn 1, closed by Start. In co-op each player's own setting decides their units' swap."
+note_text = "Each battle opens with a window to trade your units' tiles before turn 1, closed by Start. In co-op the host's setting decides every player's swap."
 
 [node name="Pair" type="HBoxContainer" parent="."]
 layout_mode = 2

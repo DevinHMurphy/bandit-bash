@@ -6,7 +6,7 @@
 # File:     400_victory.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: November 19, 2026
+# Modified: December 9, 2026
 # ==============================================================================
 
 extends "res://tools/captures/capture_group.gd"
@@ -28,7 +28,8 @@ func run() -> bool:
 	return true
 
 
-# The battle recorded as won and played through, with no end banner wait.
+# The battle recorded as won on its turn now, as the objectives check would, and played through,
+# with no end banner wait.
 func _win_battle() -> void:
 	var view: BattleView = battle_view()
 	var session: CombatSession = view.get_session()
@@ -38,6 +39,7 @@ func _win_battle() -> void:
 	leveler.xp = CombatRewardRules.load_default().xp_per_level - 1
 	var ended: CombatFact = CombatFact.new(CombatFact.Kind.COMBAT_ENDED)
 	ended.side = CombatFact.CombatSide.PLAYER
+	ended.amount = session.state.turn
 	session.engine.record(ended)
 	settle(view)
 	view.settled.emit()

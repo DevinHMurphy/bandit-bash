@@ -6,7 +6,7 @@
 # File:     heirloom_bar.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: December 8, 2026
+# Modified: December 9, 2026
 # ==============================================================================
 
 class_name HeirloomBar
@@ -56,7 +56,7 @@ const HINT_CONTEXT: StringName = &"HEIRLOOMS"
 ## does.
 @export var handles_focus_input: bool = false
 
-# ASSUMPTION: (P24 308) an Xbox pad reads "RS" for open_heirlooms, its own label for R3.
+# An Xbox pad reads "RS" for open_heirlooms, its own label for R3.
 ## The action whose binding the key chip at the pill's start names: heirloom_bar_focus in battle
 ## ("RS ←"), open_heirlooms in the run header ("R3").[br]
 ## [b]Empty:[/b] no key chip, as where the bar is read only (a teammate's row).

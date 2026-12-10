@@ -6,7 +6,7 @@
 # File:     intent_view_model.gd
 # Author:
 # Created:  November 5, 2026
-# Modified: December 7, 2026
+# Modified: December 9, 2026
 # ==============================================================================
 
 class_name IntentViewModel
@@ -107,7 +107,6 @@ static func build(
 			entry.holds_post = definition.holds_post
 			entry.is_darkness_rule = intent.target_rule_id != definition.target_rule_id
 		_fill_lines(entry, session, intent)
-		entry.action_text = "\n".join(action_lines(session, intent))
 		entry.enemy_tile = state.tile_of(intent.unit_id)
 		entry.target_id = intent.target_id
 		entry.is_changed = changed.has(intent.unit_id)
@@ -258,10 +257,7 @@ class Entry:
 	var holds_post: bool = false
 	## Whether the darkness has switched it off its class's rule, to the nearest foe.
 	var is_darkness_rule: bool = false
-	## What it will do this turn, one line each ([method IntentViewModel.action_lines]); never
-	## empty for a built entry.
-	var action_text: String = ""
-	## The first of those lines, its action ("Attack Archer").
+	## Its action this turn ("Attack Archer"), the first of [method IntentViewModel.action_lines].
 	var action_line: String = ""
 	## The song its next landed hit sings ("Sing War Song"); empty for none.
 	var song_line: String = ""

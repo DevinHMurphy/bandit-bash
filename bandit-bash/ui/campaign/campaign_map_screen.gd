@@ -6,7 +6,7 @@
 # File:     campaign_map_screen.gd
 # Author:
 # Created:  November 14, 2026
-# Modified: December 8, 2026
+# Modified: December 9, 2026
 # ==============================================================================
 
 extends Control
@@ -95,7 +95,8 @@ const _SEED_PRIME: int = 1_000_003
 
 ## How long every machine shows the drawn node and its votes before the host moves the team on.
 ## [br][b]Units:[/b] seconds. [b]0:[/b] at once, with no moment ([method end_draw_moment]).
-# 1.5 s: the battle's phase banner hold (PhaseBanner.hold_time); RF-069 has no value.
+# 1.5 s: RF-069 has no value. It doesn't follow the phase banner's hold (PhaseBanner.hold_time,
+# 0.9 s).
 # ASSUMPTION: (P24 500) kept at 1.5 s, so the host moves on in the winner's pulse's last 100 ms.
 @export_range(0.0, 5.0, 0.05) var draw_moment: float = 1.5
 

@@ -6,7 +6,7 @@
 # File:     turn_input_cases.gd
 # Author:
 # Created:  November 4, 2026
-# Modified: December 8, 2026
+# Modified: December 9, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -692,7 +692,8 @@ func _twin_send(battle: CombatEncounter, twin: CombatSession, command: Command) 
 func _compare(h: Harness, twin: CombatSession, label: String, problems: PackedStringArray) -> void:
 	var batch: CombatSession.FactBatch = h.last_batch()
 	if batch == null or batch.is_rejected():
-		problems.append("%s: %s" % [label, "nothing sent" if batch == null else batch.rejected_reason])
+		var reason: String = "nothing sent" if batch == null else batch.rejected_reason
+		problems.append("%s: %s" % [label, reason])
 	elif h.session.state_hash() != twin.state_hash():
 		problems.append("%s: the state differs from the twin's after %s" % [label, batch.label])
 
@@ -708,7 +709,11 @@ static func _driver_turn(session: CombatSession, unit_id: String) -> UnitTurnCom
 	for tile: Vector2i in ends:
 		for foe: String in foes:
 			var attack: UnitTurnCommand = UnitTurnCommand.new(
-					0, unit_id, UnitTurnCommand.Action.ATTACK, foe, _driver_walk(session, unit_id, tile)
+					0,
+					unit_id,
+					UnitTurnCommand.Action.ATTACK,
+					foe,
+					_driver_walk(session, unit_id, tile),
 			)
 			if attack.validate(session).is_empty():
 				return attack
@@ -1020,7 +1025,9 @@ func _pick(h: Harness, tile: Vector2i) -> void:
 
 
 # Chooses the open radial menu's wedge for kind by its letter key, which acts at once.
-func _choose_kind(h: Harness, kind: TurnInputModel.ActionKind, problems: PackedStringArray) -> void:
+func _choose_kind(
+		h: Harness, kind: TurnInputModel.ActionKind, problems: PackedStringArray
+) -> void:
 	var menu: ActionMenu = h.host.top() as ActionMenu
 	if menu == null:
 		problems.append("no action menu for %s" % [TurnInputModel.ACTION_LABELS[kind]])

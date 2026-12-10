@@ -6,7 +6,7 @@
 # File:     unit_info_layer.gd
 # Author:
 # Created:  November 6, 2026
-# Modified: December 2, 2026
+# Modified: December 9, 2026
 # ==============================================================================
 
 class_name UnitInfoLayer
@@ -79,8 +79,12 @@ extends CanvasLayer
 var _infos: Dictionary[String, UnitInfo] = {}
 var _tokens: Dictionary[String, UnitToken] = {}
 
-# The board-to-screen transform of the last follow().
+# The board-to-screen transform of the last follow(), and the map area then, on the screen.
 var _to_screen: Transform2D = Transform2D.IDENTITY
+var _area: Rect2 = Rect2()
+
+# Where the info scene puts its item slots, read from the first info made; Vector2.INF before it.
+var _slots_home: Vector2 = Vector2.INF
 
 # Each live pop-up and, at the same index, the board point it rose from, its stack's key (empty:
 # none) and its row in that stack (0 the newest).
@@ -161,12 +165,14 @@ func add_info(unit_id: String, token: UnitToken) -> UnitInfo:
 	remove_info(unit_id)
 	var info: UnitInfo = info_scene.instantiate()
 	add_child(info)
+	if not _slots_home.is_finite():
+		_slots_home = info.get_item_slots().position
 	token.info = info
 	_infos[unit_id] = info
 	_tokens[unit_id] = token
 	token.tree_exiting.connect(_on_token_tree_exiting.bind(unit_id, token), CONNECT_ONE_SHOT)
-	_place(unit_id, info_scale())
 	info.set_items_shown(_is_items_shown)
+	_place(unit_id, info_scale())
 	if _session != null and _session.playback.pending() == 0:
 		_read_modifiers(unit_id)
 		if _is_items_shown:
@@ -249,6 +255,7 @@ func set_items_shown(is_shown: bool) -> void:
 		var info: UnitInfo = _infos[unit_id]
 		if is_instance_valid(info):
 			info.set_items_shown(is_shown)
+			_place(unit_id, info_scale())
 	if is_shown and _session != null and _session.playback.pending() == 0:
 		refresh_items()
 
@@ -406,10 +413,11 @@ func popup_row_of(popup: Node2D) -> int:
 
 ## Puts every info over its token, as [param to_screen] (the camera's board-to-screen transform,
 ## [method CameraRig.board_to_screen]) draws the token, scaled as [method info_scale] says,
-## with its token's fade; and every pop-up over its board point, dropping those that freed
-## themselves. Writes only what changed.
+## with its token's fade and its item slots kept inside the map area; and every pop-up over its
+## board point, dropping those that freed themselves. Writes only what changed.
 func follow(to_screen: Transform2D) -> void:
 	_to_screen = to_screen
+	_area = IntentDisplay.map_bounds(self) if is_inside_tree() else Rect2()
 	var scale_now: float = info_scale()
 	for unit_id: String in _infos:
 		_place(unit_id, scale_now)
@@ -628,6 +636,27 @@ func _place(unit_id: String, scale_now: float) -> void:
 		info.modulate = token.modulate
 	if info.visible != token.visible:
 		info.visible = token.visible
+	_keep_slots_inside(info, scale_now)
+
+
+# ASSUMPTION: (P24 583) a token's item slots move alone, inside the map area, where they would
+# cross its edge, as the intent chips are kept inside it; the rest of the info stays on its token.
+# Moves info's slot column from the scene's place as far as keeps it inside the last follow()'s
+# map area, as the info is drawn at scale_now.
+func _keep_slots_inside(info: UnitInfo, scale_now: float) -> void:
+	var slots: Control = info.get_item_slots()
+	if not slots.visible or not _area.has_area() or not _slots_home.is_finite():
+		return
+	var top_left: Vector2 = info.position + _slots_home * scale_now
+	var end: Vector2 = top_left + slots.size * scale_now
+	var shift: Vector2 = Vector2.ZERO
+	shift.x = maxf(_area.position.x - top_left.x, 0.0)
+	shift.x += minf(_area.end.x - (end.x + shift.x), 0.0)
+	shift.y = maxf(_area.position.y - top_left.y, 0.0)
+	shift.y += minf(_area.end.y - (end.y + shift.y), 0.0)
+	var at: Vector2 = _slots_home + shift / maxf(scale_now, 0.01)
+	if slots.position != at:
+		slots.position = at
 
 
 # Puts the pop-up at index over its board point, raised by its row, and its stack moved down as
