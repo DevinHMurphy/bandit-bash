@@ -6,7 +6,7 @@
 # File:     background_glow.gd
 # Author:
 # Created:  December 3, 2026
-# Modified: December 3, 2026
+# Modified: December 9, 2026
 # ==============================================================================
 
 class_name BackgroundGlow
@@ -22,21 +22,24 @@ extends TextureRect
 ## @tutorial(UI style guide, Background glow): docs/design/ui-style.md
 
 ## The style guide's glows. [constant EVENT] keeps [member colour], which the event screen sets
-## per event; the others set it from a token.
-enum Preset { NONE, EVENT, MAP, TREASURE, CAMP, MAIN_EXTRA }
+## per event; the others set it from a token. [constant COMMANDER] is the commander select's,
+## behind the hero column ([CommanderDetail]).
+enum Preset { NONE, EVENT, MAP, TREASURE, CAMP, MAIN_EXTRA, COMMANDER }
 
 ## The gradient texture's side, in pixels. It is stretched over the rect, so it sets only how
 ## smooth the fade is.
 const TEXTURE_SIZE: int = 256
 
 # Each preset's colour token (none for EVENT), alpha, centre and fade radius: tokens.json glow,
-# and the radial-gradient recipes of the Event, CampaignMap, Treasure, Camp and Main boards.
-# Treasure and Camp fade at their rect's closest side, so from the centre to the edge.
+# and the radial-gradient recipes of the Event, CampaignMap, Treasure, Camp, Main and NewRun
+# boards. Treasure, Camp and Commander fade at their rect's closest side, so from the centre to
+# the edge.
 const _PRESET_COLOURS: Dictionary[Preset, StringName] = {
 	Preset.MAP: UiTokens.ACCENT,
 	Preset.TREASURE: UiTokens.ACCENT,
 	Preset.CAMP: UiTokens.FIRE,
 	Preset.MAIN_EXTRA: UiTokens.DARKNESS,
+	Preset.COMMANDER: UiTokens.ACCENT,
 }
 const _PRESET_ALPHAS: Dictionary[Preset, float] = {
 	Preset.EVENT: 0.10,
@@ -44,6 +47,7 @@ const _PRESET_ALPHAS: Dictionary[Preset, float] = {
 	Preset.TREASURE: 0.16,
 	Preset.CAMP: 0.16,
 	Preset.MAIN_EXTRA: 0.10,
+	Preset.COMMANDER: 0.13,
 }
 const _PRESET_CENTRES: Dictionary[Preset, Vector2] = {
 	Preset.EVENT: Vector2(0.30, 0.45),
@@ -51,6 +55,7 @@ const _PRESET_CENTRES: Dictionary[Preset, Vector2] = {
 	Preset.TREASURE: Vector2(0.50, 0.50),
 	Preset.CAMP: Vector2(0.50, 0.50),
 	Preset.MAIN_EXTRA: Vector2(0.70, 0.40),
+	Preset.COMMANDER: Vector2(0.50, 0.50),
 }
 const _PRESET_FADES: Dictionary[Preset, float] = {
 	Preset.EVENT: 0.55,
@@ -58,6 +63,7 @@ const _PRESET_FADES: Dictionary[Preset, float] = {
 	Preset.TREASURE: 0.50,
 	Preset.CAMP: 0.50,
 	Preset.MAIN_EXTRA: 0.60,
+	Preset.COMMANDER: 0.50,
 }
 
 ## Which recipe sets [member colour], [member alpha], [member centre] and [member fade_radius]

@@ -6,7 +6,7 @@
 # File:     theme_cases.gd
 # Author:
 # Created:  November 18, 2026
-# Modified: December 8, 2026
+# Modified: December 10, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -16,7 +16,7 @@ extends RefCounted
 ## themes a token of either set at some alpha, white, clear or a listed placeholder; no font size
 ## under 14 in the project theme or under 12 in the battle theme but the listed icon glyphs; the
 ## type scale's fonts with each font folder's licence; the row looks; each seat's event log frame;
-## the modifier icon types. The combat set is [code]combat_theme_cases.gd[/code]'s. No autoload is
+## the modifier icon types; the New Run board's types. The combat set is [code]combat_theme_cases.gd[/code]'s. No autoload is
 ## named or needed.
 
 # The suite that runs this file; tests/case_files.gd finds it by this line.
@@ -36,7 +36,7 @@ const GUIDE: Dictionary[StringName, String] = {
 	&"block_text": "89b4df", &"darkness_text": "bba5ea", &"seat_0": "1f5ae0", &"seat_1": "4be37a",
 	&"seat_2": "e486f5", &"seat_3": "fff06a", &"seat_0_text": "8fb0ff", &"seat_2_text": "eb9cf7",
 	&"fire": "d98c3c", &"rarity_common": "a6afb9", &"rarity_uncommon": "89b4df",
-	&"rarity_rare": "6fd6c8", &"rarity_legendary": "bba5ea",
+	&"rarity_rare": "6fd6c8", &"rarity_legendary": "bba5ea", &"panel_sunken": "1c2026",
 }
 
 ## The chip fills text sits on: warnings and the enemy side, the darkness banner and log rows.
@@ -70,6 +70,17 @@ const ICON_FONT_FILE: String = (
 		"res://assets/fonts/material_design_icons/material_design_icons.ttf"
 )
 const ICON_FONT_LICENCE: String = "res://assets/fonts/material_design_icons/LICENSE"
+
+## The New Run board's types, each its base: round arrows, carousel cards, wells, rows and labels.
+const BOARD_TYPES: Dictionary[StringName, StringName] = {
+	&"RoundButton": &"Button", &"CarouselCardButton": &"Button",
+	&"SunkenRowPanel": &"PanelContainer", &"IconWellPanel": &"PanelContainer",
+	&"UnitWellPanel": &"PanelContainer", &"BodySemiboldLabel": &"Label",
+	&"ChipLabel": &"Label", &"MutedHeaderLabel": &"Label",
+}
+
+## The round arrows: 40 across, so each state's corner radius is half that.
+const ROUND_RADIUS: int = 20
 
 ## Each font folder, which holds its OFL licence.
 const FONT_FOLDERS: PackedStringArray = [
@@ -120,6 +131,7 @@ func run() -> void:
 	_test_rows()
 	_test_log_seat_frames()
 	_test_icon_glyphs()
+	_test_board_types()
 
 
 # The Palette holds the guide's tokens and nothing else; UiTokens reads the same values.
@@ -333,6 +345,38 @@ func _test_log_seat_frames() -> void:
 		_check.call("seat frames: %s is EventLogPanel with a %d-unit %s border" % [
 			type, SEAT_BORDER_WIDTH, UiTokens.SEATS[seat],
 		], wrong.is_empty(), "; ".join(wrong))
+
+
+# The New Run board's types in both themes on their bases; the round arrows round in every state;
+# the selected card raised with no border; the sunken row's fill panel_sunken, text and muted on it.
+func _test_board_types() -> void:
+	var wrong: PackedStringArray = []
+	for theme: Theme in [_game, _battle]:
+		for type: StringName in BOARD_TYPES:
+			if theme.get_type_variation_base(type) != BOARD_TYPES[type]:
+				wrong.append("%s %s base %s" % [theme.resource_path.get_file(), type,
+					theme.get_type_variation_base(type)])
+	for state: StringName in [&"normal", &"hover", &"pressed", &"hover_pressed", &"disabled"]:
+		var box: StyleBoxFlat = _game.get_stylebox(state, &"RoundButton") as StyleBoxFlat
+		if box == null or box.corner_radius_bottom_right != ROUND_RADIUS:
+			wrong.append("RoundButton %s" % [state])
+	var card: StyleBoxFlat = _game.get_stylebox(&"pressed", &"CarouselCardButton") as StyleBoxFlat
+	if (
+			card == null or card.bg_color != UiTokens.color(UiTokens.PANEL_RAISED)
+			or card.border_width_top + card.border_width_bottom != 0
+	):
+		wrong.append("CarouselCardButton pressed")
+	var row: StyleBoxFlat = _game.get_stylebox(&"panel", &"SunkenRowPanel") as StyleBoxFlat
+	if row == null or row.bg_color != UiTokens.color(UiTokens.PANEL_SUNKEN):
+		wrong.append("SunkenRowPanel fill")
+	_check.call("board types: New Run's types on their bases, in both themes", wrong.is_empty(), (
+			"; ".join(wrong)
+	))
+	for text: StringName in [UiTokens.TEXT, UiTokens.TEXT_MUTED]:
+		var ratio: float = contrast(UiTokens.color(text), UiTokens.color(UiTokens.PANEL_SUNKEN))
+		_check.call("contrast: %s on panel_sunken is %.2f:1 (at least %.1f)" % [
+			text, ratio, MIN_CONTRAST,
+		], ratio >= MIN_CONTRAST)
 
 
 # How box differs from own, the frame's own look, past a 2-unit border in border.

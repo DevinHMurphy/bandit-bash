@@ -3,45 +3,75 @@
 [ext_resource type="Script" path="res://ui/run_setup/commander_detail.gd" id="1_detail"]
 [ext_resource type="Resource" path="res://assets/sprites/units/unit_sprites.tres" id="2_sprites"]
 [ext_resource type="Resource" path="res://ui/run_setup/commander_portraits.tres" id="3_portraits"]
-[ext_resource type="PackedScene" path="res://ui/campaign/default_weapon_entry.tscn" id="4_weapon"]
+[ext_resource type="PackedScene" path="res://ui/run_setup/commander_weapon_row.tscn" id="4_weapon"]
 [ext_resource type="PackedScene" path="res://ui/run_setup/commander_stat_line.tscn" id="5_stats"]
 [ext_resource type="PackedScene" path="res://ui/run_setup/starting_army_row.tscn" id="6_army"]
 [ext_resource type="PackedScene" path="res://ui/common/text/effect_text.tscn" id="7_text"]
+[ext_resource type="PackedScene" path="res://ui/common/background_glow.tscn" id="8_glow"]
 
 [node name="CommanderDetail" type="HBoxContainer"]
 theme_override_constants/separation = 32
 script = ExtResource("1_detail")
 sprites = ExtResource("2_sprites")
 portraits = ExtResource("3_portraits")
-fallback_scale = 6
+fallback_scale = 7.5
 
-[node name="Hero" type="VBoxContainer" parent="."]
+[node name="HeroFrame" type="MarginContainer" parent="."]
 custom_minimum_size = Vector2(360, 0)
 layout_mode = 2
+mouse_filter = 2
+
+[node name="GlowAnchor" type="Control" parent="HeroFrame"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Glow" parent="HeroFrame/GlowAnchor" instance=ExtResource("8_glow")]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 4
+anchor_top = 0.5
+anchor_bottom = 0.5
+offset_left = -48.0
+offset_top = -310.0
+offset_right = 472.0
+offset_bottom = 310.0
+grow_vertical = 2
+preset = 6
+
+[node name="Hero" type="VBoxContainer" parent="HeroFrame"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 16
 alignment = 1
 
-[node name="Portrait" type="TextureRect" parent="Hero"]
+[node name="Portrait" type="TextureRect" parent="HeroFrame/Hero"]
 unique_name_in_owner = true
 texture_filter = 1
-custom_minimum_size = Vector2(192, 192)
+custom_minimum_size = Vector2(240, 240)
 layout_mode = 2
 size_flags_horizontal = 4
 mouse_filter = 2
 expand_mode = 1
 stretch_mode = 5
 
-[node name="NameLabel" type="Label" parent="Hero"]
+[node name="NameBlock" type="VBoxContainer" parent="HeroFrame/Hero"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 2
+
+[node name="NameLabel" type="Label" parent="HeroFrame/Hero/NameBlock"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_type_variation = &"TitleLabel"
+theme_type_variation = &"ScreenTitleLabel"
 text = "Commander"
 horizontal_alignment = 1
 
-[node name="Weapons" type="Label" parent="Hero"]
+[node name="Weapons" type="Label" parent="HeroFrame/Hero/NameBlock"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_type_variation = &"HeaderLabel"
+theme_type_variation = &"EyebrowLabel"
 horizontal_alignment = 1
+uppercase = true
 
 [node name="Info" type="VBoxContainer" parent="."]
 custom_minimum_size = Vector2(560, 0)
@@ -53,22 +83,9 @@ theme_override_constants/separation = 8
 unique_name_in_owner = true
 layout_mode = 2
 
-[node name="WeaponPanel" type="PanelContainer" parent="Info"]
-layout_mode = 2
-theme_type_variation = &"RowPanel"
-
-[node name="Column" type="VBoxContainer" parent="Info/WeaponPanel"]
-layout_mode = 2
-theme_override_constants/separation = 0
-
-[node name="WeaponEntry" parent="Info/WeaponPanel/Column" instance=ExtResource("4_weapon")]
+[node name="WeaponRow" parent="Info" instance=ExtResource("4_weapon")]
 unique_name_in_owner = true
 layout_mode = 2
-
-[node name="WeaponLine" type="Label" parent="Info/WeaponPanel/Column"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_type_variation = &"MutedLabel"
 
 [node name="TraitPanel" type="PanelContainer" parent="Info"]
 unique_name_in_owner = true
@@ -134,8 +151,9 @@ unique_name_in_owner = true
 layout_mode = 2
 
 [node name="ArmyHeading" type="Label" parent="Info"]
+unique_name_in_owner = true
 layout_mode = 2
-theme_type_variation = &"HeaderLabel"
+theme_type_variation = &"MutedHeaderLabel"
 text = "Starting army"
 
 [node name="ArmyRow" parent="Info" instance=ExtResource("6_army")]

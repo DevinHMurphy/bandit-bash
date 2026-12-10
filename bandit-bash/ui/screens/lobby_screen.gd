@@ -6,7 +6,7 @@
 # File:     lobby_screen.gd
 # Author:
 # Created:  October 9, 2026
-# Modified: December 6, 2026
+# Modified: December 9, 2026
 # ==============================================================================
 
 extends Control
@@ -117,7 +117,6 @@ var _own_type_id: String = ""
 @onready var _back_button: Button = %BackButton
 @onready var _commander_overlay: Control = %CommanderOverlay
 @onready var _backdrop: Panel = %Backdrop
-@onready var _glow: BackgroundGlow = %BackgroundGlow
 @onready var _picker_line: Label = %PickerLine
 @onready var _commander_picker: CommanderPicker = %CommanderPicker
 @onready var _screen_hints: ScreenHints = %ScreenHints
@@ -156,7 +155,6 @@ func _ready() -> void:
 	var backdrop: StyleBoxFlat = StyleBoxFlat.new()
 	backdrop.bg_color = UiTokens.color(UiTokens.BG)
 	_backdrop.add_theme_stylebox_override(&"panel", backdrop)
-	_glow.colour = UiTokens.color(UiTokens.ACCENT)
 	_rebuild_friends_list()
 	_refresh()
 

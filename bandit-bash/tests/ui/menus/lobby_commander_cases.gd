@@ -6,20 +6,20 @@
 # File:     lobby_commander_cases.gd
 # Author:
 # Created:  November 30, 2026
-# Modified: December 6, 2026
+# Modified: December 9, 2026
 # ==============================================================================
 
 extends RefCounted
 ## The lobby's commanders for tests/ui/menus/run_all.gd, on the real SteamNetwork hosting on the
 ## ENet dev transport in this process, with a second member added to its list as the host's
 ## admission would add it: each row shows its member's pick; Change commander opens the picker over
-## the screen (hints COMMANDER, carousel focused, on the own pick, its title line) with every pick
-## marked: "N players" and both pips for a shared pick with "Also chosen by" under the portrait,
-## "You" for the own pick alone, the chooser's name for another's; a pick another chose is never
-## blocked; a choice by keys goes through set_commander and comes back on the row; Ready locks the
-## button with its reason under it, and taking it back frees it; a resume lobby locks it with its
-## own reason and shows the saved picks. Everything is undone: the lobby left, the dev link and the
-## campaign restored. Saves nothing.
+## the screen (hints COMMANDER, carousel focused, on the own pick, New Run's page title and line,
+## 32 from the top, one glow) with every pick marked: "N players" and both pips for a shared pick
+## with "Also chosen by" under the portrait, "You" for the own pick alone, the chooser's name for
+## another's; a pick another chose is never blocked; a choice by keys goes through set_commander
+## and comes back on the row; Ready locks the button with its reason under it, and taking it back
+## frees it; a resume lobby locks it with its own reason and shows the saved picks. Everything is
+## undone: the lobby left, the dev link and the campaign restored. Saves nothing.
 
 # The suite that runs this file; tests/case_files.gd finds it by this line.
 const SUITE: String = "ui/menus"
@@ -40,6 +40,9 @@ const SECOND_PEER: int = 2
 
 # The host's stand-in Steam id on the dev transport: its peer id.
 const HOST_STEAM_ID: int = 1
+
+# The picker's margin above its header, as New Run's (new_run_screen.tscn). Units: base units.
+const PICKER_TOP: int = 32
 
 const READY_LOCK_TEXT: String = "Take back Ready to change your commander"
 const RESUME_LOCK_TEXT: String = "This run already has its commanders"
@@ -97,6 +100,19 @@ func _test_new_lobby() -> void:
 			and screen.call(&"get_picker_line") == "Player 1's lobby · you are Player 1"
 	), "overlay %s, focus %s, line '%s'" % [
 		overlay.visible, _root.gui_get_focus_owner(), screen.call(&"get_picker_line"),
+	])
+	var title: Label = screen.get_node(^"%PickerTitle")
+	var line: Label = screen.get_node(^"%PickerLine")
+	var margin: MarginContainer = overlay.get_node(^"Margin")
+	var glows: Array[Node] = overlay.find_children("*", "BackgroundGlow", true, false)
+	_check.call("lobby commanders: the title a PageTitleLabel over its line, as on New Run", (
+			title.theme_type_variation == &"PageTitleLabel"
+			and title.text == "Choose your commander"
+			and line.theme_type_variation == &"PageSubtitleLabel"
+			and margin.get_theme_constant(&"margin_top") == PICKER_TOP
+			and glows.size() == 1 and glows[0] == picker.get_detail().get_glow()
+	), "%s / %s, %d glows" % [
+		title.theme_type_variation, line.theme_type_variation, glows.size(),
 	])
 	var card: CommanderCard = _selected_card(picker)
 	var chip: ChosenByChip = picker.get_chosen_by_chip()

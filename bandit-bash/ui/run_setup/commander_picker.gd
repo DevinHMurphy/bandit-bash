@@ -6,15 +6,16 @@
 # File:     commander_picker.gd
 # Author:
 # Created:  November 30, 2026
-# Modified: December 4, 2026
+# Modified: December 9, 2026
 # ==============================================================================
 
 class_name CommanderPicker
 extends VBoxContainer
 ## The commander select, shared by the New Run screen and the lobby's overlay: the selected
 ## commander's [CommanderDetail] (the faction under its name), then the [CommanderCarousel] on the
-## left and Back and the confirm button on the right, under the status line ([method show_status]).
-## Each change of selection redraws the detail.
+## left and Back and the confirm button on the right. The error line ([method show_status]) is a
+## [MenuAlert] right-aligned 24 units above the buttons, its line up to 520 wide, drawn over the
+## detail so nothing moves when it shows. Each change of selection redraws the detail.
 ##
 ## The carousel keeps keyboard and pad focus ([method focus_carousel]); Back and confirm never
 ## take it and are reached by mouse, or by Esc / B and Enter / A on the carousel, which press them
@@ -54,7 +55,9 @@ var _choosers: CommanderChoosers = null
 @onready var _carousel: CommanderCarousel = %CommanderCarousel
 @onready var _back_button: Button = %BackButton
 @onready var _confirm_button: Button = %ConfirmButton
-@onready var _status: Label = %Status
+# ASSUMPTION: (P24 600) MenuAlert as Main draws it ("!", 10 padding); NewRunError draws neither.
+# ASSUMPTION: (P24 601) out of the layout, over the detail; in it, the screen would grow at 720.
+@onready var _alert: MenuAlert = %Alert
 @onready var _chosen_by: ChosenByChip = %ChosenByChip
 
 
@@ -95,16 +98,20 @@ func get_chosen_by_chip() -> ChosenByChip:
 	return _chosen_by
 
 
-## Shows [param text] on the error line above the buttons, in the theme's warning style; empty
-## hides the line.
+## Shows [param text] on the error line above the buttons, in the menus' alert look; empty hides
+## the line.
 func show_status(text: String) -> void:
-	_status.text = text
-	_status.visible = not text.is_empty()
+	_alert.text = text
 
 
 ## The error line's text; empty while it is hidden.
 func get_status() -> String:
-	return _status.text
+	return _alert.text
+
+
+## The error line, for tests and captures.
+func get_alert() -> MenuAlert:
+	return _alert
 
 
 ## Gives the carousel keyboard and pad focus.

@@ -14,7 +14,8 @@ layout_mode = 2
 size_flags_vertical = 4
 tooltip_text = "Previous commander"
 focus_mode = 0
-text = "<"
+theme_type_variation = &"RoundButton"
+text = "‹"
 
 [node name="Cards" type="HBoxContainer" parent="."]
 unique_name_in_owner = true
@@ -28,4 +29,5 @@ layout_mode = 2
 size_flags_vertical = 4
 tooltip_text = "Next commander"
 focus_mode = 0
-text = ">"
+theme_type_variation = &"RoundButton"
+text = "›"

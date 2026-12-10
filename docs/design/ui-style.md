@@ -146,6 +146,7 @@ Every colour comes from a token. Names are the theme's: the colours of the `Pale
 | `rarity_uncommon` | `#89b4df` | An Uncommon item, likewise |
 | `rarity_rare` | `#6fd6c8` | A Rare item, likewise |
 | `rarity_legendary` | `#bba5ea` | A Legendary item, likewise |
+| `panel_sunken` | `#1c2026` | A row set back below the panels: New Run's default weapon row (`SunkenRowPanel`, drawn at 75%) |
 
 - **Contrast:** `text` and `text_muted` on `panel` and `panel_raised` meet WCAG AA (4.5:1):
   `text` 10.30:1 on `panel` and 7.78:1 on `panel_raised`, `text_muted` 5.99:1 and 4.52:1
@@ -243,6 +244,7 @@ parent, lets the mouse through, and is the screen's first child. Its exports are
 | `TREASURE` | `accent` | 0.16 | its rect's centre | its rect's edge | Treasure board |
 | `CAMP` | `fire` | 0.16 | its rect's centre | its rect's edge | Camp board |
 | `MAIN_EXTRA` | `darkness` | 0.10 | 70% / 40% | 60% | Main board |
+| `COMMANDER` | `accent` | 0.13 | its rect's centre | its rect's nearest edge | NewRun board (520 × 620 behind the hero column) |
 
 `EVENT` keeps the colour the event screen sets. The treasure and camp glows sit behind their
 focal art, sized to it. Each screen places its own glow in its screen step.

@@ -6,7 +6,7 @@
 # File:     commander_select_cases.gd
 # Author:
 # Created:  November 30, 2026
-# Modified: December 8, 2026
+# Modified: December 9, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -14,11 +14,10 @@ extends RefCounted
 ## the faction's order; the picker opens on the faction's default, the New Run screen's too, and
 ## its carousel wraps both ways; the detail shows each commander's stat tiles (Stance second), the
 ## faction and weapons, the default weapon, trait, heirloom and army from data, and a commander
-## with no portrait shows its sprite scaled ×6 with
-## nearest filtering, one with a portrait that; keyboard (arrows, A / D, Q / E) and pad (d-pad,
-## left stick, LB / RB) step, Enter and A confirm the selected commander, Esc and B go back, and
-## up, down and Tab leave focus on the carousel. Mouse clicks are walked by the suite itself on the
-## real New Run screen. Saves nothing.
+## with no portrait shows its sprite scaled ×7.5 (240 units) with nearest filtering, one with a
+## portrait that; keyboard (arrows, A / D, Q / E) and pad (d-pad, left stick, LB / RB) step, Enter
+## and A confirm the selected commander, Esc and B go back, and up, down and Tab leave focus on the
+## carousel. Mouse clicks are walked by the suite itself on the real New Run screen. Saves nothing.
 
 # The suite that runs this file; tests/case_files.gd finds it by this line.
 const SUITE: String = "ui/menus"
@@ -34,7 +33,7 @@ const BERSERKER: String = "berserker"
 const ORDER: PackedStringArray = [SERJEANT, IRON_VIPER, BERSERKER]
 
 # The fallback portrait's scale (commander_detail.tscn) and the map sprites' edge.
-const FALLBACK_SCALE: int = 6
+const FALLBACK_SCALE: float = 7.5
 const SPRITE_SIDE: float = 32.0
 # The stat line's tiles: HP, Stance, MGT, SPD, DEF, RES, MOV, CON.
 const STAT_TILES: int = 8
@@ -138,7 +137,7 @@ func _test_detail_from_data() -> void:
 		if stat_line.get_names().size() != STAT_TILES or stat_line.get_names()[1] != "Stance":
 			problems.append("tiles %s" % [stat_line.get_names()])
 		var weapon: WeaponDefinition = _catalog.weapon(definition.starting_weapon_id)
-		var weapon_line: String = (detail.get_node(^"%WeaponLine") as Label).text
+		var weapon_line: String = detail.get_weapon_row().get_line()
 		if weapon == null or not weapon_line.begins_with("Dmg %d · Hit %d · " % [
 			weapon.damage, weapon.hit,
 		]):
@@ -176,15 +175,15 @@ func _test_detail_from_data() -> void:
 	_remove(picker)
 
 
-# No portrait: the map sprite at ×6 with nearest filtering. A portrait in the table: it shows.
+# No portrait: the map sprite at ×7.5 with nearest filtering. A portrait in the table: it shows.
 func _test_portrait_fallback() -> void:
 	var picker: CommanderPicker = _add_picker()
 	var detail: CommanderDetail = picker.get_detail()
 	var portrait_rect: TextureRect = detail.get_portrait_rect()
-	var side: float = SPRITE_SIDE * float(FALLBACK_SCALE)
+	var side: float = SPRITE_SIDE * FALLBACK_SCALE
 	var sprite: Texture2D = detail.sprites.sprite_for(SERJEANT)
-	_check.call("commander select: a commander with no portrait shows its sprite ×6, nearest", (
-			detail.fallback_scale == FALLBACK_SCALE
+	_check.call("commander select: a commander with no portrait shows its sprite ×7.5, nearest", (
+			is_equal_approx(detail.fallback_scale, FALLBACK_SCALE)
 			and detail.portraits != null
 			and detail.portraits.portrait_for(SERJEANT) == null
 			and detail.is_portrait_fallback()

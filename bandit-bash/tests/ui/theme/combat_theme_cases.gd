@@ -122,7 +122,7 @@ const TITLE_TYPES: Array[StringName] = [
 	&"PhaseBannerTitleDefeat", &"DetailName", &"DetailNameAlly", &"DetailNameEnemy",
 	&"PageTitleLabel", &"CoopPanelTitle", &"CoopFrozenTitle", &"SwapWindowTitle",
 	&"PhaseBannerTitleArrival0", &"PhaseBannerTitleArrival1", &"PhaseBannerTitleArrival2",
-	&"PhaseBannerTitleArrival3",
+	&"PhaseBannerTitleArrival3", &"MutedHeaderLabel",
 ]
 
 ## Text types drawn in the icon font.
