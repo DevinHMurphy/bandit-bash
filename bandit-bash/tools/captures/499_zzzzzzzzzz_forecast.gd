@@ -6,13 +6,13 @@
 # File:     499_zzzzzzzzzz_forecast.gd
 # Author:
 # Created:  December 8, 2026
-# Modified: December 8, 2026
+# Modified: December 10, 2026
 # ==============================================================================
 
 extends "res://tools/captures/capture_group.gd"
 ## Targeting and the docked forecast, on a seeded solo run's Standard combat standing in for the
-## run in CampaignService, which saves nothing: an attack's pick under the reticle with the
-## selected frame, the map narrowed beside the column; its forecast (strike, counter, crit line);
+## run in CampaignService, which saves nothing: an attack's pick under the crosshair with the
+## selected frame, unless one target snaps it to its forecast (strike, counter, crit line);
 ## its breakdown (Details); the target Exposed, so it can't counter (the dashed row); and a heal
 ## and a ward staff's forecasts. A melee unit is stood beside an enemy, a second unit beside it,
 ## the first hurt and the second's weapon made a staff, all in the state and noted, the board
@@ -76,14 +76,17 @@ func _battle_shots() -> void:
 	await _staff_shots(session, view, controller, actor)
 
 
-# The attack's pick under the reticle, its forecast, then its breakdown.
+# The attack's pick under the crosshair, its forecast, then its breakdown.
 func _attack_shots(
 		session: CombatSession, controller: BattleController, actor: String, target: String
 ) -> void:
 	if not await _pick(session, controller, actor, target):
 		fail("forecast: %s's attack pick didn't open on its target" % [actor])
 		return
-	await capture("forecast_reticle")
+	if controller.get_stage() == BattleController.Stage.TARGET:
+		await capture("forecast_reticle")
+	else:
+		note("forecast_reticle: one target, so no pick; Attack went straight to its forecast")
 	if await _confirm(session, controller, target):
 		await capture("forecast_attack")
 		controller.toggle_forecast_details()
@@ -171,7 +174,7 @@ func _staff_shots(
 
 
 # Selects unit_id where it stands, chooses the ring's Attack wedge (Staff while one is held) and
-# makes target current: true once in TARGET on it.
+# makes target current: true once in TARGET on it, or in CONFIRM on it when it is the only target.
 func _pick(
 		session: CombatSession, controller: BattleController, unit_id: String, target: String
 ) -> bool:
@@ -184,10 +187,12 @@ func _pick(
 		return false
 	menu.choose(ActionMenu.Slot.ATTACK)
 	await frames(SETTLE_FRAMES)
+	var at: Vector2i = session.state.tile_of(target)
+	if controller.get_stage() == BattleController.Stage.CONFIRM:
+		return controller.get_cursor_tile() == at
 	var list: TargetList = controller.get_target_list()
 	if controller.get_stage() != BattleController.Stage.TARGET or list == null:
 		return false
-	var at: Vector2i = session.state.tile_of(target)
 	for _i: int in list.size():
 		if list.current().tile == at:
 			break
@@ -196,8 +201,11 @@ func _pick(
 	return list.current().tile == at
 
 
-# Accept on target's tile in TARGET: true once its forecast shows (CONFIRM).
+# Accept on target's tile in TARGET: true once its forecast shows (CONFIRM), as it already does
+# after a one-target snap.
 func _confirm(session: CombatSession, controller: BattleController, target: String) -> bool:
+	if controller.get_stage() == BattleController.Stage.CONFIRM:
+		return true
 	controller.confirm_tile(session.state.tile_of(target))
 	await frames(SETTLE_FRAMES)
 	return controller.get_stage() == BattleController.Stage.CONFIRM

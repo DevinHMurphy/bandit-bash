@@ -125,14 +125,14 @@ func _test_map_size(screen_size: Vector2i) -> void:
 	), "right %s, panels %s, map %s" % [right, area, undocked])
 
 
-# The swap window tucks up, its foot at the map's top, while the cursor is on a tile under it or
-# the pointer is over it, and comes home when neither is.
+# The swap window tucks up, its foot at the map's top, and hides there (still open) while the
+# cursor is on a tile under it or the pointer is over it, and comes home when neither is.
 func _test_swap_tuck() -> void:
 	var tag: String = "swap tuck"
 	var controller: BattleController = _screen.get_controller()
 	var hud: BattleHud = _screen.get_hud()
 	var swap: SwapWindow = controller.swap_window
-	if not swap.visible:
+	if not swap.visible or not swap.is_open():
 		_check.call("%s: the opening swap window shows" % [tag], false)
 		return
 	var home: Rect2 = swap.get_home_rect()
@@ -142,11 +142,14 @@ func _test_swap_tuck() -> void:
 	_point_at(home.end + Vector2(0.0, home.size.y * 4.0))
 	controller.move_cursor(under)
 	hud.call(&"_process", 0.0)
-	var by_cursor: bool = swap.is_tucked()
+	var by_cursor: bool = swap.is_tucked() and not swap.visible and swap.is_open()
 	var foot: float = swap.get_global_rect().end.y
 	controller.move_cursor(far)
 	hud.call(&"_process", 0.0)
-	var cursor_home: bool = not swap.is_tucked() and swap.get_global_rect().is_equal_approx(home)
+	var cursor_home: bool = (
+			not swap.is_tucked() and swap.visible
+			and swap.get_global_rect().is_equal_approx(home)
+	)
 	_point_at(home.get_center())
 	controller.move_cursor(far)
 	hud.call(&"_process", 0.0)
@@ -155,7 +158,7 @@ func _test_swap_tuck() -> void:
 	controller.move_cursor(far)
 	hud.call(&"_process", 0.0)
 	var pointer_home: bool = not swap.is_tucked()
-	_check.call("%s: the cursor near it tucks it up to the map's top, and away brings it home" % [
+	_check.call("%s: the cursor near it tucks it up off the map and hides it; away, home" % [
 		tag,
 	], (
 			under != CombatFact.NO_TILE and by_cursor and is_equal_approx(foot, map_top)

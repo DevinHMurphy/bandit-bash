@@ -400,14 +400,15 @@ func _show_heirlooms() -> void:
 
 
 # A top strip control (the wait line, the viewing chip), while shown, at its scene place
-# (scene_top), or below the swap window while that shows: the swap window fills the strip's
+# (scene_top), or below the swap window while that is open: the swap window fills the strip's
 # middle and is drawn over the HUD.
 func _place_under_swap(control: Control, scene_top: float) -> void:
 	if not control.visible:
 		return
 	var top: float = scene_top
 	var swap: SwapWindow = _controller.swap_window if is_instance_valid(_controller) else null
-	if swap != null and swap.is_visible_in_tree():
+	# Open, tucked or not: the line stays put while the window slides up and back.
+	if swap != null and swap.is_open() and is_visible_in_tree():
 		var swap_foot: float = swap.get_home_rect().end.y - get_global_rect().position.y
 		# Below the swap window, over the map area's top edge: the top strip holds only one of
 		# them, and the opening swap is brief.
@@ -422,7 +423,7 @@ func _tuck_swap() -> void:
 	var swap: SwapWindow = _controller.swap_window if is_instance_valid(_controller) else null
 	if swap == null:
 		return
-	if not swap.is_visible_in_tree():
+	if not swap.is_open() or not is_visible_in_tree():
 		swap.set_tucked(false)
 		return
 	var tile: Vector2i = _cursor_tile()

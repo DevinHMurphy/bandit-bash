@@ -3336,7 +3336,7 @@ func _show_widgets(is_shown: bool) -> void:
 	if turn_bar != null:
 		turn_bar.visible = is_shown
 	if swap_window != null:
-		swap_window.visible = false
+		swap_window.set_open(false)
 	if panel_host != null:
 		panel_host.visible = is_shown
 	if rune_bar != null:
@@ -3364,7 +3364,7 @@ func _refresh_widgets() -> void:
 	if swap_window != null:
 		# A unit's detail over the swap hides the window.
 		# ASSUMPTION: hidden rather than shown inert; no design doc places it under a panel.
-		swap_window.visible = (
+		swap_window.set_open(
 				is_swapping and not _session.is_finished and _stage != Stage.DETAIL
 		)
 		# ASSUMPTION: the visitor's hints' wording; no design doc words them.
