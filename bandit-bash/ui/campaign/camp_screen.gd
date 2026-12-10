@@ -6,7 +6,7 @@
 # File:     camp_screen.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: December 8, 2026
+# Modified: December 10, 2026
 # ==============================================================================
 
 extends Control
@@ -44,6 +44,9 @@ extends Control
 #   "team_panel"           -> Tab; pad X          (co-op, read in _input before the GUI, which
 #                             takes Tab for focus: opens the team panel; again closes it. Not
 #                             while the pause menu is open)
+#   "open_army"            -> U; pad L3           (read in _unhandled_input while no panel is
+#                             open: the army view to re-gear, as Army does; it reads its own keys,
+#                             Compare and Details among them, while shown)
 #   Any key, pad button or click first ends the Feast's motion (Motion.skip_sequence).
 #   Mouse: clicks on the cards, rows, buttons and choices; hovering the Feast card shows its heal;
 #   hovering an heirloom shows its tooltip.
@@ -72,6 +75,9 @@ const READY_ACTION: StringName = &"ready_toggle"
 
 ## The input action that opens and closes the team panel, in co-op.
 const TEAM_ACTION: StringName = &"team_panel"
+
+## The input action that opens the army view to re-gear.
+const ARMY_ACTION: StringName = &"open_army"
 
 ## Train's question over its picker.
 const TRAIN_QUESTION: String = "Upgrade which unit?"
@@ -210,6 +216,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed(HEIRLOOMS_ACTION):
 		get_viewport().set_input_as_handled()
 		_chrome.toggle_heirlooms()
+		return
+	if event.is_action_pressed(ARMY_ACTION) and not _chrome.is_on_heirlooms():
+		get_viewport().set_input_as_handled()
+		_on_army_button_pressed()
 		return
 	if event.is_action_pressed(READY_ACTION) and _link.is_coop() and not _leave_button.disabled:
 		get_viewport().set_input_as_handled()

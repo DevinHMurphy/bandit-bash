@@ -12,11 +12,12 @@
 class_name CommanderDetail
 extends HBoxContainer
 ## The selected commander on the commander select, as the New Run board lays it out. Left, the
-## hero column: its portrait, its name and, in capitals, its faction and weapon types, over the
-## commander glow ([constant BackgroundGlow.Preset.COMMANDER]). Right: the stat tiles with Stance
-## second ([CommanderStatLine]), its default weapon ([CommanderWeaponRow]), the trait and the
-## Commander Heirloom (icon, name and [EffectText]) each in a tile, and the starting army
-## ([StartingArmyRow]). New Run and the lobby's picker share it.[br]
+## hero column, 400 by 420 and 48 in from the detail's left edge, its content at the bottom: its
+## portrait, its name and, in capitals, its faction and weapon types, over the commander glow
+## ([constant BackgroundGlow.Preset.COMMANDER]). Right, 64 after it and 672 wide, 12 apart: the
+## stat tiles with Stance second ([CommanderStatLine]), its default weapon ([CommanderWeaponRow]),
+## the trait and the Commander Heirloom (icon, name and [EffectText]) each in a tile, and the
+## starting army ([StartingArmyRow]). New Run and the lobby's picker share it.[br]
 ## [b]Portrait:[/b] the [member portraits] table's entry; a commander with none shows its map
 ## sprite [member fallback_scale] times larger with nearest filtering. Read only: never takes
 ## focus, holds no rules, reads no input action; keyword tooltips open on hover ([EffectText]).
@@ -26,9 +27,10 @@ extends HBoxContainer
 # The edge of the map sprites, 32 × 32.
 const _SPRITE_SIDE: float = 32.0
 
-# ASSUMPTION: (P24 605) the glow (HeroFrame/GlowAnchor/Glow in the scene) is NewRun's 520 × 620,
-# its left edge 48 left of the hero column, at the window's edge on both screens (their margins
-# are 48), centred on the column's height. Centred across, it would run 32 past the window.
+# The glow (HeroFrame/GlowAnchor/Glow in the scene) is NewRun's 520 × 620, 56 left of and 70 above
+# the hero column, which puts it at the board's (40, 40) on both screens (their margins are 48).
+# ASSUMPTION: (P24 645) the hero column's top 27 under the detail's (HeroFrame's margin_top): the
+# board's 110 with the details at 83, a unit above the board's 84.
 
 ## The unit sprites by unit type, the portrait's fallback.[br]
 ## [b]Unset:[/b] a commander with no portrait shows none.
@@ -69,6 +71,7 @@ var _is_fallback: bool = false
 @onready var _heirloom_text: EffectText = %HeirloomText
 @onready var _portrait: TextureRect = %Portrait
 @onready var _glow: BackgroundGlow = %Glow
+@onready var _chip_spot: MarginContainer = %ChipSpot
 
 
 ## Shows [param entry]; null clears nothing and shows nothing new.
@@ -131,6 +134,12 @@ func get_weapon_row() -> CommanderWeaponRow:
 ## The glow behind the hero column.
 func get_glow() -> BackgroundGlow:
 	return _glow
+
+
+## The spot 10 under the faction line where a picker puts a chip: hidden; whoever fills it shows
+## it, so an empty spot takes no room.
+func get_chip_spot() -> MarginContainer:
+	return _chip_spot
 
 
 func get_trait_text() -> EffectText:

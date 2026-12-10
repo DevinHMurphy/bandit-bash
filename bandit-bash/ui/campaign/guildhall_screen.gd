@@ -6,7 +6,7 @@
 # File:     guildhall_screen.gd
 # Author:
 # Created:  November 20, 2026
-# Modified: December 8, 2026
+# Modified: December 10, 2026
 # ==============================================================================
 
 extends Control
@@ -46,9 +46,12 @@ extends Control
 #                             the seat's Ready, or takes Ready back)
 #   "team_panel"           -> Tab; pad X          (co-op, read in _input before the GUI, which
 #                             takes Tab for focus: opens the team panel; again closes it. Not
-#                             while the panel or the pause menu is open)
-#   Mouse: clicks on the cards, choices, Re-roll, Leave and Team; hovering an heirloom shows its
-#   tooltip.
+#                             while the panel, the army view or the pause menu is open)
+#   "open_army"            -> U; pad L3           (read in _unhandled_input while nothing is
+#                             open over the stock: the army view, to view and scrap; it reads its
+#                             own keys while shown, and the screen reads none of its own)
+#   Mouse: clicks on the cards, choices, Re-roll, Army, Leave and Team; hovering an heirloom shows
+#   its tooltip.
 # ============================================================
 
 ## The hint context while the stock shows.
@@ -72,6 +75,9 @@ const READY_ACTION: StringName = &"ready_toggle"
 ## The input action that opens and closes the team panel, in co-op.
 const TEAM_ACTION: StringName = &"team_panel"
 
+## The input action that opens the army view.
+const ARMY_ACTION: StringName = &"open_army"
+
 ## What the host's hint bar calls each action, by action or [code]CONTEXT/action[/code], as
 ## [member ControlHintBar.labels] reads them ([method get_hint_labels]).
 @export var hint_labels: Dictionary[String, String] = {}
@@ -83,15 +89,18 @@ var _buying: int = -1
 var _link: CampaignLink = null
 var _gate: ScreenGate = null
 var _chrome: RunScreenChrome = null
+var _army: ArmyViewLink = null
 
 @onready var _stock_view: GuildhallStockView = %GuildhallStockView
 @onready var _status_label: Label = %Status
 @onready var _reroll_button: Button = %RerollButton
 @onready var _leave_button: ReadyToggle = %LeaveButton
 @onready var _team_button: Button = %TeamButton
+@onready var _army_button: Button = %ArmyButton
 @onready var _ready_status: TeamReadyStatus = %TeamReadyStatus
 @onready var _panel: GuildhallPanel = %GuildhallPanel
 @onready var _team_panel: TeamPanel = %TeamPanel
+@onready var _army_view: ArmyView = %ArmyView
 @onready var _hints: ScreenHints = %ScreenHints
 @onready var _pause_menu: PauseMenu = %PauseMenu
 
@@ -125,6 +134,9 @@ func _ready() -> void:
 	_panel.rune_chosen.connect(_on_panel_rune_chosen)
 	_panel.reroll_chosen.connect(_on_panel_reroll_chosen)
 	_panel.cancelled.connect(_on_panel_cancelled)
+	_army = ArmyViewLink.new(_army_view, _link, _leave_button)
+	_army.closed.connect(_on_army_closed)
+	_army_button.pressed.connect(_open_army)
 	# The host rolls the shared stock, so the roll goes out as the host's, not through the link;
 	# a client waits for the host's, which comes as any batch does.
 	if _gate.routes_here() and GuildhallStock.pending(session.run) == null:
@@ -147,6 +159,8 @@ func _exit_tree() -> void:
 func _input(event: InputEvent) -> void:
 	if _is_leaving or _link == null or not event.is_pressed() or event.is_echo():
 		return
+	if _army.is_open():
+		return
 	if _chrome.is_on_heirlooms():
 		if event.is_action_pressed(&"ui_cancel") or event.is_action_pressed(HEIRLOOMS_ACTION):
 			get_viewport().set_input_as_handled()
@@ -165,7 +179,11 @@ func _input(event: InputEvent) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if _is_leaving or _link == null or _team_panel.visible or event.is_echo():
 		return
-	if _panel.visible or _pause_menu.is_open():
+	if _panel.visible or _pause_menu.is_open() or _army.is_open():
+		return
+	if event.is_action_pressed(ARMY_ACTION) and not _chrome.is_on_heirlooms():
+		get_viewport().set_input_as_handled()
+		_open_army()
 		return
 	if event.is_action_pressed(HEIRLOOMS_ACTION):
 		get_viewport().set_input_as_handled()
@@ -194,6 +212,16 @@ func get_hint_labels() -> Dictionary[String, String]:
 ## The stock shown, for tests and captures.
 func get_stock_view() -> GuildhallStockView:
 	return _stock_view
+
+
+## The army view, for tests and captures.
+func get_army_view() -> ArmyView:
+	return _army_view
+
+
+## Army, the button, for tests.
+func get_army_button() -> Button:
+	return _army_button
 
 
 ## The purchase panel, for tests and captures.
@@ -387,6 +415,18 @@ func _on_team_button_pressed() -> void:
 
 
 func _on_team_panel_closed() -> void:
+	_hints.context = _context
+
+
+# The army view over the stock, to view and scrap; not while the purchase panel asks.
+func _open_army() -> void:
+	if _is_leaving or _panel.visible or _team_panel.visible:
+		return
+	_chrome.close_heirlooms()
+	_army.open()
+
+
+func _on_army_closed() -> void:
 	_hints.context = _context
 
 

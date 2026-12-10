@@ -124,6 +124,20 @@ Godot_FE tagged a terrain, its most-used tile in Godot_FE's maps was taken.
 
 The marker cells (29–47) keep their greybox colours; they show only with a map's markers on.
 
+## Battle grid
+
+The tile cursor and the move and attack highlights (RF-088; P24 624-626), copied from Godot_FE's
+grid sprites into `assets/sprites/grid/` by UR28 and tinted with the seat and kind colours. The
+user's pick (December 10, 2026): Godot_FE's assets, since Claude Design doesn't make animated
+sprites. Godot_FE's `cursor.png` (its mouse pointer) is not used.
+
+| File | Source | Use |
+|------|--------|-----|
+| `selector.png` | `Godot_FE/resources/sprites/grid/selector.png` | The tile cursor, 2 frames at 5 fps |
+| `crosshair.png` | `Godot_FE/resources/sprites/grid/crosshair.png` | The cursor while targeting, 4 frames at 5 fps |
+| `movable_tile.png` | `Godot_FE/resources/sprites/grid/movable_tile.png` | Move highlights |
+| `attackable_tile.png` | `Godot_FE/resources/sprites/grid/attackable_tile.png` | Attack highlights |
+
 ## Map objects
 
 `assets/sprites/objects/`, set on `ui/battle/board/map_object_mark.tscn`. A spent object is also

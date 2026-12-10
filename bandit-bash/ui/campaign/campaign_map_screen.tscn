@@ -19,10 +19,19 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_screen")
 hint_labels = Dictionary[String, String]({
+"ARMY/compare_item": "Compare",
 "ARMY/ui_accept": "Scrap",
 "ARMY/ui_cancel": "Close",
+"ARMY/unit_detail": "Details",
+"ARMY_COMPARE/compare_item": "Close",
+"ARMY_COMPARE/ui_cancel": "Close",
+"ARMY_DETAIL/target_next": "Unit",
+"ARMY_DETAIL/target_prev": "Unit",
+"ARMY_DETAIL/ui_cancel": "Close",
+"ARMY_TABS/compare_item": "Compare",
 "ARMY_TABS/ui_accept": "Scrap",
 "ARMY_TABS/ui_cancel": "Close",
+"ARMY_TABS/unit_detail": "Details",
 "DRAWN/ui_cancel": "Pause",
 "DRAWN_COOP/ui_cancel": "Pause",
 "HEIRLOOMS/open_heirlooms": "Close",
@@ -208,8 +217,10 @@ hints = NodePath("../ScreenHints")
 unique_name_in_owner = true
 script = ExtResource("6_hints")
 actions = Dictionary[StringName, PackedStringArray]({
-&"ARMY": PackedStringArray("ui_up", "ui_down", "ui_accept", "ui_cancel"),
-&"ARMY_TABS": PackedStringArray("ui_up", "ui_down", "ui_accept", "target_prev", "target_next", "ui_cancel"),
+&"ARMY": PackedStringArray("ui_up", "ui_down", "ui_accept", "compare_item", "unit_detail", "ui_cancel"),
+&"ARMY_COMPARE": PackedStringArray("compare_item", "ui_cancel"),
+&"ARMY_DETAIL": PackedStringArray("ui_up", "ui_down", "target_prev", "target_next", "ui_cancel"),
+&"ARMY_TABS": PackedStringArray("ui_up", "ui_down", "ui_accept", "compare_item", "unit_detail", "target_prev", "target_next", "ui_cancel"),
 &"DRAWN": PackedStringArray("ui_cancel", "open_menu"),
 &"DRAWN_COOP": PackedStringArray("ui_cancel", "open_menu"),
 &"HEIRLOOMS": PackedStringArray("ui_left", "ui_right", "ui_cancel", "open_heirlooms"),

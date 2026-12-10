@@ -23,8 +23,15 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_screen")
 hint_labels = Dictionary[String, String]({
+"ARMY/compare_item": "Compare",
 "ARMY/ui_accept": "Pick up / Put down",
 "ARMY/ui_cancel": "Back",
+"ARMY/unit_detail": "Details",
+"ARMY_COMPARE/compare_item": "Close",
+"ARMY_COMPARE/ui_cancel": "Close",
+"ARMY_DETAIL/target_next": "Unit",
+"ARMY_DETAIL/target_prev": "Unit",
+"ARMY_DETAIL/ui_cancel": "Close",
 "ASK/ui_accept": "Choose",
 "ASK/ui_cancel": "Back",
 "CHOOSE/ui_accept": "Choose",
@@ -44,6 +51,7 @@ hint_labels = Dictionary[String, String]({
 "TEAM/ui_cancel": "Close",
 "TEAM_HEIRLOOMS/ui_left": "Choose",
 "TEAM_HEIRLOOMS/ui_right": "Choose",
+"open_army": "Army",
 "open_heirlooms": "Heirlooms",
 "open_menu": "Pause",
 "ready_toggle": "Ready",
@@ -219,9 +227,10 @@ custom_minimum_size = Vector2(760, 0)
 layout_mode = 2
 columns = 2
 
-[node name="ArmyView" parent="." instance=ExtResource("11_army")]
+[node name="ArmyView" parent="." node_paths=PackedStringArray("hints") instance=ExtResource("11_army")]
 unique_name_in_owner = true
 layout_mode = 1
+hints = NodePath("../ScreenHints")
 
 [node name="TeamPanel" parent="." node_paths=PackedStringArray("hints") instance=ExtResource("12_team")]
 unique_name_in_owner = true
@@ -232,10 +241,12 @@ hints = NodePath("../ScreenHints")
 unique_name_in_owner = true
 script = ExtResource("4_hints")
 actions = Dictionary[StringName, PackedStringArray]({
-&"ARMY": PackedStringArray("ui_up", "ui_down", "ui_accept", "ui_cancel"),
+&"ARMY": PackedStringArray("ui_up", "ui_down", "ui_accept", "compare_item", "unit_detail", "ui_cancel"),
+&"ARMY_COMPARE": PackedStringArray("compare_item", "ui_cancel"),
+&"ARMY_DETAIL": PackedStringArray("ui_up", "ui_down", "target_prev", "target_next", "ui_cancel"),
 &"ASK": PackedStringArray("ui_up", "ui_down", "ui_accept", "ui_cancel"),
-&"CHOOSE": PackedStringArray("ui_left", "ui_right", "ui_accept", "open_heirlooms", "ui_cancel", "open_menu"),
-&"CHOOSE_COOP": PackedStringArray("ui_left", "ui_right", "ui_accept", "ready_toggle", "team_panel", "open_heirlooms", "ui_cancel", "open_menu"),
+&"CHOOSE": PackedStringArray("ui_left", "ui_right", "ui_accept", "open_army", "open_heirlooms", "ui_cancel", "open_menu"),
+&"CHOOSE_COOP": PackedStringArray("ui_left", "ui_right", "ui_accept", "ready_toggle", "team_panel", "open_army", "open_heirlooms", "ui_cancel", "open_menu"),
 &"HEIRLOOMS": PackedStringArray("ui_left", "ui_right", "ui_cancel", "open_heirlooms"),
 &"TEAM": PackedStringArray("ui_up", "ui_down", "ui_accept", "ui_cancel", "team_panel"),
 &"TEAM_HEIRLOOMS": PackedStringArray("ui_left", "ui_right", "ui_cancel")

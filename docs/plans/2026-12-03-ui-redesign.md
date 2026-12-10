@@ -1466,6 +1466,34 @@ UR14, UR3.
   is the map's swap status, with no card of its own (P24 516); the heal "+N" colour is set in
   code until a step owns both themes (518).
 
+**UR28: the map and the enemy phase.** high · 🟡 · depends on: UR27. Lane A.
+- The December 10 playtest's map, targeting and enemy-phase fixes (RF-088, RF-090, RF-092,
+  RF-093, RF-095, BUG-124); UR28 was split from UR30, the panels (user, December 10, 2026).
+- Built (December 10, 2026; P24 610 to 627): the right column 330 wide at all times, so docking
+  only crossfades it with the forecast and the map keeps one size (`docked_map_right` removed);
+  an Attack with one target goes straight to its forecast; a move hover shows the re-planned
+  intents' damage on the HP bars (`MovePreview.intent_damage`); intent lines solid in each kind's
+  colour, with no order number or dash, the arrowhead an `IntentLine.arrowhead` texture; in
+  playback the acting enemy's defender is marked, a Block gain holds 0.25 s, each unit, item and
+  army trigger gets a 0.4 s beat, a click or Accept skips to the result, and the enemy phase
+  waits for its banner; Start on the turn bar during the swap, the swap window tucking off the
+  map within one tile of the pointer or cursor (`SwapWindow.set_open`); the tile cursor and the
+  move and attack tiles from Godot_FE's grid sprites (`assets/sprites/grid/`), animated at 5 fps.
+- Points still open after the build: rows 612, 613, 616, 618, 619, 623 to 627 and 481 wait on
+  the user; terrain fires no trigger fact, so it has no beat (618); the arrows wait for request 7.
+
+**UR6g: army, gear and New Run's sizes.** high · 🟡 · depends on: UR6f. Lane B.
+- RF-098, BUG-128 and P24 608 (answered December 10, 2026).
+- Built (December 10, 2026; P24 630 to 632, 645, 646): the army view on the starting offer,
+  Guildhall, Armory and placeholder screens (U, L3 or an Army button); Compare (`GearCompare`)
+  and unit detail (`ArmyUnitDetail`) from the army view and re-gear; the stat change at the right
+  of each row in "Where does it go"; fallen units out of re-gear, their items moved to the convoy
+  at the combat's end, past its cap (the user's answer); the Camp's bars in the battle's ally
+  colour; New Run and the lobby's picker on one layout (the hero column 400 at 96, the details
+  672 at 560, the details' top at 83, 12-unit gaps, weight 600, `CommanderNameLabel`).
+- Points still open after the build: rows 630 to 632, 645 and 646 wait on the user; the army
+  view on Lane C's screens; game-vision.md's fallen-unit line to match the convoy rule.
+
 **UR23: recaptures and the capture suite.** Lane G · medium · 🟢 · depends on: every step above;
 the capture-fix step.
 - Spread the capture numbers out, retire the shots of screens that are gone, add reduced-motion

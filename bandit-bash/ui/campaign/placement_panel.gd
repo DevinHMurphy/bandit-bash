@@ -6,7 +6,7 @@
 # File:     placement_panel.gd
 # Author:
 # Created:  November 14, 2026
-# Modified: December 7, 2026
+# Modified: December 10, 2026
 # ==============================================================================
 
 class_name PlacementPanel
@@ -20,9 +20,10 @@ extends Control
 ## [signal placement_chosen]; the screen sends the command, which checks it again. Each step lists
 ## its choices as one column of buttons, so a pad moves up and down within it; as a modal, its
 ## dimmed backdrop takes every click outside it ([member is_inline]). Each choice shows the unit's
-## item in that slot and the scrap gold, with the icon of any held item it names; there is no stat
-## comparison. With [member shows_rows] the first step's choices are picker rows ([UnitPickRow]):
-## each unit's sprite and slot, then the convoy and scrap; the choices keep their order.
+## item in that slot and the scrap gold, with the icon of any held item it names. With
+## [member shows_rows] the first step's choices are picker rows ([UnitPickRow]): each unit's sprite
+## and slot, then the convoy and scrap, in that order; a weapon's unit row previews at its right
+## the numbers equipping it changes, as [WeaponCompareModel] computes them.
 
 # ============================================================
 # INPUT MAP SETUP:
@@ -86,6 +87,17 @@ const REPLACES_PREVIEW: String = "Replaces %s"
 
 ## A unit row's preview when the item covers its default, shown while it holds focus.
 const COVERS_PREVIEW: String = "Covers its default %s"
+
+# ASSUMPTION: (P24 630) a weapon's preview words: each changed row as "Damage 7 → 9", joined.
+## One changed number on a unit row's weapon preview: the [WeaponCompare] row's label, before, after.
+## No-break spaces keep a change on one line, so a long preview wraps only between changes.
+const STAT_CHANGE: String = "%s %s → %s"
+
+## Between the changed numbers of a unit row's weapon preview.
+const STAT_SEPARATOR: String = " · "
+
+## A unit row's weapon preview when no number changes.
+const NO_STAT_CHANGE: String = "No stat change"
 
 ## The convoy row's name.
 const CONVOY_ROW: String = "Convoy"
@@ -253,7 +265,9 @@ func _show_destination() -> void:
 					unit.instance_id, unit.unit_type_id, unit_name,
 					_slot_line(slot_name, held, covered), CANT_USE if not problem.is_empty() else ""
 			)
-			if problem.is_empty() and covered != null and held.is_empty():
+			if problem.is_empty() and _definition is WeaponDefinition:
+				row.preview = _stat_preview(held, covered)
+			elif problem.is_empty() and covered != null and held.is_empty():
 				row.preview = COVERS_PREVIEW % [covered.display_name]
 			elif problem.is_empty() and not held.is_empty():
 				row.preview = REPLACES_PREVIEW % [_held_name(held)]
@@ -369,6 +383,23 @@ func _slot_line(slot_name: String, held: String, covered: WeaponDefinition) -> S
 	elif covered != null:
 		shown = DEFAULT_SLOT % [covered.display_name]
 	return SLOT_LINE % [slot_name.capitalize(), shown]
+
+
+# What equipping the new weapon changes on a unit holding held (an item id; empty: none) or
+# showing the default covered: each row WeaponCompareModel.rows() changes, as WeaponCompare shows
+# it, the held side the item's own changes included.
+func _stat_preview(held: String, covered: WeaponDefinition) -> String:
+	var held_item: ItemInstance = _seat_run.items.get(held, null) if not held.is_empty() else null
+	var held_weapon: WeaponDefinition = covered
+	if held_item != null:
+		held_weapon = _catalog.item(held_item.definition_id) as WeaponDefinition
+	var changes: PackedStringArray = []
+	for row: WeaponCompareModel.Row in WeaponCompareModel.rows(
+			held_weapon, held_item, _definition as WeaponDefinition
+	):
+		if row.before != row.after:
+			changes.append(STAT_CHANGE % [row.label, row.before, row.after])
+	return NO_STAT_CHANGE if changes.is_empty() else STAT_SEPARATOR.join(changes)
 
 
 # The convoy row's line: its count and the room left, or full.

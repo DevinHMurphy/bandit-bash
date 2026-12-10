@@ -6,7 +6,7 @@
 # File:     starting_heirloom_screen.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: December 7, 2026
+# Modified: December 10, 2026
 # ==============================================================================
 
 extends Control
@@ -19,7 +19,8 @@ extends Control
 ## arrives late. The resolved pick is the seat's Ready at the [ScreenGate] ([TeamReadyStatus]);
 ## once every seat is through the host takes the team to the map ([method RunScreen.go]); with no
 ## session, the last pick does. A quit Continues here with the same offer; opened at another
-## stage, it sends the run on.
+## stage, it sends the run on. Army, or U, shows the [ArmyView] over the offer to view and scrap
+## ([ArmyViewLink]).
 ##
 ## @tutorial(Campaign and run flow): docs/plans/2026-10-24-campaign-run-flow.md
 
@@ -38,8 +39,11 @@ extends Control
 #   "open_menu"            -> no key; pad Menu    (the pause menu, which reads it)
 #   "open_heirlooms"       -> H; pad R3           (read in _unhandled_input: focus onto the run
 #                             bar's heirlooms; again, or ui_cancel, back; works while waiting too)
-#   While waiting for a teammate's pick only the last three act: the cards are hidden.
-#   Mouse: a click on a card or row takes it; hovering an heirloom shows its tooltip.
+#   "open_army"            -> U; pad L3           (read in _unhandled_input off the heirlooms and
+#                             the placement: the army view, which reads its own keys while shown;
+#                             the screen reads none of its own then; works while waiting too)
+#   While waiting for a teammate's pick only the last four act: the cards are hidden.
+#   Mouse: a click on a card or row takes it, or on Army; hovering an heirloom shows its tooltip.
 # ============================================================
 
 ## The hint context of each step of the view: the unit picker's grid moves four ways, the weapon
@@ -58,6 +62,9 @@ const RUN_BAR_TITLE: String = "Starting heirloom"
 ## The input action that moves focus onto the run bar's heirlooms.
 const HEIRLOOMS_ACTION: StringName = &"open_heirlooms"
 
+## The input action that opens the army view.
+const ARMY_ACTION: StringName = &"open_army"
+
 # The hint context while the seat waits for a teammate's pick.
 const _WAITING_CONTEXT: StringName = &"WAITING"
 
@@ -70,11 +77,14 @@ var _step_context: StringName = &"OFFER"
 var _link: CampaignLink = null
 var _gate: ScreenGate = null
 var _chrome: RunScreenChrome = null
+var _army: ArmyViewLink = null
 
 @onready var _view: StartingOfferView = %StartingOfferView
 @onready var _waiting_line: Label = %WaitingLine
 # ASSUMPTION: (P24 294) the team's status under the offer, at the screen's foot.
 @onready var _ready_status: TeamReadyStatus = %TeamReadyStatus
+@onready var _army_button: Button = %ArmyButton
+@onready var _army_view: ArmyView = %ArmyView
 @onready var _hints: ScreenHints = %ScreenHints
 @onready var _pause_menu: PauseMenu = %PauseMenu
 
@@ -103,6 +113,10 @@ func _ready() -> void:
 	_chrome.heirlooms_closed.connect(_on_chrome_heirlooms_closed)
 	_view.step_changed.connect(_on_view_step_changed)
 	_view.command_ready.connect(_on_view_command_ready)
+	# No fallback: the view's first choice takes focus back instead (_on_army_closed).
+	_army = ArmyViewLink.new(_army_view, _link, null)
+	_army.closed.connect(_on_army_closed)
+	_army_button.pressed.connect(_open_army)
 	_view.open(session, _link.seat)
 	_show_waiting()
 	_show_team()
@@ -123,7 +137,7 @@ func _exit_tree() -> void:
 func _input(event: InputEvent) -> void:
 	if _is_leaving or _chrome == null or not event.is_pressed() or event.is_echo():
 		return
-	if not _chrome.is_on_heirlooms():
+	if _army.is_open() or not _chrome.is_on_heirlooms():
 		return
 	if event.is_action_pressed(&"ui_cancel") or event.is_action_pressed(HEIRLOOMS_ACTION):
 		get_viewport().set_input_as_handled()
@@ -133,7 +147,11 @@ func _input(event: InputEvent) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if _is_leaving or _chrome == null or event.is_echo() or _pause_menu.is_open():
 		return
-	if _view.get_step() == StartingOfferView.Step.PLACEMENT and _view.visible:
+	if _army.is_open() or _on_placement():
+		return
+	if event.is_action_pressed(ARMY_ACTION) and not _chrome.is_on_heirlooms():
+		get_viewport().set_input_as_handled()
+		_open_army()
 		return
 	if event.is_action_pressed(HEIRLOOMS_ACTION):
 		get_viewport().set_input_as_handled()
@@ -168,6 +186,16 @@ func get_view() -> StartingOfferView:
 ## The run bar's heirlooms the screen moves focus onto, for tests; null outside a [ScreenHost].
 func get_heirloom_bar() -> HeirloomBar:
 	return _chrome.get_heirlooms() if _chrome != null else null
+
+
+## The army view, for tests and captures.
+func get_army_view() -> ArmyView:
+	return _army_view
+
+
+## Army, the button, for tests.
+func get_army_button() -> Button:
+	return _army_button
 
 
 ## The line naming the teammates the seat waits for, shown once its own offer is resolved; for
@@ -265,6 +293,8 @@ func _on_gate_released() -> void:
 
 
 func _on_link_refused(reason: String) -> void:
+	if _army.is_open():
+		return
 	_view.show_problem("Can't take it: %s." % [reason])
 
 
@@ -280,6 +310,26 @@ func _on_chrome_heirlooms_opened() -> void:
 
 func _on_chrome_heirlooms_closed() -> void:
 	_hints.context = _step_context
+
+
+# Whether the placement panel shows; it reads its own keys, Back among them.
+func _on_placement() -> bool:
+	return _view.visible and _view.get_step() == StartingOfferView.Step.PLACEMENT
+
+
+# The army view over the offer, to view and scrap; not on the placement.
+func _open_army() -> void:
+	if _is_leaving or _on_placement():
+		return
+	_chrome.close_heirlooms()
+	_army.open()
+
+
+# Focus back where it was, or on the view's first choice when that is gone (a mouse open).
+func _on_army_closed() -> void:
+	_hints.context = _step_context
+	if get_viewport().gui_get_focus_owner() == null and _view.visible:
+		_view.focus_first()
 
 
 # Steam reported a name late: the "Waiting for" line again while it shows; nothing else.

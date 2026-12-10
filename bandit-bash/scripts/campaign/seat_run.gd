@@ -6,7 +6,7 @@
 # File:     seat_run.gd
 # Author:
 # Created:  November 13, 2026
-# Modified: November 20, 2026
+# Modified: December 10, 2026
 # ==============================================================================
 
 class_name SeatRun
@@ -20,8 +20,8 @@ extends RefCounted
 ## [code]economy[/code], each through its
 ## [code]capture_*[/code] and [code]restore_*[/code] pair. A restore checks everything first and
 ## changes nothing on error. [b]Roster invariant:[/b] [member items] holds exactly the items in the
-## army's and fallen units' slots and the convoy, each in one place; a fallen unit keeps its items
-## until they are taken.
+## army's and fallen units' slots and the convoy, each in one place; a fallen unit's items go to
+## the convoy at the combat's end ([method CampaignRunState.apply_battle]).
 ##
 ## @tutorial(Campaign and run flow): docs/plans/2026-10-24-campaign-run-flow.md
 ## @tutorial(Save system design): docs/design/save-system.md
@@ -76,7 +76,7 @@ var army: Array[UnitInstance] = []
 ## Instance ids of the items in the convoy, in the order they arrived.
 var convoy: PackedStringArray = []
 
-## Units that fell, in the order they fell, each still holding its items.
+## Units that fell, in the order they fell; their items leave for the convoy at the combat's end.
 var fallen: Array[UnitInstance] = []
 
 ## Every item instance the seat holds, by instance id: in a unit's slot (living or fallen) or in

@@ -6,7 +6,7 @@
 # File:     node_placeholder_screen.gd
 # Author:
 # Created:  November 14, 2026
-# Modified: December 4, 2026
+# Modified: December 10, 2026
 # ==============================================================================
 
 extends Control
@@ -20,8 +20,8 @@ extends Control
 ## run returns to the map. The node stays visited and its floor locked, so a route through it
 ## still reaches the Boss. With the game's events it never shows in play, as only the shrine has an
 ## eligibility rule. Opened at another stage, it sends the run on. Heirlooms moves focus onto the
-## run bar's; in co-op, Team opens the [TeamPanel]; facts ([CampaignPlayback]) play after each
-## batch.
+## run bar's; in co-op, Team opens the [TeamPanel]; Army shows the [ArmyView] to view and scrap
+## ([ArmyViewLink]); facts ([CampaignPlayback]) play after each batch.
 ##
 ## @tutorial(Campaign and run flow): docs/plans/2026-10-24-campaign-run-flow.md
 
@@ -39,8 +39,10 @@ extends Control
 #                       the seat's Ready, or takes it back)
 #   "team_panel"     -> Tab; pad X            (co-op, read in _input before the GUI, which takes
 #                       Tab for focus: opens the team panel; again closes it. Not while the co-op
-#                       menu is open)
-#   Mouse: a click on Continue or Team; hovering an heirloom shows its tooltip.
+#                       menu or the army view is open)
+#   "open_army"      -> U; pad L3             (read in _unhandled_input off the heirlooms: the army
+#                       view, which reads its own keys while shown; the screen reads none then)
+#   Mouse: a click on Continue, Team or Army; hovering an heirloom shows its tooltip.
 # ============================================================
 
 # ASSUMPTION: the Note label's copy in the scene, "The road is quiet. Nothing happens here." (P08
@@ -54,6 +56,9 @@ const HINT_COOP: StringName = &"NODE_COOP"
 
 ## The input action that moves focus onto the run bar's heirlooms.
 const HEIRLOOMS_ACTION: StringName = &"open_heirlooms"
+
+## The input action that opens the army view.
+const ARMY_ACTION: StringName = &"open_army"
 
 ## The input action that presses Continue, the seat's Ready.
 const READY_ACTION: StringName = &"ready_toggle"
@@ -80,6 +85,7 @@ var _context: StringName = HINT_CONTEXT
 var _bar_title: String = ""
 # The run bar's heirlooms while followed (shown in a ScreenHost); null outside one.
 var _run_heirlooms: HeirloomBar = null
+var _army: ArmyViewLink = null
 
 @onready var _badge: Label = %Badge
 @onready var _eyebrow_label: Label = %Eyebrow
@@ -87,6 +93,8 @@ var _run_heirlooms: HeirloomBar = null
 @onready var _status_label: Label = %Status
 @onready var _continue_button: ReadyToggle = %ContinueButton
 @onready var _team_button: Button = %TeamButton
+@onready var _army_button: Button = %ArmyButton
+@onready var _army_view: ArmyView = %ArmyView
 @onready var _ready_status: TeamReadyStatus = %TeamReadyStatus
 @onready var _team_panel: TeamPanel = %TeamPanel
 @onready var _hints: ScreenHints = %ScreenHints
@@ -122,6 +130,9 @@ func _ready() -> void:
 	_continue_button.ready_changed.connect(_on_continue_button_ready_changed)
 	_team_button.visible = _link.is_coop()
 	_team_button.pressed.connect(_open_team)
+	_army = ArmyViewLink.new(_army_view, _link, _continue_button)
+	_army.closed.connect(_on_army_closed)
+	_army_button.pressed.connect(_open_army)
 	_context = HINT_COOP if _gate.is_gated() else HINT_CONTEXT
 	_hints.context = _context
 	_continue_button.grab_focus.call_deferred()
@@ -137,6 +148,8 @@ func _exit_tree() -> void:
 
 func _input(event: InputEvent) -> void:
 	if _is_leaving or _link == null or not event.is_pressed() or event.is_echo():
+		return
+	if _army.is_open():
 		return
 	if is_instance_valid(_run_heirlooms) and _run_heirlooms.is_navigable():
 		if event.is_action_pressed(&"ui_cancel") or event.is_action_pressed(HEIRLOOMS_ACTION):
@@ -155,7 +168,12 @@ func _input(event: InputEvent) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if _is_leaving or _link == null or _team_panel.visible or event.is_echo():
 		return
-	if event.is_action_pressed(HEIRLOOMS_ACTION):
+	if _army.is_open():
+		return
+	if event.is_action_pressed(ARMY_ACTION):
+		get_viewport().set_input_as_handled()
+		_open_army()
+	elif event.is_action_pressed(HEIRLOOMS_ACTION):
 		get_viewport().set_input_as_handled()
 		if is_instance_valid(_run_heirlooms):
 			_run_heirlooms.open_focus()
@@ -187,6 +205,16 @@ func get_continue_button() -> Button:
 ## The Team button, shown in co-op, for tests.
 func get_team_button() -> Button:
 	return _team_button
+
+
+## Army, the button, for tests.
+func get_army_button() -> Button:
+	return _army_button
+
+
+## The army view, for tests and captures.
+func get_army_view() -> ArmyView:
+	return _army_view
 
 
 ## Who the team waits for, from the ready gate's state, shown in a session; for tests and
@@ -275,10 +303,12 @@ func _on_continue_button_pressed() -> void:
 		_gate.set_ready(true)
 
 
-# Every seat is through (solo: the press): the host's or solo's Leave.
+# Every seat is through (solo: the press): the host's or solo's Leave. The army view closes first,
+# so a refusal that follows is the Leave's.
 func _on_gate_released() -> void:
 	if _is_leaving:
 		return
+	_army_view.close()
 	_link.send(LeaveNodeCommand.new(_link.seat))
 
 
@@ -299,8 +329,11 @@ func _on_link_batch_resolved(batch: CampaignBatch, is_answer: bool) -> void:
 	_team_panel.refresh()
 
 
-# Ready goes back; a refused Leave after the gate let the team through opens it again (host).
+# Ready goes back; a refused Leave after the gate let the team through opens it again (host). A
+# refusal while the army view shows is its own, shown there.
 func _on_link_refused(reason: String) -> void:
+	if _army.is_open():
+		return
 	_continue_button.set_ready(false)
 	if not _gate.hand_off_refused() and _gate.is_ready():
 		_gate.set_ready(false)
@@ -310,6 +343,19 @@ func _on_link_refused(reason: String) -> void:
 # Opens the team panel over the screen.
 func _open_team() -> void:
 	_team_panel.open(_link.session, _link.seat)
+
+
+# The army view over the screen, to view and scrap; the heirlooms let go first.
+func _open_army() -> void:
+	if _is_leaving or _team_panel.visible:
+		return
+	if is_instance_valid(_run_heirlooms) and _run_heirlooms.is_navigable():
+		_run_heirlooms.close_focus()
+	_army.open()
+
+
+func _on_army_closed() -> void:
+	_hints.context = _context
 
 
 func _on_heirloom_bar_navigation_started() -> void:

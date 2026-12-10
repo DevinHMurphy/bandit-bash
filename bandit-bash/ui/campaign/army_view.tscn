@@ -6,6 +6,7 @@
 [ext_resource type="PackedScene" path="res://ui/campaign/carrying_banner.tscn" id="4_banner"]
 [ext_resource type="PackedScene" path="res://ui/campaign/team_list.tscn" id="5_team"]
 [ext_resource type="PackedScene" path="res://ui/campaign/swap_panel.tscn" id="6_swaps"]
+[ext_resource type="PackedScene" path="res://ui/campaign/gear_compare.tscn" id="7_compare"]
 
 [node name="ArmyView" type="Control"]
 layout_mode = 3
@@ -158,8 +159,26 @@ custom_minimum_size = Vector2(120, 40)
 layout_mode = 2
 text = "Cancel move"
 
+[node name="CompareButton" type="Button" parent="Layout/Column/Footer"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(120, 40)
+layout_mode = 2
+focus_mode = 0
+text = "Compare"
+
+[node name="DetailsButton" type="Button" parent="Layout/Column/Footer"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(120, 40)
+layout_mode = 2
+focus_mode = 0
+text = "Details"
+
 [node name="CloseButton" type="Button" parent="Layout/Column/Footer"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(120, 40)
 layout_mode = 2
 text = "Close"
+
+[node name="GearCompare" parent="." instance=ExtResource("7_compare")]
+unique_name_in_owner = true
+layout_mode = 1

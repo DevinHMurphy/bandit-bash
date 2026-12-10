@@ -6,7 +6,7 @@
 # File:     armory_screen.gd
 # Author:
 # Created:  November 20, 2026
-# Modified: December 8, 2026
+# Modified: December 10, 2026
 # ==============================================================================
 
 extends Control
@@ -45,8 +45,11 @@ extends Control
 #                             bar's heirlooms; again, or ui_cancel, back to the stock)
 #   "ready_toggle"         -> R; pad Y            (co-op, read in _unhandled_input: presses Leave,
 #                             the seat's Ready, or takes Ready back)
-#   Mouse: clicks on the cards, chips, deals, tabs and Leave; the wheel scrolls the stock and the
-#   pane; hovering an heirloom shows its tooltip.
+#   "open_army"            -> U; pad L3           (read in _unhandled_input while not buying: the
+#                             army view, to view and scrap; it reads its own keys while shown, and
+#                             the screen reads none of its own)
+#   Mouse: clicks on the cards, chips, deals, tabs, Army and Leave; the wheel scrolls the stock
+#   and the pane; hovering an heirloom shows its tooltip.
 #   Any key, pad button or mouse button press first ends a purchase's or refusal's motion
 #   (_input), then acts as it would.
 # ============================================================
@@ -93,6 +96,9 @@ const HEIRLOOMS_ACTION: StringName = &"open_heirlooms"
 ## The input action that presses Leave, the seat's Ready, in co-op.
 const READY_ACTION: StringName = &"ready_toggle"
 
+## The input action that opens the army view.
+const ARMY_ACTION: StringName = &"open_army"
+
 ## How far a bought card swells as it pulses (motion.md, Armory: buy: 1 → 1.04 → 1).
 ## [b]Units:[/b] times its size.
 const BUY_PULSE: float = 1.04
@@ -113,10 +119,13 @@ var _gold_before: int = 0
 var _link: CampaignLink = null
 var _gate: ScreenGate = null
 var _chrome: RunScreenChrome = null
+var _army: ArmyViewLink = null
 
 @onready var _stock_view: StockView = %StockView
 @onready var _status_label: Label = %Status
 @onready var _leave_button: ReadyToggle = %LeaveButton
+@onready var _army_button: Button = %ArmyButton
+@onready var _army_view: ArmyView = %ArmyView
 @onready var _ready_status: TeamReadyStatus = %TeamReadyStatus
 @onready var _tab_bar: PaneTabBar = %PaneTabBar
 @onready var _item_page: ScrollContainer = %ItemPage
@@ -155,6 +164,9 @@ func _ready() -> void:
 	_team_list.heirlooms_closed.connect(_on_team_list_heirlooms_closed)
 	_purchase_panel.purchase_chosen.connect(_on_purchase_panel_purchase_chosen)
 	_purchase_panel.cancelled.connect(_on_purchase_panel_cancelled)
+	_army = ArmyViewLink.new(_army_view, _link, _leave_button)
+	_army.closed.connect(_on_army_closed)
+	_army_button.pressed.connect(_open_army)
 	# The host rolls the shared stock, so the roll goes out as the host's, not through the link;
 	# a client waits for the host's, which comes as any batch does.
 	if _gate.routes_here() and ArmoryStock.pending(session.run) == null:
@@ -180,6 +192,8 @@ func _input(event: InputEvent) -> void:
 		Motion.skip_sequence(self)
 	if _is_leaving or _link == null or not event.is_pressed() or event.is_echo():
 		return
+	if _army.is_open():
+		return
 	if _chrome.is_on_heirlooms():
 		if event.is_action_pressed(&"ui_cancel") or event.is_action_pressed(HEIRLOOMS_ACTION):
 			get_viewport().set_input_as_handled()
@@ -193,7 +207,12 @@ func _input(event: InputEvent) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if _is_leaving or _link == null or event.is_echo() or _pause_menu.is_open():
 		return
-	if event.is_action_pressed(HEIRLOOMS_ACTION):
+	if _army.is_open():
+		return
+	if event.is_action_pressed(ARMY_ACTION) and not _purchase_panel.is_buying():
+		get_viewport().set_input_as_handled()
+		_open_army()
+	elif event.is_action_pressed(HEIRLOOMS_ACTION):
 		get_viewport().set_input_as_handled()
 		_chrome.toggle_heirlooms()
 	elif event.is_action_pressed(COMPARE_ACTION) and _tab == Tab.ITEM:
@@ -237,6 +256,16 @@ func get_purchase_panel() -> PurchasePanel:
 ## The Leave button, for tests.
 func get_leave_button() -> Button:
 	return _leave_button
+
+
+## The army view, for tests and captures.
+func get_army_view() -> ArmyView:
+	return _army_view
+
+
+## Army, the button, for tests.
+func get_army_button() -> Button:
+	return _army_button
 
 
 ## The pane's tabs, shown in co-op, for tests.
@@ -522,4 +551,16 @@ func _on_chrome_heirlooms_opened() -> void:
 
 
 func _on_chrome_heirlooms_closed() -> void:
+	_hints.context = _context if _tab == Tab.ITEM else HINT_TEAM
+
+
+# The army view over the stock, to view and scrap; not while a purchase is being placed.
+func _open_army() -> void:
+	if _is_leaving or _purchase_panel.is_buying():
+		return
+	_chrome.close_heirlooms()
+	_army.open()
+
+
+func _on_army_closed() -> void:
 	_hints.context = _context if _tab == Tab.ITEM else HINT_TEAM

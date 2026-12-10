@@ -6,7 +6,7 @@
 # File:     unit_gear_row.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: December 7, 2026
+# Modified: December 10, 2026
 # ==============================================================================
 
 class_name UnitGearRow
@@ -18,8 +18,8 @@ extends HBoxContainer
 ##
 ## Pressing a slot (click, or accept while focused) reports [signal slot_pressed]; the view decides
 ## what it means. A row shown only to view ([method show_unit] with is_interactive false) has its
-## slots disabled and out of the focus order, but for a default, which stays focusable for its
-## tooltip. It reads no input action itself.
+## slots disabled; a slot holding an item stays in the focus order, so the view's Compare can reach
+## it, and a default stays pressable for its tooltip. It reads no input action itself.
 
 ## A slot of the row's unit was pressed.
 signal slot_pressed(unit_id: String, slot: Loadout.Slot)
@@ -80,8 +80,9 @@ func _ready() -> void:
 
 
 ## Shows [param unit] of [param seat_run] ([param catalog] their content), fallen when
-## [param is_fallen]; its slots press only when [param is_interactive]. An empty Weapon slot shows
-## the unit's default, focusable and pressable either way, so its tooltip can be reached.
+## [param is_fallen]; its slots press only when [param is_interactive], and one holding an item
+## takes focus either way. An empty Weapon slot shows the unit's default, focusable and pressable
+## either way, so its tooltip can be reached.
 func show_unit(
 		unit: UnitInstance,
 		seat_run: SeatRun,
@@ -117,8 +118,9 @@ func show_unit(
 		else:
 			_show_held(button, slot, unit, seat_run, catalog)
 		var can_press: bool = is_interactive or is_default
+		var holds: bool = is_default or not ItemPlacement.item_in(unit, slot).is_empty()
 		button.disabled = not can_press
-		button.focus_mode = Control.FOCUS_ALL if can_press else Control.FOCUS_NONE
+		button.focus_mode = Control.FOCUS_ALL if can_press or holds else Control.FOCUS_NONE
 
 
 ## Adds [param note] (such as a co-op swap's, [method SwapText.unit_note]) as a line under the
