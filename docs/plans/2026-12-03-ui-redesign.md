@@ -1343,7 +1343,7 @@ UR14, UR3.
 - Files: `scripts/input/key_bindings.gd`, `scripts/save/settings_data.gd`, `ui/battle/options/`
   (the Key mapping tab and its parts), the readers of a binding (hint bars, key chips).
 - P24 210. Review §6: CCombatOptionsKeys.
-- Built (December 9, 2026; P24 540 to 555): the Key mapping tab in Combat options, its own scroll
+- Built (December 9, 2026; P24 540 to 556): the Key mapping tab in Combat options, its own scroll
   beside General's, Q / E between them; a Keyboard / Controller switch over the Action menu,
   Forecast and Map groups, one `KeyRebindRow` per action with its `KeyCap`, the protected rows
   muted, a `KeyGroupHeading` per group and the note on clashes; Accept on a row shows its
@@ -1359,7 +1359,7 @@ UR14, UR3.
   turn bar, unit panel, objective panel and co-op bar chips redraw on `KeyBindings.revision()`;
   the all-controls overlay reads the map as it opens. No gameplay default changed. Cases
   `key_mapping_cases.gd` (ui/input); capture group `499_zzzzzzzzzz_key_mapping`.
-- Points still open after the build: every row from 540 to 555 waits on the user; the pad has no
+- Points still open after the build: every row from 540 to 556 waits on the user; the pad has no
   binding for the menu letters, End Turn or F1, so the Controller tab leaves them out (544); P24
   308 (the run header's chip on an Xbox pad) is untouched; the old options screen (Sound and
   display) has no Key mapping of its own.

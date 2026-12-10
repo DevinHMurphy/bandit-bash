@@ -14,7 +14,9 @@ extends "res://tools/captures/capture_group.gd"
 ## standing in for the run in CampaignService, as 499_zzzzzzzzz_battle_options' does, which saves
 ## nothing: the tab on Keyboard and on Controller, a row listening, End Turn moved onto G swapping
 ## with Find objective, and the Reset question. Every change stays in Combat options' copy, which
-## closing the menu drops. The run comes back after, on its map. Runs after
+## closing the menu drops. Then End Turn on G and Attack on B are applied, as Apply would save
+## them in the throwaway save file, for the battle's hint bar and a unit's menu letters; the
+## defaults are saved back after. The run comes back after, on its map. Runs after
 ## 499_zzzzzzzzzz_forecast by name, before 499_zzzzzzzzzz_motion.[br]
 ## Needs: the map with the throwaway run, as 499_zzzzzzzzzz_armory_guildhall leaves it.
 
@@ -60,6 +62,7 @@ func _battle_shots() -> void:
 	var banner: PhaseBanner = (scene().call(&"get_hud") as BattleHud).get_phase_banner()
 	banner.visible = false
 	await _key_shots()
+	await _rebound_shots(view.get_session(), controller)
 	staged.close()
 
 
@@ -114,6 +117,35 @@ func _key_shots() -> void:
 	page.get_reset_dialog().get_cancel_button().pressed.emit()
 	await frames(SETTLE_FRAMES)
 	pause.call(&"close")
+	await frames(SETTLE_FRAMES)
+
+
+# End Turn on G and Attack on B saved as Apply saves them: the hint bar's End turn, then the first
+# acting unit's menu letters; the defaults saved back after.
+func _rebound_shots(session: CombatSession, controller: BattleController) -> void:
+	var saves: Node = node(^"SaveService")
+	var rebound: SettingsData = (saves.get(&"settings") as SettingsData).copy()
+	rebound.keyboard_bindings = {&"end_turn": "key:G", &"menu_attack": "key:B"}
+	if saves.call(&"save_settings", rebound) != OK:
+		fail("the rebound settings couldn't be saved")
+		return
+	await frames(SETTLE_FRAMES)
+	var hints: ControlHintBar = (scene().call(&"get_hud") as BattleHud).hint_bar
+	if hints == null or not hints.get_text().contains("G End turn"):
+		fail("the hint bar doesn't show End turn on G")
+	await capture("key_mapping_rebound_hints")
+	var unit_id: String = TurnInputModel.acting_units(session, 0)[0]
+	var tile: Vector2i = session.state.tile_of(unit_id)
+	controller.move_cursor(tile)
+	controller.confirm_tile(tile)
+	controller.confirm_tile(tile)
+	await frames(SETTLE_FRAMES)
+	await capture("key_mapping_rebound_menu")
+	while controller.step_back():
+		pass
+	var restored: SettingsData = (saves.get(&"settings") as SettingsData).copy()
+	restored.keyboard_bindings.clear()
+	saves.call(&"save_settings", restored)
 	await frames(SETTLE_FRAMES)
 
 

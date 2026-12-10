@@ -96,7 +96,12 @@ func get_action() -> StringName:
 
 
 ## Shows [param ids], one [KeyCap] each, as [param family] names them; an empty list shows none.
-func show_ids(ids: PackedStringArray, family: InputDeviceAdapter.Family) -> void:
+## With [param joined_text], one cap reads it for them all.
+func show_ids(
+		ids: PackedStringArray, family: InputDeviceAdapter.Family, joined_text: String = ""
+) -> void:
+	if not joined_text.is_empty() and not ids.is_empty():
+		ids = PackedStringArray([ids[0]])
 	var caps: Array[Node] = _caps.get_children()
 	for index: int in maxi(caps.size(), ids.size()):
 		var cap: KeyCap = null
@@ -105,7 +110,7 @@ func show_ids(ids: PackedStringArray, family: InputDeviceAdapter.Family) -> void
 		else:
 			cap = _CAP_SCENE.instantiate()
 			_caps.add_child(cap)
-		cap.show_id(ids[index] if index < ids.size() else "", family)
+		cap.show_id(ids[index] if index < ids.size() else "", family, joined_text)
 
 
 ## The keys shown, left to right, as their caps read them.

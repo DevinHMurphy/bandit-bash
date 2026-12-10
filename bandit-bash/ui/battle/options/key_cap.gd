@@ -34,6 +34,7 @@ const _STICK_ARROWS: Dictionary[String, String] = {
 @export var glyphs: ControlGlyphTable = null
 
 var _id: String = ""
+var _shown_text: String = ""
 var _family: InputDeviceAdapter.Family = InputDeviceAdapter.Family.KEYBOARD_MOUSE
 
 @onready var _text: Label = %Text
@@ -43,10 +44,12 @@ func _ready() -> void:
 	_apply()
 
 
-## Shows [param id] as [param family] names it; hides for an empty id.
-func show_id(id: String, family: InputDeviceAdapter.Family) -> void:
+## Shows [param id] as [param family] names it, or [param text] in its place when given; hides for
+## an empty id.
+func show_id(id: String, family: InputDeviceAdapter.Family, text: String = "") -> void:
 	_id = id
 	_family = family
+	_shown_text = text
 	if is_node_ready():
 		_apply()
 
@@ -86,7 +89,9 @@ static func text_of(
 
 
 func _apply() -> void:
-	_text.text = text_of(_id, _family, glyphs)
+	_text.text = _shown_text if not _shown_text.is_empty() and not _id.is_empty() else (
+			text_of(_id, _family, glyphs)
+	)
 	visible = not _text.text.is_empty()
 
 

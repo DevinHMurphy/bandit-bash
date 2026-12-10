@@ -458,8 +458,9 @@ func _test_tab_pad() -> void:
 	var first: bool = peek != null and peek.has_focus()
 	var hidden_keys_only: bool = (
 			page.get_row(&"menu_attack") == null and page.get_row(&"end_turn") == null
+			and page.get_row(&"ui_up", "Map").get_key_texts() == PackedStringArray(["D-pad"])
 	)
-	_check.call("tab (pad): RB, up, right and A reach Controller; down its first row", (
+	_check.call("tab (pad): RB, up, right, A reach Controller; down its first row; one D-pad cap", (
 			on_controller and first and hidden_keys_only
 	), "controller %s, focus %s, keys-only hidden %s" % [
 		on_controller, _root.gui_get_focus_owner(), hidden_keys_only,

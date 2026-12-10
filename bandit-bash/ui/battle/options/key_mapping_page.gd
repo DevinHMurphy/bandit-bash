@@ -162,6 +162,12 @@ const _ROW_SCENE: PackedScene = preload("res://ui/battle/options/key_rebind_row.
 	&"open_heirlooms": "Heirlooms, outside battle",
 }
 
+# ASSUMPTION: (P24 556) a pad row of the four d-pad buttons shows one cap, as the board's one
+# "Arrows" cap for the keys; four would widen the panel over the HUD at 720p.
+## The one cap of a row whose inputs are the four d-pad buttons (Point, Move cursor).[br]
+## [b]Empty:[/b] each button its own cap.
+@export var pad_arrows_text: String = "D-pad"
+
 ## The pad labels the status line names buttons with, as the rows' caps do.[br]
 ## [b]Unset:[/b] a button is named by its id ("button:8").
 @export var glyphs: ControlGlyphTable = null
@@ -257,7 +263,7 @@ func refresh() -> void:
 			var found: PackedStringArray = KeyBindings.ids_of(action, _family, overrides)
 			if not found.is_empty() and not ids.has(found[0]):
 				ids.append(found[0])
-		row.show_ids(ids, shown)
+		row.show_ids(ids, shown, pad_arrows_text if _is_dpad(ids) else "")
 		if row.is_fixed:
 			row.visible = not ids.is_empty()
 		else:
@@ -527,3 +533,18 @@ static func _has_shown_row(group: VBoxContainer) -> bool:
 		if child is KeyRebindRow and (child as KeyRebindRow).visible:
 			return true
 	return false
+
+
+# Whether ids are the four d-pad buttons, which a row shows as one cap.
+static func _is_dpad(ids: PackedStringArray) -> bool:
+	var dpad: PackedStringArray = []
+	for button: JoyButton in [
+		JOY_BUTTON_DPAD_UP, JOY_BUTTON_DPAD_DOWN, JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_DPAD_RIGHT,
+	]:
+		dpad.append("button:%d" % [button])
+	if ids.size() != dpad.size():
+		return false
+	for id: String in ids:
+		if not dpad.has(id):
+			return false
+	return true
