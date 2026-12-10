@@ -565,10 +565,11 @@ nothing.
     ×7.5), the name 40 in Alegreya 800 in `text` (`ScreenTitleLabel`), the faction line 14 in
     capitals, spaced, in the accent (`EyebrowLabel`), over the commander glow: `BackgroundGlow`'s
     new `COMMANDER` preset, the accent at 13%, 520 by 620, its left edge at the window's (P24 605).
-  - The weapon row and army (P24 494): `CommanderWeaponRow` (`ui/run_setup/commander_weapon_row.tscn`),
-    the icon in a 44-unit well, the name 16 semibold over its muted line, "Default" a muted chip at
-    the right, the row at 75% on the new `panel_sunken` token (#1c2026); "Starting army" 16 in
-    Alegreya in `text_muted`; the army in 120 by 96 `bg` wells. The header moved from 24 to 32 on
+  - The weapon row and army (P24 494): `CommanderWeaponRow`
+    (`ui/run_setup/commander_weapon_row.tscn`), the icon in a 44-unit well, the name 16 semibold
+    over its muted line, "Default" a chip at the right (its word in `text`, P24 607), the row at
+    75% on the new `panel_sunken` token (#1c2026); "Starting army" 16 in Alegreya in
+    `text_muted`; the army in 120 by 96 `bg` wells. The header moved from 24 to 32 on
     New Run and the lobby's picker: the Iron Viper needs 611 of the column's 632.
   - The carousel (P24 495): round arrows 40 across, "‹" and "›" (`RoundButton`); cards 64 tall with
     52-unit sprites; the selected card on `panel_raised` with no border (`CarouselCardButton`), the
@@ -578,13 +579,14 @@ nothing.
     (`MenuAlert.max_line_width`).
   - The lobby's commander title `PageTitleLabel`, its line `PageSubtitleLabel` (P24 497); the
     lobby's own glow gives way to the detail's.
-  - New types (`BodySemiboldLabel`, `CarouselCardButton`, `IconWellPanel`, `MutedChipLabel`,
+  - New types (`BodySemiboldLabel`, `CarouselCardButton`, `IconWellPanel`, `ChipLabel`,
     `MutedHeaderLabel`, `RoundButton`, `SunkenRowPanel`, `UnitWellPanel`) sorted into
     `game_theme.tres`, mirrored in `battle_theme.tres`'s UR6f block (P24 252 (d)). Captures:
     `150_commander_select` (the lobby's picker alone), `499_zzzzzzzzzz_focus_ring` (the error
     line wrapped at 520).
-  - Points still open: P24 600 to 607 (built as recommended; 607, the "Default" chip's 4.28:1 at
-    75%, recommends its word in `text`), 608 (the board's column widths and spacing, unbuilt).
+  - Points still open: P24 600 to 607 (built as recommended; 607 draws the "Default" chip's word
+    in `text`, as the board's muted reads 4.28:1 at 75%), 608 (the board's column widths and
+    spacing, unbuilt).
 
 **UR7: co-op front screens.** medium · 🟡 · depends on: UR6.
 - Screens: Lobby (`ui/screens/lobby_screen.tscn`, `friend_lobby_row.tscn`,

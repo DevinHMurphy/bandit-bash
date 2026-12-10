@@ -13,7 +13,7 @@ extends RefCounted
 ## The commander select against NewRun, NewRunError and LobbyCommander, for
 ## tests/ui/menus/run_all.gd: the hero column (portrait 240, name 40 in Alegreya 800, faction line
 ## 14 in capitals, spaced, in the accent, over the commander glow, inside the window); the weapon
-## row (44-unit well, name 16 semibold over its muted line, Default at the right, 75% on
+## row (44-unit well, name 16 semibold over its muted line, the Default chip at the right, 75% on
 ## panel_sunken); Starting army over 120 by 96 wells; the round arrows, 64-unit cards with
 ## 52-unit sprites and the selected card raised with no border, by keys, pad and mouse; the error
 ## line, a MenuAlert 24 above the buttons at their right edge, its line up to 520, moving nothing;
@@ -199,10 +199,11 @@ func _test_weapon_row(picker: CommanderPicker) -> void:
 	), "'%s' / '%s'" % [row.get_weapon_name(), row.get_line()])
 	var tag: Label = row.get_tag()
 	var chip: StyleBoxFlat = tag.get_theme_stylebox(&"normal") as StyleBoxFlat
-	_check.call("commander board: Default a muted chip at the row's right", (
+	_check.call("commander board: Default a chip at the row's right, its word in text", (
 			tag.text == "Default"
+			and tag.theme_type_variation == &"ChipLabel"
 			and chip != null and chip.bg_color == UiTokens.color(UiTokens.PANEL)
-			and tag.get_theme_color(&"font_color") == UiTokens.color(UiTokens.TEXT_MUTED)
+			and tag.get_theme_color(&"font_color") == UiTokens.color(UiTokens.TEXT)
 			and absf(tag.get_global_rect().end.x - (row.get_global_rect().end.x - ROW_PADDING))
 					< NEAR
 	), "%s in %s" % [tag.get_global_rect(), row.get_global_rect()])
@@ -212,9 +213,11 @@ func _test_weapon_row(picker: CommanderPicker) -> void:
 	var name_on: float = _contrast(back.lerp(UiTokens.color(UiTokens.TEXT), ROW_ALPHA), back)
 	var line_on: float = _contrast(back.lerp(UiTokens.color(UiTokens.TEXT_MUTED), ROW_ALPHA),
 			back)
-	_check.call("commander board: the row's name and line keep 4.5:1 at 75%", (
-			name_on >= MIN_CONTRAST and line_on >= MIN_CONTRAST
-	), "name %.2f, line %.2f" % [name_on, line_on])
+	var fill: Color = back.lerp(UiTokens.color(UiTokens.PANEL), ROW_ALPHA)
+	var chip_on: float = _contrast(fill.lerp(UiTokens.color(UiTokens.TEXT), ROW_ALPHA), fill)
+	_check.call("commander board: the row's name, line and chip keep 4.5:1 at 75%", (
+			name_on >= MIN_CONTRAST and line_on >= MIN_CONTRAST and chip_on >= MIN_CONTRAST
+	), "name %.2f, line %.2f, chip %.2f" % [name_on, line_on, chip_on])
 
 
 func _test_army(picker: CommanderPicker) -> void:

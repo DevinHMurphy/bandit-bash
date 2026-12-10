@@ -6,7 +6,7 @@
 # File:     theme_cases.gd
 # Author:
 # Created:  November 18, 2026
-# Modified: December 9, 2026
+# Modified: December 10, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -76,7 +76,7 @@ const BOARD_TYPES: Dictionary[StringName, StringName] = {
 	&"RoundButton": &"Button", &"CarouselCardButton": &"Button",
 	&"SunkenRowPanel": &"PanelContainer", &"IconWellPanel": &"PanelContainer",
 	&"UnitWellPanel": &"PanelContainer", &"BodySemiboldLabel": &"Label",
-	&"MutedChipLabel": &"Label", &"MutedHeaderLabel": &"Label",
+	&"ChipLabel": &"Label", &"MutedHeaderLabel": &"Label",
 }
 
 ## The round arrows: 40 across, so each state's corner radius is half that.

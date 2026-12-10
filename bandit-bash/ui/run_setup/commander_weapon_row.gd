@@ -22,7 +22,7 @@ extends PanelContainer
 
 ## How opaque the whole row is drawn: its well, words and chip.[br]
 ## [b]0.0:[/b] invisible. [b]1.0:[/b] fully opaque. The NewRun board draws 0.75.
-@export_range(0.0, 1.0, 0.01) var row_alpha: float = 0.75: # ASSUMPTION: (P24 607) chip 4.28:1
+@export_range(0.0, 1.0, 0.01) var row_alpha: float = 0.75:
 	set(value):
 		row_alpha = value
 		if not is_node_ready():
@@ -35,7 +35,8 @@ var _weapon: WeaponDefinition = null
 @onready var _icon: TextureRect = %Icon
 @onready var _name: Label = %WeaponName
 @onready var _line: Label = %WeaponLine
-# ASSUMPTION: (P24 604) the board's muted chip (MutedChipLabel), not the gear rows' DefaultTag.
+# ASSUMPTION: (P24 604) the board's chip (ChipLabel), not the gear rows' DefaultTag.
+# ASSUMPTION: (P24 607) its word in text, 6.87:1 at 75%; the board's muted reads 4.28:1.
 @onready var _tag: Label = %Tag
 
 
