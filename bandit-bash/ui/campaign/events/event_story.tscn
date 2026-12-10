@@ -1,6 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://ui/campaign/events/event_story.gd" id="1_story"]
+[ext_resource type="PackedScene" path="res://ui/common/text/effect_text.tscn" id="9_ur31_text"]
 
 [node name="EventStory" type="VBoxContainer"]
 mouse_filter = 2
@@ -44,21 +45,19 @@ theme_type_variation = &"TitleLabel"
 text = "Event"
 autowrap_mode = 3
 
-[node name="Text" type="Label" parent="Words"]
+[node name="Text" parent="Words" instance=ExtResource("9_ur31_text")]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(424, 0)
 layout_mode = 2
-theme_type_variation = &"BodyLabel"
-text = "What the player reads before choosing."
-autowrap_mode = 3
+marked_text = "What the player reads before choosing."
+tooltip_placement = 1
 
-[node name="Chose" type="Label" parent="Words"]
+[node name="Chose" parent="Words" instance=ExtResource("9_ur31_text")]
 unique_name_in_owner = true
 visible = false
 custom_minimum_size = Vector2(424, 0)
 layout_mode = 2
-theme_type_variation = &"BodyLabel"
-autowrap_mode = 3
+tooltip_placement = 1
 
 [node name="TeamNote" type="PanelContainer" parent="."]
 unique_name_in_owner = true

@@ -6,18 +6,18 @@
 # File:     victory_cases.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: November 22, 2026
+# Modified: December 10, 2026
 # ==============================================================================
 
 extends RefCounted
 ## The victory sequence's parts, for the ui/victory suite: the model's XP before the combat over
 ## 0, 1 and 2 level-ups, its fallen lines and its stats (and a report saved before stats reading
 ## "—"); the reward list before and after the pick is settled, and with no pick; the XP bar's
-## fill (delay, √gain ÷ 6 length, hold, wrapping at a level, skipping to the end); the recap's
-## rows (standing then fallen, the Standout and Fallen tags), its fills one after another, each
-## level-up in order; and a long recap scrolled by a pad's focus (begin_scroll, then
-## press_down, then finish_scroll, a few frames apart). Never names the overlay or the item
-## picker, whose scripts name autoloads.
+## fill (delay, √gain ÷ 6 length, hold, wrapping at a level, skipping to the end); the report's
+## cards (standing then fallen, the Standout and Fallen tags), its fills one after another, each
+## level-up as its card's chip, in order; and a long report scrolled by a pad's focus in its two
+## columns (begin_scroll, then press_down, then finish_scroll, a few frames apart). Never names
+## the overlay or the item picker, whose scripts name autoloads.
 
 # The suite that runs this file; tests/case_files.gd finds it by this line.
 const SUITE: String = "ui/victory"
@@ -31,6 +31,9 @@ const RECAP_SCENE: PackedScene = preload("res://ui/campaign/victory/victory_reca
 
 # The units of the long recap: more than fit the scroll, as an army grown by Muster Roll.
 const LONG_ARMY: int = 8
+
+# The report's cards per line.
+const COLUMNS: int = 2
 
 # The long recap's size in base units: a few rows tall.
 const SCROLL_SIZE: Vector2 = Vector2(720.0, 260.0)
@@ -124,7 +127,7 @@ func _test_model() -> void:
 	))
 	var row_text: String = "" if lines.is_empty() else UnitRecapRow.stats_text(lines[0].stats)
 	_ok("row: the stats read as words and numbers; the XP as its parts", (
-			row_text == "Kills 2 · Damage dealt 14 · Damage taken 9 · Healed 3"
+			row_text == "Kills 2 · Dealt 14 · Taken 9 · Healed 3"
 			and UnitRecapRow.xp_text(lines[0].award) == XP_TEXT
 	), row_text)
 
@@ -224,14 +227,22 @@ func _test_recap_stage() -> void:
 	var model: CombatResultsModel = _long_model(3)
 	stage.show_recap(model)
 	var rows: Array[UnitRecapRow] = stage.get_rows()
-	_ok("recap: a row per standing unit, then the fallen; Standout and Fallen in words", (
+	_ok("recap: a card per standing unit, then the fallen; Standout and Fallen in words", (
 			rows.size() == LONG_ARMY
 			and rows[0].get_tag_text() == "Standout"
 			and rows[1].get_tag_text().is_empty()
 			and rows[LONG_ARMY - 1].get_tag_text() == "Fallen"
-			and not rows[LONG_ARMY - 1].get_xp_bar().visible
-	), "%d rows" % [rows.size()])
+			and not rows[LONG_ARMY - 1].is_xp_shown()
+			and rows[0].get_level_text() == "Lv 2" and not rows[0].is_level_reached()
+			and rows[0].get_gains_text().is_empty()
+	), "%d rows, %s" % [rows.size(), "" if rows.is_empty() else rows[0].get_level_text()])
+	var reached: PackedStringArray = []
+	stage.level_reached.connect(
+			func(row: UnitRecapRow, level: int) -> void:
+				reached.append("%s %d %s" % [row.get_line().name, level, row.get_level_text()])
+	)
 	stage.begin_fill()
+	var before: bool = rows[0].get_level_text() == "Lv 1" and not rows[0].is_level_reached()
 	var steps: int = 0
 	var order_ok: bool = true
 	while stage.is_filling() and steps < LONG_ARMY * 2:
@@ -246,26 +257,34 @@ func _test_recap_stage() -> void:
 	_ok("recap: the bars fill one after another, the fallen row has none", (
 			order_ok and steps == LONG_ARMY - 1 and not stage.is_filling()
 	), "%d steps" % [steps])
-	var shown: PackedStringArray = []
-	var index: int = 0
-	while stage.show_level_up(index):
-		shown.append(stage.get_level_up_card().get_text())
-		index += 1
-	_ok("recap: each level-up in the order reached, then none", (
-			shown.size() == 3
-			and shown[0].begins_with("Unit 1 | Level 2")
-			and shown[2].begins_with("Unit 3 | Level 2")
-			and not stage.get_level_up_card().visible
-	), " / ".join(shown))
+	_ok("recap: each level-up turns its card's level into the chip, with its gains, in order", (
+			before
+			and reached == PackedStringArray([
+				"Unit 1 2 Level 2", "Unit 2 2 Level 2", "Unit 3 2 Level 2",
+			])
+			and rows[0].is_level_reached()
+			and rows[0].get_level_chip().theme_type_variation == &"ChipLabel"
+			and rows[0].get_gains_text() == "Level 2: HP +1"
+			and not rows[3].is_level_reached() and rows[3].get_level_text() == "Lv 1"
+	), " / ".join(reached))
 	stage.begin_fill()
 	stage.finish_fill()
-	_ok("recap: finishing ends every fill at once", (
-			not stage.is_filling() and rows[0].get_xp_bar().get_shown_xp() == 50
+	_ok("recap: finishing ends every fill at once, each level reached", (
+			not stage.is_filling() and rows[3].get_xp_bar().get_shown_xp() == 50
+			and rows[0].get_xp_bar().get_shown_level() == 2 and rows[0].is_level_reached()
+	))
+	stage.show_recap(_long_model(3))
+	stage.show_reached()
+	var resumed: Array[UnitRecapRow] = stage.get_rows()
+	_ok("recap: a resumed report shows each level-up still", (
+			resumed.size() == LONG_ARMY
+			and resumed[2].is_level_reached() and resumed[2].get_level_text() == "Level 2"
+			and not resumed[3].is_level_reached()
 	))
 	stage.free()
 
 
-## Opens the long recap in a small box with a button below it and focuses its first row; the
+## Opens the long recap in a small box with a button beside it and focuses its first card; the
 ## scroll starts at the top.
 func begin_scroll() -> void:
 	var box: Control = Control.new()
@@ -276,16 +295,16 @@ func begin_scroll() -> void:
 	_scroll_stage.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_scroll_stage.show_recap(_long_model(0))
 	_below = Button.new()
-	_below.text = "Continue"
-	_below.position = Vector2(0.0, SCROLL_SIZE.y + 8.0)
+	_below.text = "Leave"
+	_below.position = Vector2(SCROLL_SIZE.x + 8.0, 0.0)
 	box.add_child(_below)
 	_scroll_stage.link_focus(_below)
 	_scroll_stage.get_rows()[0].grab_focus()
 
 
-## Presses the d-pad down once per row but the first, as a pad moves along the recap.
+## Presses the d-pad down once per line of cards but the first, as a pad moves down the report.
 func press_down() -> void:
-	for _row: int in LONG_ARMY - 1:
+	for _row: int in ceili(float(LONG_ARMY) / float(COLUMNS)) - 1:
 		for is_down: bool in [true, false]:
 			var event: InputEventJoypadButton = InputEventJoypadButton.new()
 			event.device = 0
@@ -294,29 +313,30 @@ func press_down() -> void:
 			_root.push_input(event, true)
 
 
-## The last row has focus and is in view, the scroll moved; one more down reaches the button.
+## The last line's first card has focus and is in view, the scroll moved; right twice reaches
+## the line's last card, then the button beside.
 func finish_scroll() -> void:
 	var rows: Array[UnitRecapRow] = _scroll_stage.get_rows()
 	var scroll: ScrollContainer = _scroll_stage.get_scroll()
+	var first_of_last: UnitRecapRow = rows[rows.size() - 1 - (rows.size() - 1) % COLUMNS]
 	var last: UnitRecapRow = rows[rows.size() - 1]
 	var in_view: bool = scroll.get_global_rect().grow(1.0).encloses(last.get_global_rect())
-	var focused: bool = last.has_focus()
+	var focused: bool = first_of_last.has_focus()
 	var moved: int = scroll.scroll_vertical
-	for is_down: bool in [true, false]:
-		var event: InputEventJoypadButton = InputEventJoypadButton.new()
-		event.device = 0
-		event.button_index = JOY_BUTTON_DPAD_DOWN
-		event.pressed = is_down
-		_root.push_input(event, true)
-	_ok("recap (pad): the d-pad reaches the last of %d rows, scrolled into view" % [
+	_press(JOY_BUTTON_DPAD_RIGHT)
+	var on_last: bool = last.has_focus()
+	_press(JOY_BUTTON_DPAD_RIGHT)
+	_ok("recap (pad): the d-pad reaches the last line of %d cards, scrolled into view" % [
 		LONG_ARMY,
 	], focused and in_view and moved > 0, "scroll %d, in view %s" % [moved, in_view])
-	_ok("recap (pad): down from the last row reaches the button below", _below.has_focus())
+	_ok("recap (pad): right along the last line reaches the button beside", (
+			on_last and _below.has_focus()
+	))
 	_scroll_stage.get_parent().free()
 
 
 # A model of LONG_ARMY lines: units 1 to LONG_ARMY - 1 standing (the first the Standout, each
-# gaining 50 from 0), the last fallen; level-ups for the first level_ups units.
+# gaining 50 from 0, or from 80 to level 2 for the first level_ups units), the last fallen.
 func _long_model(level_ups: int) -> CombatResultsModel:
 	var model: CombatResultsModel = CombatResultsModel.new()
 	model.xp_per_level = 100
@@ -335,6 +355,11 @@ func _long_model(level_ups: int) -> CombatResultsModel:
 		line.award = _award(line.unit_id, 50, i == 0)
 		line.xp = 50
 		line.xp_before = 0
+		if i < level_ups:
+			# From 80 the 50 crosses into level 2, 30 on.
+			line.level = 2
+			line.xp = 30
+			line.xp_before = 80
 		model.xp_lines.append(line)
 	for i: int in level_ups:
 		var leveled: CombatResultsModel.LevelUpLine = CombatResultsModel.LevelUpLine.new()
@@ -422,6 +447,16 @@ func _weapon_ids(count: int) -> PackedStringArray:
 		if _catalog.definition(id) is WeaponDefinition:
 			found.append(id)
 	return found
+
+
+# Presses and releases button on the d-pad, as a pad does.
+func _press(button: JoyButton) -> void:
+	for is_down: bool in [true, false]:
+		var event: InputEventJoypadButton = InputEventJoypadButton.new()
+		event.device = 0
+		event.button_index = button
+		event.pressed = is_down
+		_root.push_input(event, true)
 
 
 func _ok(case_name: String, passed: bool, detail: String = "") -> void:

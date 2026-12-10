@@ -6,16 +6,16 @@
 # File:     victory_rewards_stage.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: December 8, 2026
+# Modified: December 10, 2026
 # ==============================================================================
 
 class_name VictoryRewardsStage
 extends VBoxContainer
-## The victory's last stage: a centred list with a [RewardRow] per reward not yet taken, or a line
-## saying none is left. It only asks: choosing a row emits [signal reward_chosen] and the
-## [VictoryOverlay] opens its picker. The rows are one column whose last leads down to the
-## overlay's Leave ([method link_focus]). The rows rise in one after another as they are shown
-## (Motion's stagger, the rows' 40 ms). Reads no input action itself.
+## The victory screen's reward list, at the top of its Rewards panel (the Victory board): a
+## [RewardRow] per reward not yet taken, or a line saying none is left. It only asks: choosing a
+## row emits [signal reward_chosen] and the [VictoryOverlay] opens its picker. The rows are one
+## column whose last leads down to the overlay's Leave ([method link_focus]). The rows rise in one
+## after another as they are shown (Motion's stagger, the rows' 40 ms). Reads no input action.
 ##
 ## @tutorial(UL5 plan): docs/plans/2026-11-19-ul5-victory-sequence.md
 
@@ -71,8 +71,9 @@ func focus_first() -> bool:
 
 
 ## Links the rows as one column: up and down step along it, the last row's down goes to
-## [param below] and [param below]'s up to the last row (to itself with no rows).
-func link_focus(below: Control) -> void:
+## [param below] and [param below]'s up to the last row (to itself with no rows). Left from a row
+## goes to [param left] (the battle report), or stays with none; right stays.
+func link_focus(below: Control, left: Control = null) -> void:
 	var rows: Array[RewardRow] = get_rows()
 	for i: int in rows.size():
 		var row: RewardRow = rows[i]
@@ -81,7 +82,7 @@ func link_focus(below: Control) -> void:
 		row.focus_neighbor_bottom = (
 				row.get_path_to(below) if i == rows.size() - 1 else row.get_path_to(rows[i + 1])
 		)
-		row.focus_neighbor_left = self_path
+		row.focus_neighbor_left = row.get_path_to(left) if left != null else self_path
 		row.focus_neighbor_right = self_path
 		row.focus_previous = row.focus_neighbor_top
 		row.focus_next = row.focus_neighbor_bottom

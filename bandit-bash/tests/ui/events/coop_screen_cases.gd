@@ -6,7 +6,7 @@
 # File:     coop_screen_cases.gd
 # Author:
 # Created:  November 22, 2026
-# Modified: December 8, 2026
+# Modified: December 10, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -133,7 +133,11 @@ func _test_alone(local: int) -> void:
 	_fx.press_key(KEY_DOWN)
 	var scorn: EventOptionCard = panel.get_cards()[SCORN]
 	var effect: EffectText = scorn.get_effect_text()
-	var tips: int = effect.get_shown_tooltips().size()
+	# The column opens on the card's first text, the option's, pooling both texts' keywords.
+	var tips: int = (
+			scorn.get_option_text().get_shown_tooltips().size()
+			+ effect.get_shown_tooltips().size()
+	)
 	_ok("%s (keys): the curse's keywords mark its card; key focus shows each one's tooltip" % [
 		tag,
 	], (

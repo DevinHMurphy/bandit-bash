@@ -6,22 +6,23 @@
 # File:     victory_grade_stage.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: December 8, 2026
+# Modified: December 10, 2026
 # ==============================================================================
 
 class_name VictoryGradeStage
-extends VBoxContainer
-## The victory's first stage: the combat's two grades (under par, no losses), each earned or not
-## with the gold it added; the combat's own gold; flat extra gold when there is any; and the total
-## as already collected, with the gold held now (ui-lift.md, decision 4: gold is no reward row).
-## Read from [CombatResultsModel]; nothing to choose, so it takes no focus.
+extends PanelContainer
+## The victory screen's Grades panel (the Victory board): the combat's two grades (under par, no
+## losses), each earned or not with the gold it added; the combat's own gold; flat extra gold when
+## there is any; then the total as already collected, with the gold held now (ui-lift.md,
+## decision 4: gold is no reward row). Read from [CombatResultsModel]; nothing to choose, so it
+## takes no focus. The overlay lands its rows and counts the total up ([method get_landing]).
 ##
 ## @tutorial(UL5 plan): docs/plans/2026-11-19-ul5-victory-sequence.md
 
 const ROW_SCENE: PackedScene = preload("res://ui/campaign/victory/grade_row.tscn")
 
-## The total line: the gold collected.
-const TOTAL_FORMAT: String = "%d gold collected"
+## The total beside "Collected": the gold collected.
+const TOTAL_FORMAT: String = "%d gold"
 
 var _gold: int = 0
 

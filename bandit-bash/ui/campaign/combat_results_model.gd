@@ -6,7 +6,7 @@
 # File:     combat_results_model.gd
 # Author:
 # Created:  November 14, 2026
-# Modified: December 8, 2026
+# Modified: December 10, 2026
 # ==============================================================================
 
 class_name CombatResultsModel
@@ -257,6 +257,7 @@ static func _line(
 	line.unit_id = unit_id
 	line.name = unit_name(ids, seat_run, unit_id, catalog)
 	var unit: UnitInstance = seat_run.unit(unit_id)
+	line.unit_type_id = unit.unit_type_id if unit != null else ""
 	line.level = unit.level if unit != null else 0
 	line.xp = unit.xp if unit != null else 0
 	if unit != null:
@@ -310,6 +311,8 @@ class XpLine:
 	var unit_id: String = ""
 	## The unit's name.
 	var name: String = ""
+	## Content id of its unit type, for its sprite; empty for a unit no longer in the run.
+	var unit_type_id: String = ""
 	## What it earned; null for a unit that fell, which earns none.
 	var award: XpAward = null
 	## Its level now, after any level-ups.

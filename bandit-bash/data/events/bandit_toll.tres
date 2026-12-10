@@ -18,7 +18,7 @@ amount = -30
 [sub_resource type="Resource" id="Resource_pay"]
 script = ExtResource("2_opt")
 title = "Pay the Toll"
-text = "Each player loses 30 gold."
+text = "Each player loses 30 [kw=gold]gold[/kw]."
 requirements = SubResource("Resource_thirty_gold")
 outcomes = Array[ExtResource("3_out")]([SubResource("Resource_toll")])
 
@@ -38,7 +38,7 @@ amount = 40
 [sub_resource type="Resource" id="Resource_intimidate"]
 script = ExtResource("2_opt")
 title = "Intimidate"
-text = "The bandits flee and leave their loot: each player gains 40 gold and a minor curse."
+text = "The bandits flee and leave their loot: each player gains 40 [kw=gold]gold[/kw] and a minor curse."
 outcomes = Array[ExtResource("3_out")]([SubResource("Resource_loot")])
 curse_tier = "minor"
 

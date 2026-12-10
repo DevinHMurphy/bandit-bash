@@ -41,12 +41,10 @@ theme_type_variation = &"HeaderLabel"
 text = "Option"
 autowrap_mode = 3
 
-[node name="OptionText" type="Label" parent="Content/Line/Text"]
+[node name="OptionText" parent="Content/Line/Text" instance=ExtResource("2_text")]
 unique_name_in_owner = true
 layout_mode = 2
-theme_type_variation = &"BodyLabel"
-text = "What it does"
-autowrap_mode = 3
+marked_text = "What it does"
 
 [node name="Effects" parent="Content/Line/Text" instance=ExtResource("2_text")]
 unique_name_in_owner = true

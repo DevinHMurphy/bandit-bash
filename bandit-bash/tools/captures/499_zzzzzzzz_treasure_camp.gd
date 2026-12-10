@@ -6,13 +6,14 @@
 # File:     499_zzzzzzzz_treasure_camp.gd
 # Author:
 # Created:  December 7, 2026
-# Modified: December 7, 2026
+# Modified: December 10, 2026
 # ==============================================================================
 
 extends "res://tools/captures/capture_group.gd"
 ## The Treasure, Camp and starting heirloom boards 220, 460 and 466 don't reach, each on a seeded
 ## run standing in for the run in CampaignService, as 499_zzzzzzz_event_states does, which saves
-## nothing: a chest taken (TreasureOpen); a Legendary on its card, then where it goes; the Camp's
+## nothing: a chest shut, opened, then taken (TreasureOpen); a Legendary on its card once opened,
+## then where it goes; the Camp's
 ## Feast previewing its heal on wounded units, then the Camp once Feast is chosen; an army of 8 in
 ## the Camp's panel; the starting offer with every card refused and Skip; Veteran Company's unit
 ## pick and Ancestral Weapon's weapon pick. Staged states are noted. The run comes back after, on
@@ -73,7 +74,8 @@ func run() -> bool:
 	return true
 
 
-# TreasureOpen: a Rare chest with an heirloom and gold, opened by its Open button.
+# A Rare chest with an heirloom and gold: shut on entry, opened by its Open button, then taken
+# by a second press (TreasureOpen).
 func _treasure_open() -> void:
 	var made: CampaignSession = _shown(RUN_SEED, CampaignGraph.NodeType.TREASURE)
 	if made == null:
@@ -91,14 +93,17 @@ func _treasure_open() -> void:
 	chest.heirloom_id = heirlooms[0]
 	chest.store(seat_run)
 	note("treasure_open: a Rare chest staged with %s and %d gold" % [heirlooms[0], CHEST_GOLD])
-	node(^"SceneRouter").call(&"goto_screen", SCREEN_TREASURE)
+	await goto(SCREEN_TREASURE, "treasure_shut")
+	var open: Button = scene().call(&"get_open_button")
+	open.pressed.emit()
 	await frames(SETTLE_FRAMES)
-	(scene().call(&"get_open_button") as Button).pressed.emit()
+	await fade_capture("treasure_revealed")
+	open.pressed.emit()
 	await frames(SETTLE_FRAMES)
 	await capture("treasure_open")
 
 
-# Treasure with a Legendary: the chest on its item card, then Open asking where it goes.
+# Treasure with a Legendary: opened, the chest on its item card, then Take asking where it goes.
 func _treasure_legendary() -> void:
 	var made: CampaignSession = _shown(RUN_SEED, CampaignGraph.NodeType.TREASURE)
 	if made == null:
@@ -115,12 +120,17 @@ func _treasure_legendary() -> void:
 	)
 	chest.store(seat_run)
 	note("treasure_legendary: a Rare chest staged with %s" % [legendaries[0].display_name])
-	await goto(SCREEN_TREASURE, "treasure_legendary")
-	(scene().call(&"get_open_button") as Button).pressed.emit()
+	node(^"SceneRouter").call(&"goto_screen", SCREEN_TREASURE)
+	await frames(SETTLE_FRAMES)
+	var open: Button = scene().call(&"get_open_button")
+	open.pressed.emit()
+	await frames(SETTLE_FRAMES)
+	await fade_capture("treasure_legendary")
+	open.pressed.emit()
 	await frames(SETTLE_FRAMES)
 	var panel: PlacementPanel = scene().call(&"get_placement_panel")
 	if not panel.visible:
-		fail("Open on the Legendary didn't ask where it goes")
+		fail("Take on the Legendary didn't ask where it goes")
 		return
 	await capture("treasure_place")
 

@@ -6,13 +6,14 @@
 # File:     victory_states_cases.gd
 # Author:
 # Created:  December 8, 2026
-# Modified: December 8, 2026
+# Modified: December 10, 2026
 # ==============================================================================
 
 extends RefCounted
 ## The victory sequence's states on real runs through the real SaveService and CampaignService, at
-## 1280×720: one pick (Grade, the recap with a level-up card and a fallen unit, Rewards with one
-## row); each recap row's HP on the shared HpBar, never a Block; a Key combat's three rows, its
+## 1280×720: one pick (the play from Grade, skipped by one press to Rewards with one row, the
+## level-up as its card's chip, a fallen unit's card); each card's HP on the shared HpBar, never a
+## Block; a Key combat's three rows, its
 ## heirloom and recruits on RewardCards; a resumed run on Rewards once a reward is taken, else on
 ## Grade; co-op, its Leave a Ready, and a seat whose map was lost. Then the overlay's and the
 ## picker's enter and exit under normal, reduced and instant motion, every tween stepped by hand.
@@ -92,29 +93,36 @@ func run() -> void:
 	SaveFile.delete_folder("user://saves/")
 
 
-# Grade, then the recap: the level-up unit's card, every standing unit's HP on its HpBar with no
-# Block, the fallen unit's row with no HP; then Rewards with the one item pick.
+# The play from Grade, skipped at once to Rewards with the one item pick: the level-up unit's
+# chip, every standing unit's HP on its HpBar with no Block, the fallen unit's card with no HP.
 func _test_one_pick(session: CampaignSession) -> void:
 	var seat_run: SeatRun = session.run.seat_run(0)
 	_stage(session, 0, true)
 	var hurt: UnitInstance = seat_run.army[1]
 	var hurt_max: int = hurt.stats(_catalog).get_int(CombatValue.Key.HP)
 	var overlay: VictoryOverlay = _open_overlay(0)
-	_check.call("one pick: Grade first, titled Victory, Continue focused", (
-			overlay.get_stage() == VictoryOverlay.Stage.GRADE and overlay.get_title() == "Victory"
-			and overlay.get_primary_button().text == "Continue"
-	), "%s / %d" % [overlay.get_title(), overlay.get_stage()])
-	overlay.get_primary_button().pressed.emit()
-	overlay.skip()
-	var card: LevelUpCard = overlay.get_recap_stage().get_level_up_card()
-	_check.call("level-up: the fill skipped, its unit's card shows", (
-			overlay.get_stage() == VictoryOverlay.Stage.RECAP_LEVEL_UPS and card.visible
-			and card.get_text().contains("Level 2")
-	), card.get_text())
+	var primary: Button = overlay.get_primary_button()
+	_check.call("one pick: Grade plays first on one screen; rewards clear, Leave out of reach", (
+			overlay.get_stage() == VictoryOverlay.Stage.GRADE and overlay.is_playing()
+			and overlay.get_title() == "Victory"
+			and overlay.get_grade_stage().visible and overlay.get_recap_stage().visible
+			and is_zero_approx(overlay.get_rewards_panel().modulate.a)
+			and primary.text == "Leave" and primary.disabled
+			and primary.focus_mode == Control.FOCUS_NONE
+			and overlay.get_hint_context() == &"PLAY"
+	), "%s / %d / %s" % [overlay.get_title(), overlay.get_stage(), primary.text])
 	var rows: Array[UnitRecapRow] = overlay.get_recap_stage().get_rows()
 	var by_id: Dictionary[String, UnitRecapRow] = {}
 	for row: UnitRecapRow in rows:
 		by_id[row.get_line().unit_id] = row
+	var leveled_row: UnitRecapRow = by_id.get(seat_run.army[0].instance_id, null)
+	var before: bool = leveled_row != null and not leveled_row.is_level_reached()
+	overlay.skip()
+	_check.call("level-up: one press ends the play; the unit's card shows the Level 2 chip", (
+			before and overlay.get_stage() == VictoryOverlay.Stage.REWARDS
+			and leveled_row.is_level_reached() and leveled_row.get_level_text() == "Level 2"
+			and leveled_row.get_gains_text() == "Level 2: HP +1"
+	), "" if leveled_row == null else leveled_row.get_level_text())
 	var hurt_row: UnitRecapRow = by_id.get(hurt.instance_id, null)
 	var hurt_bar: HpBar = null if hurt_row == null else hurt_row.get_hp_bar()
 	_check.call("hp: a hurt unit's row shows its HP after the combat on the HpBar, no Block", (
@@ -134,15 +142,14 @@ func _test_one_pick(session: CampaignSession) -> void:
 	_check.call("fallen: the fallen unit has its own row, tagged Fallen, with no HP or XP bar", (
 			fallen_row != null and fallen_row.get_tag_text() == "Fallen"
 			and not fallen_row.get_hp_bar().is_visible_in_tree()
-			and not fallen_row.get_xp_bar().visible
+			and not fallen_row.is_xp_shown()
 	))
-	overlay.get_primary_button().pressed.emit()
-	overlay.get_primary_button().pressed.emit()
 	var titles: PackedStringArray = _row_titles(overlay)
-	_check.call("one pick: Rewards lists the item pick alone, Leave below", (
+	_check.call("one pick: Rewards lists the item pick alone, Leave below, the lost-picks note", (
 			overlay.get_stage() == VictoryOverlay.Stage.REWARDS
-			and overlay.get_title() == "Rewards" and titles == PackedStringArray(["Item pick"])
-			and overlay.get_primary_button().text == "Leave"
+			and overlay.get_title() == "Victory" and titles == PackedStringArray(["Item pick"])
+			and primary.text == "Leave" and not primary.disabled
+			and overlay.is_lost_note_shown() and overlay.get_hint_context() == &"REWARDS"
 	), ", ".join(titles))
 	_free(overlay)
 	_unstage_fallen(seat_run)
@@ -412,13 +419,9 @@ func _row(overlay: VictoryOverlay, title: String) -> RewardRow:
 	return RewardRow.new()
 
 
-# From Grade through the recap to Rewards, with no fill to wait on.
+# From the play's start to Rewards, as one press does.
 func _to_rewards(overlay: VictoryOverlay) -> void:
-	for _press: int in 4:
-		if overlay.get_stage() == VictoryOverlay.Stage.REWARDS:
-			return
-		overlay.get_primary_button().pressed.emit()
-		overlay.skip()
+	overlay.skip()
 
 
 func _row_titles(overlay: VictoryOverlay) -> PackedStringArray:

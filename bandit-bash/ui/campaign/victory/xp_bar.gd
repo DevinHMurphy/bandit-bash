@@ -6,13 +6,15 @@
 # File:     xp_bar.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: November 19, 2026
+# Modified: December 10, 2026
 # ==============================================================================
 
 class_name XpBar
 extends HBoxContainer
-## One unit's XP bar in the victory recap: its level, a bar toward the next level and the XP
-## count, filling from the XP it had before the combat to what it has now.
+## One unit's XP bar in the victory's battle report: its level, a bar toward the next level and
+## the XP count (either label can be hidden), filling from the XP it had before the combat to what
+## it has now. Each level the fill reaches emits [signal level_reached], so the report's card can
+## pop its level chip as the bar wraps.
 ##
 ## The fill is linear, wraps at each level reached (the level label steps up with it), and takes
 ## √(XP gained) ÷ [member fill_divisor] seconds after [member fill_delay], then holds for
@@ -21,6 +23,36 @@ extends HBoxContainer
 ## step it. [method finish] jumps to the end.
 ##
 ## @tutorial(UL5 plan): docs/plans/2026-11-19-ul5-victory-sequence.md
+
+## The fill reached [param level]: once per level passed, in order, as the bar wraps or as
+## [method finish] jumps past it. [method show_still] emits none.
+signal level_reached(level: int)
+
+## Whether the level label shows left of the bar. [b]Off:[/b] the owner shows the level itself
+## ([signal level_reached] says when it changes).
+@export var shows_level: bool = true:
+	set(value):
+		shows_level = value
+		if not is_node_ready():
+			return
+		_level_label.visible = shows_level
+
+## Whether the XP count ("39 / 100 XP") shows right of the bar.
+@export var shows_count: bool = true:
+	set(value):
+		shows_count = value
+		if not is_node_ready():
+			return
+		_count_label.visible = shows_count
+
+## The bar's height.[br]
+## [b]Units:[/b] base units. [b]0:[/b] the bar's style alone sets it.
+@export_range(0.0, 32.0, 1.0) var bar_height: float = 16.0:
+	set(value):
+		bar_height = value
+		if not is_node_ready():
+			return
+		_bar.custom_minimum_size.y = bar_height
 
 ## Wait before the bar starts filling.[br]
 ## [b]Units:[/b] seconds of playback time. [b]0.0:[/b] it fills at once.
@@ -42,10 +74,18 @@ var _elapsed: float = 0.0
 var _is_running: bool = false
 # Levels the shown XP has passed since the start level.
 var _levels_passed: int = 0
+# Levels passed that level_reached has announced; show_still sets it without announcing.
+var _levels_announced: int = 0
 
 @onready var _level_label: Label = %Level
 @onready var _bar: ProgressBar = %Bar
 @onready var _count_label: Label = %Count
+
+
+func _ready() -> void:
+	_level_label.visible = shows_level
+	_count_label.visible = shows_count
+	_bar.custom_minimum_size.y = bar_height
 
 
 ## Shows [param xp] of [param per_level] at [param level], still.
@@ -55,6 +95,7 @@ func show_still(level: int, xp: int, per_level: int) -> void:
 	_start_xp = float(xp)
 	_gain = 0
 	_is_running = false
+	_levels_announced = floori(float(xp) / float(_per_level))
 	_show_progress(float(xp))
 
 
@@ -116,3 +157,6 @@ func _show_progress(total: float) -> void:
 	_bar.value = into_level
 	_level_label.text = "Lv %d" % [_level_before + _levels_passed]
 	_count_label.text = "%d / %d XP" % [int(into_level), _per_level]
+	while _levels_announced < _levels_passed:
+		_levels_announced += 1
+		level_reached.emit(_level_before + _levels_announced)

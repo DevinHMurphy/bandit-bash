@@ -6,19 +6,23 @@
 # File:     400_victory.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: December 9, 2026
+# Modified: December 10, 2026
 # ==============================================================================
 
 extends "res://tools/captures/capture_group.gd"
-## Ends the battle as won, one unit a point short of a level, and shoots the victory sequence over
-## the board: Grade, Recap filling, the level-up, Recap, Rewards, the item picker, placement and
-## the leave dialog. Then the sequence resumed over its backdrop, as Save & Quit then Continue Run
-## reopen it: on Grade, and once the pick is skipped, on Rewards. Then Leave, to the map.[br]
+## Ends the battle as won, one unit a point short of a level, and shoots the one-screen victory
+## over the board as it plays itself: the grades landing, the bars filling, then, the play ended by
+## a press, Rewards beside the report with the level-up's chip; the item picker, placement and the
+## leave dialog. Then the sequence resumed over its backdrop, as Save & Quit then Continue Run
+## reopen it: playing from Grade, and once the pick is skipped, on Rewards. Then Leave, to the map.
+## [br]
 ## Needs: the battle screen open, its battle not ended (250_campaign_map).
 
 # VictoryOverlay.Stage values: the script can't name the overlay, whose script names autoloads.
-const STAGE_RECAP_LEVEL_UPS: int = 2
 const STAGE_REWARDS: int = 4
+
+# Frames from the grades' shot until the bars fill: past the ribbon's and the landing's motion.
+const FILL_FRAMES: int = 45
 
 
 func run() -> bool:
@@ -34,7 +38,7 @@ func _win_battle() -> void:
 	var view: BattleView = battle_view()
 	var session: CombatSession = view.get_session()
 	scene().set(&"end_banner_time", 0.0)
-	# One unit a point short of a level, so the recap shows a level-up card.
+	# One unit a point short of a level, so the report shows a level-up chip.
 	var leveler: UnitInstance = campaign().run.seat_run(0).army[0]
 	leveler.xp = CombatRewardRules.load_default().xp_per_level - 1
 	var ended: CombatFact = CombatFact.new(CombatFact.Kind.COMBAT_ENDED)
@@ -51,21 +55,14 @@ func _results() -> void:
 		fail("the won battle showed no victory sequence (screen %d)" % [router_screen()])
 		return
 	await frames(SETTLE_FRAMES)
-	await fade_capture("victory_grade")
-	(overlay.call(&"get_primary_button") as Button).pressed.emit()
-	await frames(SETTLE_FRAMES)
-	await fade_capture("victory_recap_filling")
+	await capture("victory_grade")
+	await frames(FILL_FRAMES)
+	await capture("victory_recap_filling")
+	# A press ends the play: every fill at its end, the level-up's chip popping, Rewards in.
 	overlay.call(&"skip")
 	await frames(SETTLE_FRAMES)
-	if (overlay.call(&"get_stage") as int) == STAGE_RECAP_LEVEL_UPS:
-		await fade_capture("victory_level_up")
-	while (overlay.call(&"get_stage") as int) == STAGE_RECAP_LEVEL_UPS:
-		(overlay.call(&"get_primary_button") as Button).pressed.emit()
-		await tree.process_frame
-	await frames(SETTLE_FRAMES)
-	await fade_capture("victory_recap")
-	(overlay.call(&"get_primary_button") as Button).pressed.emit()
-	await frames(SETTLE_FRAMES)
+	if (overlay.call(&"get_stage") as int) != STAGE_REWARDS:
+		fail("a press didn't end the victory's play (stage %d)" % [overlay.call(&"get_stage")])
 	await fade_capture("victory_rewards")
 	var rows: Array[RewardRow] = _reward_rows(overlay)
 	if not rows.is_empty():
@@ -74,11 +71,8 @@ func _results() -> void:
 	overlay = _victory_overlay()
 	if overlay == null:
 		return
-	(overlay.call(&"get_primary_button") as Button).pressed.emit()
 	overlay.call(&"skip")
-	while (overlay.call(&"get_stage") as int) < STAGE_REWARDS:
-		(overlay.call(&"get_primary_button") as Button).pressed.emit()
-		await tree.process_frame
+	await frames(SETTLE_FRAMES)
 	var open_rows: Array[RewardRow] = _reward_rows(overlay)
 	if not open_rows.is_empty():
 		open_rows[0].pressed.emit()

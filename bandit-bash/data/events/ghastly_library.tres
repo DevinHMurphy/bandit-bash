@@ -34,7 +34,7 @@ amount = -1
 [sub_resource type="Resource" id="Resource_answer"]
 script = ExtResource("2_opt")
 title = "Answer the Voices"
-text = "The commander gains +2 MGT and loses 1 DEF and 1 RES."
+text = "The commander gains +2 [kw=mgt]MGT[/kw] and loses 1 [kw=def]DEF[/kw] and 1 [kw=res]RES[/kw]."
 requirements = SubResource("Resource_commander")
 outcomes = Array[ExtResource("3_out")]([SubResource("Resource_mgt"), SubResource("Resource_def"), SubResource("Resource_res")])
 

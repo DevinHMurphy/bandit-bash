@@ -6,81 +6,78 @@
 # File:     victory_overlay.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: December 8, 2026
+# Modified: December 10, 2026
 # ==============================================================================
 
 class_name VictoryOverlay
 extends CanvasLayer
-## A won combat's victory sequence over a darkened scene: Grade, Recap, then Rewards, each moved on
-## with the primary button (ui-lift.md, Victory sequence), read from the run as saved
-## ([CombatResultsModel], [VictoryRewards]) and rebuilt after every command. Over the board after
-## a win ([BattleScreen]); on a resumed run over a plain backdrop, on Rewards once one is taken.[br]
-## One seat's results; a co-op seat whose map was lost sees only that and Leave. A picker sends
-## its reward's commands. Leave (a [ReadyToggle], Ready in co-op at Rewards) is refused while a
-## reward must be settled by hand ([method VictoryReward.leave_problem]), asks first while others
-## are open, skips them and is the seat's Ready at the gate ([ScreenGate], [TeamReadyStatus]);
-## once all are through (solo: at once) [LeaveNodeCommand] goes, or after the Boss (End run) the
-## run ends as won, for Results. XP fills run on playback time; facts play ([CampaignPlayback]).
-## Its motion is Motion's: it fades in and out, the ribbon unfurls, grade rows land as the gold
-## counts up, a level-up pops, a stage fades in, a picker rises in; any press ends it at once.
+## A won combat's victory screen over a darkened scene, one screen as the Victory board draws it:
+## Grades, the Battle report and Rewards side by side, read from the run as saved
+## ([CombatResultsModel], [VictoryRewards]) and rebuilt after every command. Over the board after a
+## win ([BattleScreen]); on a resumed run over a plain backdrop, still, once a reward is taken.[br]
+## It plays itself (motion.md, Battle won): the ribbon unfurls, the grade rows land as the gold
+## counts, the XP bars fill on playback time (level chips pop, their facts play:
+## [CampaignPlayback]), then the rewards rise in last and take focus. Any press but fast_forward
+## ends the play at once and still acts. A picker sends its reward's commands. Leave
+## ([ReadyToggle], Ready in co-op) is refused while a reward must be settled by hand
+## ([method VictoryReward.leave_problem]), asks first while others are open, skips them and is the
+## seat's Ready at the gate ([ScreenGate]); once all are through [LeaveNodeCommand] goes, or after
+## the Boss the run ends as won. A co-op seat whose map was lost sees only that and Leave.
 ##
 ## @tutorial(UL5 plan): docs/plans/2026-11-19-ul5-victory-sequence.md
 
 # ============================================================
 # INPUT MAP SETUP (built-in ui_* actions read through the GUI; named actions in project.godot):
-#   "ui_up" / "ui_down"    -> Up / Down arrows; d-pad, left stick   (RECAP_* and REWARDS: along
-#                             the rows, the scroll following focus, then down to the button)
-#   "ui_left" / "ui_right" -> deliberately inert outside the picker and dialog: focus stays
-#   "ui_accept"            -> Enter, Space; pad A [Cross]           (press the focused button or
-#                             row: Continue in GRADE and RECAP_*, Leave in REWARDS)
+#   "ui_up" / "ui_down"    -> Up / Down arrows; d-pad, left stick   (REWARDS: along the reward rows
+#                             and down to the button; in the report, a row of cards up or down)
+#   "ui_left" / "ui_right" -> Left / Right arrows; d-pad, left stick (REWARDS: between the report's
+#                             cards, and between the report and the rewards)
+#   "ui_accept"            -> Enter, Space; pad A [Cross]           (press the focused row or
+#                             button: a reward's picker, or Leave in REWARDS)
 #   "ui_cancel"            -> Esc; pad B [Circle] (not read here: the picker and
 #                             dialog take it first in _input; otherwise the host's pause menu)
-#   "skip_playback"        -> X; LT [L2]   (read in _unhandled_input in RECAP_FILLING only: ends
-#                             every fill at once, as Continue does; inert in every other stage)
 #   "fast_forward"         -> F; RT [R2]   (polled each frame in RECAP_FILLING while held: fills
-#                             run fast_forward_speed times faster; inert elsewhere)
-#   Any key, pad button or click first ends the motion playing (Motion.skip_sequence).
-#   Mouse: clicks on the button and rows; the wheel scrolls the recap; the backdrop takes the rest.
-# Hint contexts: GRADE, FILL, RECAP, REWARDS (BOSS after the Boss), the picker's own (ITEM,
-# COMPARE and PLACE for the item pick, HEIRLOOM for a Key combat's heirloom, PICK and HEIRLOOM for
-# its recruit pick's cards and unit column), CONFIRM.
+#                             run fast_forward_speed times faster; the one press that doesn't end
+#                             the play)
+#   Any other key, pad button or click while GRADE or RECAP_FILLING plays ends the play at once
+#   (skip), then acts as it would without it; at other times it ends the motion playing
+#   (Motion.skip_sequence).
+#   Mouse: clicks on the rows and button; the wheel scrolls the report; the backdrop takes the
+#   rest.
+# Hint contexts: PLAY, REWARDS (BOSS after the Boss), the picker's own (ITEM, COMPARE and PLACE for
+# the item pick, HEIRLOOM for a Key combat's heirloom, PICK and HEIRLOOM for its recruit pick's
+# cards and unit column), CONFIRM.
 # ============================================================
 
 # --- Victory stage (meaningful only after open()) -------------------------------------------
-# GRADE:           the grades and the gold collected. Continue -> RECAP_FILLING.
-# RECAP_FILLING:   the rows' bars fill one after another on playback time. Continue or
-#                  skip_playback ends every fill -> RECAP_LEVEL_UPS (with level-ups) or RECAP_DONE;
-#                  the last fill ending does the same.
-# RECAP_LEVEL_UPS: one LevelUpCard over the rows. Continue -> the next card; after the last ->
-#                  RECAP_DONE.
-# RECAP_DONE:      the rows, still. Continue -> REWARDS.
-# REWARDS:         a row per open reward and Leave (End run after the Boss). A row -> PICKING;
-#                  Leave stays in REWARDS, refused with the reason, while a reward must be settled
-#                  by hand; else -> CONFIRM_LEAVE while rewards are open, else the skips and the
-#                  seat's Ready; once the gate lets the team through, LEAVING as the Leave
-#                  resolves (or the run ends). A second co-op press takes Ready back.
-# PICKING:         the reward's picker over the stage; the button is out of reach. Resolved or
-#                  cancelled -> REWARDS, rebuilt from the saved run.
-# CONFIRM_LEAVE:   the LeaveConfirmDialog. Leave (co-op: Skip) -> the skips and the seat's Ready,
-#                  back in REWARDS; Stay -> REWARDS.
-# LEAVING:         input does nothing; the screen changes.
-# A co-op seat whose map was lost (CombatResultsModel.is_lost) opens on REWARDS with no stage
-# shown: the "Map lost" ribbon, its heirlooms' heals under it (LostMapHeals), the loss line and
-# Leave (End run when another map beat the Boss).
-# A resumed sequence opens on REWARDS once a reward is taken, else on GRADE. There is no stage
-# for gold: it is collected before the sequence opens. A rejected command stays in REWARDS. Any
-# stage: the run leaving these results (any seat's Leave) -> LEAVING.
+# GRADE:         the play's start: the grade rows land and the gold counts. Their landing ends ->
+#                RECAP_FILLING. A press ends the whole play -> REWARDS.
+# RECAP_FILLING: the report's bars fill one after another on playback time, each level reached
+#                popping its card's chip. The last fill ending, or a press (every fill ends at
+#                once), -> REWARDS.
+# REWARDS:       the rewards rise in: a row per open reward and Leave (End run after the Boss). A
+#                row -> PICKING; Leave stays in REWARDS, refused with the reason, while a reward
+#                must be settled by hand; else -> CONFIRM_LEAVE while rewards are open, else the
+#                skips and the seat's Ready; once the gate lets the team through, LEAVING as the
+#                Leave resolves (or the run ends). A second co-op press takes Ready back.
+# PICKING:       the reward's picker over the screen; the button is out of reach. Resolved or
+#                cancelled -> REWARDS, rebuilt from the saved run.
+# CONFIRM_LEAVE: the LeaveConfirmDialog. Leave (co-op: Skip) -> the skips and the seat's Ready,
+#                back in REWARDS; Stay -> REWARDS.
+# LEAVING:       input does nothing; the screen changes.
+# A co-op seat whose map was lost (CombatResultsModel.is_lost) opens on REWARDS with neither the
+# grades nor the report: the "Map lost" ribbon, its heirlooms' heals under it (LostMapHeals), the
+# loss line and Leave (End run when another map beat the Boss).
+# A resumed sequence opens on REWARDS, still, once a reward is taken, else plays from GRADE. There
+# is no stage for gold: it is collected before the sequence opens. A rejected command stays in
+# REWARDS. Any stage: the run leaving these results (any seat's Leave) -> LEAVING.
 ## Where the sequence is.
 enum Stage {
-	## The grades and the gold collected.
+	## The play's start: the grade rows landing, the gold counting.
 	GRADE = 0,
-	## The recap's XP bars filling.
+	## The play's XP bars filling.
 	RECAP_FILLING = 1,
-	## A level-up card over the recap.
-	RECAP_LEVEL_UPS = 2,
-	## The recap, still.
-	RECAP_DONE = 3,
-	## The reward list.
+	## The rewards, the play over.
 	REWARDS = 4,
 	## A reward's picker open.
 	PICKING = 5,
@@ -100,8 +97,8 @@ const LOST_TITLE: String = "Map lost"
 ## The line under it: what the loss costs.
 const LOST_TEXT: String = "Your map was lost: no gold, XP, item pick or Standout this combat."
 
-# The Grade stage's gold (Godot_FE's reward panel). Gold has no fact of its own, so it sounds
-# here; level-ups sound through their facts (_play_level_up).
+# The grades' gold (Godot_FE's reward panel). Gold has no fact of its own, so it sounds here;
+# level-ups sound through their facts (_play_level_up).
 const _GOLD_CUE: StringName = &"gold_rewarded"
 
 ## How fast the XP fills play: 1.0 is the bar's own timing, 2.0 twice as fast. The battle screen
@@ -119,27 +116,30 @@ var _stage: Stage = Stage.GRADE
 var _seat: int = 0
 var _model: CombatResultsModel = null
 var _rewards: Array[VictoryReward] = []
-var _level_up_index: int = 0
 var _picker: RewardPicker = null
-var _shown_stage: Control = null
 var _link: CampaignLink = null
 var _gate: ScreenGate = null
 # The skips still to send before the seat's Ready, each once the one before resolved.
 var _leave_commands: Array[CampaignCommand] = []
-# The open and stage fades, kept apart from the tracked sequence so they end in the first frame
-# under instant as ever; a press ends them with it.
-# ASSUMPTION: (P24 519) UR13's open and stage fades stay as it built them, outside the sequence.
+# The open fade, kept apart from the tracked sequence so it ends in the first frame under instant
+# as ever (P24 519); a press ends it with the sequence.
 var _fades: Array[Tween] = []
+# Whether the Rewards panel has risen in; it waits, clear, through the play.
+var _is_rewards_shown: bool = false
 
 @onready var _root: Control = %Root
+@onready var _layout: MarginContainer = $Root/Layout
+@onready var _panels: HBoxContainer = %Panels
 @onready var _backdrop: ColorRect = %Backdrop
 @onready var _ribbon_label: Label = %RibbonText
 @onready var _lost_map_heals: LostMapHeals = %LostMapHeals
 @onready var _grade_stage: VictoryGradeStage = %VictoryGradeStage
 @onready var _recap_stage: VictoryRecapStage = %VictoryRecapStage
+@onready var _rewards_panel: PanelContainer = %RewardsPanel
 @onready var _rewards_stage: VictoryRewardsStage = %VictoryRewardsStage
 @onready var _status_label: Label = %Status
 @onready var _primary_button: ReadyToggle = %PrimaryButton
+@onready var _lost_note: Label = %LostNote
 @onready var _ready_status: TeamReadyStatus = %TeamReadyStatus
 @onready var _picker_holder: Control = %PickerHolder
 @onready var _confirm: LeaveConfirmDialog = %LeaveConfirmDialog
@@ -150,11 +150,13 @@ var _fades: Array[Tween] = []
 func _ready() -> void:
 	_backdrop.color = UiTokens.with_alpha(UiTokens.BG, BACKDROP_ALPHA)
 	_root.visible = false
-	for stage: Control in [_grade_stage, _recap_stage, _rewards_stage]:
-		stage.visible = false
+	for panel: Control in [_grade_stage, _recap_stage, _rewards_stage]:
+		panel.visible = false
+	_show_status("")
 	_primary_button.hint_bar = _hint_bar
 	_primary_button.pressed.connect(_on_primary_button_pressed)
 	_primary_button.ready_changed.connect(_on_primary_button_ready_changed)
+	_recap_stage.level_reached.connect(_on_recap_stage_level_reached)
 	_rewards_stage.reward_chosen.connect(_on_rewards_stage_reward_chosen)
 	_confirm.confirmed.connect(_on_confirm_confirmed)
 	_confirm.cancelled.connect(_on_confirm_cancelled)
@@ -162,6 +164,9 @@ func _ready() -> void:
 	_primary_button.focus_neighbor_left = self_path
 	_primary_button.focus_neighbor_right = self_path
 	_primary_button.focus_neighbor_bottom = self_path
+	_root.resized.connect(_fit_report_room)
+	_layout.minimum_size_changed.connect(_fit_report_room)
+	_fit_report_room()
 
 
 func _exit_tree() -> void:
@@ -171,27 +176,23 @@ func _exit_tree() -> void:
 		_gate.close()
 
 
-# Any press first ends the motion playing, then reaches the GUI as without motion.
+# A press during the play ends it; any other first ends the motion playing. Either way it then
+# reaches the GUI as without motion. Held fast_forward speeds the fills instead.
 func _input(event: InputEvent) -> void:
-	if Motion.is_press(event):
-		Motion.skip_sequence(self)
-		for fade: Tween in _fades:
-			Motion.skip(fade)
-		_fades.clear()
-
-
-func _unhandled_input(event: InputEvent) -> void:
-	if _stage == Stage.RECAP_FILLING and event.is_action_pressed(&"skip_playback"):
-		get_viewport().set_input_as_handled()
+	if not Motion.is_press(event):
+		return
+	if is_playing() and not event.is_action(&"fast_forward"):
 		skip()
+		return
+	_end_motion()
 
 
 func _process(delta: float) -> void:
 	advance(delta)
 
 
-## Opens the sequence for seat [param seat] of the run in progress, fading in. [param is_resumed]:
-## a continued run, which opens on Rewards once a reward is taken.
+## Opens the screen for seat [param seat] of the run in progress, fading in. [param is_resumed]:
+## a continued run, which opens still on its rewards once a reward is taken.
 func open(seat: int, is_resumed: bool) -> void:
 	_seat = seat
 	if _link != null:
@@ -212,20 +213,27 @@ func open(seat: int, is_resumed: bool) -> void:
 	_lost_map_heals.visible = false
 	if _model == null:
 		_ribbon_label.text = "Victory"
-		_status_label.text = "This combat's report couldn't be read; see the log."
+		_show_status("This combat's report couldn't be read; see the log.")
 		_primary_button.disabled = true
 		return
 	if _model.is_lost:
-		_status_label.text = LOST_TEXT
+		_show_status(LOST_TEXT)
 		_lost_map_heals.show_heals(_model.lost_map_heals)
 		_enter(Stage.REWARDS)
 		return
 	CampaignPlayback.play_before(CampaignService.session, CampaignFact.Kind.LEVELED_UP, _seat)
-	var starts_on_rewards: bool = is_resumed and VictoryRewards.has_taken(_rewards)
-	_enter(Stage.REWARDS if starts_on_rewards else Stage.GRADE)
+	_grade_stage.show_grades(_model)
+	_recap_stage.show_recap(_model)
+	_grade_stage.visible = true
+	_recap_stage.visible = true
+	if is_resumed and VictoryRewards.has_taken(_rewards):
+		_recap_stage.show_reached()
+		_enter(Stage.REWARDS)
+		return
+	_begin_play()
 
 
-## Plays [param delta] seconds of real time on the recap's fills, at [member playback_speed]
+## Plays [param delta] seconds of real time on the report's fills, at [member playback_speed]
 ## times [member fast_forward_speed] while fast_forward is held. Called each frame; tests call it.
 func advance(delta: float) -> void:
 	if _stage != Stage.RECAP_FILLING:
@@ -237,12 +245,24 @@ func advance(delta: float) -> void:
 		_after_fill()
 
 
-## Ends every XP fill at once, as skip_playback does; nothing outside RECAP_FILLING.
+## Ends the play at once, as a press does: the grades landed, every fill at its end with its
+## level chips shown, the rewards in. Nothing outside GRADE and RECAP_FILLING.
 func skip() -> void:
-	if _stage != Stage.RECAP_FILLING:
+	if not is_playing():
 		return
-	_recap_stage.finish_fill()
-	_after_fill()
+	# The landing's own end moves the play on to the fills.
+	_end_motion()
+	if _stage == Stage.GRADE:
+		_after_landing()
+	if _stage == Stage.RECAP_FILLING:
+		_recap_stage.finish_fill()
+		_after_fill()
+	_end_motion()
+
+
+## Whether the play still runs: the grades landing or the bars filling.
+func is_playing() -> bool:
+	return _stage == Stage.GRADE or _stage == Stage.RECAP_FILLING
 
 
 ## The stage shown.
@@ -255,12 +275,12 @@ func get_model() -> CombatResultsModel:
 	return _model
 
 
-## The Grade stage, for tests.
+## The Grades panel, for tests.
 func get_grade_stage() -> VictoryGradeStage:
 	return _grade_stage
 
 
-## The Recap stage, for tests.
+## The Battle report panel, for tests.
 func get_recap_stage() -> VictoryRecapStage:
 	return _recap_stage
 
@@ -270,12 +290,17 @@ func get_lost_map_heals() -> LostMapHeals:
 	return _lost_map_heals
 
 
-## The Rewards stage, for tests.
+## The reward list in the Rewards panel, for tests.
 func get_rewards_stage() -> VictoryRewardsStage:
 	return _rewards_stage
 
 
-## The primary button (Continue, Leave or End run), a [ReadyToggle], for tests.
+## The Rewards panel around the list and the button, for tests: clear through the play.
+func get_rewards_panel() -> PanelContainer:
+	return _rewards_panel
+
+
+## The primary button (Leave or End run), a [ReadyToggle], for tests: disabled through the play.
 func get_primary_button() -> Button:
 	return _primary_button
 
@@ -301,6 +326,11 @@ func get_status_text() -> String:
 	return _status_label.text
 
 
+## Whether the "Skipped picks are lost." note shows, for tests.
+func is_lost_note_shown() -> bool:
+	return _lost_note.visible
+
+
 ## The ribbon's text, for tests.
 func get_title() -> String:
 	return _ribbon_label.text
@@ -322,46 +352,62 @@ func _refresh() -> void:
 	_rewards = VictoryRewards.build(_model)
 
 
+# The play from its start: the bars back at the XP before the combat, the rewards clear until
+# the play ends, the grade rows landing.
+func _begin_play() -> void:
+	_rewards_panel.modulate.a = 0.0
+	_is_rewards_shown = false
+	_recap_stage.begin_fill()
+	_enter(Stage.GRADE)
+	Sound.play(_GOLD_CUE)
+	_play_grade_landing()
+
+
 func _enter(stage: Stage) -> void:
 	var was_leaving: bool = _stage == Stage.LEAVING
 	_stage = stage
 	match stage:
-		Stage.GRADE:
-			_ribbon_label.text = "Boss defeated" if _model.is_boss else "Victory"
-			_grade_stage.show_grades(_model)
-			_show_stage(_grade_stage)
-			_play_grade_landing()
-			_set_primary("Continue")
-			Sound.play(_GOLD_CUE)
-		Stage.RECAP_FILLING, Stage.RECAP_LEVEL_UPS, Stage.RECAP_DONE:
-			_ribbon_label.text = "Battle report"
-			_show_stage(_recap_stage)
-			_set_primary("Continue")
-			_recap_stage.link_focus(_primary_button)
-			if stage == Stage.RECAP_DONE:
-				_recap_stage.hide_level_up()
+		Stage.GRADE, Stage.RECAP_FILLING:
+			_ribbon_label.text = _title()
+			_set_primary(_leave_text())
 		Stage.REWARDS when _model.is_lost:
-			# A lost map's results: the loss and Leave, no stage shown.
+			# A lost map's results: the loss and Leave, neither grades nor report.
 			CampaignPlayback.play_pending(CampaignService.session)
 			_ribbon_label.text = LOST_TITLE
-			for stage_shown: Control in [_grade_stage, _recap_stage, _rewards_stage]:
-				stage_shown.visible = false
-			_shown_stage = null
-			_set_primary("End run" if _model.is_boss else "Leave")
+			for panel: Control in [_grade_stage, _recap_stage, _rewards_stage]:
+				panel.visible = false
+			_lost_note.visible = false
+			_set_primary(_leave_text())
 		Stage.REWARDS:
 			CampaignPlayback.play_pending(CampaignService.session)
-			_ribbon_label.text = "Rewards"
-			_rewards_stage.show_rewards(VictoryRewards.open_of(_rewards))
-			_show_stage(_rewards_stage)
-			_set_primary("End run" if _model.is_boss else "Leave")
-			_rewards_stage.link_focus(_primary_button)
+			_ribbon_label.text = _title()
+			var open: Array[VictoryReward] = VictoryRewards.open_of(_rewards)
+			_rewards_stage.show_rewards(open)
+			_rewards_stage.visible = true
+			# ASSUMPTION: (P24 655) the board's note while picks are open; never after the Boss.
+			_lost_note.visible = not open.is_empty() and not _model.is_boss
+			_set_primary(_leave_text())
+			_link_focus()
 		Stage.LEAVING when not was_leaving:
 			Motion.fade(_root, 0.0, Motion.Duration.STAGE, Motion.Ease.EXIT)
+	if stage >= Stage.REWARDS:
+		_show_rewards_panel()
+	_primary_button.disabled = _primary_button.disabled or stage < Stage.REWARDS
 	_primary_button.focus_mode = (
-			Control.FOCUS_NONE if stage >= Stage.PICKING else Control.FOCUS_ALL
+			Control.FOCUS_ALL if stage == Stage.REWARDS else Control.FOCUS_NONE
 	)
 	_update_hints()
 	_focus_default.call_deferred()
+
+
+# The ribbon's words: the Boss's own, else Victory.
+func _title() -> String:
+	return "Boss defeated" if _model.is_boss else "Victory"
+
+
+# The primary button's words: the run's end after the Boss, else Leave.
+func _leave_text() -> String:
+	return "End run" if _model.is_boss else "Leave"
 
 
 # The primary button reads text; it is the seat's Ready only at Rewards in co-op, and every stage
@@ -373,51 +419,76 @@ func _set_primary(text: String) -> void:
 	_primary_button.disabled = false
 
 
-# Shows stage, fading it in when it wasn't already shown.
-func _show_stage(stage: Control) -> void:
-	if _shown_stage == stage:
+func _show_status(text: String) -> void:
+	_status_label.text = text
+	_status_label.visible = not text.is_empty()
+
+
+# The Rewards panel rises in once, the play over (motion.md: rewards slide in last); at once when
+# the screen opens on it.
+func _show_rewards_panel() -> void:
+	if _is_rewards_shown:
 		return
-	for other: Control in [_grade_stage, _recap_stage, _rewards_stage]:
-		other.visible = other == stage
-	_shown_stage = stage
-	stage.modulate.a = 0.0
-	_fades.append(Motion.fade(stage, 1.0, Motion.Duration.STAGE))
+	_is_rewards_shown = true
+	if is_zero_approx(_rewards_panel.modulate.a):
+		Motion.track(self, Motion.rise(_rewards_panel))
+	else:
+		_rewards_panel.modulate.a = 1.0
 
 
-# The Grade stage's rows and total land one after another once the ribbon has unfurled, from
-# above, the total counting up to the gold collected (motion.md, Battle won). Under reduced
-# motion they fade in together and the total shows its value.
+# The grade rows and total land one after another once the ribbon has unfurled, from above, the
+# total counting up to the gold collected (motion.md, Battle won); the fills start once they have.
+# Under reduced motion they fade in together and the total shows its value.
 func _play_grade_landing() -> void:
 	var landing: Array[Control] = _grade_stage.get_landing()
 	for control: Control in landing:
 		control.modulate.a = 0.0
 	_grade_stage.show_total(0.0)
 	var made: Tween = Motion.tween(self)
-	# ASSUMPTION: (P24 517) the rows wait for the ribbon's Stage before they land.
+	# The rows wait for the ribbon's Stage before they land (P24 517).
 	made.tween_interval(0.0 if Motion.reduced else Motion.seconds(Motion.Duration.STAGE))
 	made.tween_callback(_land_grades.bind(landing, _grade_stage.get_gold()))
+	made.tween_interval(Motion.seconds(
+			Motion.REDUCED_DURATION if Motion.reduced else Motion.Duration.REVEAL
+	))
+	made.tween_callback(_after_landing)
 	Motion.track(self, made)
 
 
 func _land_grades(landing: Array[Control], gold: int) -> void:
-	# ASSUMPTION: (P24 514) "land" reads as coming down from above, by Motion's rise distance.
+	# "Land" reads as coming down from above, by Motion's rise distance (P24 514).
 	Motion.track(self, Motion.stagger(landing, Motion.Stagger.ROWS, -Motion.RISE_DISTANCE))
 	Motion.track(self, Motion.count(self, _grade_stage.show_total, 0.0, float(gold)))
 
 
-# The level-up card on show pops in (motion.md: the level-up chip pops).
-func _pop_level_up() -> void:
-	Motion.track(self, Motion.pop(_recap_stage.get_level_up_card()))
+# The grades have landed: the fills play, or the rewards come in when nothing fills.
+func _after_landing() -> void:
+	if _stage != Stage.GRADE:
+		return
+	_enter(Stage.RECAP_FILLING)
+	if not _recap_stage.is_filling():
+		_after_fill()
+
+
+# The fills ended: the rewards come in.
+func _after_fill() -> void:
+	if not is_playing():
+		return
+	_enter(Stage.REWARDS)
+
+
+# Ends every tween of the sequence and the open fade, each at its end.
+func _end_motion() -> void:
+	Motion.skip_sequence(self)
+	for fade: Tween in _fades:
+		Motion.skip(fade)
+	_fades.clear()
 
 
 func _update_hints() -> void:
 	match _stage:
-		Stage.GRADE:
-			_hints.context = &"GRADE"
-		Stage.RECAP_FILLING:
-			_hints.context = &"FILL"
-		Stage.RECAP_LEVEL_UPS, Stage.RECAP_DONE:
-			_hints.context = &"RECAP"
+		Stage.GRADE, Stage.RECAP_FILLING:
+			_hints.context = &"PLAY"
 		Stage.REWARDS:
 			_hints.context = &"BOSS" if _model.is_boss else &"REWARDS"
 		Stage.PICKING:
@@ -428,54 +499,47 @@ func _update_hints() -> void:
 			_hints.context = &""
 
 
-# Focus where the player acts next: the first reward row in REWARDS, else the button. The picker
-# and the dialog focus their own.
+# The report's cards, the reward rows and the button as one grid: the report on the left, the
+# rewards' column on the right, the button under its rows.
+func _link_focus() -> void:
+	var rows: Array[RewardRow] = _rewards_stage.get_rows()
+	var first_card: Control = null
+	if _recap_stage.visible and not _recap_stage.get_rows().is_empty():
+		first_card = _recap_stage.get_rows()[0]
+	var right_side: Control = _primary_button if rows.is_empty() else rows[0]
+	_recap_stage.link_focus(right_side if first_card != null else null)
+	_rewards_stage.link_focus(_primary_button, first_card)
+	var self_path: NodePath = _primary_button.get_path_to(_primary_button)
+	_primary_button.focus_neighbor_left = (
+			_primary_button.get_path_to(first_card) if first_card != null else self_path
+	)
+
+
+# The report's most height: the screen's, less the Layout's margins and what the Column holds
+# besides the panels (the ribbon, the lost heals, the gaps). The report's list changes none of
+# them, so it can't widen its own room, as it could from the panels' row's height.
+func _fit_report_room() -> void:
+	var around: float = (
+			_layout.get_combined_minimum_size().y - _panels.get_combined_minimum_size().y
+	)
+	_recap_stage.max_height = _root.size.y - around
+
+
+# Focus where the player acts next once the play is over: the first reward row, else the button.
+# The picker and the dialog focus their own; the play focuses nothing.
 func _focus_default() -> void:
-	if not is_inside_tree():
+	if not is_inside_tree() or _stage != Stage.REWARDS:
 		return
-	match _stage:
-		Stage.REWARDS:
-			if not _rewards_stage.focus_first() and not _primary_button.disabled:
-				_primary_button.grab_focus()
-		Stage.GRADE, Stage.RECAP_FILLING, Stage.RECAP_LEVEL_UPS, Stage.RECAP_DONE:
-			_primary_button.grab_focus()
+	if not _rewards_stage.focus_first() and not _primary_button.disabled:
+		_primary_button.grab_focus()
 
 
-func _begin_recap() -> void:
-	_recap_stage.show_recap(_model)
-	_recap_stage.begin_fill()
-	_enter(Stage.RECAP_FILLING)
-	if not _recap_stage.is_filling():
-		_after_fill()
-
-
-# The fills ended: the first level-up, else the still recap.
-func _after_fill() -> void:
-	_level_up_index = 0
-	if _recap_stage.show_level_up(_level_up_index):
-		_play_level_up(_level_up_index)
-		_pop_level_up()
-		_enter(Stage.RECAP_LEVEL_UPS)
-	else:
-		_enter(Stage.RECAP_DONE)
-
-
-func _next_level_up() -> void:
-	_level_up_index += 1
-	if not _recap_stage.show_level_up(_level_up_index):
-		_enter(Stage.RECAP_DONE)
-		return
-	_play_level_up(_level_up_index)
-	_pop_level_up()
-
-
-# Plays card index's LEVELED_UP fact, and any still to play before it; nothing when the run's log
-# no longer holds it (a resumed run).
-func _play_level_up(index: int) -> void:
+# Plays the next LEVELED_UP fact of unit_id, and any still to play before it; nothing when the
+# run's log no longer holds it (a resumed run).
+func _play_level_up(unit_id: String) -> void:
 	var session: CampaignSession = CampaignService.session
-	if _model == null or index < 0 or index >= _model.level_up_lines.size():
+	if _model == null or session == null:
 		return
-	var unit_id: String = _model.level_up_lines[index].unit_id
 	CampaignPlayback.play_through(session, CampaignPlayback.next_pending(
 			session, CampaignFact.Kind.LEVELED_UP, _seat, unit_id
 	))
@@ -553,7 +617,7 @@ func _on_gate_released() -> void:
 func _end_run() -> void:
 	var err: Error = CampaignService.end_won_run()
 	if CampaignService.session != null:
-		_status_label.text = "Couldn't end the run (%s)." % [error_string(err)]
+		_show_status("Couldn't end the run (%s)." % [error_string(err)])
 		_enter(Stage.REWARDS)
 		_gate.hand_off_refused()
 		return
@@ -563,7 +627,7 @@ func _end_run() -> void:
 
 # A batch the sequence follows ([method CampaignLink.moves_with]; a picker's own sends are its
 # picker's): once the run has left these results, the sequence leaves too; at Rewards its facts
-# play. A level-up still to show waits for its card.
+# play. A level-up still to pop waits for its chip.
 func _on_link_batch_resolved(batch: CampaignBatch, is_answer: bool) -> void:
 	if _stage == Stage.LEAVING or not _link.moves_with(batch, is_answer):
 		return
@@ -586,7 +650,7 @@ func _on_link_refused(reason: String) -> void:
 	if _stage == Stage.PICKING or _stage == Stage.LEAVING:
 		return
 	_leave_commands.clear()
-	_status_label.text = "Can't do that: %s." % [reason]
+	_show_status("Can't do that: %s." % [reason])
 	_refresh()
 	_enter(Stage.REWARDS)
 	if not _gate.hand_off_refused() and _gate.is_ready():
@@ -602,21 +666,15 @@ func _close_picker() -> void:
 	leaving.play_exit().finished.connect(leaving.queue_free)
 
 
-# A press that took Ready back at Rewards does nothing.
+# A press during the play ends it (the button is out of reach then, so only a test's emit or a
+# stray signal gets here); a press that took Ready back at Rewards does nothing.
 func _on_primary_button_pressed() -> void:
 	if _primary_button.is_taking_back():
 		return
-	match _stage:
-		Stage.GRADE:
-			_begin_recap()
-		Stage.RECAP_FILLING:
-			skip()
-		Stage.RECAP_LEVEL_UPS:
-			_next_level_up()
-		Stage.RECAP_DONE:
-			_enter(Stage.REWARDS)
-		Stage.REWARDS:
-			_request_leave()
+	if is_playing():
+		skip()
+	elif _stage == Stage.REWARDS:
+		_request_leave()
 
 
 # A co-op press that takes Ready back at Rewards tells the gate; the press into Ready comes as
@@ -626,6 +684,14 @@ func _on_primary_button_ready_changed(is_ready: bool) -> void:
 		return
 	_leave_commands.clear()
 	_gate.set_ready(false)
+
+
+# A bar reached a level: its card's chip pops (motion.md: the level-up chip pops) and the unit's
+# level-up fact plays, its voice through the listener.
+func _on_recap_stage_level_reached(row: UnitRecapRow, _level: int) -> void:
+	if row.get_line() != null:
+		_play_level_up(row.get_line().unit_id)
+	Motion.track(self, Motion.pop(row.get_level_chip()))
 
 
 func _on_rewards_stage_reward_chosen(reward: VictoryReward) -> void:
@@ -644,7 +710,7 @@ func _on_rewards_stage_reward_chosen(reward: VictoryReward) -> void:
 	picker.resolved.connect(_on_picker_resolved)
 	picker.cancelled.connect(_on_picker_cancelled)
 	picker.hint_context_changed.connect(_update_hints)
-	_status_label.text = ""
+	_show_status("")
 	_enter(Stage.PICKING)
 	picker.open(reward, _seat)
 	picker.play_enter()
@@ -653,7 +719,7 @@ func _on_rewards_stage_reward_chosen(reward: VictoryReward) -> void:
 func _on_picker_resolved(note: String) -> void:
 	_close_picker()
 	_refresh()
-	_status_label.text = note
+	_show_status(note)
 	_enter(Stage.REWARDS)
 
 

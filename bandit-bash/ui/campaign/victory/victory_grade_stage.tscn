@@ -2,34 +2,56 @@
 
 [ext_resource type="Script" path="res://ui/campaign/victory/victory_grade_stage.gd" id="1_stage"]
 
-[node name="VictoryGradeStage" type="VBoxContainer"]
-size_flags_horizontal = 3
-size_flags_vertical = 3
+[node name="VictoryGradeStage" type="PanelContainer"]
+custom_minimum_size = Vector2(276, 0)
+size_flags_vertical = 0
 mouse_filter = 2
-theme_override_constants/separation = 16
-alignment = 1
+theme_type_variation = &"MenuCardPanel"
 script = ExtResource("1_stage")
 
-[node name="Heading" type="Label" parent="."]
+[node name="Column" type="VBoxContainer" parent="."]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="Heading" type="Label" parent="Column"]
 layout_mode = 2
 theme_type_variation = &"HeaderLabel"
 text = "Grades"
 
-[node name="Rows" type="VBoxContainer" parent="."]
+[node name="Rows" type="VBoxContainer" parent="Column"]
 unique_name_in_owner = true
 layout_mode = 2
 mouse_filter = 2
+theme_override_constants/separation = 8
 
-[node name="Total" type="Label" parent="."]
+[node name="Rule" type="HSeparator" parent="Column"]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"MenuSeparator"
+
+[node name="Collected" type="HBoxContainer" parent="Column"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="CollectedLabel" type="Label" parent="Column/Collected"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 8
+theme_type_variation = &"MutedLabel"
+text = "Collected"
+
+[node name="Total" type="Label" parent="Column/Collected"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_type_variation = &"BigNumberLabel"
-text = "0 gold collected"
-horizontal_alignment = 1
+theme_type_variation = &"BigNumberAccentLabel"
+text = "0 gold"
+horizontal_alignment = 2
 
-[node name="Held" type="Label" parent="."]
+[node name="Held" type="Label" parent="Column"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"MutedLabel"
 text = "You now hold 0 gold."
-horizontal_alignment = 1
+horizontal_alignment = 2

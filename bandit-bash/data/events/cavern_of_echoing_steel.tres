@@ -18,7 +18,7 @@ stat_deltas = Dictionary[int, float]({
 [sub_resource type="Resource" id="Resource_forge"]
 script = ExtResource("2_opt")
 title = "Forge Resonance"
-text = "A chosen weapon gains +1 AtkX and +4 weight."
+text = "A chosen weapon gains +1 [kw=atk_x]AtkX[/kw] and +4 weight."
 outcomes = Array[ExtResource("3_out")]([SubResource("Resource_resonance")])
 
 [sub_resource type="Resource" id="Resource_spd"]
@@ -29,7 +29,7 @@ amount = 2
 [sub_resource type="Resource" id="Resource_listen"]
 script = ExtResource("2_opt")
 title = "Listen Carefully"
-text = "A chosen unit gains +2 SPD."
+text = "A chosen unit gains +2 [kw=spd]SPD[/kw]."
 outcomes = Array[ExtResource("3_out")]([SubResource("Resource_spd")])
 
 [sub_resource type="Resource" id="Resource_ore"]

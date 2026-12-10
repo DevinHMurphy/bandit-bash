@@ -23,7 +23,7 @@ stat_deltas = Dictionary[int, float]({
 [sub_resource type="Resource" id="Resource_upgrade_gear"]
 script = ExtResource("2_opt")
 title = "Upgrade Gear"
-text = "A chosen weapon gains +1 damage, +5 crit and +1 weight."
+text = "A chosen weapon gains +1 [kw=damage]damage[/kw], +5 [kw=crit]crit[/kw] and +1 weight."
 outcomes = Array[ExtResource("3_out")]([SubResource("Resource_gear")])
 
 [sub_resource type="Resource" id="Resource_forty_gold"]
@@ -40,7 +40,7 @@ script = ExtResource("8_upgrade")
 [sub_resource type="Resource" id="Resource_augment"]
 script = ExtResource("2_opt")
 title = "Augment Unit"
-text = "Pay 40 gold: upgrade a chosen unit, as a Camp's Train."
+text = "Pay 40 [kw=gold]gold[/kw]: upgrade a chosen unit, as a Camp's Train."
 requirements = SubResource("Resource_forty_gold")
 outcomes = Array[ExtResource("3_out")]([SubResource("Resource_pay"), SubResource("Resource_train")])
 
@@ -52,7 +52,7 @@ amount = 10
 [sub_resource type="Resource" id="Resource_analyze"]
 script = ExtResource("2_opt")
 title = "Analyze the Mechanisms"
-text = "A chosen unit gains +10 Hit, permanently."
+text = "A chosen unit gains +10 [kw=hit]Hit[/kw], permanently."
 outcomes = Array[ExtResource("3_out")]([SubResource("Resource_hit")])
 
 ; the scene text is Godot_FE's clockwork_hermit.tres description with its BBCode

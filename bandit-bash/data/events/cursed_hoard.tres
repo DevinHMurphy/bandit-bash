@@ -12,7 +12,7 @@ amount = 80
 [sub_resource type="Resource" id="Resource_all"]
 script = ExtResource("2_opt")
 title = "Take It All"
-text = "Gain 80 gold and a major curse."
+text = "Gain 80 [kw=gold]gold[/kw] and a major curse."
 outcomes = Array[ExtResource("3_out")]([SubResource("Resource_hoard")])
 curse_tier = "major"
 
@@ -23,7 +23,7 @@ amount = 20
 [sub_resource type="Resource" id="Resource_little"]
 script = ExtResource("2_opt")
 title = "Take a Little"
-text = "Gain 20 gold."
+text = "Gain 20 [kw=gold]gold[/kw]."
 outcomes = Array[ExtResource("3_out")]([SubResource("Resource_handful")])
 
 [sub_resource type="Resource" id="Resource_leave"]

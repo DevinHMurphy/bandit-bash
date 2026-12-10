@@ -17,7 +17,7 @@ amount = 2
 [sub_resource type="Resource" id="Resource_merry"]
 script = ExtResource("2_opt")
 title = "Be Merry"
-text = "Every unit gains +2 max HP."
+text = "Every unit gains +2 max [kw=hp]HP[/kw]."
 outcomes = Array[ExtResource("3_out")]([SubResource("Resource_max_hp")])
 
 [sub_resource type="Resource" id="Resource_vial"]
@@ -27,7 +27,7 @@ item_id = "emberglass_vial"
 [sub_resource type="Resource" id="Resource_embers"]
 script = ExtResource("2_opt")
 title = "Collect Embers"
-text = "Gain the Emberglass Vial, a Unique consumable that heals 12 HP, twice per map."
+text = "Gain the Emberglass Vial, a Unique consumable that [kw=heal]heals[/kw] 12 [kw=hp]HP[/kw], twice per map."
 outcomes = Array[ExtResource("3_out")]([SubResource("Resource_vial")])
 
 [sub_resource type="Resource" id="Resource_gold"]
@@ -37,7 +37,7 @@ amount = 40
 [sub_resource type="Resource" id="Resource_perform"]
 script = ExtResource("2_opt")
 title = "Perform for the Crowd"
-text = "Gain 40 gold."
+text = "Gain 40 [kw=gold]gold[/kw]."
 outcomes = Array[ExtResource("3_out")]([SubResource("Resource_gold")])
 
 ; the scene text is Godot_FE's festival_of_embers.tres description with its BBCode

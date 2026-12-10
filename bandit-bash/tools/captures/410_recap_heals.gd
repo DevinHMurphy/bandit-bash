@@ -6,14 +6,15 @@
 # File:     410_recap_heals.gd
 # Author:
 # Created:  November 30, 2026
-# Modified: November 30, 2026
+# Modified: December 10, 2026
 # ==============================================================================
 
 extends "res://tools/captures/capture_group.gd"
 ## A heirloom's end-of-combat heal in the victory sequence: a won Standard combat's Results staged
 ## with a report whose heals name Iron Heart (Blood Mead isn't in the catalog yet), two units
 ## healed and one at full HP (a fallen unit stands in when too few live, put back after); the
-## recap shot as it opens, the icons pulsing, and again at rest.
+## report shot as the screen opens, the icons pulsing, and again at rest once a press ends the
+## play.
 ## Then a lost map's Results, staged with the same heals under the lost map key: its line under
 ## the ribbon. Each is left; the run's route is put back as 405_reward_cards left it, on the map.
 ## [br]
@@ -22,7 +23,7 @@ extends "res://tools/captures/capture_group.gd"
 const Fixture = preload("res://tests/campaign/node_fixture.gd")
 
 # VictoryOverlay.Stage values: the script can't name the overlay, whose script names autoloads.
-const STAGE_RECAP_DONE: int = 3
+const STAGE_REWARDS: int = 4
 
 const HEIRLOOM_ID: String = "iron_heart"
 
@@ -36,7 +37,7 @@ const STAGED_UNITS: int = 3
 # Each staged unit's XP award, so its bar fills a little.
 const XP_EACH: int = 12
 
-# Frames for the recap's fade-in to end while its icons still pulse (the stage fades in 0.25 s,
+# Frames for the screen's fade-in to end while the icons still pulse (the screen fades in 0.25 s,
 # the pulse lasts 0.6 s).
 const PULSE_FRAMES: int = 16
 
@@ -113,12 +114,11 @@ func _show_recap(seat_run: SeatRun) -> void:
 	if overlay == null:
 		fail("the staged Results showed no victory sequence")
 		return
-	(overlay.call(&"get_primary_button") as Button).pressed.emit()
 	await frames(PULSE_FRAMES)
 	await capture("recap_heals_opening")
 	overlay.call(&"skip")
 	await frames(SETTLE_FRAMES)
-	if (overlay.call(&"get_stage") as int) != STAGE_RECAP_DONE:
+	if (overlay.call(&"get_stage") as int) != STAGE_REWARDS:
 		fail("the staged recap didn't settle (stage %d)" % [overlay.call(&"get_stage") as int])
 	await fade_capture("recap_heals")
 

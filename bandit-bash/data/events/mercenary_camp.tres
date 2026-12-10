@@ -25,7 +25,7 @@ prefix_roll = 1
 [sub_resource type="Resource" id="Resource_hire"]
 script = ExtResource("2_opt")
 title = "Hire the Best"
-text = "Pay 50 gold: recruit a unit with a +1 or +2 prefix, at the army's average level."
+text = "Pay 50 [kw=gold]gold[/kw]: recruit a unit with a +1 or +2 prefix, at the army's average level."
 requirements = SubResource("Resource_fifty_gold")
 outcomes = Array[ExtResource("3_out")]([SubResource("Resource_pay"), SubResource("Resource_elite")])
 

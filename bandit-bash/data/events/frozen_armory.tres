@@ -19,7 +19,7 @@ percent = -20
 [sub_resource type="Resource" id="Resource_break"]
 script = ExtResource("2_opt")
 title = "Break the Ice"
-text = "Gain a random rare weapon. Every unit takes damage equal to 20% of its max HP from the cold."
+text = "Gain a random rare weapon. Every unit takes [kw=damage]damage[/kw] equal to 20% of its max [kw=hp]HP[/kw] from the cold."
 outcomes = Array[ExtResource("3_out")]([SubResource("Resource_weapon"), SubResource("Resource_cold")])
 
 [sub_resource type="Resource" id="Resource_res"]
@@ -30,7 +30,7 @@ amount = 2
 [sub_resource type="Resource" id="Resource_chill"]
 script = ExtResource("2_opt")
 title = "Channel the Chill"
-text = "A chosen unit gains +2 RES."
+text = "A chosen unit gains +2 [kw=res]RES[/kw]."
 outcomes = Array[ExtResource("3_out")]([SubResource("Resource_res")])
 
 [sub_resource type="Resource" id="Resource_heal"]
@@ -40,7 +40,7 @@ percent = 20
 [sub_resource type="Resource" id="Resource_warm"]
 script = ExtResource("2_opt")
 title = "Stay Warm"
-text = "Every unit heals 20% of its max HP."
+text = "Every unit [kw=heal]heals[/kw] 20% of its max [kw=hp]HP[/kw]."
 outcomes = Array[ExtResource("3_out")]([SubResource("Resource_heal")])
 
 ; the scene text is Godot_FE's frozen_armory.tres description with its BBCode removed

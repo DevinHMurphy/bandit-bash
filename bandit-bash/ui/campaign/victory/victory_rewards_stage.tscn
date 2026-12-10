@@ -4,21 +4,20 @@
 
 [node name="VictoryRewardsStage" type="VBoxContainer"]
 size_flags_horizontal = 3
-size_flags_vertical = 3
 mouse_filter = 2
-theme_override_constants/separation = 16
-alignment = 1
+theme_override_constants/separation = 8
 script = ExtResource("1_stage")
 
 [node name="Heading" type="Label" parent="."]
 layout_mode = 2
 theme_type_variation = &"HeaderLabel"
-text = "Choose your rewards"
+text = "Rewards"
 
 [node name="Rows" type="VBoxContainer" parent="."]
 unique_name_in_owner = true
 layout_mode = 2
 mouse_filter = 2
+theme_override_constants/separation = 8
 
 [node name="Empty" type="Label" parent="."]
 unique_name_in_owner = true
