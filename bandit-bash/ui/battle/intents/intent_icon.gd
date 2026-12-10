@@ -6,7 +6,7 @@
 # File:     intent_icon.gd
 # Author:
 # Created:  November 5, 2026
-# Modified: December 7, 2026
+# Modified: December 9, 2026
 # ==============================================================================
 
 class_name IntentIcon
@@ -57,8 +57,8 @@ extends Node2D
 
 # ASSUMPTION: (P24 261) the chip keeps clear of what a right-hand neighbour's token draws.
 ## How far left of its centre the token of the unit to the right draws, at every zoom:
-## [UnitInfo]'s item slots at 46, past its badge column at 32. The chip's right edge stays
-## [member corner_inset] left of that, never left of its tile's centre. Keep it in step.[br]
+## [UnitInfo]'s item slots at 46, past its badge column at 32. Keep it in step. The chip's right
+## edge stays [member corner_inset] left of that, down to the floor [method place] sets.[br]
 ## [b]Units:[/b] pixels at the HUD's size. [b]0.0:[/b] the chip ignores its neighbours.
 @export_range(0.0, 128.0, 1.0) var neighbour_reach: float = 46.0
 
@@ -112,8 +112,9 @@ func show_entry(
 
 ## Draws the chip at the HUD's size under [param canvas], the viewport's canvas transform (its
 ## zoom undone), in its tile's top-right corner, and moves it, song dot included, inside
-## [param bounds] (canvas space; an empty rect: no bounds).
-func place(canvas: Transform2D, bounds: Rect2) -> void:
+## [param bounds] (canvas space; an empty rect: no bounds). [param are_slots_shown]: the tokens
+## show their item slots, so at a small zoom the chip may pass its tile's centre to clear them.
+func place(canvas: Transform2D, bounds: Rect2, are_slots_shown: bool = false) -> void:
 	var zoom: Vector2 = canvas.get_scale()
 	zoom = Vector2(maxf(zoom.x, 0.01), maxf(zoom.y, 0.01))
 	var anchor: Vector2 = (
@@ -126,7 +127,12 @@ func place(canvas: Transform2D, bounds: Rect2) -> void:
 		# The song dot overhangs the chip's right edge; it keeps clear too.
 		var overhang: float = maxf(_reach_rect(Vector2.ZERO).end.x - chip_size.x, 0.0)
 		right = minf(right, anchor.x + half.x * 2.0 - neighbour_reach - corner_inset - overhang)
-		right = maxf(right, anchor.x + chip_size.x)
+		# ASSUMPTION: (P24 582) with the slots shown the chip may go left of its tile's centre,
+		# never past its tile's left edge less corner_inset; else the centre stays its floor.
+		var lowest: float = anchor.x + chip_size.x
+		if are_slots_shown:
+			lowest = anchor.x - half.x + corner_inset + chip_size.x
+		right = maxf(right, lowest)
 	var top_left: Vector2 = Vector2(right - chip_size.x, anchor.y - half.y + corner_inset)
 	if bounds.has_area():
 		var reach: Rect2 = _reach_rect(top_left)

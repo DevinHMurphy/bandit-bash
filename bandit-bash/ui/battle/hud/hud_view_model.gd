@@ -6,7 +6,7 @@
 # File:     hud_view_model.gd
 # Author:
 # Created:  November 5, 2026
-# Modified: December 8, 2026
+# Modified: December 9, 2026
 # ==============================================================================
 
 class_name HudViewModel
@@ -94,7 +94,8 @@ static func tile_view(session: CombatSession, tile: Vector2i) -> TileView:
 			continue
 		var object_name: String = BattleText.name_of(session, placed.id)
 		var note: String = BoardViewModel.object_note(session.state, placed)
-		view.object_names.append(object_name if note.is_empty() else "%s (%s)" % [object_name, note])
+		var shown: String = object_name if note.is_empty() else "%s (%s)" % [object_name, note]
+		view.object_names.append(shown)
 		if view.use_kind == MapLayout.ObjectKind.NONE and _is_usable(placed.kind):
 			view.use_kind = placed.kind
 			view.use_tag = BoardViewModel.tag_of(placed)

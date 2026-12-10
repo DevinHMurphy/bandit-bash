@@ -6,7 +6,7 @@
 # File:     bridge_cases.gd
 # Author:
 # Created:  November 9, 2026
-# Modified: December 1, 2026
+# Modified: December 9, 2026
 # ==============================================================================
 
 extends "res://tests/sessions/sessions_case_base.gd"
@@ -31,8 +31,9 @@ func run() -> void:
 	_run(_test_bridge_loadout_writes_back)
 
 
-# The opening-swap setting reaches each map per seat: on (the default, no entry) the map waits in
-# the swap window at turn 0; off, turn 1's player Phase Start runs as the battle begins.
+# The request's opening-swap entries reach each map by seat (a game's request gives every seat the
+# host's, CampaignService's rule): on (the default, no entry) the map waits in the swap window at
+# turn 0; off, turn 1's player Phase Start runs as the battle begins.
 func _test_bridge_opening_swap_per_seat() -> bool:
 	var run: CampaignSession = CampaignSession.new(
 			CampaignData.Mode.MULTIPLAYER, RUN_SEED, PackedInt32Array([0, 1])

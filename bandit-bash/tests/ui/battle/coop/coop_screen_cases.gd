@@ -16,11 +16,11 @@ extends RefCounted
 ## confirmed by keys, mouse and pad; Send none; the frozen-map rule shown and a send elsewhere
 ## refused, then a send to the frozen map landing at once and played there; call for aid raised and
 ## lowered by keys, mouse and pad, and seen by a teammate; spectating a teammate's map read-only by
-## mouse and pad; waiting for the other maps, then the battle's end held and routed to its results;
-## a lost run's banner and end; the visitor's opening move on the partner's map; a forfeited map
-## leaving every view; a client's view of a teammate's call through its mirror; ally maps on M and
-## LT only with no unit selected and on a press begun once playback settled, its hint hidden
-## otherwise; solo unchanged, never showing ally maps.
+## mouse and pad; waiting for the other maps (not where a sent unit plays), then the battle's end
+## held and routed to its results; a lost run's banner and end; the visitor's opening move on the
+## partner's map; a forfeited map leaving every view; a client's view of a teammate's call through
+## its mirror; ally maps on M and LT only with no unit selected and on a press begun once playback
+## settled, its hint hidden otherwise; solo unchanged, never showing ally maps.
 ## Autoloads are reached as nodes. Runs only with a test user folder, as it writes save files.
 
 # The suite that runs this file; tests/case_files.gd finds it by this line.
@@ -72,6 +72,7 @@ func run() -> void:
 	_test_aid()
 	_test_spectate()
 	_test_waiting_then_results()
+	_test_waiting_where_playing()
 	_test_run_lost()
 	_test_visitor_move()
 	_test_forfeited_map()
@@ -444,6 +445,55 @@ func _test_waiting_then_results() -> void:
 			and refusal.begins_with("Can't do that")
 	), "%s / %s / %s / %s" % [title, status, button, refusal])
 	overlay.free()
+	_finish()
+
+
+# BUG-120: the host's map won and a unit sent to the teammate's frozen map, landing at once; on
+# that map, where the unit can act and the seat's End Turn is live, no wait shows; on the seat's
+# own map it does.
+func _test_waiting_where_playing() -> void:
+	var tag: String = "coop wait where playing"
+	var run: CampaignSession = _start(2)
+	if run == null:
+		_check.call("%s: the battle begins" % [tag], false)
+		_finish()
+		return
+	var battle: CombatEncounter = run.encounter
+	var coop: CoopBattle = _screen.get_coop()
+	var controller: BattleController = _screen.get_controller()
+	var own: CombatSession = battle.session_of_seat(0)
+	var mate: CombatSession = battle.session_of_seat(1)
+	_freeze(mate)
+	_win(own, PLAYER)
+	BattleViewCases.settle(_screen.get_view())
+	coop.refresh()
+	var rows: Array[SendUnitRow] = coop.get_send_panel().get_unit_rows()
+	if rows.is_empty():
+		_check.call("%s: the send panel lists the seat's units" % [tag], false)
+		_finish()
+		return
+	var unit_id: String = rows[0].unit_id
+	var sent: bool = coop.send(PackedStringArray([unit_id]), own.session_id, mate.session_id)
+	_screen.view_map(mate.session_id)
+	BattleViewCases.settle(_screen.get_view())
+	coop.refresh()
+	var wait_there: bool = coop.get_waiting_banner().visible
+	var left_there: int = controller.units_left_to_act()
+	var can_end: bool = controller.get_live_actions().has(&"end_turn")
+	_screen.view_map(own.session_id)
+	BattleViewCases.settle(_screen.get_view())
+	coop.refresh()
+	var wait_home: bool = coop.get_waiting_banner().visible
+	_check.call("%s: no wait on the map where its unit can act; the wait on its own" % [tag], (
+			sent
+			and mate.state.has_unit(unit_id)
+			and left_there == 1
+			and can_end
+			and not wait_there
+			and wait_home
+	), "sent %s, landed %s, %d can act, end %s, wait there %s, at home %s" % [
+		sent, mate.state.has_unit(unit_id), left_there, can_end, wait_there, wait_home,
+	])
 	_finish()
 
 

@@ -6,7 +6,7 @@
 # File:     intent_display.gd
 # Author:
 # Created:  November 5, 2026
-# Modified: December 7, 2026
+# Modified: December 9, 2026
 # ==============================================================================
 
 class_name IntentDisplay
@@ -56,10 +56,11 @@ var _hovered_id: String = ""
 var _pointed_id: String = ""
 var _info_id: String = ""
 var _has_reported: bool = false
-# The canvas transform and bounds the chips were last placed for, and the mouse's last position
-# on the canvas (a chip moving under a still mouse points at it).
+# The canvas transform, bounds and item slots the chips were last placed for, and the mouse's last
+# position on the canvas (a chip moving under a still mouse points at it).
 var _placed_for: Transform2D = Transform2D()
 var _placed_in: Rect2 = Rect2()
+var _placed_with_slots: bool = false
 var _mouse_at: Vector2 = Vector2.ZERO
 var _has_mouse: bool = false
 
@@ -85,7 +86,11 @@ func _input(event: InputEvent) -> void:
 func _process(_delta: float) -> void:
 	if _model == null or not is_inside_tree():
 		return
-	if get_viewport().get_canvas_transform() != _placed_for or map_bounds(self) != _placed_in:
+	if (
+			get_viewport().get_canvas_transform() != _placed_for
+			or map_bounds(self) != _placed_in
+			or _are_slots_shown() != _placed_with_slots
+	):
 		_place_all()
 
 
@@ -273,12 +278,22 @@ func _place_all() -> void:
 	var bounds: Rect2 = map_bounds(self)
 	_placed_for = canvas
 	_placed_in = bounds
+	_placed_with_slots = _are_slots_shown()
 	for icon: IntentIcon in _icons:
 		if icon.visible:
-			icon.place(canvas, bounds)
+			icon.place(canvas, bounds, _placed_with_slots)
 	for line: IntentLine in _lines:
 		if not line.enemy_id.is_empty():
 			line.place(canvas)
+
+
+# Whether the board's tokens show their item slots ([method UnitInfoLayer.is_items_shown]); false
+# off a [BattleView].
+func _are_slots_shown() -> bool:
+	var view: BattleView = get_parent() as BattleView
+	if view == null or view.get_info_layer() == null:
+		return false
+	return view.get_info_layer().is_items_shown()
 
 
 # Points at the chip under the mouse; none while the mouse is over a control that takes it (a HUD

@@ -1394,6 +1394,26 @@ UR14, UR3.
   `499_coop_seat_colours`, `coop_frame_cases.gd`'s `_win`); the arrival banner wants a live
   two-machine look, with BUG-099's (530).
 
+**UR27: the Lane A sweep.** medium · 🟡 · depends on: UR26.
+- Lane A's queued fixes and checks, and P24 301 as answered (user, December 9, 2026).
+- Built (December 9, 2026; P24 580 to 583): the HUD unit panel's weapon line breaks only inside
+  the weapon's name or after the " · " that follows it, so the stats go whole to line two, as
+  HudScreen2 draws them, with the chip and mark top-aligned (580). BUG-120: "Waiting for the other
+  maps" no longer shows on a viewed map while the seat can act or owes its End Turn there
+  (`CoopViewModel.can_act_on`, 581). BUG-119: captures 400, 492 and 499_coop_seat_colours and
+  `coop_frame_cases.gd`'s `_win` record the map's turn when they stage its end. At low zoom, with
+  the item slots shown, the intent chip may move left of its tile's centre to clear a
+  neighbour's slots (582); item slots alone move inside the map area at its edge (583). Removed:
+  `EnemyBannerPanel`, `DarknessBannerPanel`, `PhaseBannerLabel` (battle theme), `IntentRuleLabel`
+  (both themes) and `IntentViewModel.Entry.action_text`. P24 301: in co-op, every seat's Opening
+  swap takes the host's own setting (`CampaignService._fill_seat_settings`); the client's
+  seat-settings message is still sent but unread, for removal at BF37. P24 308 and 562 markers
+  removed. Comments and lines over 100 columns fixed in the files it touched.
+- Points still open after the build: rows 580 to 583 wait on the user; the board's weapon-line
+  styling (the name bold at 13, the stats muted at 12) isn't built; the rune ✕'s 32 px hit area
+  (230 (b)) isn't built; `ForecastViewModel.Flash` has no Block; literal colours in `ui/battle`
+  listed for UR24 (P24 36, 37); `panel_host` keeps the 330 column, as P24 479 docks it.
+
 ### Finish
 
 **UR22: the motion pass.** Lane C's slot · medium · 🟢 · depends on: UR13, UR20.

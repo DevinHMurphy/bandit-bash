@@ -6,7 +6,7 @@
 # File:     seat_settings_cases.gd
 # Author:
 # Created:  November 23, 2026
-# Modified: November 23, 2026
+# Modified: December 9, 2026
 # ==============================================================================
 
 extends "res://tests/net/net_case_base.gd"
@@ -15,8 +15,9 @@ extends "res://tests/net/net_case_base.gd"
 ## harness branch, 2 and 4 peers: a joining client's settings reach the host for its seat, and an
 ## Apply sends them again; nothing is sent while they are unchanged; the host keeps none for its
 ## own seat, a client keeps none, an unseated or malformed message is dropped, and a removal or
-## the run's end forgets them. Through the service, seat 1's opening swap on or off opens or skips
-## its map's window, and a seat that sent none has it on. Skipped without a test user folder.
+## the run's end forgets them. Through the service, the host's opening swap opens or skips every
+## seat's window whatever seat 1 sent: the host's on with seat 1's off still opens seat 1's.
+## Skipped without a test user folder.
 
 # The suite that runs this file; tests/case_files.gd finds it by this line.
 const SUITE: String = "net"
@@ -44,8 +45,9 @@ func run() -> void:
 		_test_join_and_apply(client_count)
 	_test_refusals()
 	_test_forgotten()
-	for sent: Variant in [true, false, null]:
-		_test_battle(sent)
+	_test_battle(true, false)
+	_test_battle(false, true)
+	_test_battle(true, null)
 
 
 func _test_join_and_apply(client_count: int) -> void:
@@ -139,9 +141,10 @@ func _test_forgotten() -> void:
 
 
 # A two-seat run whose seat 1 sent sent (on, off, or nothing for null) begins its first Standard
-# combat through the service, the host's own entry on as the battle screen sets it.
-func _test_battle(sent: Variant) -> void:
-	var tag: String = "seat settings battle, seat 1 %s:" % [
+# combat through the service, the host's own entry host_on as the battle screen sets it.
+func _test_battle(host_on: bool, sent: Variant) -> void:
+	var tag: String = "seat settings battle, host %s, seat 1 %s:" % [
+		"on" if host_on else "off",
 		"sent nothing" if sent == null else ("on" if sent else "off"),
 	]
 	var session: CampaignSession = _start_run(1)
@@ -159,21 +162,20 @@ func _test_battle(sent: Variant) -> void:
 		_check("%s the battle's request is built" % [tag], false)
 		_end_run()
 		return
-	request.opening_swap[CampaignData.HOST_SEAT] = true
+	request.opening_swap[CampaignData.HOST_SEAT] = host_on
 	var err: Error = CampaignService.begin_battle(request)
 	var battle: CombatEncounter = session.encounter
 	if err != OK or battle == null:
 		_check("%s the battle begins" % [tag], false, error_string(err))
 		_end_run()
 		return
-	var expected: bool = true if sent == null else sent
 	var host_map: CombatSession = battle.session_of_seat(CampaignData.HOST_SEAT)
 	var client_map: CombatSession = battle.session_of_seat(1)
 	# Typed, since a comparison of a Dictionary's Variant values is a Variant.
-	var is_filled: bool = request.opening_swap.get(1, null) == sent
-	_check("%s seat 1's map opens its swap window by seat 1's setting" % [tag], (
-			client_map.state.map.opening_swap_open == expected
-			and host_map.state.map.opening_swap_open
+	var is_filled: bool = request.opening_swap.get(1, null) == host_on
+	_check("%s every seat's map opens its swap window by the host's setting" % [tag], (
+			client_map.state.map.opening_swap_open == host_on
+			and host_map.state.map.opening_swap_open == host_on
 			and is_filled
 	), "client %s, host %s, request %s" % [
 		client_map.state.map.opening_swap_open,
