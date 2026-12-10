@@ -40,6 +40,7 @@ between capture runs, so we refer to shots by number and name together.
 | 5 | Points back: the screens built since revision 6 | as listed |
 | 6 | Optional: the Legendary reveal | Treasure, TreasureOpen |
 | 7 | From the developer's playtest (December 10) | as listed |
+| 8 | The Codex (new screen) | new boards; Main and the pause menus for its entry |
 
 **Part 1 matters most.** The Armory's last build step waits on it. If everything won't fit in one
 revision, send Part 1 first.
@@ -285,8 +286,8 @@ Each is a change from what the boards draw, so please revise the boards named.
 2. **What a map search found.** Houses and weapon racks give loot (a house: gold or a consumable;
    a rack: a weapon), but nothing on screen says so. Please draw:
    - a small HUD piece at the top right of the battle screen listing what this combat has found;
-   - the extra pick each search adds at the combat's end (a weapon rack adds a weapon pick, a
-     house a pick of its loot);
+   - the extra pick each search adds at the combat's end (a weapon rack adds a weapon pick; a
+     house adds a choice of consumables, and its gold is still paid automatically);
    - a house on the map (today it's a "?").
 3. **Treasure** (Treasure, TreasureOpen). The chest shows closed, with its heirloom hidden. The
    player clicks the chest (or presses Accept) to open it, then clicks to take what's inside.
@@ -303,3 +304,28 @@ Each is a change from what the boards draw, so please revise the boards named.
 7. **Optional, later:** an FE-style combat scene, a short pop-up for each exchange showing the two
    units fighting, so the player sees how cool their units are. A first look is enough; we'll
    build it after this redesign.
+
+---
+
+## Part 8: the Codex (new screen)
+
+The game has no place that explains its rules outside the tooltips. The keyword glossary exists only
+as data: every keyword tooltip reads it, but nothing lists it. The developer has settled what the
+first version holds; please design the screen.
+
+- **One Codex screen,** opened from Main and from the pause menus (out of battle and in battle,
+  solo and co-op). Draw it in the out-of-battle style, and show how it opens over the battle pause.
+- **Two sections:**
+  - **Keywords:** every glossary entry, grouped by its colour group, each with its name and
+    explanation. Keyword names keep their colours, as in the tooltips.
+  - **Articles:** short pages on the game's systems: the exchange and Hit, crits, armor, Block
+    and Stance, weapon profiles, the darkness, the map and its nodes, the army and inventory, and
+    co-op sends, swaps and votes. Use placeholder text; the developer writes the copy.
+- **Everything is visible from the start.** Nothing unlocks and nothing is saved.
+- **Keyboard and controller first:** switching sections, moving through a list, and scrolling a long
+  article, with the hint bar.
+- **Not now, but leave room for:** links from keyword tooltips into the Codex, and a later almanac
+  of discovered units, enemies and items.
+
+Boards: Codex (the keyword section), CodexArticle (an article open), and the entry on Main and on
+each pause menu.
