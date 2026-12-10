@@ -2,8 +2,8 @@
 
 Where every piece of board and item art in `bandit-bash/assets/sprites/` came from (P15 UL2,
 [ui-lift.md](ui-lift.md) decisions 1, 9 and 10). The rule: Godot_FE's art wherever it fits, one
-consistent placeholder for the rest, nothing made from scratch. Every placeholder is also listed in
-[rebalance-and-features.md](rebalance-and-features.md) RF-008 until the art pass.
+consistent placeholder for the rest, nothing made from scratch. Which art is still needed, and
+what the user has approved, is in [art-needs.md](art-needs.md), the art lane's list (Lane H).
 
 **Status:** built November 19, 2026 (UL2). Picks marked *assumption* are Claude's (decision 10) and
 are shown on the contact-sheet captures for the user's review.
@@ -75,12 +75,12 @@ tile sheet one 32 px cell at a time.
 | stonelet | `minor_golem.png` | `assests/32rogues` (the minor golem) | The user's pick (November 25, 2026); `bulwark.png`, the Shieldbearer's, is no longer mapped |
 | warcaller | `goblin_warcaller.png` | the user's own art (November 29, 2026) | The user's pick (RF-058; the class is redesigned in RF-061); replaced Godot_FE's `banner_bearer.png` |
 | bloodhound | `blood_hound.png` | the user's own art (November 19, 2026) | The user's pick; replaced Godot_FE's `flesh_prowler.png` |
-| brigand_captain | `destroyer.png` | `units/Destroyer.png` | *Assumption*; a tinted vandal and `tier4/captain.png` rejected |
-| hex_matron | `herbalist.png` | `units/tier1/herbalist.png` | *Assumption*: crooked staff, earthy greens, so it reads apart from the pale, purple player Shaman and the Hexer (user, at review: bone_mancer read too close to the Shaman); dark_imp (purple again), bishop and Cleric (priests), goblin_caster (not human) and a tinted sea_witch rejected |
+| brigand_captain | `destroyer.png` | `units/Destroyer.png` | The user's pick (December 10, 2026); a tinted vandal and `tier4/captain.png` rejected |
+| hex_matron | `herbalist.png` | `units/tier1/herbalist.png` | The user's pick (December 10, 2026): crooked staff, earthy greens, so it reads apart from the pale, purple player Shaman and the Hexer (user, at review: bone_mancer read too close to the Shaman); dark_imp (purple again), bishop and Cleric (priests), goblin_caster (not human) and a tinted sea_witch rejected |
 | stone_golem | `stone_golem_large.png` | the user's own art (November 25, 2026) | The user's pick; `sword_armor.png`, the Iron Wall's, is no longer mapped |
-| powder_baron | `gunner.png` | `units/gunner.png` | *Assumption*: a firearm, for the powder; a tinted vandal rejected |
+| powder_baron | `gunner.png` | `units/gunner.png` | The user's pick (December 10, 2026): a firearm, for the powder; a tinted vandal rejected |
 | Wooden Debris, Stone Debris | `objects/wood_debris.png`, `objects/stone_debris_1.png` | `entities/debris/` | Exact (breakables key by their label) |
-| Powder Keg | `objects/powder_keg.png` | `tilemaps/combat_map/tiles_dungeon_v1.1.png` cell (13, 18), a barrel | *Assumption*: Godot_FE has no keg |
+| Powder Keg | `objects/powder_keg.png` | `tilemaps/combat_map/tiles_dungeon_v1.1.png` cell (13, 18), a barrel | The user's pick (December 10, 2026): Godot_FE has no keg |
 
 ## Terrain
 

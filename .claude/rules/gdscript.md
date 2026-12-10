@@ -57,7 +57,7 @@ The class doc follows `extends` directly, with no blank line.
 - **Say what the code does now and why.** Keep invariants, cross-file coupling, what breaks if it changes, and why the obvious alternative was rejected. Present tense.
 - **Don't write:** dates, past versions, which step or refactor made a change, restatements of the next line, or plan and question numbers ("question 34"). State the rule itself. One `@tutorial` link to the plan or design doc is fine.
 - **Budget:** member 4 lines, function 8, class 12 (excluding `@todo` lines). Longer rationale goes in `docs/design/`.
-- **Existing comments:** bring a member's docs to budget when you change that member. Leave everything else alone.
+- **Keep comments current.** In every file you change: fix any comment your change makes wrong, wherever it sits; bring the docs of members you change to budget; and cut the file's notes this section forbids (provenance, step and plan numbers, copies of a doc, `# ASSUMPTION:` markers whose question is answered). Code outside the members you change stays untouched. See `documentation.md` §3.7.
 - **Markers:** `TODO`, `FIXME` and `HACK` carry a per-file ID with a matching class-doc line: `# TODO(TOD-004): ...` and `## @todo: TOD-004 - ...`. `NOTE` needs no ID. `# ASSUMPTION:` is per `CLAUDE.md` §1. Report every marker you add or meet.
 - **Required blocks:** a state machine overview above any state enum, and an input map overview below the class doc of any script reading input actions. Update them in the same edit as the behaviour; check bindings against `project.godot`. See `documentation.md` §3.8.
 

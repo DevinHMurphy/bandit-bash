@@ -296,6 +296,7 @@ files it owns, the shared files it may only append to, and what it must not touc
 | **D** Engine, AI, content | `scripts/enemies/`, `scripts/effects/`, `data/` content | EN13–EN16, CT12 |
 | **E** Network | the net scripts and `SteamNetwork` | P10 |
 | **G** Audio and tooling | `scripts/audio/`, `data/audio/`, `tools/`, the runner | AU1, P14 O8 |
+| **H** Art | `assets/sprites/`, `assets/icons/`, the art tables (`unit_sprites.tres`, `commander_portraits.tres`, the glyph tables), items' and events' art fields, [art-needs.md](../../design/art-needs.md) rows (December 10, 2026, user) | one art step per batch of art the user hands over |
 | **F** Docs and plans | `docs/` only | the M2 docs batch, plans (P10, P11, P12), ideation |
 
 **Shared, append only:** `project.godot` (input actions, autoloads), `save-system.md` rows. Since
@@ -313,6 +314,9 @@ its own `tools/captures/<number>_<name>.gd` group.
 - **Shared cores (16):** while iterating, agents run only the suites they touch. The final full
   run uses `JOBS=8 SUITE_TIMEOUT=450` while other builds are active.
 - **Merges** go one at a time, in the order reports arrive.
+- **Art** (Lane H): when the user hands over art, the orchestrator moves its rows in
+  [art-needs.md](../../design/art-needs.md) to Delivered and queues an art step; the user's review
+  of the step's captures marks them Approved. Code never records art picks; art-needs.md does.
 
 ## Gates
 

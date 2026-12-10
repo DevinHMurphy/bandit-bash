@@ -39,6 +39,7 @@ between capture runs, so we refer to shots by number and name together.
 | 4 | Fixes to revision 6: intake 117 to 133 and our calls on 108 to 116 | as listed |
 | 5 | Points back: the screens built since revision 6 | as listed |
 | 6 | Optional: the Legendary reveal | Treasure, TreasureOpen |
+| 7 | From the developer's playtest (December 10) | as listed |
 
 **Part 1 matters most.** The Armory's last build step waits on it. If everything won't fit in one
 revision, send Part 1 first.
@@ -270,3 +271,35 @@ Built to `motion.md`. Its Built column says what plays.
 A Legendary appears in only one place: Treasure's Large chest, in about 3% of runs. Revision 5
 described a flash and a sound when a Legendary card is first dealt. If you'd like it there, please
 draw it on TreasureOpen (shot `402_treasure_legendary`).
+
+---
+
+## Part 7: from the playtest
+
+The developer played the build on December 10. These notes need a design before we build them.
+Each is a change from what the boards draw, so please revise the boards named.
+
+1. **Intent lines and arrows** (CIntents, CIntentIcons). The dashed line for a re-planned intent
+   confused the player. Please draw intent lines in the same style as the player's own move and
+   attack preview, with no order number on the line, and give the arrows a clearer look.
+2. **What a map search found.** Houses and weapon racks give loot (a house: gold or a consumable;
+   a rack: a weapon), but nothing on screen says so. Please draw:
+   - a small HUD piece at the top right of the battle screen listing what this combat has found;
+   - the extra pick each search adds at the combat's end (a weapon rack adds a weapon pick, a
+     house a pick of its loot);
+   - a house on the map (today it's a "?").
+3. **Treasure** (Treasure, TreasureOpen). The chest shows closed, with its heirloom hidden. The
+   player clicks the chest (or presses Accept) to open it, then clicks to take what's inside.
+   Please draw the closed, opening and open states. Part 6's Legendary reveal fits into the open
+   state.
+4. **Events** (the event boards). Please draw:
+   - the event's art covering the whole background, with the text over it;
+   - a preview of the items or runes an option gives, on the option itself.
+5. **The enemy phase.** The player couldn't tell whom an enemy was attacking. Please draw:
+   - how the attacked unit is marked while the enemy acts;
+   - a short beat for each trigger (heirloom, trait, terrain Block), so each one reads on its own.
+6. **The run-lost screen.** Please give it more information: how far the run got, what defeated
+   the army, and the army's fate.
+7. **Optional, later:** an FE-style combat scene, a short pop-up for each exchange showing the two
+   units fighting, so the player sees how cool their units are. A first look is enough; we'll
+   build it after this redesign.

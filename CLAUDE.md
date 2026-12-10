@@ -120,8 +120,9 @@ report before any public-API change, save-format change, network-contract change
 change, new autoload or new file.
 
 **Don't expand scope.** If you spot a second bug while fixing the first, report it; don't fix it
-uninvited. Updating a changed file's `Modified:` date and bringing the docs of members you change up
-to standard are part of the task. Nothing outside the members you change is touched.
+uninvited. Updating a changed file's `Modified:` date and keeping its comments current
+(`gdscript.md` §3: wrong comments fixed, forbidden notes cut) are part of the task. No code outside
+the members you change is touched.
 
 ### 2. Estimate first, plan only on request
 

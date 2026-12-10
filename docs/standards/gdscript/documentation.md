@@ -213,21 +213,24 @@ Before rewriting a long comment for the first time in a session, read the before
 
 ### 3.7 Applying this to existing files
 
-Older files carry long dated changelogs. **You have standing permission to rewrite comments in
-members you are changing — you don't need to ask.**
+Comments are kept current by every change, so they never drift from the code. **You have standing
+permission to rewrite comments anywhere in a file you are changing; you don't need to ask.**
 
 | What you're doing | What to do with the comments |
 |-------------------|------------------------------|
 | Rewriting a function or block | Rewrite its docs from scratch to the budget. Don't patch the old text. |
 | Small edit inside a member | Bring that member's doc to budget. |
-| Reading only, no code change | Leave it alone. |
+| Any change to a file | Fix every comment in the file that the change makes wrong, wherever it sits, and grep the other files that describe what you changed (callers, docs that name it) for the same. Cut the file's notes §3.6 forbids: provenance (who picked or asked for something, which step made it), plan, row and question numbers outside a live marker, copies of a doc, and `# ASSUMPTION:` markers whose question is answered (look the row up in `docs/plans/decisions/`). |
+| Reading only, no code change | Leave it alone, but report a comment that contradicts the code. |
 
 Salvage before you delete: carry the durable facts (cross-file coupling, rejected alternatives,
 invariants, units) into the new doc; drop dates, prior-state narration and roadmap references. If a
-piece of rationale is too large for the budget, move it to `docs/design/` rather than dropping it.
+piece of rationale is too large for the budget, move it to `docs/design/` rather than dropping it,
+and check the doc before cutting a copy of it.
 
-Don't reformat comments in code you aren't otherwise changing. Keep comment rewrites in the same
-change as the code they accompany.
+Code outside the members you change stays untouched: comment cleanup never changes code. Keep
+comment rewrites in the same change as the code they accompany, and list the cut notes in the
+summary by file.
 
 ### 3.8 Orientation blocks
 
