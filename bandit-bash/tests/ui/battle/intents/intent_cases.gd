@@ -6,7 +6,7 @@
 # File:     intent_cases.gd
 # Author:
 # Created:  November 5, 2026
-# Modified: December 7, 2026
+# Modified: December 10, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -527,13 +527,11 @@ func _test_lines() -> void:
 		in_order = in_order and intent.order == i
 		if intent.target_id.is_empty() or intent.target_id == intent.unit_id:
 			continue
-		expected.append(
-				"%d %s -> %s" % [intent.order + 1, intent.unit_id, state.tile_of(intent.target_id)]
-		)
+		expected.append("%s -> %s" % [intent.unit_id, state.tile_of(intent.target_id)])
 	h.controller.move_cursor(_empty_tile(h.session))
 	var drawn: PackedStringArray = _line_texts(display)
 	print("      (lines: %s)" % [", ".join(drawn)])
-	_check.call("lines: one per target, numbered in EnemyPlan order, pointing at each target", (
+	_check.call("lines: one per target, in EnemyPlan order, pointing at each target", (
 			in_order and not expected.is_empty() and drawn == expected
 	), "drawn %s, expected %s" % [drawn, expected])
 
@@ -826,7 +824,7 @@ func _model_texts(model: IntentViewModel) -> PackedStringArray:
 func _line_texts(display: IntentDisplay) -> PackedStringArray:
 	var texts: PackedStringArray = []
 	for line: IntentLine in display.shown_lines():
-		texts.append("%d %s -> %s" % [line.number, line.enemy_id, line.target_tile])
+		texts.append("%s -> %s" % [line.enemy_id, line.target_tile])
 	return texts
 
 

@@ -6,7 +6,7 @@
 # File:     run_all.gd
 # Author:
 # Created:  November 7, 2026
-# Modified: December 4, 2026
+# Modified: December 10, 2026
 # ==============================================================================
 
 extends "res://tests/ui/ui_suite.gd"
@@ -126,7 +126,7 @@ func _run_continue_case() -> void:
 		return
 	var controller: BattleController = screen.call(&"get_controller")
 	if controller.swap_window.visible:
-		controller.swap_window.get_start_button().pressed.emit()
+		controller.turn_bar.get_end_turn_button().pressed.emit()
 		BattleViewCases.settle(view)
 	# Mid-battle heirloom state: Breaker's Maul ready (one Hit from its 5th), the Roll's use spent.
 	var bar: HeirloomBar = (screen.call(&"get_hud") as BattleHud).get_heirloom_bar()
@@ -283,11 +283,12 @@ func _start_route_case() -> bool:
 	), "%s; %s" % [view.token_ids(), view.mismatches()])
 
 	var swap_window: SwapWindow = controller.swap_window
-	_check("screen: the swap window and its Start show before turn 1", (
+	_check("screen: the swap window, and Start in End Turn's place, show before turn 1", (
 			swap_window.visible == session.state.map.opening_swap_open
+			and controller.turn_bar.is_start() == swap_window.visible
 	))
 	if swap_window.visible:
-		swap_window.get_start_button().pressed.emit()
+		controller.turn_bar.get_end_turn_button().pressed.emit()
 		BattleViewCases.settle(view)
 	var end_turn: Button = controller.turn_bar.get_end_turn_button()
 	var hints: ControlHintBar = screen.get_node(^"%ControlHintBar")

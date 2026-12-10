@@ -6,7 +6,7 @@
 # File:     tile_overlay.gd
 # Author:
 # Created:  November 4, 2026
-# Modified: November 29, 2026
+# Modified: December 10, 2026
 # ==============================================================================
 
 class_name TileOverlay
@@ -15,9 +15,10 @@ extends Node2D
 ## tiles, an enemy's range, the danger zone and its doors, or the objective's tiles.
 ##
 ## The script of every [code]*_overlay.tscn[/code] under [code]ui/battle/board/[/code] (but the
-## darkness's) and [code]ui/battle/objectives/[/code], differing only in colour: red for attack, range
-## and danger, their purple support twins, the danger zone's outlined doors
-## ([code]door_overlay.tscn[/code]). [BattleView] sets [member tile_size] and [member origin] from
+## darkness's) and [code]ui/battle/objectives/[/code], differing in colour and art: red for attack,
+## range and danger, their purple support twins, the danger zone's outlined doors
+## ([code]door_overlay.tscn[/code]); move and attack draw Godot_FE's tile sprites
+## ([member tile_texture]). [BattleView] sets [member tile_size] and [member origin] from
 ## the map; [BattleController] says which tiles for turn input's, the [BattleHud] for the
 ## objective's ([method show_tiles]). It holds no rules and sits under the unit tokens.
 ##
@@ -41,7 +42,16 @@ extends Node2D
 		fill_color = value
 		queue_redraw()
 
-# ASSUMPTION: greybox outline; Godot_FE's tile textures carried their own edge.
+## Drawn on each tile in place of the plain square, tinted by the fill: white art, so the tile
+## takes [member fill_color]'s colour and alpha (move and attack use Godot_FE's
+## [code]movable_tile.png[/code] and [code]attackable_tile.png[/code]).[br]
+## [b]Unset:[/b] a plain square in the fill.
+@export var tile_texture: Texture2D = null:
+	set(value):
+		tile_texture = value
+		queue_redraw()
+
+# ASSUMPTION: greybox outline for the overlays with no tile texture, whose art carries its edge.
 # ASSUMPTION: the support twins' opaque lavender 2 px edge, for readability (plan, question 27).
 ## The outline of each tile, drawn inside it. The purple support twins draw an opaque lavender
 ## one, which red ranges lack, so purple over grass isn't read as gray, nor red over water as
@@ -76,7 +86,10 @@ func _draw() -> void:
 	var edge: Color = drawn_edge_color()
 	for tile: Vector2i in _tiles:
 		var rect: Rect2 = Rect2(origin + Vector2(tile) * tile_size, tile_size)
-		draw_rect(rect, fill)
+		if tile_texture != null:
+			draw_texture_rect(tile_texture, rect, false, fill)
+		else:
+			draw_rect(rect, fill)
 		if edge_width > 0.0 and edge.a > 0.0:
 			draw_rect(rect.grow(-edge_width * 0.5), edge, false, edge_width)
 

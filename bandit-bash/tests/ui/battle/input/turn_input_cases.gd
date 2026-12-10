@@ -6,7 +6,7 @@
 # File:     turn_input_cases.gd
 # Author:
 # Created:  November 4, 2026
-# Modified: December 9, 2026
+# Modified: December 10, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -306,8 +306,8 @@ func _test_cancel_steps() -> void:
 	h.close()
 
 
-# The swap window's Start button sends StartCommand; End Turn's button asks while units can act,
-# and its Confirm sends EndTurnCommand.
+# In the swap the turn bar's button reads Start, is live, and sends StartCommand; after it reads
+# End Turn, asks while units can act, and its Confirm sends EndTurnCommand.
 func _test_end_turn_and_start() -> void:
 	var h: Harness = _harness()
 	if h == null:
@@ -315,17 +315,25 @@ func _test_end_turn_and_start() -> void:
 	_check.call("start: the swap window shows before turn 1", (
 			h.swap.visible and h.controller.get_stage() == SWAP
 	))
-	h.swap.get_start_button().pressed.emit()
+	var button: Button = h.bar.get_end_turn_button()
+	var swap_title: String = h.bar.get_title()
+	var swap_live: bool = not button.disabled
+	button.pressed.emit()
 	var start: CombatSession.FactBatch = h.last_batch()
 	BattleViewCases.settle(h.view)
+	_check.call("start: End Turn's button reads Start in the swap, live, with no Start of its own", (
+			swap_title == "Start" and swap_live and h.bar.is_start() == false
+			and h.swap.find_children("*", "Button", true, false).is_empty()
+	), "title %s, live %s" % [swap_title, swap_live])
 	_check.call("start: its button submits StartCommand, and turn 1 begins", (
 			start != null and start.label == "start" and not start.is_rejected()
 			and h.session.state.turn == 1 and not h.swap.visible
 			and h.controller.get_stage() == IDLE
 	), str(h.batch_labels()))
-	var button: Button = h.bar.get_end_turn_button()
 	var before: int = h.batches.size()
-	_check.call("end turn: the button is live in IDLE", not button.disabled)
+	_check.call("end turn: the button is live in IDLE, reading End Turn", (
+			not button.disabled and h.bar.get_title() == "End Turn"
+	), h.bar.get_title())
 	button.pressed.emit()
 	var dialog: ConfirmDialog = h.host.top() as ConfirmDialog
 	_check.call("end turn: with units left to act it asks first, sending nothing", (
@@ -1039,8 +1047,15 @@ func _choose_kind(
 	_press(ActionMenu.KEY_ACTIONS[slot])
 
 
-# Presses the open target picker's row for target_id with ui_down and ui_accept.
+# Presses the open target picker's row for target_id with ui_down and ui_accept; with one legal
+# target the forecast is open already, on target_id, and there is no pick.
 func _choose_target(h: Harness, target_id: String, problems: PackedStringArray) -> void:
+	var list: TargetList = h.controller.get_target_list()
+	if (
+			h.controller.get_stage() == CONFIRM and list != null and list.size() == 1
+			and list.current().target_id == target_id
+	):
+		return
 	var picker: TargetPicker = h.host.top() as TargetPicker
 	if picker == null:
 		problems.append("no target picker for %s" % [target_id])

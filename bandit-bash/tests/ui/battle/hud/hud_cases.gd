@@ -6,7 +6,7 @@
 # File:     hud_cases.gd
 # Author:
 # Created:  November 5, 2026
-# Modified: December 8, 2026
+# Modified: December 10, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -920,15 +920,17 @@ func _open_forecast(rig: Rig, pick: Array, steps: PackedStringArray) -> Forecast
 		if options[i].kind == option.kind:
 			menu.get_rows()[i].pressed.emit()
 			break
+	# An Attack with one legal target opens its forecast with no pick.
 	var picker: TargetPicker = h.host.top() as TargetPicker
-	if picker == null:
+	if picker == null and not h.host.top() is ForecastPanel:
 		steps.append("no target picker")
 		return null
-	var targets: Array[TurnInputModel.TargetOption] = picker.get_options()
-	for i: int in targets.size():
-		if targets[i].target_id == target.target_id:
-			picker.get_rows()[i].pressed.emit()
-			break
+	if picker != null:
+		var targets: Array[TurnInputModel.TargetOption] = picker.get_options()
+		for i: int in targets.size():
+			if targets[i].target_id == target.target_id:
+				picker.get_rows()[i].pressed.emit()
+				break
 	var panel: ForecastPanel = h.host.top() as ForecastPanel
 	if panel == null:
 		steps.append("no forecast panel")

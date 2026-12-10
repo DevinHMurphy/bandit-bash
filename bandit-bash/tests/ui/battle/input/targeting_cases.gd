@@ -6,7 +6,7 @@
 # File:     targeting_cases.gd
 # Author:
 # Created:  November 5, 2026
-# Modified: December 8, 2026
+# Modified: December 10, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -289,8 +289,9 @@ func _test_outlines() -> void:
 
 
 # In every target pick (Attack, Staff, Shove, and a rune from the bar) and its forecast the cursor
-# is the reticle on the current target, targeting docks, and the selected unit's frame shows; back
-# in IDLE the cursor is the outline again. Once the unit acts its frame goes.
+# is the crosshair on the current target, targeting docks, and the selected unit's frame shows;
+# back in IDLE it is the selector again. An Attack with one target opens its forecast with no
+# pick. Once the unit acts its frame goes.
 func _test_reticle_and_frame() -> void:
 	var h: TurnInputCases.Harness = _harness()
 	if h == null:
@@ -309,11 +310,12 @@ func _test_reticle_and_frame() -> void:
 				break
 			_wait_phase(h)
 		var label: String = TurnInputModel.ACTION_LABELS[kind]
-		if pick.is_empty() or not _open_target(h, pick):
+		if pick.is_empty() or not _open_target_or_forecast(h, pick):
 			problems.append("%s never opened" % [label])
 			continue
-		problems.append_array(_reticle_problems(h, label + " pick", true))
-		_press(&"ui_accept")
+		if c.get_stage() == TARGET:
+			problems.append_array(_reticle_problems(h, label + " pick", true))
+			_press(&"ui_accept")
 		if c.get_stage() == CONFIRM:
 			problems.append_array(_reticle_problems(h, label + " forecast", true))
 		seen.append(label)
@@ -329,15 +331,16 @@ func _test_reticle_and_frame() -> void:
 		if not cursor.is_reticle or cursor.tile != list.current().tile or not c.is_docked():
 			problems.append("rune pick: reticle %s on %s" % [cursor.is_reticle, cursor.tile])
 	_back_to_idle(h)
-	_check.call("reticle: it replaces the cursor in every target pick and its forecast, docked", (
+	_check.call("crosshair: it is the cursor in every target pick and its forecast, docked", (
 			problems.is_empty() and seen.size() == 4
 	), "%s | %s" % [seen, "; ".join(problems)])
 
 	var pick: Array = _find_with_targets(h.session, [ATTACK, SHOVE, STAFF], 1)
 	var frame_kept: bool = false
 	var frame_gone: bool = false
-	if not pick.is_empty() and _open_target(h, pick):
-		_press(&"ui_accept")
+	if not pick.is_empty() and _open_target_or_forecast(h, pick):
+		if c.get_stage() == TARGET:
+			_press(&"ui_accept")
 		frame_kept = c.get_stage() == CONFIRM and cursor.is_selected_shown()
 		var panel: BattlePanel = h.host.top() as BattlePanel
 		if panel != null:
@@ -351,8 +354,8 @@ func _test_reticle_and_frame() -> void:
 	h.close()
 
 
-# Why the cursor isn't as label expects: while targeting, the reticle on the current target with
-# the selected frame shown and targeting docked; otherwise the outline, undocked.
+# Why the cursor isn't as label expects: while targeting, the crosshair on the current target with
+# the selected frame shown and targeting docked; otherwise the selector, undocked.
 func _reticle_problems(
 		h: TurnInputCases.Harness, label: String, is_targeting: bool
 ) -> PackedStringArray:
@@ -365,7 +368,7 @@ func _reticle_problems(
 		return problems
 	var list: TargetList = c.get_target_list()
 	if list == null or cursor.tile != list.current().tile:
-		problems.append("%s: the reticle isn't on the current target" % [label])
+		problems.append("%s: the crosshair isn't on the current target" % [label])
 	if not cursor.is_selected_shown():
 		problems.append("%s: no selected frame" % [label])
 	return problems
@@ -744,6 +747,14 @@ func _open_target(h: TurnInputCases.Harness, pick: Array) -> bool:
 			menu.get_rows()[i].pressed.emit()
 			break
 	return h.controller.get_stage() == TARGET and h.controller.get_target_list() != null
+
+
+# _open_target, or the forecast an Attack with one legal target opens with no pick; whether
+# either opened.
+func _open_target_or_forecast(h: TurnInputCases.Harness, pick: Array) -> bool:
+	if _open_target(h, pick):
+		return true
+	return h.controller.get_stage() == CONFIRM and h.controller.get_target_list() != null
 
 
 # Every acting unit waits where it stands, then End Turn.

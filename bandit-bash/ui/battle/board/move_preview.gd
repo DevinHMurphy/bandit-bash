@@ -6,7 +6,7 @@
 # File:     move_preview.gd
 # Author:
 # Created:  November 4, 2026
-# Modified: November 23, 2026
+# Modified: December 10, 2026
 # ==============================================================================
 
 class_name MovePreview
@@ -40,6 +40,10 @@ var intents: Intents = null
 ## Every enemy whose intent on [member tile] differs from the session's current one (see
 ## [method intent_differs]), in state order.
 var changed_enemies: PackedStringArray = []
+
+## The HP each unit would lose to [member intents], by unit id ([method damage_of]); a unit they
+## leave whole is absent. [BattleView] pulses it on the HP bars.
+var intent_damage: Dictionary[String, int] = {}
 
 ## [method CombatSession.last_seq] when it was computed: any newer fact makes it stale.
 var based_on_seq: int = Command.NO_SEQ
@@ -75,6 +79,28 @@ static func intent_differs(before: EnemyIntent, after: EnemyIntent) -> bool:
 	)
 
 
+## The HP each unit would lose to [param planned]'s enemies, by unit id: for each intent, and a
+## Sapper's follow-up, what its forecast takes from every unit but the enemy acting (its target,
+## splash, friendly fire), on the board as the phase would leave it, every hit landing. A counter
+## on the enemy, a heal, an object use (which has no forecast) and a unit left whole count nothing.
+## Empty for null.
+static func damage_of(planned: Intents) -> Dictionary[String, int]:
+	var damage: Dictionary[String, int] = {}
+	if planned == null:
+		return damage
+	for intent: EnemyIntent in planned.enemies:
+		var step: EnemyIntent = intent
+		while step != null:
+			if step.plan != null and step.plan.forecast != null:
+				for outcome: CombatForecast.UnitOutcome in step.plan.forecast.units:
+					var lost: int = outcome.hp_before - outcome.hp_after
+					if outcome.unit_id == step.unit_id or lost <= 0:
+						continue
+					damage[outcome.unit_id] = damage.get(outcome.unit_id, 0) + lost
+			step = step.follow_up
+	return damage
+
+
 # Everything compute reads from session, on the main thread: the damage, the enemies' job up to its
 # re-planning (Intents.prepare_preview), and the intents and enemies to compare with.
 static func _prepare(session: CombatSession, unit_id: String, tile: Vector2i) -> MovePreview:
@@ -93,6 +119,7 @@ static func _prepare(session: CombatSession, unit_id: String, tile: Vector2i) ->
 func _finish() -> void:
 	intents = _job.run()
 	_job = null
+	intent_damage = damage_of(intents)
 	if intents != null and _current != null:
 		for enemy_id: String in _enemy_ids:
 			if intent_differs(_current.intent_of(enemy_id), intents.intent_of(enemy_id)):

@@ -6,21 +6,21 @@
 # File:     intent_display.gd
 # Author:
 # Created:  November 5, 2026
-# Modified: December 9, 2026
+# Modified: December 10, 2026
 # ==============================================================================
 
 class_name IntentDisplay
 extends Node2D
 ## The enemies' intents on the board (game-vision.md, Enemy intentions; CIntents): an
-## [IntentIcon] chip in each acting enemy's tile, a numbered [IntentLine] from each to its target
-## in the expected enemy-phase order, and one enemy's description in the [IntentRuleTooltip].
+## [IntentIcon] chip in each acting enemy's tile, an [IntentLine] from each to its target, and one
+## enemy's description in the [IntentRuleTooltip].
 ##
 ## A child of the board ([BattleView]). [BattleController] calls [method show_intents] with an
 ## [IntentViewModel], [method set_hovered] as the cursor moves (it narrows the lines),
 ## [method toggle_info] on [code]intent_info[/code], and [method clear] when none apply (Clouded
 ## Sight among them). The description shows while the mouse is over a chip
-## ([method point_at]), or for the toggled enemy while the cursor stays on it. Chips and numbers
-## are drawn at the HUD's size inside the map area, placed again when the camera moves.
+## ([method point_at]), or for the toggled enemy while the cursor stays on it. Chips are drawn at
+## the HUD's size inside the map area, placed again when the camera moves.
 ##
 ## @tutorial(UI redesign plan): docs/plans/2026-12-03-ui-redesign.md
 
@@ -270,7 +270,7 @@ func _apply_hover() -> void:
 			line.visible = line_mode == LineMode.ALL
 
 
-# Draws every chip and number at the HUD's size for the camera as it is now.
+# Draws every chip at the HUD's size for the camera as it is now.
 func _place_all() -> void:
 	if not is_inside_tree():
 		return
@@ -282,9 +282,6 @@ func _place_all() -> void:
 	for icon: IntentIcon in _icons:
 		if icon.visible:
 			icon.place(canvas, bounds, _placed_with_slots)
-	for line: IntentLine in _lines:
-		if not line.enemy_id.is_empty():
-			line.place(canvas)
 
 
 # Whether the board's tokens show their item slots ([method UnitInfoLayer.is_items_shown]); false

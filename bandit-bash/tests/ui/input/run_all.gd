@@ -6,7 +6,7 @@
 # File:     run_all.gd
 # Author:
 # Created:  November 7, 2026
-# Modified: December 7, 2026
+# Modified: December 10, 2026
 # ==============================================================================
 
 extends "res://tests/ui/ui_suite.gd"
@@ -93,7 +93,7 @@ func _run_pause_case() -> void:
 	else:
 		var controller: BattleController = screen.call(&"get_controller")
 		if controller.swap_window.visible:
-			controller.swap_window.get_start_button().pressed.emit()
+			controller.turn_bar.get_end_turn_button().pressed.emit()
 			BattleViewCases.settle(view)
 		await _intent_tooltip_round(controller, view)
 		var units: PackedStringArray = TurnInputModel.acting_units(session, 0)

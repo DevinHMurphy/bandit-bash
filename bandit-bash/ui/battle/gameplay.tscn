@@ -37,9 +37,10 @@ script = ExtResource("5_screen")
 [node name="InputDeviceAdapter" parent="." instance=ExtResource("21_device")]
 unique_name_in_owner = true
 
-[node name="BattleView" parent="." node_paths=PackedStringArray("map_area") instance=ExtResource("7_view")]
+[node name="BattleView" parent="." node_paths=PackedStringArray("map_area", "phase_banner") instance=ExtResource("7_view")]
 unique_name_in_owner = true
 map_area = NodePath("../Hud/BattleHud/MapArea")
+phase_banner = NodePath("../Hud/BattleHud/PhaseBanner")
 
 [node name="IntentDisplay" parent="BattleView" instance=ExtResource("18_intents")]
 unique_name_in_owner = true

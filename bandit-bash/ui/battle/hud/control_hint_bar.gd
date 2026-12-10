@@ -6,7 +6,7 @@
 # File:     control_hint_bar.gd
 # Author:
 # Created:  November 6, 2026
-# Modified: December 9, 2026
+# Modified: December 10, 2026
 # ==============================================================================
 
 class_name ControlHintBar
@@ -333,6 +333,7 @@ const _PAUSE_MENU_GROUP: StringName = &"pause_menu"
 	"END_CONFIRM/ui_left": "Choose",
 	"END_CONFIRM/ui_right": "Choose",
 	"END_CONFIRM/ui_accept": "Confirm",
+	"PLAYBACK/ui_accept": "Skip",
 	"PLAYBACK/ui_cancel": "Pause",
 	"INACTIVE/ui_cancel": "Pause",
 	"WALK/ui_cancel": "Pause",
