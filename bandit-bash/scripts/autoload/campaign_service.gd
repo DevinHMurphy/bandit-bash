@@ -6,7 +6,7 @@
 # File:     campaign_service.gd
 # Author:
 # Created:  October 28, 2026
-# Modified: November 30, 2026
+# Modified: December 9, 2026
 # ==============================================================================
 
 extends Node
@@ -144,10 +144,10 @@ func _process(delta: float) -> void:
 	_mirror.advance(delta)
 
 
-## Begins the battle [param request] describes, after the player presses Begin: each seat it left
-## without an opening-swap entry takes the one its player sent the host
-## ([method NetRelay.seat_settings]), the battle is set up ([method CampaignSession.begin_battle]),
-## then saved with [method SaveService.begin_battle], so the combat file holds it as set up.
+## Begins the battle [param request] describes, after the player presses Begin: every seat takes
+## the host's own opening-swap entry, as the host's setting decides every seat's swap, the battle
+## is set up ([method CampaignSession.begin_battle]), then saved with
+## [method SaveService.begin_battle], so the combat file holds it as set up.
 ## Returns [constant OK]; [constant ERR_UNCONFIGURED] with no session; [constant ERR_CANT_CREATE]
 ## when setup failed; or the save error, with the battle dropped again.
 func begin_battle(request: CampaignSession.BattleRequest) -> Error:
@@ -693,18 +693,16 @@ func _refuse_paused(command: CampaignCommand) -> CampaignBatch:
 	return batch
 
 
-# Fills request's opening-swap entry for every seat of the run it has none for (the screen sets
-# only this machine's) from the settings that seat's player sent the host. A seat that sent none
-# keeps no entry, which CampaignSession.begin_battle() reads as the setting's default, on.
+# Sets request's opening-swap entry for every seat of the run to the host's own (the screen sets
+# only this machine's): in co-op the host's setting decides every seat's swap, and a client's own
+# applies only to its solo runs. With no host entry every seat keeps its own, none reading as the
+# setting's default, on. What a client sends the host (NetRelay.seat_settings()) goes unread.
 func _fill_seat_settings(request: CampaignSession.BattleRequest) -> void:
-	if request == null:
+	if request == null or not request.opening_swap.has(CampaignData.HOST_SEAT):
 		return
+	var host_swap: bool = request.opening_swap[CampaignData.HOST_SEAT]
 	for seat: int in session.seats:
-		if request.opening_swap.has(seat):
-			continue
-		var sent: Variant = NetRelay.seat_settings(seat).get(SettingsData.OPENING_SWAP_KEY, null)
-		if sent is bool:
-			request.opening_swap[seat] = sent
+		request.opening_swap[seat] = host_swap
 
 
 # Sets the active campaign's floor, which Save Select shows, to the run's.

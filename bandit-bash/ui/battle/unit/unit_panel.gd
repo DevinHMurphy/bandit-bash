@@ -36,6 +36,10 @@ const NEUTRAL_PANEL_TYPE: StringName = &"UnitPanelNeutral"
 ## The highest seat with its own frame colour; a higher one draws seat 0's.
 const LAST_SEAT: int = 3
 
+# What joins the weapon line's stats, so they wrap as one, and what parts them from the name.
+const _NO_BREAK_SPACE: String = "\u00a0"
+const _NAME_SEPARATOR: String = " · "
+
 ## The HP value after the bar: [code]%d[/code] HP now, then its maximum.
 @export var hp_format: String = "%d / %d"
 
@@ -293,7 +297,8 @@ func get_view() -> HudViewModel.UnitView:
 
 
 ## Every line shown, for tests: name, status, HP, Block ("" while the shield hides), the grid
-## ("DMG 10  HIT 80 …"), weapon, gear, then Stance and the ban row's ("" while hidden).
+## ("DMG 10  HIT 80 …"), weapon (with plain spaces), gear, then Stance and the ban row's (""
+## while hidden).
 func get_texts() -> PackedStringArray:
 	var stats: PackedStringArray = []
 	for cell: UnitStatCell in _cells:
@@ -301,8 +306,9 @@ func get_texts() -> PackedStringArray:
 			stats.append(cell.get_text())
 	return PackedStringArray([
 		_name.text, _status.text, _hp.text,
-		_block_badge.get_text() if _block_badge.visible else "", "  ".join(stats), _weapon.text,
-		_gear.text, _stance.text, _ban.text if _ban_row.visible else "",
+		_block_badge.get_text() if _block_badge.visible else "", "  ".join(stats),
+		_weapon.text.replace(_NO_BREAK_SPACE, " "), _gear.text, _stance.text,
+		_ban.text if _ban_row.visible else "",
 	])
 
 
@@ -378,8 +384,29 @@ func _weapon_text(view: HudViewModel.UnitView) -> String:
 	if view.range_min != view.range_max:
 		reach = "%d-%d" % [view.range_min, view.range_max]
 	if view.is_staff:
-		return staff_format % [view.weapon_name, reach]
-	return weapon_format % [view.weapon_name, view.weapon_damage, view.weapon_hit, reach]
+		return _break_after_name(staff_format % [view.weapon_name, reach], view.weapon_name)
+	return _break_after_name(
+			weapon_format % [view.weapon_name, view.weapon_damage, view.weapon_hit, reach],
+			view.weapon_name
+	)
+
+
+# ASSUMPTION: (P24 580) the board's break: the line wraps only inside the weapon's name or after
+# the " · " that follows it, so the stats move to the next line whole; the board fits no one line.
+# text, led by weapon_name, with every space from the name's end on joined but the separator's
+# last; as it is when the name doesn't lead it or no separator follows.
+func _break_after_name(text: String, weapon_name: String) -> String:
+	var cut: int = text.find(_NAME_SEPARATOR, weapon_name.length())
+	if not text.begins_with(weapon_name) or cut < 0:
+		return text
+	var head_end: int = cut + _NAME_SEPARATOR.length() - 1
+	var head: String = text.substr(weapon_name.length(), head_end - weapon_name.length())
+	var stats: String = text.substr(head_end + 1)
+	return "%s%s %s" % [
+		weapon_name,
+		head.replace(" ", _NO_BREAK_SPACE),
+		stats.replace(" ", _NO_BREAK_SPACE),
+	]
 
 
 # The chip shows the details action's key for the family in use; hidden with no hint bar or no

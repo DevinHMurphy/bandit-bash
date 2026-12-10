@@ -496,10 +496,12 @@ func _stop_rig(harness: NetHarness, mirror: ClientMirror) -> void:
 	_finish()
 
 
-# Ends map's combat with winner, as the objectives check would, sent as its own batch.
+# Ends map's combat with winner on its turn now, as the objectives check would, sent as its own
+# batch.
 func _win(map: CombatSession, winner: CombatFact.CombatSide) -> void:
 	var ended: CombatFact = CombatFact.new(CombatFact.Kind.COMBAT_ENDED)
 	ended.side = winner
+	ended.amount = map.state.turn
 	map.engine.record(ended)
 	map.flush("test end")
 

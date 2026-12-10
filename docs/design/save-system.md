@@ -174,7 +174,7 @@ refused and the defaults apply (with a warning). Options edits a copy; only Appl
 | `core` key | Type | Default | Read by |
 |------------|------|---------|---------|
 | `master_volume`, `music_volume`, `sfx_volume` | int 0–10, clamped | 5 | `SettingsData.apply()`: the Master, Music and SFX buses (UI follows SFX); 0 mutes |
-| `opening_swap` | bool (anything else is repaired) | `true` | The battle screen, as a solo battle begins (`BattleRequest.opening_swap`) |
+| `opening_swap` | bool (anything else is repaired) | `true` | The battle screen, as a solo battle or a co-op host's battle begins (`BattleRequest.opening_swap`); in co-op the host's decides every seat's (P24 301) |
 | `unit_inventory_shown` | bool (anything else is repaired) | `false` | The board's `UnitInfoLayer`, at once on each Apply: each token's inventory slots (RF-074) |
 | `reduced_motion` | bool (anything else is repaired) | `false` | The `Motion` autoload (`Motion.reduced`), at once on each Apply and when a save file's settings load: every UI move and scale becomes a 100 ms fade, numbers show their final value |
 | `log_filters` | array of log kinds (`combat`, `movement`, `events`, `effects`); a non-array is repaired to every kind, unknown entries and repeats are dropped, an empty array is kept | every kind | The battle's `EventLog`, at once on each Apply: the entry groups it shows and its "Showing …" line |
@@ -193,11 +193,12 @@ refused and the defaults apply (with a warning). Options edits a copy; only Appl
 - Every key but `opening_swap` is local to the machine: never sent to the host, never in a run
   save. `key_bindings` too: each machine's own keys, never sent and never in an RPC. `playback_mode` reaches other seats only through the fast-forward notice a held key
   already sends.
-- **Co-op (P11 CO15):** each machine's own setting decides its seat's opening swap. A client sends
-  `{"opening_swap": bool}` to the host (`NetRelay._seat_settings()`) when its run starts and on
-  every Apply. The host keeps the last one per seat (`NetRelay.seat_settings()`), never saved, and
-  clears it at the run's end and on a removal; `CampaignService.begin_battle()` fills each other
-  seat's entry from it. A seat that sent none opens in the swap window (the default, on).
+- **Co-op (P24 301, replacing P11 CO15's per-seat rule):** the host's own setting decides every
+  seat's opening swap: `CampaignService.begin_battle()` gives every seat's entry the host's. A
+  client's own setting applies only to its solo runs. A client still sends `{"opening_swap": bool}`
+  to the host (`NetRelay._seat_settings()`) when its run starts and on every Apply, and the host
+  still keeps the last one per seat (`NetRelay.seat_settings()`), never saved, cleared at the run's
+  end and on a removal, but nothing reads it: the message goes at the next protocol change (BF37).
 
 ## Battles
 

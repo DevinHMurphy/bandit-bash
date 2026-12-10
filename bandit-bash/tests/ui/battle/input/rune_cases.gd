@@ -6,7 +6,7 @@
 # File:     rune_cases.gd
 # Author:
 # Created:  November 16, 2026
-# Modified: December 8, 2026
+# Modified: December 9, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -54,6 +54,9 @@ const WOUND: int = 8
 
 # The fixture kegs' object spot indices: far above any map's own, so their ids are new.
 const KEG_INDEX: int = 900
+
+# How many tiles out from the cursor the mouse's cancel looks for one with nothing on it.
+const EMPTY_REACH: int = 3
 
 const PLAYER: CombatFact.CombatSide = CombatFact.CombatSide.PLAYER
 const ENEMY: CombatFact.CombatSide = CombatFact.CombatSide.ENEMY
@@ -641,10 +644,12 @@ func _focus_row(device: Device, rows: Array[Button], index: int) -> void:
 		_press(device, &"ui_down")
 
 
-# Cancel by device: Esc's key, a right click on the board, the pad's B.
+# Cancel by device: Esc's key, a right click on the board, the pad's B. The click lands on a tile
+# with no unit: on a unit, in IDLE or MOVE, a right click opens its detail rather than stepping
+# back.
 func _cancel(h: TurnInputCases.Harness, device: Device) -> void:
 	if device == Device.MOUSE:
-		var point: Vector2 = _screen_point(h, h.controller.get_cursor_tile())
+		var point: Vector2 = _screen_point(h, _empty_tile(h, h.controller.get_cursor_tile()))
 		for is_down: bool in [true, false]:
 			var click: InputEventMouseButton = InputEventMouseButton.new()
 			click.position = point
@@ -690,6 +695,20 @@ func _screen_point(h: TurnInputCases.Harness, tile: Vector2i) -> Vector2:
 	if camera != null:
 		camera.force_update_scroll()
 	return h.view.get_global_transform_with_canvas() * h.view.tile_to_position(tile)
+
+
+# The tile nearest around, ring by ring out to EMPTY_REACH, with nothing standing on it and a
+# centre a click reaches; around itself when there is none.
+func _empty_tile(h: TurnInputCases.Harness, around: Vector2i) -> Vector2i:
+	for reach: int in EMPTY_REACH + 1:
+		for dy: int in range(-reach, reach + 1):
+			for dx: int in range(-reach, reach + 1):
+				var tile: Vector2i = around + Vector2i(dx, dy)
+				if maxi(absi(dx), absi(dy)) != reach or not _is_clear(h, tile):
+					continue
+				if h.session.state.occupant_at(tile).is_empty():
+					return tile
+	return around
 
 
 # Whether a click at tile's centre reaches the board: on screen, and no visible widget covers it.

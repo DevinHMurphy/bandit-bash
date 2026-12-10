@@ -6,7 +6,7 @@
 # File:     unit_token.gd
 # Author:
 # Created:  November 4, 2026
-# Modified: December 7, 2026
+# Modified: December 9, 2026
 # ==============================================================================
 
 class_name UnitToken
@@ -226,7 +226,7 @@ func show_unit(view: BoardViewModel.UnitView) -> void:
 	show_keg_tier(view.keg_tier)
 
 
-## Shows [param value], the held weapon's profile, as its [ProfileMark]'s shape.
+## Shows [param value], the held weapon's profile, as its [ProfileMark]'s icon; None has none.
 func show_profile(value: WeaponProfile.Profile) -> void:
 	profile = value
 	if is_instance_valid(info):

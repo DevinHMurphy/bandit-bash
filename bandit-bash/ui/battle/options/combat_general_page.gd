@@ -6,7 +6,7 @@
 # File:     combat_general_page.gd
 # Author:
 # Created:  December 8, 2026
-# Modified: December 8, 2026
+# Modified: December 9, 2026
 # ==============================================================================
 
 class_name CombatGeneralPage
@@ -34,8 +34,8 @@ var _cards: Array[LogKindCard] = []
 @onready var _count: Label = %Count
 @onready var _open_log: OptionToggleRow = %OpenLogRow
 @onready var _playback: OptionChoice = %PlaybackChoice
-# ASSUMPTION: (P24 301) the row states the game's co-op rule (each player's own setting decides
-# their units' swap) in place of open-questions.md 104's "solo battles only".
+# Its line states the co-op rule: the host's setting decides every player's swap
+# (CampaignService.begin_battle()), so a client's own applies only to its solo runs.
 @onready var _opening_swap: OptionToggleRow = %OpeningSwapRow
 @onready var _inventory: OptionToggleRow = %InventoryRow
 @onready var _tile_hints: OptionToggleRow = %TileHintsRow

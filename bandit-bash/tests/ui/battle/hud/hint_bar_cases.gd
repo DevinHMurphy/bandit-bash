@@ -6,7 +6,7 @@
 # File:     hint_bar_cases.gd
 # Author:
 # Created:  November 6, 2026
-# Modified: December 8, 2026
+# Modified: December 9, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -23,8 +23,8 @@ extends RefCounted
 ## the frames) and asks End Turn's question by the turn bar's button. Menu, pad only, is a toggle:
 ## its tap opens the pause menu and closes it again. Each
 ## rig has an [EventLog] long enough to scroll, so its scroll actions act wherever it shows, and
-## the turn walk focuses it (EVENT_LOG), and a [HeirloomBar] with two of the army's heirlooms, which
-## the turn walk focuses too (HEIRLOOM_BAR).[br]
+## the turn walk focuses it (EVENT_LOG), and a [HeirloomBar] with two of the army's heirlooms,
+## which the turn walk focuses too (HEIRLOOM_BAR).[br]
 ## [b]The pad walk[/b] presses each action's first joypad event (a button, or an axis pushed and
 ## let back) where the key walk sends the action, through a [PadRepeat] on the controller; and in
 ## every context with a panel or the pause menu open it presses the d-pad every way, checking
@@ -595,9 +595,11 @@ func _test_turn() -> void:
 			break
 		_wait_phase(h)
 	if pick.is_empty():
-		_check.call(_tag() + ": a Hakkapel with Sidearm reaches two targets, one with both weapons", (
-				false
-		), "within %d phases" % [MAX_PHASES])
+		_check.call(
+				_tag() + ": a Hakkapel with Sidearm reaches two targets, one with both weapons",
+				false,
+				"within %d phases" % [MAX_PHASES]
+		)
 		rig.close()
 		return
 	var unit_id: String = pick[0]

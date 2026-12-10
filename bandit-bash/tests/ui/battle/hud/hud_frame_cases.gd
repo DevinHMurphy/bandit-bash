@@ -6,13 +6,14 @@
 # File:     hud_frame_cases.gd
 # Author:
 # Created:  December 4, 2026
-# Modified: December 7, 2026
+# Modified: December 9, 2026
 # ==============================================================================
 
 extends RefCounted
 ## The battle HUD frame's own parts, for the ui/display suite, each on its own scene: the
 ## [UnitPanel] (hidden with no unit, the log below then taking its room; "Has acted" its only state
-## word; its side as its frame's edge; Block, Stance and the ban row; Details' key chip); End Turn
+## word; its side as its frame's edge; Block, Stance and the ban row; Details' key chip; the weapon
+## line's break beside the Default tag); End Turn
 ## ([TurnBar]: its fill following the End Turn hold and no other, the count line and its words,
 ## the status once none can act or End Turn can't be pressed); the [SavedChip] ("Saved", then a
 ## failed save's line in its own frame, kept until the next good save); and the hint bar's
@@ -47,6 +48,7 @@ func _init(check: Callable, root: Node) -> void:
 ## Runs every case.
 func run() -> void:
 	_test_unit_panel()
+	_test_weapon_line()
 	_test_end_turn()
 	_test_saved_chip()
 	_test_hint_labels()
@@ -105,6 +107,45 @@ func _test_unit_panel() -> void:
 	_check.call("unit panel: Details carries Unit detail's key from the hint bar", (
 			not key.is_empty() and key == expected and chip.visible
 	), "'%s', hint bar '%s'" % [key, expected])
+	layer.free()
+
+
+# The weapon line in the HUD's column, led by its profile's icon, beside the Default tag: it
+# breaks where the board breaks it, after the weapon's name, with the stats whole on the next line;
+# the icon and the tag sit at the line's top, beside the name; get_texts() reads plain spaces.
+func _test_weapon_line() -> void:
+	var layer: CanvasLayer = CanvasLayer.new()
+	_root.add_child(layer)
+	var hud: BattleHud = HUD_SCENE.instantiate()
+	layer.add_child(hud)
+	var panel: UnitPanel = hud.get_unit_panel()
+	var view: HudViewModel.UnitView = _unit_view(PLAYER, 0)
+	view.is_weapon_default = true
+	view.weapon_profile = WeaponProfile.Profile.BALANCE
+	panel.show_unit(view)
+	_lay_out(hud)
+	var label: Label = panel.get_node(^"%Weapon") as Label
+	var mark: Control = panel.get_weapon_mark()
+	var tag: Control = panel.get_node(^"%WeaponTag") as Control
+	var text: String = label.text
+	var stats_at: int = text.find("Dmg")
+	var name_y: float = label.get_character_bounds(0).position.y
+	var stats_y: float = label.get_character_bounds(stats_at).position.y
+	var end_y: float = label.get_character_bounds(text.length() - 1).position.y
+	var plain: String = panel.get_texts()[5]
+	_check.call("unit panel: the weapon line breaks after the name, its stats whole, as drawn", (
+			panel.is_weapon_tag_shown()
+			and mark.visible
+			and label.get_line_count() == 2
+			and stats_y > name_y
+			and is_equal_approx(stats_y, end_y)
+			and is_zero_approx(mark.position.y)
+			and is_zero_approx(tag.position.y)
+			and plain == "Simple Lance · Dmg 7 · Hit 80 · Rng 1"
+	), "%d lines, name y %d, stats y %d, end y %d, mark y %d, tag y %d, width %d, '%s'" % [
+		label.get_line_count(), name_y, stats_y, end_y, mark.position.y, tag.position.y,
+		label.size.x, plain,
+	])
 	layer.free()
 
 

@@ -6,7 +6,7 @@
 # File:     campaign_session.gd
 # Author:
 # Created:  October 28, 2026
-# Modified: November 23, 2026
+# Modified: December 9, 2026
 # ==============================================================================
 
 class_name CampaignSession
@@ -243,10 +243,10 @@ func begin_battle(request: BattleRequest) -> CombatEncounter:
 		session.flush("deployment")
 	for session: CombatSession in battle.get_sessions():
 		var swap_seats: PackedInt32Array = []
-		# Every seat with units here, a visitor's owner too, opens its window by its own setting.
+		# Every seat with units here, a visitor's owner too, opens its window by its own entry.
 		for seat: int in PhaseRunner.seats_with_units(session):
-			# The host's entry is its player's own; a client's is what it sent the host
-			# (CampaignService fills it). No entry means on, the setting's default.
+			# The host's is its player's setting; CampaignService gives every seat the host's,
+			# so in co-op the host's setting decides. No entry means on, the setting's default.
 			var is_on: bool = request.opening_swap.get(seat, SettingsData.DEFAULT_OPENING_SWAP)
 			if is_on:
 				swap_seats.append(seat)

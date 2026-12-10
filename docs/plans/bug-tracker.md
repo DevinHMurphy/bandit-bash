@@ -150,8 +150,8 @@ Not a bug.
 | [BUG-116](#bug-116-a-teammates-map-reads-turn-0-none-phase-before-it-starts) | On a teammate's map that hasn't started, the turn bar reads "Turn 0 · none phase" instead of the preparing state's line (capture 465, `coop_bar_teammate_aid`; the turn bar is UR14b's) | P24 (turn bar, co-op) | S4 | Fixed (UR26 merge, December 9, 2026: the turn bar asked whether the viewer's seat was swapping, not whether the map had started; any map before turn 1 now reads "Opening swap", P24 562) | December 9, 2026, UR21 report | UR26 (Lane A) |
 | [BUG-117](#bug-117-the-log-reads-victory-on-turn-0) | The log reads "Victory on turn 0" for a map ended before its first turn (staged shots 472 to 474); may be the staging only, since the shot ends the map before a turn is played | P24 (event log) | S4 | Closed as staging (UR26, December 9, 2026: the win check never runs before turn 1, so no real map ends on turn 0; the capture's staged end now records the turn) | December 9, 2026, UR21 report | UR26 (Lane A) |
 | [BUG-118](#bug-118-an-option-choice-keeps-two-segments-lit) | `OptionChoice.choose()` set the new segment pressed without a signal and never released the others, so the button group kept two lit: UR20's General page showed two playback segments chosen after Fast, Back and reopening | P24 (Combat options) | S4 | Fixed (UR25 merge, December 9, 2026: `choose()` releases the other segments) | December 9, 2026, UR25 report | UR25 (Lane A) |
-| [BUG-119](#bug-119-more-staged-map-ends-record-no-turn) | Captures `400_victory`, `492_coop_battle_screen` and `499_coop_seat_colours`, and `coop_frame_cases.gd`'s `_win` helper, stage a map's end with no turn, as BUG-117's capture did, so their logs can read "Victory on turn 0" | P14 (captures) / P24 (tests) | S4 | New | December 9, 2026, UR26 report | UR23 (the captures); the test helper with it or the next step touching `coop_frame_cases.gd` |
-| [BUG-120](#bug-120-waiting-for-the-other-maps-while-a-landed-unit-can-act) | On a teammate's map, "Waiting for the other maps" shows while a unit the viewer just sent there can still act (capture 475, Player 3's map); possibly misleading | P24 (co-op battle) | S4 | New | December 9, 2026, UR26 report | [the proposed Lane A sweep step, or after P24] |
+| [BUG-119](#bug-119-more-staged-map-ends-record-no-turn) | Captures `400_victory`, `492_coop_battle_screen` and `499_coop_seat_colours`, and `coop_frame_cases.gd`'s `_win` helper, stage a map's end with no turn, as BUG-117's capture did, so their logs can read "Victory on turn 0" | P14 (captures) / P24 (tests) | S4 | Fixed (UR27 merge, December 10, 2026: each staged end records the map's turn, as UR26's capture does) | December 9, 2026, UR26 report | UR27 (Lane A) |
+| [BUG-120](#bug-120-waiting-for-the-other-maps-while-a-landed-unit-can-act) | On a teammate's map, "Waiting for the other maps" shows while a unit the viewer just sent there can still act (capture 475, Player 3's map); possibly misleading | P24 (co-op battle) | S4 | Fixed (UR27 merge, December 10, 2026: no wait on a viewed map while the seat can act or still owes its End Turn there, P24 581) | December 9, 2026, UR26 report | UR27 (Lane A) |
 | [BUG-086](#bug-086-two-capture-groups-fail-on-combat_rework) | On `combat_rework`, capture group 490_coop_map is refused at "skip starting heirloom" ("mercenary_contract can still be taken") and then calls `get_army_button` on the starting heirloom screen; group 496 finds no seed whose starting offer has keywords on its first and middle cards. Likely cause: CR2 removed Tactician's Manual, changing every seed's starting offer | P14 (captures) / P19 | S3 (capture tools only; the game passes every test) | Fixed (BF39 merge, December 7, 2026: 496 takes each tag shot from a seed with War Chest in that place; 490 passes since UR10) | December 1, 2026, CR7 report | BF39 (Lane G) |
 
 ### BUG-001 No Block at the start of combat
@@ -1737,6 +1737,8 @@ question 5; the results and unclaimed-chest cases).
 - **Fix:** record the map's turn when staging the end, as UR26 did in
   `499_zzzzzzzzzz_coop_battle.gd`. UR23 for the captures; the test helper with it, or the next
   step touching `coop_frame_cases.gd`. S4.
+- **Fixed** by UR27 (December 9, 2026): the three captures and the test helper record the map's
+  turn when they stage its end, so their logs read the turn it ended on.
 
 ### BUG-120 "Waiting for the other maps" while a landed unit can act
 
@@ -1745,3 +1747,7 @@ question 5; the results and unclaimed-chest cases).
   Possibly misleading: the viewer has a unit to move on that map.
 - **Fix:** check which seats the line considers; it should not read as waiting while the viewer
   has a unit that can act on the viewed map. The proposed Lane A sweep step, or after P24. S4.
+- **Fixed** by UR27 (December 9, 2026): `CoopBattle` shows the wait only once the seat's own map
+  has ended and the seat has no part left on the map viewed (`CoopViewModel.can_act_on`: a unit
+  there that can act, or its End Turn there still owed), P24 581. Case in
+  `tests/ui/battle/coop/coop_screen_cases.gd`.

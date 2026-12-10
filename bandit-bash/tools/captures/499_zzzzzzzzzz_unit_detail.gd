@@ -6,7 +6,7 @@
 # File:     499_zzzzzzzzzz_unit_detail.gd
 # Author:
 # Created:  December 8, 2026
-# Modified: December 8, 2026
+# Modified: December 9, 2026
 # ==============================================================================
 
 extends "res://tools/captures/499_stance_detail.gd"
@@ -15,9 +15,10 @@ extends "res://tools/captures/499_stance_detail.gd"
 ## and with a grid cell explained; its gear cards staged Uncommon, Rare and Legendary to show the
 ## rarity looks; an enemy's detail, then under Clouded Sight; and an ally staged Haunted with its
 ## Stance past the maximum. Staged views are drawn by the panel alone and noted; nothing is saved.
-## The run comes back after, so the group ends on the map. Runs after
-## 499_zzzzzzzzzz_armory_guildhall by name, before 500.[br]
-## Needs: the map with the throwaway run, as 499_zzzzzzzzzz_armory_guildhall leaves it.
+## The run comes back after, so the group ends on the map. Runs last of the 499 groups by name,
+## after 499_zzzzzzzzzz_rewards and before 500.[br]
+## Needs: the map with the throwaway run, as 499_zzzzzzzzzz_armory_guildhall leaves it and each
+## group between them puts it back.
 
 # The rarities the ally's three cards are staged at for the rarity shot, Weapon to Pouch.
 const STAGED_RARITIES: Array[ItemDefinition.Rarity] = [

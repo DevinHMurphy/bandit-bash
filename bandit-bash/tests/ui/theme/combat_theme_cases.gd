@@ -114,7 +114,7 @@ const SCALE_TITLES: Array[StringName] = [&"CombatPanelTitle", &"CombatBannerTitl
 const TITLE_TYPES: Array[StringName] = [
 	&"TitleLabel", &"HeaderLabel", &"HudHeading", &"HudWarningHeading", &"ForecastHeading",
 	&"TooltipName", &"RibbonLabel", &"KeywordTooltipName", &"EventLogHeaderLabel",
-	&"EventLogDarknessLabel", &"PhaseBannerLabel", &"HudHeadingSeat0", &"HudHeadingSeat1",
+	&"EventLogDarknessLabel", &"HudHeadingSeat0", &"HudHeadingSeat1",
 	&"HudHeadingSeat2", &"HudHeadingSeat3", &"CombatPanelTitle", &"CombatBannerTitle",
 	&"UnitName", &"UnitNameAlly", &"DisplayTitleLabel", &"ScreenTitleLabel", &"DialogTitleLabel",
 	&"CardTitleLabel", &"CardNameLabel", &"OptionsTitle", &"PhaseBannerTitlePlayer",

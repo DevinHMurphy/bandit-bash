@@ -6,7 +6,7 @@
 # File:     499_coop_seat_colours.gd
 # Author:
 # Created:  November 30, 2026
-# Modified: November 30, 2026
+# Modified: December 9, 2026
 # ==============================================================================
 
 extends "res://tools/captures/capture_group.gd"
@@ -132,10 +132,12 @@ func _unit_of_seat(map: CombatSession, seat: int) -> String:
 	return ""
 
 
-# Ends map's combat with winner, as the objectives check would, sent as its own batch.
+# Ends map's combat with winner on its turn now, as the objectives check would, sent as its own
+# batch.
 func _win(map: CombatSession, winner: CombatFact.CombatSide) -> void:
 	var ended: CombatFact = CombatFact.new(CombatFact.Kind.COMBAT_ENDED)
 	ended.side = winner
+	ended.amount = map.state.turn
 	map.engine.record(ended)
 	map.flush("capture end")
 

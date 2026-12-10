@@ -159,8 +159,9 @@ var master_volume: int = DEFAULT_VOLUME
 var music_volume: int = DEFAULT_VOLUME
 ## Sound effects volume. [b]Range:[/b] [constant MIN_VOLUME] (muted) to [constant MAX_VOLUME].
 var sfx_volume: int = DEFAULT_VOLUME
-## Whether a solo battle opens in the swap window before turn 1, closed by Start (on), or starts
-## turn 1 at once (off): [member CampaignSession.BattleRequest.opening_swap] for the run's seat.
+## Whether a battle opens in the swap window before turn 1, closed by Start (on), or starts turn 1
+## at once (off): [member CampaignSession.BattleRequest.opening_swap] for the run's seat. In co-op
+## only the host's is read, for every seat ([method CampaignService.begin_battle]).
 var is_opening_swap_on: bool = DEFAULT_OPENING_SWAP
 ## Whether each unit's three inventory slots show as small icons on its map token (on), or only in
 ## its unit detail (off). Never sent to the host: it changes nothing but this machine's board.

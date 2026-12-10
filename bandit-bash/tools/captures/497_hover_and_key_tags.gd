@@ -6,7 +6,7 @@
 # File:     497_hover_and_key_tags.gd
 # Author:
 # Created:  November 29, 2026
-# Modified: December 8, 2026
+# Modified: December 9, 2026
 # ==============================================================================
 
 extends "res://tools/captures/capture_group.gd"
@@ -189,7 +189,6 @@ static func staged_model(
 	entry.kind = EnemyIntent.Kind.ADVANCE
 	entry.action_line = IntentViewModel.ADVANCE_LINE % [names[0]]
 	entry.defeat_line = IntentViewModel.DEFEAT_LINE % [", ".join(names)]
-	entry.action_text = "\n".join(PackedStringArray([entry.action_line, entry.defeat_line]))
 	entry.enemy_tile = tile
 	if base != null:
 		entry.rule_text = base.rule_text

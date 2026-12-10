@@ -6,7 +6,7 @@
 # File:     intent_tooltip_cases.gd
 # Author:
 # Created:  December 7, 2026
-# Modified: December 7, 2026
+# Modified: December 9, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -16,9 +16,10 @@ extends RefCounted
 ## the cursor, closes as the cursor leaves, is live and read only in IDLE and MOVE (not DETAIL or
 ## PLAYBACK, where RT is fast forward), hinted as "Intent"; the description's rows are the name
 ## first and the rule last, with no turn number, Block or pin line, the number on the line and none
-## on the chip; and each chip, its song dot included, clear of every badge, mark and slot a token
-## on its tile or any neighbouring tile can draw, at each capture size. Clouded Sight is
-## intent_cases.gd's, the map area's edges map_area_tooltip_cases.gd's.
+## on the chip; each chip, its song dot included, clear of every badge, mark and slot a token on
+## its tile or any neighbouring tile can draw, at each capture size, and of shown slots at zoom
+## 1.5; and every token's shown slots inside the map area. Clouded Sight is intent_cases.gd's, the
+## chips at the map area's edges map_area_tooltip_cases.gd's.
 
 # The suite that runs this file; tests/case_files.gd finds it by this line.
 const SUITE: String = "ui/board"
@@ -30,6 +31,15 @@ const MapAreaCases = preload("res://tests/ui/battle/intents/map_area_tooltip_cas
 
 const HINT_BAR_SCENE: PackedScene = preload("res://ui/battle/hud/control_hint_bar.tscn")
 const DETAIL_SCENE: PackedScene = preload("res://ui/battle/unit/unit_detail_panel.tscn")
+const ICON_SCENE: PackedScene = preload("res://ui/battle/intents/intent_icon.tscn")
+
+# The Powder Keep's zoom, board tile and any chip spot, for the chip on its own; and UnitInfo's
+# item slot column around its unit's centre, as unit_info.tscn places it.
+const LOW_ZOOM: float = 1.5
+const BOARD_TILE: float = 32.0
+const CHIP_AT: Vector2 = Vector2(400.0, 300.0)
+const SLOTS_FROM_CENTRE: Vector2 = Vector2(-46.0, -28.0)
+const SLOTS_SIZE: Vector2 = Vector2(12.0, 38.0)
 
 # The capture runner's sizes (tools/run_captures.sh).
 const SIZES: Array[Vector2i] = [Vector2i(1280, 720), Vector2i(1920, 1080), Vector2i(1280, 800)]
@@ -78,6 +88,8 @@ func run() -> void:
 	h.close()
 	_test_hint()
 	_test_badges_clear()
+	_test_low_zoom_chip()
+	_test_slots_in_map_area()
 
 
 ## The description [IntentRuleTooltip] shows for [param entry], one row per line: the name, the
@@ -271,6 +283,77 @@ func _test_badges_clear() -> void:
 		_check.call("intent badges: %dx%d, every chip clear of its and its neighbours' badges" % [
 			screen.x, screen.y,
 		], hits.size() == 1 and hits[0].begins_with("checked"), "; ".join(hits))
+		rig.close()
+	window.size = old_size
+
+
+# At the Powder Keep's zoom (1.5), a chip with the tokens' item slots shown passes its tile's
+# centre to clear a right-hand neighbour's slot column, sung or not, and stays in its own tile;
+# with them hidden it keeps its floor at its tile's centre.
+func _test_low_zoom_chip() -> void:
+	var layer: CanvasLayer = CanvasLayer.new()
+	_root.add_child(layer)
+	var icon: IntentIcon = ICON_SCENE.instantiate()
+	layer.add_child(icon)
+	var entry: IntentViewModel.Entry = IntentViewModel.Entry.new()
+	entry.enemy_id = "e1"
+	var canvas: Transform2D = Transform2D.IDENTITY.scaled(Vector2(LOW_ZOOM, LOW_ZOOM))
+	var half: float = BOARD_TILE * LOW_ZOOM * 0.5
+	var problems: PackedStringArray = []
+	for song: String in ["", "War Song"]:
+		entry.buff_name = song
+		icon.show_entry(entry, CHIP_AT, false, BOARD_TILE)
+		var anchor: Vector2 = icon.get_global_transform_with_canvas().origin
+		var slots: Rect2 = Rect2(anchor + SLOTS_FROM_CENTRE + Vector2(half * 2.0, 0.0), SLOTS_SIZE)
+		icon.place(canvas, Rect2(), true)
+		var shown: Rect2 = icon.get_reach_rect().grow(-TOLERANCE)
+		if shown.intersects(slots) or shown.position.x < anchor.x - half:
+			problems.append("'%s' slots shown: chip %s, slots %s" % [song, shown, slots])
+		icon.place(canvas, Rect2(), false)
+		var hidden_left: float = icon.get_reach_rect().position.x
+		if not is_equal_approx(hidden_left, anchor.x):
+			problems.append("'%s' slots hidden: chip left %.1f, centre %.1f" % [
+				song, hidden_left, anchor.x,
+			])
+	layer.free()
+	_check.call("intent chips: at zoom 1.5 clear of a neighbour's shown slots, in their tile", (
+			problems.is_empty()
+	), "; ".join(problems))
+
+
+# At each capture size, with the tokens' item slots shown, every token's slot column lies inside
+# the map area, the top-left token's at the map's left edge included.
+func _test_slots_in_map_area() -> void:
+	var window: Window = _root as Window
+	if window == null:
+		_check.call("item slots: the root is a window", false)
+		return
+	var old_size: Vector2i = window.size
+	var areas: MapAreaCases = MapAreaCases.new(_check, _root)
+	for screen: Vector2i in SIZES:
+		window.size = screen
+		var rig: MapAreaCases.Rig = areas.rig()
+		if rig == null:
+			break
+		var layer: UnitInfoLayer = rig.view.get_info_layer()
+		layer.set_items_shown(true)
+		BattleViewCases.settle(rig.view)
+		var area: Rect2 = rig.hud.get_map_area().get_global_rect().grow(TOLERANCE)
+		var outside: PackedStringArray = []
+		var checked: int = 0
+		for unit_id: String in rig.view.get_session().state.unit_ids():
+			var info: UnitInfo = layer.info_of(unit_id)
+			if info == null or not info.visible:
+				continue
+			checked += 1
+			var slots: Rect2 = info.get_item_slots().get_global_rect()
+			if not area.encloses(slots):
+				outside.append("%s %s" % [unit_id, slots])
+		_check.call("item slots: %dx%d, every token's slots inside the map area" % [
+			screen.x, screen.y,
+		], checked > 0 and outside.is_empty(), "%d checked; area %s; %s" % [
+			checked, area, "; ".join(outside),
+		])
 		rig.close()
 	window.size = old_size
 
