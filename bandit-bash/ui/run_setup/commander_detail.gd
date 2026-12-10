@@ -6,26 +6,29 @@
 # File:     commander_detail.gd
 # Author:
 # Created:  November 30, 2026
-# Modified: December 4, 2026
+# Modified: December 10, 2026
 # ==============================================================================
 
 class_name CommanderDetail
 extends HBoxContainer
-## The selected commander on the commander select, as the New Run board lays it out: its portrait,
-## name and faction with weapon types on the left; on the right the stat tiles with Stance second
-## ([CommanderStatLine]), its default weapon greyed with the Default tag ([DefaultWeaponEntry]),
-## the trait and the Commander Heirloom (icon, name and [EffectText]) each in a tile, and the
-## starting army ([StartingArmyRow]).
-##
-## [b]Portrait:[/b] the [member portraits] table's entry; a commander with none shows its 32 × 32
-## map sprite scaled [member fallback_scale] times with nearest filtering, so portrait art drops
-## in with no code change. Read only: it never takes focus and holds no rules. Reads no input
-## action; keyword tooltips open on hover ([EffectText]).
+## The selected commander on the commander select, as the New Run board lays it out. Left, the
+## hero column: its portrait, its name and, in capitals, its faction and weapon types, over the
+## commander glow ([constant BackgroundGlow.Preset.COMMANDER]). Right: the stat tiles with Stance
+## second ([CommanderStatLine]), its default weapon ([CommanderWeaponRow]), the trait and the
+## Commander Heirloom (icon, name and [EffectText]) each in a tile, and the starting army
+## ([StartingArmyRow]). New Run and the lobby's picker share it.[br]
+## [b]Portrait:[/b] the [member portraits] table's entry; a commander with none shows its map
+## sprite [member fallback_scale] times larger with nearest filtering. Read only: never takes
+## focus, holds no rules, reads no input action; keyword tooltips open on hover ([EffectText]).
 ##
 ## @tutorial(Commanders plan): docs/plans/2026-11-30-commanders.md
 
 # The edge of the map sprites, 32 × 32.
 const _SPRITE_SIDE: float = 32.0
+
+# ASSUMPTION: (P24 605) the glow (HeroFrame/GlowAnchor/Glow in the scene) is NewRun's 520 × 620,
+# its left edge 48 left of the hero column, at the window's edge on both screens (their margins
+# are 48), centred on the column's height. Centred across, it would run 32 past the window.
 
 ## The unit sprites by unit type, the portrait's fallback.[br]
 ## [b]Unset:[/b] a commander with no portrait shows none.
@@ -35,10 +38,10 @@ const _SPRITE_SIDE: float = 32.0
 ## [b]Unset or empty:[/b] every commander shows its scaled map sprite.
 @export var portraits: CommanderPortraits = null
 
-## How many times the map sprite is drawn larger when a commander has no portrait; the portrait
-## box is that size too.[br]
-## [b]Units:[/b] a whole multiple, so pixels stay square.
-@export_range(1, 8) var fallback_scale: int = 4
+## How many times the 32 × 32 map sprite is drawn larger when a commander has no portrait; the
+## portrait box is that size square too. [b]7.5:[/b] the board's 240 units. A whole multiple
+## keeps pixels square; a fraction draws some pixel rows a unit wider than others.
+@export_range(1.0, 8.0, 0.125) var fallback_scale: float = 4.0 # ASSUMPTION: (P24 603) 7.5 set
 
 ## The line under the name: [code]%s[/code] the faction's name, then [code]%s[/code] the weapon
 ## types' names, joined by ", ".
@@ -58,14 +61,14 @@ var _is_fallback: bool = false
 @onready var _weapons: Label = %Weapons
 @onready var _stat_line: CommanderStatLine = %StatLine
 @onready var _army_row: StartingArmyRow = %ArmyRow
-@onready var _weapon_entry: DefaultWeaponEntry = %WeaponEntry
-@onready var _weapon_line: Label = %WeaponLine
+@onready var _weapon_row: CommanderWeaponRow = %WeaponRow
 @onready var _trait_name: Label = %TraitName
 @onready var _trait_text: EffectText = %TraitText
 @onready var _heirloom_icon: TextureRect = %HeirloomIcon
 @onready var _heirloom_name: Label = %HeirloomName
 @onready var _heirloom_text: EffectText = %HeirloomText
 @onready var _portrait: TextureRect = %Portrait
+@onready var _glow: BackgroundGlow = %Glow
 
 
 ## Shows [param entry]; null clears nothing and shows nothing new.
@@ -83,8 +86,7 @@ func show_entry(entry: CommanderSelectModel.Entry) -> void:
 	names.insert(1, stance_name)
 	values.insert(1, entry.stance)
 	_stat_line.show_stats(names, values)
-	_weapon_entry.show_weapon(entry.weapon)
-	_weapon_line.text = entry.weapon_line
+	_weapon_row.show_weapon(entry.weapon, entry.weapon_line)
 	_army_row.show_army(entry.army_type_ids, entry.army_names)
 	_trait_name.text = entry.trait_name
 	_trait_name.visible = not entry.trait_name.is_empty()
@@ -122,8 +124,13 @@ func get_army_row() -> StartingArmyRow:
 	return _army_row
 
 
-func get_weapon_entry() -> DefaultWeaponEntry:
-	return _weapon_entry
+func get_weapon_row() -> CommanderWeaponRow:
+	return _weapon_row
+
+
+## The glow behind the hero column.
+func get_glow() -> BackgroundGlow:
+	return _glow
 
 
 func get_trait_text() -> EffectText:
@@ -144,5 +151,5 @@ func _show_portrait(type_id: String) -> void:
 			CanvasItem.TEXTURE_FILTER_NEAREST if _is_fallback
 			else CanvasItem.TEXTURE_FILTER_PARENT_NODE
 	)
-	var side: float = _SPRITE_SIDE * float(fallback_scale)
+	var side: float = _SPRITE_SIDE * fallback_scale
 	_portrait.custom_minimum_size = Vector2(side, side)

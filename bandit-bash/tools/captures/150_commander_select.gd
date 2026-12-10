@@ -6,17 +6,17 @@
 # File:     150_commander_select.gd
 # Author:
 # Created:  November 30, 2026
-# Modified: December 5, 2026
+# Modified: December 9, 2026
 # ==============================================================================
 
 extends "res://tools/captures/capture_group.gd"
 ## The commander select: the New Run screen on each of the three commanders, then the lobby hosted
-## on the ENet dev transport with a stand-in second member, on different and on equal picks, the
-## commander picker open over it on a shared pick (its marks and chip) and on the other's, and
-## Change commander locked by Ready. The second member
-## and its picks are put in the SteamNetwork autoload's list as the host's admission and its pick
-## request would, said in a NOTE; the lobby is left afterwards and no run is started, so 200
-## starts the throwaway run as before.[br]
+## on the ENet dev transport, its picker open alone, then with a stand-in second member, on
+## different and on equal picks, the commander picker open over it on a shared pick (its marks and
+## chip) and on the other's, and Change commander locked by Ready. The second member and its picks
+## are put in the SteamNetwork autoload's list as the host's admission and its pick request would,
+## said in a NOTE; the lobby is left afterwards and no run is started, so 200 starts the throwaway
+## run as before.[br]
 ## Needs: save file [constant SAVE_NUMBER] open, as the boot menus leave it (100_boot_menus).
 
 # The stand-in second member: its peer id and, on the dev transport, its Steam id.
@@ -48,18 +48,22 @@ func _lobby_shots() -> void:
 	if not net.call(&"has_active_session"):
 		fail("the lobby shots need the ENet dev host, which didn't start")
 		return
-	note("lobby commander shots: hosted on the ENet dev transport, a stand-in Player 2 added")
-	_add_second_member(net)
-	net.call(&"_set_member_commander", SECOND_PEER, IRON_VIPER)
-	await frames(SETTLE_FRAMES)
-	await capture("lobby_commanders_different")
 	var button: Button = scene().get_node_or_null(^"%CommanderButton") as Button
 	if button == null:
 		fail("the lobby has no Change commander button")
 		return
 	button.pressed.emit()
 	await frames(SETTLE_FRAMES)
+	await capture("lobby_commander_overlay_solo")
 	var picker: Node = scene().get_node(^"%CommanderPicker")
+	(picker.get_node(^"%BackButton") as Button).pressed.emit()
+	note("lobby commander shots: hosted on the ENet dev transport, a stand-in Player 2 added")
+	_add_second_member(net)
+	net.call(&"_set_member_commander", SECOND_PEER, IRON_VIPER)
+	await frames(SETTLE_FRAMES)
+	await capture("lobby_commanders_different")
+	button.pressed.emit()
+	await frames(SETTLE_FRAMES)
 	var carousel: Node = picker.call(&"get_carousel")
 	carousel.call(&"step", 1)
 	await frames(SETTLE_FRAMES)

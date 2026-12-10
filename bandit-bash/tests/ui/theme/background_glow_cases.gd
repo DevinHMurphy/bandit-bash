@@ -6,7 +6,7 @@
 # File:     background_glow_cases.gd
 # Author:
 # Created:  December 3, 2026
-# Modified: December 3, 2026
+# Modified: December 9, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -33,6 +33,7 @@ const PRESETS: Dictionary[BackgroundGlow.Preset, Array] = {
 	BackgroundGlow.Preset.TREASURE: [&"accent", 0.16, Vector2(0.50, 0.50), 0.50],
 	BackgroundGlow.Preset.CAMP: [&"fire", 0.16, Vector2(0.50, 0.50), 0.50],
 	BackgroundGlow.Preset.MAIN_EXTRA: [&"darkness", 0.10, Vector2(0.70, 0.40), 0.60],
+	BackgroundGlow.Preset.COMMANDER: [&"accent", 0.13, Vector2(0.50, 0.50), 0.50],
 }
 
 var _check: Callable

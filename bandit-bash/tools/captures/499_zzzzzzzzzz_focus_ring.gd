@@ -6,20 +6,25 @@
 # File:     499_zzzzzzzzzz_focus_ring.gd
 # Author:
 # Created:  December 8, 2026
-# Modified: December 8, 2026
+# Modified: December 9, 2026
 # ==============================================================================
 
 extends "res://tools/captures/capture_group.gd"
 ## The focus ring on each control's own corners, and New Run as its board draws it: New Run with
 ## the carousel focused (the ring on the selected card, no frame round the carousel; the title in
 ## text; Start run gold-filled), the same after a step to the next commander, and with its error
-## line staged (NewRunError); then Save Select with the run's card focused, its ring at the card's
+## line staged (NewRunError), short and wrapped at its 520 limit; then Save Select with the run's card focused, its ring at the card's
 ## radius 6. Staged states are noted. Runs after 499_zzzzzzzzzz_armory_guildhall by name; ends on
 ## the map again.[br]
 ## Needs: the map with the throwaway run, as 499_zzzzzzzzzz_armory_guildhall leaves it.
 
 # NewRunError's line, with the reason the engine gives for a file it can't write.
 const START_FAILED: String = "Couldn't start the run (Can't write file)."
+# A line past the alert's 520-unit limit, to show it wrap.
+const START_FAILED_LONG: String = (
+		"Couldn't start the run (the save file could not be written, because the folder it"
+		+ " lives in refused the write and the disk reported no free space left on it)."
+)
 
 
 func run() -> bool:
@@ -48,6 +53,10 @@ func _new_run_shots() -> void:
 	note("focus ring: New Run's error line staged (NewRunError's state)")
 	await frames(SETTLE_FRAMES)
 	await capture("focus_ring_new_run_error")
+	picker.show_status(START_FAILED_LONG)
+	note("focus ring: New Run's error line staged past its 520 limit")
+	await frames(SETTLE_FRAMES)
+	await capture("focus_ring_new_run_error_long")
 	picker.show_status("")
 
 

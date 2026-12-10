@@ -5,12 +5,16 @@
 [ext_resource type="PackedScene" path="res://ui/run_setup/seat_pips.tscn" id="3_pips"]
 
 [node name="CommanderCard" type="Button"]
-custom_minimum_size = Vector2(160, 80)
-size_flags_vertical = 8
+custom_minimum_size = Vector2(0, 64)
+size_flags_vertical = 4
 focus_mode = 0
+theme_type_variation = &"CarouselCardButton"
 toggle_mode = true
 script = ExtResource("1_card")
 sprites = ExtResource("2_sprites")
+sprite_scale = 1.625
+selected_sprite_scale = 1.625
+padding = 6.0
 
 [node name="Row" type="HBoxContainer" parent="."]
 unique_name_in_owner = true
@@ -18,10 +22,10 @@ layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = 8.0
-offset_top = 8.0
-offset_right = -8.0
-offset_bottom = -8.0
+offset_left = 6.0
+offset_top = 6.0
+offset_right = -14.0
+offset_bottom = -6.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
@@ -30,7 +34,7 @@ theme_override_constants/separation = 8
 [node name="Sprite" type="TextureRect" parent="Row"]
 unique_name_in_owner = true
 texture_filter = 1
-custom_minimum_size = Vector2(64, 64)
+custom_minimum_size = Vector2(52, 52)
 layout_mode = 2
 size_flags_vertical = 4
 mouse_filter = 2
