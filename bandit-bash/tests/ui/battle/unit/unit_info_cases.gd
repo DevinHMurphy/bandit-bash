@@ -6,7 +6,7 @@
 # File:     unit_info_cases.gd
 # Author:
 # Created:  November 6, 2026
-# Modified: December 7, 2026
+# Modified: December 10, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -657,6 +657,9 @@ func _open_confirm(h: TurnInputCases.Harness, pick: Array) -> bool:
 		if options[i].kind == option.kind:
 			menu.get_rows()[i].pressed.emit()
 			break
+	if h.controller.get_stage() == BattleController.Stage.CONFIRM:
+		# One legal target: the forecast is already open, with no pick.
+		return h.host.top() is ForecastPanel
 	var list: TargetList = h.controller.get_target_list()
 	if list == null:
 		return false

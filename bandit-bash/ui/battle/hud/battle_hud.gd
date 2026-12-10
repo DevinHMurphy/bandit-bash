@@ -6,7 +6,7 @@
 # File:     battle_hud.gd
 # Author:
 # Created:  November 5, 2026
-# Modified: December 9, 2026
+# Modified: December 10, 2026
 # ==============================================================================
 
 class_name BattleHud
@@ -17,7 +17,8 @@ extends Control
 ## [code]%MapArea[/code], the camera's frame ([member BattleView.map_area]), the only part that
 ## grows. Over the map float the [HeirloomBar], [SavedChip], [ViewingLabel], [PhaseBanner] and
 ## co-op [FastForwardWait]. The terrain card gives way while the right column can't hold it, and
-## the column while targeting docks, the map narrowed beside the panels ([method set_docked]).[br]
+## the column to the targeting panels while targeting docks ([method set_docked]); the map area
+## keeps one size throughout. The [SwapWindow] tucks up while the pointer or cursor nears it.[br]
 ## [b]Reading only:[/b] [HudViewModel] views; it never changes combat state or input. Widgets
 ## redraw as the board settles ([signal BattleView.settled]); the tile info and unit panel follow
 ## the cursor and selection. Phase Start facts move the banner, turn and phase as they play; units
@@ -45,14 +46,6 @@ const _SWAP_GAP: float = 4.0
 ## [b]Unset:[/b] neither shows a key chip.
 @export var hint_bar: ControlHintBar = null
 
-# ASSUMPTION: (P24 479) the docked map's right edge: the 330 targeting column, its 8 px screen
-# margin and the 8 px gap the map keeps from a column, so the map is 698 wide at 1280.
-## The map area's right offset while targeting docks ([method BattleController.is_docked]): the
-## right column hides and the [PanelHost]'s 330 column stands in its place beside the map.[br]
-## [b]Units:[/b] pixels from the HUD's right edge, negative. The scene's own offset applies
-## otherwise.
-@export_range(-600.0, 0.0, 1.0) var docked_map_right: float = -346.0
-
 var _session: CombatSession = null
 var _controller: BattleController = null
 var _view: BattleView = null
@@ -72,10 +65,7 @@ var _wait_top: float = 0.0
 # The viewing chip's top as the scene places it, in HUD units, likewise.
 var _viewing_top: float = 0.0
 
-# The map area's right offset as the scene places it, given back when targeting undocks.
-var _map_right: float = 0.0
-
-# Whether targeting is docked now: the map narrowed and the right column hidden.
+# Whether targeting is docked now: the right column hidden, the panel host's column in its place.
 var _is_docked: bool = false
 
 # The tween easing a dock or undock; null when none plays.
@@ -114,7 +104,6 @@ var _arrivals: Dictionary[int, PackedStringArray] = {}
 func _ready() -> void:
 	_wait_top = _fast_forward_wait.offset_top
 	_viewing_top = _viewing.offset_top
-	_map_right = _map_area.offset_right
 	_right_column.sort_children.connect(_on_right_column_sort_children)
 	_turn_bar.hints = hint_bar
 	_unit_panel.hints = hint_bar
@@ -143,6 +132,7 @@ func _process(_delta: float) -> void:
 	_fast_forward_wait.show_waits(waits)
 	_place_under_swap(_fast_forward_wait, _wait_top)
 	_place_under_swap(_viewing, _viewing_top)
+	_tuck_swap()
 	# The banner's fades keep the board's pace: the game speed, and held fast-forward.
 	_banner.set_speed_scale(_view.time_scale())
 	set_docked(is_instance_valid(_controller) and _controller.is_docked())
@@ -229,12 +219,12 @@ func unbind() -> void:
 	set_docked(false)
 
 
-## Docks targeting while [param is_docked]: the map area narrows to [member docked_map_right] and
-## the right column fades out, the [PanelHost]'s column fading in in its place; undocked, both
-## come back. The edge eases over Motion's Panel token with the Move ease, both columns fading
-## with it; under reduced motion the edge moves at once and only the fades play; while instant (or
-## with no Motion) all of it happens here. The camera reframes as the area resizes. [method
-## _process] follows [method BattleController.is_docked]; tests call it to stand for a frame.
+## Docks targeting while [param is_docked]: the right column fades out and the [PanelHost]'s
+## column fades in in its place, both 330 wide at the screen's right; undocked, the right column
+## comes back. The map area never moves, so the camera keeps its frame. Both fade over Motion's
+## Panel token with the Move ease, or its reduced fade under reduced motion; while instant (or with
+## no Motion) it all happens here. [method _process] follows [method BattleController.is_docked];
+## tests call it to stand for a frame.
 func set_docked(is_docked: bool) -> void:
 	if _is_docked == is_docked:
 		return
@@ -242,18 +232,14 @@ func set_docked(is_docked: bool) -> void:
 	if _dock_tween != null and _dock_tween.is_valid():
 		_dock_tween.kill()
 	_dock_tween = null
-	var edge: float = docked_map_right if is_docked else _map_right
 	var host: Control = _panel_host()
 	var motion: Node = get_node_or_null(^"/root/Motion") if is_inside_tree() else null
 	if motion == null or motion.get(&"instant") == true:
-		_map_area.offset_right = edge
 		_end_dock(is_docked, host)
 		return
-	# ASSUMPTION: P24 531, the map's edge eases with the columns rather than the map keeping its
-	# width fixed while docked.
-	var is_reduced: bool = motion.get(&"reduced") == true
 	var duration: MotionScript.Duration = (
-			MotionScript.REDUCED_DURATION if is_reduced else MotionScript.Duration.PANEL
+			MotionScript.REDUCED_DURATION if motion.get(&"reduced") == true
+			else MotionScript.Duration.PANEL
 	)
 	var length: float = motion.call(&"seconds", duration)
 	_right_column.visible = true
@@ -261,12 +247,6 @@ func set_docked(is_docked: bool) -> void:
 		_right_column.modulate.a = 0.0
 	_dock_tween = motion.call(&"tween", self) as Tween
 	_dock_tween.set_parallel(true)
-	if is_reduced:
-		_map_area.offset_right = edge
-	else:
-		motion.call(&"apply_ease", _dock_tween.tween_property(
-				_map_area, ^"offset_right", edge, length
-		), MotionScript.Ease.MOVE)
 	motion.call(&"apply_ease", _dock_tween.tween_property(
 			_right_column, ^"modulate:a", 0.0 if is_docked else 1.0, length
 	), MotionScript.Ease.MOVE)
@@ -420,20 +400,50 @@ func _show_heirlooms() -> void:
 
 
 # A top strip control (the wait line, the viewing chip), while shown, at its scene place
-# (scene_top), or below the swap window while that shows: the swap window fills the strip's
+# (scene_top), or below the swap window while that is open: the swap window fills the strip's
 # middle and is drawn over the HUD.
 func _place_under_swap(control: Control, scene_top: float) -> void:
 	if not control.visible:
 		return
 	var top: float = scene_top
 	var swap: SwapWindow = _controller.swap_window if is_instance_valid(_controller) else null
-	if swap != null and swap.is_visible_in_tree():
-		var swap_foot: float = swap.get_global_rect().end.y - get_global_rect().position.y
+	# Open, tucked or not: the line stays put while the window slides up and back.
+	if swap != null and swap.is_open() and is_visible_in_tree():
+		var swap_foot: float = swap.get_home_rect().end.y - get_global_rect().position.y
 		# Below the swap window, over the map area's top edge: the top strip holds only one of
 		# them, and the opening swap is brief.
 		top = maxf(top, swap_foot + _SWAP_GAP)
 	if control.position.y != top:
 		control.position.y = top
+
+
+# Tucks the swap window up out of the map while the pointer or the tile cursor is near its home,
+# and brings it back once neither is.
+func _tuck_swap() -> void:
+	var swap: SwapWindow = _controller.swap_window if is_instance_valid(_controller) else null
+	if swap == null:
+		return
+	if not swap.is_open() or not is_visible_in_tree():
+		swap.set_tucked(false)
+		return
+	var tile: Vector2i = _cursor_tile()
+	var rig: CameraRig = _view.get_camera_rig()
+	var near: Rect2 = swap.get_home_rect()
+	var cursor: Rect2 = Rect2()
+	if rig != null and tile != CombatFact.NO_TILE:
+		var to_screen: Transform2D = rig.board_to_screen()
+		var centre: Vector2 = to_screen * _view.to_global(_view.tile_to_position(tile))
+		var corner: Vector2 = to_screen * _view.to_global(
+				_view.tile_to_position(tile + Vector2i.ONE)
+		)
+		var tile_size: Vector2 = (corner - centre).abs()
+		cursor = Rect2(centre - tile_size * 0.5, tile_size)
+		# ASSUMPTION: (P24 619) near is within one on-screen tile of the window's home.
+		near = near.grow_individual(tile_size.x, 0.0, tile_size.x, tile_size.y)
+	var is_near: bool = near.has_point(get_global_mouse_position()) or (
+			_view.get_cursor() != null and _view.get_cursor().visible and near.intersects(cursor)
+	)
+	swap.set_tucked(is_near, _map_area.get_global_rect().position.y)
 
 
 # The seat owning the map shown when it is a teammate's: this machine's co-op seat has no units

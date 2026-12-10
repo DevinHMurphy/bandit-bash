@@ -6,20 +6,28 @@
 # File:     reticle_frame_cases.gd
 # Author:
 # Created:  December 8, 2026
-# Modified: December 8, 2026
+# Modified: December 10, 2026
 # ==============================================================================
 
 extends RefCounted
-## The target reticle and the selected-unit frame for the ui/board suite ([TargetReticle],
-## [SelectedFrame], on the [TileCursor] that carries both): the reticle's gold corner brackets
-## just outside the tile with ticks pointing in, shown in place of the outline; the frame's 3 px
+## The tile cursor's sprite and the selected-unit frame for the ui/board suite ([TileCursor],
+## [SelectedFrame]): Godot_FE's selector (two frames) while picking a tile and its crosshair (four)
+## while picking a target, each looping at 5 frames a second as Godot_FE plays them, tinted in the
+## cursor's colours and held on the first frame under reduced motion and instant; the frame's 3 px
 ## gold edge, 14% fill and gold pointer above the tile, staying on its tile as the cursor moves;
-## both with a thin dark edge, and both following the cursor's tile size.
+## both following the cursor's tile size.
 
 # The suite that runs this file; tests/case_files.gd finds it by this line.
 const SUITE: String = "ui/board"
 
 const CURSOR_SCENE: PackedScene = preload("res://ui/battle/board/tile_cursor.tscn")
+
+# Godot_FE's combat_map_selector.tscn: each animation's frame count and speed, and the art's
+# frame size on its sheet.
+const PICK_FRAMES: int = 2
+const TARGET_FRAMES: int = 4
+const FRAMES_PER_SECOND: float = 5.0
+const ART_FRAME: Vector2 = Vector2(32.0, 32.0)
 
 # A tile size other than the default, to check both follow the cursor's.
 const BIG_TILE: Vector2 = Vector2(48.0, 48.0)
@@ -41,37 +49,79 @@ func run() -> void:
 	_root.add_child(holder)
 	var cursor: TileCursor = CURSOR_SCENE.instantiate()
 	holder.add_child(cursor)
-	_test_reticle(cursor)
+	_test_sprite(cursor)
 	_test_frame(cursor)
 	_test_tile_size(cursor)
 	holder.free()
 
 
-# Hidden until is_reticle; gold corner brackets outside the tile, each tick pointing in; a dark
-# edge under the gold.
-func _test_reticle(cursor: TileCursor) -> void:
-	var reticle: TargetReticle = cursor.get_reticle()
-	var hidden_first: bool = not reticle.visible
-	cursor.is_reticle = true
-	var shown: bool = reticle.visible
-	var half: Vector2 = cursor.tile_size * 0.5
+# The selector while picking a tile, the crosshair while is_reticle: Godot_FE's frames, looping at
+# its speed, each a different cell of its sheet, tinted in the cursor's colours; played in full
+# motion, held on frame 0 under reduced motion and instant.
+func _test_sprite(cursor: TileCursor) -> void:
+	var motion: Node = _root.get_node_or_null(^"Motion")
+	var was_reduced: bool = motion != null and motion.get(&"reduced") == true
+	var was_instant: bool = motion != null and motion.get(&"instant") == true
+	if motion != null:
+		motion.set(&"reduced", false)
+		motion.set(&"instant", false)
+	var sprite: AnimatedSprite2D = cursor.get_sprite()
+	cursor.show_at(Vector2i(1, 1), Vector2(48.0, 48.0))
+	var frames: SpriteFrames = sprite.sprite_frames
 	var problems: PackedStringArray = []
-	var strokes: Array[PackedVector2Array] = reticle.get_strokes()
-	for i: int in 4:
-		var corner: Vector2 = strokes[i][1]
-		if absf(corner.x) <= half.x or absf(corner.y) <= half.y:
-			problems.append("corner %s inside the tile" % [corner])
-	for i: int in range(4, strokes.size()):
-		if strokes[i][1].length() >= strokes[i][0].length():
-			problems.append("tick %s points out" % [strokes[i]])
-	var gold: Color = UiTokens.combat_color(UiTokens.COMBAT_GOLD)
-	var dark: Color = UiTokens.combat_color(UiTokens.COMBAT_SCREEN)
-	_check.call("reticle: gold corner brackets outside the tile, ticks in, a dark edge", (
-			hidden_first and shown and problems.is_empty() and strokes.size() == 8
-			and reticle.color == gold and reticle.edge_color == dark and reticle.edge_width > 0.0
-	), "hidden first %s, shown %s, %s" % [hidden_first, shown, "; ".join(problems)])
+	for animation: StringName in [TileCursor.PICK_ANIMATION, TileCursor.TARGET_ANIMATION]:
+		var count: int = PICK_FRAMES if animation == TileCursor.PICK_ANIMATION else TARGET_FRAMES
+		if (
+				frames.get_frame_count(animation) != count
+				or not is_equal_approx(frames.get_animation_speed(animation), FRAMES_PER_SECOND)
+				or not frames.get_animation_loop(animation)
+		):
+			problems.append("%s: %d frames at %.1f, loop %s" % [
+				animation, frames.get_frame_count(animation),
+				frames.get_animation_speed(animation), frames.get_animation_loop(animation),
+			])
+			continue
+		var cells: Array[Rect2] = []
+		for i: int in count:
+			var cell: AtlasTexture = frames.get_frame_texture(animation, i) as AtlasTexture
+			if cell == null or cell.region.size != ART_FRAME or cells.has(cell.region):
+				problems.append("%s frame %d: %s" % [animation, i, cell])
+			else:
+				cells.append(cell.region)
+	var picks: String = "%s %s %s" % [sprite.animation, sprite.is_playing(), sprite.modulate]
+	var picks_ok: bool = (
+			sprite.animation == TileCursor.PICK_ANIMATION and sprite.is_playing()
+			and sprite.modulate == cursor.color
+	)
+	cursor.is_reticle = true
+	var targets: String = "%s %s %s" % [sprite.animation, sprite.is_playing(), sprite.modulate]
+	var targets_ok: bool = (
+			sprite.animation == TileCursor.TARGET_ANIMATION and sprite.is_playing()
+			and sprite.modulate == cursor.target_color
+			and sprite.scale.is_equal_approx(cursor.tile_size / ART_FRAME)
+	)
+	_check.call("cursor: Godot_FE's selector, and its crosshair while targeting, at 5 fps", (
+			problems.is_empty() and picks_ok and targets_ok
+	), "%s | pick %s | target %s" % ["; ".join(problems), picks, targets])
+	var held: PackedStringArray = []
+	if motion != null:
+		for mode: StringName in [&"reduced", &"instant"]:
+			motion.set(mode, true)
+			cursor.show_at(Vector2i(2, 1), Vector2(80.0, 48.0))
+			if sprite.is_playing() or sprite.frame != 0:
+				held.append("%s: playing %s, frame %d" % [mode, sprite.is_playing(), sprite.frame])
+			motion.set(mode, false)
+		cursor.show_at(Vector2i(1, 1), Vector2(48.0, 48.0))
+	_check.call("cursor: reduced motion and instant hold the first frame, full motion plays", (
+			motion != null and held.is_empty() and sprite.is_playing()
+	), "; ".join(held))
 	cursor.is_reticle = false
-	_check.call("reticle: off again, the outline is back", not reticle.visible)
+	_check.call("cursor: off targeting, the selector is back", (
+			sprite.animation == TileCursor.PICK_ANIMATION
+	), str(sprite.animation))
+	if motion != null:
+		motion.set(&"reduced", was_reduced)
+		motion.set(&"instant", was_instant)
 
 
 # Hidden until shown; 3 px gold, 14% fill, the pointer above the tile; it stays on its tile as
@@ -105,10 +155,10 @@ func _test_frame(cursor: TileCursor) -> void:
 	_check.call("selected frame: hide_selected hides it", not cursor.is_selected_shown())
 
 
-# The cursor's tile size reaches the reticle and the frame.
+# The cursor's tile size scales the sprite to fill the tile and reaches the frame.
 func _test_tile_size(cursor: TileCursor) -> void:
 	cursor.tile_size = BIG_TILE
-	_check.call("reticle and frame: both take the cursor's tile size", (
-			cursor.get_reticle().tile_size == BIG_TILE
+	_check.call("cursor and frame: both take the cursor's tile size", (
+			cursor.get_sprite().scale.is_equal_approx(BIG_TILE / ART_FRAME)
 			and cursor.get_selected_frame().tile_size == BIG_TILE
-	))
+	), str(cursor.get_sprite().scale))

@@ -6,7 +6,7 @@
 # File:     phase_save_cases.gd
 # Author:
 # Created:  November 20, 2026
-# Modified: November 20, 2026
+# Modified: December 10, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -235,11 +235,11 @@ func _session() -> CombatSession:
 	return _view().get_session()
 
 
-# Start in the swap window, when it is open.
+# Start (the turn bar's button) in the swap window, when it is open.
 func _press_start() -> void:
 	var controller: BattleController = _screen.call(&"get_controller")
 	if controller.swap_window.visible:
-		controller.swap_window.get_start_button().pressed.emit()
+		controller.turn_bar.get_end_turn_button().pressed.emit()
 		BattleViewCases.settle(_view())
 
 

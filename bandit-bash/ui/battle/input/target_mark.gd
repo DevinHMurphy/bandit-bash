@@ -6,13 +6,13 @@
 # File:     target_mark.gd
 # Author:
 # Created:  November 5, 2026
-# Modified: December 8, 2026
+# Modified: December 10, 2026
 # ==============================================================================
 
 class_name TargetMark
 extends Node2D
 ## The outline around one valid target while an action is aimed: every target in the
-## [TargetList] gets one, all at one strength; the [TargetReticle] on the [TileCursor] marks the
+## [TargetList] gets one, all at one strength; the crosshair on the [TileCursor] marks the
 ## current target, so its outline is no stronger than the rest.
 ##
 ## Coloured by the target's side, as Godot_FE's [code]StrokeShader[/code] outlined units
@@ -73,7 +73,7 @@ func show_mark(mark: Spec) -> void:
 	side = mark.side
 	is_current = mark.is_current
 	is_picked = mark.is_picked
-	# ASSUMPTION: (P24 481) the reticle marks the current target; its outline matches the rest.
+	# ASSUMPTION: (P24 481) the crosshair marks the current target; its outline matches the rest.
 	_outline.theme_type_variation = CURRENT_STYLE if is_picked else OTHER_STYLE
 	var tint: Color = picked_color if is_picked else color_of(side)
 	if not is_picked:

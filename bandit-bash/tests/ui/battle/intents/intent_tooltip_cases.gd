@@ -6,7 +6,7 @@
 # File:     intent_tooltip_cases.gd
 # Author:
 # Created:  December 7, 2026
-# Modified: December 9, 2026
+# Modified: December 10, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -244,10 +244,9 @@ func _test_rows(h: TurnInputCases.Harness) -> void:
 			problems.append("%s's chip draws text" % [entry.enemy_id])
 	display.point_at("")
 	for line: IntentLine in display.shown_lines():
-		var entry: IntentViewModel.Entry = model.entry_of(line.enemy_id)
-		if line.number != entry.order + 1:
-			problems.append("%s's line numbers %d" % [line.enemy_id, line.number])
-	_check.call("intent rows: name first, rule last, no number, Block or pin; number on the line", (
+		if not line.find_children("*", "Label", true, false).is_empty():
+			problems.append("%s's line draws text" % [line.enemy_id])
+	_check.call("intent rows: name first, rule last, no number, Block or pin; none on the line", (
 			problems.is_empty()
 	), "; ".join(problems))
 

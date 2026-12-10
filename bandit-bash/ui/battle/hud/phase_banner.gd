@@ -6,7 +6,7 @@
 # File:     phase_banner.gd
 # Author:
 # Created:  November 5, 2026
-# Modified: December 9, 2026
+# Modified: December 10, 2026
 # ==============================================================================
 
 class_name PhaseBanner
@@ -261,6 +261,22 @@ func set_speed_scale(scale: float) -> void:
 ## How long a phase's banner shows from start to hidden at speed scale 1.0, at normal motion.
 func phase_time() -> float:
 	return fade_in_time + hold_time + fade_out_time
+
+
+## How long a phase's banner would show from start to hidden at speed scale 1.0 in the motion
+## mode now: [method phase_time] at normal motion; its fades cut to Motion's reduced fade under
+## reduced motion; 0.0 while instant. [BattleView] holds the enemy's Phase Start this long, so
+## the first enemy move plays once the banner has gone.
+func phase_seconds() -> float:
+	var motion: Node = _motion()
+	if motion == null:
+		return phase_time()
+	if motion.get(&"instant") == true:
+		return 0.0
+	if motion.get(&"reduced") != true:
+		return phase_time()
+	var reduced_time: float = motion.call(&"seconds", MotionScript.REDUCED_DURATION)
+	return minf(fade_in_time, reduced_time) + hold_time + minf(fade_out_time, reduced_time)
 
 
 ## Whether the banner is still entering, holding or leaving.

@@ -6,7 +6,7 @@
 # File:     unit_token.gd
 # Author:
 # Created:  November 4, 2026
-# Modified: December 9, 2026
+# Modified: December 10, 2026
 # ==============================================================================
 
 class_name UnitToken
@@ -179,6 +179,10 @@ var objective_mark: ObjectiveTileMark = null
 ## The HP the darkness takes when it next hurts the unit, pulsing on its bar; 0 for none.
 var darkness_damage: int = 0
 
+## The HP a move preview's re-planned enemy intents would take from the unit, pulsing on its bar
+## with [member darkness_damage] ([method show_incoming_damage]); 0 for none.
+var incoming_damage: int = 0
+
 ## Its bars, numbers and icons on the [UnitInfoLayer], which sets this; null draws none of them.
 var info: UnitInfo = null
 
@@ -271,8 +275,8 @@ func show_hp(current: int, maximum: int) -> void:
 	max_hp = maxi(maximum, 1)
 	if is_instance_valid(info):
 		info.show_hp(hp, max_hp)
-	if darkness_damage > 0:
-		show_darkness_damage(darkness_damage)
+	if darkness_damage + incoming_damage > 0:
+		_show_pulse()
 
 
 ## Shows [param current] Stance of [param maximum] on the pips; Stance is never shown below 0, and
@@ -383,12 +387,15 @@ func show_objective_mark(mark: ObjectiveTileMark) -> void:
 ## shows nothing.
 func show_darkness_damage(amount: int) -> void:
 	darkness_damage = maxi(amount, 0)
-	if not is_instance_valid(info):
-		return
-	if darkness_damage > 0:
-		info.show_darkness(hp - darkness_damage)
-	else:
-		info.clear_darkness()
+	_show_pulse()
+
+
+## Adds to the darkness's purple pulse the [param amount] HP a move preview's re-planned enemy
+## intents would take from the unit ([BattleView]), so one pulse shows all it would lose before
+## its next turn; 0 leaves the darkness's alone.
+func show_incoming_damage(amount: int) -> void:
+	incoming_damage = maxi(amount, 0)
+	_show_pulse()
 
 
 ## Whether the unit can't act again before its side's next phase: it acted and has no second
@@ -491,6 +498,17 @@ func outline_of(of_side: CombatFact.CombatSide, of_seat: int = -1) -> Color:
 		CombatFact.CombatSide.ENEMY:
 			return enemy_outline
 	return other_outline
+
+
+# The bar's purple pulse: the darkness's next hurt and a move preview's incoming damage together.
+func _show_pulse() -> void:
+	if not is_instance_valid(info):
+		return
+	var total: int = darkness_damage + incoming_damage
+	if total > 0:
+		info.show_darkness(hp - total)
+	else:
+		info.clear_darkness()
 
 
 # The gray on the sprite's shader, then the letters' body through _apply_flash().

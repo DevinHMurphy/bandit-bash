@@ -6,7 +6,7 @@
 # File:     turn_bar.gd
 # Author:
 # Created:  November 4, 2026
-# Modified: December 9, 2026
+# Modified: December 10, 2026
 # ==============================================================================
 
 class_name TurnBar
@@ -14,16 +14,18 @@ extends PanelContainer
 ## End Turn, at the foot of the battle HUD's right column: a gold button reading "End Turn" over
 ## one line, the units that can still act ([method show_units_left]) while any can, else the
 ## status ("Turn 3 · enemy phase", "Opening swap"), led by a "Darkness" chip during a darkness
-## phase ([method show_darkness]). Its key chip names the hold that ends the turn, and while that
-## hold runs ([member hold_source]) the button fills from the left as the hint bar's label does.
+## phase ([method show_darkness]). In the opening swap it is Start ([method set_is_start]). Its key
+## chip names the hold that presses it, and while that hold runs ([member hold_source]) the button
+## fills from the left as the hint bar's label does.
 ##
-## It only reports the press; [BattleController] turns it into an [EndTurnCommand], asking first
-## while units can still act, and says when it can be pressed ([method set_can_end_turn]).
+## It only reports the press; [BattleController] turns it into a [StartCommand] in the swap, else
+## an [EndTurnCommand], asking first while units can still act, and says when it can be pressed
+## ([method set_can_end_turn]).
 ##
 ## @tutorial(Combat UI plan): docs/plans/2026-11-04-combat-ui.md
 ## @tutorial(Battle HUD): docs/design/ui-redesign/decisions.md
 
-## End Turn was pressed.
+## The button was pressed: End Turn, or Start in the opening swap ([method set_is_start]).
 signal end_turn_pressed()
 
 ## The count line while units can still act: [code]%d[/code] how many, then "unit" or "units".
@@ -46,6 +48,12 @@ const UNITS_LEFT_FORMAT: String = "%d %s can still act"
 ## The word before Menu's glyph on a pad's key chip.
 @export var hold_word: String = "Hold"
 
+## The button's title outside the opening swap.
+@export var end_turn_word: String = "End Turn"
+
+## The button's title in the opening swap ([method set_is_start]), where it starts turn 1.
+@export var start_word: String = "Start"
+
 ## How tall the key chip draws a glyph, to sit in the chip beside its 12-unit word.[br]
 ## [b]Units:[/b] pixels at the base size.
 @export_range(8, 32, 1) var glyph_height: int = 16
@@ -53,6 +61,7 @@ const UNITS_LEFT_FORMAT: String = "%d %s can still act"
 var _units_left: int = 0
 var _status: String = ""
 var _can_end_turn: bool = true
+var _is_start: bool = false
 # The family the key chip was last drawn for; -1 before the first draw.
 var _chip_family: int = -1
 # KeyBindings.revision() when the chip was last drawn; -1 before the first draw.
@@ -70,6 +79,7 @@ var _chip_bindings: int = -1
 func _ready() -> void:
 	_end_turn_button.pressed.connect(_on_end_turn_button_pressed)
 	_status = _status_label.text
+	_title.text = start_word if _is_start else end_turn_word
 	_show_line()
 
 
@@ -127,7 +137,27 @@ func set_can_end_turn(can_end_turn: bool) -> void:
 	_show_line()
 
 
-## The line under "End Turn" as shown.
+## Makes the button Start while [param is_start] (the opening swap), else End Turn: its title
+## changes, and its line shows the status, never the units left.
+func set_is_start(is_start: bool) -> void:
+	_is_start = is_start
+	if not is_node_ready():
+		return
+	_title.text = start_word if is_start else end_turn_word
+	_show_line()
+
+
+## Whether the button is Start ([method set_is_start]).
+func is_start() -> bool:
+	return _is_start
+
+
+## The button's title as shown: [member end_turn_word] or [member start_word].
+func get_title() -> String:
+	return _title.text
+
+
+## The line under the title as shown.
 func get_line() -> String:
 	return _status_label.text
 
@@ -156,7 +186,7 @@ func get_end_turn_button() -> Button:
 func _show_line() -> void:
 	if not is_node_ready():
 		return
-	if _can_end_turn and _units_left > 0:
+	if _can_end_turn and _units_left > 0 and not _is_start:
 		_status_label.text = units_left_text(_units_left)
 	else:
 		_status_label.text = _status

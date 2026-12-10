@@ -6,7 +6,7 @@
 # File:     panel_host.gd
 # Author:
 # Created:  November 4, 2026
-# Modified: December 9, 2026
+# Modified: December 10, 2026
 # ==============================================================================
 
 class_name PanelHost
@@ -18,10 +18,11 @@ extends Control
 ## Panels below the top are hidden and disabled, so neither the mouse nor focus reaches them; the
 ## one uncovered by [method back] shows again with focus on its first choice. Panels go in the
 ## [code]%Slot[/code] node, inside the [code]%Scroll[/code] area whose place on screen is set in
-## the scene: 330 wide, the forecast's width, above the turn bar, over the HUD's right column and
-## the map area's right edge ([BattleHud]). A panel taller than the area (the forecast with its
-## breakdown open) scrolls, following focus and the mouse wheel, instead of growing over the turn
-## bar; the bar's room is kept in the screen margin, so a panel keeps its 330 when the bar shows.
+## the scene: 330 wide, the forecast's width, above the turn bar, over the HUD's right column,
+## which gives way while targeting docks ([BattleHud]). A panel taller than the area (the forecast
+## with its breakdown open) scrolls, following focus and the mouse wheel, instead of growing over
+## the turn bar; the bar's room is kept in the screen margin, so a panel keeps its 330 when the bar
+## shows.
 ## The host and the area let clicks through, so clicks off a panel reach the board.[br]
 ## [b]Focus:[/b] while a panel is open some control inside it always has focus, so a pad or the
 ## keyboard can always move: each frame ([method keep_focus]) a top panel that lost focus to a

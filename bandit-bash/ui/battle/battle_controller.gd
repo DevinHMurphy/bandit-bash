@@ -6,7 +6,7 @@
 # File:     battle_controller.gd
 # Author:
 # Created:  November 4, 2026
-# Modified: December 9, 2026
+# Modified: December 10, 2026
 # ==============================================================================
 
 class_name BattleController
@@ -43,12 +43,15 @@ extends HintSource
 #                              A [Cross]         another move tile that starts the walk there
 #                                                (WALK). In a panel the focused row takes it first
 #                                                and is pressed; in TARGET and PAIR_TARGET that row
-#                                                is the current target's)
+#                                                is the current target's. While playback runs it
+#                                                skips it, as skip_playback does)
 #   (Left Mouse Button)                       (confirm the tile under the mouse; on a panel row the
 #                                                row takes the click. In TARGET and PAIR_TARGET a
 #                                                click on any listed target picks it, as its row
 #                                                would; for a rune, a click elsewhere says why
-#                                                nothing there can be picked)
+#                                                nothing there can be picked. While playback runs
+#                                                a click on the board skips it, as skip_playback
+#                                                does; a HUD control takes its own click first)
 #   "target_next"           -> E; RB [R1]     (TARGET, PAIR_TARGET, CONFIRM: the next target,
 #                                                wrapping, keeping the weapon where it can; in
 #                                                CONFIRM the forecast
@@ -82,8 +85,8 @@ extends HintSource
 #                              binding (the      asking first while units can act; held for the
 #                              pad holds         hold length it ends the turn with no question.
 #                              open_menu)        SWAP, SWAP_PICKED: a tap or a hold is Start --
-#                                                deliberate reuse, the keyboard's way to Start.
-#                                                Harmless elsewhere)
+#                                                deliberate reuse, as the turn bar's button
+#                                                reads Start there. Harmless elsewhere)
 #   (the hold)                                (end_turn and open_menu: a press in SWAP,
 #                                                SWAP_PICKED, IDLE or MOVE starts it; it acts once,
 #                                                when it has been held Motion's Reveal length
@@ -220,7 +223,8 @@ extends HintSource
 # reads only its own (LIVE_ACTIONS' rows), so the chain in _unhandled_input checks the stage
 # before the action wherever a button is shared. Every other pad input is bound to one action.
 # While a command's playback runs, the token walks to its picked tile (WALK), the map's combat is
-# over, or the seat has no turn, every input but fast_forward, skip_playback, toggle_danger_zone,
+# over, or the seat has no turn, every input but fast_forward, skip_playback (and accept and a
+# board click, which skip as it does while playback runs), toggle_danger_zone,
 # the event log's scrolling, open_runes (which only says why it can't) and open_menu's tap (the
 # pause menu's) is ignored: that guard is deliberate, not a missing check (Godot_FE took no input
 # until a walk arrived either). skip_playback does nothing in WALK, as no fact plays.
@@ -265,8 +269,9 @@ extends HintSource
 #              worker thread by run_preview_frame and drawn when it finishes; cleared off a move
 #              tile and on leaving for any stage but WALK to CONFIRM; one still running finishes
 #              into the sweep's done ones); the intent display shows the preview's intents,
-#              previewed, and the live ones until one is drawn and once it clears. The danger
-#              zone stays the board's here.
+#              previewed, and the live ones until one is drawn and once it clears, and the HP
+#              bars pulse what those intents would take (BattleView.show_preview_damage) until
+#              the forecast opens. The danger zone stays the board's here.
 #              Accept on another move tile walks the token there (WALK); on its own tile it opens
 #              the action menu at once (ACTION); elsewhere inert. With a second move pending (the
 #              MOVE_AFTER hint context) there is no menu: accept on its own tile, or W, sends Wait;
@@ -281,12 +286,13 @@ extends HintSource
 # ACTION:      the radial action menu (ActionMenu) on top of PanelHost, its ring on the unit; the
 #              token stands on the picked tile and the cursor on it, and board clicks and hovers
 #              are inert. A greyed wedge shows the game's reason (TurnInputModel.refusals_at). An
-#              action with targets opens the target picker (TARGET); Rune opens the rune menu
+#              action with targets opens the target picker (TARGET), but Attack with one target
+#              opens its forecast at once (CONFIRM), nothing to pick; Rune opens the rune menu
 #              (RUNE); Item opens the Pouch (POUCH); Wait sends at once, as Godot_FE's Wait does.
 #              Holding fast_forward peeks. Cancel -> MOVE, the token snapped back to its tile at
 #              once (Godot_FE walked it back; question 34 (3) snaps).
 # POUCH:       the Pouch's panel for its item (PouchViewModel): Use (POUCH_USE) opens the item
-#              target pick (TARGET, the POUCH_TARGET context, the cursor a reticle), where a row,
+#              target pick (TARGET, the POUCH_TARGET context, the cursor a crosshair), where a row,
 #              accept or a click on a taker sends the use with no confirm; Swap (POUCH_SWAP) sends
 #              the swap; a trinket, key or lockpick (POUCH_PASSIVE) offers only Back. Cancel ->
 #              ACTION.
@@ -306,16 +312,17 @@ extends HintSource
 #              listing it. Every target is outlined (TargetMark) and its tile drawn, purple for
 #              Staff, Item and a player-side rune, the move colour for Recall, red for the rest;
 #              every outline at one strength, the current target's row focused and the cursor,
-#              shown as the reticle (TileCursor.is_reticle), on it. Q / E, a focused row and
+#              shown as the crosshair (TileCursor.is_reticle), on it. Q / E, a focused row and
 #              the mouse over a target move the current target; the cursor follows the mouse
-#              elsewhere. The panels dock in the right column, the map narrowed (is_docked). A row, accept, or a click on a
-#              target's tile opens the confirm for that target (CONFIRM); Recall's opens its
-#              partners (PAIR_TARGET). A rune's picker lists its refused units greyed, with why,
-#              after its targets; a click on any tile that isn't a target puts the rune's refusal
-#              in the message (TurnInputModel.rune_refusal). Spark's current keg, and Demolish's
-#              current target when it is a powder keg, also draw the keg's whole chain of blasts
-#              (its preview's tiles). Attack lists only enemies; Demolish lists standing debris
-#              and kegs, which take marks, clicks and Q / E as units do, drawn red as Attack's.
+#              elsewhere. The panels dock in the right column's place (is_docked); the map keeps its
+#              size. A row, accept, or a click on a target's tile opens the confirm for that target
+#              (CONFIRM); Recall's opens its partners (PAIR_TARGET). A rune's picker lists its
+#              refused units greyed, with why, after its targets; a click on any tile that isn't a
+#              target puts the rune's refusal in the message (TurnInputModel.rune_refusal). Spark's
+#              current keg, and Demolish's current target when it is a powder keg, also draw the
+#              keg's whole chain of blasts (its preview's tiles). Attack lists only enemies;
+#              Demolish lists standing debris and kegs, which take marks, clicks and Q / E as units
+#              do, drawn red as Attack's.
 #              Cancel -> ACTION, or for a rune from
 #              the bar the stage the bar was used from (IDLE, MOVE or RUNE_SLOTS), cursor back.
 # PAIR_TARGET: Recall's second unit: as TARGET, on the first unit's partners, with the first unit
@@ -330,11 +337,12 @@ extends HintSource
 #              on, Spark's chain included, and an exchange's the blasts of every keg it sets off.
 #              Item, or no forecast scene: the confirm dialog, whose
 #              Confirm sends the command. Q / E move to the next target and the panel follows; the
-#              outlines and the reticle stay. The panel docks in the right column, the map
-#              narrowed beside it (is_docked). forecast_details (Details) swaps the forecast for
-#              its breakdown and back; cancel with the breakdown open shows the forecast again,
+#              outlines and the crosshair stay. The panel docks in the right column's place
+#              (is_docked), the map keeping its size. forecast_details (Details) swaps the forecast
+#              for its breakdown and back; cancel with the breakdown open shows the forecast again,
 #              staying in CONFIRM. Cancel or Back -> TARGET (PAIR_TARGET for Recall), on the target
-#              shown, back to its first weapon; RUNE for the unit menu's unit rune.
+#              shown, back to its first weapon; RUNE for the unit menu's unit rune; ACTION for a
+#              one-target attack, the cursor back on the unit.
 # END_CONFIRM: End Turn's question while units can still act: Confirm sends EndTurnCommand.
 #              Cancel or Back -> the stage it was asked from (IDLE or MOVE).
 # DETAIL:      a unit's detail panel (UnitDetailPanel) over SWAP, SWAP_PICKED, IDLE or MOVE, for
@@ -403,7 +411,8 @@ extends HintSource
 # where cancel shows the forecast again, up and down walk its steps, and accept, left and right
 # act only from its buttons); PLAYBACK is any stage while a command's playback runs
 # (only fast_forward, skip_playback, toggle_danger_zone and the pause menu's Esc and open_menu
-# act), the final playback after the battle is decided included, until it settles and the end
+# act, accept and a board click skipping as skip_playback does), the final playback after the
+# battle is decided included, until it settles and the end
 # banner shows; PAUSED is the pause menu open over any stage, where this node is paused and the
 # menu takes the arrows, accept, Esc and open_menu; BOARD_KEY is PAUSED with the menu's board key
 # shown, where up and down step through its rule rows and accept and Esc go back to the menu. In
@@ -594,7 +603,8 @@ const LIVE_ACTIONS: Dictionary[StringName, Array] = {
 		&"ui_cancel", &"open_menu", &"toggle_save_debug",
 	],
 	&"PLAYBACK": [
-		&"fast_forward", &"skip_playback", &"event_log_scroll_up", &"event_log_scroll_down",
+		&"fast_forward", &"ui_accept", &"skip_playback", &"event_log_scroll_up",
+		&"event_log_scroll_down",
 		&"toggle_danger_zone", &"ui_cancel", &"open_menu", &"toggle_save_debug",
 	],
 	&"INACTIVE": [
@@ -720,12 +730,12 @@ const MotionScript = preload("res://scripts/autoload/motion.gd")
 ## [b]Unset:[/b] [method bind] reports an error and turn input stays off.
 @export var panel_host: PanelHost = null
 
-## The status line and End Turn button.[br]
+## The status line and End Turn button, which is Start in the opening swap.[br]
 ## [b]Unset:[/b] no status shows; the end_turn action still works.
 @export var turn_bar: TurnBar = null
 
-## The opening swap window's panel and Start button.[br]
-## [b]Unset:[/b] no hint shows; the end_turn action still sends Start.
+## The opening swap window's panel.[br]
+## [b]Unset:[/b] no hint shows; the turn bar's Start and the end_turn action still start.
 @export var swap_window: SwapWindow = null
 
 ## Where rejection reasons show.[br]
@@ -951,8 +961,6 @@ func _ready() -> void:
 	_show_widgets(false)
 	if turn_bar != null:
 		turn_bar.end_turn_pressed.connect(_on_turn_bar_end_turn_pressed)
-	if swap_window != null:
-		swap_window.start_pressed.connect(_on_swap_window_start_pressed)
 	if pad_repeat != null:
 		pad_repeat.stepped.connect(_on_pad_repeat_stepped)
 	if rune_bar != null:
@@ -1030,7 +1038,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		_read_end_turn(event)
 		return
 	# X and LT are shared by stage (the input block): each branch below reads only its stage's.
-	if _is_playing() and event.is_action_pressed(&"skip_playback"):
+	if _is_playing() and (
+			event.is_action_pressed(&"skip_playback") or _is_skip_press(event)
+	):
 		view.skip_playback()
 		return
 	if event.is_action_pressed(&"toggle_danger_zone"):
@@ -1506,8 +1516,8 @@ func toggle_forecast_details() -> bool:
 	return true
 
 
-## Whether targeting docks in the right column now, the map narrowed beside it ([BattleHud]):
-## while a target is picked (TARGET, PAIR_TARGET) and on its confirm (CONFIRM).
+## Whether targeting docks in the right column's place now ([BattleHud]), the map keeping its
+## size: while a target is picked (TARGET, PAIR_TARGET) and on its confirm (CONFIRM).
 func is_docked() -> bool:
 	return _session != null and (_is_targeting(_stage) or _stage == Stage.CONFIRM)
 
@@ -1690,10 +1700,17 @@ func step_back() -> bool:
 			_first_picker = null
 			_show_current_target()
 		Stage.CONFIRM:
-			_targets.reset_weapon()
 			_forecast_panel = null
 			_confirm_dialog = null
-			_show_current_target()
+			if _stage == Stage.ACTION:
+				# A one-target attack opened its forecast from the menu: back to the menu.
+				# ASSUMPTION: (P24 612) cancel goes back to the menu, there being no pick to keep.
+				_targets = null
+				_picker = null
+				move_cursor(_end_tile)
+			else:
+				_targets.reset_weapon()
+				_show_current_target()
 		Stage.DETAIL, Stage.EVENT_LOG, Stage.HEIRLOOM_BAR:
 			_detail_panel = null
 			# Asks MOVE's hover preview again, which DETAIL, EVENT_LOG and HEIRLOOM_BAR dropped.
@@ -1709,14 +1726,13 @@ func step_back() -> bool:
 	return true
 
 
-## End Turn, from a tap of end_turn or the button: in the swap window it is Start; in IDLE or MOVE
-## it sends [EndTurnCommand], asking first while any of the seat's units can still act. Ignored
+## End Turn, from a tap of end_turn or the turn bar's button: in the swap it is Start; in IDLE or
+## MOVE it sends [EndTurnCommand], asking first while any of the seat's units can still act. Ignored
 ## elsewhere. A hold ends the turn with no question ([method advance_hold]).
 func request_end_turn() -> void:
 	if not is_accepting_input():
 		return
 	if _stage == Stage.SWAP or _stage == Stage.SWAP_PICKED:
-		# ASSUMPTION: end_turn presses Start in the swap window, the keyboard's only way to it.
 		request_start()
 		return
 	if _stage != Stage.IDLE and _stage != Stage.MOVE:
@@ -2518,7 +2534,7 @@ func _open_picker(
 	return true
 
 
-# Outlines every target of the list by its side, all at one strength (the reticle marks the
+# Outlines every target of the list by its side, all at one strength (the crosshair marks the
 # current one), and Recall's first unit as picked once its partner is being chosen; none outside
 # TARGET, PAIR_TARGET and CONFIRM.
 func _draw_target_marks() -> void:
@@ -2637,6 +2653,7 @@ func _show_intents() -> void:
 			changed = preview.changed_enemies
 		elif _session.intents != null and _session.intents.based_on_seq == seq:
 			shown = _session.intents
+	_show_preview_damage(shown if is_preview else null)
 	if shown == null:
 		intent_display.clear()
 		_tell_info_enemy()
@@ -2645,6 +2662,19 @@ func _show_intents() -> void:
 	intent_display.show_intents(model, view.tile_to_position)
 	intent_display.set_hovered(_hovered_enemy())
 	_tell_info_enemy()
+
+
+# ASSUMPTION: (P24 613) the hover's damage shows with the preview's intents, from MOVE to the
+# target pick; on the forecast (CONFIRM) the forecast's own flash has the bars.
+# Pulses on the HP bars the damage of the move preview whose intents (previewed) show; none
+# while previewed is null or the forecast is open.
+func _show_preview_damage(previewed: Intents) -> void:
+	if not is_instance_valid(view):
+		return
+	var preview: MovePreview = null
+	if previewed != null and _stage != Stage.CONFIRM:
+		preview = _shown_preview()
+	view.show_preview_damage(preview)
 
 
 # Whether intent_info is read now: in IDLE and MOVE (MOVE_AFTER too), the hint contexts.
@@ -2781,12 +2811,16 @@ func _advance(stage: Stage) -> void:
 
 
 func _set_stage(stage: Stage) -> void:
+	var was_confirm: bool = _stage == Stage.CONFIRM
 	_stage = stage
 	if not _keeps_preview(stage):
 		_clear_preview()
+	elif was_confirm != (stage == Stage.CONFIRM):
+		# The forecast takes the HP bars from the hover's damage, and gives them back.
+		_show_intents()
 	if view != null and view.get_cursor() != null:
 		view.get_cursor().is_targeting = _is_targeting(stage) or stage == Stage.CONFIRM
-		# ASSUMPTION: (P24 481) every target pick and its forecast show the reticle, as the item
+		# ASSUMPTION: (P24 481) every target pick and its forecast show the crosshair, as the item
 		# pick does; the confirm dialog (Item, no forecast scene) too, its target still marked.
 		view.get_cursor().is_reticle = _is_targeting(stage) or stage == Stage.CONFIRM
 	_refresh_widgets()
@@ -2863,6 +2897,17 @@ func _net_relay() -> Node:
 # Whether a command's playback runs: one sent and not yet settled, or the board still playing.
 func _is_playing() -> bool:
 	return _is_waiting or not view.is_settled()
+
+
+# Whether event skips playback besides skip_playback: an accept press, or a left click the GUI
+# left to the board.
+func _is_skip_press(event: InputEvent) -> bool:
+	if event.is_echo():
+		return false
+	var click: InputEventMouseButton = event as InputEventMouseButton
+	if click != null:
+		return click.pressed and click.button_index == MOUSE_BUTTON_LEFT
+	return event.is_action_pressed(&"ui_accept")
 
 
 # Whether CONFIRM shows the forecast panel (the FORECAST hint context), where X is cycle_weapon.
@@ -3291,7 +3336,7 @@ func _show_widgets(is_shown: bool) -> void:
 	if turn_bar != null:
 		turn_bar.visible = is_shown
 	if swap_window != null:
-		swap_window.visible = false
+		swap_window.set_open(false)
 	if panel_host != null:
 		panel_host.visible = is_shown
 	if rune_bar != null:
@@ -3317,9 +3362,9 @@ func _refresh_widgets() -> void:
 		heirloom_bar.set_navigable(_stage == Stage.HEIRLOOM_BAR)
 	var is_swapping: bool = TurnInputModel.is_swapping(_session, _seat)
 	if swap_window != null:
-		# A unit's detail over the swap hides the window: its Start can't act from DETAIL.
+		# A unit's detail over the swap hides the window.
 		# ASSUMPTION: hidden rather than shown inert; no design doc places it under a panel.
-		swap_window.visible = (
+		swap_window.set_open(
 				is_swapping and not _session.is_finished and _stage != Stage.DETAIL
 		)
 		# ASSUMPTION: the visitor's hints' wording; no design doc words them.
@@ -3333,11 +3378,19 @@ func _refresh_widgets() -> void:
 			swap_window.show_hint("Pick two of your units to trade tiles, then Start.")
 	if turn_bar == null:
 		return
-	turn_bar.set_can_end_turn(
-			(_stage == Stage.IDLE or _stage == Stage.MOVE)
-			and not _is_waiting
-			and TurnInputModel.end_turn_command(_session, _seat) != null
-	)
+	# In the swap the button is Start, live while the seat can start.
+	var is_start: bool = _stage == Stage.SWAP or _stage == Stage.SWAP_PICKED
+	turn_bar.set_is_start(is_start)
+	if is_start:
+		turn_bar.set_can_end_turn(
+				not _is_waiting and TurnInputModel.start_command(_session, _seat) != null
+		)
+	else:
+		turn_bar.set_can_end_turn(
+				(_stage == Stage.IDLE or _stage == Stage.MOVE)
+				and not _is_waiting
+				and TurnInputModel.end_turn_command(_session, _seat) != null
+		)
 	turn_bar.show_units_left(units_left_to_act())
 	turn_bar.show_status(_status_text())
 	turn_bar.show_darkness(_is_played_darkness)
@@ -3393,8 +3446,20 @@ func _on_action_menu_confirmed(result: Variant) -> void:
 		menu.cancelled.connect(_on_panel_cancelled)
 		_redraw()
 		return
+	var list: TargetList = TargetList.build(option)
+	# An attack with one target has nothing to pick: its forecast opens at once.
+	if option.kind == TurnInputModel.ActionKind.ATTACK and list.targets().size() == 1:
+		_targets = list
+		_picker = null
+		move_cursor(list.current().tile)
+		_open_confirm()
+		if _stage != Stage.CONFIRM:
+			_action = null
+			_targets = null
+			move_cursor(_end_tile)
+		return
 	var empty: Array[TurnInputModel.TargetOption] = []
-	if not _open_picker(Stage.TARGET, option.label, TargetList.build(option), empty):
+	if not _open_picker(Stage.TARGET, option.label, list, empty):
 		_action = null
 		_targets = null
 		return
@@ -3661,10 +3726,6 @@ func _on_session_intents_changed(_intents: Intents) -> void:
 
 func _on_turn_bar_end_turn_pressed() -> void:
 	request_end_turn()
-
-
-func _on_swap_window_start_pressed() -> void:
-	request_start()
 
 
 # A held d-pad direction or stick push stepped, or repeated: moves the cursor as an arrow key

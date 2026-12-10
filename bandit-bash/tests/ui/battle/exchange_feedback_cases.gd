@@ -6,7 +6,7 @@
 # File:     exchange_feedback_cases.gd
 # Author:
 # Created:  November 7, 2026
-# Modified: December 7, 2026
+# Modified: December 10, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -320,15 +320,20 @@ func _test_attack_flash() -> void:
 					and next.command.get_target_id() != old_target)
 	), "%d targets, moved %s; %s" % [list.targets().size(), moved, "; ".join(problems)])
 
+	# With one legal target the forecast opened from the menu, and closing it goes back there.
+	var is_single: bool = list.targets().size() == 1
 	h.controller.step_back()
 	_check.call("flash: closing the forecast clears every flash; the token still stands there", (
-			h.controller.get_stage() == TARGET
+			h.controller.get_stage() == (ACTION if is_single else TARGET)
 			and _flashing(h).is_empty()
 			and token.position.is_equal_approx(h.view.tile_to_position(tile))
 	), "stage %d, flashing %s" % [h.controller.get_stage(), _flashing(h)])
 
-	var target_index: int = h.controller.get_target_list().current_index()
-	(h.host.top() as TargetPicker).get_rows()[target_index].pressed.emit()
+	if is_single:
+		_press_menu_row(h, ATTACK)
+	else:
+		var target_index: int = h.controller.get_target_list().current_index()
+		(h.host.top() as TargetPicker).get_rows()[target_index].pressed.emit()
 	var reopened: bool = h.controller.get_stage() == CONFIRM and not _flashing(h).is_empty()
 	(h.host.top() as ForecastPanel).get_confirm_button().pressed.emit()
 	var cleared_on_send: bool = _flashing(h).is_empty()
@@ -807,15 +812,17 @@ func _open_forecast(
 	if not _press_menu_row(h, option.kind):
 		steps.append("no %s in the menu for %s at %s" % [option.label, unit_id, tile])
 		return null
+	# An Attack with one legal target opens its forecast with no pick.
 	var picker: TargetPicker = h.host.top() as TargetPicker
-	if picker == null:
+	if picker == null and not h.host.top() is ForecastPanel:
 		steps.append("no target picker for %s" % [option.label])
 		return null
-	var targets: Array[TurnInputModel.TargetOption] = picker.get_options()
-	for i: int in targets.size():
-		if targets[i].target_id == target.target_id:
-			picker.get_rows()[i].pressed.emit()
-			break
+	if picker != null:
+		var targets: Array[TurnInputModel.TargetOption] = picker.get_options()
+		for i: int in targets.size():
+			if targets[i].target_id == target.target_id:
+				picker.get_rows()[i].pressed.emit()
+				break
 	var panel: ForecastPanel = h.host.top() as ForecastPanel
 	if panel == null or h.controller.get_stage() != CONFIRM:
 		steps.append("no forecast panel for %s on %s" % [option.label, target.target_id])

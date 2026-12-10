@@ -6,7 +6,7 @@
 # File:     hint_bar_cases.gd
 # Author:
 # Created:  November 6, 2026
-# Modified: December 9, 2026
+# Modified: December 10, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -475,9 +475,9 @@ func _test_rebind(rig: Rig) -> void:
 	bar.refresh()
 
 
-# Hints that can do nothing are left out (question 31 (a)), and the bar redraws as soon as that
-# changes, with no frame between: Q / E with one target in TARGET and CONFIRM, and in FORECAST C
-# exactly while the target shown has more than one weapon, through every target Q / E reach.
+# Hints that can do nothing are left out, and the bar redraws as soon as that changes, with no
+# frame between: Q / E in the forecast an Attack with one target opens straight from its menu, and
+# in FORECAST C exactly while the target shown has more than one weapon, through every target.
 func _test_hidden_hints() -> void:
 	var rig: Rig = _rig()
 	if rig == null:
@@ -514,16 +514,18 @@ func _test_hidden_hints() -> void:
 	var shown: PackedStringArray = []
 	var single_unit: String = single[0]
 	var single_end: Vector2i = single[1]
-	_open_attack(rig, single_unit, single_end)
-	shown.append("TARGET %s" % [_hides_targets(rig)])
-	_expect_acts(rig, &"ui_accept", &"")
+	h.controller.confirm_tile(h.session.state.tile_of(single_unit))
+	h.controller.confirm_tile(single_end)
+	BattleViewCases.arrive(h.view)
+	_focus_action(rig, ATTACK)
+	_expect_acts(rig, &"ui_accept", &"FORECAST")
 	shown.append("%s %s" % [h.controller.get_hint_context(), _hides_targets(rig)])
 	h.controller.step_back()
 	h.controller.step_back()
 	h.controller.step_back()
-	h.controller.step_back()
-	_check.call("hints: one target leaves Q / E out of TARGET and its forecast", (
-			shown == PackedStringArray(["TARGET true", "FORECAST true"])
+	_check.call("hints: one target opens its forecast with no pick, Q / E left out", (
+			shown == PackedStringArray(["FORECAST true"])
+			and h.controller.get_stage() == BattleController.Stage.IDLE
 	), " | ".join(shown))
 
 	var seen: PackedStringArray = []
@@ -573,7 +575,7 @@ func _hides_targets(rig: Rig) -> bool:
 # A player turn walked: Start from SWAP_PICKED; IDLE with the pause menu (PAUSED) and End Turn's
 # question (END_CONFIRM); MOVE; WALK to another tile, with the pause menu over it, its menu and
 # back; ACTION; TARGET; CONFIRM on the dialog; FORECAST, two weapons and two targets, whose Confirm
-# attacks; then End Turn confirmed, and a second attack confirmed on the dialog.
+# attacks and accept skips; then End Turn confirmed, and a second attack confirmed on the dialog.
 func _test_turn() -> void:
 	var rig: Rig = _rig()
 	if rig == null:
@@ -718,6 +720,8 @@ func _test_turn() -> void:
 	_expect_acts(rig, &"ui_cancel", &"TARGET")
 	_expect_acts(rig, &"ui_accept", &"FORECAST")
 	(h.host.top() as BattlePanel).focus_first()
+	_expect_acts(rig, &"ui_accept", &"PLAYBACK")
+	# Accept (or a click) skips the attack's playback to its result.
 	_expect_acts(rig, &"ui_accept", &"PLAYBACK")
 	BattleViewCases.settle(h.view)
 
@@ -965,7 +969,8 @@ func _end_turn_by_dialog(rig: Rig) -> void:
 	BattleViewCases.settle(h.view)
 
 
-# Any attack, from TARGET to the confirm dialog (no forecast scene), confirmed by accept.
+# Any attack, through its pick if it has two targets, to the confirm dialog (no forecast scene),
+# confirmed by accept.
 func _confirm_attack_on_dialog(rig: Rig) -> void:
 	var h: TurnInputCases.Harness = rig.h
 	var pick: Array = []
@@ -989,8 +994,10 @@ func _confirm_attack_on_dialog(rig: Rig) -> void:
 	h.controller.confirm_tile(end)
 	BattleViewCases.arrive(h.view)
 	_focus_action(rig, ATTACK)
-	_expect_acts(rig, &"ui_accept", &"TARGET")
-	_expect_acts(rig, &"ui_accept", &"CONFIRM")
+	_expect_acts(rig, &"ui_accept", &"")
+	if h.controller.get_hint_context() == &"TARGET":
+		_expect_acts(rig, &"ui_accept", &"CONFIRM")
+	_expect_context(rig, &"CONFIRM")
 	(h.host.top() as BattlePanel).focus_first()
 	_expect_acts(rig, &"ui_accept", &"PLAYBACK")
 	h.controller.forecast_panel_scene = FORECAST_SCENE

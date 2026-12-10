@@ -8,9 +8,9 @@
 anchors_preset = 5
 anchor_left = 0.5
 anchor_right = 0.5
-offset_left = -338.0
+offset_left = -378.0
 offset_top = 22.0
-offset_right = 308.0
+offset_right = 268.0
 offset_bottom = 76.0
 grow_horizontal = 2
 theme = ExtResource("2_theme")
@@ -43,11 +43,3 @@ theme_type_variation = &"SwapWindowHint"
 text = "Pick two of your units to trade tiles, then Start."
 text_overrun_behavior = 3
 clip_text = true
-
-[node name="StartButton" type="Button" parent="Row"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(88, 32)
-layout_mode = 2
-size_flags_vertical = 4
-focus_mode = 0
-text = "Start"

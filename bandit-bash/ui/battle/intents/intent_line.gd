@@ -6,19 +6,17 @@
 # File:     intent_line.gd
 # Author:
 # Created:  November 5, 2026
-# Modified: December 7, 2026
+# Modified: December 10, 2026
 # ==============================================================================
 
 class_name IntentLine
 extends Node2D
-## One numbered line from an enemy to its intent's target, its number the enemy's place in the
-## expected enemy phase (the turn order lives on the line, never on the chip, CIntents).
-##
-## Drawn in its intent kind's colour ([constant UiTokens.INTENT_ATTACK] and the rest) with an
-## arrowhead at the target; a move preview's line is dashed, in
-## [constant UiTokens.INTENT_CHIP_PREVIEW_EDGE]. The number is a label authored in the scene,
-## styled by the theme's [code]IntentOrderLabel[/code], at the line's middle and at the HUD's size
-## ([method place]). [IntentDisplay] places and reuses these, one per intent with a target.
+## One line from an enemy to its intent's target, styled as the player's own path preview
+## ([PathPreview]): solid, the preview's width, in its intent kind's colour
+## ([constant UiTokens.INTENT_ATTACK] and the rest), a move preview's re-planned lines too. It
+## ends in an arrowhead at the target: [member arrowhead]'s art when set, else two drawn barbs.
+## The turn order isn't shown. [IntentDisplay] places and reuses these, one per intent with a
+## target.
 ##
 ## @tutorial(UI redesign plan): docs/plans/2026-12-03-ui-redesign.md
 
@@ -30,18 +28,11 @@ extends Node2D
 		line_alpha = value
 		queue_redraw()
 
-## The line's width.[br]
+## The line's width, the path preview's ([member PathPreview.line_width]).[br]
 ## [b]Units:[/b] pixels on the board.
-@export_range(1.0, 8.0, 0.5) var line_width: float = 2.0:
+@export_range(1.0, 16.0, 0.5) var line_width: float = 4.0:
 	set(value):
 		line_width = value
-		queue_redraw()
-
-## The length of each dash of a preview's line.[br]
-## [b]Units:[/b] pixels. [b]0.0:[/b] a preview's line is solid too.
-@export_range(0.0, 32.0, 0.5) var dash_length: float = 6.0:
-	set(value):
-		dash_length = value
 		queue_redraw()
 
 ## How far short of each tile centre the line stops, so it doesn't cover the tokens.[br]
@@ -51,11 +42,20 @@ extends Node2D
 		end_inset = value
 		queue_redraw()
 
-## The length of the arrowhead's sides at the target.[br]
+## The drawn arrowhead's side length at the target, or the length [member arrowhead]'s art is
+## scaled to along the line.[br]
 ## [b]Units:[/b] pixels. [b]0.0:[/b] no arrowhead.
-@export_range(0.0, 24.0, 0.5) var arrow_size: float = 7.0:
+@export_range(0.0, 32.0, 0.5) var arrow_size: float = 7.0:
 	set(value):
 		arrow_size = value
+		queue_redraw()
+
+## The arrowhead's art, pointing right with its tip at the texture's right edge and centred
+## vertically, tinted in the line's colour and turned along it.[br]
+## [b]Unset:[/b] two barbs are drawn in its place.
+@export var arrowhead: Texture2D = null:
+	set(value):
+		arrowhead = value
 		queue_redraw()
 
 ## The enemy whose line this is; empty while unused.
@@ -64,10 +64,7 @@ var enemy_id: String = ""
 ## The tile it points at.
 var target_tile: Vector2i = CombatFact.NO_TILE
 
-## Its number as shown, from 1.
-var number: int = 0
-
-## Whether it shows a preview's intent.
+## Whether it shows a preview's intent; it draws the same either way.
 var is_preview: bool = false
 
 ## The kind of the intent it draws, which sets its colour.
@@ -75,8 +72,6 @@ var kind: EnemyIntent.Kind = EnemyIntent.Kind.ATTACK
 
 var _from: Vector2 = Vector2.ZERO
 var _to: Vector2 = Vector2.ZERO
-
-@onready var _number_label: Label = %OrderLabel
 
 
 func _draw() -> void:
@@ -87,11 +82,11 @@ func _draw() -> void:
 	var start: Vector2 = _from + direction * end_inset
 	var end: Vector2 = _to - direction * end_inset
 	var color: Color = get_line_color()
-	if is_preview and dash_length > 0.0:
-		draw_dashed_line(start, end, color, line_width, dash_length)
-	else:
-		draw_line(start, end, color, line_width, true)
+	draw_line(start, end, color, line_width, true)
 	if arrow_size <= 0.0:
+		return
+	if arrowhead != null:
+		_draw_arrowhead_art(end, direction, color)
 		return
 	for side: float in [-1.0, 1.0]:
 		var barb: Vector2 = end - direction.rotated(side * PI / 6.0) * arrow_size
@@ -99,31 +94,18 @@ func _draw() -> void:
 
 
 ## Shows [param entry]'s line from [param from] to [param to], tile centres in the board's space;
-## [param is_previewed]: it is a move preview's. Call [method place] to size its number.
+## [param is_previewed]: it is a move preview's.
 func show_entry(
 		entry: IntentViewModel.Entry, from: Vector2, to: Vector2, is_previewed: bool
 ) -> void:
 	enemy_id = entry.enemy_id
 	target_tile = entry.target_tile
-	number = entry.order + 1
 	is_preview = is_previewed
 	kind = entry.kind
 	_from = from
 	_to = to
-	_number_label.text = str(number)
 	visible = true
 	queue_redraw()
-
-
-## Draws the number at the HUD's size under [param canvas], the viewport's canvas transform (its
-## zoom undone), centred on the line's middle.
-func place(canvas: Transform2D) -> void:
-	var zoom: Vector2 = canvas.get_scale()
-	zoom = Vector2(maxf(zoom.x, 0.01), maxf(zoom.y, 0.01))
-	var label_size: Vector2 = _number_label.get_combined_minimum_size()
-	_number_label.size = label_size
-	_number_label.scale = Vector2(1.0 / zoom.x, 1.0 / zoom.y)
-	_number_label.position = (_from + _to) * 0.5 - label_size * 0.5 / zoom
 
 
 ## Hides the line and forgets its enemy.
@@ -132,11 +114,21 @@ func release() -> void:
 	enemy_id = ""
 
 
-## The colour drawn now: a preview's, else its kind's, at [member line_alpha].
+## The colour drawn now: its kind's, at [member line_alpha].
 func get_line_color() -> Color:
-	if is_preview:
-		return UiTokens.combat_with_alpha(UiTokens.INTENT_CHIP_PREVIEW_EDGE, line_alpha)
+	# ASSUMPTION: (P24 627) a re-planned intent's line keeps its kind's colour, not the preview blue.
 	return UiTokens.combat_with_alpha(color_token(kind), line_alpha)
+
+
+# The arrowhead's art at end, turned along direction, scaled to arrow_size along the line.
+func _draw_arrowhead_art(end: Vector2, direction: Vector2, color: Color) -> void:
+	var art: Vector2 = arrowhead.get_size()
+	if art.x <= 0.0 or art.y <= 0.0:
+		return
+	var scale: float = arrow_size / art.x
+	draw_set_transform(end, direction.angle(), Vector2(scale, scale))
+	draw_texture(arrowhead, Vector2(-art.x, -art.y * 0.5), color)
+	draw_set_transform(Vector2.ZERO)
 
 
 ## The colour token of [param of_kind]'s icon and line.

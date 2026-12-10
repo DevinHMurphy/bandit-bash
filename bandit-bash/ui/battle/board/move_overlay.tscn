@@ -1,9 +1,13 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://ui/battle/board/tile_overlay.gd" id="1_overlay"]
+[ext_resource type="Texture2D" uid="uid://bi5eu0nt18w27" path="res://assets/sprites/grid/movable_tile.png" id="2_tile"]
 
 [node name="MoveOverlay" type="Node2D"]
+texture_filter = 1
 script = ExtResource("1_overlay")
 color_token = &"block"
 fill_color = Color(1, 1, 1, 0.5)
 edge_color = Color(1, 1, 1, 0.8)
+edge_width = 0.0
+tile_texture = ExtResource("2_tile")

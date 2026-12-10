@@ -6,7 +6,7 @@
 # File:     panel_frame_cases.gd
 # Author:
 # Created:  December 9, 2026
-# Modified: December 9, 2026
+# Modified: December 10, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -14,9 +14,9 @@ extends RefCounted
 ## run's gameplay screen: the [PanelHost] scrolls a panel taller than its area by the mouse wheel
 ## over the panel, and not elsewhere (BUG-113), and lays panels out 330 wide whether or not the
 ## scrollbar shows (BUG-114); the opening swap window shows its title and hint centred over the
-## map area; and [method BattleHud.set_docked] eases the map's edge and both columns over Motion's
-## Panel token, only fades them under reduced motion, and does it all at once while instant
-## (BUG-115), the same both ways.
+## map area; and [method BattleHud.set_docked] crossfades the right column and the panels over
+## Motion's Panel token (the reduced duration under reduced motion), all at once while instant,
+## the same both ways, and never moves the map's edge.
 ## Autoloads are reached as nodes. Runs only with a test user folder, as it writes save files.
 
 # The suite that runs this file; tests/case_files.gd finds it by this line.
@@ -160,17 +160,15 @@ func _test_dock() -> void:
 	motion.set(&"reduced", was_reduced)
 
 
-# One dock (is_docked) or undock under mode: full motion eases the edge and crossfades the columns
-# over length; reduced moves the edge at once and only fades; instant ends at once with no tween.
-# undocked_edge: the map's edge before any dock.
+# One dock (is_docked) or undock under mode: full and reduced motion crossfade the columns over
+# length; instant ends at once with no tween. The map's edge stays at undocked_edge throughout.
 func _check_dock(mode: String, is_docked: bool, length: float, undocked_edge: float) -> void:
 	var tag: String = "dock (%s motion, %s)" % [mode, "dock" if is_docked else "undock"]
 	var hud: BattleHud = _screen.get_hud()
 	var map_area: Control = hud.get_map_area()
 	var right: Control = hud.get_right_column()
 	var host: Control = _screen.get_controller().panel_host
-	var from: float = map_area.offset_right
-	var to: float = hud.docked_map_right if is_docked else undocked_edge
+	var to: float = undocked_edge
 	hud.set_docked(is_docked)
 	var tween: Tween = hud.get_dock_tween()
 	var middle: String = ""
@@ -184,12 +182,8 @@ func _check_dock(mode: String, is_docked: bool, length: float, undocked_edge: fl
 		var edge: float = map_area.offset_right
 		var fading: float = right.modulate.a
 		middle = "edge %.1f, right %.2f, host %.2f" % [edge, fading, host.modulate.a]
-		var edge_ok: bool = (
-				is_equal_approx(edge, to) if mode == "reduced"
-				else edge > minf(from, to) and edge < maxf(from, to)
-		)
 		is_between = (
-				edge_ok
+				is_equal_approx(edge, to)
 				and right.visible
 				and fading > 0.0 and fading < 1.0
 				and host.modulate.a > 0.0 and host.modulate.a < 1.0
@@ -203,8 +197,8 @@ func _check_dock(mode: String, is_docked: bool, length: float, undocked_edge: fl
 			and right.visible != is_docked
 			and is_equal_approx(right.modulate.a, 1.0)
 			and is_equal_approx(host.modulate.a, 1.0)
-	), "from %.1f to %.1f: %s; end edge %.1f, right %s, tween %s" % [
-		from, to, middle, map_area.offset_right, right.visible, hud.get_dock_tween(),
+	), "edge %.1f: %s; end edge %.1f, right %s, tween %s" % [
+		to, middle, map_area.offset_right, right.visible, hud.get_dock_tween(),
 	])
 
 

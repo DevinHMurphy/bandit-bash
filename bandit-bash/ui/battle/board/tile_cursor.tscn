@@ -1,8 +1,64 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=12 format=3]
 
 [ext_resource type="Script" path="res://ui/battle/board/tile_cursor.gd" id="1_cursor"]
-[ext_resource type="PackedScene" path="res://ui/battle/input/target_reticle.tscn" id="2_reticle"]
 [ext_resource type="PackedScene" path="res://ui/battle/input/selected_frame.tscn" id="3_frame"]
+[ext_resource type="Texture2D" uid="uid://bie1ovoe646nj" path="res://assets/sprites/grid/selector.png" id="4_selector"]
+[ext_resource type="Texture2D" uid="uid://d0qfxbbw4svu4" path="res://assets/sprites/grid/crosshair.png" id="5_crosshair"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_cross0"]
+atlas = ExtResource("5_crosshair")
+region = Rect2(0, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_cross1"]
+atlas = ExtResource("5_crosshair")
+region = Rect2(32, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_cross2"]
+atlas = ExtResource("5_crosshair")
+region = Rect2(64, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_cross3"]
+atlas = ExtResource("5_crosshair")
+region = Rect2(96, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_select0"]
+atlas = ExtResource("4_selector")
+region = Rect2(0, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_select1"]
+atlas = ExtResource("4_selector")
+region = Rect2(32, 0, 32, 32)
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_cursor"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_cross0")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_cross1")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_cross2")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_cross3")
+}],
+"loop": true,
+"name": &"combat_targetting",
+"speed": 5.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_select0")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_select1")
+}],
+"loop": true,
+"name": &"default",
+"speed": 5.0
+}]
 
 [node name="TileCursor" type="Node2D"]
 visible = false
@@ -11,5 +67,7 @@ script = ExtResource("1_cursor")
 [node name="Selected" parent="." instance=ExtResource("3_frame")]
 unique_name_in_owner = true
 
-[node name="Reticle" parent="." instance=ExtResource("2_reticle")]
+[node name="Sprite" type="AnimatedSprite2D" parent="."]
 unique_name_in_owner = true
+texture_filter = 1
+sprite_frames = SubResource("SpriteFrames_cursor")

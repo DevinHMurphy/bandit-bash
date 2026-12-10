@@ -6,7 +6,7 @@
 # File:     battle_view.gd
 # Author:
 # Created:  November 4, 2026
-# Modified: December 9, 2026
+# Modified: December 10, 2026
 # ==============================================================================
 
 class_name BattleView
@@ -21,9 +21,10 @@ extends Node2D
 ## facts reach it only through [member CombatSession.playback], which [method advance] steps each
 ## frame. Each fact plays its animation as it plays, never before: walks, pop-ups
 ## ([DamageNumber], Off-balance's over a counter it cancelled), the [StrikeFeedback] look of each
-## strike result, fades, values on tokens and the darkness. A fact's wait is its beat
-## ([member strike_hold] and the rest of Pacing); the board steps its own tweens with the same
-## time, so fast-forward and [method skip_playback] apply.[br]
+## strike result, fades, values on tokens and the darkness, and an outline on each acting enemy's
+## defender. A fact's wait is its beat ([member strike_hold] and the rest of Pacing: Block gains
+## and triggers hold too, and the enemy's Phase Start waits out its banner); the board steps its
+## own tweens with the same time, so fast-forward and [method skip_playback] apply.[br]
 ## [b]Reading only:[/b] it changes no state and submits no command ([BattleController] does).
 ##
 ## @tutorial(Combat UI plan): docs/plans/2026-11-04-combat-ui.md
@@ -60,6 +61,8 @@ const _ACTION_KINDS: Array[CombatFact.Kind] = [
 	CombatFact.Kind.OBJECT_USED,
 	CombatFact.Kind.WEAPON_SWAPPED,
 ]
+
+const MotionScript = preload("res://scripts/autoload/motion.gd")
 
 @export_group("Scenes")
 
@@ -143,6 +146,21 @@ const _ACTION_KINDS: Array[CombatFact.Kind] = [
 ## wave's release and a breakable's contact take no time.[br]
 ## [b]Units:[/b] seconds at playback speed 1.0. [b]0.0:[/b] a whole spread shows at once.
 @export_range(0.0, 1.0, 0.01) var darkness_tile_hold: float = 0.08
+
+## How long playback waits on a Block gain, so it reads before the strike it guards: one of
+## Motion's duration tokens, its seconds at playback speed 1.0. Without the Motion autoload (a
+## script run) it holds nothing.
+@export var block_gain_hold: MotionScript.Duration = MotionScript.Duration.STAGE
+
+## The beat playback waits as a heirloom, trait or item effect fires (an Effect activated owned by
+## an army, a unit or an item; a rune's and a map object's play as their own facts): one of
+## Motion's duration tokens, as [member block_gain_hold].
+@export var trigger_beat: MotionScript.Duration = MotionScript.Duration.SCREEN
+
+## The banner the enemy's Phase Start waits for, its length in the motion mode then
+## ([method PhaseBanner.phase_seconds]), so the first enemy move plays once it has gone.[br]
+## [b]Unset:[/b] the enemy phase plays on at once.
+@export var phase_banner: PhaseBanner = null
 
 ## Game speed: every wait and animation is divided by it ([member FactPlayback.speed]). Held
 ## fast-forward multiplies it by [member fast_forward_speed] without changing it.[br]
@@ -301,6 +319,13 @@ var _object_marks: Dictionary[String, MapObjectMark] = {}
 # The objective shown (show_objective), redrawn on its tiles as units move onto and off them.
 var _objective: HudViewModel.ObjectiveView = null
 
+# The move preview whose damage pulses on the bars (show_preview_damage()); null for none.
+var _preview: MovePreview = null
+
+# The acting enemy's defender's outline, from the enemy's Before Combat to the exchange's end
+# (_show_act_mark()); null while none shows. Apart from the targeting marks, which it outlives.
+var _act_mark: TargetMark = null
+
 @onready var _map_holder: Node2D = %MapHolder
 @onready var _darkness: DarknessOverlay = %DarknessOverlay
 @onready var _object_layer: Node2D = %Objects
@@ -351,6 +376,7 @@ func bind(session: CombatSession) -> void:
 	# The board is built from the state the queued facts led to, so they are played to no one.
 	_session.playback.play_all()
 	_clear_board()
+	_preview = null
 	_phase_side = session.state.phase_side
 	_played_turn = session.state.turn
 	_is_darkness_window = false
@@ -433,6 +459,7 @@ func advance(delta: float) -> void:
 		staged_walk_finished.emit(arrived)
 	if is_settled() and not _is_settled:
 		_is_settled = true
+		_show_act_mark("")
 		show_darkness_damage()
 		_show_objective_tiles()
 		settled.emit()
@@ -629,7 +656,9 @@ func show_objective(view: HudViewModel.ObjectiveView) -> void:
 
 ## Pulses, on each unit the darkness hurts next, the HP it takes ([method Darkness.damage_at]):
 ## the units on flooded tiles, as the darkness hurts before it spreads. Block is never taken.
-## Called as the board is bound and each time it settles; tests call it directly.
+## While a move preview shows ([method show_preview_damage]), the moved unit's is its hovered
+## tile's, and each unit's pulse adds what the preview's intents would take. Called as the board
+## is bound and each time it settles; tests call it directly.
 func show_darkness_damage() -> void:
 	if _session == null:
 		return
@@ -638,9 +667,29 @@ func show_darkness_damage() -> void:
 		if not is_instance_valid(token):
 			continue
 		var amount: int = 0
-		if token.side in [CombatFact.CombatSide.PLAYER, CombatFact.CombatSide.ENEMY]:
+		if _preview != null and unit_id == _preview.unit_id:
+			amount = _preview.darkness_damage
+		elif token.side in [CombatFact.CombatSide.PLAYER, CombatFact.CombatSide.ENEMY]:
 			amount = Darkness.damage_at(_session.engine, unit_id, token.tile)
 		token.show_darkness_damage(amount)
+		var incoming: int = 0 if _preview == null else _preview.intent_damage.get(unit_id, 0)
+		token.show_incoming_damage(incoming)
+
+
+## Shows [param preview]'s damage on the HP bars, in the darkness's pulse: the HP its re-planned
+## enemy intents would take from each unit ([member MovePreview.intent_damage]), and the moved
+## unit's darkness on its hovered tile ([method show_darkness_damage]). Null shows the board's
+## own darkness again. [BattleController] gives it the move preview it shows.
+func show_preview_damage(preview: MovePreview) -> void:
+	if preview == _preview:
+		return
+	_preview = preview
+	show_darkness_damage()
+
+
+## The move preview whose damage the bars show ([method show_preview_damage]); null for none.
+func get_preview_damage() -> MovePreview:
+	return _preview
 
 
 ## The objective tiles' marks drawn on the board.
@@ -769,9 +818,17 @@ func get_camera_rig() -> CameraRig:
 	return _camera
 
 
-## Outlines no target.
+## The outline on the acting enemy's defender, from the enemy's Before Combat to its exchange's
+## end; null while none shows. For tests.
+func get_act_mark() -> TargetMark:
+	return _act_mark if is_instance_valid(_act_mark) else null
+
+
+## Outlines no target. The acting enemy's defender keeps its outline ([method get_act_mark]).
 func clear_target_marks() -> void:
 	for child: Node in _target_mark_layer.get_children():
+		if child == _act_mark:
+			continue
 		_target_mark_layer.remove_child(child)
 		child.queue_free()
 
@@ -781,7 +838,7 @@ func get_target_marks() -> Array[TargetMark]:
 	var marks: Array[TargetMark] = []
 	for child: Node in _target_mark_layer.get_children():
 		var mark: TargetMark = child as TargetMark
-		if mark != null:
+		if mark != null and mark != _act_mark:
 			marks.append(mark)
 	return marks
 
@@ -914,6 +971,7 @@ func _clear_board() -> void:
 		_object_layer.remove_child(child)
 		child.queue_free()
 	_info_layer.clear()
+	_show_act_mark("")
 	clear_target_marks()
 	for overlay: TileOverlay in [_seize_overlay, _defend_overlay, _point_overlay]:
 		overlay.clear()
@@ -1063,6 +1121,7 @@ func _bus_links(bus: CombatBus) -> Array[Array]:
 		[bus.action.missed, _on_action_missed],
 		[bus.action.crit_taken, _on_action_crit_taken],
 		[bus.action.weapon_swapped, _on_action_weapon_swapped],
+		[bus.effect.activated, _on_effect_activated],
 		[bus.effect.modifier_gained, _on_effect_modifier_gained],
 		[bus.effect.modifier_expired, _on_effect_modifier_expired],
 		[bus.flow.phase_started, _on_flow_phase_started],
@@ -1083,6 +1142,36 @@ func _duration_of(fact: CombatFact) -> float:
 func _hold_for(fact: CombatFact, seconds: float) -> void:
 	_last_fact = fact
 	_last_duration = seconds
+
+
+# ASSUMPTION: (P24 616) the defender's outline is TargetMark's picked look (the accent, opaque),
+# which reads over a player unit's own blue outline.
+# Outlines target_id's token as the acting enemy's defender, in place of any outline shown; empty,
+# or a target with no token, shows none.
+func _show_act_mark(target_id: String) -> void:
+	if is_instance_valid(_act_mark):
+		_act_mark.get_parent().remove_child(_act_mark)
+		_act_mark.queue_free()
+	_act_mark = null
+	var token: UnitToken = null if target_id.is_empty() else token_of(target_id)
+	if token == null or target_mark_scene == null:
+		return
+	var spec: TargetMark.Spec = TargetMark.Spec.new()
+	spec.tile = token.tile
+	spec.side = token.side
+	spec.is_picked = true
+	_act_mark = target_mark_scene.instantiate()
+	_target_mark_layer.add_child(_act_mark)
+	_act_mark.show_mark(spec)
+	_act_mark.position = tile_to_position(spec.tile)
+
+
+# The seconds of Motion's duration token, at playback speed 1.0; 0.0 without the Motion autoload.
+func _motion_seconds(duration: MotionScript.Duration) -> float:
+	var motion: Node = get_node_or_null(^"/root/Motion") if is_inside_tree() else null
+	if motion == null:
+		return 0.0
+	return motion.call(&"seconds", duration)
 
 
 func _step_tweens(tweens: Array[Tween], step: float) -> void:
@@ -1523,12 +1612,15 @@ func _on_action_weapon_swapped(fact: CombatFact) -> void:
 		token.show_profile(_session.state.weapon_profile_of(fact.item_id))
 
 
+# The enemy's waits for its banner (BUG-124), in the motion mode's own time.
 func _on_flow_phase_started(fact: CombatFact) -> void:
 	_phase_side = fact.side
 	_played_turn = fact.amount
 	_is_darkness_window = false
 	for token: UnitToken in _tokens.values():
 		token.show_phase(token.side == _phase_side)
+	if fact.side == CombatFact.CombatSide.ENEMY and is_instance_valid(phase_banner):
+		_hold_for(fact, phase_banner.phase_seconds())
 
 
 # The darkness phase follows the enemy Phase End (Darkness.register).
@@ -1570,13 +1662,29 @@ func _count_block_ban(fact: CombatFact, change: int) -> void:
 	token.show_block_ban(bans > 0)
 
 
-# A gain's word ("+2 Block") rises with no wait; a refresh's clearing is not a loss.
+# A gain's word ("+2 Block") rises and holds for block_gain_hold, so it reads before the strike it
+# guards; a refresh's clearing is not a loss.
 func _on_unit_block_gained(fact: CombatFact) -> void:
 	var token: UnitToken = token_of(fact.actor_id)
 	if token == null:
 		return
 	token.show_block(token.block + fact.amount)
 	_show_number(token, fact.amount, DamageNumber.Style.BLOCK_GAINED)
+	if fact.amount > 0:
+		_hold_for(fact, _motion_seconds(block_gain_hold))
+
+
+# A heirloom, trait or item effect firing holds for trigger_beat; a rune's or map object's, whose
+# own facts play it, and one whose instance is gone, hold nothing.
+func _on_effect_activated(fact: CombatFact) -> void:
+	var instance: EffectInstance = _session.engine.get_instance(fact.source_effect_id)
+	if instance == null:
+		return
+	# ASSUMPTION: (P24 618) traits, items and heirlooms beat in every phase; runes and map
+	# objects play as before, and terrain fires no trigger fact.
+	match instance.owner.kind:
+		EffectOwner.Kind.UNIT, EffectOwner.Kind.ITEM, EffectOwner.Kind.ARMY:
+			_hold_for(fact, _motion_seconds(trigger_beat))
 
 
 # A Block loss naming an attacker during a strike is Smash's spend past what Block absorbed
@@ -1700,6 +1808,11 @@ func _on_fact_played(fact: CombatFact) -> void:
 			_open_exchange = "%s>%s" % [fact.actor_id, fact.target_id]
 			is_attack = true
 			_is_off_balance_shown = false
+			var attacker: UnitToken = token_of(fact.actor_id)
+			if attacker != null and attacker.side == CombatFact.CombatSide.ENEMY:
+				_show_act_mark(fact.target_id)
+	elif fact.kind in [CombatFact.Kind.AFTER_COMBAT, CombatFact.Kind.COMBAT_ENDED]:
+		_show_act_mark("")
 	var token: UnitToken = token_of(fact.actor_id)
 	if token == null:
 		return
