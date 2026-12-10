@@ -93,6 +93,13 @@ const MAPS_CONTEXTS: Array[StringName] = [&"SWAP", &"IDLE", &"INACTIVE"]
 ## [b]Units:[/b] base units from the right edge.
 @export_range(0.0, 2000.0, 1.0) var hint_bar_right_margin: float = 636.0
 
+# ASSUMPTION: (P24 534) the result banner hides while the send panel is open and shows again as
+# it closes, rather than the panel moving down.
+## The HUD's phase banner, whose result the open send panel covers
+## ([method PhaseBanner.set_covered]): the panel's top edge would cut the banner's foot.[br]
+## [b]Unset:[/b] the result banner stays under the panel.
+@export var result_banner: PhaseBanner = null
+
 var _encounter: CombatEncounter = null
 var _seat: int = -1
 var _viewed_id: int = -1
@@ -139,6 +146,7 @@ func _ready() -> void:
 	_maps_panel.closed.connect(_on_panel_closed)
 	_send_panel.send_confirmed.connect(_on_send_panel_send_confirmed)
 	_send_panel.closed.connect(_on_send_panel_closed)
+	_send_panel.visibility_changed.connect(_on_send_panel_visibility_changed)
 
 
 func _exit_tree() -> void:
@@ -616,6 +624,12 @@ func _on_send_panel_closed() -> void:
 	if _encounter != null:
 		_dismissed_offer = _offer_key()
 	close_panels()
+
+
+# The send panel covers the result banner while it shows, however it opens or closes.
+func _on_send_panel_visibility_changed() -> void:
+	if is_instance_valid(result_banner):
+		result_banner.set_covered(_send_panel.visible)
 
 
 # Steam reported a name late: the strip, the banners and an open panel draw again on the next

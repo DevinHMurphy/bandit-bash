@@ -85,12 +85,13 @@ unique_name_in_owner = true
 [node name="BattleMessage" parent="Hud" instance=ExtResource("11_message")]
 unique_name_in_owner = true
 
-[node name="CoopBattle" parent="Hud" node_paths=PackedStringArray("controller", "hint_bar", "message") instance=ExtResource("27_coop")]
+[node name="CoopBattle" parent="Hud" node_paths=PackedStringArray("controller", "hint_bar", "message", "result_banner") instance=ExtResource("27_coop")]
 unique_name_in_owner = true
 controller = NodePath("../../BattleController")
 hint_bar = NodePath("../ControlHintBar")
 message = NodePath("../BattleMessage")
 hint_bar_right_margin = 388.0
+result_banner = NodePath("../BattleHud/PhaseBanner")
 
 [node name="CoopPlaceholder" type="CenterContainer" parent="Hud"]
 unique_name_in_owner = true

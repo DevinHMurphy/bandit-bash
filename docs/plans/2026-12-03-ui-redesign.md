@@ -1364,6 +1364,36 @@ UR14, UR3.
   308 (the run header's chip on an Xbox pad) is untouched; the old options screen (Sound and
   display) has no Key mapping of its own.
 
+**UR26: co-op follow-ups.** medium · 🟡 · depends on: UR21.
+- Files: `ui/battle/hud/phase_banner.gd`, `ui/battle/hud/battle_hud.gd`, `ui/battle/coop/`
+  (`coop_view_model.gd`, `coop_battle.gd`), `ui/battle/gameplay.tscn`,
+  `ui/battle/battle_controller.gd`, `ui/theme/battle_theme.tres`.
+- Feature 16 (P24 533), P24 534, BUG-116, BUG-117. Review §6: CBanners (Co-op).
+- Built (December 9, 2026; P24 533, 534, 560 to 564): the arrival banner. A landing is the
+  receiving map's Unit Spawned of a teammate's unit (a player unit of a seat the map isn't) as it
+  plays on the map viewed, on a host and on a client's mirror alike; nothing new crosses the
+  network. The HUD gathers a Phase Start's landings by sending seat and shows them after that
+  Phase Start's banner, in its place, one banner per seat, each waiting for the one before; a
+  delivery with no Phase Start shows as the board settles. "Player 2 sent help" ("You sent help"
+  for the viewer's own units) over "Fighter arrives on your map" ("2 units arrive" for more; no
+  "on your map" on a teammate's map), with the board's arrow, in the sender's seat colour
+  (`PhaseBannerKindArrival0` to `3` and their Icon and Title types). It moves as the phase banner
+  does: rise, hold and fade; fades only under reduced motion; ends at once under instant; a press
+  skips it. A result drops the arrivals waiting. No banner shows on the sender's map, nor on a map
+  not viewed as the units land. P24 534 as (a): a result banner hides while the Send panel is
+  open and comes back fully shown as it closes (`CoopBattle.result_banner`,
+  `PhaseBanner.set_covered`). BUG-116: the turn bar reads "Opening swap" on any map before turn 1,
+  a teammate's still in its window included; the cause was general (the line asked whether this
+  seat swaps there, not whether the map had started). BUG-117: no map ends before turn 1, since
+  the objectives check doesn't run before it; "Victory on turn 0" came from the capture's staging,
+  which now stamps the map's turn on its end, so the bug closes as staging. Cases
+  `coop_arrival_cases.gd` (ui/input); capture group `499_zzzzzzzzzz_coop_battle` adds
+  `coop_arrival_banner` and notes the covered Victory banner and the teammate's opening swap.
+- Points still open after the build: every row from 560 to 564 waits on the user; other captures
+  and test helpers still stage a map's end with no turn (`400_victory`, `492_coop_battle_screen`,
+  `499_coop_seat_colours`, `coop_frame_cases.gd`'s `_win`); the arrival banner wants a live
+  two-machine look, with BUG-099's (530).
+
 ### Finish
 
 **UR22: the motion pass.** Lane C's slot · medium · 🟢 · depends on: UR13, UR20.

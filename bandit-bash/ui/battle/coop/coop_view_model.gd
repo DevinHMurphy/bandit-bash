@@ -90,6 +90,42 @@ static func owner_text(owner_seat: int, viewer_seat: int) -> String:
 	return "%s's unit" % [CampaignLink.seat_name(owner_seat)]
 
 
+## Whether [param unit_id], placed on [param session], is a teammate's unit landing from another
+## map: a player unit of a seat the map isn't. Deployment places only the map's own seats, and
+## reinforcements are enemies. Read as its [constant CombatFact.Kind.UNIT_SPAWNED] plays, on a
+## host or a mirror alike; false in solo.
+static func is_landing(session: CombatSession, unit_id: String) -> bool:
+	if session == null or session.seats.is_empty():
+		return false
+	var seat: int = session.state.seat_of(unit_id)
+	return (
+			session.state.side_of(unit_id) == PLAYER
+			and seat >= 0
+			and not session.seats.has(seat)
+	)
+
+
+# ASSUMPTION: (P24 560) the board's words, "Player 2 sent help" over "Fighter arrives on your
+# map", with "You sent help" for the viewer's own units, "2 units arrive" for several, and no
+# "on your map" on a teammate's map, which the Viewing chip names.
+## The arrival banner's word and note when [param unit_ids] of [param seat] land on
+## [param session], as [param viewer] reads them: "Player 2 sent help" ("You sent help" for the
+## viewer's own), then "Fighter arrives" for one unit or "2 units arrive", with " on your map"
+## on the viewer's own map ([method CampaignLink.seat_name], [method BattleText.name_of]).
+static func arrival_texts(
+		session: CombatSession, seat: int, unit_ids: PackedStringArray, viewer: int
+) -> PackedStringArray:
+	var title: String = "You sent help"
+	if seat != viewer:
+		title = "%s sent help" % [CampaignLink.seat_name(seat)]
+	var note: String = "%d units arrive" % [unit_ids.size()]
+	if unit_ids.size() == 1:
+		note = "%s arrives" % [BattleText.name_of(session, unit_ids[0])]
+	if viewer >= 0 and session.seats.has(viewer):
+		note += " on your map"
+	return PackedStringArray([title, note])
+
+
 ## The seat whose map [param session] is: the lowest of its own seats (one per map in parallel
 ## maps); -1 for a map with none. A map's owner, never the screen's own seat, which is
 ## [method CampaignService.local_seat].
