@@ -6,7 +6,7 @@
 # File:     unit_panel.gd
 # Author:
 # Created:  November 5, 2026
-# Modified: December 8, 2026
+# Modified: December 9, 2026
 # ==============================================================================
 
 class_name UnitPanel
@@ -105,6 +105,8 @@ var _view: HudViewModel.UnitView = null
 var _cells: Array[UnitStatCell] = []
 # The family the key chip was last drawn for; -2 before the first draw (-1 is no hint bar).
 var _chip_family: int = -2
+# KeyBindings.revision() when the chip was last drawn; -1 before the first draw.
+var _chip_bindings: int = -1
 
 @onready var _sprite: TextureRect = %Sprite
 @onready var _name: Label = %UnitName
@@ -153,11 +155,12 @@ func _exit_tree() -> void:
 	CampaignLink.unfollow_names(_on_steam_network_member_name_changed)
 
 
-# The key chip follows the device in use; drawn again only when the family changes.
+# The key chip follows the device in use and the bindings; drawn again only when either changes.
 func _process(_delta: float) -> void:
 	var family: int = hints.get_family() if is_instance_valid(hints) else -1
-	if family != _chip_family:
+	if family != _chip_family or KeyBindings.revision() != _chip_bindings:
 		_chip_family = family
+		_chip_bindings = KeyBindings.revision()
 		_draw_key_chip()
 
 

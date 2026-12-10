@@ -6,7 +6,7 @@
 # File:     turn_bar.gd
 # Author:
 # Created:  November 4, 2026
-# Modified: December 4, 2026
+# Modified: December 9, 2026
 # ==============================================================================
 
 class_name TurnBar
@@ -55,6 +55,8 @@ var _status: String = ""
 var _can_end_turn: bool = true
 # The family the key chip was last drawn for; -1 before the first draw.
 var _chip_family: int = -1
+# KeyBindings.revision() when the chip was last drawn; -1 before the first draw.
+var _chip_bindings: int = -1
 
 @onready var _end_turn_button: Button = %EndTurnButton
 @onready var _hold_fill: ProgressBar = %HoldFill
@@ -71,14 +73,16 @@ func _ready() -> void:
 	_show_line()
 
 
-# The fill follows the hold each frame, as the hint bar's label does; the chip its device.
+# The fill follows the hold each frame, as the hint bar's label does; the chip its device and
+# the bindings ([method KeyBindings.revision]).
 func _process(_delta: float) -> void:
 	_hold_fill.value = get_hold_fill()
 	var family: int = -1
 	if is_instance_valid(hints):
 		family = hints.get_family()
-	if family != _chip_family:
+	if family != _chip_family or KeyBindings.revision() != _chip_bindings:
 		_chip_family = family
+		_chip_bindings = KeyBindings.revision()
 		_draw_hold_chip()
 
 

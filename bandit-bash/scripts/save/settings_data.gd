@@ -6,7 +6,7 @@
 # File:     settings_data.gd
 # Author:
 # Created:  October 14, 2026
-# Modified: December 7, 2026
+# Modified: December 9, 2026
 # ==============================================================================
 
 class_name SettingsData
@@ -20,7 +20,8 @@ extends RefCounted
 ## reading [member sfx_volume]; [method apply] sets them on the audio buses, UI following SFX.[br]
 ## A battle reads [member is_opening_swap_on] as it begins; the board, [code]Motion[/code] and the
 ## battle's widgets (log, Tile panel, playback) follow the rest each time Apply replaces this
-## object. Combat options edits the battle settings.
+## object. Combat options edits the battle settings and the key bindings, which [method apply]
+## sets on the [InputMap] ([KeyBindings]).
 ##
 ## @tutorial(Save system design): docs/design/save-system.md
 
@@ -56,7 +57,7 @@ enum DetailLevel {
 }
 
 ## Current schema version of this block. Raising it needs a step in [method _migration_steps].
-const SCHEMA_VERSION: int = 5
+const SCHEMA_VERSION: int = 6
 
 ## Lowest volume. [b]0 mutes[/b] the channel.
 const MIN_VOLUME: int = 0
@@ -133,6 +134,11 @@ const DETAIL_LEVEL_NAMES: Dictionary[DetailLevel, String] = {
 	DetailLevel.EXTENDED: "extended",
 }
 
+## The key bindings' key in the file's [code]core[/code]: an object with
+## [constant KeyBindings.FAMILY_KEYS]' keys, each an object of action names to ids
+## ([code]"end_turn": "key:G"[/code]). Never rename it without a migration.
+const KEY_BINDINGS_KEY: String = "key_bindings"
+
 # dB added to the 0-10 level, per channel (options_config.gd:25,29,33). Master at 10 is +5 dB,
 # above unity; carried over unchanged.
 const _OFFSET_DB: Dictionary[Channel, float] = {
@@ -175,6 +181,11 @@ var playback_mode: PlaybackMode = PlaybackMode.NORMAL
 var are_tile_hints_shown: bool = DEFAULT_TILE_HINTS
 ## Whether item, trait and heirloom text shows short or extended. Nothing reads it yet.
 var detail_level: DetailLevel = DetailLevel.SHORT
+## The keyboard's rebindings: action to id, only where they differ from [code]project.godot[/code].
+## Never sent: bindings are this machine's own.
+var keyboard_bindings: Dictionary[StringName, String] = {}
+## The controller's rebindings, as [member keyboard_bindings].
+var controller_bindings: Dictionary[StringName, String] = {}
 
 
 ## Returns the 0-10 volume of [param channel].
@@ -226,15 +237,22 @@ func set_log_kind_shown(kind: String, is_shown: bool) -> void:
 	log_filters = shown
 
 
+## The rebindings of [param family], to edit in place.
+func bindings_of(family: KeyBindings.Family) -> Dictionary[StringName, String]:
+	return keyboard_bindings if family == KeyBindings.Family.KEYBOARD else controller_bindings
+
+
 ## Applies these settings to the game: each channel's [method get_volume_db] on its audio buses
-## (Master, Music, and SFX with UI), a channel at 0 also muted. The opening swap is read when a
-## battle begins, the unit inventory by the board and reduced motion by [code]Motion[/code]
-## instead. A missing bus is reported.
+## (Master, Music, and SFX with UI), a channel at 0 also muted, and the key bindings on the
+## [InputMap] ([method KeyBindings.apply]). The opening swap is read when a battle begins, the
+## unit inventory by the board and reduced motion by [code]Motion[/code] instead. A missing bus is
+## reported.
 func apply() -> void:
 	_apply_bus(AudioCue.MASTER_BUS_NAME, Channel.MASTER)
 	_apply_bus(AudioCue.MUSIC_BUS_NAME, Channel.MUSIC)
 	_apply_bus(AudioCue.SFX_BUS_NAME, Channel.SFX)
 	_apply_bus(AudioCue.UI_BUS_NAME, Channel.SFX)
+	KeyBindings.apply(keyboard_bindings, controller_bindings)
 
 
 ## Returns an independent copy, for screens that edit settings before applying them.
@@ -250,6 +268,8 @@ func copy() -> SettingsData:
 	duplicate_settings.playback_mode = playback_mode
 	duplicate_settings.are_tile_hints_shown = are_tile_hints_shown
 	duplicate_settings.detail_level = detail_level
+	duplicate_settings.keyboard_bindings = keyboard_bindings.duplicate()
+	duplicate_settings.controller_bindings = controller_bindings.duplicate()
 	return duplicate_settings
 
 
@@ -266,6 +286,14 @@ func to_envelope() -> Dictionary:
 	core[PLAYBACK_MODE_KEY] = PLAYBACK_MODE_NAMES[playback_mode]
 	core[TILE_HINTS_KEY] = are_tile_hints_shown
 	core[DETAIL_LEVEL_KEY] = DETAIL_LEVEL_NAMES[detail_level]
+	var bindings: Dictionary = {}
+	for family: KeyBindings.Family in KeyBindings.FAMILY_KEYS:
+		var saved: Dictionary = {}
+		var overrides: Dictionary[StringName, String] = bindings_of(family)
+		for action: StringName in overrides:
+			saved[String(action)] = overrides[action]
+		bindings[KeyBindings.FAMILY_KEYS[family]] = saved
+	core[KEY_BINDINGS_KEY] = bindings
 	return SaveFile.make_envelope(SCHEMA_VERSION, core)
 
 
@@ -274,7 +302,8 @@ func to_envelope() -> Dictionary:
 ## Edits [param envelope] while migrating. Each volume is clamped to range; a missing value or one
 ## that isn't a number becomes [constant DEFAULT_VOLUME]. A missing or non-bool toggle, and a
 ## playback mode or detail level that names none, becomes its default; the log filters keep their
-## known kinds once each ([method _read_log_filters]). On error the settings are unchanged.
+## known kinds once each ([method _read_log_filters]); the key bindings keep only what
+## [method KeyBindings.repaired] keeps. On error the settings are unchanged.
 ## Returns [constant OK] or the [method SaveMigrations.run] error.
 func load_envelope(envelope: Dictionary) -> Error:
 	var err: Error = SaveMigrations.run(envelope, SCHEMA_VERSION, _migration_steps())
@@ -298,6 +327,16 @@ func load_envelope(envelope: Dictionary) -> Error:
 	detail_level = _read_name(
 			core.get(DETAIL_LEVEL_KEY), DETAIL_LEVEL_NAMES, DetailLevel.SHORT
 	) as DetailLevel
+	var bindings: Variant = core.get(KEY_BINDINGS_KEY)
+	var families: Dictionary = bindings if typeof(bindings) == TYPE_DICTIONARY else {}
+	keyboard_bindings = KeyBindings.repaired(
+			families.get(KeyBindings.FAMILY_KEYS[KeyBindings.Family.KEYBOARD]),
+			KeyBindings.Family.KEYBOARD
+	)
+	controller_bindings = KeyBindings.repaired(
+			families.get(KeyBindings.FAMILY_KEYS[KeyBindings.Family.CONTROLLER]),
+			KeyBindings.Family.CONTROLLER
+	)
 	return OK
 
 
@@ -357,7 +396,10 @@ func _read_name(value: Variant, names: Dictionary, fallback: int) -> int:
 
 # One step per schema version after 1, oldest first; see SaveMigrations.
 static func _migration_steps() -> Array[Callable]:
-	return [_add_opening_swap, _add_unit_inventory, _add_reduced_motion, _add_battle_settings]
+	return [
+		_add_opening_swap, _add_unit_inventory, _add_reduced_motion, _add_battle_settings,
+		_add_key_bindings,
+	]
 
 
 # 1 -> 2: adds the opening-swap setting at its default. A value already there (a hand edit) is
@@ -414,4 +456,19 @@ static func _add_battle_settings(envelope: Dictionary) -> Error:
 	for key: String in defaults:
 		if not fields.has(key):
 			fields[key] = defaults[key]
+	return OK
+
+
+# 5 -> 6: adds the key bindings with no overrides, every action on its project.godot binding. A
+# value already there (a hand edit) is kept for load_envelope to repair.
+static func _add_key_bindings(envelope: Dictionary) -> Error:
+	var core: Variant = envelope.get(SaveFile.KEY_CORE)
+	if not core is Dictionary:
+		return ERR_INVALID_DATA
+	var fields: Dictionary = core
+	if not fields.has(KEY_BINDINGS_KEY):
+		var empty: Dictionary = {}
+		for family: KeyBindings.Family in KeyBindings.FAMILY_KEYS:
+			empty[KeyBindings.FAMILY_KEYS[family]] = {}
+		fields[KEY_BINDINGS_KEY] = empty
 	return OK

@@ -149,6 +149,7 @@ Not a bug.
 | [BUG-115](#bug-115-the-battle-view-snaps-when-the-forecast-docks) | Starting an attack (or any target pick) snaps the view: the docked forecast column (330) is wider than the map view's right column (250), and `BattleHud.set_docked` moves the map's right edge to -346 and swaps the columns in one frame, with no motion; undocking snaps back | P24 (battle panels; UR18) | S3 (a jarring jump on every attack) | Fixed (UR21 merge, December 9, 2026: the map's edge and both columns ease over Panel with the Move ease; reduced fades, instant snaps; P24 531) | December 9, 2026, user | UR21 (Lane A) |
 | [BUG-116](#bug-116-a-teammates-map-reads-turn-0-none-phase-before-it-starts) | On a teammate's map that hasn't started, the turn bar reads "Turn 0 · none phase" instead of the preparing state's line (capture 465, `coop_bar_teammate_aid`; the turn bar is UR14b's) | P24 (turn bar, co-op) | S4 | New | December 9, 2026, UR21 report | [a Lane A co-op follow-up step, with P24 533 and 534] |
 | [BUG-117](#bug-117-the-log-reads-victory-on-turn-0) | The log reads "Victory on turn 0" for a map ended before its first turn (staged shots 472 to 474); may be the staging only, since the shot ends the map before a turn is played | P24 (event log) | S4 | New | December 9, 2026, UR21 report | [a Lane A co-op follow-up step: first check whether a real map can end on turn 0] |
+| [BUG-118](#bug-118-an-option-choice-keeps-two-segments-lit) | `OptionChoice.choose()` set the new segment pressed without a signal and never released the others, so the button group kept two lit: UR20's General page showed two playback segments chosen after Fast, Back and reopening | P24 (Combat options) | S4 | Fixed (UR25 merge, December 9, 2026: `choose()` releases the other segments) | December 9, 2026, UR25 report | UR25 (Lane A) |
 | [BUG-086](#bug-086-two-capture-groups-fail-on-combat_rework) | On `combat_rework`, capture group 490_coop_map is refused at "skip starting heirloom" ("mercenary_contract can still be taken") and then calls `get_army_button` on the starting heirloom screen; group 496 finds no seed whose starting offer has keywords on its first and middle cards. Likely cause: CR2 removed Tactician's Manual, changing every seed's starting offer | P14 (captures) / P19 | S3 (capture tools only; the game passes every test) | Fixed (BF39 merge, December 7, 2026: 496 takes each tag shot from a seed with War Chest in that place; 490 passes since UR10) | December 1, 2026, CR7 report | BF39 (Lane G) |
 
 ### BUG-001 No Block at the start of combat
@@ -1710,3 +1711,11 @@ question 5; the results and unclaimed-chest cases).
   before a turn is played.
 - **Fix:** first check whether a real map can end on turn 0 (a map won during placement or by a
   send); if not, close it as staging. The Lane A co-op follow-up step. S4.
+
+### BUG-118 An option choice keeps two segments lit
+
+- **Found** by UR25 (December 9, 2026): `OptionChoice.choose()` (`ui/battle/options/option_choice.gd`)
+  set the new segment pressed without a signal and never released the others, so the button group
+  kept the old one lit too. In UR20's General page: click Fast, press Back, reopen, and two playback
+  segments show chosen; with Key mapping's two tabs, Q / E left both tabs looking chosen.
+- **Fixed** by UR25 (December 9, 2026): `choose()` releases the other segments. S4.

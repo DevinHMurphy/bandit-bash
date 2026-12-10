@@ -6,7 +6,7 @@
 # File:     control_hint_bar.gd
 # Author:
 # Created:  November 6, 2026
-# Modified: December 8, 2026
+# Modified: December 9, 2026
 # ==============================================================================
 
 class_name ControlHintBar
@@ -20,10 +20,10 @@ extends PanelContainer
 ## [b]Keys:[/b] read from the [InputMap] at each draw, for [member device]'s family: the first key
 ## on keyboard and mouse, the first joypad event on a pad, as [member glyphs]' glyph or as text; a
 ## stick push adds its direction's arrow ("RS ←"), so no two stick actions read alike.[br]
-## [b]When it draws:[/b] it polls [method HintSource.get_hint_context] once a frame, as the pause
-## menu pauses the tree silently; at once on [signal HintSource.live_actions_changed] and
-## [signal InputDeviceAdapter.family_changed] and on a resize. It runs while paused, so PAUSED
-## shows.[br]
+## [b]When it draws:[/b] it polls [method HintSource.get_hint_context] and
+## [method KeyBindings.revision] once a frame, as the pause menu pauses the tree silently and a
+## rebinding changes no context; at once on [signal HintSource.live_actions_changed] and
+## [signal InputDeviceAdapter.family_changed] and on a resize. It runs while paused.[br]
 ## [b]Hold:[/b] while [method HintSource.get_hold_action] is held toward its hold, its hint's
 ## label fills with the key colour from the left as [method HintSource.get_hold_progress] rises.[br]
 ## [b]Layout:[/b] one line along a screen edge (the Position exports; the battle's runs under its
@@ -112,6 +112,15 @@ const COOP_MENU_LABELS: Dictionary[String, String] = {
 	"COMBAT_OPTIONS/ui_accept": "Toggle",
 	"COMBAT_OPTIONS/open_menu": "Apply",
 	"COMBAT_OPTIONS/ui_cancel": "Back",
+	# ASSUMPTION: (P24 548) Key mapping's hints: Rebind on a row, Cancel while it listens.
+	"COMBAT_OPTIONS_KEYS/ui_up": "Move",
+	"COMBAT_OPTIONS_KEYS/ui_down": "Move",
+	"COMBAT_OPTIONS_KEYS/ui_left": "Move",
+	"COMBAT_OPTIONS_KEYS/ui_right": "Move",
+	"COMBAT_OPTIONS_KEYS/ui_accept": "Rebind",
+	"COMBAT_OPTIONS_KEYS/open_menu": "Apply",
+	"COMBAT_OPTIONS_KEYS/ui_cancel": "Back",
+	"COMBAT_OPTIONS_LISTEN/ui_cancel": "Cancel",
 }
 
 # The group every pause menu joins (PauseMenu.GROUP); a name, so this bar needn't load PauseMenu.
@@ -388,6 +397,8 @@ var _is_drawn: bool = false
 # The held action and how many of its hint's label characters the fill covered when last drawn.
 var _hold_action: StringName = &""
 var _hold_filled: int = 0
+# KeyBindings.revision() when last drawn: a rebinding redraws the keys.
+var _bindings_seen: int = -1
 
 @onready var _text: RichTextLabel = %Text
 
@@ -409,7 +420,10 @@ func _process(_delta: float) -> void:
 			visible = false
 		return
 	var context: StringName = _shown_context()
-	if not _is_drawn or context != _context or _hold_changed(context):
+	if (
+			not _is_drawn or context != _context or _hold_changed(context)
+			or KeyBindings.revision() != _bindings_seen
+	):
 		_draw_hints(context)
 
 
@@ -588,6 +602,7 @@ func _filled_of(label: String, action: StringName) -> int:
 func _draw_hints(context: StringName) -> void:
 	_context = context
 	_is_drawn = true
+	_bindings_seen = KeyBindings.revision()
 	_hold_action = _held_action()
 	_hold_filled = _filled_of(label_for(context, _hold_action), _hold_action)
 	var bound: Array[StringName] = []

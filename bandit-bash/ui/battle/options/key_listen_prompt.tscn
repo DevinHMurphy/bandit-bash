@@ -1,0 +1,26 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://ui/battle/options/key_listen_prompt.gd" id="1_prompt"]
+[ext_resource type="PackedScene" path="res://ui/battle/controls/action_key_chip.tscn" id="2_chip"]
+
+[node name="KeyListenPrompt" type="HBoxContainer"]
+mouse_filter = 2
+theme_override_constants/separation = 6
+script = ExtResource("1_prompt")
+
+[node name="Prompt" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"OptionKeyListen"
+text = "Press a key…"
+
+[node name="CancelChip" parent="." instance=ExtResource("2_chip")]
+unique_name_in_owner = true
+layout_mode = 2
+action = &"ui_cancel"
+
+[node name="Cancels" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"CombatSmall"
+text = "cancels"

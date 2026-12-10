@@ -1,8 +1,9 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://ui/battle/options/combat_options.gd" id="1_options"]
 [ext_resource type="PackedScene" path="res://ui/battle/options/options_tab_strip.tscn" id="2_tabs"]
 [ext_resource type="PackedScene" path="res://ui/battle/options/combat_general_page.tscn" id="3_general"]
+[ext_resource type="PackedScene" path="res://ui/battle/options/key_mapping_page.tscn" id="4_keys"]
 
 [sub_resource type="InputEventAction" id="InputEventAction_back"]
 action = &"ui_cancel"
@@ -29,6 +30,7 @@ text = "Combat options"
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 4
+tab_names = PackedStringArray("General", "Key mapping")
 
 [node name="Scroll" type="ScrollContainer" parent="."]
 unique_name_in_owner = true
@@ -41,16 +43,38 @@ horizontal_scroll_mode = 0
 unique_name_in_owner = true
 layout_mode = 2
 
+[node name="KeyScroll" type="ScrollContainer" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_vertical = 3
+follow_focus = true
+horizontal_scroll_mode = 0
+
+[node name="KeyPage" parent="KeyScroll" instance=ExtResource("4_keys")]
+unique_name_in_owner = true
+layout_mode = 2
+
 [node name="Footer" type="HBoxContainer" parent="."]
 layout_mode = 2
 theme_override_constants/separation = 8
+
+[node name="ResetButton" type="Button" parent="Footer"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(0, 38)
+layout_mode = 2
+text = "Reset to defaults"
 
 [node name="Status" type="Label" parent="Footer"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 theme_type_variation = &"CombatSmall"
+vertical_alignment = 1
+autowrap_mode = 3
 text_overrun_behavior = 3
+max_lines_visible = 2
 
 [node name="BackButton" type="Button" parent="Footer"]
 unique_name_in_owner = true

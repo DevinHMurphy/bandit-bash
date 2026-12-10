@@ -6,7 +6,7 @@
 # File:     option_choice.gd
 # Author:
 # Created:  December 8, 2026
-# Modified: December 8, 2026
+# Modified: December 9, 2026
 # ==============================================================================
 
 class_name OptionChoice
@@ -48,11 +48,12 @@ func _ready() -> void:
 	_build()
 
 
-## Shows [param index] as chosen without [signal chosen]; clamped to the choices.
+## Shows [param index] as chosen without [signal chosen]; clamped to the choices. Every other
+## segment is released here: the button group releases them only for a press.
 func choose(index: int) -> void:
 	_chosen = clampi(index, 0, maxi(choices.size() - 1, 0))
-	if _chosen < _segments.size():
-		_segments[_chosen].set_pressed_no_signal(true)
+	for other: int in _segments.size():
+		_segments[other].set_pressed_no_signal(other == _chosen)
 
 
 ## The choice shown.

@@ -6,7 +6,7 @@
 # File:     options_tab_strip.gd
 # Author:
 # Created:  December 8, 2026
-# Modified: December 8, 2026
+# Modified: December 9, 2026
 # ==============================================================================
 
 class_name OptionsTabStrip
@@ -66,8 +66,12 @@ func are_keys_shown() -> bool:
 	return _prev_chip.is_wanted and _next_chip.is_wanted
 
 
+# Each tab is as wide as its name, as the board draws them, not trimmed to share the choice's
+# least width as a setting's segments are.
 func _apply_tabs() -> void:
 	_tabs.choices = tab_names
+	for index: int in tab_names.size():
+		_tabs.get_segment(index).text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
 	var has_steps: bool = tab_names.size() > 1
 	_prev_chip.is_wanted = has_steps
 	_next_chip.is_wanted = has_steps

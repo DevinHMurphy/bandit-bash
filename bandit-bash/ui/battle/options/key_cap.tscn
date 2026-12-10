@@ -1,0 +1,19 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://ui/battle/options/key_cap.gd" id="1_cap"]
+[ext_resource type="Resource" path="res://assets/sprites/controls/control_glyphs.tres" id="2_glyphs"]
+
+[node name="KeyCap" type="PanelContainer"]
+custom_minimum_size = Vector2(22, 20)
+size_flags_vertical = 4
+mouse_filter = 2
+theme_type_variation = &"KeyChip"
+script = ExtResource("1_cap")
+glyphs = ExtResource("2_glyphs")
+
+[node name="Text" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"KeyChipLabel"
+horizontal_alignment = 1
+vertical_alignment = 1
