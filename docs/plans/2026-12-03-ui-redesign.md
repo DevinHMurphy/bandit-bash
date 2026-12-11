@@ -1508,6 +1508,16 @@ UR22. Lane C.
   subtitle (656); the run-lost screen, the chest's art, event backgrounds and reward previews
   wait for request 7.
 
+**UR33: level-up growths and the army view on Lane C's screens.** low · 🟡 · depends on: UR31,
+UR6g. Lane C.
+- RF-086's level-up growth % and RF-098's army view on the screens Lane C owns.
+- Built (December 10, 2026; P24 690 to 693): each gained stat's growth % after its points on the
+  victory card's level-up line; the army view on Treasure, the event screen (on the steps that
+  show Team) and the results (Rewards only) by U, L3 or an Army button, through `ArmyViewLink`;
+  the victory overlay drops to canvas layer 2 while the view shows, so unit detail opens over it.
+- Points still open after the build: rows 690 to 693 wait on the user; `VictoryOverlay.ARMY_LAYER`
+  goes once unit detail's pop-up sits above layer 5 (Lane A).
+
 **UR23: recaptures and the capture suite.** Lane G · medium · 🟢 · depends on: every step above;
 the capture-fix step.
 - Spread the capture numbers out, retire the shots of screens that are gone, add reduced-motion

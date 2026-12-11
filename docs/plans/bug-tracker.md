@@ -162,6 +162,7 @@ Not a bug.
 | [BUG-128](#bug-128-the-camps-hp-bar-has-another-colour) | The HP bar on the Camp screen isn't the battle's colour | P24 (Camp) | S4 | Fixed (UR6g merge, December 10, 2026: the Camp's bars fill with the battle's ally colour, `COMBAT_ALLY`; reverses P24 285) | December 10, 2026, the user's playtest | UR6g (Lane B) |
 | [BUG-129](#bug-129-swords-showing-smash) | The user saw "random swords got Smash". The data matches `weapons.md` (only the Zweihander and Dark Sword are Smash; the triage checked every weapon); not yet checked: prefixes that change a profile, and how each screen shows it | P19 (weapons) | S3 | New | December 10, 2026, the user's playtest | The user's example first |
 | [BUG-130](#bug-130-event-keywords-not-coloured) | Event texts show keywords without their colour or tooltip | P24 (events) | S3 | Fixed (UR31 merge, December 10, 2026: event story, option and outcome texts through `EffectText`, the 11 events' data tagged with `[kw=id]`; P24 660-662) | December 10, 2026, the user's playtest | Lane C's playtest step |
+| [BUG-131](#bug-131-the-army-gear-capture-presses-treasures-open-once) | Capture group `499_zzzzzzzzzz_army_gear.gd` FAILs at line 173 at every size ("Open on the weapon didn't ask where it goes"): its `_treasure_preview` presses Open once, which since UR31 (RF-097) only opens the chest | P14 (captures) / P24 | S3 (capture tools only; the game passes every test) | New | December 10, 2026, UR33 report | Lane B (UR32, or its next step) |
 | [BUG-086](#bug-086-two-capture-groups-fail-on-combat_rework) | On `combat_rework`, capture group 490_coop_map is refused at "skip starting heirloom" ("mercenary_contract can still be taken") and then calls `get_army_button` on the starting heirloom screen; group 496 finds no seed whose starting offer has keywords on its first and middle cards. Likely cause: CR2 removed Tactician's Manual, changing every seed's starting offer | P14 (captures) / P19 | S3 (capture tools only; the game passes every test) | Fixed (BF39 merge, December 7, 2026: 496 takes each tag shot from a seed with War Chest in that place; 490 passes since UR10) | December 1, 2026, CR7 report | BF39 (Lane G) |
 
 ### BUG-001 No Block at the start of combat
@@ -1823,3 +1824,9 @@ question 5; the results and unclaimed-chest cases).
 - **Found** in the user's playtest (December 10, 2026): playtest note 27. Not yet confirmed in code.
 - **What:** Event texts show keywords without their colour or tooltip.
 - **Fix:** event texts through `EffectText`'s keyword markup. S3.
+
+### BUG-131 The army gear capture presses Treasure's Open once
+
+- **Found** in UR33's capture run (December 10, 2026), at 1280x720, 1920x1080 and 1280x800.
+- **What:** `bandit-bash/tools/captures/499_zzzzzzzzzz_army_gear.gd`'s `_treasure_preview` expects one Open press to reach the placement panel. Since UR31 (RF-097) the chest stays shut until a press reveals it, so the first press only opens the chest and the group FAILs at line 173 ("Open on the weapon didn't ask where it goes").
+- **Fix:** press Open twice (reveal, then take), then check the placement panel. Lane B's file. S3.
