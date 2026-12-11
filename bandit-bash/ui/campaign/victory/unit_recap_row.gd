@@ -15,7 +15,8 @@ extends Button
 ## the Standout or Fallen tag, its level, its battle stats, its HP now on the shared [HpBar] (HP
 ## alone: Block exists only in battle), a [RecapHealLine] per heirloom that healed it after the
 ## combat, and its [XpBar] with the XP earned; the XP's parts are its tooltip. As the bar reaches a
-## level the level turns into a "Level N" chip and the gains line lists what each level gave.[br]
+## level the level turns into a "Level N" chip and the gains line lists what each level gave, each
+## stat's growth % beside its points ([method CombatResultsModel.gains_text]).[br]
 ## A flat [Button] over an inset panel, so it takes focus (the theme's ring) and the report's
 ## scroll follows a pad; pressing it does nothing. Its height follows its content. A fallen unit
 ## has no HP, XP or gains, and its name is muted. A report saved before battle stats shows "—".
@@ -130,7 +131,8 @@ func is_level_reached() -> bool:
 	return _reached > 0
 
 
-## The gains line ("Level 3: MGT +1, SPD +1"); empty while hidden, for tests.
+## The gains line ("Level 3: MGT +1 (45%), SPD +1 (30%)", each growth beside its points where
+## the unit has one); empty while hidden, for tests.
 func get_gains_text() -> String:
 	return _gains_label.text if _gains_label.visible else ""
 
