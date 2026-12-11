@@ -6,7 +6,7 @@
 # File:     campaign_wire_cases.gd
 # Author:
 # Created:  November 21, 2026
-# Modified: December 2, 2026
+# Modified: December 10, 2026
 # ==============================================================================
 
 extends "res://tests/net/net_case_base.gd"
@@ -36,7 +36,7 @@ const BREAK_THE_ICE: int = 1
 const WEAPON_BLOCK: int = 0
 const FIGHT: int = 1
 # Every campaign and event command type built so far; a lower count means one went missing.
-const COMMAND_TYPES: int = 29
+const COMMAND_TYPES: int = 30
 # Seats of the route vote's round trip: two vote before the sent one, which draws.
 const ROUTE_SEATS: int = 3
 # Classes whose values are plain picks, which travel; any other object is host state.
@@ -383,6 +383,7 @@ func _scenarios() -> Array[Scenario]:
 				StartingHeirloomCommand.WIRE_TYPE, _with_starting_offer, _starting_heirloom
 		),
 		Scenario.new(ItemPickCommand.WIRE_TYPE, _with_item_pick, _item_pick),
+		Scenario.new(SearchPickCommand.WIRE_TYPE, _with_search_pick, _search_pick),
 		Scenario.new(KeyHeirloomCommand.WIRE_TYPE, _with_key_heirloom, _key_heirloom),
 		Scenario.new(KeyRecruitCommand.WIRE_TYPE, _with_key_recruit, _key_recruit),
 		Scenario.new(
@@ -478,6 +479,27 @@ func _with_item_pick() -> CampaignSession:
 	)
 	if pick != null:
 		pick.store(seat_run)
+	return made
+
+
+# A Standard combat's Results with one weapon rack's pick rolled for seat 0.
+func _with_search_pick() -> CampaignSession:
+	var made: CampaignSession = _inside(CampaignGraph.NodeType.STANDARD)
+	made.run.flow.stage = RunFlow.Stage.RESULTS
+	var seat_run: SeatRun = made.run.seat_run(0)
+	var catalog: EffectCatalog.Index = EffectCatalog.index()
+	var weapons: Array[ItemDefinition] = SearchPick.candidates_for(
+			SearchPick.Source.WEAPON_RACK, catalog
+	)
+	var search: SearchPick = null
+	if not weapons.is_empty():
+		search = SearchPick.roll(
+				RngStream.new(PICK_SEED), weapons[0].id, SearchPick.Source.WEAPON_RACK,
+				CombatMapDefinition.CombatType.STANDARD, seat_run, _events.rules, catalog, made.ids
+		)
+	if search != null:
+		var picks: Array[SearchPick] = [search]
+		SearchPick.store_all(seat_run, picks)
 	return made
 
 
@@ -633,6 +655,14 @@ func _item_pick(session: CampaignSession) -> CampaignCommand:
 	var candidates: Array[CampaignCommand] = []
 	for index: int in (pick.offers.size() if pick != null else 0):
 		candidates.append(ItemPickCommand.new(0, index, ItemPlacement.new()))
+	return _first_valid(session.run, candidates)
+
+
+func _search_pick(session: CampaignSession) -> CampaignCommand:
+	var picks: Array[SearchPick] = SearchPick.pending(session.run.seat_run(0))
+	var candidates: Array[CampaignCommand] = []
+	for index: int in (picks[0].pick.offers.size() if not picks.is_empty() else 0):
+		candidates.append(SearchPickCommand.new(0, 0, index, ItemPlacement.new()))
 	return _first_valid(session.run, candidates)
 
 

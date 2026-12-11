@@ -625,9 +625,9 @@ static func _visitor_hosts(flow_state: RunFlow) -> Dictionary[String, int]:
 # any map, their level-ups in roster order (one LEVELED_UP each), the item pick (none after a
 # Boss), then a Key combat's heirloom and recruit pick (KeyRecruit), in that order from the same
 # stream, and the combat report under COMBAT_REPORT_KEY, with every seat unit's battle stats and
-# heals (_run_combat_ended's, kept only when not empty), then its map's loot. A visitor on a
-# partner's map that failed (hosts: visitor id to that map's seat) earns no shared XP. A seat
-# whose map was lost gets nothing.
+# heals (_run_combat_ended's, kept only when not empty), then its map's loot (_apply_loot), its
+# search picks drawn last from the same stream. A visitor on a partner's map that failed (hosts:
+# visitor id to that map's seat) earns no shared XP. A seat whose map was lost gets nothing.
 static func _reward_seat(
 		run: CampaignRunState,
 		seat: int,
@@ -711,19 +711,25 @@ static func _reward_seat(
 	var loot: Array = []
 	if result.loot.has(seat):
 		loot = result.loot[seat]
-	_apply_loot(run, seat_run, loot, ids, catalog)
+	_apply_loot(run, seat_run, loot, ids, catalog, reward_stream, outcome.combat_type, rules)
 
 
 # The loot found on the seat's own map (MapObjects' contents, in the order taken), for seat_run:
-# gold added; a rune into the first empty slot; any other kind as a new item in the convoy while
-# it has room. Each item and rune records GAINED. Loot that can't be placed is reported and lost.
+# gold added; a house's consumable or a rack's weapon as a SearchPick drawn from stream, stored in
+# the order searched (after a Boss, which offers no picks, they take the convoy path below); a rune
+# into the first empty slot; any other kind as a new item in the convoy while it has room. Each
+# item and rune placed records GAINED. A chest's or shelf's find with no room is reported and lost.
 static func _apply_loot(
 		run: CampaignRunState,
 		seat_run: SeatRun,
 		loot: Array,
 		ids: InstanceIdAllocator,
-		catalog: EffectCatalog.Index
+		catalog: EffectCatalog.Index,
+		stream: RngStream,
+		combat_type: CombatMapDefinition.CombatType,
+		rules: CombatRewardRules
 ) -> void:
+	var picks: Array[SearchPick] = []
 	for entry: Variant in loot:
 		var found: Dictionary = entry if entry is Dictionary else {}
 		var kind: String = str(found.get(_LOOT_KIND, ""))
@@ -736,9 +742,19 @@ static func _apply_loot(
 		if definition_id.is_empty() or ids == null:
 			push_warning("CampaignRunState: map loot with nothing to give - %s" % [found])
 			continue
-		# ASSUMPTION: loot enters the convoy only while it has room, as every other item does; a
-		# full convoy or full rune slots lose it, since no screen asks for a discard at the battle's
-		# end.
+		if (
+				SearchPick.LOOT_SOURCES.has(kind)
+				and combat_type != CombatMapDefinition.CombatType.BOSS
+		):
+			var pick: SearchPick = SearchPick.roll(
+					stream, definition_id, SearchPick.LOOT_SOURCES[kind], combat_type, seat_run,
+					rules, catalog, ids
+			)
+			if pick == null:
+				push_warning("CampaignRunState: no search pick for map loot - %s" % [found])
+			else:
+				picks.append(pick)
+			continue
 		if kind == _LOOT_RUNE:
 			var slot: int = _empty_rune_slot(seat_run)
 			if slot >= 0:
@@ -758,6 +774,8 @@ static func _apply_loot(
 		)
 		gained.definition_id = definition_id
 		run.record(gained)
+	if not picks.is_empty():
+		SearchPick.store_all(seat_run, picks)
 
 
 # Each of the seat's units in result, in roster order: its HP, the battle's permanent deltas and

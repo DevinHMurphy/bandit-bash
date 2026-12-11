@@ -6,14 +6,14 @@
 # File:     victory_rewards.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: December 2, 2026
+# Modified: December 10, 2026
 # ==============================================================================
 
 class_name VictoryRewards
 extends RefCounted
 ## The rewards of a won combat for the Rewards stage, read from the saved run through a
 ## [CombatResultsModel]: the item pick, while the combat offered one, then a Key combat's
-## heirloom and recruit pick. Static; never instanced.
+## heirloom and recruit pick, then each search pick in the order searched. Static; never instanced.
 ##
 ## Gold is not a reward here: it is granted as the combat ends and shows as collected in the
 ## Grade stage (ui-lift.md, decision 4).
@@ -25,9 +25,9 @@ extends RefCounted
 const UNIT_SPRITES_PATH: String = "res://assets/sprites/units/unit_sprites.tres"
 
 
-## Every reward of [param model], taken ones included, in the order shown; empty for null. The
-## item pick's row shows its first offer's icon, the recruit pick's its first recruit's map sprite
-## (each the placeholder when there is none).
+## Every reward of [param model], taken ones included, in the order shown; empty for null. An
+## item or search pick's row shows its first offer's icon (a search pick's first offer is what was
+## found), the recruit pick's its first recruit's map sprite (each the placeholder with none).
 static func build(model: CombatResultsModel) -> Array[VictoryReward]:
 	var rewards: Array[VictoryReward] = []
 	if model == null:
@@ -45,6 +45,11 @@ static func build(model: CombatResultsModel) -> Array[VictoryReward]:
 		rewards.append(KeyHeirloomReward.new(model.key_heirloom, model.key_heirloom_definition))
 	if model.key_recruit != null:
 		rewards.append(KeyRecruitReward.new(model.key_recruit, _first_sprite(model.key_recruit)))
+	for index: int in model.search_lines.size():
+		var line: CombatResultsModel.SearchLine = model.search_lines[index]
+		var search_pick: SearchPickReward = SearchPickReward.new(line.search, index)
+		search_pick.icon = _first_icon(line.offers)
+		rewards.append(search_pick)
 	# TODO(TOD-001): rune rewards join here.
 	return rewards
 
@@ -64,6 +69,14 @@ static func has_taken(rewards: Array[VictoryReward]) -> bool:
 		if reward.is_taken():
 			return true
 	return false
+
+
+# The icon of the first of definitions that has one; null with none.
+static func _first_icon(definitions: Array[ItemDefinition]) -> Texture2D:
+	for definition: ItemDefinition in definitions:
+		if definition != null and definition.icon != null:
+			return definition.icon
+	return null
 
 
 # The map sprite of pick's first recruit's type; null when the table or the sprite is missing.

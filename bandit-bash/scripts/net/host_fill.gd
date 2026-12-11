@@ -6,7 +6,7 @@
 # File:     host_fill.gd
 # Author:
 # Created:  November 22, 2026
-# Modified: December 2, 2026
+# Modified: December 10, 2026
 # ==============================================================================
 
 class_name HostFill
@@ -47,6 +47,7 @@ const NOTHING_TO_FILL: PackedStringArray = [
 	LeaveNodeCommand.WIRE_TYPE,
 	StartingHeirloomCommand.WIRE_TYPE,
 	ItemPickCommand.WIRE_TYPE,
+	SearchPickCommand.WIRE_TYPE,
 	KeyHeirloomCommand.WIRE_TYPE,
 	KeyRecruitCommand.WIRE_TYPE,
 	TreasureCommand.WIRE_TYPE,

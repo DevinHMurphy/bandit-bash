@@ -6,7 +6,7 @@
 # File:     leave_node_command.gd
 # Author:
 # Created:  November 13, 2026
-# Modified: December 2, 2026
+# Modified: December 10, 2026
 # ==============================================================================
 
 class_name LeaveNodeCommand
@@ -15,10 +15,10 @@ extends CampaignCommand
 ## [constant CampaignFact.Kind.NODE_LEFT]. The node stays visited and its floor locked.
 ##
 ## Valid only inside a node, and only once every seat has settled what the node waits on: at a
-## combat's results its [ItemPick], a Key combat's [KeyHeirloom] and [KeyRecruit]; at a Treasure
-## its rolled [TreasureChest]; at a Camp its choice ([Camp]); at an open event its choice, and then
-## the surprise combat it chose, which leaves through that combat's results ([EventRunState]); an
-## Armory or a Guildhall never waits. It runs no node rules: each node's screen settles them and
+## combat's results its [ItemPick], its [SearchPick]s, a Key combat's [KeyHeirloom] and
+## [KeyRecruit]; at a Treasure its rolled [TreasureChest]; at a Camp its choice ([Camp]); at an
+## open event its choice, and then the surprise combat it chose, which leaves through that combat's
+## results ([EventRunState]); an Armory or a Guildhall never waits. It runs no node rules: each node's screen settles them and
 ## then sends it. Leaving clears those offers from every seat's pending offers, the Armory's
 ## [ArmoryStock] and the Guildhall's [GuildhallStock] from the run's shop stock, and an Unknown
 ## node's outcome ([member RunFlow.unknown]); the Unknown odds stay for the next one.
@@ -49,6 +49,8 @@ func validate(run: CampaignRunState) -> String:
 			var pick: ItemPick = ItemPick.pending(seat_run)
 			if pick != null and not pick.is_resolved:
 				return "seat %d hasn't taken or skipped its item pick" % [seat_number]
+			if SearchPick.is_any_open(seat_run):
+				return "seat %d hasn't taken or skipped a search pick" % [seat_number]
 			if KeyHeirloom.is_open(seat_run):
 				return "seat %d hasn't taken or given up its heirloom" % [seat_number]
 			if KeyRecruit.is_open(seat_run):
@@ -67,6 +69,7 @@ func resolve(run: CampaignRunState) -> void:
 			offers.erase(CampaignRunState.COMBAT_REPORT_KEY)
 			offers.erase(CampaignRunState.LOST_MAP_HEALS_KEY)
 			offers.erase(ItemPick.OFFER_KEY)
+			offers.erase(SearchPick.OFFER_KEY)
 			offers.erase(KeyHeirloom.OFFER_KEY)
 			offers.erase(KeyRecruit.OFFER_KEY)
 		offers.erase(TreasureChest.OFFER_KEY)

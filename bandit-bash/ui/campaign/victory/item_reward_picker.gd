@@ -6,18 +6,19 @@
 # File:     item_reward_picker.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: December 8, 2026
+# Modified: December 10, 2026
 # ==============================================================================
 
 class_name ItemRewardPicker
 extends RewardPicker
-## The item pick's picker: the offers and Skip ([ItemPickPanel]) in a modal, Compare
-## ([ItemPickCompare]) on the focused offer, then where a taken item goes ([PlacementPanel]). A
-## take with its placement goes as one [ItemPickCommand], Skip as another, through a
-## [CampaignLink]; once either resolves the pick is settled, so its row leaves the list, and its
-## facts play ([CampaignPlayback]), which sound the take and the scrap (GAINED, ITEM_SCRAPPED). A
-## refusal shows its reason and changes nothing. Back, or ui_cancel, closes it untouched.
-## The cards deal in as it opens and the chosen one lifts while it is placed ([RunMotion]).
+## The picker of an item pick or a search pick ([ItemPickReward]): the offers and Skip
+## ([ItemPickPanel]) under the reward's title in a modal, Compare ([ItemPickCompare]) on the focused
+## offer, then where a taken item goes ([PlacementPanel]). A take with its placement goes as one
+## command of the reward's ([method ItemPickReward.take_command]), Skip as another, through a
+## [CampaignLink]; once either resolves the pick is settled, its row leaves the list, and its facts
+## play ([CampaignPlayback]: the take and the scrap sound). A refusal shows its reason and changes
+## nothing. Back, or ui_cancel, closes it untouched. The cards deal in as it opens and the chosen
+## one lifts while it is placed ([RunMotion]).
 ##
 ## @tutorial(UL5 plan): docs/plans/2026-11-19-ul5-victory-sequence.md
 
@@ -51,6 +52,9 @@ var _reward: ItemPickReward = null
 var _seat: int = 0
 var _model: CombatResultsModel = null
 var _link: CampaignLink = null
+# The reward's pick and its offers' definitions, as _model read them; null and empty unread.
+var _pick: ItemPick = null
+var _offers: Array[ItemDefinition] = []
 
 # The offer the placement panel is placing or Compare compares; ItemPickCommand.SKIP while both
 # are closed.
@@ -104,21 +108,28 @@ func open(reward: VictoryReward, seat: int) -> void:
 	_link.refused.connect(_on_link_refused)
 	_offer_index = ItemPickCommand.SKIP
 	_model = CombatResultsModel.build(CampaignService.session, seat)
+	_pick = null
+	_offers = []
+	if _model != null and _reward != null:
+		_pick = _reward.pick_in(_model)
+		_offers = _reward.offers_in(_model)
 	_status_label.text = ""
 	visible = true
-	if _model == null or _model.pick == null:
+	if _pick == null:
 		_status_label.text = "This item pick couldn't be read; see the log."
 		_compare_button.disabled = true
 		_back_button.grab_focus()
 		return
 	var session: CampaignSession = CampaignService.session
-	_pick_panel.show_pick(
-			_model, "", session.run.seat_run(seat), EffectCatalog.index(), session.ids
+	_pick_panel.show_offers(
+			_pick, _offers, _reward.title, _reward.detail,
+			CombatResultsModel.outcome_of(_pick, _offers), session.run.seat_run(seat),
+			EffectCatalog.index(), session.ids
 	)
 	_link_buttons()
 	if not _pick_panel.focus_first():
 		_back_button.grab_focus()
-	if not _model.pick.is_resolved:
+	if not _pick.is_resolved:
 		Motion.track(self, RunMotion.deal_cards(_pick_panel.get_row()))
 	hint_context_changed.emit()
 
@@ -132,17 +143,17 @@ func get_hint_context() -> StringName:
 ## Opens Compare on the focused offer, the first when none has focus; nothing while the pick
 ## can't be read.
 func open_compare() -> void:
-	if _model == null or _model.pick == null or _model.pick.is_resolved:
+	if _pick == null or _pick.is_resolved:
 		return
 	# ASSUMPTION: (P24 442) a modal over the cards; Take goes on to the placement.
 	var index: int = maxi(_pick_panel.get_focused_index(), 0)
-	if index >= _model.offers.size():
+	if index >= _offers.size():
 		return
 	var session: CampaignSession = CampaignService.session
 	_offer_index = index
 	_compare.open(
-			session.run.seat_run(_seat), _model.offers[index],
-			_model.pick.offers[index].definition_id, EffectCatalog.index(), session.ids
+			session.run.seat_run(_seat), _offers[index],
+			_pick.offers[index].definition_id, EffectCatalog.index(), session.ids
 	)
 	hint_context_changed.emit()
 
@@ -220,7 +231,7 @@ func _placement_note(index: int, placement: ItemPlacement) -> String:
 	var session: CampaignSession = CampaignService.session
 	var seat_run: SeatRun = session.run.seat_run(_seat)
 	var item: String = CombatResultsModel.item_name(
-			_model.offers[index], _model.pick.offers[index].definition_id
+			_offers[index], _pick.offers[index].definition_id
 	)
 	match placement.destination:
 		ItemPlacement.Destination.EQUIP:
@@ -230,7 +241,7 @@ func _placement_note(index: int, placement: ItemPlacement) -> String:
 			return "%s equipped %s." % [unit_name, item]
 		ItemPlacement.Destination.SCRAP:
 			return "Scrapped %s for %d gold." % [
-				item, ItemPlacement.scrap_value(_model.offers[index], seat_run),
+				item, ItemPlacement.scrap_value(_offers[index], seat_run),
 			]
 	return "%s went to the convoy." % [item]
 
@@ -256,8 +267,8 @@ func _open_placement(index: int) -> void:
 	_lift_offer(index, true)
 	_offer_index = index
 	_placement_panel.open(
-			session.run.seat_run(_seat), _model.offers[index],
-			_model.pick.offers[index].definition_id, EffectCatalog.index(), session.ids
+			session.run.seat_run(_seat), _offers[index],
+			_pick.offers[index].definition_id, EffectCatalog.index(), session.ids
 	)
 	hint_context_changed.emit()
 
@@ -267,9 +278,10 @@ func _on_pick_panel_offer_chosen(index: int) -> void:
 
 
 func _on_pick_panel_skip_chosen() -> void:
+	var note: String = _reward.skip_note
 	_link.send(
-			ItemPickCommand.new(_seat, ItemPickCommand.SKIP),
-			func(_batch: CampaignBatch) -> void: _settle("Skipped the item pick.")
+			_reward.skip_command(_seat),
+			func(_batch: CampaignBatch) -> void: _settle(note)
 	)
 
 
@@ -287,7 +299,7 @@ func _on_compare_closed() -> void:
 func _on_placement_panel_placement_chosen(placement: ItemPlacement) -> void:
 	var index: int = _offer_index
 	_link.send(
-			ItemPickCommand.new(_seat, index, placement),
+			_reward.take_command(_seat, index, placement),
 			func(_batch: CampaignBatch) -> void: _settle(_placement_note(index, placement))
 	)
 

@@ -6,15 +6,16 @@
 # File:     map_loot_cases.gd
 # Author:
 # Created:  November 23, 2026
-# Modified: November 23, 2026
+# Modified: December 10, 2026
 # ==============================================================================
 
 extends RefCounted
 ## Loot found on a battle map ([member MapState.found]) reaching the run at the battle's end
 ## (BUG-039), for tests/campaign/run_all.gd, on real solo and 2-seat runs and maps, each against a
-## twin battle with nothing found: a won solo map's gold, consumable and rune go to the seat, each
-## item and rune with GAINED; a full convoy loses an item; in co-op what a teammate's unit took on
-## a map goes to that map's owner, and a failed map's loot to nobody.
+## twin battle with nothing found: a won solo map's gold and rune go to the seat, the rune with
+## GAINED, and a house's consumable waits as a search pick; a full convoy loses none of it; in
+## co-op what a teammate's unit took on a map goes to that map's owner, and a failed map's loot to
+## nobody. tests/campaign/search_pick_cases.gd covers the picks themselves.
 
 # The suite that runs this file; tests/case_files.gd finds it by this line.
 const SUITE: String = "campaign"
@@ -48,8 +49,8 @@ func run() -> void:
 	_test_coop()
 
 
-# A won solo map's loot: the gold added, the consumable in the convoy and the rune in a slot, each
-# with GAINED; the twin battle with nothing found differs by exactly that.
+# A won solo map's loot: the gold added, the rune in a slot with GAINED, and the consumable a
+# search pick; the twin battle with nothing found differs by exactly that.
 func _test_solo() -> void:
 	var twin: CampaignRunState = _won_battle(1, {})
 	var loot: Array = [
@@ -62,22 +63,18 @@ func _test_solo() -> void:
 	var seat_run: SeatRun = null if looted == null else looted.seat_run(0)
 	var base: SeatRun = null if twin == null else twin.seat_run(0)
 	var gained: PackedStringArray = _gained(looted)
-	var newest: String = (
-			"" if seat_run == null or seat_run.convoy.is_empty()
-			else seat_run.convoy[seat_run.convoy.size() - 1]
-	)
 	_check("BUG-039 solo: a won map's loot reaches the run", (
 			seat_run != null and base != null
 			and seat_run.gold == base.gold + HOUSE_GOLD
-			and seat_run.convoy.size() == base.convoy.size() + 1
-			and seat_run.items[newest].definition_id == CONSUMABLE
+			and seat_run.convoy == base.convoy
+			and _is_picked(seat_run)
 			and _runes(seat_run).has(RUNE) and not _runes(base).has(RUNE)
-			and gained == PackedStringArray([CONSUMABLE, RUNE])
+			and gained == PackedStringArray([RUNE])
 			and Fixture.is_whole(seat_run)
 	), "gained %s" % [gained])
 
 
-# A full convoy can't take a looted item: it is lost, and the gold still comes.
+# A full convoy loses no looted item: the consumable waits as a search pick, and the gold comes.
 func _test_full_convoy() -> void:
 	var loot: Array = [
 		{"kind": "gold", "amount": HOUSE_GOLD},
@@ -87,10 +84,11 @@ func _test_full_convoy() -> void:
 	var looted: CampaignRunState = _won_battle(1, {0: {0: loot}}, true)
 	var seat_run: SeatRun = null if looted == null else looted.seat_run(0)
 	var base: SeatRun = null if twin == null else twin.seat_run(0)
-	_check("BUG-039 solo: a full convoy loses a looted item, not the gold", (
+	_check("BUG-125 solo: a full convoy loses no looted item, nor the gold", (
 			seat_run != null and base != null
 			and seat_run.gold == base.gold + HOUSE_GOLD
 			and seat_run.convoy == base.convoy
+			and _is_picked(seat_run)
 			and _gained(looted).is_empty()
 	))
 
@@ -171,6 +169,12 @@ func _gained(run: CampaignRunState) -> PackedStringArray:
 			if fact.definition_id == CONSUMABLE or fact.definition_id == RUNE:
 				ids.append(fact.definition_id)
 	return ids
+
+
+# Whether seat_run has one search pick, of CONSUMABLE first.
+func _is_picked(seat_run: SeatRun) -> bool:
+	var picks: Array[SearchPick] = SearchPick.pending(seat_run)
+	return picks.size() == 1 and picks[0].pick.offers[0].definition_id == CONSUMABLE
 
 
 # The rune content ids in seat_run's slots.
