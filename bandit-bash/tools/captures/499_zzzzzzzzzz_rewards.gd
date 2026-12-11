@@ -6,17 +6,17 @@
 # File:     499_zzzzzzzzzz_rewards.gd
 # Author:
 # Created:  December 8, 2026
-# Modified: December 8, 2026
+# Modified: December 10, 2026
 # ==============================================================================
 
 extends "res://tools/captures/capture_group.gd"
 ## The reward screens as their boards draw them, each a won combat's Results staged on the run: a
 ## weapon pick on RewardCards, Compare on it by pad (the weapon table), X moving it to the next
 ## unit; an equipment pick and its Compare (the kind-and-effects table); a pouch pick taken into a
-## full convoy (the scrap step); the recap with a level-up, a hurt unit's HP and a fallen unit; a
-## Key combat's rewards, its heirloom and its recruits on RewardCards; and a Treasure chest's
-## Legendary trinket, which draws the missing-art mark. Each pick is skipped, every staged thing
-## put back and the node left; the route is put back, so the group ends on the map. Runs after
+## full convoy (the scrap step); the report with a level-up's chip, a hurt unit's HP and a fallen
+## unit; a Key combat's rewards, its heirloom and its recruits on RewardCards; and a Treasure
+## chest, opened, its Legendary trinket drawing the missing-art mark. Each pick is skipped, every
+## staged thing put back and the node left; the route is put back, so the group ends on the map. Runs after
 ## 499_zzzzzzzzzz_armory_guildhall by name.[br]
 ## Needs: the map with the throwaway run, as 499_zzzzzzzzzz_armory_guildhall leaves it.
 
@@ -26,8 +26,6 @@ const Fixture = preload("res://tests/campaign/node_fixture.gd")
 const SCREEN_TREASURE: int = 14
 
 # VictoryOverlay.Stage values: the script can't name the overlay, whose script names autoloads.
-const STAGE_RECAP_LEVEL_UPS: int = 2
-const STAGE_RECAP_DONE: int = 3
 const STAGE_REWARDS: int = 4
 
 # Offers per pick, as the real ones hold.
@@ -153,20 +151,13 @@ func _recap() -> void:
 			ItemPick.Slot.WEAPON, true, "rewards_board_recap_hp", report, false
 	)
 	if overlay != null:
-		(overlay.call(&"get_primary_button") as Button).pressed.emit()
+		# A press ends the play: the level-up's chip pops, the rewards come in.
 		overlay.call(&"skip")
 		await frames(SETTLE_FRAMES)
-		if (overlay.call(&"get_stage") as int) == STAGE_RECAP_LEVEL_UPS:
-			await fade_capture("rewards_board_recap_level_up")
-		while (overlay.call(&"get_stage") as int) == STAGE_RECAP_LEVEL_UPS:
-			(overlay.call(&"get_primary_button") as Button).pressed.emit()
-			await tree.process_frame
-		await frames(SETTLE_FRAMES)
-		if (overlay.call(&"get_stage") as int) == STAGE_RECAP_DONE:
+		if (overlay.call(&"get_stage") as int) == STAGE_REWARDS:
 			await fade_capture("rewards_board_recap_hp")
 		else:
-			fail("the staged recap didn't settle (stage %d)" % [overlay.call(&"get_stage")])
-		await _to_rewards(overlay)
+			fail("the staged report didn't settle (stage %d)" % [overlay.call(&"get_stage")])
 		var picker: Control = await _open_row(overlay)
 		if picker != null:
 			await _skip_and_leave(picker)
@@ -224,7 +215,12 @@ func _chest_placeholder() -> void:
 	chest.item = ItemPick.Offer.new(trinket.id, campaign().ids.next_item_id(trinket.display_name))
 	chest.store(seat_run)
 	note("rewards_board_chest_placeholder: a Rare chest staged with %s" % [trinket.display_name])
-	await goto(SCREEN_TREASURE, "rewards_board_chest_placeholder")
+	node(^"SceneRouter").call(&"goto_screen", SCREEN_TREASURE)
+	await frames(SETTLE_FRAMES)
+	# Shut until opened (RF-097): the open shows the trinket's card.
+	(scene().call(&"get_open_button") as Button).pressed.emit()
+	await frames(SETTLE_FRAMES)
+	await fade_capture("rewards_board_chest_placeholder")
 	(scene().call(&"get_leave_button") as Button).pressed.emit()
 	await frames(SETTLE_FRAMES)
 	(scene().call(&"get_confirm_dialog") as LeaveConfirmDialog).confirmed.emit()
@@ -284,11 +280,9 @@ func _results(
 
 func _to_rewards(overlay: Node) -> void:
 	overlay.call(&"skip")
-	while (overlay.call(&"get_stage") as int) < STAGE_REWARDS:
-		(overlay.call(&"get_primary_button") as Button).pressed.emit()
-		overlay.call(&"skip")
-		await tree.process_frame
 	await frames(SETTLE_FRAMES)
+	if (overlay.call(&"get_stage") as int) != STAGE_REWARDS:
+		fail("a press didn't end the victory's play (stage %d)" % [overlay.call(&"get_stage")])
 
 
 # The key heirloom and recruit pick a Key combat adds, drawn as the game draws them.

@@ -6,7 +6,7 @@
 # File:     event_option_card.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: December 7, 2026
+# Modified: December 10, 2026
 # ==============================================================================
 
 class_name EventOptionCard
@@ -23,7 +23,7 @@ extends Button
 ## It reads no input action itself.
 
 ## The words under the share bar on the option this seat voted for.
-const OWN_VOTE_TEXT: String = "Your vote"  # ASSUMPTION: (P24 246)
+const OWN_VOTE_TEXT: String = "Your vote"  # In the accent (P24 246).
 
 # The look of a refused option's lines, in place of each one's own: muted labels, and muted
 # effect text with its keywords still coloured.
@@ -51,7 +51,7 @@ var _styles: Dictionary[Control, StringName] = {}
 
 @onready var _content: MarginContainer = %Content
 @onready var _title_label: Label = %Title
-@onready var _text_label: Label = %OptionText
+@onready var _text_label: EffectText = %OptionText
 @onready var _effects_text: EffectText = %Effects
 @onready var _problem_label: Label = %Problem
 @onready var _tag_chip: PanelContainer = %TagChip
@@ -66,7 +66,7 @@ func _ready() -> void:
 	for line: Control in _lines():
 		_styles[line] = line.theme_type_variation
 	# The refusal reads in the danger text token, as the boards draw it; no label type carries it.
-	# ASSUMPTION: (P24 254) token overrides here, not a new theme type in game_theme.tres.
+	# Token overrides here, not a new theme type in game_theme.tres (P24 254).
 	_problem_label.add_theme_color_override(&"font_color", UiTokens.color(UiTokens.DANGER_TEXT))
 	_own_vote_label.add_theme_color_override(&"font_color", UiTokens.color(UiTokens.ACCENT))
 	_own_vote_label.text = OWN_VOTE_TEXT
@@ -96,7 +96,7 @@ func show_option(
 		])
 		return
 	_title_label.text = shown.option.title
-	_text_label.text = shown.option.text
+	_text_label.marked_text = shown.option.text
 	_text_label.visible = not shown.option.text.is_empty()
 	_effects_text.marked_text = "\n".join(lines)
 	_effects_text.visible = not lines.is_empty()
@@ -127,7 +127,7 @@ func show_option(
 func get_card_text() -> String:
 	var lines: PackedStringArray = [_title_label.text]
 	if _text_label.visible:
-		lines.append(_text_label.text)
+		lines.append(_text_label.get_plain_text())
 	if _effects_text.visible:
 		lines.append(_effects_text.get_plain_text())
 	if _tag_chip.visible:
@@ -154,6 +154,12 @@ func get_share_text() -> String:
 ## The gains and curse as shown, keywords and all, for tests.
 func get_effect_text() -> EffectText:
 	return _effects_text
+
+
+## The option's text as shown, keywords and all: the card's first text, so the one holding the
+## column key or pad focus opens. For tests.
+func get_option_text() -> EffectText:
+	return _text_label
 
 
 ## Sizes the card to its content now: [member card_size]'s width, and its height or the content's,

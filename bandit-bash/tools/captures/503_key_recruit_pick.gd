@@ -6,7 +6,7 @@
 # File:     503_key_recruit_pick.gd
 # Author:
 # Created:  December 2, 2026
-# Modified: December 7, 2026
+# Modified: December 10, 2026
 # ==============================================================================
 
 extends "res://tools/captures/capture_group.gd"
@@ -66,8 +66,8 @@ func _pick_shots() -> void:
 		fail("the Results screen shows no victory sequence")
 		await _back_home(staged)
 		return
-	for _press: int in 2:
-		overlay.get_primary_button().pressed.emit()
+	# A press ends the play on Rewards.
+	overlay.skip()
 	await frames(SETTLE_FRAMES)
 	await capture("key_recruit_rewards")
 	var row: RewardRow = null

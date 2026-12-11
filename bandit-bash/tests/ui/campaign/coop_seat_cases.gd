@@ -6,7 +6,7 @@
 # File:     coop_seat_cases.gd
 # Author:
 # Created:  November 21, 2026
-# Modified: December 8, 2026
+# Modified: December 10, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -17,7 +17,8 @@ extends RefCounted
 ## the teammate names them. Seat 1's starting heirloom taken while seat 0's is open waits on the
 ## screen by name. The Team panel by mouse, keys and pad; the Armory's Team tab by pad, keys and
 ## mouse. Each gated screen's Leave or Continue
-## reads Ready, a refusal taking it back (Grade's Continue stays plain), Team usable while Ready;
+## reads Ready, a refusal taking it back (the victory play's Leave stays plain and out of reach),
+## Team usable while Ready;
 ## the starting offer's ready status by seat. No file under ui/ reads seats[0]. No press here
 ## moves the run to another screen, so nothing changes scene.
 ## Writes save files, so it runs only with a test user folder; it deletes user://saves/ before
@@ -306,8 +307,11 @@ func _test_treasure() -> void:
 		chest.store(session.run.seat_run(seat))
 	var screen: Control = _add(TREASURE_SCENE)
 	var view: ChestView = screen.call(&"get_chest_view")
-	_check.call("treasure: seat 1's chest shows", (
-			view.get_gold_text().contains("45")
+	var shut: bool = view.is_shut() and view.get_gold_text().is_empty()
+	_batches.clear()
+	_click(view.get_chest_button())
+	_check.call("treasure: seat 1's chest shows once clicked open, sending nothing", (
+			shut and view.get_gold_text().contains("45") and _batches.is_empty()
 	), view.get_gold_text())
 	_batches.clear()
 	_click(screen.call(&"get_open_button") as Button)
@@ -577,9 +581,9 @@ func _test_results() -> void:
 	var primary: ReadyToggle = overlay.get_primary_button() as ReadyToggle
 	var at_grade: String = primary.text
 	var grade_toggles: bool = primary.toggle_mode
-	# Grade, then the recap (no XP to fill), then Rewards, empty for seat 1.
-	for _press: int in 2:
-		overlay.get_primary_button().pressed.emit()
+	var grade_disabled: bool = primary.disabled
+	# The play ends at once on Rewards, empty for seat 1.
+	overlay.skip()
 	_batches.clear()
 	overlay.get_primary_button().pressed.emit()
 	_check.call("results: Leave sends seat 1's; the teammate's open heirloom refuses it by name", (
@@ -587,8 +591,8 @@ func _test_results() -> void:
 			and overlay.get_status_text()
 			== "Can't do that: Player 1 hasn't taken or given up its heirloom."
 	), "%s; stage %d" % [overlay.get_status_text(), overlay.get_stage()])
-	_check.call("results: Grade's Continue stays a plain button; Rewards' Leave is Ready", (
-			at_grade == "Continue" and not grade_toggles
+	_check.call("results: the play's Leave stays plain, out of reach; Rewards' Leave is Ready", (
+			at_grade == "Leave" and not grade_toggles and grade_disabled
 			and primary.text == "Ready" and primary.solo_text == "Leave"
 			and primary.toggle_mode and not primary.is_ready()
 			and not overlay.get_ready_status().visible

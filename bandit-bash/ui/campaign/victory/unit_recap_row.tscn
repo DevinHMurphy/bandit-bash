@@ -3,12 +3,26 @@
 [ext_resource type="Script" path="res://ui/campaign/victory/unit_recap_row.gd" id="1_row"]
 [ext_resource type="PackedScene" path="res://ui/campaign/victory/xp_bar.tscn" id="2_bar"]
 [ext_resource type="PackedScene" path="res://ui/common/bars/hp_bar.tscn" id="3_hp"]
+[ext_resource type="Resource" path="res://assets/sprites/units/unit_sprites.tres" id="4_sprites"]
 
 [node name="UnitRecapRow" type="Button"]
 custom_minimum_size = Vector2(0, 32)
 size_flags_horizontal = 3
 action_mode = 0
+flat = true
 script = ExtResource("1_row")
+sprites = ExtResource("4_sprites")
+
+[node name="Back" type="PanelContainer" parent="."]
+show_behind_parent = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_type_variation = &"InsetPanel"
 
 [node name="Content" type="MarginContainer" parent="."]
 unique_name_in_owner = true
@@ -19,56 +33,80 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-theme_override_constants/margin_left = 12
+theme_override_constants/margin_left = 10
 theme_override_constants/margin_top = 8
-theme_override_constants/margin_right = 12
+theme_override_constants/margin_right = 10
 theme_override_constants/margin_bottom = 8
 
-[node name="Column" type="VBoxContainer" parent="Content"]
+[node name="Line" type="HBoxContainer" parent="Content"]
 layout_mode = 2
 mouse_filter = 2
+theme_override_constants/separation = 10
 
-[node name="Top" type="HBoxContainer" parent="Content/Column"]
-layout_mode = 2
-mouse_filter = 2
-theme_override_constants/separation = 12
-
-[node name="Name" type="Label" parent="Content/Column/Top"]
+[node name="Sprite" type="TextureRect" parent="Content/Line"]
 unique_name_in_owner = true
+texture_filter = 1
+custom_minimum_size = Vector2(40, 40)
+layout_mode = 2
+size_flags_vertical = 0
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Column" type="VBoxContainer" parent="Content/Line"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_type_variation = &"HeaderLabel"
+mouse_filter = 2
+theme_override_constants/separation = 3
+
+[node name="Top" type="HBoxContainer" parent="Content/Line/Column"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 6
+
+[node name="Name" type="Label" parent="Content/Line/Column/Top"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(24, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"CardNameLabel"
 text = "Unit"
+clip_text = true
 text_overrun_behavior = 3
 
-[node name="Tag" type="Label" parent="Content/Column/Top"]
+[node name="Tag" type="Label" parent="Content/Line/Column/Top"]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
-theme_type_variation = &"HeaderLabel"
+theme_type_variation = &"TagLabel"
 text = "Standout"
 
-[node name="Stats" type="Label" parent="Content/Column"]
+[node name="Level" type="Label" parent="Content/Line/Column/Top"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_type_variation = &"BodyLabel"
-text = "Kills 0 · Damage dealt 0 · Damage taken 0 · Healed 0"
+theme_type_variation = &"MutedLabel"
+text = "Lv 1"
+
+[node name="Stats" type="Label" parent="Content/Line/Column"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+text = "Kills 0 · Dealt 0 · Taken 0 · Healed 0"
 autowrap_mode = 3
 
-[node name="HpRow" type="HBoxContainer" parent="Content/Column"]
+[node name="HpRow" type="HBoxContainer" parent="Content/Line/Column"]
 unique_name_in_owner = true
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 8
 
-[node name="HpLabel" type="Label" parent="Content/Column/HpRow"]
+[node name="HpLabel" type="Label" parent="Content/Line/Column/HpRow"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(96, 0)
 layout_mode = 2
 theme_type_variation = &"MutedLabel"
 text = "HP 0 / 0"
 
-[node name="HpBar" parent="Content/Column/HpRow" instance=ExtResource("3_hp")]
+[node name="HpBar" parent="Content/Line/Column/HpRow" instance=ExtResource("3_hp")]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 8)
 layout_mode = 2
@@ -76,18 +114,37 @@ size_flags_horizontal = 3
 size_flags_vertical = 4
 bar_height = 6.0
 
-[node name="Heals" type="VBoxContainer" parent="Content/Column"]
+[node name="Heals" type="VBoxContainer" parent="Content/Line/Column"]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
 mouse_filter = 2
 
-[node name="Xp" type="Label" parent="Content/Column"]
+[node name="Gains" type="Label" parent="Content/Line/Column"]
 unique_name_in_owner = true
+visible = false
 layout_mode = 2
-theme_type_variation = &"MutedLabel"
-text = "+0 XP"
+theme_type_variation = &"SmallLabel"
+text = "Level 2: MGT +1"
+autowrap_mode = 3
 
-[node name="XpBar" parent="Content/Column" instance=ExtResource("2_bar")]
+[node name="XpRow" type="HBoxContainer" parent="Content/Line/Column"]
 unique_name_in_owner = true
 layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="XpBar" parent="Content/Line/Column/XpRow" instance=ExtResource("2_bar")]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+shows_level = false
+shows_count = false
+bar_height = 6.0
+
+[node name="Xp" type="Label" parent="Content/Line/Column/XpRow"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"TagLabel"
+text = "+0 XP"

@@ -43,20 +43,20 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-theme_override_constants/margin_left = 16
-theme_override_constants/margin_top = 16
-theme_override_constants/margin_right = 16
+theme_override_constants/margin_left = 48
+theme_override_constants/margin_top = 32
+theme_override_constants/margin_right = 48
 theme_override_constants/margin_bottom = 56
 
 [node name="Column" type="VBoxContainer" parent="Root/Layout"]
-custom_minimum_size = Vector2(720, 0)
 layout_mode = 2
-size_flags_horizontal = 4
 mouse_filter = 2
-theme_override_constants/separation = 16
+theme_override_constants/separation = 24
 
 [node name="Ribbon" type="PanelContainer" parent="Root/Layout/Column"]
+custom_minimum_size = Vector2(420, 0)
 layout_mode = 2
+size_flags_horizontal = 4
 mouse_filter = 2
 theme_type_variation = &"RibbonPanel"
 
@@ -71,59 +71,66 @@ horizontal_alignment = 1
 unique_name_in_owner = true
 layout_mode = 2
 
-[node name="Stages" type="Control" parent="Root/Layout/Column"]
+[node name="Panels" type="HBoxContainer" parent="Root/Layout/Column"]
+unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 3
 mouse_filter = 2
+theme_override_constants/separation = 20
+alignment = 1
 
-[node name="VictoryGradeStage" parent="Root/Layout/Column/Stages" instance=ExtResource("2_grade")]
+[node name="VictoryGradeStage" parent="Root/Layout/Column/Panels" instance=ExtResource("2_grade")]
 unique_name_in_owner = true
 visible = false
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
+layout_mode = 2
 
-[node name="VictoryRecapStage" parent="Root/Layout/Column/Stages" instance=ExtResource("3_recap")]
+[node name="VictoryRecapStage" parent="Root/Layout/Column/Panels" instance=ExtResource("3_recap")]
 unique_name_in_owner = true
 visible = false
-layout_mode = 1
+layout_mode = 2
 
-[node name="VictoryRewardsStage" parent="Root/Layout/Column/Stages" instance=ExtResource("4_rewards")]
+[node name="RewardsPanel" type="PanelContainer" parent="Root/Layout/Column/Panels"]
 unique_name_in_owner = true
-visible = false
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
+custom_minimum_size = Vector2(300, 0)
+layout_mode = 2
+size_flags_vertical = 0
+mouse_filter = 2
+theme_type_variation = &"MenuCardPanel"
 
-[node name="Footer" type="HBoxContainer" parent="Root/Layout/Column"]
+[node name="RewardsColumn" type="VBoxContainer" parent="Root/Layout/Column/Panels/RewardsPanel"]
 layout_mode = 2
 mouse_filter = 2
-theme_override_constants/separation = 12
+theme_override_constants/separation = 8
 
-[node name="Status" type="Label" parent="Root/Layout/Column/Footer"]
+[node name="VictoryRewardsStage" parent="Root/Layout/Column/Panels/RewardsPanel/RewardsColumn" instance=ExtResource("4_rewards")]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+
+[node name="Status" type="Label" parent="Root/Layout/Column/Panels/RewardsPanel/RewardsColumn"]
 unique_name_in_owner = true
 layout_mode = 2
-size_flags_horizontal = 3
-size_flags_vertical = 4
 theme_type_variation = &"MutedLabel"
 autowrap_mode = 3
 
-[node name="TeamReadyStatus" parent="Root/Layout/Column/Footer" instance=ExtResource("10_ready_status")]
+[node name="PrimaryButton" parent="Root/Layout/Column/Panels/RewardsPanel/RewardsColumn" instance=ExtResource("9_toggle")]
 unique_name_in_owner = true
-layout_mode = 2
-size_flags_vertical = 4
-
-[node name="PrimaryButton" parent="Root/Layout/Column/Footer" instance=ExtResource("9_toggle")]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(140, 36)
+custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
 theme_type_variation = &"PrimaryButton"
+
+[node name="LostNote" type="Label" parent="Root/Layout/Column/Panels/RewardsPanel/RewardsColumn"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+text = "Skipped picks are lost."
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="TeamReadyStatus" parent="Root/Layout/Column/Panels/RewardsPanel/RewardsColumn" instance=ExtResource("10_ready_status")]
+unique_name_in_owner = true
+layout_mode = 2
 
 [node name="PickerHolder" type="Control" parent="Root"]
 unique_name_in_owner = true
@@ -145,17 +152,15 @@ layout_mode = 1
 unique_name_in_owner = true
 script = ExtResource("7_hints")
 actions = Dictionary[StringName, PackedStringArray]({
-&"BOSS": PackedStringArray("ui_up", "ui_down", "ui_accept", "ui_cancel"),
+&"BOSS": PackedStringArray("ui_up", "ui_down", "ui_left", "ui_right", "ui_accept", "ui_cancel"),
 &"COMPARE": PackedStringArray("ui_left", "ui_right", "ui_up", "ui_down", "ui_accept", "compare_item", "ui_cancel"),
 &"CONFIRM": PackedStringArray("ui_left", "ui_right", "ui_accept", "ui_cancel"),
-&"FILL": PackedStringArray("ui_accept", "skip_playback", "fast_forward", "ui_cancel"),
-&"GRADE": PackedStringArray("ui_accept", "ui_cancel"),
 &"HEIRLOOM": PackedStringArray("ui_up", "ui_down", "ui_accept", "ui_cancel"),
 &"ITEM": PackedStringArray("ui_up", "ui_down", "ui_left", "ui_right", "ui_accept", "compare_item", "ui_cancel"),
 &"PICK": PackedStringArray("ui_up", "ui_down", "ui_left", "ui_right", "ui_accept", "ui_cancel"),
 &"PLACE": PackedStringArray("ui_up", "ui_down", "ui_accept", "ui_cancel"),
-&"RECAP": PackedStringArray("ui_up", "ui_down", "ui_accept", "ui_cancel"),
-&"REWARDS": PackedStringArray("ui_up", "ui_down", "ui_accept", "ui_cancel")
+&"PLAY": PackedStringArray("ui_accept", "fast_forward", "ui_cancel"),
+&"REWARDS": PackedStringArray("ui_up", "ui_down", "ui_left", "ui_right", "ui_accept", "ui_cancel")
 })
 
 [node name="ControlHintBar" parent="Root" node_paths=PackedStringArray("controller", "device") instance=ExtResource("8_bar")]
@@ -168,6 +173,8 @@ labels = Dictionary[String, String]({
 "BOSS/ui_accept": "Select",
 "BOSS/ui_cancel": "Pause",
 "BOSS/ui_down": "Move",
+"BOSS/ui_left": "Move",
+"BOSS/ui_right": "Move",
 "BOSS/ui_up": "Move",
 "COMPARE/compare_item": "Next unit",
 "COMPARE/ui_accept": "Choose",
@@ -180,12 +187,6 @@ labels = Dictionary[String, String]({
 "CONFIRM/ui_cancel": "Stay",
 "CONFIRM/ui_left": "Move",
 "CONFIRM/ui_right": "Move",
-"FILL/fast_forward": "Fast",
-"FILL/skip_playback": "Skip",
-"FILL/ui_accept": "Skip",
-"FILL/ui_cancel": "Pause",
-"GRADE/ui_accept": "Continue",
-"GRADE/ui_cancel": "Pause",
 "HEIRLOOM/ui_accept": "Choose",
 "HEIRLOOM/ui_cancel": "Back",
 "HEIRLOOM/ui_down": "Move",
@@ -210,13 +211,14 @@ labels = Dictionary[String, String]({
 "PLACE/ui_cancel": "Back",
 "PLACE/ui_down": "Choose",
 "PLACE/ui_up": "Choose",
-"RECAP/ui_accept": "Select",
-"RECAP/ui_cancel": "Pause",
-"RECAP/ui_down": "Move",
-"RECAP/ui_up": "Move",
+"PLAY/fast_forward": "Fast",
+"PLAY/ui_accept": "Skip",
+"PLAY/ui_cancel": "Pause",
 "REWARDS/ui_accept": "Select",
 "REWARDS/ui_cancel": "Pause",
 "REWARDS/ui_down": "Move",
+"REWARDS/ui_left": "Move",
+"REWARDS/ui_right": "Move",
 "REWARDS/ui_up": "Move",
 "ui_accept": "Select",
 "ui_cancel": "Back",

@@ -20,7 +20,7 @@ script = ExtResource("5_revive")
 [sub_resource type="Resource" id="Resource_prayer"]
 script = ExtResource("2_opt")
 title = "Offer a Prayer"
-text = "One fallen unit returns at critical health (10% of max HP, at least 1)."
+text = "One fallen unit returns at critical health (10% of max [kw=hp]HP[/kw], at least 1)."
 requirements = SubResource("Resource_fallen")
 outcomes = Array[ExtResource("3_out")]([SubResource("Resource_revive")])
 

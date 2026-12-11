@@ -6,7 +6,7 @@
 # File:     event_definition.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: November 19, 2026
+# Modified: December 10, 2026
 # ==============================================================================
 
 class_name EventDefinition
@@ -41,7 +41,8 @@ const MAX_OPTIONS: int = 3
 ## Its name, shown as the event's heading, such as "Dark Goblet".
 @export var title: String = ""
 
-## The scene the player reads before choosing.
+## The scene the player reads before choosing: marked text ([EffectText]), each keyword tagged
+## [code][kw=<id>]Word[/kw][/code].
 @export_multiline var text: String = ""
 
 ## The event's picture on its screen. [b]Unset:[/b] the screen's placeholder art.

@@ -21,7 +21,7 @@ amount = -4
 [sub_resource type="Resource" id="Resource_drink"]
 script = ExtResource("2_opt")
 title = "Drink Deep"
-text = "A chosen unit gains +2 MGT and loses 4 max HP, permanently."
+text = "A chosen unit gains +2 [kw=mgt]MGT[/kw] and loses 4 max [kw=hp]HP[/kw], permanently."
 outcomes = Array[ExtResource("3_out")]([SubResource("Resource_mgt"), SubResource("Resource_max_hp")])
 
 [sub_resource type="Resource" id="Resource_infusion"]
@@ -34,7 +34,7 @@ stat_deltas = Dictionary[int, float]({
 [sub_resource type="Resource" id="Resource_infuse"]
 script = ExtResource("2_opt")
 title = "Infuse"
-text = "A chosen weapon gains \"Hit dealt: heal 2\" and +2 weight."
+text = "A chosen weapon gains \"[kw=hit]Hit[/kw] dealt: [kw=heal]heal[/kw] 2\" and +2 weight."
 outcomes = Array[ExtResource("3_out")]([SubResource("Resource_infusion")])
 
 [sub_resource type="Resource" id="Resource_goblet"]

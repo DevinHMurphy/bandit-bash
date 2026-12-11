@@ -6,7 +6,7 @@
 # File:     key_recruit_screen_cases.gd
 # Author:
 # Created:  December 2, 2026
-# Modified: December 7, 2026
+# Modified: December 10, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -585,8 +585,7 @@ func _session() -> CampaignSession:
 
 # Grade, then the recap (no XP to fill), then Rewards.
 func _to_rewards(overlay: VictoryOverlay) -> void:
-	for _press: int in 2:
-		overlay.get_primary_button().pressed.emit()
+	overlay.skip()
 
 
 func _row_titles(overlay: VictoryOverlay) -> PackedStringArray:

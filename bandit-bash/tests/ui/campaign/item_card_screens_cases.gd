@@ -6,7 +6,7 @@
 # File:     item_card_screens_cases.gd
 # Author:
 # Created:  November 20, 2026
-# Modified: November 20, 2026
+# Modified: December 10, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -99,7 +99,7 @@ func _test_treasure(session: CampaignSession) -> void:
 	_remove_screen()
 
 
-# The Treasure screen opened on a Rare chest holding definition; the chest card's who-can-use row.
+# The Treasure screen on a Rare chest holding definition, opened; the chest card's who-can-use row.
 func _chest_row(session: CampaignSession, definition: ItemDefinition) -> ItemUsableBy:
 	var chest: TreasureChest = TreasureChest.new()
 	chest.tier = ContentIds.HEIRLOOM_RARE
@@ -111,6 +111,7 @@ func _chest_row(session: CampaignSession, definition: ItemDefinition) -> ItemUsa
 	_root.add_child(screen)
 	screen.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	screen.size = SCREEN_SIZE
+	(screen.call(&"get_open_button") as Button).pressed.emit()
 	var view: ChestView = screen.call(&"get_chest_view")
 	if view == null or not view.get_item_card().visible:
 		return null

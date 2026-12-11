@@ -6,7 +6,7 @@
 # File:     event_panel.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: December 8, 2026
+# Modified: December 10, 2026
 # ==============================================================================
 
 class_name EventPanel
@@ -142,6 +142,9 @@ var _refocus_option: int = EventRunState.NO_OPTION
 # The keyword ids of the column shown on the summary for key or pad focus; empty while none.
 var _column_ids: PackedStringArray = []
 
+# The summary text showing that column; null while none does.
+var _column_text: EffectText = null
+
 # The seat's gold when the event was last read; -1 before. What the outcome's gold flies from.
 var _shown_gold: int = -1
 
@@ -156,7 +159,7 @@ var _shown_gold: int = -1
 @onready var _leave_button: ReadyToggle = %LeaveButton
 @onready var _team_button: Button = %TeamButton
 @onready var _status_label: Label = %Status
-@onready var _placement: PlacementPanel = %PlacementPanel  # ASSUMPTION: (P24 243)
+@onready var _placement: PlacementPanel = %PlacementPanel  # Inline (P24 243).
 @onready var _hand_over: EventHandOverPanel = %EventHandOverPanel
 
 
@@ -177,17 +180,17 @@ func _ready() -> void:
 	_team_button.pressed.connect(_on_team_button_pressed)
 	get_viewport().gui_focus_changed.connect(_on_viewport_gui_focus_changed)
 	# Focus released to nothing changes no focus owner, so the buttons report leaving too.
-	# ASSUMPTION: (P24 289) the kicker reads in the muted text token, as the Event board draws it.
+	# The kicker reads in the muted text token, as the Event board draws it (P24 289).
 	_kicker.add_theme_color_override(&"font_color", UiTokens.color(UiTokens.TEXT_MUTED))
 	# A problem reads in the danger text token, as the boards draw refusals.
 	_status_label.add_theme_color_override(&"font_color", UiTokens.color(UiTokens.DANGER_TEXT))
 	_leave_button.focus_exited.connect(_refresh_keywords)
 	_team_button.focus_exited.connect(_refresh_keywords)
-	var lines: EffectText = _summary.get_effect_text()
-	# Connected after the text's own handlers, so the column is set again after each hover change.
-	lines.meta_hover_started.connect(_on_summary_meta_hover_changed)
-	lines.meta_hover_ended.connect(_on_summary_meta_hover_changed)
-	lines.mouse_exited.connect(_refresh_keywords)
+	# Connected after the texts' own handlers, so the column is set again after each hover change.
+	for marked: EffectText in _summary.get_effect_texts():
+		marked.meta_hover_started.connect(_on_summary_meta_hover_changed)
+		marked.meta_hover_ended.connect(_on_summary_meta_hover_changed)
+		marked.mouse_exited.connect(_refresh_keywords)
 
 
 func _exit_tree() -> void:
@@ -510,7 +513,7 @@ func _show_card(card: EventOptionCard, shown: EventView.OptionView, step: Step) 
 				own_vote == shown.index
 		)
 		return
-	# ASSUMPTION: (P24 245) the drafted tags name what choosing the option asks next.
+	# The drafted tags name what choosing the option asks next (P24 245).
 	var tag: String = "" if not refusal.is_empty() else EventScreenModel.pick_tag(
 			shown.option, seat_run, _catalog
 	)
@@ -577,7 +580,7 @@ func _show_hand_over() -> void:
 	_show_chosen_story()
 	_show_team_parts()
 	_enter(Step.HAND_OVER)
-	_hand_over.show_hand_over(  # ASSUMPTION: (P24 253)
+	_hand_over.show_hand_over(  # The shared HandOverRow look (P24 253).
 			seat_run,
 			EventOutcome.living_unit(seat_run, _choice.replaced_id),
 			EventScreenModel.joining(
@@ -679,8 +682,8 @@ func _collapse_to(pick: EventOptionCard, others: Array[EventOptionCard]) -> void
 			card.visible = false
 	_cards.move_child(pick, 0)
 	pick.offset_transform_enabled = true
-	# ASSUMPTION: (P24 508) the pick slides its whole way up, past motion.md's 24-unit move limit,
-	# as the Motion board draws it.
+	# The pick slides its whole way up, past motion.md's 24-unit move limit, as the Motion board
+	# draws it (P24 508).
 	pick.offset_transform_position = Vector2(0.0, 0.0 if Motion.reduced else stood)
 
 
@@ -823,23 +826,38 @@ func _seat_count() -> int:
 	return _session.run.events.seats.size()
 
 
-# Shows the summary's keywords as a column beside it while Leave, Fight or Team holds key or pad
-# focus on the outcome, and hides it once none does; meanwhile a hovered keyword, already in the
-# column, shows no tooltip of its own. Rebuilds only when the column changed, or a hover or new
-# lines replaced it.
+# Shows every keyword of the summary's texts as one column, on its first text, while Leave, Fight
+# or Team holds key or pad focus on the outcome, and hides it once none does; meanwhile a hovered
+# keyword, already in the column, shows no tooltip of its own. Rebuilds only when the column
+# changed, or a hover or new lines replaced it.
 func _refresh_keywords() -> void:
-	var lines: EffectText = _summary.get_effect_text()
-	if not _has_outcome_key_focus():
+	var texts: Array[EffectText] = []
+	for marked: EffectText in _summary.get_effect_texts():
+		if marked.is_visible_in_tree():
+			texts.append(marked)
+	if not _has_outcome_key_focus() or texts.is_empty():
 		# Only the column is the panel's to hide: a hovered keyword keeps its tooltip.
-		if not _column_ids.is_empty():
-			_column_ids = PackedStringArray()
-			lines.hide_tooltips()
+		if not _column_ids.is_empty() and is_instance_valid(_column_text):
+			_column_text.hide_tooltips()
+		_column_ids = PackedStringArray()
+		_column_text = null
 		return
-	var ids: PackedStringArray = lines.get_keyword_ids()
-	if ids == _column_ids and lines.get_shown_tooltips().size() == ids.size():
+	# The changes hold the column when they show, as before the other texts were marked.
+	var host: EffectText = texts[0]
+	if texts.has(_summary.get_effect_text()):
+		host = _summary.get_effect_text()
+	for marked: EffectText in texts:
+		if marked != host:
+			marked.hide_tooltips()
+	var ids: PackedStringArray = _summary.get_keyword_ids()
+	var is_shown: bool = host.get_shown_tooltips().size() == ids.size()
+	if host == _column_text and ids == _column_ids and is_shown:
 		return
+	if is_instance_valid(_column_text) and _column_text != host:
+		_column_text.hide_tooltips()
 	_column_ids = ids
-	lines.show_tooltips(ids)
+	_column_text = host
+	host.show_tooltips(ids)
 
 
 # Whether Leave (or Fight) or Team holds focus a key or pad gave on the shown outcome, not a

@@ -6,7 +6,7 @@
 # File:     reward_row.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: November 19, 2026
+# Modified: December 10, 2026
 # ==============================================================================
 
 class_name RewardRow
@@ -57,6 +57,7 @@ func get_title() -> String:
 	return _title_label.text
 
 
-# The button sizes to its content, which it doesn't lay out itself.
+# The button sizes to its content, which it doesn't lay out itself: the detail wraps to the
+# Rewards panel's width, and the row never gets narrower than its icon, title and hint.
 func _fit() -> void:
-	custom_minimum_size = Vector2(0.0, _content.get_combined_minimum_size().y)
+	custom_minimum_size = _content.get_combined_minimum_size()

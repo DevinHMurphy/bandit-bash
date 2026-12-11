@@ -6,7 +6,7 @@
 # File:     run_all.gd
 # Author:
 # Created:  November 15, 2026
-# Modified: December 8, 2026
+# Modified: December 10, 2026
 # ==============================================================================
 
 extends "res://tests/ui/ui_suite.gd"
@@ -17,18 +17,18 @@ extends "res://tests/ui/ui_suite.gd"
 ## choices, the run bar, legend and hints; the run bar's heirlooms on every visit, a staged War
 ## Ledger's saved count included, reached by H and by R3 and left by Esc and B), the battle
 ## won and its victory sequence over the board
-## (Grade, Recap filling and skipped, level-ups, Rewards, the item picker and placement: to the
-## convoy, scrapped, equipped, Back by pad without the pause menu; Leave), a quit and Continue
-## mid-recap reopening it on Grade with the same report and, once taken, on Rewards with the row
-## gone, an Unknown node that became an event (rolled and drawn before it shows, an option taken,
-## Leave; the placeholder if no event can be drawn), a Treasure (its chest rolled before it
-## shows, a quit and Continue showing the same chest, taken by the device of its turn, its gains
-## sounding once), and the
+## (one screen: the play from Grade ended by one press of each device, level-up chips, Rewards,
+## the item picker and placement: to the convoy, scrapped, equipped, Back by pad without the pause
+## menu; Leave), a quit and Continue before the take replaying it from Grade with the same report
+## and, once taken, opening on Rewards with the row gone, an Unknown node that became an event
+## (rolled and drawn before it shows, an option taken, Leave; the placeholder if no event can be
+## drawn), a Treasure (its chest rolled before it shows, shut, a quit and Continue showing the
+## same chest, opened then taken by the device of its turn, its gains sounding once), and the
 ## Boss's End run reaching the run's end. Pad glyphs show. No control asks for focus outside the
 ## tree (BUG-017).
 ## Campaign facts play ([CampaignPlayback]; its cases, playback_cases.gd, run first): the run's
-## start once on the first map, each chosen node once with its sound, each level-up card's own
-## fact with one level_up voice. Every map node is 32 units or more, the choice scrolled in view.
+## start once on the first map, each chosen node once with its sound, each level-up chip's own
+## fact, sounding level_up. Every map node is 32 units or more, the choice scrolled in view.
 ##
 ## Run from the repo root:
 ## [code]godot --headless --path bandit-bash --script res://tests/ui/campaign/run_all.gd[/code].
@@ -63,8 +63,6 @@ const STARTING_PRESSES: int = 8
 # script names autoloads (see the base).
 const STAGE_GRADE: int = 0
 const STAGE_RECAP_FILLING: int = 1
-const STAGE_RECAP_LEVEL_UPS: int = 2
-const STAGE_RECAP_DONE: int = 3
 const STAGE_REWARDS: int = 4
 const STAGE_PICKING: int = 5
 const STAGE_CONFIRM_LEAVE: int = 6
@@ -124,11 +122,8 @@ var _watched_buses: Array[CampaignBus] = []
 var _cue_reader: FactCueListener = null
 var _cue_bus: CampaignBus = CampaignBus.new()
 
-# How many level-up cards each victory has shown, and how many LEVELED_UP facts had played when
-# it opened.
-var _cards_shown: int = 0
-var _level_ups_at_open: int = 0
-var _level_up_cards_checked: int = 0
+# How many victories have checked their level-ups' chips and sound.
+var _level_ups_checked: int = 0
 
 # Nodes entered so far, the node the last choice should have entered, and the route planned on
 # the first map (_plan_route).
@@ -611,7 +606,6 @@ func _begin_victory(overlay: Node, on_board: bool) -> void:
 	_is_on_board = on_board
 	_checked_stages = {}
 	_victory_device = "keyboard" if _boss_step == 1 else DEVICES[_results_done % DEVICES.size()]
-	_cards_shown = 0
 
 
 # One action on the victory sequence for its stage; a stage's checks run the first time it shows.
@@ -621,25 +615,11 @@ func _step_victory() -> void:
 	var is_first: bool = not _checked_stages.has(stage)
 	_checked_stages[stage] = true
 	match stage:
-		STAGE_GRADE:
+		STAGE_GRADE, STAGE_RECAP_FILLING:
 			if is_first:
 				_check_grade(overlay)
-			_accept(_primary(overlay))
-		STAGE_RECAP_FILLING:
-			if is_first:
 				_check_recap(overlay)
-			_skip_fill(overlay)
-		STAGE_RECAP_LEVEL_UPS:
-			if is_first:
-				var card: LevelUpCard = _recap(overlay).get_level_up_card()
-				_check("victory %d: each level-up shows on a card, Continue moving on" % [
-					_entered,
-				], card.visible and not card.get_text().is_empty(), card.get_text())
-			var before: int = _quiet_level_ups()
-			_accept(_primary(overlay))
-			_check_card_sound(overlay, before)
-		STAGE_RECAP_DONE:
-			_on_recap_done(overlay)
+			_skip_play(overlay)
 		STAGE_REWARDS:
 			_on_rewards(overlay)
 		STAGE_PICKING:
@@ -651,27 +631,27 @@ func _step_victory() -> void:
 			_end()
 
 
-# Grade shows the grades and the gold as collected, Continue focused, with the GRADE hints; over
-# the board the backdrop is bg at 85%, after a resume the board is gone.
+# The play's start: the grades and the gold collected, Leave out of reach with the PLAY hints;
+# over the board the backdrop is bg at 85%, after a resume the board is gone.
 func _check_grade(overlay: Node) -> void:
 	var model: CombatResultsModel = _model_of(overlay)
 	if _boss_step == 1:
-		_check("boss: the sequence opens on Grade, Boss defeated", (
+		_check("boss: the sequence plays from Grade, Boss defeated", (
 				model != null and model.is_boss and _title_of(overlay) == "Boss defeated"
 		), _title_of(overlay))
 		return
 	var lines: PackedStringArray = _grade_lines(overlay)
 	var backdrop: ColorRect = overlay.get_node(^"%Backdrop")
-	_check("victory %d: Grade shows the grades and %d gold collected, Continue focused" % [
+	_check("victory %d: the play shows the grades and %d gold, Leave out of reach" % [
 		_entered, 0 if model == null else model.grades.gold,
 	], (
 			model != null
 			and not model.is_boss
 			and _title_of(overlay) == "Victory"
 			and lines.size() >= 4
-			and lines[lines.size() - 1] == "%d gold collected" % [model.grades.gold]
-			and _primary(overlay).has_focus()
-			and _overlay_hints(overlay) == &"GRADE"
+			and _grade_stage_of(overlay).get_gold() == model.grades.gold
+			and _primary(overlay).disabled and not _primary(overlay).has_focus()
+			and _overlay_hints(overlay) == &"PLAY"
 	), "%s; %s" % [", ".join(lines), _overlay_hints(overlay)])
 	_check("victory %d: %s" % [
 		_entered, "over the board, bg at 85%" if _is_on_board else "resumed over its backdrop",
@@ -681,8 +661,11 @@ func _check_grade(overlay: Node) -> void:
 	))
 
 
-# Recap: a row per standing unit then the fallen, one Standout, every unit's stats, bars filling.
+# The report beside the grades: a card per standing unit then the fallen, one Standout, every
+# unit's stats, the bars filling.
 func _check_recap(overlay: Node) -> void:
+	if _boss_step == 1:
+		return
 	var model: CombatResultsModel = _model_of(overlay)
 	var rows: Array[UnitRecapRow] = _recap(overlay).get_rows()
 	var standouts: int = 0
@@ -690,44 +673,53 @@ func _check_recap(overlay: Node) -> void:
 	for row: UnitRecapRow in rows:
 		standouts += 1 if row.get_tag_text() == "Standout" else 0
 		unread += 1 if row.get_stats_text() == UnitRecapRow.NO_STATS else 0
-	_check("victory %d: Recap has a row per unit with its stats and one Standout, bars filling" % [
+	_check("victory %d: the report: a card per unit with its stats, one Standout, bars filling" % [
 		_entered,
 	], (
 			rows.size() == model.xp_lines.size() + model.fallen_lines.size()
 			and rows.size() == _run().seat_run(0).army.size()
 			and standouts == (0 if model.standout_name.is_empty() else 1)
 			and unread == 0
+			and _recap(overlay).visible and _grade_stage_of(overlay).visible
 			and _recap(overlay).is_filling()
-			and _overlay_hints(overlay) == &"FILL"
-	), "%d rows, %d standouts, %d unread; %s" % [
-		rows.size(), standouts, unread, _overlay_hints(overlay),
-	])
+	), "%d rows, %d standouts, %d unread" % [rows.size(), standouts, unread])
 
 
-# Skips the fills by the device: X, LT, or a click on Continue; every bar then shows its end.
-func _skip_fill(overlay: Node) -> void:
+# Ends the play by the device's first press: X, A, or a click on the report's heading. The press
+# still acts, and here none does anything else. Every bar then shows its end, each level reached
+# its chip, and the rewards are in.
+func _skip_play(overlay: Node) -> void:
 	var before: int = _quiet_level_ups()
 	match _victory_device:
 		"keyboard":
 			_press_key(KEY_X)
 		"pad":
 			_use_pad()
-			_press_axis(JOY_AXIS_TRIGGER_LEFT)
+			_press_pad(JOY_A)
 		_:
-			_click(_primary(overlay).get_global_rect().get_center())
+			var report: Rect2 = _recap(overlay).get_global_rect()
+			_click(report.position + Vector2(report.size.x * 0.5, 12.0))
+	var leveled: Dictionary[String, bool] = {}
+	for line: CombatResultsModel.LevelUpLine in _model_of(overlay).level_up_lines:
+		leveled[line.unit_id] = true
 	var at_end: bool = true
+	var chips: bool = true
 	for row: UnitRecapRow in _recap(overlay).get_rows():
 		var line: CombatResultsModel.XpLine = row.get_line()
 		if line.award != null:
 			at_end = at_end and row.get_xp_bar().get_shown_xp() == line.xp
 			at_end = at_end and row.get_xp_bar().get_shown_level() == line.level
-	_check("victory %d (%s): skip ends every fill, each bar at its unit's XP now" % [
+		chips = chips and row.is_level_reached() == leveled.has(line.unit_id)
+	var stage: int = overlay.call(&"get_stage")
+	_check("victory %d (%s): one press ends the play: bars at their end, level chips, Rewards" % [
 		_entered, _victory_device,
-	], (overlay.call(&"get_stage") as int) != STAGE_RECAP_FILLING and at_end)
-	_check_card_sound(overlay, before)
+	], stage == STAGE_REWARDS and at_end and chips, "stage %d, at end %s, chips %s" % [
+		stage, at_end, chips,
+	])
+	_check_level_up_sound(overlay, before)
 
 
-# Silences every sound, so a level-up voice playing afterwards started with the next card, and
+# Silences every sound, so a level-up voice playing afterwards started with the press, and
 # returns how many LEVELED_UP facts have played.
 func _quiet_level_ups() -> int:
 	var cues: CuePlayer = root.get_node(^"AudioService").call(&"get_cue_player")
@@ -735,56 +727,32 @@ func _quiet_level_ups() -> int:
 	return _played(CampaignFact.Kind.LEVELED_UP).size()
 
 
-# After a step that may show a level-up card: a card over a won board played its unit's own
-# LEVELED_UP fact once and one level_up voice sounds (the listener's; the overlay plays none);
-# after a resume the log holds no such fact, so the card is silent. No card: nothing played.
-func _check_card_sound(overlay: Node, before: int) -> void:
+# After the press: over a won board each level-up played its unit's own LEVELED_UP fact once and
+# level_up sounds (the listener's; the overlay plays none); after a resume the log holds no such
+# fact, so the chips are silent. No level-up: nothing played.
+func _check_level_up_sound(overlay: Node, before: int) -> void:
 	var ups: Array[CampaignFact] = _played(CampaignFact.Kind.LEVELED_UP)
 	var cues: CuePlayer = root.get_node(^"AudioService").call(&"get_cue_player")
 	var voices: int = cues.playing_count(LEVEL_UP_CUE)
-	if (overlay.call(&"get_stage") as int) != STAGE_RECAP_LEVEL_UPS:
-		_check("victory %d: no card, no level-up sound" % [_entered], (
+	var lines: Array[CombatResultsModel.LevelUpLine] = _model_of(overlay).level_up_lines
+	if lines.is_empty():
+		_check("victory %d: no level-up, no level-up sound" % [_entered], (
 				ups.size() == before and voices == 0
 		), "%d facts played, %d voices" % [ups.size() - before, voices])
 		return
-	_cards_shown += 1
-	_level_up_cards_checked += 1
-	var lines: Array[CombatResultsModel.LevelUpLine] = _model_of(overlay).level_up_lines
-	var unit_id: String = lines[_cards_shown - 1].unit_id if _cards_shown <= lines.size() else ""
-	var sounds: int = 1 if _is_on_board else 0
-	var is_own: bool = sounds == 0 or ups[ups.size() - 1].actor_id == unit_id
-	_check("victory %d: level-up card %d sounds %s through the listener" % [
-		_entered, _cards_shown, "once" if sounds == 1 else "nothing (resumed)",
-	], ups.size() == before + sounds and voices == sounds and is_own, (
+	_level_ups_checked += 1
+	var expected: int = lines.size() if _is_on_board else 0
+	var played: PackedStringArray = []
+	for fact: CampaignFact in ups.slice(before):
+		played.append(fact.actor_id)
+	var is_own: bool = true
+	for line: CombatResultsModel.LevelUpLine in lines:
+		is_own = is_own and (expected == 0 or played.has(line.unit_id))
+	_check("victory %d: %d level-up chips sound %s through the listener" % [
+		_entered, lines.size(), "their facts" if expected > 0 else "nothing (resumed)",
+	], ups.size() == before + expected and (voices > 0) == (expected > 0) and is_own, (
 			"%d facts played, %d voices, own %s" % [ups.size() - before, voices, is_own]
 	))
-
-
-# The still recap: by pad, up from Continue reaches the rows and down comes back; the keyboard's
-# first Results quits here and checks the reopened sequence; then Continue.
-func _on_recap_done(overlay: Node) -> void:
-	var rows: Array[UnitRecapRow] = _recap(overlay).get_rows()
-	if _victory_device == "pad" and not rows.is_empty():
-		_press_pad(JOY_BUTTON_DPAD_UP)
-		var on_row: bool = rows[rows.size() - 1].has_focus()
-		_press_pad(JOY_BUTTON_DPAD_DOWN)
-		_check("victory (pad): up from Continue reaches the rows, down comes back", (
-				on_row and _primary(overlay).has_focus()
-		))
-	if _victory_device == "keyboard" and _resume_step == 0:
-		_snapshot = _victory_text(overlay)
-		_resume_step = 1
-		_overlay = null
-		_quit_and_continue()
-		return
-	if _resume_step == 1:
-		_check("victory: a quit mid-recap and Continue reopen it on Grade with the same report", (
-				_checked_stages.has(STAGE_GRADE)
-				and _victory_text(overlay) == _snapshot
-				and not _model_of(overlay).pick.is_resolved
-		), " | ".join(_victory_text(overlay)))
-		_resume_step = 2
-	_accept(_primary(overlay))
 
 
 # Rewards: the open pick's row, chosen by the device; once taken, the row gone and Leave; the
@@ -803,6 +771,20 @@ func _on_rewards(overlay: Node) -> void:
 		_boss_step = 2
 		_overlay = null
 		_press_key(KEY_ENTER)
+		return
+	if _resume_step == 1:
+		# Under instant motion the landing ends at once, so the play may first show its fills.
+		_check("victory: a quit before the take and Continue replay it, the same report", (
+				(_checked_stages.has(STAGE_GRADE) or _checked_stages.has(STAGE_RECAP_FILLING))
+				and _victory_text(overlay) == _snapshot
+				and not model.pick.is_resolved
+		), "%s, was %s" % [" | ".join(_victory_text(overlay)), " | ".join(_snapshot)])
+		_resume_step = 2
+	elif _victory_device == "keyboard" and _resume_step == 0 and not rows.is_empty():
+		_snapshot = _victory_text(overlay)
+		_resume_step = 1
+		_overlay = null
+		_quit_and_continue()
 		return
 	if _resume_step == 3:
 		_check("victory: after a quit once taken, Continue reopens on Rewards, the row gone", (
@@ -850,6 +832,8 @@ func _choose_reward(overlay: Node, rows: Array[RewardRow]) -> void:
 	if _victory_device == "mouse" and not _checked_stages.has(STAGE_CONFIRM_LEAVE):
 		_click(_primary(overlay).get_global_rect().get_center())
 		return
+	if _victory_device == "pad":
+		_check_pad_report(overlay, rows[0])
 	_results_with[_victory_device] = true
 	match _victory_device:
 		"keyboard":
@@ -859,6 +843,22 @@ func _choose_reward(overlay: Node, rows: Array[RewardRow]) -> void:
 		"pad":
 			_use_pad()
 			_press_pad(JOY_A)
+
+
+# By pad, left from the reward row reaches the report's first card and right comes back to it.
+func _check_pad_report(overlay: Node, row: RewardRow) -> void:
+	var cards: Array[UnitRecapRow] = _recap(overlay).get_rows()
+	_use_pad()
+	_press_pad(JOY_BUTTON_DPAD_LEFT)
+	var on_card: bool = not cards.is_empty() and cards[0].has_focus()
+	# Right moves along the first line of cards, then out of it to the row.
+	for _move: int in 2:
+		if row.has_focus():
+			break
+		_press_pad(JOY_BUTTON_DPAD_RIGHT)
+	_check("victory (pad): left from the reward row reaches the report, right comes back", (
+			on_card and row.has_focus()
+	))
 
 
 # The leave dialog the mouse's Leave opened: it names the open pick, Stay is focused, and a click
@@ -1060,19 +1060,20 @@ func _on_placeholder(scene: Node) -> void:
 			_press_key(KEY_ENTER)
 
 
-# A Treasure on the route: its chest rolled and saved before it shows, Open focused; the first
-# one quits and Continues with the chest open and shows the same chest. Then the device of its
-# turn opens it (a Legendary to the convoy), the take sounding item_obtained once, and leaves on
-# Continue.
+# A Treasure on the route: its chest rolled and saved before it shows, shut, Open focused; the
+# first one quits and Continues with the screen open and shows the same chest, shut again. Then
+# the device of its turn opens it (the mouse on the chest itself), its contents showing and Take
+# in Open's place, and takes it (a Legendary to the convoy), the take sounding item_obtained
+# once, and leaves on Continue.
 func _on_treasure(scene: Node) -> void:
 	var device: String = DEVICES[(_entered - 1) % DEVICES.size()]
 	var chest: TreasureChest = TreasureChest.pending(_run().seat_run(0))
 	var open_button: Button = scene.call(&"get_open_button")
 	var view: ChestView = scene.call(&"get_chest_view")
 	if _treasure_step == 1:
-		_check("treasure: a quit and Continue with the chest open shows the same chest", (
+		_check("treasure: a quit and Continue with the screen open shows the same chest, shut", (
 				chest != null and JSON.stringify(chest.capture()) == _treasure_snapshot
-				and open_button.has_focus()
+				and open_button.has_focus() and view.is_shut()
 		), _treasure_snapshot)
 		_treasure_step = 2
 	else:
@@ -1082,9 +1083,11 @@ func _on_treasure(scene: Node) -> void:
 		], (
 				chest != null and not chest.is_resolved
 				and view.get_size_text().begins_with(chest.size_name())
-				and open_button.has_focus()
+				and view.is_shut() and view.get_look() == ChestView.Look.SHUT
+				and view.get_contents().all(func(row: Control) -> bool: return not row.visible)
+				and open_button.has_focus() and open_button.text == "Open the chest"
 				and _hint_context(scene) == &"CHEST"
-		), "%s; %s" % [view.get_size_text(), _hint_context(scene)])
+		), "%s; %s; %s" % [view.get_size_text(), open_button.text, _hint_context(scene)])
 	if _treasure_step == 0:
 		_treasure_step = 1
 		_treasure_snapshot = JSON.stringify(chest.capture()) if chest != null else ""
@@ -1095,9 +1098,23 @@ func _on_treasure(scene: Node) -> void:
 	var panel: PlacementPanel = scene.call(&"get_placement_panel")
 	match device:
 		"mouse":
-			_click(open_button.get_global_rect().get_center())
+			_click(view.get_chest_button().get_global_rect().get_center())
 		"pad":
 			_use_pad()
+			_press_pad(JOY_A)
+		_:
+			_press_key(KEY_ENTER)
+	_check("treasure %d (%s): a first press opens the chest: contents shown, Take, nothing yet" % [
+		_entered, device,
+	], (
+			not view.is_shut() and open_button.text == "Take" and open_button.has_focus()
+			and TreasureChest.is_open(_run().seat_run(0))
+			and _played(CampaignFact.Kind.GAINED).size() == gains_before
+	), open_button.text)
+	match device:
+		"mouse":
+			_click(open_button.get_global_rect().get_center())
+		"pad":
 			_press_pad(JOY_A)
 		_:
 			_press_key(KEY_ENTER)
@@ -1148,8 +1165,8 @@ func _finish_walk() -> void:
 	_check("walk: no control asked for focus outside the tree (BUG-017, BUG-026)", (
 			focus_errors.is_empty()
 	), "; ".join(focus_errors))
-	if _level_up_cards_checked == 0:
-		_skip("level-up sound", "no victory on the seed's route reached a level-up card")
+	if _level_ups_checked == 0:
+		_skip("level-up sound", "no victory on the seed's route reached a level-up")
 
 
 # Puts the run at its Boss's results, as a won Boss battle leaves it (a report, no pick), and
@@ -1375,13 +1392,14 @@ func _find_overlay(scene: Node) -> Node:
 	return null
 
 
-# What the sequence shows, as text: the grades, each recap row and its bar, the open rewards.
+# What the sequence shows, as text: the grades, each report card, its level and its bar, the open
+# rewards.
 func _victory_text(overlay: Node) -> PackedStringArray:
 	var text: PackedStringArray = _grade_lines(overlay)
 	for row: UnitRecapRow in _recap(overlay).get_rows():
 		var bar: XpBar = row.get_xp_bar()
-		text.append("%s %s %s Lv %d %d" % [
-			row.get_line().name, row.get_tag_text(), row.get_stats_text(),
+		text.append("%s %s %s %s Lv %d %d" % [
+			row.get_line().name, row.get_tag_text(), row.get_stats_text(), row.get_level_text(),
 			bar.get_shown_level(), bar.get_shown_xp(),
 		])
 	for reward: VictoryReward in VictoryRewards.open_of(VictoryRewards.build(_model_of(overlay))):
@@ -1412,6 +1430,11 @@ func _model_of(overlay: Node) -> CombatResultsModel:
 func _primary(overlay: Node) -> Button:
 	var button: Button = overlay.call(&"get_primary_button")
 	return button
+
+
+func _grade_stage_of(overlay: Node) -> VictoryGradeStage:
+	var stage: VictoryGradeStage = overlay.call(&"get_grade_stage")
+	return stage
 
 
 func _recap(overlay: Node) -> VictoryRecapStage:

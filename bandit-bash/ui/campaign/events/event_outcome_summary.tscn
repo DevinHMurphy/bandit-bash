@@ -22,21 +22,18 @@ theme_type_variation = &"TitleLabel"
 text = "Option"
 autowrap_mode = 3
 
-[node name="OutcomeText" type="Label" parent="."]
+[node name="OutcomeText" parent="." instance=ExtResource("2_text")]
 unique_name_in_owner = true
 visible = false
 custom_minimum_size = Vector2(638, 0)
 layout_mode = 2
-theme_type_variation = &"MutedLabel"
-autowrap_mode = 3
+theme_type_variation = &"EffectTextMuted"
 
-[node name="Text" type="Label" parent="."]
+[node name="Text" parent="." instance=ExtResource("2_text")]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(638, 0)
 layout_mode = 2
-theme_type_variation = &"BodyLabel"
-text = "What it does."
-autowrap_mode = 3
+marked_text = "What it does."
 
 [node name="Changes" type="PanelContainer" parent="."]
 unique_name_in_owner = true

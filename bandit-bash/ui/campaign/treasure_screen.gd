@@ -6,20 +6,22 @@
 # File:     treasure_screen.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: December 7, 2026
+# Modified: December 10, 2026
 # ==============================================================================
 
 extends Control
 ## A Treasure node: the local seat's chest ([ChestView]) in a [ScreenHost], under its run bar and
 ## over its hint bar, with Open and Leave in the chest's panel and in co-op Team ([TeamPanel]).[br]
 ## On entry the chests not yet rolled are rolled and saved ([OpenTreasureCommand]), so Continue
-## shows the same chest. Open takes it whole ([TreasureCommand]); a Legendary item asks where it
-## goes ([PlacementPanel]) first. Leave ([ReadyToggle], Ready in co-op) on an unopened chest asks
-## first ([LeaveConfirmDialog]) and gives it up; then it is the seat's Ready at the [ScreenGate]
-## ([TeamReadyStatus]), and once every seat is through (solo: at once) [LeaveNodeCommand] goes. A
-## refusal or Stay takes Ready back. Commands go through a [CampaignLink], which saves; a refusal
-## shows its reason. Each batch rebuilds the screen and plays its facts ([CampaignPlayback]); the
-## resolved Leave returns to the map. Opened at another stage, it moves on.
+## shows the same chest, shut (RF-097). Open (or a click on the chest) only reveals what's inside,
+## on this seat and unsaved; then Take (or a click) takes it whole ([TreasureCommand]), a
+## Legendary item asking where it goes ([PlacementPanel]) first. Leave ([ReadyToggle], Ready in
+## co-op) on an unsettled chest asks first ([LeaveConfirmDialog]) and gives it up; then it is the
+## seat's Ready at the [ScreenGate] ([TeamReadyStatus]), and once every seat is through (solo: at
+## once) [LeaveNodeCommand] goes. A refusal or Stay takes Ready back. Commands go through a
+## [CampaignLink], which saves; a refusal shows its reason. Each batch rebuilds the screen and
+## plays its facts ([CampaignPlayback]); the resolved Leave returns to the map. Opened at another
+## stage, it moves on.
 ##
 ## @tutorial(Campaign and run flow): docs/plans/2026-10-24-campaign-run-flow.md
 
@@ -42,8 +44,10 @@ extends Control
 #   "team_panel"           -> Tab; pad X          (co-op, read in _input before the GUI, which
 #                             takes Tab for focus: opens the team panel; again closes it. Not
 #                             while the pause menu is open)
-#   Mouse: clicks on the buttons and choices; hovering an heirloom shows its tooltip; while Open
-#   has focus, the chest names its weapon's wielders.
+#   Any press first ends the motion playing (Motion.skip_sequence), then acts.
+#   Mouse: clicks on the buttons and choices; a click on the chest opens it, a second takes it;
+#   hovering an heirloom shows its tooltip; while Take has focus, the chest names its weapon's
+#   wielders.
 # ============================================================
 
 ## The hint context while the chest shows.
@@ -61,6 +65,18 @@ const HINT_CONFIRM: StringName = &"CONFIRM"
 ## The run bar's title while the chest shows.
 const RUN_BAR_TITLE: String = "Treasure"
 
+## The open button's words while the chest is shut, as the Treasure board has them.
+const OPEN_TEXT: String = "Open the chest"
+
+# ASSUMPTION: (P24 657) "Take"; RF-097 says "click to take" and no board draws the step.
+## The open button's words once the chest is open, before it is taken.
+const TAKE_TEXT: String = "Take"
+
+# ASSUMPTION: (P24 658) the Armory's buy pulse (1 → 1.04 → 1); no board times the chest's open.
+## How far the chest swells as it opens.[br]
+## [b]Units:[/b] times its size.
+const OPEN_PULSE: float = 1.04
+
 ## The input action that moves focus onto the run bar's heirlooms.
 const HEIRLOOMS_ACTION: StringName = &"open_heirlooms"
 
@@ -75,6 +91,9 @@ const TEAM_ACTION: StringName = &"team_panel"
 @export var hint_labels: Dictionary[String, String] = {}
 
 var _is_leaving: bool = false
+# Whether this seat opened its chest: what's inside shows. Local and unsaved, so a resumed run
+# shows it shut again.
+var _is_revealed: bool = false
 var _seat: int = 0
 var _context: StringName = HINT_CHEST
 var _link: CampaignLink = null
@@ -104,11 +123,12 @@ func _ready() -> void:
 	_link = CampaignLink.new(session, _seat, CampaignService.submit_command)
 	_link.batch_resolved.connect(_on_link_batch_resolved)
 	_link.refused.connect(_on_link_refused)
-	# ASSUMPTION: (P24 284) hosted: the host's run bar and hint bar, the heirlooms on its bar.
+	# Hosted: the host's run bar and hint bar, the heirlooms on its bar (P24 284).
 	_chrome = RunScreenChrome.new(self)
 	_chrome.heirlooms_opened.connect(_on_chrome_heirlooms_opened)
 	_chrome.heirlooms_closed.connect(_on_chrome_heirlooms_closed)
 	_open_button.pressed.connect(_on_open_button_pressed)
+	_chest_view.chest_pressed.connect(_on_open_button_pressed)
 	_open_button.focus_entered.connect(_chest_view.show_names_tip)
 	_open_button.focus_exited.connect(_chest_view.hide_names_tip)
 	_gate = ScreenGate.new(SceneRouter.Screen.TREASURE, _ready_status)
@@ -145,6 +165,8 @@ func _exit_tree() -> void:
 
 
 func _input(event: InputEvent) -> void:
+	if Motion.is_press(event):
+		Motion.skip_sequence(self)
 	if _is_leaving or _link == null or not event.is_pressed() or event.is_echo():
 		return
 	if _chrome.is_on_heirlooms():
@@ -251,17 +273,18 @@ func _chest() -> TreasureChest:
 	return TreasureChest.pending(CampaignService.session.run.seat_run(_seat))
 
 
-# Shows the run as saved: the chest, Open while it is shut, Leave styled as the way on once it is
-# settled.
+# Shows the run as saved: the chest (shut until this seat opens it), Open then Take while it is
+# unsettled, Leave styled as the way on once it is settled.
 func _refresh() -> void:
 	var run: CampaignRunState = CampaignService.session.run
 	var chest: TreasureChest = _chest()
 	_chest_view.show_chest(
-			chest, EffectCatalog.index(), run.seat_run(_seat), CampaignService.session.ids
+			chest, EffectCatalog.index(), run.seat_run(_seat), CampaignService.session.ids,
+			_is_revealed
 	)
 	var is_open: bool = chest != null and not chest.is_resolved
 	_open_button.visible = is_open
-	_open_button.text = "Open the chest"
+	_open_button.text = TAKE_TEXT if _is_revealed else OPEN_TEXT
 	_leave_button.solo_text = "Leave" if is_open else "Continue"
 	_leave_button.theme_type_variation = &"" if is_open else &"PrimaryButton"
 	_status_label.visible = not _status_label.text.is_empty()
@@ -283,7 +306,8 @@ func _link_buttons() -> void:
 		button.focus_neighbor_bottom = self_path
 
 
-# Open while the chest is open, else Leave. Deferred from _ready, so the screen may be gone.
+# Open (or Take) while the chest is unsettled, else Leave. Deferred from _ready, so the screen may
+# be gone.
 func _focus_default() -> void:
 	if not is_inside_tree() or _is_leaving:
 		return
@@ -337,7 +361,7 @@ func _taken_note(chest: TreasureChest) -> String:
 		parts.append(CombatResultsModel.item_name(
 				catalog.item(chest.item.definition_id), chest.item.definition_id
 		))
-	# ASSUMPTION: (P24 282) the game's line on what was taken, not the board's note line.
+	# The game's line on what was taken, not the board's note line (P24 282).
 	return "The chest was empty." if parts.is_empty() else "Took %s." % [", ".join(parts)]
 
 
@@ -393,11 +417,30 @@ func _on_link_refused(reason: String) -> void:
 		_show_status("Can't do that: %s." % [reason])
 
 
+# Reveals what's inside on the seat's first open (RF-097): the chest swells through its opening
+# look to the open one as its contents rise in, one after another. Nothing is sent or saved.
+func _reveal() -> void:
+	_is_revealed = true
+	_refresh()
+	_chest_view.show_look(ChestView.Look.OPENING)
+	var opening: Tween = Motion.pulse(_chest_view.get_emblem(), OPEN_PULSE)
+	opening.tween_callback(_chest_view.show_look.bind(ChestView.Look.OPEN))
+	Motion.track(self, opening)
+	Motion.track(self, Motion.stagger(_chest_view.get_contents(), Motion.Stagger.ROWS))
+	if _open_button.has_focus():
+		# Deferred past the containers' sort, so the names open beside the card's laid-out place.
+		_chest_view.show_names_tip.call_deferred()
+
+
+# The open button or a click on the chest: the first reveals it, the next takes it.
 func _on_open_button_pressed() -> void:
 	if _is_leaving:
 		return
 	var chest: TreasureChest = _chest()
 	if chest == null or chest.is_resolved:
+		return
+	if not _is_revealed:
+		_reveal()
 		return
 	if chest.item == null:
 		_take(null)

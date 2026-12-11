@@ -1494,6 +1494,20 @@ UR14, UR3.
 - Points still open after the build: rows 630 to 632, 645 and 646 wait on the user; the army
   view on Lane C's screens; game-vision.md's fallen-unit line to match the convoy rule.
 
+**UR31: the post-combat screen, Treasure's chest and event keywords.** medium · 🟡 · depends on:
+UR22. Lane C.
+- RF-096 (one screen), RF-097 and BUG-130, the parts that don't wait for request 7.
+- Built (December 10, 2026; P24 650 to 662): the victory on one screen, as Victory draws it, with
+  the grades landing then the bars filling and one press ending the play; a level-up as a
+  "Level N" chip and gains line on its unit's report card (`LevelUpCard` removed); the report two
+  cards to a line, scrolling within its room; Treasure's chest shut on entry, a press revealing
+  its contents locally and Take sending today's command, with one texture per look for the art
+  to come; the event story, option and outcome texts through `EffectText`, the 11 events' data
+  tagged with keyword markup.
+- Points still open after the build: rows 652 to 658, 661 and 662 wait on the user; the ribbon's
+  subtitle (656); the run-lost screen, the chest's art, event backgrounds and reward previews
+  wait for request 7.
+
 **UR23: recaptures and the capture suite.** Lane G · medium · 🟢 · depends on: every step above;
 the capture-fix step.
 - Spread the capture numbers out, retire the shots of screens that are gone, add reduced-motion

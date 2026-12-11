@@ -6,7 +6,7 @@
 # File:     unique_claim_screen_cases.gd
 # Author:
 # Created:  November 22, 2026
-# Modified: November 22, 2026
+# Modified: December 10, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -97,6 +97,8 @@ func _test_treasure() -> void:
 		_stage_chest(session.run.seat_run(seat), BROTHERS)
 	var screen: Control = _add(TREASURE_SCENE)
 	var view: ChestView = screen.call(&"get_chest_view")
+	# Opened first: a shut chest shows nothing inside.
+	(screen.call(&"get_open_button") as Button).pressed.emit()
 	var shown: String = view.get_heirloom_card().heirloom_name
 	_submit(TreasureCommand.new(0, true, null, BROTHERS))
 	var chest: TreasureChest = TreasureChest.pending(session.run.seat_run(1))
@@ -118,6 +120,8 @@ func _test_treasure() -> void:
 	screen = _add(TREASURE_SCENE)
 	_batches.clear()
 	(screen.call(&"get_open_button") as Button).grab_focus()
+	# The first Enter opens the chest, the second takes it.
+	_press_key(KEY_ENTER)
 	_press_key(KEY_ENTER)
 	var status: String = screen.call(&"get_status_text")
 	_check.call("treasure (keys): a unique heirloom the teammate owns is refused by name", (

@@ -6,17 +6,17 @@
 # File:     node_screen_cases.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: December 7, 2026
+# Modified: December 10, 2026
 # ==============================================================================
 
 extends RefCounted
 ## The Treasure and Camp screens, the Key combat's heirloom picker and the map's army view for
 ## tests/ui/campaign/run_all.gd, on a real solo run through the real SaveService and
 ## CampaignService, at 1280×720. Each by keyboard, mouse and pad: the chest rolled and saved on
-## entry and taken by Enter, a Legendary placed by clicks, Leave's question answered by B without
-## the pause menu; the Feast cooking by keys, Train by clicks (the commander greyed out), re-gearing
-## and a bare Feast by pad, refused choices saying why; the heirloom taken by Enter and by click,
-## B backing out; the army viewed from the map by U, a click and L3 (open_army), its size
+## entry, shut, opened then taken by Enter, a Legendary shown once the chest is clicked open and
+## placed by clicks, Leave's question answered by B without the pause menu; the Feast cooking by
+## keys, Train by clicks (the commander greyed out), re-gearing and a bare Feast by pad, refused
+## choices saying why; the heirloom taken by Enter and by click, B backing out; the army viewed from the map by U, a click and L3 (open_army), its size
 ## shown, a convoy item scrapped in one press; a node inspected once the run is gone ignored.
 ## Leaving for the map is the walk's (run_all.gd), which routes; nothing here changes scene.
 ## Writes save files, so it runs only with a test user folder; it deletes user://saves/ before
@@ -89,12 +89,19 @@ func _test_treasure_by_key() -> void:
 	var seat_run: SeatRun = session.run.seat_run(0)
 	var chest: TreasureChest = TreasureChest.pending(seat_run)
 	var view: ChestView = screen.call(&"get_chest_view")
-	_check.call("treasure: the chest is rolled and saved on entry, its size shown", (
+	_check.call("treasure: the chest is rolled and saved on entry, shut, its size shown", (
 			chest != null and not chest.is_resolved and _saved_has(TreasureChest.OFFER_KEY)
 			and view.get_size_text().begins_with(chest.size_name())
+			and view.is_shut() and view.get_gold_text().is_empty()
 	), view.get_size_text())
 	var gold_before: int = seat_run.gold
-	(screen.call(&"get_open_button") as Button).grab_focus()
+	var open: Button = screen.call(&"get_open_button")
+	open.grab_focus()
+	_press_key(KEY_ENTER)
+	_check.call("treasure (keys): Enter opens the chest, its contents shown, taking nothing", (
+			not view.is_shut() and open.text == "Take" and seat_run.gold == gold_before
+			and not TreasureChest.pending(seat_run).is_resolved
+	), open.text)
 	_press_key(KEY_ENTER)
 	var panel: PlacementPanel = screen.call(&"get_placement_panel")
 	if panel.visible:
@@ -126,8 +133,10 @@ func _test_treasure_by_mouse() -> void:
 	chest.store(seat_run)
 	var screen: Control = _add(TREASURE_SCENE)
 	var view: ChestView = screen.call(&"get_chest_view")
-	_check.call("treasure (mouse): a Large chest's Legendary shows on its card, no heirloom", (
-			view.get_item_card().visible and not view.get_heirloom_card().visible
+	var shut: bool = view.is_shut() and not view.get_item_card().visible
+	_click(view.get_chest_button())
+	_check.call("treasure (mouse): a click on the chest shows its Legendary on its card", (
+			shut and view.get_item_card().visible and not view.get_heirloom_card().visible
 			and view.get_item_card().item_name == legendary.display_name
 	), view.get_item_card().item_name)
 	_click(screen.call(&"get_open_button") as Button)
@@ -164,15 +173,16 @@ func _test_treasure_by_pad() -> void:
 	_press_pad(JOY_BUTTON_B)
 	_check.call("treasure (pad): Leave with the chest closed asks first; B stays, no pause menu", (
 			asked and not dialog.visible and not _root.get_tree().paused
-			and TreasureChest.is_open(seat_run)
-			and view.get_gold_text() == "+25"
+			and TreasureChest.is_open(seat_run) and view.is_shut()
 	), "asked %s, paused %s" % [asked, _root.get_tree().paused])
 	(screen.call(&"get_open_button") as Button).grab_focus()
 	_press_pad(JOY_BUTTON_A)
-	_check.call("treasure (pad): A on Open takes the gold and the heirloom", (
-			not TreasureChest.is_open(seat_run)
+	var shown: bool = view.get_gold_text() == "+25" and TreasureChest.is_open(seat_run)
+	_press_pad(JOY_BUTTON_A)
+	_check.call("treasure (pad): A on Open shows the gold, a second A takes it and the heirloom", (
+			shown and not TreasureChest.is_open(seat_run)
 			and seat_run.heirloom_ids().has(chest.heirloom_id)
-	))
+	), "shown %s" % [shown])
 	_remove(screen)
 	_leave_node(session)
 

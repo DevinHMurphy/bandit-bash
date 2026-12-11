@@ -21,7 +21,7 @@ level_ups = 2
 [sub_resource type="Resource" id="Resource_sap"]
 script = ExtResource("2_opt")
 title = "Drink the Sap"
-text = "A chosen unit loses 2 max HP; its next two level-ups each gain +1 MGT."
+text = "A chosen unit loses 2 max [kw=hp]HP[/kw]; its next two level-ups each gain +1 [kw=mgt]MGT[/kw]."
 outcomes = Array[ExtResource("3_out")]([SubResource("Resource_max_hp"), SubResource("Resource_growth")])
 
 [sub_resource type="Resource" id="Resource_charm"]
@@ -41,7 +41,7 @@ percent = 20
 [sub_resource type="Resource" id="Resource_bow"]
 script = ExtResource("2_opt")
 title = "Bow in Reverence"
-text = "Every unit heals 20% of its max HP."
+text = "Every unit [kw=heal]heals[/kw] 20% of its max [kw=hp]HP[/kw]."
 outcomes = Array[ExtResource("3_out")]([SubResource("Resource_heal")])
 
 ; the scene text is Godot_FE's whispering_oak.tres description with its BBCode removed

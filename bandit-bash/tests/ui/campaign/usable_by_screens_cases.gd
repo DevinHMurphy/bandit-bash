@@ -6,7 +6,7 @@
 # File:     usable_by_screens_cases.gd
 # Author:
 # Created:  November 20, 2026
-# Modified: December 8, 2026
+# Modified: December 10, 2026
 # ==============================================================================
 
 extends RefCounted
@@ -215,6 +215,9 @@ func _test_chest(session: CampaignSession) -> void:
 	var open: Button = screen.call(&"get_open_button")
 	var leave: Button = screen.call(&"get_leave_button")
 	var row: ItemUsableBy = view.get_item_card().get_usable_by()
+	# Opened first: a shut chest shows nothing inside.
+	open.pressed.emit()
+	_lay_out(screen)
 	leave.grab_focus()
 	_press_pad(JOY_BUTTON_DPAD_LEFT)
 	_lay_out(screen)
