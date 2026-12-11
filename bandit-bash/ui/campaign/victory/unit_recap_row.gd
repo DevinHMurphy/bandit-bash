@@ -86,7 +86,7 @@ func show_line(
 		_hp_bar.show_hp(line.hp, line.max_hp)
 	_show_heals(line.heals)
 	_xp_row.visible = line.award != null
-	# ASSUMPTION: (P24 652) the XP's parts in the card's tooltip; the board draws only "+N XP".
+	# The XP's parts in the card's tooltip; the board draws only "+N XP".
 	tooltip_text = xp_text(line.award) if line.award != null else ""
 	if line.award != null:
 		_xp_label.text = gain_text(line.award)
@@ -245,7 +245,7 @@ func _on_xp_bar_level_reached(level: int) -> void:
 static func stats_text(stats: PackedInt32Array) -> String:
 	if stats.size() < BattleStats.STAT_IDS.size():
 		return NO_STATS
-	# ASSUMPTION: (P24 653) the board's short words, with Healed, which the game also counts.
+	# The board's short words, with Healed, which the game also counts.
 	return "Kills %d · Dealt %d · Taken %d · Healed %d" % [
 		stats[BattleStats.Stat.KILLS], stats[BattleStats.Stat.DAMAGE_DEALT],
 		stats[BattleStats.Stat.DAMAGE_TAKEN], stats[BattleStats.Stat.HEALED],

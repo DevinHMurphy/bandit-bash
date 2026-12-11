@@ -91,16 +91,16 @@ const TEAM_FOCUS_CONTEXT: StringName = &"ON_TEAM"
 const WAITING_CONTEXT: StringName = &"WAITING"
 
 ## The run bar's title while the event shows.
-const RUN_BAR_TITLE: String = "Event"  # ASSUMPTION: (P24 240)
+const RUN_BAR_TITLE: String = "Event"
 
 ## The input action that moves focus onto the run bar's heirlooms.
 const HEIRLOOMS_ACTION: StringName = &"open_heirlooms"
 
 ## The input action that presses Leave or Fight, the seat's Ready, in co-op.
-const READY_ACTION: StringName = &"ready_toggle"  # ASSUMPTION: (P24 241)
+const READY_ACTION: StringName = &"ready_toggle"
 
 ## The input action that opens and closes the team panel, in co-op.
-const TEAM_ACTION: StringName = &"team_panel"  # ASSUMPTION: (P24 241)
+const TEAM_ACTION: StringName = &"team_panel"
 
 ## The input action that opens the army view.
 const ARMY_ACTION: StringName = &"open_army"

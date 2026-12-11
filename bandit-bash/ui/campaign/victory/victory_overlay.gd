@@ -103,7 +103,6 @@ const ARMY_ACTION: StringName = &"open_army"
 ## layer past the overlay's own (5) would let this go.
 const ARMY_LAYER: int = 2
 
-# ASSUMPTION: the failed seat's wordings (P11 question 134); no design doc words them.
 ## The ribbon of a co-op seat whose map was lost ([member CombatResultsModel.is_lost]).
 const LOST_TITLE: String = "Map lost"
 
@@ -431,7 +430,7 @@ func _enter(stage: Stage) -> void:
 			var open: Array[VictoryReward] = VictoryRewards.open_of(_rewards)
 			_rewards_stage.show_rewards(open)
 			_rewards_stage.visible = true
-			# ASSUMPTION: (P24 655) the board's note while picks are open; never after the Boss.
+			# The board's note while picks are open; never after the Boss.
 			_lost_note.visible = not open.is_empty() and not _model.is_boss
 			_set_primary(_leave_text())
 			_link_focus()

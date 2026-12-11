@@ -269,9 +269,10 @@ routing choice.
 - **Permadeath.** A unit that falls is gone for good, in solo or co-op: there is no retreat, Camps
   can't revive, and nothing gives an extra life. The one way back is the **revive shrine**, a
   possible Unknown (`?`) event where reviving one fallen unit costs the rare heirloom offered
-  instead (see Events under [Run structure](#run-structure)). A fallen unit's items can still be
-  taken when re-gearing at a Camp. The commander is the exception: its fall ends a solo run, and in
-  co-op it returns at critical health (see [Combat maps](#combat-maps)). Losses compound (a weaker
+  instead (see Events under [Run structure](#run-structure)). A fallen unit's items go to the
+  convoy at the combat's end, even past its cap; a revived unit returns on its default weapon.
+  The commander is the exception: its fall ends a solo run, and in co-op it returns at critical
+  health (see [Combat maps](#combat-maps)). Losses compound (a weaker
   army is likelier to lose again); that negative feedback loop is accepted as part of the design.
 - **HP carries over** between combats. There is no heal after a win (`Godot_FE`'s `heal_on_win` is
   dropped), except the Berserker's Blood Mead; HP comes back through Feasts, heal staves, potions
@@ -731,7 +732,8 @@ map has an authored turn par for the [grade bonus](#run-structure).
 |--------------|--------------|
 | Chest | Opened with a Key, or a Lockpick in a lock picker's hands (Pouch items); holds one item (weapon, equipment or trinket) rolled Common 50 / Uncommon 35 / Rare 15 from the run's seed |
 | Door | Opened with a Key or a lock picker's Lockpick, or by a lever that opens a linked group of doors (`Godot_FE/`) |
-| House | A unit visits it for 15–25 gold or one consumable (potion, Key or stat booster), plus the personal-XP bonus; the vision's "looting houses". Never an heirloom, so the heirloom count per run stays predictable |
+| House | A unit searches it for 15–25 gold or one consumable (potion, Key or stat booster), plus the personal-XP bonus; the vision's "looting houses". Gold is paid at once; a consumable becomes a pick of consumables at the combat's end, so the player sees and chooses what the house gave. Never an heirloom, so the heirloom count per run stays predictable |
+| Weapon rack | A unit searches it, plus the personal-XP bonus; it adds a weapon pick at the combat's end ([map-objects.md](map-objects.md)) |
 | Reinforcement point | Enemy reinforcements arrive from marked points on a timer; a unit closes a point by ending its turn on it, earning the personal-XP bonus; the vision's "closing reinforcement routes" |
 | Breakable | Walls and debris a unit can destroy to open a new path (`Godot_FE/`'s Demolish) |
 
@@ -1219,6 +1221,8 @@ are moved to [Superseded decisions](#superseded-decisions), so every row here is
 | December 1, 2026 | Before Combat and Block | Anything gained at Before Combat lasts only for that exchange (Block granted there is armor). Nothing makes a unit stronger beyond the exchange for being attacked and not hit. Block absorbs after armor. | Lasting Block from Before Combat effects |
 | December 1, 2026 | Terrain | No tile heals; the terrain DEF/RES bonus is an armor bonus. Camp, Fort, Castle Gate and Throne get a bigger armor bonus instead of their heals (values open). | Healing tiles (Camp, Fort, Castle Gate, Throne) |
 | December 1, 2026 | Content for profiles and defense | Professional: After Combat, if the target was Exposed, gain 3 Block. Bulwark: Smash doesn't halve this unit's armor or Block. Breaker loses "extra". Iron Viper's Exposed hits ignore armor and Block. Eye Shield and the Stone Golem's Fortify give Steadfast. Shield Up is armor. Tactician's Manual is retired (starting pool of 6). HP unchanged for the first playtest. | Triangle- and Parry-based text |
+| December 10, 2026 | Map searches | Each searched house or weapon rack adds a pick at the combat's end: a rack a weapon pick, a house holding a consumable a pick of consumables; a house's gold is still paid at once. Nothing found is lost to a full convoy (RF-089, BUG-125). | Search loot given unnamed after the battle (October 23, 2026) |
+| December 10, 2026 | Fallen units' items | At the combat's end a fallen unit's items go to the convoy, even past its cap; a revived unit returns on its default weapon (UR6g). | Taken when re-gearing at a Camp |
 | December 9, 2026 | Co-op Feast | Each player chooses at a Camp; a Feast heals only the feasting player's living units. The Communal Cauldron heirloom (Uncommon, unique, co-op) shares its holder's Feasts with every player's units, stacking with each player's own Feast. The ingredient feeds only the cook's army. | October 20, 2026, Co-op Feast: the heal reached every player's units |
 
 ### Superseded decisions

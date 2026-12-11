@@ -71,11 +71,10 @@ const RUN_BAR_TITLE: String = "Treasure"
 ## The open button's words while the chest is shut, as the Treasure board has them.
 const OPEN_TEXT: String = "Open the chest"
 
-# ASSUMPTION: (P24 657) "Take"; RF-097 says "click to take" and no board draws the step.
 ## The open button's words once the chest is open, before it is taken.
 const TAKE_TEXT: String = "Take"
 
-# ASSUMPTION: (P24 658) the Armory's buy pulse (1 → 1.04 → 1); no board times the chest's open.
+# The Armory's buy pulse (1 → 1.04 → 1); no board times the chest's open.
 ## How far the chest swells as it opens.[br]
 ## [b]Units:[/b] times its size.
 const OPEN_PULSE: float = 1.04
