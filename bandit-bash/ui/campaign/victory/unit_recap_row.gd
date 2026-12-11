@@ -15,7 +15,8 @@ extends Button
 ## the Standout or Fallen tag, its level, its battle stats, its HP now on the shared [HpBar] (HP
 ## alone: Block exists only in battle), a [RecapHealLine] per heirloom that healed it after the
 ## combat, and its [XpBar] with the XP earned; the XP's parts are its tooltip. As the bar reaches a
-## level the level turns into a "Level N" chip and the gains line lists what each level gave.[br]
+## level the level turns into a "Level N" chip and the gains line lists what each level gave, each
+## stat's growth % beside its points ([method CombatResultsModel.gains_text]).[br]
 ## A flat [Button] over an inset panel, so it takes focus (the theme's ring) and the report's
 ## scroll follows a pad; pressing it does nothing. Its height follows its content. A fallen unit
 ## has no HP, XP or gains, and its name is muted. A report saved before battle stats shows "—".
@@ -85,7 +86,7 @@ func show_line(
 		_hp_bar.show_hp(line.hp, line.max_hp)
 	_show_heals(line.heals)
 	_xp_row.visible = line.award != null
-	# ASSUMPTION: (P24 652) the XP's parts in the card's tooltip; the board draws only "+N XP".
+	# The XP's parts in the card's tooltip; the board draws only "+N XP".
 	tooltip_text = xp_text(line.award) if line.award != null else ""
 	if line.award != null:
 		_xp_label.text = gain_text(line.award)
@@ -130,7 +131,8 @@ func is_level_reached() -> bool:
 	return _reached > 0
 
 
-## The gains line ("Level 3: MGT +1, SPD +1"); empty while hidden, for tests.
+## The gains line ("Level 3: MGT +1 (45%), SPD +1 (30%)", each growth beside its points where
+## the unit has one); empty while hidden, for tests.
 func get_gains_text() -> String:
 	return _gains_label.text if _gains_label.visible else ""
 
@@ -243,7 +245,7 @@ func _on_xp_bar_level_reached(level: int) -> void:
 static func stats_text(stats: PackedInt32Array) -> String:
 	if stats.size() < BattleStats.STAT_IDS.size():
 		return NO_STATS
-	# ASSUMPTION: (P24 653) the board's short words, with Healed, which the game also counts.
+	# The board's short words, with Healed, which the game also counts.
 	return "Kills %d · Dealt %d · Taken %d · Healed %d" % [
 		stats[BattleStats.Stat.KILLS], stats[BattleStats.Stat.DAMAGE_DEALT],
 		stats[BattleStats.Stat.DAMAGE_TAKEN], stats[BattleStats.Stat.HEALED],

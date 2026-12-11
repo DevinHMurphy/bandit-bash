@@ -11,17 +11,17 @@
 
 extends Control
 ## A Treasure node: the local seat's chest ([ChestView]) in a [ScreenHost], under its run bar and
-## over its hint bar, with Open and Leave in the chest's panel and in co-op Team ([TeamPanel]).[br]
+## over its hint bar, with Open, Army (or U: the [ArmyView], to view and scrap, [ArmyViewLink]) and
+## Leave in the chest's panel and in co-op Team ([TeamPanel]).[br]
 ## On entry the chests not yet rolled are rolled and saved ([OpenTreasureCommand]), so Continue
 ## shows the same chest, shut (RF-097). Open (or a click on the chest) only reveals what's inside,
 ## on this seat and unsaved; then Take (or a click) takes it whole ([TreasureCommand]), a
 ## Legendary item asking where it goes ([PlacementPanel]) first. Leave ([ReadyToggle], Ready in
 ## co-op) on an unsettled chest asks first ([LeaveConfirmDialog]) and gives it up; then it is the
-## seat's Ready at the [ScreenGate] ([TeamReadyStatus]), and once every seat is through (solo: at
-## once) [LeaveNodeCommand] goes. A refusal or Stay takes Ready back. Commands go through a
-## [CampaignLink], which saves; a refusal shows its reason. Each batch rebuilds the screen and
-## plays its facts ([CampaignPlayback]); the resolved Leave returns to the map. Opened at another
-## stage, it moves on.
+## seat's Ready at the [ScreenGate] ([TeamReadyStatus]); once every seat is through (solo: at once)
+## [LeaveNodeCommand] goes. A refusal or Stay takes Ready back. Commands go through a
+## [CampaignLink], which saves; a refusal shows its reason. Each batch rebuilds the screen and plays
+## its facts ([CampaignPlayback]); the resolved Leave returns to the map. Elsewhere it moves on.
 ##
 ## @tutorial(Campaign and run flow): docs/plans/2026-10-24-campaign-run-flow.md
 
@@ -43,11 +43,14 @@ extends Control
 #                             the seat's Ready, or takes Ready back)
 #   "team_panel"           -> Tab; pad X          (co-op, read in _input before the GUI, which
 #                             takes Tab for focus: opens the team panel; again closes it. Not
-#                             while the pause menu is open)
+#                             while the army view or the pause menu is open)
+#   "open_army"            -> U; pad L3           (read in _unhandled_input while nothing is
+#                             open over the chest: the army view, to view and scrap; it reads its
+#                             own keys while shown, and the screen reads none of its own)
 #   Any press first ends the motion playing (Motion.skip_sequence), then acts.
-#   Mouse: clicks on the buttons and choices; a click on the chest opens it, a second takes it;
-#   hovering an heirloom shows its tooltip; while Take has focus, the chest names its weapon's
-#   wielders.
+#   Mouse: clicks on the buttons (Army among them) and choices; a click on the chest opens it, a
+#   second takes it; hovering an heirloom shows its tooltip; while Take has focus, the chest names
+#   its weapon's wielders.
 # ============================================================
 
 ## The hint context while the chest shows.
@@ -68,11 +71,10 @@ const RUN_BAR_TITLE: String = "Treasure"
 ## The open button's words while the chest is shut, as the Treasure board has them.
 const OPEN_TEXT: String = "Open the chest"
 
-# ASSUMPTION: (P24 657) "Take"; RF-097 says "click to take" and no board draws the step.
 ## The open button's words once the chest is open, before it is taken.
 const TAKE_TEXT: String = "Take"
 
-# ASSUMPTION: (P24 658) the Armory's buy pulse (1 → 1.04 → 1); no board times the chest's open.
+# The Armory's buy pulse (1 → 1.04 → 1); no board times the chest's open.
 ## How far the chest swells as it opens.[br]
 ## [b]Units:[/b] times its size.
 const OPEN_PULSE: float = 1.04
@@ -85,6 +87,9 @@ const READY_ACTION: StringName = &"ready_toggle"
 
 ## The input action that opens and closes the team panel, in co-op.
 const TEAM_ACTION: StringName = &"team_panel"
+
+## The input action that opens the army view.
+const ARMY_ACTION: StringName = &"open_army"
 
 ## What the host's hint bar calls each action, by action or [code]CONTEXT/action[/code], as
 ## [member ControlHintBar.labels] reads them ([method get_hint_labels]).
@@ -99,16 +104,20 @@ var _context: StringName = HINT_CHEST
 var _link: CampaignLink = null
 var _gate: ScreenGate = null
 var _chrome: RunScreenChrome = null
+var _army: ArmyViewLink = null
 
 @onready var _chest_view: ChestView = %ChestView
 @onready var _status_label: Label = %Status
 @onready var _open_button: Button = %OpenButton
 @onready var _leave_button: ReadyToggle = %LeaveButton
 @onready var _team_button: Button = %TeamButton
+# ASSUMPTION: (P24 691) Army in the chest's button row, out of the focus order; no board draws it.
+@onready var _army_button: Button = %ArmyButton
 @onready var _ready_status: TeamReadyStatus = %TeamReadyStatus
 @onready var _placement_panel: PlacementPanel = %PlacementPanel
 @onready var _confirm: LeaveConfirmDialog = %LeaveConfirmDialog
 @onready var _team_panel: TeamPanel = %TeamPanel
+@onready var _army_view: ArmyView = %ArmyView
 @onready var _hints: ScreenHints = %ScreenHints
 @onready var _pause_menu: PauseMenu = %PauseMenu
 
@@ -144,6 +153,10 @@ func _ready() -> void:
 	_placement_panel.cancelled.connect(_on_placement_panel_cancelled)
 	_confirm.confirmed.connect(_on_confirm_confirmed)
 	_confirm.cancelled.connect(_on_confirm_cancelled)
+	# After the screen's own link handlers, so the view redraws last.
+	_army = ArmyViewLink.new(_army_view, _link, _leave_button)
+	_army.closed.connect(_on_army_closed)
+	_army_button.pressed.connect(_open_army)
 	_link_buttons()
 	# The host rolls every seat's chest, so the roll goes out as the host's, not through the link;
 	# a client waits for the host's, which comes as any batch does.
@@ -169,6 +182,8 @@ func _input(event: InputEvent) -> void:
 		Motion.skip_sequence(self)
 	if _is_leaving or _link == null or not event.is_pressed() or event.is_echo():
 		return
+	if _army.is_open():
+		return
 	if _chrome.is_on_heirlooms():
 		if event.is_action_pressed(&"ui_cancel") or event.is_action_pressed(HEIRLOOMS_ACTION):
 			get_viewport().set_input_as_handled()
@@ -187,7 +202,11 @@ func _input(event: InputEvent) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if _is_leaving or _link == null or _team_panel.visible or event.is_echo():
 		return
-	if _is_modal_open():
+	if _is_modal_open() or _army.is_open():
+		return
+	if event.is_action_pressed(ARMY_ACTION) and not _chrome.is_on_heirlooms():
+		get_viewport().set_input_as_handled()
+		_open_army()
 		return
 	if event.is_action_pressed(HEIRLOOMS_ACTION):
 		get_viewport().set_input_as_handled()
@@ -252,6 +271,16 @@ func get_confirm_dialog() -> LeaveConfirmDialog:
 ## The team panel, for tests and captures.
 func get_team_panel() -> TeamPanel:
 	return _team_panel
+
+
+## The army view, for tests and captures.
+func get_army_view() -> ArmyView:
+	return _army_view
+
+
+## Army, the button, for tests.
+func get_army_button() -> Button:
+	return _army_button
 
 
 ## The run bar's heirlooms the screen moves focus onto, for tests; null outside a [ScreenHost].
@@ -482,6 +511,18 @@ func _on_team_button_pressed() -> void:
 
 
 func _on_team_panel_closed() -> void:
+	_hints.context = _context
+
+
+# The army view over the chest, to view and scrap; not while a panel or dialog asks.
+func _open_army() -> void:
+	if _is_leaving or _is_modal_open() or _team_panel.visible:
+		return
+	_chrome.close_heirlooms()
+	_army.open()
+
+
+func _on_army_closed() -> void:
 	_hints.context = _context
 
 

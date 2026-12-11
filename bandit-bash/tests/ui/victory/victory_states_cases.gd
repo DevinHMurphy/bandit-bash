@@ -121,7 +121,7 @@ func _test_one_pick(session: CampaignSession) -> void:
 	_check.call("level-up: one press ends the play; the unit's card shows the Level 2 chip", (
 			before and overlay.get_stage() == VictoryOverlay.Stage.REWARDS
 			and leveled_row.is_level_reached() and leveled_row.get_level_text() == "Level 2"
-			and leveled_row.get_gains_text() == "Level 2: HP +1"
+			and leveled_row.get_gains_text().begins_with("Level 2: HP +1")
 	), "" if leveled_row == null else leveled_row.get_level_text())
 	var hurt_row: UnitRecapRow = by_id.get(hurt.instance_id, null)
 	var hurt_bar: HpBar = null if hurt_row == null else hurt_row.get_hp_bar()

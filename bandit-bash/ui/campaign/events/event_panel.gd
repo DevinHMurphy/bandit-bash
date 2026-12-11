@@ -18,11 +18,11 @@ extends Control
 ## and where its items go from the [EventHandOverPanel]; where each new item goes from the inline
 ## [PlacementPanel]; a rune to discard), and last the [EventOutcomeSummary]; under them each
 ## teammate's part ([EventTeamStatus]) and Leave or Fight (a [ReadyToggle], Ready in co-op, taken
-## back by a problem shown) beside Team in co-op ([member offers_team]) and the [TeamReadyStatus].
-## Leave, Fight or Team with key or pad focus shows the summary's keywords. Each step comes from
-## the saved [EventView] ([method refresh]; reaching the outcome plays [method play_pick]); unsaved
-## picks start over. [EventNode]'s commands go out by [signal command_ready]; the screen sends them
-## and calls [method refresh], [method refresh_team] or [method show_problem].
+## back by a problem shown) beside Army ([member offers_army]), co-op's Team ([member offers_team])
+## and the [TeamReadyStatus]. Key or pad focus on Leave, Fight or Team shows the summary's keywords.
+## Each step is the saved [EventView]'s ([method refresh]; reaching the outcome plays
+## [method play_pick]); unsaved picks start over. The screen sends [signal command_ready]'s
+## commands and calls [method refresh], [method refresh_team] or [method show_problem].
 ## @tutorial(Events and curses plan): docs/plans/2026-11-12-events-and-curses.md
 
 # ============================================================
@@ -35,8 +35,8 @@ extends Control
 #                  focus up and down the cards, through a picker's rows or the hand-over's and
 #                  presses the focused one, by key, d-pad, stick or A [Cross]; down from the last
 #                  card reaches Leave or Team, left and right step between them, up returns)
-#   Mouse: a click on a card, choice, place, Leave or Team presses it; Back steps back as
-#   ui_cancel does.
+#   Mouse: a click on a card, choice, place, Leave, Army or Team presses it (Army, out of the
+#   focus order, is the screen's open_army key's button); Back steps back as ui_cancel does.
 #   Any key, pad button or mouse button press first ends the pick's motion (_input), then acts.
 # ============================================================
 
@@ -52,6 +52,9 @@ signal leave_requested()
 
 ## The player pressed Team: the screen opens its [TeamPanel].
 signal team_requested()
+
+## The player pressed Army: the screen opens its [ArmyView].
+signal army_requested()
 
 const CARD_SCENE: PackedScene = preload("res://ui/campaign/events/event_option_card.tscn")
 
@@ -103,8 +106,9 @@ enum Step {
 const _READY_TEXT: String = "Ready"
 const _READY_TO_FIGHT_TEXT: String = "Ready to fight"
 
-# The steps that show Team, in co-op: those with no unsaved picks under way.
+# The steps that show Team, in co-op, and Army: those with no unsaved picks under way.
 # ASSUMPTION: Team hides while a chooser, the leaving unit, a placement or the rune discard asks.
+# ASSUMPTION: (P24 692) Army hides on those steps too, as Team does.
 const _TEAM_STEPS: Array[Step] = [
 	Step.CLOSED, Step.OPTIONS, Step.VOTE, Step.DRAWN, Step.OUTCOME,
 ]
@@ -119,6 +123,10 @@ const _OTHERS_ALPHA: float = 0.4
 ## Whether the Team button shows, beside Leave: set by the screen in co-op before [method open].
 ## [b]Off:[/b] solo, no Team button.
 var offers_team: bool = false
+
+## Whether the Army button shows, on the steps Team shows on: set by the screen that opens the
+## army view on [signal army_requested], before [method open]. [b]Off:[/b] no Army button.
+var offers_army: bool = false
 
 var _step: Step = Step.CLOSED
 var _session: CampaignSession = null
@@ -158,6 +166,8 @@ var _shown_gold: int = -1
 @onready var _summary: EventOutcomeSummary = %EventOutcomeSummary
 @onready var _leave_button: ReadyToggle = %LeaveButton
 @onready var _team_button: Button = %TeamButton
+# ASSUMPTION: (P24 691) Army after Leave, out of the focus order; no board draws it.
+@onready var _army_button: Button = %ArmyButton
 @onready var _status_label: Label = %Status
 @onready var _placement: PlacementPanel = %PlacementPanel  # Inline (P24 243).
 @onready var _hand_over: EventHandOverPanel = %EventHandOverPanel
@@ -178,6 +188,7 @@ func _ready() -> void:
 	_placement.cancelled.connect(_on_placement_panel_cancelled)
 	_leave_button.pressed.connect(_on_leave_button_pressed)
 	_team_button.pressed.connect(_on_team_button_pressed)
+	_army_button.pressed.connect(_on_army_button_pressed)
 	get_viewport().gui_focus_changed.connect(_on_viewport_gui_focus_changed)
 	# Focus released to nothing changes no focus owner, so the buttons report leaving too.
 	# The kicker reads in the muted text token, as the Event board draws it (P24 289).
@@ -430,6 +441,12 @@ func get_ready_status() -> TeamReadyStatus:
 ## The Team button, shown in co-op, for the screen and tests.
 func get_team_button() -> Button:
 	return _team_button
+
+
+## The Army button, shown with [member offers_army] on the steps Team shows on; for the screen
+## and tests.
+func get_army_button() -> Button:
+	return _army_button
 
 
 ## The status line, for tests.
@@ -722,6 +739,7 @@ func _enter(step: Step) -> void:
 	_leave_button.visible = step == Step.OUTCOME or step == Step.CLOSED
 	_leave_button.is_coop = offers_team
 	_team_button.visible = offers_team and _TEAM_STEPS.has(step)
+	_army_button.visible = offers_army and _TEAM_STEPS.has(step)
 	if step == Step.CLOSED:
 		_votes.visible = false
 		_team.visible = false
@@ -949,6 +967,10 @@ func _on_steam_network_member_name_changed(_steam_id: int) -> void:
 
 func _on_team_button_pressed() -> void:
 	team_requested.emit()
+
+
+func _on_army_button_pressed() -> void:
+	army_requested.emit()
 
 
 func _on_viewport_gui_focus_changed(_control: Control) -> void:

@@ -140,7 +140,7 @@ func _test_layout(session: CampaignSession, units: int) -> void:
 	_check.call("one screen (%d units): one press ends the play, each level-up a chip" % [units], (
 			overlay.get_stage() == VictoryOverlay.Stage.REWARDS
 			and chips == PackedStringArray(["Level 2", "Level 2"])
-			and cards[0].get_gains_text() == "Level 2: HP +1"
+			and cards[0].get_gains_text().begins_with("Level 2: HP +1")
 			and not cards[LEVELED].is_level_reached()
 	), ", ".join(chips))
 	_free(overlay)

@@ -117,6 +117,15 @@ theme_type_variation = &"PrimaryButton"
 text = "Leave"
 solo_text = "Leave"
 
+[node name="ArmyButton" type="Button" parent="Scroll/Margin/Columns/Right/Actions"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(120, 44)
+layout_mode = 2
+size_flags_vertical = 4
+focus_mode = 0
+text = "Army"
+
 [node name="TeamButton" type="Button" parent="Scroll/Margin/Columns/Right/Actions"]
 unique_name_in_owner = true
 visible = false

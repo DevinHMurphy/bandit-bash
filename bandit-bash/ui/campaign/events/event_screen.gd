@@ -6,13 +6,14 @@
 # File:     event_screen.gd
 # Author:
 # Created:  November 19, 2026
-# Modified: December 7, 2026
+# Modified: December 10, 2026
 # ==============================================================================
 
 extends Control
 ## The event an Unknown node holds, for the local seat: the [EventPanel], shown in a [ScreenHost]
 ## under its run bar ("Event", the seat's heirlooms) and over its hint bar; in co-op, Team opens
-## the [TeamPanel] with each teammate's vote or choice.
+## the [TeamPanel] with each teammate's vote or choice. Army, or U, shows the [ArmyView] over the
+## event to view and scrap ([ArmyViewLink]) wherever the panel shows its Army button.
 ##
 ## Commands go through a [CampaignLink] ([method CampaignService.submit_command], which saves),
 ## and the screen rebuilds from what the session reports: the seat's own batches show the saved
@@ -44,9 +45,13 @@ extends Control
 #                             Fight shows: presses it, the seat's Ready, or takes Ready back)
 #   "team_panel"           -> Tab; pad X          (co-op, read in _input before the GUI, which
 #                             takes Tab for focus, while Team shows: opens the team panel; again
-#                             closes it. Not while the pause menu is open)
-#   Mouse: a click on a card, choice, Leave or Team presses it; hovering an heirloom or a keyword
-#   shows its tooltip.
+#                             closes it. Not while the army view or the pause menu is open)
+#   "open_army"            -> U; pad L3           (read in _unhandled_input while the panel's Army
+#                             shows and nothing is open over the event: the army view, to view
+#                             and scrap; it reads its own keys while shown, and the screen reads
+#                             none of its own)
+#   Mouse: a click on a card, choice, Leave, Army or Team presses it; hovering an heirloom or a
+#   keyword shows its tooltip.
 # ============================================================
 
 ## The hint context of each step of the panel; the outcome's is [constant FIGHT_CONTEXT] with a
@@ -86,16 +91,19 @@ const TEAM_FOCUS_CONTEXT: StringName = &"ON_TEAM"
 const WAITING_CONTEXT: StringName = &"WAITING"
 
 ## The run bar's title while the event shows.
-const RUN_BAR_TITLE: String = "Event"  # ASSUMPTION: (P24 240)
+const RUN_BAR_TITLE: String = "Event"
 
 ## The input action that moves focus onto the run bar's heirlooms.
 const HEIRLOOMS_ACTION: StringName = &"open_heirlooms"
 
 ## The input action that presses Leave or Fight, the seat's Ready, in co-op.
-const READY_ACTION: StringName = &"ready_toggle"  # ASSUMPTION: (P24 241)
+const READY_ACTION: StringName = &"ready_toggle"
 
 ## The input action that opens and closes the team panel, in co-op.
-const TEAM_ACTION: StringName = &"team_panel"  # ASSUMPTION: (P24 241)
+const TEAM_ACTION: StringName = &"team_panel"
+
+## The input action that opens the army view.
+const ARMY_ACTION: StringName = &"open_army"
 
 ## What the host's hint bar calls each action, by action or [code]CONTEXT/action[/code], as
 ## [member ControlHintBar.labels] reads them ([method get_hint_labels]).
@@ -109,9 +117,11 @@ var _link: CampaignLink = null
 var _gate: ScreenGate = null
 # The run bar's heirlooms while followed (shown in a ScreenHost); null outside one.
 var _run_heirlooms: HeirloomBar = null
+var _army: ArmyViewLink = null
 
 @onready var _panel: EventPanel = %EventPanel
 @onready var _team_panel: TeamPanel = %TeamPanel
+@onready var _army_view: ArmyView = %ArmyView
 @onready var _hints: ScreenHints = %ScreenHints
 @onready var _pause_menu: PauseMenu = %PauseMenu
 
@@ -134,8 +144,14 @@ func _ready() -> void:
 	_panel.leave_requested.connect(_on_panel_leave_requested)
 	_panel.team_requested.connect(_on_panel_team_requested)
 	_team_panel.closed.connect(_on_team_panel_closed)
+	# After the screen's own link handlers, so the view redraws last. No fallback: the panel's
+	# first choice takes focus back instead (_on_army_closed).
+	_army = ArmyViewLink.new(_army_view, _link, null)
+	_army.closed.connect(_on_army_closed)
+	_panel.army_requested.connect(_open_army)
 	get_viewport().gui_focus_changed.connect(_on_viewport_gui_focus_changed)
 	_panel.offers_team = _link.is_coop()
+	_panel.offers_army = true
 	var leave: ReadyToggle = _panel.get_leave_button() as ReadyToggle
 	if leave != null:
 		leave.hint_bar = _host_hint_bar()
@@ -155,6 +171,8 @@ func _exit_tree() -> void:
 func _input(event: InputEvent) -> void:
 	if _is_leaving or _link == null or not event.is_pressed() or event.is_echo():
 		return
+	if _army.is_open():
+		return
 	if is_instance_valid(_run_heirlooms) and _run_heirlooms.is_navigable():
 		if event.is_action_pressed(&"ui_cancel") or event.is_action_pressed(HEIRLOOMS_ACTION):
 			get_viewport().set_input_as_handled()
@@ -172,6 +190,12 @@ func _input(event: InputEvent) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if _is_leaving or _link == null or _team_panel.visible or event.is_echo():
+		return
+	if _army.is_open():
+		return
+	if event.is_action_pressed(ARMY_ACTION) and not _is_on_heirlooms:
+		get_viewport().set_input_as_handled()
+		_open_army()
 		return
 	if event.is_action_pressed(HEIRLOOMS_ACTION):
 		get_viewport().set_input_as_handled()
@@ -219,6 +243,11 @@ func get_heirloom_bar() -> HeirloomBar:
 ## The team panel, for tests and captures.
 func get_team_panel() -> TeamPanel:
 	return _team_panel
+
+
+## The army view, for tests and captures.
+func get_army_view() -> ArmyView:
+	return _army_view
 
 
 ## The pause menu, for tests.
@@ -384,10 +413,10 @@ func _on_panel_step_changed(step: EventPanel.Step) -> void:
 		_show_hints()
 
 
-# The step's hints, or Team's while it holds focus; the team panel and the heirloom bar keep
-# their own while open.
+# The step's hints, or Team's while it holds focus; the team panel, the army view and the heirloom
+# bar keep their own while open.
 func _show_hints() -> void:
-	if _is_on_heirlooms:
+	if _is_on_heirlooms or _army.is_open():
 		return
 	var team_button: Button = _panel.get_team_button()
 	var is_on_team: bool = team_button.is_visible_in_tree() and team_button.has_focus()
@@ -396,6 +425,26 @@ func _show_hints() -> void:
 
 func _on_team_panel_closed() -> void:
 	_show_hints()
+
+
+# The army view over the event, to view and scrap; only on the steps whose Army button shows (no
+# picks under way), and not while the team panel or the pause menu is open.
+func _open_army() -> void:
+	if _is_leaving or _team_panel.visible or _pause_menu.is_open():
+		return
+	if not _panel.get_army_button().is_visible_in_tree():
+		return
+	if is_instance_valid(_run_heirlooms) and _run_heirlooms.is_navigable():
+		_run_heirlooms.close_focus()
+	_army.open()
+
+
+# The step's hints again; focus back where it was, or on the panel's first choice when that is
+# gone (a mouse open).
+func _on_army_closed() -> void:
+	_show_hints()
+	if get_viewport().gui_get_focus_owner() == null:
+		_panel.focus_first()
 
 
 func _on_heirloom_bar_navigation_started() -> void:

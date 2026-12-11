@@ -25,6 +25,10 @@ extends RefCounted
 ##
 ## @tutorial(UL5 plan): docs/plans/2026-11-19-ul5-victory-sequence.md
 
+# ASSUMPTION: (P24 690) the growth in brackets after the points; no board draws the level-up.
+## A gained stat's points, then its growth, on the level-up line: [code]MGT +1 (45%)[/code].
+const GROWTH_FORMAT: String = "%s (%d%%)"
+
 ## The grades and the gold they paid.
 var grades: CombatGrades = null
 
@@ -161,7 +165,8 @@ static func build(
 		leveled.unit_id = reached.unit_id
 		leveled.name = unit_name(session.ids, seat_run, reached.unit_id, contents)
 		leveled.level = reached.level
-		leveled.gains = gains_text(reached.gains)
+		var leveled_unit: UnitInstance = seat_run.unit(reached.unit_id)
+		leveled.gains = gains_text(reached.gains, _growths(leveled_unit, contents))
 		model.level_up_lines.append(leveled)
 	model.pick = ItemPick.pending(seat_run)
 	if model.pick != null:
@@ -232,16 +237,19 @@ static func lost_map_heal_text(line: HealLine) -> String:
 	return "%s: your units heal, %d HP in all" % [line.name, line.amount]
 
 
-## [param gains] as text, in stat order: [code]HP +1, MGT +2[/code]; [code]no gains[/code] when
-## empty.
-static func gains_text(gains: Dictionary[int, int]) -> String:
+## [param gains] as text, in stat order, each stat in [param growths] (percent by stat) with its
+## growth beside its points: [code]HP +1 (70%), MGT +2[/code]; [code]no gains[/code] when empty.
+static func gains_text(gains: Dictionary[int, int], growths: Dictionary[int, int] = {}) -> String:
 	var parts: PackedStringArray = []
 	var stats: Array[int] = []
 	stats.assign(gains.keys())
 	stats.sort()
 	for stat: int in stats:
 		var stat_name: Variant = CombatValue.Stat.find_key(stat)
-		parts.append("%s +%d" % [stat_name if stat_name != null else str(stat), gains[stat]])
+		var part: String = "%s +%d" % [stat_name if stat_name != null else str(stat), gains[stat]]
+		if growths.has(stat):
+			part = GROWTH_FORMAT % [part, growths[stat]]
+		parts.append(part)
 	return "no gains" if parts.is_empty() else ", ".join(parts)
 
 
@@ -271,6 +279,21 @@ static func _line(
 		if by_unit.has(unit_id):
 			line.heals.append(_heal_line(heirloom_id, by_unit[unit_id] as int, catalog))
 	return line
+
+
+# unit's growth by stat, in percent, as unit detail shows it (UnitDetailViewModel._add_progress):
+# a stat its type grows, or one with any growth; empty for no unit or one whose type isn't in
+# catalog, so its gains show alone. Read now, after the level-up, as unit detail reads it.
+static func _growths(unit: UnitInstance, catalog: EffectCatalog.Index) -> Dictionary[int, int]:
+	var growths: Dictionary[int, int] = {}
+	var unit_type: UnitTypeDefinition = unit.definition(catalog) if unit != null else null
+	if unit_type == null:
+		return growths
+	for stat: int in CombatValue.Stat.values():
+		var growth: int = unit.growth(catalog, stat)
+		if growth > 0 or unit_type.growths.has(stat):
+			growths[stat] = growth
+	return growths
 
 
 # A heal line for each heirloom in heals (a report's heals shape), its HP summed over the units.
@@ -367,5 +390,6 @@ class LevelUpLine:
 	var name: String = ""
 	## The level it reached.
 	var level: int = 0
-	## The stat points gained, as [method CombatResultsModel.gains_text] writes them.
+	## The stat points gained, each with the unit's growth % where it has one to read, as
+	## [method CombatResultsModel.gains_text] writes them.
 	var gains: String = ""

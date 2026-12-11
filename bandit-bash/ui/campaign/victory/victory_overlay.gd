@@ -11,18 +11,18 @@
 
 class_name VictoryOverlay
 extends CanvasLayer
-## A won combat's victory screen over a darkened scene, one screen as the Victory board draws it:
-## Grades, the Battle report and Rewards side by side, read from the run as saved
-## ([CombatResultsModel], [VictoryRewards]) and rebuilt after every command. Over the board after a
-## win ([BattleScreen]); on a resumed run over a plain backdrop, still, once a reward is taken.[br]
-## It plays itself (motion.md, Battle won): the ribbon unfurls, the grade rows land as the gold
-## counts, the XP bars fill on playback time (level chips pop, their facts play:
-## [CampaignPlayback]), then the rewards rise in last and take focus. Any press but fast_forward
-## ends the play at once and still acts. A picker sends its reward's commands. Leave
-## ([ReadyToggle], Ready in co-op) is refused while a reward must be settled by hand
-## ([method VictoryReward.leave_problem]), asks first while others are open, skips them and is the
-## seat's Ready at the gate ([ScreenGate]); once all are through [LeaveNodeCommand] goes, or after
-## the Boss the run ends as won. A co-op seat whose map was lost sees only that and Leave.
+## A won combat's victory screen over a darkened scene, as the Victory board draws it: Grades, the
+## Battle report and Rewards side by side, read from the run as saved ([CombatResultsModel],
+## [VictoryRewards]), rebuilt after every command. Over the board after a win ([BattleScreen]); on
+## a resumed run over a plain backdrop, still, once a reward is taken.[br] It plays itself
+## (motion.md, Battle won): the ribbon unfurls, the grade rows land as the gold counts, the XP bars
+## fill on playback time (level chips pop, their facts play: [CampaignPlayback]), then the rewards
+## rise in last and take focus. Any press but fast_forward ends the play at once and still acts. A
+## picker sends its reward's commands. Leave ([ReadyToggle], Ready in co-op) is refused while a
+## reward must be settled by hand, asks first while others are open, skips them and is the seat's
+## Ready at the gate ([ScreenGate]); once all are through [LeaveNodeCommand] goes, or after the
+## Boss the run ends as won. A co-op seat whose map was lost sees only that and Leave. On Rewards,
+## Army (U) opens the [ArmyView] ([ArmyViewLink]).
 ##
 ## @tutorial(UL5 plan): docs/plans/2026-11-19-ul5-victory-sequence.md
 
@@ -39,14 +39,17 @@ extends CanvasLayer
 #   "fast_forward"         -> F; RT [R2]   (polled each frame in RECAP_FILLING while held: fills
 #                             run fast_forward_speed times faster; the one press that doesn't end
 #                             the play)
+#   "open_army"            -> U; pad L3   (read in _unhandled_input in REWARDS: the army view, to
+#                             view and scrap; it reads its own keys while shown, and the overlay
+#                             reads none of its own. A press during the play ends it, then opens)
 #   Any other key, pad button or click while GRADE or RECAP_FILLING plays ends the play at once
 #   (skip), then acts as it would without it; at other times it ends the motion playing
 #   (Motion.skip_sequence).
-#   Mouse: clicks on the rows and button; the wheel scrolls the report; the backdrop takes the
-#   rest.
+#   Mouse: clicks on the rows and buttons (Army among them, in REWARDS); the wheel scrolls the
+#   report; the backdrop takes the rest.
 # Hint contexts: PLAY, REWARDS (BOSS after the Boss), the picker's own (ITEM, COMPARE and PLACE for
 # the item pick, HEIRLOOM for a Key combat's heirloom, PICK and HEIRLOOM for its recruit pick's
-# cards and unit column), CONFIRM.
+# cards and unit column), CONFIRM, and the army view's (ARMY, ARMY_COMPARE, ARMY_DETAIL).
 # ============================================================
 
 # --- Victory stage (meaningful only after open()) -------------------------------------------
@@ -55,9 +58,10 @@ extends CanvasLayer
 # RECAP_FILLING: the report's bars fill one after another on playback time, each level reached
 #                popping its card's chip. The last fill ending, or a press (every fill ends at
 #                once), -> REWARDS.
-# REWARDS:       the rewards rise in: a row per open reward and Leave (End run after the Boss). A
-#                row -> PICKING; Leave stays in REWARDS, refused with the reason, while a reward
-#                must be settled by hand; else -> CONFIRM_LEAVE while rewards are open, else the
+# REWARDS:       the rewards rise in: a row per open reward, Leave (End run after the Boss) and
+#                Army, which shows the army view over the stage and back. A row -> PICKING;
+#                Leave stays in REWARDS, refused with the reason, while a reward must be settled
+#                by hand; else -> CONFIRM_LEAVE while rewards are open, else the
 #                skips and the seat's Ready; once the gate lets the team through, LEAVING as the
 #                Leave resolves (or the run ends). A second co-op press takes Ready back.
 # PICKING:       the reward's picker over the screen; the button is out of reach. Resolved or
@@ -90,7 +94,16 @@ enum Stage {
 ## The backdrop's opacity over the scene (ui-style.md: [code]bg[/code] at 85%).
 const BACKDROP_ALPHA: float = 0.85
 
-# ASSUMPTION: the failed seat's wordings (P11 question 134); no design doc words them.
+## The input action that opens the army view.
+const ARMY_ACTION: StringName = &"open_army"
+
+# ASSUMPTION: (P24 693) the army view on Rewards only, the overlay under the detail while it shows.
+## The overlay's canvas layer while the army view shows: under the battle's unit detail pop-up
+## (unit_detail_panel.tscn's Modal, layer 3), so the view's Details show over it, and over the
+## board's own layers, which the battle screen hides under the overlay. Raising that pop-up's
+## layer past the overlay's own (5) would let this go.
+const ARMY_LAYER: int = 2
+
 ## The ribbon of a co-op seat whose map was lost ([member CombatResultsModel.is_lost]).
 const LOST_TITLE: String = "Map lost"
 
@@ -126,6 +139,10 @@ var _leave_commands: Array[CampaignCommand] = []
 var _fades: Array[Tween] = []
 # Whether the Rewards panel has risen in; it waits, clear, through the play.
 var _is_rewards_shown: bool = false
+# The army view's link to the run, made with the overlay's link in open(); null before.
+var _army: ArmyViewLink = null
+# The overlay's canvas layer before the army view lowered it (ARMY_LAYER).
+var _layer_before: int = 0
 
 @onready var _root: Control = %Root
 @onready var _layout: MarginContainer = $Root/Layout
@@ -141,6 +158,9 @@ var _is_rewards_shown: bool = false
 @onready var _primary_button: ReadyToggle = %PrimaryButton
 @onready var _lost_note: Label = %LostNote
 @onready var _ready_status: TeamReadyStatus = %TeamReadyStatus
+# ASSUMPTION: (P24 691) Army at the Rewards panel's foot, out of the focus order; no board draws it.
+@onready var _army_button: Button = %ArmyButton
+@onready var _army_view: ArmyView = %ArmyView
 @onready var _picker_holder: Control = %PickerHolder
 @onready var _confirm: LeaveConfirmDialog = %LeaveConfirmDialog
 @onready var _hints: ScreenHints = %ScreenHints
@@ -156,6 +176,7 @@ func _ready() -> void:
 	_primary_button.hint_bar = _hint_bar
 	_primary_button.pressed.connect(_on_primary_button_pressed)
 	_primary_button.ready_changed.connect(_on_primary_button_ready_changed)
+	_army_button.pressed.connect(_open_army)
 	_recap_stage.level_reached.connect(_on_recap_stage_level_reached)
 	_rewards_stage.reward_chosen.connect(_on_rewards_stage_reward_chosen)
 	_confirm.confirmed.connect(_on_confirm_confirmed)
@@ -179,12 +200,20 @@ func _exit_tree() -> void:
 # A press during the play ends it; any other first ends the motion playing. Either way it then
 # reaches the GUI as without motion. Held fast_forward speeds the fills instead.
 func _input(event: InputEvent) -> void:
-	if not Motion.is_press(event):
+	if not Motion.is_press(event) or is_army_open():
 		return
 	if is_playing() and not event.is_action(&"fast_forward"):
 		skip()
 		return
 	_end_motion()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_echo() or _stage != Stage.REWARDS or is_army_open():
+		return
+	if event.is_action_pressed(ARMY_ACTION):
+		get_viewport().set_input_as_handled()
+		_open_army()
 
 
 func _process(delta: float) -> void:
@@ -200,6 +229,9 @@ func open(seat: int, is_resumed: bool) -> void:
 	_link = CampaignLink.new(CampaignService.session, seat, CampaignService.submit_command)
 	_link.batch_resolved.connect(_on_link_batch_resolved)
 	_link.refused.connect(_on_link_refused)
+	# After the overlay's own link handlers, so the view redraws last.
+	_army = ArmyViewLink.new(_army_view, _link, _primary_button)
+	_army.closed.connect(_on_army_closed)
 	if _gate != null:
 		_gate.close()
 	_gate = ScreenGate.new(SceneRouter.Screen.COMBAT_RESULTS, _ready_status)
@@ -265,6 +297,11 @@ func is_playing() -> bool:
 	return _stage == Stage.GRADE or _stage == Stage.RECAP_FILLING
 
 
+## Whether the army view shows over the stage.
+func is_army_open() -> bool:
+	return _army != null and _army.is_open()
+
+
 ## The stage shown.
 func get_stage() -> Stage:
 	return _stage
@@ -309,6 +346,16 @@ func get_primary_button() -> Button:
 ## captures.
 func get_ready_status() -> TeamReadyStatus:
 	return _ready_status
+
+
+## The army view, for tests and captures.
+func get_army_view() -> ArmyView:
+	return _army_view
+
+
+## Army, the button, for tests: enabled only in REWARDS.
+func get_army_button() -> Button:
+	return _army_button
 
 
 ## The open picker; null while none is open.
@@ -384,7 +431,7 @@ func _enter(stage: Stage) -> void:
 			var open: Array[VictoryReward] = VictoryRewards.open_of(_rewards)
 			_rewards_stage.show_rewards(open)
 			_rewards_stage.visible = true
-			# ASSUMPTION: (P24 655) the board's note while picks are open; never after the Boss.
+			# The board's note while picks are open; never after the Boss.
 			_lost_note.visible = not open.is_empty() and not _model.is_boss
 			_set_primary(_leave_text())
 			_link_focus()
@@ -396,6 +443,8 @@ func _enter(stage: Stage) -> void:
 	_primary_button.focus_mode = (
 			Control.FOCUS_ALL if stage == Stage.REWARDS else Control.FOCUS_NONE
 	)
+	# Clear through the play, so out of reach of a click until the rewards are in.
+	_army_button.disabled = stage != Stage.REWARDS
 	_update_hints()
 	_focus_default.call_deferred()
 
@@ -485,7 +534,10 @@ func _end_motion() -> void:
 	_fades.clear()
 
 
+# The stage's hints; the army view keeps its own while it shows.
 func _update_hints() -> void:
+	if is_army_open():
+		return
 	match _stage:
 		Stage.GRADE, Stage.RECAP_FILLING:
 			_hints.context = &"PLAY"
@@ -526,9 +578,9 @@ func _fit_report_room() -> void:
 
 
 # Focus where the player acts next once the play is over: the first reward row, else the button.
-# The picker and the dialog focus their own; the play focuses nothing.
+# The picker, the dialog and the army view focus their own; the play focuses nothing.
 func _focus_default() -> void:
-	if not is_inside_tree() or _stage != Stage.REWARDS:
+	if not is_inside_tree() or _stage != Stage.REWARDS or is_army_open():
 		return
 	if not _rewards_stage.focus_first() and not _primary_button.disabled:
 		_primary_button.grab_focus()
@@ -734,3 +786,23 @@ func _on_confirm_confirmed() -> void:
 
 func _on_confirm_cancelled() -> void:
 	_enter(Stage.REWARDS)
+
+
+# The army view over the stage, to view and scrap, in REWARDS only; the overlay drops under the
+# unit detail's layer while it shows (ARMY_LAYER).
+func _open_army() -> void:
+	if _stage != Stage.REWARDS or _army == null or is_army_open():
+		return
+	_army.open()
+	if is_army_open():
+		_layer_before = layer
+		layer = ARMY_LAYER
+
+
+# The overlay's layer and the stage's hints again; focus back where it was (the link's), else on
+# the stage's default.
+func _on_army_closed() -> void:
+	layer = _layer_before
+	_update_hints()
+	if get_viewport().gui_get_focus_owner() == null:
+		_focus_default()

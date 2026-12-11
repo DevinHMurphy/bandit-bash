@@ -11,6 +11,7 @@
 [ext_resource type="PackedScene" path="res://ui/common/ready_toggle.tscn" id="9_toggle"]
 [ext_resource type="PackedScene" path="res://ui/common/team_ready_status.tscn" id="10_ready_status"]
 [ext_resource type="PackedScene" path="res://ui/campaign/victory/lost_map_heals.tscn" id="11_lost_heals"]
+[ext_resource type="PackedScene" path="res://ui/campaign/army_view.tscn" id="12_army"]
 
 [node name="VictoryOverlay" type="CanvasLayer"]
 layer = 5
@@ -132,6 +133,14 @@ autowrap_mode = 3
 unique_name_in_owner = true
 layout_mode = 2
 
+[node name="ArmyButton" type="Button" parent="Root/Layout/Column/Panels/RewardsPanel/RewardsColumn"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
+focus_mode = 0
+disabled = true
+text = "Army"
+
 [node name="PickerHolder" type="Control" parent="Root"]
 unique_name_in_owner = true
 layout_mode = 1
@@ -146,13 +155,21 @@ mouse_filter = 2
 unique_name_in_owner = true
 layout_mode = 1
 
+[node name="ArmyView" parent="Root" node_paths=PackedStringArray("hints") instance=ExtResource("12_army")]
+unique_name_in_owner = true
+layout_mode = 1
+hints = NodePath("../../ScreenHints")
+
 [node name="InputDeviceAdapter" parent="." instance=ExtResource("6_device")]
 
 [node name="ScreenHints" type="Node" parent="."]
 unique_name_in_owner = true
 script = ExtResource("7_hints")
 actions = Dictionary[StringName, PackedStringArray]({
-&"BOSS": PackedStringArray("ui_up", "ui_down", "ui_left", "ui_right", "ui_accept", "ui_cancel"),
+&"ARMY": PackedStringArray("ui_up", "ui_down", "ui_accept", "compare_item", "unit_detail", "ui_cancel"),
+&"ARMY_COMPARE": PackedStringArray("compare_item", "ui_cancel"),
+&"ARMY_DETAIL": PackedStringArray("ui_up", "ui_down", "target_prev", "target_next", "ui_cancel"),
+&"BOSS": PackedStringArray("ui_up", "ui_down", "ui_left", "ui_right", "ui_accept", "open_army", "ui_cancel"),
 &"COMPARE": PackedStringArray("ui_left", "ui_right", "ui_up", "ui_down", "ui_accept", "compare_item", "ui_cancel"),
 &"CONFIRM": PackedStringArray("ui_left", "ui_right", "ui_accept", "ui_cancel"),
 &"HEIRLOOM": PackedStringArray("ui_up", "ui_down", "ui_accept", "ui_cancel"),
@@ -160,7 +177,7 @@ actions = Dictionary[StringName, PackedStringArray]({
 &"PICK": PackedStringArray("ui_up", "ui_down", "ui_left", "ui_right", "ui_accept", "ui_cancel"),
 &"PLACE": PackedStringArray("ui_up", "ui_down", "ui_accept", "ui_cancel"),
 &"PLAY": PackedStringArray("ui_accept", "fast_forward", "ui_cancel"),
-&"REWARDS": PackedStringArray("ui_up", "ui_down", "ui_left", "ui_right", "ui_accept", "ui_cancel")
+&"REWARDS": PackedStringArray("ui_up", "ui_down", "ui_left", "ui_right", "ui_accept", "open_army", "ui_cancel")
 })
 
 [node name="ControlHintBar" parent="Root" node_paths=PackedStringArray("controller", "device") instance=ExtResource("8_bar")]
@@ -170,6 +187,15 @@ controller = NodePath("../../ScreenHints")
 device = NodePath("../../InputDeviceAdapter")
 right_margin = 8.0
 labels = Dictionary[String, String]({
+"ARMY/compare_item": "Compare",
+"ARMY/ui_accept": "Scrap",
+"ARMY/ui_cancel": "Close",
+"ARMY/unit_detail": "Details",
+"ARMY_COMPARE/compare_item": "Close",
+"ARMY_COMPARE/ui_cancel": "Close",
+"ARMY_DETAIL/target_next": "Unit",
+"ARMY_DETAIL/target_prev": "Unit",
+"ARMY_DETAIL/ui_cancel": "Close",
 "BOSS/ui_accept": "Select",
 "BOSS/ui_cancel": "Pause",
 "BOSS/ui_down": "Move",
@@ -220,6 +246,7 @@ labels = Dictionary[String, String]({
 "REWARDS/ui_left": "Move",
 "REWARDS/ui_right": "Move",
 "REWARDS/ui_up": "Move",
+"open_army": "Army",
 "ui_accept": "Select",
 "ui_cancel": "Back",
 "ui_down": "Move",
