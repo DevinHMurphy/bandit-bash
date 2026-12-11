@@ -1508,6 +1508,17 @@ UR22. Lane C.
   subtitle (656); the run-lost screen, the chest's art, event backgrounds and reward previews
   wait for request 7.
 
+**UR32: map-search picks.** high · 🔴 · depends on: UR31. Lane B.
+- RF-089 and BUG-125: each searched house or weapon rack adds a pick at the combat's end.
+- Built (December 10, 2026; P24 710 to 719): a rack's weapon or a house's consumable becomes a
+  `SearchPick`, three offers with the find first, after the combat's own rewards in the order
+  searched, each named ("From the house", "From the weapon rack") and skippable; a take placed
+  as the item pick, so a full convoy asks which item to scrap; house gold still paid at once;
+  per seat in co-op. Save: `economy` 3 → 4 (`search_picks`). Network: `search_pick` command, no
+  revision bump.
+- Points still open after the build: rows 716 to 719 wait on the user; chests and shelves still
+  lose a find to a full convoy (713); the HUD piece and the house art wait for request 7.
+
 **UR33: level-up growths and the army view on Lane C's screens.** low · 🟡 · depends on: UR31,
 UR6g. Lane C.
 - RF-086's level-up growth % and RF-098's army view on the screens Lane C owns.
