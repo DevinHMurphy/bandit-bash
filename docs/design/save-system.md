@@ -338,7 +338,7 @@ uses them is in the [campaign layer guide](campaign-run.md).
 | `roster` | Yes | 1 | The army, the fallen, the convoy and every item the seat holds |
 | `heirlooms` | Yes | 2 | Owned heirlooms and curses with their campaign lanes, and the seat's value changes |
 | `runes` | Yes | 1 | The 3 rune slots |
-| `economy` | Yes | 3 | Gold, the rare offset and the seat's pending offers |
+| `economy` | Yes | 4 | Gold, the rare offset and the seat's pending offers |
 
 Each section is written by its class's `capture*()` and read back by the matching `restore*()`.
 Their keys are listed below.
@@ -438,6 +438,10 @@ Their keys are listed below.
     reached its results, so it has no `combat` report; written only when a heal gave HP (UL26).
   - `item_pick`: at a combat's results. `slot`, `offers` of `{definition_id, instance_id}`,
     `is_resolved` and `taken`.
+  - `search_picks`: at a combat's results, a list in the order searched (`SearchPick`), one per
+    house consumable or weapon rack weapon the seat's own map gave up (none after a Boss). Each is
+    `item_pick`'s shape plus `source` (`"house"` or `"weapon_rack"`); the first offer is the item
+    found. Absent with none. Taken or skipped one at a time (`SearchPickCommand`).
   - `key_heirloom`: after a Key combat. `heirloom_id`, `is_resolved` and `is_taken`.
   - `key_recruit`: after a Key combat (`KeyRecruit`). `recruits`, up to 3 (`{unit, items}` as
     `roster` writes them, at the level the army stood at when drawn, ids minted then),
@@ -455,8 +459,9 @@ Their keys are listed below.
 
 The stock and the pending offers are free-form JSON in the shape each rule defines, so adding a
 shop or an offer key changes no version, and an optional key read as missing changes none either.
-`key_recruit` is the exception: `economy` rose to 3 with it, so an older build, which could
-neither show nor clear the pick, refuses the save instead (P23 decision 48, open).
+`key_recruit` and `search_picks` are the exceptions: `economy` rose to 3 and then 4 with them, so
+an older build, which could neither show nor clear the pick, refuses the save instead (P23
+decision 48, open).
 
 - **A part with no run is `{}`.** A new run's first save comes before its session exists, so it
   writes `{}` everywhere; `CampaignService` then builds the run (`RunStart`: the map from the
@@ -466,10 +471,10 @@ neither show nor clear the pick, refuses the save instead (P23 decision 48, open
 - **Load order.** Like the `rng` sections, each section only checks and holds its data while the
   file loads (the flow against the held map); `RunSaveSections.attach()` builds the session's run
   from it. A file holding only some parts loads no run and is written back unchanged.
-- **Versions.** `economy` is at 3: version 2 added the combat report's `stats`, version 3 the
-  `key_recruit` pick. Its migrations from 1 and 2 change nothing, since a report without `stats`
-  reads as one with no numbers (the recap shows "—") and pending offers without `key_recruit` as a
-  seat with no pick. `heirlooms` is at 2: version 2 added `value_changes`. Its migration from 1 changes
+- **Versions.** `economy` is at 4: version 2 added the combat report's `stats`, version 3 the
+  `key_recruit` pick, version 4 `search_picks`. Its migrations from 1 to 3 change nothing, since a
+  report without `stats` reads as one with no numbers (the recap shows "—") and pending offers
+  without `key_recruit` or `search_picks` as a seat with no pick. `heirlooms` is at 2: version 2 added `value_changes`. Its migration from 1 changes
   nothing, since a section without them reads as a seat with none. `campaign_map` is at 2:
   version 2 added `votes`. Its migration from 1 changes nothing, since a map without them reads
   as one with no votes. `run_flow` is at 2: version 2 added `swaps`. Its migration from 1 changes

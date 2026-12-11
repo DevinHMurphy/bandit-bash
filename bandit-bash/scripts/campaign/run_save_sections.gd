@@ -6,7 +6,7 @@
 # File:     run_save_sections.gd
 # Author:
 # Created:  November 13, 2026
-# Modified: December 2, 2026
+# Modified: December 10, 2026
 # ==============================================================================
 
 class_name RunSaveSections
@@ -61,11 +61,11 @@ const FLOW_VERSION: int = 2
 ## ([member SeatRun.value_changes]); a version 1 section has none and reads as it is.
 const HEIRLOOMS_VERSION: int = 2
 
-## The [code]economy[/code] section's data version. 2: the combat report in its pending offers
-## carries each unit's battle stats ([constant CampaignRunState.COMBAT_REPORT_KEY]). 3: its pending
-## offers may hold a Key combat's recruit pick ([constant KeyRecruit.OFFER_KEY]). An older section
-## reads as it is: a report without stats, and no pick.
-const ECONOMY_VERSION: int = 3
+## The [code]economy[/code] section's data version. 2: the combat report carries battle stats
+## ([constant CampaignRunState.COMBAT_REPORT_KEY]). 3: pending offers may hold a Key recruit pick
+## ([constant KeyRecruit.OFFER_KEY]); 4: search picks ([constant SearchPick.OFFER_KEY]), which an
+## older build could neither show nor clear. An older section reads as it is: no stats, no picks.
+const ECONOMY_VERSION: int = 4
 
 # Section keys. Never change one: it is how saved data finds its owner (save-system.md).
 const _KEYS: Dictionary[Part, String] = {
@@ -293,12 +293,12 @@ class SeatSection:
 				return HEIRLOOMS_VERSION
 		return VERSION
 
-	## [code]economy[/code] from versions 1 and 2 and [code]heirlooms[/code] from version 1 need no
+	## [code]economy[/code] from versions 1 to 3 and [code]heirlooms[/code] from version 1 need no
 	## change: a combat report without stats reads as one with none, pending offers without a Key
-	## recruit pick as a seat with none, and heirlooms without value changes as a seat with none.
-	## Every other part has no older version.
+	## recruit pick or search picks as a seat with none, and heirlooms without value changes as a
+	## seat with none. Every other part has no older version.
 	func migrate(data: Dictionary, from_version: int) -> Error:
-		if _part == Part.ECONOMY and (from_version == 1 or from_version == 2):
+		if _part == Part.ECONOMY and from_version >= 1 and from_version <= 3:
 			return OK
 		if _part == Part.HEIRLOOMS and from_version == 1:
 			return OK

@@ -6,7 +6,7 @@
 # File:     run_flow.gd
 # Author:
 # Created:  November 13, 2026
-# Modified: December 1, 2026
+# Modified: December 10, 2026
 # ==============================================================================
 
 class_name RunFlow
@@ -30,9 +30,10 @@ extends RefCounted
 #          visited and its floor still locked. A won battle moves to RESULTS
 #          (CampaignRunState.apply_battle); a lost one stays. An Unknown node's outcome is rolled
 #          here (ResolveUnknownCommand) and kept in unknown until the node is left.
-# RESULTS  a combat node's battle is won and paid: each seat's report and item pick wait in its
-#          pending offers. ItemPickCommand takes or skips a seat's pick; LeaveNodeCommand goes back
-#          to MAP once every pick is resolved, clearing both. No battle begins here.
+# RESULTS  a combat node's battle is won and paid: each seat's report, item pick and search picks
+#          wait in its pending offers. ItemPickCommand and SearchPickCommand take or skip a seat's
+#          picks; LeaveNodeCommand goes back to MAP once every pick is resolved, clearing them. No
+#          battle begins here.
 # Other nodes append their own stages (a shop's stock) and leave through LeaveNodeCommand. A node
 # is never left back onto its own floor: the floor stays locked, as Godot_FE's campaign_map.gd
 # locks it.

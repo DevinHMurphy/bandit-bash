@@ -6,7 +6,7 @@
 # File:     campaign_command.gd
 # Author:
 # Created:  November 13, 2026
-# Modified: December 2, 2026
+# Modified: December 10, 2026
 # ==============================================================================
 
 @abstract
@@ -133,6 +133,8 @@ static func _of_wire_type(wire_type: String) -> CampaignCommand:
 			return StartingHeirloomCommand.new()
 		ItemPickCommand.WIRE_TYPE:
 			return ItemPickCommand.new()
+		SearchPickCommand.WIRE_TYPE:
+			return SearchPickCommand.new()
 		KeyHeirloomCommand.WIRE_TYPE:
 			return KeyHeirloomCommand.new()
 		KeyRecruitCommand.WIRE_TYPE:

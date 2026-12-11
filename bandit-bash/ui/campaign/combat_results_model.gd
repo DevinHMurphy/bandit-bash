@@ -13,8 +13,8 @@ class_name CombatResultsModel
 extends RefCounted
 ## What the victory sequence shows for one seat after a won combat, or that its co-op map was
 ## lost ([member is_lost]), read from the run as saved: its combat report
-## ([method CampaignRunState.read_combat_report]) and offers (the item pick, a Key combat's
-## heirloom and recruit pick), with units and items named, and each unit's XP and level before
+## ([method CampaignRunState.read_combat_report]) and offers (the item pick, its search picks, a
+## Key combat's heirloom and recruit pick), with units and items named, and each unit's XP and level before
 ## the combat, for the recap's bars, and the heals its heirlooms gave after the combat, as saved,
 ## never read from the run's facts.
 ##
@@ -54,6 +54,9 @@ var pick: ItemPick = null
 ## The definition of each of [member pick]'s offers, in order; null for one not in the catalog.
 var offers: Array[ItemDefinition] = []
 
+## The seat's search picks with their offers named, in the order searched; empty with none.
+var search_lines: Array[SearchLine] = []
+
 ## A Key combat's heirloom offer ([KeyHeirloom]); null after any other combat.
 var key_heirloom: KeyHeirloom = null
 
@@ -81,18 +84,18 @@ var lost_map_heals: Array[HealLine] = []
 var xp_per_level: int = 0
 
 
-## Whether every choice is made, so the run can go on: no pick, or one taken or skipped.
+## Whether every choice is made, so the run can go on: the item pick and every search pick taken
+## or skipped, or not offered.
 func can_continue() -> bool:
+	for line: SearchLine in search_lines:
+		if not line.search.pick.is_resolved:
+			return false
 	return pick == null or pick.is_resolved
 
 
-## What became of the pick: empty while it is open, else what was taken, or that it was skipped.
+## What became of the item pick ([method outcome_of]).
 func pick_outcome() -> String:
-	if pick == null or not pick.is_resolved:
-		return ""
-	if pick.taken == ItemPick.NOT_TAKEN:
-		return "Skipped."
-	return "Took %s." % [item_name(offers[pick.taken], pick.offers[pick.taken].definition_id)]
+	return outcome_of(pick, offers)
 
 
 ## Results for seat [param seat] of [param session]'s run. At the run's results a seat with no
@@ -167,6 +170,12 @@ static func build(
 	if model.pick != null:
 		for offer: ItemPick.Offer in model.pick.offers:
 			model.offers.append(contents.item(offer.definition_id))
+	for search: SearchPick in SearchPick.pending(seat_run):
+		var search_line: SearchLine = SearchLine.new()
+		search_line.search = search
+		for offer: ItemPick.Offer in search.pick.offers:
+			search_line.offers.append(contents.item(offer.definition_id))
+		model.search_lines.append(search_line)
 	model.key_heirloom = KeyHeirloom.pending(seat_run)
 	if model.key_heirloom != null:
 		model.key_heirloom_definition = contents.heirloom(model.key_heirloom.heirloom_id)
@@ -190,6 +199,20 @@ static func unit_name(
 	if unit_type != null and not unit_type.display_name.is_empty():
 		return unit_type.display_name
 	return unit_id
+
+
+## What became of [param item_pick], whose offers' definitions are [param definitions]: empty
+## while it is open or null, else what was taken, or that it was skipped.
+static func outcome_of(item_pick: ItemPick, definitions: Array[ItemDefinition]) -> String:
+	if item_pick == null or not item_pick.is_resolved:
+		return ""
+	if item_pick.taken == ItemPick.NOT_TAKEN:
+		return "Skipped."
+	var taken_offer: ItemPick.Offer = item_pick.offers[item_pick.taken]
+	var definition: ItemDefinition = (
+			definitions[item_pick.taken] if item_pick.taken < definitions.size() else null
+	)
+	return "Took %s." % [item_name(definition, taken_offer.definition_id)]
 
 
 ## [param definition]'s name; [param fallback] (its content id) when it is null or unnamed.
@@ -369,3 +392,13 @@ class LevelUpLine:
 	var level: int = 0
 	## The stat points gained, as [method CombatResultsModel.gains_text] writes them.
 	var gains: String = ""
+
+
+## One search pick with its offers' definitions.
+class SearchLine:
+	extends RefCounted
+
+	## The saved pick, its source and offers.
+	var search: SearchPick = null
+	## The definition of each offer, in order; null for one not in the catalog.
+	var offers: Array[ItemDefinition] = []
