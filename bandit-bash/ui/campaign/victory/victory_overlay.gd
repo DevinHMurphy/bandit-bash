@@ -97,6 +97,7 @@ const BACKDROP_ALPHA: float = 0.85
 ## The input action that opens the army view.
 const ARMY_ACTION: StringName = &"open_army"
 
+# ASSUMPTION: (P24 693) the army view on Rewards only, the overlay under the detail while it shows.
 ## The overlay's canvas layer while the army view shows: under the battle's unit detail pop-up
 ## (unit_detail_panel.tscn's Modal, layer 3), so the view's Details show over it, and over the
 ## board's own layers, which the battle screen hides under the overlay. Raising that pop-up's
